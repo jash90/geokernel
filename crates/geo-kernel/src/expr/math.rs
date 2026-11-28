@@ -16,6 +16,7 @@
 //! Java's `Math` and Rust's `f64` agree on the IEEE operations; where they
 //! differ (`Math.pow`, `Math.round`) the Java behaviour is written out here.
 
+use super::special::log_gamma as ln_gamma;
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::{E, PI};
 use std::fmt::Write;
@@ -552,18 +553,6 @@ pub(crate) fn factorial(x: f64) -> f64 {
     (1..=n).fold(1.0, |p, k| p * f64::from(k))
 }
 
-/// `MyMath2.gamma`: undefined at the non-positive integers, by reflection
-/// below zero.
-pub(crate) fn gamma(x: f64) -> f64 {
-    if x <= 0.0 && is_equal(x, java_round(x) as f64) {
-        return f64::NAN;
-    }
-    if x >= 0.0 {
-        return ln_gamma(x).exp();
-    }
-    -PI / (x * ln_gamma(-x).exp() * (PI * x).sin())
-}
-
 /// `MyMath2.psi` (`Gamma.digamma` of GeoGebra's commons-math build): the
 /// digamma function, by recursion up to 49 and an asymptotic series past
 /// it. The recursion folds from 49 downwards, as evaluating the recursive
@@ -593,41 +582,10 @@ pub(crate) fn digamma(x: f64) -> f64 {
     value
 }
 
-/// `ln Γ(x)` for `x > 0` by the Lanczos approximation (`g = 7`, nine
-/// coefficients). GeoGebra calls a library routine here; see
-/// `DIFFERENCES.md`.
-pub(crate) fn ln_gamma(x: f64) -> f64 {
-    const G: f64 = 7.0;
-    const P: [f64; 9] = [
-        0.999_999_999_999_809_9,
-        676.520_368_121_885_1,
-        -1_259.139_216_722_402_8,
-        771.323_428_777_653_1,
-        -176.615_029_162_140_6,
-        12.507_343_278_686_905,
-        -0.138_571_095_265_720_12,
-        9.984_369_578_019_572e-6,
-        1.505_632_735_149_311_6e-7,
-    ];
-    if x.is_nan() || x <= 0.0 {
-        return f64::NAN;
-    }
-    if x < 0.5 {
-        // Γ(x) = Γ(x + 1) / x
-        return ln_gamma(x + 1.0) - x.ln();
-    }
-    let x = x - 1.0;
-    let mut a = P[0];
-    for (i, p) in P.iter().enumerate().skip(1) {
-        a += p / (x + i as f64);
-    }
-    let t = x + G + 0.5;
-    0.5 * (2.0 * PI).ln() + (x + 0.5) * t.ln() - t + a.ln()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::expr::special::gamma;
 
     #[test]
     fn binomial_counts_subsets() {

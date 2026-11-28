@@ -1,7 +1,7 @@
 use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 
 use super::{Ctx, Node, Parser, Ty, Val};
-use crate::expr::{math, special, NONE};
+use crate::expr::{eval::with_library_budget, math, special, NONE};
 
 pub(super) const NAMES: &[&str] = &[
     "Normal",
@@ -201,13 +201,17 @@ pub(in crate::expr) fn value<const M: bool>(
         Probability::InverseWeibull => return inverse_weibull(mean, deviation, x),
         Probability::Gamma { function } => {
             let cumulative = matches!(fourth, Val::B(true, _));
-            return if function {
-                gamma_function(mean, deviation, x, cumulative)
-            } else {
-                gamma(mean, deviation, x, cumulative)
-            };
+            return with_library_budget(ctx.meter, || {
+                if function {
+                    gamma_function(mean, deviation, x, cumulative)
+                } else {
+                    gamma(mean, deviation, x, cumulative)
+                }
+            });
         }
-        Probability::InverseGamma => return inverse_gamma(mean, deviation, x),
+        Probability::InverseGamma => {
+            return with_library_budget(ctx.meter, || inverse_gamma(mean, deviation, x));
+        }
         _ => {}
     }
     if matches!(op, Probability::Normal { function: true }) {
@@ -661,5 +665,31 @@ mod tests {
         ] {
             assert!(crate::script::load(source).is_err(), "{source}");
         }
+    }
+
+    #[test]
+    fn gamma_quantiles_stay_inside_the_evaluation_work() {
+        use crate::expr::{work_done, MAX_EVALUATION_WORK};
+        for script in [
+            "l = Sequence(InverseGamma(10^8,1,0.3+i/10000),i,1,20000)",
+            "l = Sequence(Gamma(10^8,1,10^8-i),i,1,20000)",
+        ] {
+            let before = work_done();
+            let c = crate::script::load(script).unwrap();
+            let work = work_done() - before;
+            assert!(!c.value(c.id("l").unwrap()).is_defined(), "{script}");
+            assert!(work > MAX_EVALUATION_WORK / 2, "{script}: {work}");
+            assert!(work <= 2 * MAX_EVALUATION_WORK + 1000, "{script}: {work}");
+        }
+        // The continued fraction counts too.
+        let before = work_done();
+        crate::script::load("p = Gamma(10^8,1,10^8+100)").unwrap();
+        let work = work_done() - before;
+        assert!(work > 1000, "{work}");
+        // A single quantile needs a small part of the allowance.
+        let before = work_done();
+        let c = crate::script::load("q = InverseGamma(10^8,1,0.3)").unwrap();
+        assert!(c.value(c.id("q").unwrap()).is_defined());
+        assert!(work_done() - before < MAX_EVALUATION_WORK / 8);
     }
 }

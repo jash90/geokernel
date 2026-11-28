@@ -12,7 +12,7 @@
 
 use std::f64::consts::{E, PI};
 
-use super::math;
+use super::{carrier_deadline, charge_carrier_units, math};
 
 /// `Gamma.LANCZOS_G`.
 const LANCZOS_G: f64 = 607.0 / 128.0;
@@ -40,6 +40,11 @@ const EPSILON: f64 = 1e-14;
 /// hours; the kernel gives up after this many series or continued-fraction
 /// terms, or solver evaluations, and leaves the result undefined.
 const MAX_ITERATIONS: u32 = 100_000;
+/// The evaluation work (see `eval::work_done`) of a series term, of a
+/// continued-fraction term and of the rest of a solver evaluation.
+const SERIES_STEP: u64 = 1;
+const FRACTION_STEP: u64 = 3;
+const SOLVER_STEP: u64 = 16;
 
 /// `Gamma.lanczos`.
 pub(crate) fn lanczos(x: f64) -> f64 {
@@ -182,7 +187,11 @@ pub(crate) fn regularized_gamma_p(a: f64, x: f64) -> Option<f64> {
     let mut n = 0.0;
     let mut an = 1.0 / a;
     let mut sum = an;
+    let end = carrier_deadline();
     while (an / sum).abs() > EPSILON && n < f64::from(MAX_ITERATIONS) && sum < f64::INFINITY {
+        if !charge_carrier_units(end, SERIES_STEP) {
+            return None;
+        }
         n += 1.0;
         an *= x / (a + n);
         sum += an;
@@ -226,7 +235,11 @@ fn continued_fraction(
     let mut c_prev = h_prev;
     let mut h = h_prev;
     let mut n = 1;
+    let end = carrier_deadline();
     while n < MAX_ITERATIONS {
+        if !charge_carrier_units(end, FRACTION_STEP) {
+            return None;
+        }
         let (an, bn) = (a(f64::from(n), x), b(f64::from(n), x));
         let d = 1.0 / tiny(an + bn * d_prev);
         let c = tiny(an + bn / c_prev);
@@ -363,9 +376,10 @@ fn inverse_cumulative_probability(
 fn brent_solve(f: impl Fn(f64) -> Option<f64>, min: f64, max: f64, absolute: f64) -> Option<f64> {
     const FUNCTION_ACCURACY: f64 = 1e-15;
     let evaluations = std::cell::Cell::new(0);
+    let end = carrier_deadline();
     let f = |x: f64| {
         evaluations.set(evaluations.get() + 1);
-        if evaluations.get() > MAX_ITERATIONS {
+        if evaluations.get() > MAX_ITERATIONS || !charge_carrier_units(end, SOLVER_STEP) {
             return None;
         }
         f(x)

@@ -256,7 +256,7 @@ impl Walker<'_> {
             Un::Ln => du / u,
             Un::Log10 => (du / u) / LN_10,
             Un::Log2 => (du / u) / LN_2,
-            Un::Gamma => (self.digamma(u) * math::gamma(u)) * du,
+            Un::Gamma => (self.digamma(u) * super::special::gamma(u)) * du,
             Un::Factorial => (self.digamma(u + 1.0) * math::factorial(u)) * du,
             Un::X | Un::Y | Un::Not => 0.0,
         }
