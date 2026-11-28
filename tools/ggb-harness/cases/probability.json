@@ -4576,6 +4576,441 @@
       ]
     },
     {
+      "id": "probability-fdistributiontext-001",
+      "group": "probability",
+      "script": [
+        "a1 = 5/2",
+        "a2 = 2.5",
+        "a3 = \u03c0/2",
+        "a4 = sqrt(2)",
+        "a5 = 7/7",
+        "a6 = -3",
+        "a7 = -5/2",
+        "a8 = 1",
+        "a9 = 0",
+        "ta1 = Text(FDistribution(a1,5,x))",
+        "tb1 = Text(FDistribution(a1,5,x,false))",
+        "tc1 = Text(FDistribution(5,a1,x))",
+        "td1 = Text(FDistribution(5,a1,x,false))",
+        "ta2 = Text(FDistribution(a2,5,x))",
+        "tb2 = Text(FDistribution(a2,5,x,false))",
+        "tc2 = Text(FDistribution(5,a2,x))",
+        "td2 = Text(FDistribution(5,a2,x,false))",
+        "ta3 = Text(FDistribution(a3,5,x))",
+        "tb3 = Text(FDistribution(a3,5,x,false))",
+        "tc3 = Text(FDistribution(5,a3,x))",
+        "td3 = Text(FDistribution(5,a3,x,false))",
+        "ta4 = Text(FDistribution(a4,5,x))",
+        "tb4 = Text(FDistribution(a4,5,x,false))",
+        "tc4 = Text(FDistribution(5,a4,x))",
+        "td4 = Text(FDistribution(5,a4,x,false))",
+        "ta5 = Text(FDistribution(a5,5,x))",
+        "tb5 = Text(FDistribution(a5,5,x,false))",
+        "tc5 = Text(FDistribution(5,a5,x))",
+        "td5 = Text(FDistribution(5,a5,x,false))",
+        "ta6 = Text(FDistribution(a6,5,x))",
+        "tb6 = Text(FDistribution(a6,5,x,false))",
+        "tc6 = Text(FDistribution(5,a6,x))",
+        "td6 = Text(FDistribution(5,a6,x,false))",
+        "ta7 = Text(FDistribution(a7,5,x))",
+        "tb7 = Text(FDistribution(a7,5,x,false))",
+        "tc7 = Text(FDistribution(5,a7,x))",
+        "td7 = Text(FDistribution(5,a7,x,false))",
+        "ta8 = Text(FDistribution(a8,5,x))",
+        "tb8 = Text(FDistribution(a8,5,x,false))",
+        "tc8 = Text(FDistribution(5,a8,x))",
+        "td8 = Text(FDistribution(5,a8,x,false))",
+        "ta9 = Text(FDistribution(a9,5,x))",
+        "tb9 = Text(FDistribution(a9,5,x,false))",
+        "tc9 = Text(FDistribution(5,a9,x))",
+        "td9 = Text(FDistribution(5,a9,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-002",
+      "group": "probability",
+      "script": [
+        "a1 = 5/2",
+        "a2 = 2.5",
+        "a3 = \u03c0/2",
+        "a4 = sqrt(2)",
+        "a5 = 7/7",
+        "a6 = -3",
+        "a7 = -5/2",
+        "a8 = 1",
+        "a9 = 0",
+        "fa1 = FormulaText(FDistribution(a1,5,x))",
+        "fb1 = FormulaText(FDistribution(a1,5,x,false))",
+        "fc1 = FormulaText(FDistribution(5,a1,x))",
+        "fd1 = FormulaText(FDistribution(5,a1,x,false))",
+        "fa2 = FormulaText(FDistribution(a2,5,x))",
+        "fb2 = FormulaText(FDistribution(a2,5,x,false))",
+        "fc2 = FormulaText(FDistribution(5,a2,x))",
+        "fd2 = FormulaText(FDistribution(5,a2,x,false))",
+        "fa3 = FormulaText(FDistribution(a3,5,x))",
+        "fb3 = FormulaText(FDistribution(a3,5,x,false))",
+        "fc3 = FormulaText(FDistribution(5,a3,x))",
+        "fd3 = FormulaText(FDistribution(5,a3,x,false))",
+        "fa4 = FormulaText(FDistribution(a4,5,x))",
+        "fb4 = FormulaText(FDistribution(a4,5,x,false))",
+        "fc4 = FormulaText(FDistribution(5,a4,x))",
+        "fd4 = FormulaText(FDistribution(5,a4,x,false))",
+        "fa5 = FormulaText(FDistribution(a5,5,x))",
+        "fb5 = FormulaText(FDistribution(a5,5,x,false))",
+        "fc5 = FormulaText(FDistribution(5,a5,x))",
+        "fd5 = FormulaText(FDistribution(5,a5,x,false))",
+        "fa6 = FormulaText(FDistribution(a6,5,x))",
+        "fb6 = FormulaText(FDistribution(a6,5,x,false))",
+        "fc6 = FormulaText(FDistribution(5,a6,x))",
+        "fd6 = FormulaText(FDistribution(5,a6,x,false))",
+        "fa7 = FormulaText(FDistribution(a7,5,x))",
+        "fb7 = FormulaText(FDistribution(a7,5,x,false))",
+        "fc7 = FormulaText(FDistribution(5,a7,x))",
+        "fd7 = FormulaText(FDistribution(5,a7,x,false))",
+        "fa8 = FormulaText(FDistribution(a8,5,x))",
+        "fb8 = FormulaText(FDistribution(a8,5,x,false))",
+        "fc8 = FormulaText(FDistribution(5,a8,x))",
+        "fd8 = FormulaText(FDistribution(5,a8,x,false))",
+        "fa9 = FormulaText(FDistribution(a9,5,x))",
+        "fb9 = FormulaText(FDistribution(a9,5,x,false))",
+        "fc9 = FormulaText(FDistribution(5,a9,x))",
+        "fd9 = FormulaText(FDistribution(5,a9,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-003",
+      "group": "probability",
+      "script": [
+        "ta1 = Text(FDistribution(5/2,5,x))",
+        "tb1 = Text(FDistribution(5/2,5,x,false))",
+        "tc1 = Text(FDistribution(5,5/2,x))",
+        "td1 = Text(FDistribution(5,5/2,x,false))",
+        "ta2 = Text(FDistribution(2.5,5,x))",
+        "tb2 = Text(FDistribution(2.5,5,x,false))",
+        "tc2 = Text(FDistribution(5,2.5,x))",
+        "td2 = Text(FDistribution(5,2.5,x,false))",
+        "ta3 = Text(FDistribution(\u03c0/2,5,x))",
+        "tb3 = Text(FDistribution(\u03c0/2,5,x,false))",
+        "tc3 = Text(FDistribution(5,\u03c0/2,x))",
+        "td3 = Text(FDistribution(5,\u03c0/2,x,false))",
+        "ta4 = Text(FDistribution(sqrt(2),5,x))",
+        "tb4 = Text(FDistribution(sqrt(2),5,x,false))",
+        "tc4 = Text(FDistribution(5,sqrt(2),x))",
+        "td4 = Text(FDistribution(5,sqrt(2),x,false))",
+        "ta5 = Text(FDistribution(7/7,5,x))",
+        "tb5 = Text(FDistribution(7/7,5,x,false))",
+        "tc5 = Text(FDistribution(5,7/7,x))",
+        "td5 = Text(FDistribution(5,7/7,x,false))",
+        "ta6 = Text(FDistribution(-3,5,x))",
+        "tb6 = Text(FDistribution(-3,5,x,false))",
+        "tc6 = Text(FDistribution(5,-3,x))",
+        "td6 = Text(FDistribution(5,-3,x,false))",
+        "ta7 = Text(FDistribution(-5/2,5,x))",
+        "tb7 = Text(FDistribution(-5/2,5,x,false))",
+        "tc7 = Text(FDistribution(5,-5/2,x))",
+        "td7 = Text(FDistribution(5,-5/2,x,false))",
+        "ta8 = Text(FDistribution(1,5,x))",
+        "tb8 = Text(FDistribution(1,5,x,false))",
+        "tc8 = Text(FDistribution(5,1,x))",
+        "td8 = Text(FDistribution(5,1,x,false))",
+        "ta9 = Text(FDistribution(0,5,x))",
+        "tb9 = Text(FDistribution(0,5,x,false))",
+        "tc9 = Text(FDistribution(5,0,x))",
+        "td9 = Text(FDistribution(5,0,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-004",
+      "group": "probability",
+      "script": [
+        "fa1 = FormulaText(FDistribution(5/2,5,x))",
+        "fb1 = FormulaText(FDistribution(5/2,5,x,false))",
+        "fc1 = FormulaText(FDistribution(5,5/2,x))",
+        "fd1 = FormulaText(FDistribution(5,5/2,x,false))",
+        "fa2 = FormulaText(FDistribution(2.5,5,x))",
+        "fb2 = FormulaText(FDistribution(2.5,5,x,false))",
+        "fc2 = FormulaText(FDistribution(5,2.5,x))",
+        "fd2 = FormulaText(FDistribution(5,2.5,x,false))",
+        "fa3 = FormulaText(FDistribution(\u03c0/2,5,x))",
+        "fb3 = FormulaText(FDistribution(\u03c0/2,5,x,false))",
+        "fc3 = FormulaText(FDistribution(5,\u03c0/2,x))",
+        "fd3 = FormulaText(FDistribution(5,\u03c0/2,x,false))",
+        "fa4 = FormulaText(FDistribution(sqrt(2),5,x))",
+        "fb4 = FormulaText(FDistribution(sqrt(2),5,x,false))",
+        "fc4 = FormulaText(FDistribution(5,sqrt(2),x))",
+        "fd4 = FormulaText(FDistribution(5,sqrt(2),x,false))",
+        "fa5 = FormulaText(FDistribution(7/7,5,x))",
+        "fb5 = FormulaText(FDistribution(7/7,5,x,false))",
+        "fc5 = FormulaText(FDistribution(5,7/7,x))",
+        "fd5 = FormulaText(FDistribution(5,7/7,x,false))",
+        "fa6 = FormulaText(FDistribution(-3,5,x))",
+        "fb6 = FormulaText(FDistribution(-3,5,x,false))",
+        "fc6 = FormulaText(FDistribution(5,-3,x))",
+        "fd6 = FormulaText(FDistribution(5,-3,x,false))",
+        "fa7 = FormulaText(FDistribution(-5/2,5,x))",
+        "fb7 = FormulaText(FDistribution(-5/2,5,x,false))",
+        "fc7 = FormulaText(FDistribution(5,-5/2,x))",
+        "fd7 = FormulaText(FDistribution(5,-5/2,x,false))",
+        "fa8 = FormulaText(FDistribution(1,5,x))",
+        "fb8 = FormulaText(FDistribution(1,5,x,false))",
+        "fc8 = FormulaText(FDistribution(5,1,x))",
+        "fd8 = FormulaText(FDistribution(5,1,x,false))",
+        "fa9 = FormulaText(FDistribution(0,5,x))",
+        "fb9 = FormulaText(FDistribution(0,5,x,false))",
+        "fc9 = FormulaText(FDistribution(5,0,x))",
+        "fd9 = FormulaText(FDistribution(5,0,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-005",
+      "group": "probability",
+      "script": [
+        "s = 2.5",
+        "ta = Text(FDistribution(s,5,x))",
+        "tb = Text(FDistribution(s,5,x,false))",
+        "tc = Text(FDistribution(5,s,x))",
+        "td = Text(FDistribution(5,s,x,false))",
+        "fa = FormulaText(FDistribution(s,5,x))",
+        "fd = FormulaText(FDistribution(5,s,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 1.5
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-006",
+      "group": "probability",
+      "script": [
+        "m = 5",
+        "n = m/2",
+        "ta = Text(FDistribution(n,5,x))",
+        "tb = Text(FDistribution(n,5,x,false))",
+        "tc = Text(FDistribution(5,n,x))",
+        "td = Text(FDistribution(5,n,x,false))",
+        "fa = FormulaText(FDistribution(n,5,x))",
+        "fd = FormulaText(FDistribution(5,n,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 7
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -5
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-007",
+      "group": "probability",
+      "script": [
+        "m = 3",
+        "n = 2.5",
+        "fa = FormulaText(FDistribution(m,n,x),false)",
+        "fb = FormulaText(FDistribution(m,n,x,false),false)",
+        "fc = FormulaText(FDistribution(3,-n,x),false)",
+        "fd = FormulaText(FDistribution(3,-5,x))",
+        "fe = FormulaText(FDistribution(3,-5,x,false))",
+        "ta = Text(FDistribution(m,n,x))",
+        "tb = Text(FDistribution(m,n,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 5
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-008",
+      "group": "probability",
+      "script": [
+        "m = 6",
+        "n = m - 5",
+        "ta = Text(FDistribution(3,n,x))",
+        "tb = Text(FDistribution(3,n,x,false))",
+        "tc = Text(FDistribution(n,3,x))",
+        "td = Text(FDistribution(n,3,x,false))",
+        "fa = FormulaText(FDistribution(3,n,x))",
+        "fd = FormulaText(FDistribution(3,n,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 5.5
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3.25
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributiontext-009",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "ta = Text(FDistribution(a,5,x))",
+        "tb = Text(FDistribution(a,5,x,false))",
+        "tc = Text(FDistribution(5,a,x))",
+        "td = Text(FDistribution(5,a,x,false))",
+        "fa = FormulaText(FDistribution(a,5,x))",
+        "fd = FormulaText(FDistribution(5,a,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        }
+      ]
+    },
+    {
       "id": "probability-fdistribution-001",
       "group": "probability",
       "script": [

@@ -573,6 +573,13 @@ impl Format {
                         self.number(ctx.full_number(numerator)),
                         self.number(ctx.full_number(denominator)),
                     );
+                    // Unlike the t distribution, a plain-text quotient and
+                    // a power base do not bracket a fraction definition: the
+                    // reference attaches its expression to the output
+                    // without resolving it, so each parameter stays a leaf
+                    // wrapper and `StringTemplate.isSinglePowerArg` takes
+                    // its `isLeaf` branch. A power base is bracketed only
+                    // when its text starts with a minus.
                     let base = if d.starts_with('-') {
                         self.parenthesize(&d)
                     } else {
