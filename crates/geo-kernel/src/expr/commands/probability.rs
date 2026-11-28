@@ -143,7 +143,7 @@ pub(in crate::expr) fn value_type(
 /// The distribution a scalar command builds and keeps between computes
 /// (`AlgoDistribution.getDist`). The logistic and log-normal commands have
 /// algorithms of their own that keep none.
-fn kept_distribution(op: Probability) -> Option<Family> {
+pub(in crate::expr) fn kept_distribution(op: Probability) -> Option<Family> {
     match op {
         Probability::Normal { function: false } | Probability::InverseNormal => {
             Some(Family::Normal)
@@ -916,5 +916,22 @@ mod tests {
         assert!(undefined(&c, "u"));
         c.set_number(id(&c, "t"), 3.0).unwrap();
         assert!(undefined(&c, "u"));
+    }
+
+    #[test]
+    fn a_distribution_command_in_an_untaken_branch_keeps_its_distribution() {
+        let mut c = crate::script::load(
+            "c = false\nk = 2\nl = 3\nt = 1\na = If(c, Weibull(k,l,t), 0)\
+             \nb = If(c, Weibull(k,l,t) + 1, 0)",
+        )
+        .unwrap();
+        let kept = super::weibull(2.0, 3.0, 2.0, true);
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "b")), (0.0, 0.0));
+        c.set_number(id(&c, "t"), 2.0).unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "b")), (0.0, 0.0));
+        // The helper algorithms of the branch computed with their inputs.
+        crate::script::exec(&mut c, "c = true").unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "b")), (kept, kept + 1.0));
     }
 }

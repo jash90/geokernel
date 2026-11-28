@@ -289,6 +289,69 @@
           "value": 3
         }
       ]
+    },
+    {
+      "id": "probability-distcachemoves-006",
+      "group": "probability",
+      "script": [
+        "c = false",
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "a = If(c, Weibull(k,l,t), 0)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "c = false"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        }
+      ]
     }
   ]
 }

@@ -866,6 +866,10 @@ pub(crate) struct Entry {
     checks_branches: bool,
     /// Whether the expression contains a separate AlgoIf predecessor.
     pub(crate) has_if_algorithm: bool,
+    /// Whether the tree has a scalar distribution command that keeps a
+    /// distribution between computes, so that the commands of an untaken
+    /// `If` branch compute too (see `Ctx::conditional`).
+    keeps_distributions: bool,
     /// Whether this tree or an applied function needs an expression work meter.
     inverts: bool,
     /// The objects named in the tree (a function's inputs).
@@ -1076,12 +1080,16 @@ impl Entry {
             && p.nodes
                 .iter()
                 .any(|node| matches!(node, Node::If(IfMode::Algo | IfMode::AlgoNext, ..)));
+        let keeps_distributions = p.nodes.iter().any(|node| {
+            matches!(node, Node::Probability(op, ..) if commands::probability::kept_distribution(*op).is_some())
+        });
         let mut e = Entry {
             stuck: Stuck::default(),
             list_history: ListHistory::default(),
             distributions: distributions::Distributions::default(),
             checks_branches,
             has_if_algorithm,
+            keeps_distributions,
             inverts,
             lists,
             items: Vec::new(),
