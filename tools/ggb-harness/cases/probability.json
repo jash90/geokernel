@@ -2071,6 +2071,569 @@
           "action": "initial"
         }
       ]
+    },
+    {
+      "id": "probability-gamma-001",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "t = 3",
+        "v = 1",
+        "a = Gamma(k,t,v)",
+        "b = Gamma(k,t,v,true)",
+        "c = Gamma(k,t,v,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 30
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1.5
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0.01
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 7.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 100
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 250
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 700
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 800
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-gamma-002",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "t = 3",
+        "n = 1",
+        "p = n>0",
+        "f = Gamma(k,t,x)",
+        "g = Gamma(k,t,(x),false)",
+        "h = Gamma(k,t,x,p)",
+        "a = f(1)",
+        "b = g(2)",
+        "c = h(5)",
+        "d = IsDefined(h)",
+        "e1 = h(0)",
+        "g1 = g(0)",
+        "h1 = f(-1)",
+        "k1 = g(-2)",
+        "m1 = f(40)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 60
+        }
+      ]
+    },
+    {
+      "id": "probability-gamma-003",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "t = 3",
+        "p = 0",
+        "a = InverseGamma(k,t,p)",
+        "b = InverseGamma(k,t,0.7-0.2)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1e-16
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.025
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.999
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": -0.1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1.1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -2
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1e-10
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0.05
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 150
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.999999
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "probability-gamma-004",
+      "group": "probability",
+      "script": [
+        "s = 10^308",
+        "a = Gamma(2,1,10^300)",
+        "b = Gamma(2,1,10^(-300))",
+        "c = Gamma(2,1,10^(-300),false)",
+        "d = Gamma(2,1,10^300,false)",
+        "e1 = Gamma(s,s,s)",
+        "g1 = Gamma(0.5,s,s,false)",
+        "h1 = Gamma(2,1,1/0)",
+        "k1 = Gamma(2,1,1/0,false)",
+        "l1 = Gamma(2,1,-1/0)",
+        "m1 = Gamma(0.5,1,0,false)",
+        "n1 = Gamma(1,2,0,false)",
+        "o1 = InverseGamma(2,s,0.999)",
+        "p1 = Gamma(10^6,1,10^6)",
+        "q1 = Gamma(10^6,1,10^6,false)",
+        "r1 = Gamma(0.001,1,0.5)",
+        "f = Gamma(2,1,x,false)",
+        "g = Gamma(s,s,x)",
+        "h = Gamma(0.5,1,x,false)",
+        "u = f(10^(-300))",
+        "v = f(10^300)",
+        "w = g(s)",
+        "y1 = h(0)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-gamma-005",
+      "group": "probability",
+      "script": [
+        "L = Segment((0,0),(2,0))",
+        "a = Gamma(1.5,L,1)",
+        "b = InverseGamma(1.5,L,0.75)",
+        "f = (Gamma(1.5,L,x))",
+        "g = 2*Gamma(1.5,L,x,false)",
+        "h = If(x>0,Gamma(1.5,L,x),0)",
+        "c = f(1)",
+        "d = g(1)",
+        "q = h(1)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-gamma-006",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "t = 3",
+        "v = 1",
+        "p = 0.5",
+        "a = Gamma(k,t,v)",
+        "c = Gamma(k,t,v,false)",
+        "q = InverseGamma(k,t,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-gammaedges-001",
+      "group": "probability",
+      "script": [
+        "a = InverseGamma(2,3,0)",
+        "b = InverseGamma(2,3,1)",
+        "c = InverseGamma(2,3,-0.5)",
+        "d = InverseGamma(2,3,1.5)",
+        "e1 = InverseGamma(2,3,0/0)",
+        "g1 = InverseGamma(0/0,3,0.5)",
+        "h1 = InverseGamma(2,0/0,0.5)",
+        "k1 = InverseGamma(1/0,1,0.5)",
+        "l1 = InverseGamma(10^308,10^308,10^(-300))",
+        "m1 = InverseGamma(2,10^300,0.5)",
+        "n1 = Gamma(0/0,1,1)",
+        "o1 = Gamma(2,1,0/0,false)",
+        "p1 = Gamma(2,1/0,1)",
+        "r1 = InverseGamma(10^(-3),1,0.5)",
+        "s1 = InverseGamma(2,10^(-300),0.5)",
+        "f = Gamma(2,3,x)",
+        "g = Gamma(-2,-3,x,false)",
+        "m = 1.5",
+        "r = -4",
+        "q = Gamma(m,r,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(Gamma(1,2,x),false)",
+        "t1 = FormulaText(q)",
+        "t2 = FormulaText(q,false)",
+        "t3 = FormulaText(Gamma(m,r,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-gammaedges-002",
+      "group": "probability",
+      "script": [
+        "f = Gamma(1,1,x)",
+        "g = Gamma(1,1,x,false)",
+        "q = Gamma(1.5,2,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = Gamma(2,-3,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(Gamma(2,1,x,false))",
+        "k = FormulaText(Gamma(1,2,x,false))",
+        "l = Text(Gamma(2,1,x,false))",
+        "m1 = Text(Gamma(1,2,x,false))",
+        "n1 = Text(Gamma(1,-2,x,false))",
+        "o1 = FormulaText(Gamma(1,-2,x,false))",
+        "p1 = Text(Gamma(-1,2,x,false))",
+        "q1 = FormulaText(Gamma(-1,2,x,false))",
+        "r1 = Text(Gamma(0.5,1,x,false))",
+        "s1 = FormulaText(Gamma(0.5,0.25,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-gammaedges-003",
+      "group": "probability",
+      "script": [
+        "g = Gamma(-2,-3,x,false)",
+        "m = 1.5",
+        "r = -4",
+        "q = Gamma(m,r,x,false)",
+        "w = Gamma(m,r,x)",
+        "v = Gamma(0.5,2,x)",
+        "u = Gamma(12,2,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
     }
   ]
 }

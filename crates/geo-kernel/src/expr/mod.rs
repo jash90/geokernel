@@ -219,6 +219,7 @@ pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CAN
 pub(crate) mod math;
 mod names;
 mod parse;
+pub(crate) mod special;
 pub(crate) use parse::{Parsed, MAX_DEPTH};
 mod types;
 mod wide;

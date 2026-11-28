@@ -3322,3 +3322,9 @@ id = "probability-weibull-006"
 reason = "AlgoDistribution.getDist records the parameters before it builds the distribution. When the build rejects a non-positive shape or scale, the next update with the same parameters reuses the last valid distribution, so a sample or probability move after an invalid edit shows the old distribution's value. The kernel keeps no distribution between updates and stays undefined."
 mismatches = ["2:a", "2:c", "3:a", "3:c", "3:q", "4:a", "4:c", "4:q", "7:a", "7:c"]
 undefined = true
+
+[[gap]]
+id = "probability-gamma-006"
+reason = "AlgoDistribution.getDist records the parameters before it builds the distribution. When the build rejects a non-positive shape or scale, the next update with the same parameters reuses the last valid distribution, so a sample or probability move after an invalid edit shows the old distribution's value. The kernel keeps no distribution between updates and stays undefined."
+mismatches = ["2:a", "2:c", "3:a", "3:c", "3:q", "4:a", "4:c", "4:q", "7:a", "7:c"]
+undefined = true

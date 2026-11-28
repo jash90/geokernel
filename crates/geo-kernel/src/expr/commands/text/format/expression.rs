@@ -402,6 +402,63 @@ impl Format {
                     format!("If({x} < 0, 0, {branch})")
                 }
             }
+            Node::Probability(Probability::Gamma { function: true }, [shape, scale, x, flag]) => {
+                // The reference builds the expression from the live inputs,
+                // so unsubstituted LaTeX keeps their names, not the command.
+                // Plain text shows the function's value string either way.
+                let x = term(x, 0)?;
+                let number = |i| self.number(ctx.full_number(i));
+                let (shape, lowered, scale, base) = if substitute || !self.latex {
+                    let (shape, scale) = (number(shape), number(scale));
+                    let base = if scale.starts_with('-') {
+                        self.parenthesize(&scale)
+                    } else {
+                        scale.clone()
+                    };
+                    (shape.clone(), shape, scale, base)
+                } else {
+                    (
+                        term(shape, 0)?,
+                        term(shape, 4)?,
+                        term(scale, 0)?,
+                        term(scale, 8)?,
+                    )
+                };
+                let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
+                let branch = match (self.latex, cumulative) {
+                    (true, true) => format!(
+                        r"\frac{{ \gamma \left( {shape}, \frac{{{x}}}{{{scale}}} \right)}}{{ \Gamma \left( {shape} \right)}}"
+                    ),
+                    (false, true) => format!("gamma({shape}, {x} / {scale}) / gamma({shape})"),
+                    (true, false) => {
+                        // A power to 1 prints its base, and a factor 1 drops.
+                        let factor = match shape.as_str() {
+                            "1" if base == "1" => String::new(),
+                            "1" => format!(r"{base} \; "),
+                            _ => format!(r"{base}^{{{shape}}} \; "),
+                        };
+                        format!(
+                            r"\frac{{{x}^{{{lowered} - 1}} \; \mathit{{e}}^{{-\frac{{{x}}}{{{scale}}}}}}}{{{factor} \Gamma \left( {shape} \right)}}"
+                        )
+                    }
+                    (false, false) => {
+                        let power = match superscript(&shape) {
+                            Some(digits) => format!("{base}{digits}"),
+                            None => format!("{base}^({shape})"),
+                        };
+                        format!(
+                            "({x}^({lowered} - 1) ℯ^(-{x} / {scale})) / ({power} gamma({shape}))"
+                        )
+                    }
+                };
+                if self.latex {
+                    format!(
+                        r"\left\{{\begin{{array}}{{ll}} 0& : {x} < 0\\ {branch}& : \text{{otherwise}} \end{{array}}\right. "
+                    )
+                } else {
+                    format!("If({x} < 0, 0, {branch})")
+                }
+            }
             Node::Probability(
                 op @ (Probability::Normal { function: true }
                 | Probability::Cauchy { function: true }

@@ -5739,3 +5739,13 @@ cases = ["probability-weibull-002"]
 command = "Weibull"
 form = "number,number,function,boolean"
 cases = ["probability-weibull-002"]
+
+[[form]]
+command = "Gamma"
+form = "number,number,function"
+cases = ["probability-gamma-002"]
+
+[[form]]
+command = "Gamma"
+form = "number,number,function,boolean"
+cases = ["probability-gamma-002"]

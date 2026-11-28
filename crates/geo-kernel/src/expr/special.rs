@@ -1,0 +1,514 @@
+// Translated from Apache Commons Math 3.6 (Apache License 2.0) as GeoGebra
+// links it: the `org.apache:math-cross-platform:3.6.3` build pinned by
+// gradle/libs.versions.toml at GeoGebra commit
+// 112919f2d450ec7430a5cd3b65dba226fdc43b74. The classes are
+// `special.Gamma`, `util.ContinuedFraction`, `distribution.GammaDistribution`,
+// `distribution.AbstractRealDistribution` and `analysis.solvers.BrentSolver`.
+// That build calls `java.lang.Math`, not `FastMath`.
+
+//! Special functions and continuous distributions of GeoGebra's math
+//! library. `None` stands for an exception the library throws, which the
+//! reference turns into an undefined result.
+
+use std::f64::consts::{E, PI};
+
+use super::math;
+
+/// `Gamma.LANCZOS_G`.
+const LANCZOS_G: f64 = 607.0 / 128.0;
+/// `Gamma.LANCZOS`.
+const LANCZOS: [f64; 15] = [
+    0.999_999_999_999_997_1,
+    57.156_235_665_862_92,
+    -59.597_960_355_475_49,
+    14.136_097_974_741_746,
+    -0.491_913_816_097_620_2,
+    3.399_464_998_481_189e-5,
+    4.652_362_892_704_858e-5,
+    -9.837_447_530_487_956e-5,
+    1.580_887_032_249_125e-4,
+    -2.102_644_417_241_048_8e-4,
+    2.174_396_181_152_126_5e-4,
+    -1.643_181_065_367_639e-4,
+    8.441_822_398_385_275e-5,
+    -2.619_083_840_158_140_8e-5,
+    3.689_918_265_953_162_5e-6,
+];
+/// The default accuracy of `Gamma.regularizedGammaP` and `Q`.
+const EPSILON: f64 = 1e-14;
+/// The library iterates up to `Integer.MAX_VALUE` times and so can run for
+/// hours; the kernel gives up after this many series or continued-fraction
+/// terms, or solver evaluations, and leaves the result undefined.
+const MAX_ITERATIONS: u32 = 100_000;
+
+/// `Gamma.lanczos`.
+pub(crate) fn lanczos(x: f64) -> f64 {
+    let mut sum = 0.0;
+    for i in (1..LANCZOS.len()).rev() {
+        sum += LANCZOS[i] / (x + i as f64);
+    }
+    sum + LANCZOS[0]
+}
+
+/// `Gamma.logGamma`.
+pub(crate) fn log_gamma(x: f64) -> f64 {
+    if x.is_nan() || x <= 0.0 {
+        f64::NAN
+    } else if x < 0.5 {
+        log_gamma_1p(x) - libm::log(x)
+    } else if x <= 2.5 {
+        log_gamma_1p((x - 0.5) - 0.5)
+    } else if x <= 8.0 {
+        let n = libm::floor(x - 1.5) as i32;
+        let mut product = 1.0;
+        for i in 1..=n {
+            product *= x - f64::from(i);
+        }
+        log_gamma_1p(x - f64::from(n + 1)) + libm::log(product)
+    } else {
+        let sum = lanczos(x);
+        let tmp = x + LANCZOS_G + 0.5;
+        let half_log_2pi = 0.5 * libm::log(2.0 * PI);
+        ((x + 0.5) * libm::log(tmp)) - tmp + half_log_2pi + libm::log(sum / x)
+    }
+}
+
+/// `Gamma.logGamma1p` for `-0.5 <= x <= 1.5`.
+fn log_gamma_1p(x: f64) -> f64 {
+    -libm::log1p(inv_gamma_1p_m1(x))
+}
+
+/// `Gamma.invGamma1pm1`: `1 / Γ(1 + x) - 1` for `-0.5 <= x <= 1.5`.
+fn inv_gamma_1p_m1(x: f64) -> f64 {
+    const A0: f64 = 6.116_095_104_481_416e-9;
+    const A1: f64 = 6.247_308_301_164_655e-9;
+    const B: [f64; 8] = [
+        0.203_610_414_066_807,
+        0.026_620_534_842_894_922,
+        4.939_449_793_824_468e-4,
+        -8.514_194_324_403_149e-6,
+        -6.430_454_817_793_530_5e-6,
+        9.926_418_406_727_737e-7,
+        -6.077_618_957_228_252e-8,
+        1.957_558_366_146_397_4e-10,
+    ];
+    const P: [f64; 7] = [
+        6.116_095_104_481_416e-9,
+        6.871_674_113_067_198_6e-9,
+        6.820_161_668_496_171e-10,
+        4.686_843_322_948_848e-11,
+        1.572_833_027_710_446_3e-12,
+        -1.249_441_572_276_366_3e-13,
+        4.343_529_937_408_594e-15,
+    ];
+    const Q: [f64; 4] = [
+        0.305_696_107_836_522_1,
+        0.054_642_130_860_422_966,
+        0.004_956_830_093_825_887,
+        2.692_369_466_186_361_3e-4,
+    ];
+    const C: f64 = -0.422_784_335_098_467_13;
+    const C0: f64 = 0.577_215_664_901_532_9;
+    // C1 to C13.
+    const CS: [f64; 13] = [
+        -0.655_878_071_520_253_9,
+        -0.042_002_635_034_095_24,
+        0.166_538_611_382_291_48,
+        -0.042_197_734_555_544_33,
+        -0.009_621_971_527_876_973,
+        0.007_218_943_246_663_1,
+        -0.001_165_167_591_859_065_2,
+        -2.152_416_741_149_509_8e-4,
+        1.280_502_823_881_162e-4,
+        -2.013_485_478_078_824e-5,
+        -1.250_493_482_142_670_6e-6,
+        1.133_027_231_981_696e-6,
+        -2.056_338_416_977_607e-7,
+    ];
+    let t = if x <= 0.5 { x } else { (x - 0.5) - 0.5 };
+    // C12 down to C1 after C13.
+    let fold = |c13: f64| CS[..12].iter().rev().fold(c13, |c, &k| k + t * c);
+    if t < 0.0 {
+        let a = A0 + t * A1;
+        let b = 1.0 + t * B.iter().rev().skip(1).fold(B[7], |b, &k| k + t * b);
+        let c = C + t * fold(CS[12] + t * (a / b));
+        if x > 0.5 {
+            t * c / x
+        } else {
+            x * ((c + 0.5) + 0.5)
+        }
+    } else {
+        let p = P.iter().rev().skip(1).fold(P[6], |p, &k| k + t * p);
+        let q = 1.0 + t * Q.iter().rev().skip(1).fold(Q[3], |q, &k| k + t * q);
+        let c = C0 + t * fold(CS[12] + (p / q) * t);
+        if x > 0.5 {
+            (t / x) * ((c - 0.5) - 0.5)
+        } else {
+            x * c
+        }
+    }
+}
+
+/// `MyMath2.gamma` over the library's `logGamma`: undefined at the
+/// non-positive integers, by reflection below zero.
+pub(crate) fn gamma(x: f64) -> f64 {
+    if x <= 0.0 && math::is_equal(x, math::java_round(x) as f64) {
+        return f64::NAN;
+    }
+    if x >= 0.0 {
+        return libm::exp(log_gamma(x));
+    }
+    -PI / (x * libm::exp(log_gamma(-x)) * libm::sin(PI * x))
+}
+
+/// `MyMath2.gammaIncomplete`: the lower incomplete gamma function, `NaN`
+/// where the library throws.
+pub(crate) fn gamma_incomplete(a: f64, x: f64) -> f64 {
+    regularized_gamma_p(a, x).map_or(f64::NAN, |p| p * gamma(a))
+}
+
+/// `Gamma.regularizedGammaP`.
+pub(crate) fn regularized_gamma_p(a: f64, x: f64) -> Option<f64> {
+    if a.is_nan() || x.is_nan() || a <= 0.0 || x < 0.0 {
+        return Some(f64::NAN);
+    }
+    if x == 0.0 {
+        return Some(0.0);
+    }
+    if x >= a + 1.0 {
+        return Some(1.0 - regularized_gamma_q(a, x)?);
+    }
+    // The series.
+    let mut n = 0.0;
+    let mut an = 1.0 / a;
+    let mut sum = an;
+    while (an / sum).abs() > EPSILON && n < f64::from(MAX_ITERATIONS) && sum < f64::INFINITY {
+        n += 1.0;
+        an *= x / (a + n);
+        sum += an;
+    }
+    if n >= f64::from(MAX_ITERATIONS) {
+        None
+    } else if sum.is_infinite() {
+        Some(1.0)
+    } else {
+        Some(libm::exp(-x + (a * libm::log(x)) - log_gamma(a)) * sum)
+    }
+}
+
+/// `Gamma.regularizedGammaQ`.
+pub(crate) fn regularized_gamma_q(a: f64, x: f64) -> Option<f64> {
+    if a.is_nan() || x.is_nan() || a <= 0.0 || x < 0.0 {
+        return Some(f64::NAN);
+    }
+    if x == 0.0 {
+        return Some(1.0);
+    }
+    if x < a + 1.0 {
+        return Some(1.0 - regularized_gamma_p(a, x)?);
+    }
+    let fraction = continued_fraction(|n, x| ((2.0 * n) + 1.0) - a + x, |n, _| n * (a - n), x)?;
+    Some(libm::exp(-x + (a * libm::log(x)) - log_gamma(a)) * (1.0 / fraction))
+}
+
+/// `ContinuedFraction.evaluate` by the modified Lentz algorithm, with the
+/// terms `a(n, x)` and `b(n, x)`.
+fn continued_fraction(
+    a: impl Fn(f64, f64) -> f64,
+    b: impl Fn(f64, f64) -> f64,
+    x: f64,
+) -> Option<f64> {
+    const SMALL: f64 = 1e-50;
+    // `Precision.equals(v, 0, SMALL)`.
+    let tiny = |v: f64| if v.abs() <= SMALL { SMALL } else { v };
+    let mut h_prev = tiny(a(0.0, x));
+    let mut d_prev = 0.0;
+    let mut c_prev = h_prev;
+    let mut h = h_prev;
+    let mut n = 1;
+    while n < MAX_ITERATIONS {
+        let (an, bn) = (a(f64::from(n), x), b(f64::from(n), x));
+        let d = 1.0 / tiny(an + bn * d_prev);
+        let c = tiny(an + bn / c_prev);
+        let delta = c * d;
+        h = h_prev * delta;
+        if !h.is_finite() {
+            return None;
+        }
+        if (delta - 1.0).abs() < EPSILON {
+            break;
+        }
+        d_prev = d;
+        c_prev = c;
+        h_prev = h;
+        n += 1;
+    }
+    (n < MAX_ITERATIONS).then_some(h)
+}
+
+/// `GammaDistribution(shape, scale)`.
+pub(crate) struct GammaDistribution {
+    shape: f64,
+    scale: f64,
+    shifted_shape: f64,
+    density_prefactor1: f64,
+    density_prefactor2: f64,
+    min_y: f64,
+    max_log_y: f64,
+}
+
+impl GammaDistribution {
+    /// `None` for a non-positive shape or scale; `NaN` passes the check.
+    pub(crate) fn new(shape: f64, scale: f64) -> Option<Self> {
+        if shape <= 0.0 || scale <= 0.0 {
+            return None;
+        }
+        let shifted_shape = shape + LANCZOS_G + 0.5;
+        let aux = E / (2.0 * PI * shifted_shape);
+        let density_prefactor2 = shape * aux.sqrt() / lanczos(shape);
+        let density_prefactor1 = density_prefactor2 / scale
+            * math::java_pow(shifted_shape, -shape)
+            * libm::exp(shape + LANCZOS_G);
+        let log_max = libm::log(f64::MAX);
+        Some(Self {
+            shape,
+            scale,
+            shifted_shape,
+            density_prefactor1,
+            density_prefactor2,
+            min_y: shape + LANCZOS_G - log_max,
+            max_log_y: log_max / (shape - 1.0),
+        })
+    }
+
+    pub(crate) fn density(&self, x: f64) -> f64 {
+        if x < 0.0 {
+            return 0.0;
+        }
+        let y = x / self.scale;
+        if y <= self.min_y || libm::log(y) >= self.max_log_y {
+            // The direct formula would overflow; use logarithms.
+            let aux1 = (y - self.shifted_shape) / self.shifted_shape;
+            let aux2 = self.shape * (libm::log1p(aux1) - aux1);
+            let aux3 = -y * (LANCZOS_G + 0.5) / self.shifted_shape + LANCZOS_G + aux2;
+            return self.density_prefactor2 / x * libm::exp(aux3);
+        }
+        self.density_prefactor1 * libm::exp(-y) * math::java_pow(y, self.shape - 1.0)
+    }
+
+    pub(crate) fn cumulative_probability(&self, x: f64) -> Option<f64> {
+        if x <= 0.0 {
+            Some(0.0)
+        } else {
+            regularized_gamma_p(self.shape, x / self.scale)
+        }
+    }
+
+    /// `AbstractRealDistribution.inverseCumulativeProbability` with the
+    /// support `[0, ∞)`, the mean `shape * scale` and the variance
+    /// `shape * scale²`.
+    pub(crate) fn inverse_cumulative_probability(&self, p: f64) -> Option<f64> {
+        let mean = self.shape * self.scale;
+        let variance = self.shape * self.scale * self.scale;
+        inverse_cumulative_probability(
+            |x| self.cumulative_probability(x),
+            p,
+            0.0,
+            mean,
+            variance.sqrt(),
+        )
+    }
+}
+
+/// `AbstractRealDistribution.inverseCumulativeProbability` for a connected
+/// support with a finite lower bound and no upper bound.
+fn inverse_cumulative_probability(
+    cumulative: impl Fn(f64) -> Option<f64>,
+    p: f64,
+    lower: f64,
+    mean: f64,
+    deviation: f64,
+) -> Option<f64> {
+    // A NaN passes the library's check but finds no bracket later.
+    if !(0.0..=1.0).contains(&p) {
+        return None;
+    }
+    if p == 0.0 {
+        return Some(lower);
+    }
+    if p == 1.0 {
+        return Some(f64::INFINITY);
+    }
+    let chebyshev = mean.is_finite() && deviation.is_finite();
+    let upper = if chebyshev {
+        mean + deviation * (p / (1.0 - p)).sqrt()
+    } else {
+        let mut upper = 1.0;
+        let mut steps = 0;
+        while cumulative(upper)? < p {
+            upper *= 2.0;
+            steps += 1;
+            if steps > MAX_ITERATIONS {
+                return None;
+            }
+        }
+        upper
+    };
+    brent_solve(|x| Some(cumulative(x)? - p), lower, upper, 1e-9)
+}
+
+/// `UnivariateSolverUtils.solve`: a `BrentSolver` with the absolute
+/// accuracy `absolute`, the default relative accuracy 1e-14 and function
+/// value accuracy 1e-15, started at the middle of `[min, max]`.
+fn brent_solve(f: impl Fn(f64) -> Option<f64>, min: f64, max: f64, absolute: f64) -> Option<f64> {
+    const FUNCTION_ACCURACY: f64 = 1e-15;
+    let evaluations = std::cell::Cell::new(0);
+    let f = |x: f64| {
+        evaluations.set(evaluations.get() + 1);
+        if evaluations.get() > MAX_ITERATIONS {
+            return None;
+        }
+        f(x)
+    };
+    let initial = min + 0.5 * (max - min);
+    // `verifySequence`.
+    if min >= initial || initial >= max {
+        return None;
+    }
+    let y_initial = f(initial)?;
+    if y_initial.abs() <= FUNCTION_ACCURACY {
+        return Some(initial);
+    }
+    let y_min = f(min)?;
+    if y_min.abs() <= FUNCTION_ACCURACY {
+        return Some(min);
+    }
+    if y_initial * y_min < 0.0 {
+        return brent(&f, min, initial, y_min, y_initial, absolute);
+    }
+    let y_max = f(max)?;
+    if y_max.abs() <= FUNCTION_ACCURACY {
+        return Some(max);
+    }
+    if y_initial * y_max < 0.0 {
+        return brent(&f, initial, max, y_initial, y_max, absolute);
+    }
+    None
+}
+
+/// `BrentSolver.brent`.
+fn brent(
+    f: &impl Fn(f64) -> Option<f64>,
+    lo: f64,
+    hi: f64,
+    f_lo: f64,
+    f_hi: f64,
+    t: f64,
+) -> Option<f64> {
+    const RELATIVE: f64 = 1e-14;
+    let (mut a, mut fa, mut b, mut fb) = (lo, f_lo, hi, f_hi);
+    let (mut c, mut fc) = (a, fa);
+    let mut d = b - a;
+    let mut e = d;
+    loop {
+        if fc.abs() < fb.abs() {
+            a = b;
+            b = c;
+            c = a;
+            fa = fb;
+            fb = fc;
+            fc = fa;
+        }
+        let tol = 2.0 * RELATIVE * b.abs() + t;
+        let m = 0.5 * (c - b);
+        // `Precision.equals(fb, 0)` allows one unit in the last place.
+        if m.abs() <= tol || fb.abs() <= f64::from_bits(1) {
+            return Some(b);
+        }
+        if e.abs() < tol || fa.abs() <= fb.abs() {
+            // Force bisection.
+            d = m;
+            e = d;
+        } else {
+            let mut s = fb / fa;
+            let mut p;
+            let mut q;
+            if a == c {
+                // Linear interpolation.
+                p = 2.0 * m * s;
+                q = 1.0 - s;
+            } else {
+                // Inverse quadratic interpolation.
+                q = fa / fc;
+                let r = fb / fc;
+                p = s * (2.0 * m * q * (q - r) - (b - a) * (r - 1.0));
+                q = (q - 1.0) * (r - 1.0) * (s - 1.0);
+            }
+            if p > 0.0 {
+                q = -q;
+            } else {
+                p = -p;
+            }
+            s = e;
+            e = d;
+            if p >= 1.5 * m * q - (tol * q).abs() || p >= (0.5 * s * q).abs() {
+                d = m;
+                e = d;
+            } else {
+                d = p / q;
+            }
+        }
+        a = b;
+        fa = fb;
+        if d.abs() > tol {
+            b += d;
+        } else if m > 0.0 {
+            b += tol;
+        } else {
+            b -= tol;
+        }
+        fb = f(b)?;
+        if (fb > 0.0 && fc > 0.0) || (fb <= 0.0 && fc <= 0.0) {
+            c = a;
+            fc = fa;
+            d = b - a;
+            e = d;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_gamma_matches_the_library() {
+        // Values of commons-math 3.6 `Gamma.logGamma`.
+        assert_eq!(log_gamma(1.0), 0.0);
+        assert!((log_gamma(0.5) - 0.572_364_942_924_700_1).abs() < 1e-15);
+        assert!((log_gamma(5.0) - 24f64.ln()).abs() < 1e-14);
+        assert!((log_gamma(20.0) - 39.339_884_187_199_495).abs() < 1e-13);
+        assert!(log_gamma(0.0).is_nan());
+    }
+
+    #[test]
+    fn regularized_gamma_takes_both_branches() {
+        let p = regularized_gamma_p(2.0, 1.0 / 3.0).unwrap();
+        assert!((p - 0.044_624_919_234_947_65).abs() < 1e-15);
+        let p = regularized_gamma_p(2.0, 10.0).unwrap();
+        assert!((p - 0.999_500_600_772_612_7).abs() < 1e-15);
+        assert!(regularized_gamma_p(2.0, f64::INFINITY).is_none());
+        assert!(regularized_gamma_p(-1.0, 1.0).unwrap().is_nan());
+    }
+
+    #[test]
+    fn gamma_quantile_inverts_the_distribution() {
+        let d = GammaDistribution::new(2.0, 3.0).unwrap();
+        let q = d.inverse_cumulative_probability(0.5).unwrap();
+        assert!((q - 5.035_040_970_049_985).abs() < 1e-9);
+        assert_eq!(d.inverse_cumulative_probability(0.0), Some(0.0));
+        assert_eq!(d.inverse_cumulative_probability(1.0), Some(f64::INFINITY));
+        assert!(d.inverse_cumulative_probability(1.5).is_none());
+        assert!(GammaDistribution::new(0.0, 1.0).is_none());
+    }
+}

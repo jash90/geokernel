@@ -3844,6 +3844,28 @@ fn weibull_functions_round_trip_with_explicit_flags() {
 }
 
 #[test]
+fn gamma_functions_round_trip_with_explicit_flags() {
+    let wb = Workbench::from_script(
+        "s = 2\nf = Gamma(1.5,s,(x))\ng = 2*Gamma(1.5,s,x)\nh = If(x>0,Gamma(1.5,s,x),0)\nk = Gamma(1.5,s,+x,false)\na = f(1.5)\nb = g(1.5)\nc = h(1.5)\nd = k(1.5)\ne = InverseGamma(1.5,s,0.25)\nr = Gamma(1.5,s,1.5,false)",
+    )
+    .unwrap();
+    let xml = exported_xml(&wb);
+    assert!(xml.contains("a0=\"1.5\" a1=\"s\" a2=\"x\" a3=\"true\""));
+    assert!(xml.contains("2*Gamma(1.5,s,x, true)"));
+    assert!(xml.contains("a1=\"Gamma(1.5,s,x, true)\""));
+    assert!(xml.contains("a0=\"1.5\" a1=\"s\" a2=\"x\" a3=\"false\""));
+    assert!(!xml.contains("+x"));
+    let (_, reopened) = round_trip("Gamma functions", &wb, None);
+    for label in ["a", "b", "c", "d", "e", "r"] {
+        let value = |w: &Workbench| {
+            let c = w.construction();
+            c.value(c.id(label).unwrap())
+        };
+        assert_eq!(value(&reopened), value(&wb), "{label}");
+    }
+}
+
+#[test]
 fn reloaded_fit_lines_follow_point_edits() {
     let wb = Workbench::from_script(
         "A = (1, 2)\nB = (3, 4)\nC = (5, 1)\nL = {A, B, C}\ng = FitLine(L)\nh = FitLineX({A, B, C})",

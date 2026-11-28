@@ -1,7 +1,7 @@
 use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 
 use super::{Ctx, Node, Parser, Ty, Val};
-use crate::expr::{math, NONE};
+use crate::expr::{math, special, NONE};
 
 pub(super) const NAMES: &[&str] = &[
     "Normal",
@@ -16,6 +16,8 @@ pub(super) const NAMES: &[&str] = &[
     "InverseLogNormal",
     "Weibull",
     "InverseWeibull",
+    "Gamma",
+    "InverseGamma",
 ];
 const QUANTILE_STEPS: u64 = 60;
 
@@ -33,6 +35,8 @@ pub(crate) enum Probability {
     InverseLogNormal,
     Weibull { function: bool },
     InverseWeibull,
+    Gamma { function: bool },
+    InverseGamma,
 }
 
 impl Probability {
@@ -45,6 +49,7 @@ impl Probability {
                 | Self::Logistic { function: true }
                 | Self::LogNormal { function: true }
                 | Self::Weibull { function: true }
+                | Self::Gamma { function: true }
         )
     }
 
@@ -86,6 +91,10 @@ pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
             function: matches!(p.node(*x), Node::Var),
         },
         ("InverseWeibull", [_, _, _]) => Probability::InverseWeibull,
+        ("Gamma", [_, _, x] | [_, _, x, _]) => Probability::Gamma {
+            function: matches!(p.node(*x), Node::Var),
+        },
+        ("InverseGamma", [_, _, _]) => Probability::InverseGamma,
         _ => return Err(format!("wrong number of arguments to `{name}`")),
     };
     let mut slots = [NONE; 4];
@@ -118,6 +127,7 @@ pub(in crate::expr) fn value_type(
                     | Probability::Logistic { .. }
                     | Probability::LogNormal { .. }
                     | Probability::Weibull { .. }
+                    | Probability::Gamma { .. }
             ),
             Some(Ty::Num(_)) => matches!(op, Probability::Normal { function: false }),
             _ => false,
@@ -189,6 +199,15 @@ pub(in crate::expr) fn value<const M: bool>(
             };
         }
         Probability::InverseWeibull => return inverse_weibull(mean, deviation, x),
+        Probability::Gamma { function } => {
+            let cumulative = matches!(fourth, Val::B(true, _));
+            return if function {
+                gamma_function(mean, deviation, x, cumulative)
+            } else {
+                gamma(mean, deviation, x, cumulative)
+            };
+        }
+        Probability::InverseGamma => return inverse_gamma(mean, deviation, x),
         _ => {}
     }
     if matches!(op, Probability::Normal { function: true }) {
@@ -404,6 +423,53 @@ fn inverse_weibull(shape: f64, scale: f64, probability: f64) -> f64 {
     }
 }
 
+/// The scalar forms follow the reference's distribution library, which
+/// rejects a non-positive shape or scale and throws when its continued
+/// fraction diverges.
+fn gamma(shape: f64, scale: f64, x: f64, cumulative: bool) -> f64 {
+    if shape.is_nan() || scale.is_nan() || x.is_nan() {
+        return f64::NAN;
+    }
+    let Some(distribution) = special::GammaDistribution::new(shape, scale) else {
+        return f64::NAN;
+    };
+    if cumulative {
+        distribution.cumulative_probability(x).unwrap_or(f64::NAN)
+    } else {
+        distribution.density(x)
+    }
+}
+
+/// The function form evaluates the reference's expression tree without
+/// guards: `gamma(k, x/t) / Γ(k)` or `e^(-x/t) x^(k-1) / (Γ(k) t^k)`, and 0
+/// below x = 0.
+fn gamma_function(shape: f64, scale: f64, x: f64, cumulative: bool) -> f64 {
+    if x < 0.0 {
+        return 0.0;
+    }
+    let ratio = x / scale;
+    if cumulative {
+        return special::gamma_incomplete(shape, ratio) / special::gamma(shape);
+    }
+    let power = |base: f64, exponent: f64| {
+        if math::is_euler(base) {
+            exponent.exp()
+        } else {
+            math::my_pow(base, exponent)
+        }
+    };
+    libm::exp(-ratio) * power(x, shape - 1.0) / (special::gamma(shape) * power(scale, shape))
+}
+
+fn inverse_gamma(shape: f64, scale: f64, probability: f64) -> f64 {
+    if shape.is_nan() || scale.is_nan() || probability.is_nan() {
+        return f64::NAN;
+    }
+    special::GammaDistribution::new(shape, scale)
+        .and_then(|distribution| distribution.inverse_cumulative_probability(probability))
+        .unwrap_or(f64::NAN)
+}
+
 /// The inverse error function of the reference's math library, a piecewise
 /// polynomial in `-ln((1 - x)(1 + x))` (Giles 2010).
 /// Translated from Apache Commons Math `Erf.erfInv` (Apache License 2.0,
@@ -586,6 +652,12 @@ mod tests {
             "f = Weibull(2,1,2,3)",
             "f = Weibull(2,1,x,2)",
             "f = InverseWeibull(2,1,x)",
+            "f = Gamma(2,1,x+1)",
+            "f = Gamma(2,x,x)",
+            "f = Gamma(x,1,x)",
+            "f = Gamma(2,1,2,3)",
+            "f = Gamma(2,1,x,2)",
+            "f = InverseGamma(2,1,x)",
         ] {
             assert!(crate::script::load(source).is_err(), "{source}");
         }
