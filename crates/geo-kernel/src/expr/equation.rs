@@ -388,6 +388,10 @@ impl Builder {
         self.nodes[i as usize]
     }
 
+    pub(crate) fn lit(&self, i: u32) -> &Lit {
+        &self.lits[i as usize]
+    }
+
     /// Append a coordinate tree after charging its nodes in the caller.
     pub(crate) fn append_tree(&mut self, entry: &Entry) -> u32 {
         let offset = self.nodes.len() as u32;

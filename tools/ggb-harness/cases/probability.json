@@ -4414,6 +4414,166 @@
           "action": "initial"
         }
       ]
+    },
+    {
+      "id": "probability-tdistributionfraction-001",
+      "group": "probability",
+      "script": [
+        "a1 = 2.5",
+        "a2 = sqrt(2)",
+        "a3 = \u03c0/2",
+        "a4 = 7/7",
+        "a5 = -5/2",
+        "a6 = 10/4",
+        "m = 5",
+        "a7 = m/2",
+        "a8 = 1.2345",
+        "a9 = 0.1 + 0.2",
+        "b1 = 2.5000",
+        "b2 = 3\u03c0",
+        "b3 = \u212f/2",
+        "b4 = 2^(-1)",
+        "b5 = 1/3",
+        "b6 = 2\u03c0/4",
+        "p = 2.5",
+        "b7 = p/2",
+        "b8 = -7/7",
+        "b9 = 6/(-4)",
+        "t1 = Text(TDistribution(a1,x))",
+        "t2 = Text(TDistribution(a2,x))",
+        "t3 = Text(TDistribution(a3,x))",
+        "t4 = Text(TDistribution(a4,x))",
+        "t5 = Text(TDistribution(a5,x))",
+        "t6 = Text(TDistribution(a6,x))",
+        "t7 = Text(TDistribution(a7,x))",
+        "t8 = Text(TDistribution(a8,x))",
+        "t9 = Text(TDistribution(a9,x))",
+        "t10 = Text(TDistribution(b1,x))",
+        "t11 = Text(TDistribution(b2,x))",
+        "t12 = Text(TDistribution(b3,x))",
+        "t13 = Text(TDistribution(b4,x))",
+        "t14 = Text(TDistribution(b5,x))",
+        "t15 = Text(TDistribution(b6,x))",
+        "t16 = Text(TDistribution(b7,x))",
+        "t17 = Text(TDistribution(b8,x))",
+        "t18 = Text(TDistribution(b9,x))",
+        "u1 = Text(TDistribution(a1,x,false))",
+        "u2 = Text(TDistribution(a2,x,false))",
+        "u3 = Text(TDistribution(a3,x,false))",
+        "u4 = Text(TDistribution(a4,x,false))",
+        "u5 = Text(TDistribution(a5,x,false))",
+        "u6 = Text(TDistribution(a6,x,false))",
+        "u7 = Text(TDistribution(a7,x,false))",
+        "u8 = Text(TDistribution(a8,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-002",
+      "group": "probability",
+      "script": [
+        "s = 2.5",
+        "t = Text(TDistribution(s,x))",
+        "w = Text(TDistribution(s,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 1.5
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 2.5
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-003",
+      "group": "probability",
+      "script": [
+        "m = 5",
+        "n = m/2",
+        "t = Text(TDistribution(n,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-004",
+      "group": "probability",
+      "script": [
+        "m = 4",
+        "n = m/2",
+        "t = Text(TDistribution(n,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 5
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-005",
+      "group": "probability",
+      "script": [
+        "t1 = Text(TDistribution(sqrt(2),x))",
+        "t2 = Text(TDistribution(3\u03c0,x))",
+        "t3 = Text(TDistribution(1.2345,x))",
+        "t4 = Text(TDistribution(10/4,x))",
+        "t5 = Text(TDistribution(\u03c0/2,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
     }
   ]
 }

@@ -2831,6 +2831,7 @@ impl Construction {
             _ => None,
         };
         let decimal = expr::free_decimal(self, new).cloned();
+        let fraction = expr::free_fraction(self, new);
         let mut kept = self.checkpoint();
         kept.len = new.0;
         kept.step = checkpoint.step;
@@ -2895,7 +2896,7 @@ impl Construction {
                 }
             }
         }
-        expr::replace_free_decimal(self, id, decimal);
+        expr::replace_free_decimal(self, id, decimal, fraction);
         self.remove_file_definition(id);
         self.remove_construction_source(id);
         if let Some(source) = source {

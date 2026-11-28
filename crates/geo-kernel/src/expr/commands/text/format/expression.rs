@@ -610,9 +610,11 @@ impl Format {
                 }
                 let value = ctx.full_number(freedom_node);
                 let freedom = self.number(value);
-                // A quotient brackets a plain-text operand whose definition
-                // resolves to a fraction.
-                let operand = if !self.latex && resolves_to_fraction(ctx, freedom_node) {
+                // A plain-text quotient brackets a number whose definition
+                // is a fraction (`StringTemplate.isSinglePowerArg`).
+                let operand = if !self.latex
+                    && expr::fraction::definition_is_fraction(ctx.c, ctx.e, freedom_node)
+                {
                     self.parenthesize(&freedom)
                 } else {
                     freedom.clone()
@@ -883,37 +885,6 @@ impl Format {
             (true, Un::X | Un::Y) | (false, _) => self.command(unary_name(op), &[arg]),
             (true, _) => format!(r"\operatorname{{{}}} \left( {arg} \right)", unary_name(op)),
         }
-    }
-}
-
-/// `StringTemplate.isSinglePowerArg` fails for a number whose definition
-/// `Fractions.getResolution` turns into a quotient: a finite non-integer
-/// that it resolves exactly, which Euler's number prevents.
-fn resolves_to_fraction<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
-    let value = ctx.full_number(i);
-    value.is_finite() && value != value.trunc() && !mentions_euler(ctx, i, expr::parse::MAX_DEPTH)
-}
-
-fn mentions_euler<const M: bool>(ctx: &Ctx<'_, M>, i: u32, depth: u32) -> bool {
-    if depth == 0 || ctx.stop(1) {
-        return false;
-    }
-    let node = ctx.node(i);
-    match node {
-        Node::Num(value) => expr::math::is_euler(value),
-        Node::Obj(id) => match ctx.c.def(id) {
-            crate::Def::Expr(def) => {
-                let entry = expr::entry(ctx.c, def);
-                let nested = Ctx {
-                    e: entry,
-                    env: &Env::None,
-                    ..*ctx
-                };
-                mentions_euler(&nested, entry.root, depth - 1)
-            }
-            _ => false,
-        },
-        _ => expr::children(&node).any(|child| mentions_euler(ctx, child, depth - 1)),
     }
 }
 
