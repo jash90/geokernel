@@ -1108,6 +1108,14 @@ impl IntersectionState {
 #[cfg(test)]
 thread_local! {
     static PROTOCOL_CHECKPOINT_VISITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// The objects the sweep of armed distribution commands has looked at.
+    pub(crate) static ARMED_VISITS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Counts a visit of the sweep of armed distribution commands.
+fn armed_visit() {
+    #[cfg(test)]
+    ARMED_VISITS.with(|visits| visits.set(visits.get() + 1));
 }
 
 /// A geometric construction.
@@ -1181,6 +1189,11 @@ pub struct Construction {
     label_hints: std::sync::Mutex<HashMap<String, usize>>,
     // Scratch state for updates, kept to avoid allocating on every drag.
     dirty: DirtySet,
+    /// Marks of the sweep of armed distribution commands: the objects an
+    /// armed command reads, and those on the ways to it. Both are empty
+    /// between sweeps.
+    sweep_marks: DirtySet,
+    sweep_seen: DirtySet,
     /// Trees of the expression objects.
     pub(crate) exprs: expr::Table,
     /// How many times [`Construction::rollback`] has run: a checkpoint taken
@@ -1441,6 +1454,17 @@ impl DirtySet {
                 break;
             }
             pos /= 64;
+        }
+    }
+
+    /// Removes `i`. The levels above keep their marks; the next search
+    /// meets and clears them.
+    fn remove(&mut self, i: usize) {
+        let word = &mut self.levels[0][i / 64];
+        let bit = 1 << (i % 64);
+        if *word & bit != 0 {
+            *word &= !bit;
+            self.len -= 1;
         }
     }
 
@@ -2847,6 +2871,7 @@ impl Construction {
         self.defs[id.0] = def;
         self.values[id.0] = self.store_point_coordinates(id.0, value);
         self.hints[id.0] = hint;
+        expr::refresh_armed(self, id);
         let requires_replay = if let Some(bounds) = bounds {
             let old_max = self.slider_upper_bound(id);
             self.install_redefined_slider_bounds(id, bounds, old_max)
@@ -4131,44 +4156,99 @@ impl Construction {
 
     /// The objects with an armed distribution command: its last build
     /// failed while an older distribution stayed (see `expr::distributions`).
-    fn armed_distributions(&self) -> Vec<Id> {
+    /// Only the objects recorded as armed when they last computed are
+    /// looked at.
+    fn armed_distributions(&mut self) -> Vec<Id> {
         if !expr::may_have_armed_distributions(self) {
             return Vec::new();
         }
-        (0..self.len())
-            .filter(|&i| matches!(self.defs[i], Def::Expr(d) if expr::armed_distribution(self, d)))
-            .map(Id)
-            .collect()
+        let candidates = expr::take_armed(self);
+        let mut live = Vec::with_capacity(candidates.len());
+        for index in candidates {
+            armed_visit();
+            if matches!(self.defs.get(index), Some(Def::Expr(d)) if expr::armed_distribution(self, *d))
+            {
+                live.push(index);
+            }
+        }
+        let armed = live.iter().copied().map(Id).collect();
+        expr::give_armed(self, live);
+        armed
     }
 
-    /// The objects that the update cascade of `starts` reaches, by index,
-    /// and those of `armed` among them; `None` when none is reached.
+    /// The armed objects that the update cascade of `starts` reaches, and
+    /// the objects on the ways from `starts` to them, by index and in
+    /// order; `None` when there is none.
     fn armed_distribution_cascade(
-        &self,
+        &mut self,
         starts: &[Id],
         armed: Vec<Id>,
-    ) -> Option<(Vec<bool>, Vec<Id>)> {
+    ) -> Option<(Vec<usize>, Vec<Id>)> {
         if armed.is_empty() {
             return None;
         }
-        let mut reached = vec![false; self.len()];
+        self.sweep_marks.fit(self.len());
+        self.sweep_seen.fit(self.len());
+        let mut reached = Vec::new();
+        let mut ways = Vec::new();
+        for candidate in armed {
+            if let Some(on_the_way) = self.ways_to(starts, candidate) {
+                reached.push(candidate);
+                ways.extend(on_the_way);
+            }
+        }
+        ways.sort_unstable();
+        ways.dedup();
+        (!reached.is_empty()).then_some((ways, reached))
+    }
+
+    /// The objects on the ways from `starts` to `armed` along the
+    /// dependency edges, both ends included; `None` when there is none.
+    /// Every object on such a way is one `armed` reads, so only those are
+    /// visited, however many objects the construction has besides.
+    fn ways_to(&mut self, starts: &[Id], armed: Id) -> Option<Vec<usize>> {
+        self.sweep_marks.insert(armed.0);
+        let mut reads = vec![armed.0];
+        let mut pending = vec![armed];
+        while let Some(id) = pending.pop() {
+            armed_visit();
+            for parent in self.reads(id) {
+                if parent.0 < self.len() && !self.sweep_marks.contains(parent.0) {
+                    self.sweep_marks.insert(parent.0);
+                    reads.push(parent.0);
+                    pending.push(parent);
+                }
+            }
+        }
+        let mut ways = Vec::new();
         let mut pending = Vec::new();
         for &start in starts {
-            if start.0 < self.len() && !reached[start.0] {
-                reached[start.0] = true;
+            if start.0 < self.len()
+                && self.sweep_marks.contains(start.0)
+                && !self.sweep_seen.contains(start.0)
+            {
+                self.sweep_seen.insert(start.0);
+                ways.push(start.0);
                 pending.push(start);
             }
         }
         while let Some(id) = pending.pop() {
             for child in self.children[id.0].iter() {
-                if !reached[child.0] {
-                    reached[child.0] = true;
+                armed_visit();
+                if self.sweep_marks.contains(child.0) && !self.sweep_seen.contains(child.0) {
+                    self.sweep_seen.insert(child.0);
+                    ways.push(child.0);
                     pending.push(child);
                 }
             }
         }
-        let armed: Vec<Id> = armed.into_iter().filter(|id| reached[id.0]).collect();
-        (!armed.is_empty()).then_some((reached, armed))
+        for &i in &reads {
+            self.sweep_marks.remove(i);
+        }
+        for &i in &ways {
+            self.sweep_seen.remove(i);
+        }
+        ways.contains(&armed.0).then_some(ways)
     }
 
     /// `GeoElement.updateCascade` computes every algorithm below `starts`,
@@ -4226,11 +4306,13 @@ impl Construction {
     /// Whether setting the free number `id` to the value it has computes
     /// something again: a distribution command below it whose last build
     /// failed shows the distribution it kept.
-    pub fn same_value_update_recomputes(&self, id: Id) -> bool {
-        id.0 < self.len()
-            && self
-                .armed_distribution_cascade(std::slice::from_ref(&id), self.armed_distributions())
-                .is_some()
+    pub fn same_value_update_recomputes(&mut self, id: Id) -> bool {
+        if id.0 >= self.len() {
+            return false;
+        }
+        let armed = self.armed_distributions();
+        self.armed_distribution_cascade(std::slice::from_ref(&id), armed)
+            .is_some()
     }
 
     /// Whether `id` or an object it reads has a distribution command that

@@ -469,7 +469,8 @@ pub(crate) struct Saved {
     conics: Vec<(usize, crate::algo::conic_nd::ConicData)>,
     arcs: Vec<(usize, crate::algo::arc::ArcData)>,
     discrete: Vec<(usize, LocusData)>,
-    expressions: Vec<(crate::expr::ExprDef, crate::expr::SavedResult)>,
+    /// The object, its expression and the result to put back.
+    expressions: Vec<(usize, crate::expr::ExprDef, crate::expr::SavedResult)>,
     inequality_helpers: BTreeMap<Id, Option<crate::expr::inequality::Helpers>>,
     inequality_helpers_changed: bool,
 }
@@ -526,7 +527,7 @@ impl Saved {
         let mut expressions = Vec::new();
         for &i in ids {
             if let Def::Expr(d) = c.defs[i] {
-                expressions.push((d, crate::expr::SavedResult::of(c, d)?));
+                expressions.push((i, d, crate::expr::SavedResult::of(c, d)?));
             }
         }
         let mut saved = Self::of(c, ids);
@@ -581,8 +582,8 @@ impl Saved {
             }
         }
         let restored_expressions = !self.expressions.is_empty();
-        for (def, result) in self.expressions {
-            result.restore(c, def);
+        for (i, def, result) in self.expressions {
+            result.restore(c, Id(i), def);
         }
         for &i in chain {
             let refresh = match c.defs[i] {

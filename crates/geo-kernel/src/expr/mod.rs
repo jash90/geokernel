@@ -1190,6 +1190,10 @@ pub(crate) struct Table {
     cascade: distributions::Cascade,
     /// Whether a distribution command may be armed.
     armed_distributions: bool,
+    /// The objects whose expression held an armed distribution command when
+    /// it last computed (see [`distributions`]), by index. One that no
+    /// longer does is removed where the list is read.
+    armed: Vec<usize>,
     /// Whether the last update stepped a distribution state that depends
     /// on its history.
     distribution_history: bool,
@@ -1236,6 +1240,7 @@ impl Table {
     pub(crate) fn truncate(&mut self, len: usize, objects: usize) {
         self.entries.truncate(len);
         self.free.truncate(objects);
+        self.armed.retain(|&i| i < objects);
     }
 }
 
@@ -1919,7 +1924,7 @@ fn evaluate_lists(
 pub(crate) fn initialize(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Error> {
     entry(c, d).distributions.begin();
     let result = initialize_tree(c, id, d);
-    commit_distributions(c, d);
+    commit_distributions(c, id, d);
     result
 }
 
@@ -2013,7 +2018,7 @@ impl SavedResult {
         })
     }
 
-    pub(crate) fn restore(self, c: &mut Construction, d: ExprDef) {
+    pub(crate) fn restore(self, c: &mut Construction, id: Id, d: ExprDef) {
         let e = &mut c.exprs.entries[d.index as usize];
         e.raw = self.raw;
         e.extra = self.extra;
@@ -2030,6 +2035,7 @@ impl SavedResult {
         if let Some(records) = self.list_records {
             *e.list_history.records() = records;
         }
+        refresh_armed(c, id);
     }
 }
 
@@ -2042,15 +2048,50 @@ pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) 
         c.exprs.entries[d.index as usize].graph_rewrites = cas::graph::refresh(c, e);
     }
     let result = update_value(c, id, d);
-    commit_distributions(c, d);
+    commit_distributions(c, id, d);
     result
 }
 
-/// Keeps the distribution steps of one compute of `d`.
-fn commit_distributions(c: &mut Construction, d: ExprDef) {
+/// Keeps the distribution steps of one compute of `d`, the expression of
+/// `id`.
+fn commit_distributions(c: &mut Construction, id: Id, d: ExprDef) {
     let (history, armed) = entry(c, d).distributions.commit();
     c.exprs.distribution_history |= history;
+    note_armed(c, id, armed);
+}
+
+/// Records whether the expression of `id` holds an armed distribution
+/// command (see [`distributions`]), so that an update looks for armed
+/// commands there only.
+pub(crate) fn note_armed(c: &mut Construction, id: Id, armed: bool) {
+    let list = &mut c.exprs.armed;
+    match list.binary_search(&id.0) {
+        Ok(at) if !armed => {
+            list.remove(at);
+        }
+        Err(at) if armed => list.insert(at, id.0),
+        _ => {}
+    }
     c.exprs.armed_distributions |= armed;
+    c.exprs.armed_distributions &= !list.is_empty();
+}
+
+/// [`note_armed`] for the expression `id` has now.
+pub(crate) fn refresh_armed(c: &mut Construction, id: Id) {
+    let armed = matches!(c.def(id), Def::Expr(d) if armed_distribution(c, d));
+    note_armed(c, id, armed);
+}
+
+/// Takes the objects that may hold an armed distribution command; see
+/// [`note_armed`].
+pub(crate) fn take_armed(c: &mut Construction) -> Vec<usize> {
+    std::mem::take(&mut c.exprs.armed)
+}
+
+/// Gives back those of the objects of [`take_armed`] that are armed.
+pub(crate) fn give_armed(c: &mut Construction, armed: Vec<usize>) {
+    c.exprs.armed_distributions &= !armed.is_empty();
+    c.exprs.armed = armed;
 }
 
 /// Whether an update since the last call stepped a distribution state that
@@ -2080,12 +2121,13 @@ pub(crate) fn failed_distribution(c: &Construction, d: ExprDef) -> bool {
     entry(c, d).distributions.failed()
 }
 
-/// Names the objects the update in progress reaches, by index, or `None`
-/// once it is done. `own` is the expression of an object redefined with
-/// the definition it has, whose own algorithm computes again.
+/// Names the objects the update in progress reaches, by index and in
+/// order, or `None` once it is done. `own` is the expression of an object
+/// redefined with the definition it has, whose own algorithm computes
+/// again.
 pub(crate) fn set_distribution_cascade(
     c: &mut Construction,
-    reached: Option<Vec<bool>>,
+    reached: Option<Vec<usize>>,
     own: Option<ExprDef>,
 ) {
     c.exprs.cascade.set(reached, own.map(|d| d.index));

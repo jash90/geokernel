@@ -200,17 +200,17 @@ impl Distributions {
     }
 }
 
-/// The objects the current update cascade reaches, by index, while it
-/// steps armed nodes (see the module documentation), and the expression of
-/// an object redefined with the definition it has.
+/// The objects the current update cascade reaches, by index and in
+/// order, while it steps armed nodes (see the module documentation), and
+/// the expression of an object redefined with the definition it has.
 #[derive(Default)]
 pub(crate) struct Cascade {
-    reached: Option<Vec<bool>>,
+    reached: Option<Vec<usize>>,
     own: Option<u32>,
 }
 
 impl Cascade {
-    pub(super) fn set(&mut self, reached: Option<Vec<bool>>, own: Option<u32>) {
+    pub(super) fn set(&mut self, reached: Option<Vec<usize>>, own: Option<u32>) {
         self.reached = reached;
         self.own = own;
     }
@@ -231,7 +231,7 @@ impl Cascade {
         let Some(reached) = self.reached.as_deref() else {
             return false;
         };
-        let reached = |id: crate::kernel::Id| reached.get(id.0).copied().unwrap_or(false);
+        let reached = |id: crate::kernel::Id| reached.binary_search(&id.0).is_ok();
         let mut pending = vec![node];
         while let Some(i) = pending.pop() {
             let node = &e.nodes[i as usize];

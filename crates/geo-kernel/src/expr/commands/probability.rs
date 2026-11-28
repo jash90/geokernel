@@ -934,4 +934,45 @@ mod tests {
         crate::script::exec(&mut c, "c = true").unwrap();
         assert_eq!((number(&c, "a"), number(&c, "b")), (kept, kept + 1.0));
     }
+
+    #[test]
+    fn an_armed_sweep_visits_only_what_the_armed_command_reads() {
+        fn sweep(unrelated: usize, armed_reads: &str, same: bool) -> (u64, usize) {
+            let mut script = format!(
+                "k = 2\nl = 3\nA = (1, 2)\na = Weibull(k,l,{armed_reads})\nM = (x(A) + 1, 1)"
+            );
+            for i in 0..unrelated {
+                script.push_str(&format!("\nv{i} = {i} + x(M)"));
+            }
+            let mut c = crate::script::load(&script).unwrap();
+            c.set_number(id(&c, "l"), -1.0).unwrap();
+            let before = crate::kernel::ARMED_VISITS.with(std::cell::Cell::get);
+            let to = if same { (1.0, 2.0) } else { (3.0, 2.0) };
+            let recomputed = c.move_point(id(&c, "A"), to.0, to.1).unwrap();
+            (
+                crate::kernel::ARMED_VISITS.with(std::cell::Cell::get) - before,
+                recomputed,
+            )
+        }
+        for (armed_reads, extra) in [("1", 0), ("x(A)", 1)] {
+            // The same coordinates: only an armed command below the point computes.
+            let (few, computed) = sweep(20, armed_reads, true);
+            assert_eq!(computed, extra, "{armed_reads}, same");
+            let (many, _) = sweep(2000, armed_reads, true);
+            assert_eq!(
+                few, many,
+                "{armed_reads}, same: the sweep looks at the unrelated objects"
+            );
+            assert!(many <= 8, "{armed_reads}, same: {many} visits");
+            // A real move computes what reads the point, as ever.
+            let (few, computed) = sweep(20, armed_reads, false);
+            assert_eq!(computed, 21 + extra, "{armed_reads}, moved");
+            let (many, _) = sweep(2000, armed_reads, false);
+            assert_eq!(
+                few, many,
+                "{armed_reads}, moved: the sweep looks at the unrelated objects"
+            );
+            assert!(many <= 8, "{armed_reads}, moved: {many} visits");
+        }
+    }
 }
