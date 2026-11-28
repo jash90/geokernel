@@ -1,0 +1,1552 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "probability-chisquared-001",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "v = 1",
+        "a = ChiSquared(k,v)",
+        "b = ChiSquared(k,v,true)",
+        "c = ChiSquared(k,v,false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "v", "value": 0.0 },
+        { "action": "set_number", "label": "v", "value": -1.0 },
+        { "action": "set_number", "label": "v", "value": 4.0 },
+        { "action": "set_number", "label": "v", "value": 60.0 },
+        { "action": "set_number", "label": "v", "value": 1.5 },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "set_number", "label": "v", "value": 0.0 },
+        { "action": "set_number", "label": "v", "value": 0.01 },
+        { "action": "set_number", "label": "k", "value": 3.0 },
+        { "action": "set_number", "label": "v", "value": 0.0 },
+        { "action": "set_number", "label": "v", "value": 2.0 },
+        { "action": "set_number", "label": "k", "value": 0.0 },
+        { "action": "set_number", "label": "k", "value": -1.0 },
+        { "action": "set_number", "label": "k", "value": -2.5 },
+        { "action": "set_number", "label": "k", "value": 2.5 },
+        { "action": "set_number", "label": "v", "value": 100.0 },
+        { "action": "set_number", "label": "k", "value": 500.0 },
+        { "action": "set_number", "label": "v", "value": 1400.0 },
+        { "action": "set_number", "label": "v", "value": 1600.0 },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        { "action": "set_number", "label": "v", "value": 0.001 },
+        { "action": "set_number", "label": "k", "value": 4.0 },
+        { "action": "set_number", "label": "v", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.3934693402873665 },
+          "b": { "type": "number", "defined": true, "value": 0.3934693402873665 },
+          "c": { "type": "number", "defined": true, "value": 0.30326532985631677 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "c": { "type": "number", "defined": true, "value": 0.5000000000000001 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "c": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 0.8646647167633873 },
+          "b": { "type": "number", "defined": true, "value": 0.8646647167633873 },
+          "c": { "type": "number", "defined": true, "value": 0.06766764161830637 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 60.0 },
+          "a": { "type": "number", "defined": true, "value": 0.9999999999999064 },
+          "b": { "type": "number", "defined": true, "value": 0.9999999999999064 },
+          "c": { "type": "number", "defined": true, "value": 4.6788114844200887E-14 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 1.5 },
+          "a": { "type": "number", "defined": true, "value": 0.5276334472589851 },
+          "b": { "type": "number", "defined": true, "value": 0.5276334472589851 },
+          "c": { "type": "number", "defined": true, "value": 0.2361832763705074 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 1.5 },
+          "a": { "type": "number", "defined": true, "value": 0.7793286380801531 },
+          "b": { "type": "number", "defined": true, "value": 0.7793286380801531 },
+          "c": { "type": "number", "defined": true, "value": 0.15386632280545529 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "c": { "type": "number", "defined": true, "infinity": 1 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 0.01 },
+          "a": { "type": "number", "defined": true, "value": 0.07965567455405799 },
+          "b": { "type": "number", "defined": true, "value": 0.07965567455405799 },
+          "c": { "type": "number", "defined": true, "value": 3.969525474769959 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 0.01 },
+          "a": { "type": "number", "defined": true, "value": 2.6516505865561003E-4 },
+          "b": { "type": "number", "defined": true, "value": 2.6516505865561003E-4 },
+          "c": { "type": "number", "defined": true, "value": 0.03969525474770117 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "c": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.42759329552912023 },
+          "b": { "type": "number", "defined": true, "value": 0.42759329552912023 },
+          "c": { "type": "number", "defined": true, "value": 0.2075537487102973 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -2.5 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.5 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.5262112203566578 },
+          "b": { "type": "number", "defined": true, "value": 0.5262112203566578 },
+          "c": { "type": "number", "defined": true, "value": 0.2029338238166168 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.5 },
+          "v": { "type": "number", "defined": true, "value": 100.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 2.829223954678124E-22 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 500.0 },
+          "v": { "type": "number", "defined": true, "value": 100.0 },
+          "a": { "type": "number", "defined": true, "value": 4.11682205443552E-90 },
+          "b": { "type": "number", "defined": true, "value": 4.11682205443552E-90 },
+          "c": { "type": "number", "defined": true, "value": 8.243859890235926E-90 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 500.0 },
+          "v": { "type": "number", "defined": true, "value": 1400.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0247035689558982E-86 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 500.0 },
+          "v": { "type": "number", "defined": true, "value": 1600.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.049892554702252E-115 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 1600.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 0.001 },
+          "a": { "type": "number", "defined": true, "value": 0.16495975076841285 },
+          "b": { "type": "number", "defined": true, "value": 0.16495975076841285 },
+          "c": { "type": "number", "defined": true, "value": 41.223444649362236 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 0.001 },
+          "a": { "type": "number", "defined": true, "value": 1.2495834114479173E-7 },
+          "b": { "type": "number", "defined": true, "value": 1.2495834114479173E-7 },
+          "c": { "type": "number", "defined": true, "value": 2.498750312447924E-4 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "b": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "c": { "type": "number", "defined": true, "value": 0.15163266492815838 }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquared-002",
+      "group": "probability",
+      "script": [
+        "k = 4",
+        "n = 1",
+        "p = n>0",
+        "f = ChiSquared(k,x)",
+        "g = ChiSquared(k,(x),false)",
+        "h = ChiSquared(k,x,p)",
+        "a = f(1)",
+        "b = g(2)",
+        "c = h(5)",
+        "d = IsDefined(h)",
+        "e1 = h(0)",
+        "g1 = g(0)",
+        "h1 = f(-1)",
+        "k1 = g(-2)",
+        "m1 = f(40)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 0.0 },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "set_number", "label": "k", "value": 0.5 },
+        { "action": "set_number", "label": "k", "value": 0.0 },
+        { "action": "set_number", "label": "k", "value": -1.0 },
+        { "action": "set_number", "label": "k", "value": -1.5 },
+        { "action": "set_number", "label": "k", "value": -2.0 },
+        { "action": "set_number", "label": "k", "value": 3.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "set_number", "label": "k", "value": 120.0 },
+        { "action": "set_number", "label": "k", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.026499021160743912],
+              [1.0, 0.09020401043104985],
+              [2.0, 0.2642411176571152],
+              [4.0, 0.5939941502901611],
+              [8.0, 0.9084218055563291]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09735009788392561],
+              [1.0, 0.15163266492815836],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.1353352832366127],
+              [8.0, 0.03663127777746836]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.026499021160743912],
+              [1.0, 0.09020401043104985],
+              [2.0, 0.2642411176571152],
+              [4.0, 0.5939941502901611],
+              [8.0, 0.9084218055563291]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "b": { "type": "number", "defined": true, "value": 0.18393972058572117 },
+          "c": { "type": "number", "defined": true, "value": 0.7127025048163538 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.0 },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999567157739 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.026499021160743912],
+              [1.0, 0.09020401043104985],
+              [2.0, 0.2642411176571152],
+              [4.0, 0.5939941502901611],
+              [8.0, 0.9084218055563291]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09735009788392561],
+              [1.0, 0.15163266492815836],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.1353352832366127],
+              [8.0, 0.03663127777746836]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09735009788392561],
+              [1.0, 0.15163266492815836],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.1353352832366127],
+              [8.0, 0.03663127777746836]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "b": { "type": "number", "defined": true, "value": 0.18393972058572117 },
+          "c": { "type": "number", "defined": true, "value": 0.1026062482798735 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.0 },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999567157739 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.22119921692859512],
+              [1.0, 0.3934693402873665],
+              [2.0, 0.6321205588285578],
+              [4.0, 0.8646647167633873],
+              [8.0, 0.9816843611112658]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.5],
+              [0.5, 0.38940039153570244],
+              [1.0, 0.3032653298563167],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.06766764161830635],
+              [8.0, 0.00915781944436709]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.5],
+              [0.5, 0.38940039153570244],
+              [1.0, 0.3032653298563167],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.06766764161830635],
+              [8.0, 0.00915781944436709]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.3934693402873665 },
+          "b": { "type": "number", "defined": true, "value": 0.18393972058572117 },
+          "c": { "type": "number", "defined": true, "value": 0.0410424993119494 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.5 },
+          "g1": { "type": "number", "defined": true, "value": 0.5 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999979388464 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.5204998778130466],
+              [1.0, 0.6826894921370859],
+              [2.0, 0.842700792949715],
+              [4.0, 0.9544997361036424],
+              [8.0, 0.9953222650189526]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 0.4393912894677224],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.10377687435514868],
+              [4.0, 0.026995483256594024],
+              [8.0, 0.0025833731692615066]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 0.4393912894677224],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.10377687435514868],
+              [4.0, 0.026995483256594024],
+              [8.0, 0.0025833731692615066]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.6826894921370859 },
+          "b": { "type": "number", "defined": true, "value": 0.10377687435514868 },
+          "c": { "type": "number", "defined": true, "value": 0.014644982561926485 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "infinity": 1 },
+          "g1": { "type": "number", "defined": true, "infinity": 1 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999997460371 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.7436779447314609],
+              [1.0, 0.8464864041916773],
+              [2.0, 0.9320788679898903],
+              [4.0, 0.9827139881404834],
+              [8.0, 0.9984573178033608]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 0.303780786595025],
+              [1.0, 0.14067411288159115],
+              [2.0, 0.05073345595415419],
+              [4.0, 0.01109755915624816],
+              [8.0, 8.930299168850419E-4]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 0.303780786595025],
+              [1.0, 0.14067411288159115],
+              [2.0, 0.05073345595415419],
+              [4.0, 0.01109755915624816],
+              [8.0, 8.930299168850419E-4]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.8464864041916773 },
+          "b": { "type": "number", "defined": true, "value": 0.05073345595415419 },
+          "c": { "type": "number", "defined": true, "value": 0.005693741133655942 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "infinity": 1 },
+          "g1": { "type": "number", "defined": true, "infinity": 1 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999999419686 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": false },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.8787825789354448],
+              [1.0, -0.24197072451914334],
+              [2.0, -0.05188843717757434],
+              [4.0, -0.006748870814148506],
+              [8.0, -3.2292164615768833E-4]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.8787825789354448],
+              [1.0, -0.24197072451914334],
+              [2.0, -0.05188843717757434],
+              [4.0, -0.006748870814148506],
+              [8.0, -3.2292164615768833E-4]
+            ]
+          },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": true, "value": -0.05188843717757434 },
+          "c": { "type": "number", "defined": true, "value": -0.0029289965123852975 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "infinity": -1 },
+          "g1": { "type": "number", "defined": true, "infinity": -1 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.9113423597850748],
+              [1.0, -0.21101116932238673],
+              [2.0, -0.03805009196561564],
+              [4.0, -0.004161584683593059],
+              [8.0, -1.6744310941594536E-4]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.9113423597850748],
+              [1.0, -0.21101116932238673],
+              [2.0, -0.03805009196561564],
+              [4.0, -0.004161584683593059],
+              [8.0, -1.6744310941594536E-4]
+            ]
+          },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": true, "value": -0.03805009196561564 },
+          "c": { "type": "number", "defined": true, "value": -0.0017081223400967824 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "infinity": -1 },
+          "g1": { "type": "number", "defined": true, "infinity": -1 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": false },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "boolean", "defined": true, "value": false },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08110858834532415],
+              [1.0, 0.1987480430987992],
+              [2.0, 0.42759329552912023],
+              [4.0, 0.7385358700508892],
+              [8.0, 0.9539882943107685]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.2196956447338612],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.20755374871029736],
+              [4.0, 0.1079819330263761],
+              [8.0, 0.020666985354092053]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.2196956447338612],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.20755374871029736],
+              [4.0, 0.1079819330263761],
+              [8.0, 0.020666985354092053]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.1987480430987992 },
+          "b": { "type": "number", "defined": true, "value": 0.20755374871029736 },
+          "c": { "type": "number", "defined": true, "value": 0.07322491280963243 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.0 },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999893449096 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08110858834532415],
+              [1.0, 0.1987480430987992],
+              [2.0, 0.42759329552912023],
+              [4.0, 0.7385358700508892],
+              [8.0, 0.9539882943107685]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.2196956447338612],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.20755374871029736],
+              [4.0, 0.1079819330263761],
+              [8.0, 0.020666985354092053]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08110858834532415],
+              [1.0, 0.1987480430987992],
+              [2.0, 0.42759329552912023],
+              [4.0, 0.7385358700508892],
+              [8.0, 0.9539882943107685]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.1987480430987992 },
+          "b": { "type": "number", "defined": true, "value": 0.20755374871029736 },
+          "c": { "type": "number", "defined": true, "value": 0.8282028557032647 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.0 },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999893449096 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 120.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 7.070261625917084E-119],
+              [1.0, 6.374588457106804E-101],
+              [2.0, 4.494768303810648E-83],
+              [4.0, 1.9386781630612564E-65],
+              [8.0, 3.1308866562806494E-48]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 8.449544479971637E-117],
+              [1.0, 3.7934068159728746E-99],
+              [2.0, 1.326331009243337E-81],
+              [4.0, 2.8127244327171222E-64],
+              [8.0, 2.1943604444158786E-47]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 7.070261625917084E-119],
+              [1.0, 6.374588457106804E-101],
+              [2.0, 4.494768303810648E-83],
+              [4.0, 1.9386781630612564E-65],
+              [8.0, 3.1308866562806494E-48]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 6.374588457106804E-101 },
+          "b": { "type": "number", "defined": true, "value": 1.326331009243337E-81 },
+          "c": { "type": "number", "defined": true, "value": 7.738391146904031E-60 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.0 },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 4.2332846947127973E-13 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.026499021160743912],
+              [1.0, 0.09020401043104985],
+              [2.0, 0.2642411176571152],
+              [4.0, 0.5939941502901611],
+              [8.0, 0.9084218055563291]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09735009788392561],
+              [1.0, 0.15163266492815836],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.1353352832366127],
+              [8.0, 0.03663127777746836]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.026499021160743912],
+              [1.0, 0.09020401043104985],
+              [2.0, 0.2642411176571152],
+              [4.0, 0.5939941502901611],
+              [8.0, 0.9084218055563291]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "b": { "type": "number", "defined": true, "value": 0.18393972058572117 },
+          "c": { "type": "number", "defined": true, "value": 0.7127025048163538 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e1": { "type": "number", "defined": true, "value": 0.0 },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.9999999567157739 }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquared-003",
+      "group": "probability",
+      "script": [
+        "k = 4",
+        "p = 0",
+        "a = InverseChiSquared(k,p)",
+        "b = InverseChiSquared(k,0.7-0.2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "p", "value": 1.0E-16 },
+        { "action": "set_number", "label": "p", "value": 0.025 },
+        { "action": "set_number", "label": "p", "value": 0.25 },
+        { "action": "set_number", "label": "p", "value": 0.5 },
+        { "action": "set_number", "label": "p", "value": 0.75 },
+        { "action": "set_number", "label": "p", "value": 0.999 },
+        { "action": "set_number", "label": "p", "value": 1.0 },
+        { "action": "set_number", "label": "p", "value": -0.1 },
+        { "action": "set_number", "label": "p", "value": 1.1 },
+        { "action": "set_number", "label": "p", "value": 0.75 },
+        { "action": "set_number", "label": "k", "value": 0.0 },
+        { "action": "set_number", "label": "k", "value": -2.0 },
+        { "action": "set_number", "label": "k", "value": 1.0 },
+        { "action": "set_number", "label": "p", "value": 1.0E-10 },
+        { "action": "set_number", "label": "k", "value": 0.1 },
+        { "action": "set_number", "label": "p", "value": 0.3 },
+        { "action": "set_number", "label": "k", "value": 300.0 },
+        { "action": "set_number", "label": "p", "value": 0.999999 },
+        { "action": "set_number", "label": "k", "value": 2.5 },
+        { "action": "set_number", "label": "p", "value": 0.5 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 1.0E-16 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.025 },
+          "a": { "type": "number", "defined": true, "value": 0.48441855708731163 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 1.9225575259183667 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.5 },
+          "a": { "type": "number", "defined": true, "value": 3.3566939800333233 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 5.3852690577793965 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.999 },
+          "a": { "type": "number", "defined": true, "value": 18.46682695260828 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 1.0 },
+          "a": { "type": "number", "defined": true, "infinity": 1 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": -0.1 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 1.1 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 5.3852690577793965 },
+          "b": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.75 },
+          "a": { "type": "number", "defined": true, "value": 1.3233036969314982 },
+          "b": { "type": "number", "defined": true, "value": 0.4549364231195736 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 1.0E-10 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.4549364231195736 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.1 },
+          "p": { "type": "number", "defined": true, "value": 1.0E-10 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.1148103387691528E-6 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.1 },
+          "p": { "type": "number", "defined": true, "value": 0.3 },
+          "a": { "type": "number", "defined": true, "value": 1.6081158072584933E-9 },
+          "b": { "type": "number", "defined": true, "value": 1.1148103387691528E-6 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 300.0 },
+          "p": { "type": "number", "defined": true, "value": 0.3 },
+          "a": { "type": "number", "defined": true, "value": 286.6877579050034 },
+          "b": { "type": "number", "defined": true, "value": 299.3335973492188 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 300.0 },
+          "p": { "type": "number", "defined": true, "value": 0.999999 },
+          "a": { "type": "number", "defined": true, "value": 431.1413577222621 },
+          "b": { "type": "number", "defined": true, "value": 299.3335973492188 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.5 },
+          "p": { "type": "number", "defined": true, "value": 0.999999 },
+          "a": { "type": "number", "defined": true, "value": 29.20048572912058 },
+          "b": { "type": "number", "defined": true, "value": 1.873847767780876 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 2.5 },
+          "p": { "type": "number", "defined": true, "value": 0.5 },
+          "a": { "type": "number", "defined": true, "value": 1.873847767780876 },
+          "b": { "type": "number", "defined": true, "value": 1.873847767780876 }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquared-004",
+      "group": "probability",
+      "script": [
+        "s = 10^308",
+        "a = ChiSquared(4,10^300)",
+        "b = ChiSquared(4,10^(-300))",
+        "c = ChiSquared(4,10^(-300),false)",
+        "d = ChiSquared(4,10^300,false)",
+        "e1 = ChiSquared(s,s)",
+        "g1 = ChiSquared(1,s,false)",
+        "h1 = ChiSquared(4,1/0)",
+        "k1 = ChiSquared(4,1/0,false)",
+        "l1 = ChiSquared(4,-1/0)",
+        "m1 = ChiSquared(1,0,false)",
+        "n1 = ChiSquared(2,0,false)",
+        "o1 = InverseChiSquared(s,0.999)",
+        "p1 = ChiSquared(2*10^6,2*10^6)",
+        "q1 = ChiSquared(2*10^6,2*10^6,false)",
+        "r1 = ChiSquared(0.002,0.5)",
+        "f = ChiSquared(4,x,false)",
+        "g = ChiSquared(s,x)",
+        "h = ChiSquared(1,x,false)",
+        "u = f(10^(-300))",
+        "v = f(10^300)",
+        "w = g(s)",
+        "y1 = h(0)",
+        "z1 = ChiSquared(1/0,1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "number", "defined": true, "value": 1.0E308 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "c": { "type": "number", "defined": true, "value": 2.5000000000000005E-301 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": true, "value": 0.0 },
+          "h1": { "type": "number", "defined": false },
+          "k1": { "type": "number", "defined": false },
+          "l1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "infinity": 1 },
+          "n1": { "type": "number", "defined": true, "value": 0.5000000000000001 },
+          "o1": { "type": "number", "defined": false },
+          "p1": { "type": "number", "defined": true, "value": 0.500132980418135 },
+          "q1": { "type": "number", "defined": true, "value": 1.994711235781225E-4 },
+          "r1": { "type": "number", "defined": true, "value": 0.9989556556197285 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09735009788392561],
+              [1.0, 0.15163266492815836],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.1353352832366127],
+              [8.0, 0.03663127777746836]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 0.4393912894677224],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.10377687435514868],
+              [4.0, 0.026995483256594024],
+              [8.0, 0.0025833731692615066]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 2.5E-301 },
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": false },
+          "y1": { "type": "number", "defined": true, "infinity": 1 },
+          "z1": { "type": "number", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquared-005",
+      "group": "probability",
+      "script": [
+        "L = Segment((0,0),(3,0))",
+        "a = ChiSquared(L,1)",
+        "b = InverseChiSquared(L,0.75)",
+        "f = (ChiSquared(L,x))",
+        "g = 2*ChiSquared(L,x,false)",
+        "h = If(x>0,ChiSquared(L,x),0)",
+        "c = f(1)",
+        "d = g(1)",
+        "q = h(1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "L": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.1987480430987992 },
+          "b": { "type": "number", "defined": true, "value": 4.108344935716363 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08110858834532415],
+              [1.0, 0.1987480430987992],
+              [2.0, 0.42759329552912023],
+              [4.0, 0.7385358700508892],
+              [8.0, 0.9539882943107685]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.4393912894677224],
+              [1.0, 0.4839414490382867],
+              [2.0, 0.4151074974205947],
+              [4.0, 0.2159638660527522],
+              [8.0, 0.041333970708184106]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08110858834532415],
+              [1.0, 0.1987480430987992],
+              [2.0, 0.42759329552912023],
+              [4.0, 0.7385358700508892],
+              [8.0, 0.9539882943107685]
+            ]
+          },
+          "c": { "type": "number", "defined": true, "value": 0.1987480430987992 },
+          "d": { "type": "number", "defined": true, "value": 0.4839414490382867 },
+          "q": { "type": "number", "defined": true, "value": 0.1987480430987992 }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquared-006",
+      "group": "probability",
+      "script": [
+        "k = 4",
+        "v = 1",
+        "p = 0.5",
+        "a = ChiSquared(k,v)",
+        "c = ChiSquared(k,v,false)",
+        "q = InverseChiSquared(k,p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": -1.0 },
+        { "action": "set_number", "label": "v", "value": 2.0 },
+        { "action": "set_number", "label": "p", "value": 0.25 },
+        { "action": "set_number", "label": "k", "value": -1.0 },
+        { "action": "set_number", "label": "v", "value": 3.0 },
+        { "action": "set_number", "label": "k", "value": 3.0 },
+        { "action": "set_number", "label": "k", "value": 0.0 },
+        { "action": "set_number", "label": "v", "value": 1.0 },
+        { "action": "set_number", "label": "k", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.5 },
+          "a": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "c": { "type": "number", "defined": true, "value": 0.15163266492815838 },
+          "q": { "type": "number", "defined": true, "value": 3.3566939800333233 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.5 },
+          "a": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "q": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.5 },
+          "a": { "type": "number", "defined": true, "value": 0.2642411176571152 },
+          "c": { "type": "number", "defined": true, "value": 0.1839397205857212 },
+          "q": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.2642411176571152 },
+          "c": { "type": "number", "defined": true, "value": 0.1839397205857212 },
+          "q": { "type": "number", "defined": true, "value": 1.9225575259183667 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.2642411176571152 },
+          "c": { "type": "number", "defined": true, "value": 0.1839397205857212 },
+          "q": { "type": "number", "defined": true, "value": 1.9225575259183667 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.4421745996289251 },
+          "c": { "type": "number", "defined": true, "value": 0.1673476201113224 },
+          "q": { "type": "number", "defined": true, "value": 1.9225575259183667 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.6083748237289109 },
+          "c": { "type": "number", "defined": true, "value": 0.15418032980376922 },
+          "q": { "type": "number", "defined": true, "value": 1.2125329030118934 }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "q": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.1987480430987992 },
+          "c": { "type": "number", "defined": true, "value": 0.2419707245191433 },
+          "q": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.25 },
+          "a": { "type": "number", "defined": true, "value": 0.09020401043104985 },
+          "c": { "type": "number", "defined": true, "value": 0.15163266492815838 },
+          "q": { "type": "number", "defined": true, "value": 1.9225575259183667 }
+        }
+      ]
+    }
+  ]
+}

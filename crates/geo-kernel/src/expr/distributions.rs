@@ -36,6 +36,7 @@ pub(super) enum Family {
     Cauchy,
     Weibull,
     Gamma,
+    ChiSquared,
 }
 
 impl Family {
@@ -47,6 +48,9 @@ impl Family {
             Self::Normal | Self::Cauchy => b > 0.0,
             Self::Weibull | Self::Gamma => a > 0.0 && b > 0.0,
             Self::Exponential => 1.0 / a > 0.0,
+            // The chi-squared distribution builds a gamma distribution
+            // with half the degrees of freedom as its shape.
+            Self::ChiSquared => a / 2.0 > 0.0,
         }
     }
 }

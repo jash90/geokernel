@@ -19,6 +19,8 @@ pub(super) const NAMES: &[&str] = &[
     "InverseWeibull",
     "Gamma",
     "InverseGamma",
+    "ChiSquared",
+    "InverseChiSquared",
 ];
 const QUANTILE_STEPS: u64 = 60;
 
@@ -38,6 +40,8 @@ pub(crate) enum Probability {
     InverseWeibull,
     Gamma { function: bool },
     InverseGamma,
+    ChiSquared { function: bool },
+    InverseChiSquared,
 }
 
 impl Probability {
@@ -51,6 +55,18 @@ impl Probability {
                 | Self::LogNormal { function: true }
                 | Self::Weibull { function: true }
                 | Self::Gamma { function: true }
+                | Self::ChiSquared { function: true }
+        )
+    }
+
+    /// Whether the command has one parameter, kept in the second slot.
+    pub(in crate::expr) fn has_one_parameter(self) -> bool {
+        matches!(
+            self,
+            Self::Exponential { .. }
+                | Self::InverseExponential
+                | Self::ChiSquared { .. }
+                | Self::InverseChiSquared
         )
     }
 
@@ -96,14 +112,15 @@ pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
             function: matches!(p.node(*x), Node::Var),
         },
         ("InverseGamma", [_, _, _]) => Probability::InverseGamma,
+        ("ChiSquared", [_, x] | [_, x, _]) => Probability::ChiSquared {
+            function: matches!(p.node(*x), Node::Var),
+        },
+        ("InverseChiSquared", [_, _]) => Probability::InverseChiSquared,
         _ => return Err(format!("wrong number of arguments to `{name}`")),
     };
     let mut slots = [NONE; 4];
     // Distribution families share the parameter, sample and flag slots.
-    let offset = usize::from(matches!(
-        op,
-        Probability::Exponential { .. } | Probability::InverseExponential
-    ));
+    let offset = usize::from(op.has_one_parameter());
     slots[offset..offset + args.len()].copy_from_slice(&args);
     Ok(Some(p.push(Node::Probability(op, slots))))
 }
@@ -112,10 +129,7 @@ pub(in crate::expr) fn value_type(
     op: Probability,
     [mean, scale, x, flag]: [Option<Ty>; 4],
 ) -> Result<Ty, String> {
-    let has_mean = !matches!(
-        op,
-        Probability::Exponential { .. } | Probability::InverseExponential
-    );
+    let has_mean = !op.has_one_parameter();
     let valid = (!has_mean || matches!(mean, Some(Ty::Num(_))))
         && matches!((scale, x), (Some(Ty::Num(_)), Some(Ty::Num(_))))
         && match flag {
@@ -129,6 +143,7 @@ pub(in crate::expr) fn value_type(
                     | Probability::LogNormal { .. }
                     | Probability::Weibull { .. }
                     | Probability::Gamma { .. }
+                    | Probability::ChiSquared { .. }
             ),
             Some(Ty::Num(_)) => matches!(op, Probability::Normal { function: false }),
             _ => false,
@@ -158,6 +173,9 @@ pub(in crate::expr) fn kept_distribution(op: Probability) -> Option<Family> {
             Some(Family::Weibull)
         }
         Probability::Gamma { function: false } | Probability::InverseGamma => Some(Family::Gamma),
+        Probability::ChiSquared { function: false } | Probability::InverseChiSquared => {
+            Some(Family::ChiSquared)
+        }
         _ => None,
     }
 }
@@ -176,15 +194,12 @@ pub(in crate::expr) fn value<const M: bool>(
     } else {
         Val::B(true, true)
     };
-    let rate = matches!(
-        op,
-        Probability::Exponential { .. } | Probability::InverseExponential
-    );
+    let rate = op.has_one_parameter();
     let mean = if rate { 0.0 } else { ctx.full_number(mean) };
     let Some(family) = kept_distribution(op) else {
         return evaluate(ctx, op, mean, deviation, x, fourth);
     };
-    // The exponential command keys its distribution by the rate alone.
+    // One-parameter commands key their distribution by that parameter alone.
     let params = if rate {
         [deviation, 0.0]
     } else {
@@ -214,7 +229,8 @@ pub(in crate::expr) fn value<const M: bool>(
 }
 
 /// The value of the command for the given parameters: `deviation` is the
-/// rate of an exponential command.
+/// rate of an exponential command and the degrees of freedom of a
+/// chi-squared command.
 fn evaluate<const M: bool>(
     ctx: &Ctx<'_, M>,
     op: Probability,
@@ -228,6 +244,21 @@ fn evaluate<const M: bool>(
             return exponential(deviation, x, matches!(fourth, Val::B(true, _)), function);
         }
         Probability::InverseExponential => return inverse_exponential(deviation, x),
+        Probability::ChiSquared { function } => {
+            let cumulative = matches!(fourth, Val::B(true, _));
+            return with_library_budget(ctx.meter, || {
+                if function {
+                    chi_squared_function(deviation, x, cumulative)
+                } else {
+                    gamma(deviation / 2.0, 2.0, x, cumulative)
+                }
+            });
+        }
+        // The library's chi-squared distribution is a gamma distribution
+        // with half the degrees of freedom as shape and scale 2.
+        Probability::InverseChiSquared => {
+            return with_library_budget(ctx.meter, || inverse_gamma(deviation / 2.0, 2.0, x));
+        }
         _ => {}
     }
     match op {
@@ -536,6 +567,27 @@ fn gamma_function(shape: f64, scale: f64, x: f64, cumulative: bool) -> f64 {
     libm::exp(-ratio) * power(x, shape - 1.0) / (special::gamma(shape) * power(scale, shape))
 }
 
+/// The function form evaluates the reference's expression tree without
+/// guards: `gamma(k/2, x/2) / Γ(k/2)` or `x^(k/2-1) e^(-x/2) / (Γ(k/2) 2^(k/2))`,
+/// and 0 below x = 0.
+fn chi_squared_function(freedom: f64, x: f64, cumulative: bool) -> f64 {
+    if x < 0.0 {
+        return 0.0;
+    }
+    let half = freedom / 2.0;
+    if cumulative {
+        return special::gamma_incomplete(half, x / 2.0) / special::gamma(half);
+    }
+    let power = |base: f64, exponent: f64| {
+        if math::is_euler(base) {
+            exponent.exp()
+        } else {
+            math::my_pow(base, exponent)
+        }
+    };
+    power(x, half - 1.0) * libm::exp(-x / 2.0) / (special::gamma(half) * power(2.0, half))
+}
+
 fn inverse_gamma(shape: f64, scale: f64, probability: f64) -> f64 {
     if shape.is_nan() || scale.is_nan() || probability.is_nan() {
         return f64::NAN;
@@ -733,6 +785,14 @@ mod tests {
             "f = Gamma(2,1,2,3)",
             "f = Gamma(2,1,x,2)",
             "f = InverseGamma(2,1,x)",
+            "f = ChiSquared(2,x+1)",
+            "f = ChiSquared(x,x)",
+            "f = ChiSquared(2,1,x>0)",
+            "f = ChiSquared(2,1,3)",
+            "f = ChiSquared(2,x,2)",
+            "f = ChiSquared(2,1,2,true)",
+            "f = InverseChiSquared(2,x)",
+            "f = InverseChiSquared(2,1,0.5)",
         ] {
             assert!(crate::script::load(source).is_err(), "{source}");
         }
@@ -808,6 +868,7 @@ mod tests {
         for script in [
             "l = Sequence(InverseGamma(10^8,1,0.3+i/10000),i,1,20000)",
             "l = Sequence(Gamma(10^8,1,10^8-i),i,1,20000)",
+            "l = Sequence(InverseChiSquared(2*10^8,0.3+i/100000),i,1,20000)",
         ] {
             let before = work_done();
             let c = crate::script::load(script).unwrap();

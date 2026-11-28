@@ -693,11 +693,15 @@ impl Writer<'_> {
         }
         if let Some((
             name @ ("Normal" | "Exponential" | "Cauchy" | "Logistic" | "LogNormal" | "Weibull"
-            | "Gamma"),
+            | "Gamma" | "ChiSquared"),
             inputs,
         )) = &call
         {
-            let sample_slot = if *name == "Exponential" { 1 } else { 2 };
+            let sample_slot = if matches!(*name, "Exponential" | "ChiSquared") {
+                1
+            } else {
+                2
+            };
             if c.kind(id) == Kind::Function
                 && inputs
                     .get(sample_slot)
@@ -844,6 +848,7 @@ fn distribution_function_defaults(source: &str) -> std::borrow::Cow<'_, str> {
         "Logistic",
         "Weibull",
         "Gamma",
+        "ChiSquared",
     ]
     .iter()
     .any(|command| source.contains(command))
@@ -871,6 +876,7 @@ fn distribution_function_defaults(source: &str) -> std::borrow::Cow<'_, str> {
                             ("LogNormal", 2),
                             ("Weibull", 2),
                             ("Gamma", 2),
+                            ("ChiSquared", 1),
                         ]
                         .into_iter()
                         .find_map(|(command, slot)| {

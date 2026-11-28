@@ -561,7 +561,7 @@ fn call_kinds(
 fn distribution_sample_slot(command: &str) -> Option<usize> {
     match command {
         "Normal" | "Cauchy" | "Logistic" | "LogNormal" | "Weibull" | "Gamma" => Some(2),
-        "Exponential" => Some(1),
+        "Exponential" | "ChiSquared" => Some(1),
         _ => None,
     }
 }
