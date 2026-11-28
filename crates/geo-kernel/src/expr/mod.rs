@@ -2073,9 +2073,27 @@ pub(crate) fn failed_distribution(c: &Construction, d: ExprDef) -> bool {
 }
 
 /// Names the objects the update in progress reaches, by index, or `None`
-/// once it is done.
-pub(crate) fn set_distribution_cascade(c: &mut Construction, reached: Option<Vec<bool>>) {
-    c.exprs.cascade.set(reached);
+/// once it is done. `own` is the expression of an object redefined with
+/// the definition it has, whose own algorithm computes again.
+pub(crate) fn set_distribution_cascade(
+    c: &mut Construction,
+    reached: Option<Vec<bool>>,
+    own: Option<ExprDef>,
+) {
+    c.exprs.cascade.set(reached, own.map(|d| d.index));
+}
+
+/// `Construction.replace` keeps the algorithm of an object that is
+/// redefined with the definition it has: the commands of the new tree keep
+/// the distributions of the old one's, node by node.
+pub(crate) fn keep_distributions(c: &Construction, old: Def, new: Def) {
+    let (Def::Expr(old), Def::Expr(new)) = (old, new) else {
+        return;
+    };
+    if old.index != new.index {
+        let records = entry(c, old).distributions.snapshot();
+        entry(c, new).distributions.restore(records);
+    }
 }
 
 /// Forgets the distribution states of `d` that a new algorithm would not

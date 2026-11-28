@@ -2797,6 +2797,15 @@ impl Construction {
             def = Def::Number(f64::NAN);
             source = Some("?".into());
         }
+        // `Construction.replace` keeps the algorithm of an object that is
+        // redefined with the definition it has.
+        if same_definition {
+            expr::keep_distributions(self, old, def);
+        }
+        let own = match (same_definition, def) {
+            (true, Def::Expr(d)) => Some(d),
+            _ => None,
+        };
         let decimal = expr::free_decimal(self, new).cloned();
         let mut kept = self.checkpoint();
         kept.len = new.0;
@@ -2921,7 +2930,14 @@ impl Construction {
         }
         self.rebuild_self_circle_updates();
         // An assignment in place updates the cascade of the object.
-        let cascade = !rebuild_records && self.enqueue_armed_distributions(id, &mut dirty);
+        let mut from = 0;
+        let cascade = !rebuild_records
+            && self.enqueue_armed_distributions(
+                std::slice::from_ref(&id),
+                own,
+                &mut dirty,
+                &mut from,
+            );
         let refresh = if rebuilds {
             // Restart independent vertex algorithms without refreshing the
             // definitions of their descendants as if those definitions changed.
@@ -2941,7 +2957,7 @@ impl Construction {
             },
         );
         if cascade {
-            expr::set_distribution_cascade(self, None);
+            expr::set_distribution_cascade(self, None, None);
         }
         if rebuilds {
             self.inequality_helpers.pending.clear();
@@ -3804,7 +3820,9 @@ impl Construction {
         // Bit equality, as in `set_number`: `0` to `-0` is a change.
         let same = |a: f64, b: f64| a.to_bits() == b.to_bits();
         if same(old.0, x) && same(old.1, y) && !self.homogeneous_points.contains_key(&id.0) {
-            return Ok(0);
+            // `GeoPoint.setCoords` runs `updateCascade` for the coordinates
+            // the point has.
+            return Ok(self.recompute_armed(std::slice::from_ref(&id)).unwrap_or(0));
         }
         self.remove_construction_source(id);
         self.cell_inputs.remove(&id);
@@ -3831,6 +3849,7 @@ impl Construction {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.defs.len());
         let mut first = self.defs.len();
+        let mut unchanged = Vec::new();
         for &(id, x, y) in points {
             let Def::FreePoint { x: old_x, y: old_y } = self.defs[id.0] else {
                 unreachable!("all points were validated before moving");
@@ -3839,6 +3858,7 @@ impl Construction {
                 && old_y.to_bits() == y.to_bits()
                 && !self.homogeneous_points.contains_key(&id.0)
             {
+                unchanged.push(id);
                 continue;
             }
             self.remove_construction_source(id);
@@ -3850,7 +3870,13 @@ impl Construction {
                 dirty.insert(self.evaluation_rank(child));
             }
         }
-        Ok(self.propagate_dirty(dirty, first))
+        // The points that stayed where they were run their cascade too.
+        let cascade = self.enqueue_armed_distributions(&unchanged, None, &mut dirty, &mut first);
+        let recomputed = self.propagate_dirty(dirty, first);
+        if cascade {
+            expr::set_distribution_cascade(self, None, None);
+        }
+        Ok(recomputed)
     }
 
     /// [`Self::move_point`] for a point made by `Point(path)`:
@@ -3968,15 +3994,7 @@ impl Construction {
             && self.values[id.0].is_defined()
         {
             // The reference updates the cascade of the number anyway.
-            let mut dirty = std::mem::take(&mut self.dirty);
-            dirty.fit(self.len());
-            if !self.enqueue_armed_distributions(id, &mut dirty) {
-                self.dirty = dirty;
-                return Ok(None);
-            }
-            let recomputed = self.propagate_dirty(dirty, self.evaluation_rank(id));
-            expr::set_distribution_cascade(self, None);
-            return Ok(Some(recomputed));
+            return Ok(self.recompute_armed(std::slice::from_ref(&id)));
         }
         self.defs[id.0] = new_def;
         self.values[id.0] = self.compute(new_def, id.0);
@@ -4094,10 +4112,16 @@ impl Construction {
         } else {
             0
         };
-        let cascade = self.enqueue_armed_distributions(start, &mut dirty);
-        let recomputed = self.propagate_dirty(dirty, self.evaluation_rank(start));
+        let mut from = self.evaluation_rank(start);
+        let cascade = self.enqueue_armed_distributions(
+            std::slice::from_ref(&start),
+            None,
+            &mut dirty,
+            &mut from,
+        );
+        let recomputed = self.propagate_dirty(dirty, from);
         if cascade {
-            expr::set_distribution_cascade(self, None);
+            expr::set_distribution_cascade(self, None, None);
         }
         // The sweep starts a fresh replay flag. Keep clamps by the initial
         // endpoint listeners alongside changes made during the sweep.
@@ -4117,19 +4141,24 @@ impl Construction {
             .collect()
     }
 
-    /// The objects that the update cascade of `start` reaches, by index,
+    /// The objects that the update cascade of `starts` reaches, by index,
     /// and those of `armed` among them; `None` when none is reached.
     fn armed_distribution_cascade(
         &self,
-        start: Id,
+        starts: &[Id],
         armed: Vec<Id>,
     ) -> Option<(Vec<bool>, Vec<Id>)> {
         if armed.is_empty() {
             return None;
         }
         let mut reached = vec![false; self.len()];
-        reached[start.0] = true;
-        let mut pending = vec![start];
+        let mut pending = Vec::new();
+        for &start in starts {
+            if start.0 < self.len() && !reached[start.0] {
+                reached[start.0] = true;
+                pending.push(start);
+            }
+        }
         while let Some(id) = pending.pop() {
             for child in self.children[id.0].iter() {
                 if !reached[child.0] {
@@ -4142,25 +4171,56 @@ impl Construction {
         (!armed.is_empty()).then_some((reached, armed))
     }
 
-    /// `GeoElement.updateCascade` computes every algorithm below `start`,
+    /// `GeoElement.updateCascade` computes every algorithm below `starts`,
     /// even where a value stays the same. That matters to a distribution
     /// command whose last build failed: it shows the distribution it kept.
-    /// Adds the reached objects with such a command to `dirty` and names
-    /// the reached objects for the sweep; tells whether it did, so that
-    /// the caller clears the names after the sweep.
-    fn enqueue_armed_distributions(&mut self, start: Id, dirty: &mut DirtySet) -> bool {
+    /// Adds the reached objects with such a command to `dirty`, lowers
+    /// `from` to the first of their ranks and names the reached objects
+    /// for the sweep; tells whether it did, so that the caller clears the
+    /// names after the sweep. `own` names an object redefined with the
+    /// definition it has, whose own algorithm computes again.
+    fn enqueue_armed_distributions(
+        &mut self,
+        starts: &[Id],
+        own: Option<ExprDef>,
+        dirty: &mut DirtySet,
+        from: &mut usize,
+    ) -> bool {
         let armed = self.armed_distributions();
         if armed.is_empty() {
             expr::clear_armed_distributions(self);
         }
-        let Some((reached, armed)) = self.armed_distribution_cascade(start, armed) else {
+        let Some((reached, armed)) = self.armed_distribution_cascade(starts, armed) else {
             return false;
         };
         for id in armed {
-            dirty.insert(self.evaluation_rank(id));
+            let rank = self.evaluation_rank(id);
+            dirty.insert(rank);
+            *from = (*from).min(rank);
         }
-        expr::set_distribution_cascade(self, Some(reached));
+        expr::set_distribution_cascade(self, Some(reached), own);
         true
+    }
+
+    /// [`Self::propagate`] for an edit that leaves the values as they are,
+    /// such as a point moved to its own coordinates: only the distribution
+    /// commands below `starts` whose last build failed compute again, as
+    /// the reference's `updateCascade` does. `None` when there was none.
+    fn recompute_armed(&mut self, starts: &[Id]) -> Option<usize> {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        let mut from = starts
+            .iter()
+            .map(|&id| self.evaluation_rank(id))
+            .min()
+            .unwrap_or(0);
+        if !self.enqueue_armed_distributions(starts, None, &mut dirty, &mut from) {
+            self.dirty = dirty;
+            return None;
+        }
+        let recomputed = self.propagate_dirty(dirty, from);
+        expr::set_distribution_cascade(self, None, None);
+        Some(recomputed)
     }
 
     /// Whether setting the free number `id` to the value it has computes
@@ -4169,7 +4229,7 @@ impl Construction {
     pub fn same_value_update_recomputes(&self, id: Id) -> bool {
         id.0 < self.len()
             && self
-                .armed_distribution_cascade(id, self.armed_distributions())
+                .armed_distribution_cascade(std::slice::from_ref(&id), self.armed_distributions())
                 .is_some()
     }
 

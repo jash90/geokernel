@@ -827,4 +827,94 @@ mod tests {
         assert!(c.value(c.id("q").unwrap()).is_defined());
         assert!(work_done() - before < MAX_EVALUATION_WORK / 8);
     }
+
+    fn id(c: &Construction, label: &str) -> Id {
+        c.id(label).unwrap()
+    }
+
+    fn undefined(c: &Construction, label: &str) -> bool {
+        !c.value(id(c, label)).is_defined()
+    }
+
+    #[test]
+    fn a_point_moved_to_its_own_coordinates_shows_the_kept_distribution() {
+        let mut c = crate::script::load(
+            "k = 2\nl = 3\nA = (1, 2)\nu = (3, 4)\na = Weibull(k,l,x(A))\
+             \nb = Weibull(k,l,y(u),false)\nq = InverseWeibull(k,l,0.5)",
+        )
+        .unwrap();
+        let kept = [number(&c, "a"), number(&c, "b")];
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        assert!(["a", "b", "q"].iter().all(|&label| undefined(&c, label)));
+        // `GeoPoint.setCoords` runs the cascade for the coordinates the
+        // point has; only the commands below the moved object compute.
+        assert_eq!(c.move_point(id(&c, "A"), 1.0, 2.0).unwrap(), 1);
+        assert_eq!(number(&c, "a"), kept[0]);
+        assert!(undefined(&c, "b") && undefined(&c, "q"));
+        assert_eq!(c.move_point(id(&c, "u"), 3.0, 4.0).unwrap(), 1);
+        assert_eq!(number(&c, "b"), kept[1]);
+        assert!(undefined(&c, "q"), "not below a moved object");
+    }
+
+    #[test]
+    fn a_batch_move_runs_the_cascade_of_the_points_that_stayed() {
+        let mut c = crate::script::load(
+            "k = 2\nl = 3\nA = (1, 2)\nB = (3, 4)\na = Weibull(k,l,x(A))\nd = x(B) + 1",
+        )
+        .unwrap();
+        let kept = number(&c, "a");
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        c.move_points(&[(id(&c, "A"), 1.0, 2.0), (id(&c, "B"), 5.0, 6.0)])
+            .unwrap();
+        assert_eq!(number(&c, "a"), kept);
+        assert_eq!(number(&c, "d"), 6.0);
+    }
+
+    #[test]
+    fn an_unchanged_move_recomputes_nothing_without_an_armed_command() {
+        let mut c = crate::script::load(
+            "A = (1, 2)\na = Weibull(2,3,x(A))\nb = a + 1\ns = -1\nu = Weibull(2,s,x(A))",
+        )
+        .unwrap();
+        let (point, s) = (id(&c, "A"), id(&c, "s"));
+        let before = [number(&c, "a"), number(&c, "b")];
+        // A command whose every build was refused keeps nothing to show.
+        assert!(undefined(&c, "u"));
+        assert_eq!(c.move_point(point, 1.0, 2.0).unwrap(), 0);
+        assert_eq!([number(&c, "a"), number(&c, "b")], before);
+
+        c.set_number(s, 3.0).unwrap();
+        let shown = number(&c, "u");
+        c.set_number(s, -1.0).unwrap();
+        assert_eq!(c.move_point(point, 1.0, 2.0).unwrap(), 1);
+        assert_eq!(number(&c, "u"), shown);
+
+        // Once a valid parameter built a distribution again nothing is armed.
+        c.set_number(s, 4.0).unwrap();
+        assert_eq!(c.move_point(point, 1.0, 2.0).unwrap(), 0);
+    }
+
+    #[test]
+    fn an_object_redefined_with_its_definition_keeps_its_distribution() {
+        let mut c = crate::script::load(
+            "k = 2\nl = 3\nt = 1\na = Weibull(k,l,t)\nb = a + 1\nu = Weibull(k,l,t) + 1",
+        )
+        .unwrap();
+        let shown = number(&c, "a");
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        // `Construction.replace` computes the algorithm of the redefined
+        // object and its cascade, not the helper algorithms it reads.
+        crate::script::exec(&mut c, "a = Weibull(k,l,t)").unwrap();
+        assert_eq!(number(&c, "a"), shown);
+        assert_eq!(number(&c, "b"), shown + 1.0);
+        assert!(undefined(&c, "u"));
+        // The helper keeps its distribution for the next change of its input.
+        c.set_number(id(&c, "t"), 2.0).unwrap();
+        assert_eq!(number(&c, "u"), super::weibull(2.0, 3.0, 2.0, true) + 1.0);
+        // A changed definition makes a new algorithm.
+        crate::script::exec(&mut c, "u = Weibull(k,l,t) + 2").unwrap();
+        assert!(undefined(&c, "u"));
+        c.set_number(id(&c, "t"), 3.0).unwrap();
+        assert!(undefined(&c, "u"));
+    }
 }

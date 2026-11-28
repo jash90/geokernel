@@ -251,6 +251,44 @@ fn a_drag_that_changes_nothing_records_nothing() {
 }
 
 #[test]
+fn a_move_to_the_same_place_shows_a_kept_distribution_without_an_undo_step() {
+    let mut w =
+        Workbench::from_script("k = 2\nl = 3\nA = (1, 2)\na = Weibull(k,l,x(A))\nb = a + 1")
+            .unwrap();
+    let values = |w: &Workbench| {
+        let c = w.construction();
+        ["a", "b"].map(|label| c.value(c.id(label).unwrap()))
+    };
+    let shown = values(&w);
+    assert!(w.set_number(w.construction().id("l").unwrap(), -1.0));
+    assert_eq!(values(&w), [Value::Undefined; 2]);
+    let depth = w.undo_depth();
+    let a = w.construction().id("A").unwrap();
+    // The reference computes the cascade of the point; the move is no edit.
+    assert!(!w.move_point(a, 1.0, 2.0));
+    assert_eq!(values(&w), shown);
+    assert_eq!(w.undo_depth(), depth);
+}
+
+#[test]
+fn an_identical_redefinition_shows_the_kept_distribution() {
+    let mut w =
+        Workbench::from_script("k = 2\nl = 3\nt = 1\na = Weibull(k,l,t)\nb = a + 1").unwrap();
+    let values = |w: &Workbench| {
+        let c = w.construction();
+        ["a", "b"].map(|label| c.value(c.id(label).unwrap()))
+    };
+    let shown = values(&w);
+    assert!(w.set_number(w.construction().id("l").unwrap(), -1.0));
+    assert_eq!(values(&w), [Value::Undefined; 2]);
+    w.run_line("a = Weibull(k,l,t)").unwrap();
+    assert_eq!(values(&w), shown);
+    // Undo rebuilds the algorithms, as the reference does: nothing is kept.
+    assert!(w.undo());
+    assert_eq!(values(&w), [Value::Undefined; 2]);
+}
+
+#[test]
 fn moving_a_point_without_dependents_still_counts_as_a_change() {
     let mut w = Workbench::default();
     w.run_line("P = (1, 1)").unwrap();

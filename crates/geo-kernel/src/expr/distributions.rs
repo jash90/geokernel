@@ -201,17 +201,34 @@ impl Distributions {
 }
 
 /// The objects the current update cascade reaches, by index, while it
-/// steps armed nodes (see the module documentation).
+/// steps armed nodes (see the module documentation), and the expression of
+/// an object redefined with the definition it has.
 #[derive(Default)]
-pub(crate) struct Cascade(Option<Vec<bool>>);
+pub(crate) struct Cascade {
+    reached: Option<Vec<bool>>,
+    own: Option<u32>,
+}
 
 impl Cascade {
-    pub(super) fn set(&mut self, reached: Option<Vec<bool>>) {
-        self.0 = reached;
+    pub(super) fn set(&mut self, reached: Option<Vec<bool>>, own: Option<u32>) {
+        self.reached = reached;
+        self.own = own;
     }
 
-    fn reaches(&self, e: &super::Entry, node: u32) -> bool {
-        let Some(reached) = self.0.as_deref() else {
+    fn reaches(&self, c: &crate::Construction, e: &super::Entry, node: u32) -> bool {
+        // `Construction.replace` computes the algorithm of an object that
+        // is redefined with the definition it has.
+        if let Some(own) = self.own {
+            if node == e.root
+                && c.exprs
+                    .entries
+                    .get(own as usize)
+                    .is_some_and(|own| std::ptr::eq(own, e))
+            {
+                return true;
+            }
+        }
+        let Some(reached) = self.reached.as_deref() else {
             return false;
         };
         let reached = |id: crate::kernel::Id| reached.get(id.0).copied().unwrap_or(false);
@@ -258,8 +275,9 @@ pub(super) fn compute<const M: bool>(
     }
     let records = &ctx.e.distributions;
     let previous = get(&records.records().committed, node);
-    let steps = previous
-        .is_none_or(|s| s.inputs != inputs || s.armed && ctx.c.exprs.cascade.reaches(ctx.e, node));
+    let steps = previous.is_none_or(|s| {
+        s.inputs != inputs || s.armed && ctx.c.exprs.cascade.reaches(ctx.c, ctx.e, node)
+    });
     if !steps {
         return previous.map_or(f64::NAN, |s| s.out);
     }
