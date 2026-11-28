@@ -1010,7 +1010,6 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:2346` | **unsupported-command.** the kernel refuses the input: unknown command `InverseHyperGeometric` |
 | `commands/CommandsTest.java:2366` | **unsupported-command.** the kernel refuses the input: unknown command `InversePascal` |
 | `commands/CommandsTest.java:2371` | **unsupported-command.** the kernel refuses the input: unknown command `InversePoisson` |
-| `commands/CommandsTest.java:2376` | **unsupported-command.** the kernel refuses the input: unknown command `InverseTDistribution` |
 | `commands/CommandsTest.java:2386` | **unsupported-command.** the kernel refuses the input: unknown command `InverseZipf` |
 | `commands/CommandsTest.java:2412`, `commands/CommandsTest.java:2413`, `commands/CommandsTest.java:2415`, `commands/CommandsTest.java:2465` | **unsupported-command.** the kernel refuses the input: unknown command `IsFactored` |
 | `commands/CommandsTest.java:2483`, `commands/CommandsTest.java:2484`, `commands/CommandsTest.java:2485`, `commands/CommandsTest.java:2486`, `commands/CommandsTest.java:2488` | **unsupported-command.** the kernel refuses the input: unknown command `IsInRegion` |
