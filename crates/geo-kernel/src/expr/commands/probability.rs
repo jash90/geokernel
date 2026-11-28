@@ -22,6 +22,8 @@ pub(super) const NAMES: &[&str] = &[
     "ChiSquared",
     "InverseChiSquared",
     "Erlang",
+    "TDistribution",
+    "InverseTDistribution",
 ];
 const QUANTILE_STEPS: u64 = 60;
 
@@ -44,6 +46,8 @@ pub(crate) enum Probability {
     ChiSquared { function: bool },
     InverseChiSquared,
     Erlang { function: bool },
+    TDistribution { function: bool },
+    InverseTDistribution,
 }
 
 impl Probability {
@@ -59,6 +63,7 @@ impl Probability {
                 | Self::Gamma { function: true }
                 | Self::ChiSquared { function: true }
                 | Self::Erlang { function: true }
+                | Self::TDistribution { function: true }
         )
     }
 
@@ -70,6 +75,8 @@ impl Probability {
                 | Self::InverseExponential
                 | Self::ChiSquared { .. }
                 | Self::InverseChiSquared
+                | Self::TDistribution { .. }
+                | Self::InverseTDistribution
         )
     }
 
@@ -122,6 +129,10 @@ pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
         ("Erlang", [_, _, x] | [_, _, x, _]) => Probability::Erlang {
             function: matches!(p.node(*x), Node::Var),
         },
+        ("TDistribution", [_, x] | [_, x, _]) => Probability::TDistribution {
+            function: matches!(p.node(*x), Node::Var),
+        },
+        ("InverseTDistribution", [_, _]) => Probability::InverseTDistribution,
         _ => return Err(format!("wrong number of arguments to `{name}`")),
     };
     let mut slots = [NONE; 4];
@@ -151,6 +162,7 @@ pub(in crate::expr) fn value_type(
                     | Probability::Gamma { .. }
                     | Probability::ChiSquared { .. }
                     | Probability::Erlang { .. }
+                    | Probability::TDistribution { .. }
             ),
             Some(Ty::Num(_)) => matches!(op, Probability::Normal { function: false }),
             _ => false,
@@ -182,6 +194,9 @@ pub(in crate::expr) fn kept_distribution(op: Probability) -> Option<Family> {
         Probability::Gamma { function: false } | Probability::InverseGamma => Some(Family::Gamma),
         Probability::ChiSquared { function: false } | Probability::InverseChiSquared => {
             Some(Family::ChiSquared)
+        }
+        Probability::TDistribution { function: false } | Probability::InverseTDistribution => {
+            Some(Family::T)
         }
         _ => None,
     }
@@ -237,7 +252,7 @@ pub(in crate::expr) fn value<const M: bool>(
 
 /// The value of the command for the given parameters: `deviation` is the
 /// rate of an exponential command and the degrees of freedom of a
-/// chi-squared command.
+/// chi-squared or Student t command.
 fn evaluate<const M: bool>(
     ctx: &Ctx<'_, M>,
     op: Probability,
@@ -265,6 +280,19 @@ fn evaluate<const M: bool>(
         // with half the degrees of freedom as shape and scale 2.
         Probability::InverseChiSquared => {
             return with_library_budget(ctx.meter, || inverse_gamma(deviation / 2.0, 2.0, x));
+        }
+        Probability::TDistribution { function } => {
+            let cumulative = matches!(fourth, Val::B(true, _));
+            return with_library_budget(ctx.meter, || {
+                if function {
+                    student_function(deviation, x, cumulative)
+                } else {
+                    student(deviation, x, cumulative)
+                }
+            });
+        }
+        Probability::InverseTDistribution => {
+            return with_library_budget(ctx.meter, || inverse_student(deviation, x));
         }
         _ => {}
     }
@@ -586,6 +614,48 @@ fn chi_squared_function(freedom: f64, x: f64, cumulative: bool) -> f64 {
         / (special::gamma(half) * function_power(2.0, half))
 }
 
+/// `AlgoRealDistribution1Param` with the library's t distribution: undefined
+/// for non-positive degrees of freedom or where the library throws.
+fn student(freedom: f64, x: f64, cumulative: bool) -> f64 {
+    if freedom.is_nan() || x.is_nan() {
+        return f64::NAN;
+    }
+    let Some(distribution) = special::TDistribution::new(freedom) else {
+        return f64::NAN;
+    };
+    if cumulative {
+        distribution.cumulative_probability(x).unwrap_or(f64::NAN)
+    } else {
+        distribution.density(x)
+    }
+}
+
+/// The function form evaluates `AlgoTDistributionDF`'s expression tree:
+/// `0.5 + (I(n/2, 0.5, 1) - I(n/2, 0.5, n / (n + x²))) sgn(x) / 2` or
+/// `(x² / n + 1)^(-(n + 1) / 2) Γ((n + 1) / 2) / (sqrt(n π) Γ(n / 2))`,
+/// with no guards.
+fn student_function(freedom: f64, x: f64, cumulative: bool) -> f64 {
+    let square = function_power(x, 2.0);
+    if cumulative {
+        let half = freedom / 2.0;
+        let difference = special::beta_incomplete_regularized(half, 0.5, 1.0)
+            - special::beta_incomplete_regularized(half, 0.5, freedom / (freedom + square));
+        return 0.5 + difference * (math::sgn(x) / 2.0);
+    }
+    let lifted = (freedom + 1.0) / 2.0;
+    function_power(square / freedom + 1.0, -lifted) * special::gamma(lifted)
+        / (libm::sqrt(freedom * PI) * special::gamma(freedom / 2.0))
+}
+
+fn inverse_student(freedom: f64, probability: f64) -> f64 {
+    if freedom.is_nan() || probability.is_nan() {
+        return f64::NAN;
+    }
+    special::TDistribution::new(freedom)
+        .and_then(|distribution| distribution.inverse_cumulative_probability(probability))
+        .unwrap_or(f64::NAN)
+}
+
 /// A power in a function form's expression tree, as `MyDouble` evaluates it.
 fn function_power(base: f64, exponent: f64) -> f64 {
     if math::is_euler(base) {
@@ -832,6 +902,15 @@ mod tests {
             "f = ChiSquared(2,1,2,true)",
             "f = InverseChiSquared(2,x)",
             "f = InverseChiSquared(2,1,0.5)",
+            "f = TDistribution(2,x+1)",
+            "f = TDistribution(x,x)",
+            "f = TDistribution(2,1,x>0)",
+            "f = TDistribution(2,1,3)",
+            "f = TDistribution(2,x,2)",
+            "f = TDistribution(2,1,2,true)",
+            "f = InverseTDistribution(2,x)",
+            "f = InverseTDistribution(x,0.5)",
+            "f = InverseTDistribution(2,1,0.5)",
             "f = Erlang(2,1,x+1)",
             "f = Erlang(x,1,x)",
             "f = Erlang(2,x,x)",

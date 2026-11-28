@@ -5824,3 +5824,28 @@ cases = ["probability-erlang-002"]
 command = "Erlang"
 form = "number,number,function,boolean"
 cases = ["probability-erlang-002"]
+
+[[form]]
+command = "TDistribution"
+form = "number,number"
+cases = ["probability-tdistribution-001", "probability-tdistribution-006"]
+
+[[form]]
+command = "TDistribution"
+form = "number,number,boolean"
+cases = ["probability-tdistribution-001", "probability-tdistribution-006"]
+
+[[form]]
+command = "TDistribution"
+form = "number,function"
+cases = ["probability-tdistribution-002"]
+
+[[form]]
+command = "TDistribution"
+form = "number,function,boolean"
+cases = ["probability-tdistribution-002"]
+
+[[form]]
+command = "InverseTDistribution"
+form = "number,number"
+cases = ["probability-tdistribution-003", "probability-tdistribution-006"]
