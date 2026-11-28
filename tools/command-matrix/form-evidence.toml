@@ -5849,3 +5849,28 @@ cases = ["probability-tdistribution-002"]
 command = "InverseTDistribution"
 form = "number,number"
 cases = ["probability-tdistribution-003", "probability-tdistribution-006"]
+
+[[form]]
+command = "FDistribution"
+form = "number,number,number"
+cases = ["probability-fdistribution-001", "probability-fdistribution-006"]
+
+[[form]]
+command = "FDistribution"
+form = "number,number,number,boolean"
+cases = ["probability-fdistribution-001", "probability-fdistribution-006"]
+
+[[form]]
+command = "FDistribution"
+form = "number,number,function"
+cases = ["probability-fdistribution-002"]
+
+[[form]]
+command = "FDistribution"
+form = "number,number,function,boolean"
+cases = ["probability-fdistribution-002"]
+
+[[form]]
+command = "InverseFDistribution"
+form = "number,number,number"
+cases = ["probability-fdistribution-003", "probability-fdistribution-006"]

@@ -24,6 +24,8 @@ pub(super) const NAMES: &[&str] = &[
     "Erlang",
     "TDistribution",
     "InverseTDistribution",
+    "FDistribution",
+    "InverseFDistribution",
 ];
 const QUANTILE_STEPS: u64 = 60;
 
@@ -48,6 +50,8 @@ pub(crate) enum Probability {
     Erlang { function: bool },
     TDistribution { function: bool },
     InverseTDistribution,
+    FDistribution { function: bool },
+    InverseFDistribution,
 }
 
 impl Probability {
@@ -64,6 +68,7 @@ impl Probability {
                 | Self::ChiSquared { function: true }
                 | Self::Erlang { function: true }
                 | Self::TDistribution { function: true }
+                | Self::FDistribution { function: true }
         )
     }
 
@@ -133,6 +138,10 @@ pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
             function: matches!(p.node(*x), Node::Var),
         },
         ("InverseTDistribution", [_, _]) => Probability::InverseTDistribution,
+        ("FDistribution", [_, _, x] | [_, _, x, _]) => Probability::FDistribution {
+            function: matches!(p.node(*x), Node::Var),
+        },
+        ("InverseFDistribution", [_, _, _]) => Probability::InverseFDistribution,
         _ => return Err(format!("wrong number of arguments to `{name}`")),
     };
     let mut slots = [NONE; 4];
@@ -163,6 +172,7 @@ pub(in crate::expr) fn value_type(
                     | Probability::ChiSquared { .. }
                     | Probability::Erlang { .. }
                     | Probability::TDistribution { .. }
+                    | Probability::FDistribution { .. }
             ),
             Some(Ty::Num(_)) => matches!(op, Probability::Normal { function: false }),
             _ => false,
@@ -197,6 +207,9 @@ pub(in crate::expr) fn kept_distribution(op: Probability) -> Option<Family> {
         }
         Probability::TDistribution { function: false } | Probability::InverseTDistribution => {
             Some(Family::T)
+        }
+        Probability::FDistribution { function: false } | Probability::InverseFDistribution => {
+            Some(Family::F)
         }
         _ => None,
     }
@@ -358,6 +371,19 @@ fn evaluate<const M: bool>(
                     erlang(mean, deviation, x, cumulative)
                 }
             });
+        }
+        Probability::FDistribution { function } => {
+            let cumulative = matches!(fourth, Val::B(true, _));
+            return with_library_budget(ctx.meter, || {
+                if function {
+                    fisher_function(mean, deviation, x, cumulative)
+                } else {
+                    fisher(mean, deviation, x, cumulative)
+                }
+            });
+        }
+        Probability::InverseFDistribution => {
+            return with_library_budget(ctx.meter, || inverse_fisher(mean, deviation, x));
         }
         _ => {}
     }
@@ -656,6 +682,58 @@ fn inverse_student(freedom: f64, probability: f64) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
+/// `AlgoRealDistribution2Params` with the library's F distribution, whose
+/// density the reference overrides to 0 below x = 0: undefined for
+/// non-positive degrees of freedom or where the library throws.
+fn fisher(numerator: f64, denominator: f64, x: f64, cumulative: bool) -> f64 {
+    if numerator.is_nan() || denominator.is_nan() || x.is_nan() {
+        return f64::NAN;
+    }
+    let Some(distribution) = special::FDistribution::new(numerator, denominator) else {
+        return f64::NAN;
+    };
+    if cumulative {
+        distribution.cumulative_probability(x).unwrap_or(f64::NAN)
+    } else if x < 0.0 {
+        0.0
+    } else {
+        distribution.density(x)
+    }
+}
+
+/// The function form evaluates `AlgoFDistributionDF`'s expression tree
+/// without guards: `I(d1/2, d2/2, x d1 / (x d1 + d2))` or
+/// `(x d1)^(d1/2) d2^(d2/2) / ((x d1 + d2)^(d1/2 + d2/2) x B(d1/2, d2/2))`,
+/// and 0 below x = 0.
+fn fisher_function(numerator: f64, denominator: f64, x: f64, cumulative: bool) -> f64 {
+    if x < 0.0 {
+        return 0.0;
+    }
+    let (half_numerator, half_denominator) = (numerator / 2.0, denominator / 2.0);
+    let product = x * numerator;
+    let sum = product + denominator;
+    if cumulative {
+        return special::beta_incomplete_regularized(
+            half_numerator,
+            half_denominator,
+            product / sum,
+        );
+    }
+    // `Operation.BETA` calls the beta function of its right operand.
+    let beta = special::beta(half_denominator, half_numerator);
+    function_power(product, half_numerator) * function_power(denominator, half_denominator)
+        / (function_power(sum, half_numerator + half_denominator) * x * beta)
+}
+
+fn inverse_fisher(numerator: f64, denominator: f64, probability: f64) -> f64 {
+    if numerator.is_nan() || denominator.is_nan() || probability.is_nan() {
+        return f64::NAN;
+    }
+    special::FDistribution::new(numerator, denominator)
+        .and_then(|distribution| distribution.inverse_cumulative_probability(probability))
+        .unwrap_or(f64::NAN)
+}
+
 /// A power in a function form's expression tree, as `MyDouble` evaluates it.
 fn function_power(base: f64, exponent: f64) -> f64 {
     if math::is_euler(base) {
@@ -911,6 +989,17 @@ mod tests {
             "f = InverseTDistribution(2,x)",
             "f = InverseTDistribution(x,0.5)",
             "f = InverseTDistribution(2,1,0.5)",
+            "f = FDistribution(2,3,x+1)",
+            "f = FDistribution(x,3,x)",
+            "f = FDistribution(2,x,x)",
+            "f = FDistribution(2,3,1,x>0)",
+            "f = FDistribution(2,3,1,3)",
+            "f = FDistribution(2,3,x,2)",
+            "f = FDistribution(2,3,1,2,true)",
+            "f = InverseFDistribution(2,3,x)",
+            "f = InverseFDistribution(x,3,0.5)",
+            "f = InverseFDistribution(2,x,0.5)",
+            "f = InverseFDistribution(2,3,1,0.5)",
             "f = Erlang(2,1,x+1)",
             "f = Erlang(x,1,x)",
             "f = Erlang(2,x,x)",

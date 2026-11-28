@@ -559,6 +559,91 @@ impl Format {
                 }
             }
             Node::Probability(
+                Probability::FDistribution { function: true },
+                [numerator, denominator, x, flag],
+            ) => {
+                // `AlgoFDistributionDF` builds the expression from the live
+                // inputs, so unsubstituted LaTeX keeps their names. Plain
+                // text shows the function's value string either way. The
+                // serializer drops a factor ±1 next to x and a `+ 0`, and
+                // turns `+ -` into `-`; it keeps the halves unsimplified.
+                let x = term(x, 0)?;
+                let (half_n, factor, half_d, base, summand) = if substitute || !self.latex {
+                    let (n, d) = (
+                        self.number(ctx.full_number(numerator)),
+                        self.number(ctx.full_number(denominator)),
+                    );
+                    let base = if d.starts_with('-') {
+                        self.parenthesize(&d)
+                    } else {
+                        d.clone()
+                    };
+                    (n.clone(), n, d.clone(), base, d)
+                } else {
+                    (
+                        term(numerator, 0)?,
+                        term(numerator, 6)?,
+                        term(denominator, 0)?,
+                        term(denominator, 8)?,
+                        term(denominator, 4)?,
+                    )
+                };
+                // Plain text puts no space after a literal coefficient.
+                let space = if self.latex {
+                    r" \; "
+                } else if matches!(ctx.node(numerator), Node::Obj(_)) {
+                    " "
+                } else {
+                    ""
+                };
+                let product = match factor.as_str() {
+                    "1" => x.clone(),
+                    "-1" => format!("-{x}"),
+                    _ => format!("{factor}{space}{x}"),
+                };
+                let plus = |left: &str, right: &str| match right.strip_prefix('-') {
+                    Some(rest) => format!("{left} - {rest}"),
+                    None => format!("{left} + {right}"),
+                };
+                let sum = if summand == "0" {
+                    product.clone()
+                } else {
+                    plus(&product, &summand)
+                };
+                let half = |value: &str| {
+                    if self.latex {
+                        format!(r"\frac{{{value}}}{{2}}")
+                    } else {
+                        format!("{value} / 2")
+                    }
+                };
+                let (half_n, half_d) = (half(&half_n), half(&half_d));
+                let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
+                let branch = match (self.latex, cumulative) {
+                    (true, true) => format!(
+                        r"\operatorname{{I}} \left( {half_n}, {half_d}, \frac{{{product}}}{{{sum}}} \right)"
+                    ),
+                    (false, true) => {
+                        format!("betaRegularized({half_n}, {half_d}, ({product}) / ({sum}))")
+                    }
+                    (true, false) => format!(
+                        r"\frac{{{base}^{{{half_d}}} \; \left({product} \right)^{{{half_n}}}}}{{\Beta \left( {half_n}, {half_d} \right) \; {x} \; \left({sum} \right)^{{{}}}}}",
+                        plus(&half_n, &half_d)
+                    ),
+                    (false, false) => format!(
+                        "({base}^({half_d}) ({product})^({half_n})) / (beta({half_n}, {half_d}) {x} ({sum})^({}))",
+                        plus(&half_n, &half_d)
+                    ),
+                };
+                if self.latex {
+                    format!(
+                        r"\left\{{\begin{{array}}{{ll}} 0& : {x} < 0\\ {branch}& : \text{{otherwise}} \end{{array}}\right. "
+                    )
+                } else {
+                    format!("If({x} < 0, 0, {branch})")
+                }
+            }
+            Node::Probability(
                 Probability::ChiSquared { function: true },
                 [_, freedom, x, flag],
             ) => {

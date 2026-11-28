@@ -632,6 +632,83 @@ impl TDistribution {
     }
 }
 
+/// `MyMath2.beta(a, b)`: `exp(Beta.logBeta(a, b))`, or the quotient of
+/// library gamma functions where that is not finite.
+pub(crate) fn beta(a: f64, b: f64) -> f64 {
+    let value = libm::exp(log_beta(a, b));
+    if value.is_finite() {
+        value
+    } else {
+        library_gamma(a) * library_gamma(b) / library_gamma(a + b)
+    }
+}
+
+/// `FDistribution(numeratorDegreesOfFreedom, denominatorDegreesOfFreedom)`.
+pub(crate) struct FDistribution {
+    numerator: f64,
+    denominator: f64,
+}
+
+impl FDistribution {
+    /// `None` for non-positive degrees of freedom; `NaN` passes the check.
+    pub(crate) fn new(numerator: f64, denominator: f64) -> Option<Self> {
+        if numerator <= 0.0 || denominator <= 0.0 {
+            return None;
+        }
+        Some(Self {
+            numerator,
+            denominator,
+        })
+    }
+
+    /// `exp(logDensity(x))`; at x = 0 the logarithms cancel to `NaN`.
+    pub(crate) fn density(&self, x: f64) -> f64 {
+        let (n, m) = (self.numerator, self.denominator);
+        let nhalf = n / 2.0;
+        let mhalf = m / 2.0;
+        let logx = libm::log(x);
+        let logn = libm::log(n);
+        let logm = libm::log(m);
+        let lognxm = libm::log(n * x + m);
+        libm::exp(
+            nhalf * logn + nhalf * logx - logx + mhalf * logm
+                - nhalf * lognxm
+                - mhalf * lognxm
+                - log_beta(nhalf, mhalf),
+        )
+    }
+
+    pub(crate) fn cumulative_probability(&self, x: f64) -> Option<f64> {
+        if x <= 0.0 {
+            return Some(0.0);
+        }
+        let (n, m) = (self.numerator, self.denominator);
+        regularized_beta((n * x) / (m + n * x), 0.5 * n, 0.5 * m)
+    }
+
+    /// `AbstractRealDistribution.inverseCumulativeProbability` with the
+    /// support `[0, ∞)`, the mean `m / (m - 2)` above two denominator
+    /// degrees of freedom and the variance
+    /// `2 m² (n + m - 2) / (n (m - 2)² (m - 4))` above four.
+    pub(crate) fn inverse_cumulative_probability(&self, p: f64) -> Option<f64> {
+        let (n, m) = (self.numerator, self.denominator);
+        let mean = if m > 2.0 { m / (m - 2.0) } else { f64::NAN };
+        let variance = if m > 4.0 {
+            let lowered = m - 2.0;
+            (2.0 * (m * m) * (n + m - 2.0)) / (n * (lowered * lowered) * (m - 4.0))
+        } else {
+            f64::NAN
+        };
+        inverse_cumulative_probability(
+            |x| self.cumulative_probability(x),
+            p,
+            0.0,
+            mean,
+            variance.sqrt(),
+        )
+    }
+}
+
 /// `AbstractRealDistribution.inverseCumulativeProbability` for a connected
 /// support with no upper bound; `lower` is finite or minus infinity.
 fn inverse_cumulative_probability(

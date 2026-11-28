@@ -693,7 +693,7 @@ impl Writer<'_> {
         }
         if let Some((
             name @ ("Normal" | "Exponential" | "Cauchy" | "Logistic" | "LogNormal" | "Weibull"
-            | "Gamma" | "ChiSquared" | "Erlang" | "TDistribution"),
+            | "Gamma" | "ChiSquared" | "Erlang" | "TDistribution" | "FDistribution"),
             inputs,
         )) = &call
         {
@@ -851,6 +851,7 @@ fn distribution_function_defaults(source: &str) -> std::borrow::Cow<'_, str> {
         "ChiSquared",
         "Erlang",
         "TDistribution",
+        "FDistribution",
     ]
     .iter()
     .any(|command| source.contains(command))
@@ -881,6 +882,7 @@ fn distribution_function_defaults(source: &str) -> std::borrow::Cow<'_, str> {
                             ("ChiSquared", 1),
                             ("Erlang", 2),
                             ("TDistribution", 1),
+                            ("FDistribution", 2),
                         ]
                         .into_iter()
                         .find_map(|(command, slot)| {

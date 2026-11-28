@@ -298,8 +298,8 @@ InverseBinomial,,probability,,out_of_scope,,,
 InverseBinomialMinimumTrials,,probability,,out_of_scope,,,
 TDistribution,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseTDistribution,,probability,P2,done,1,1,Student t quantile for a numeric probability.
-FDistribution,,probability,,out_of_scope,,,
-InverseFDistribution,,probability,,out_of_scope,,,
+FDistribution,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
+InverseFDistribution,,probability,P2,done,1,1,F distribution quantile for a numeric probability.
 BetaDist,,probability,,out_of_scope,,,
 InverseBeta,,probability,,out_of_scope,,,
 Gamma,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."

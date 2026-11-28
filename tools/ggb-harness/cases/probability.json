@@ -4574,6 +4574,751 @@
           "action": "initial"
         }
       ]
+    },
+    {
+      "id": "probability-fdistribution-001",
+      "group": "probability",
+      "script": [
+        "m = 3",
+        "n = 5",
+        "v = 1.5",
+        "a = FDistribution(m,n,v)",
+        "b = FDistribution(m,n,v,true)",
+        "c = FDistribution(m,n,v,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 60
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1e-09
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 4.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1000000.0
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1000000.0
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 1000000.0
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1000000000000.0
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0.01
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 0.01
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1e-09
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistribution-002",
+      "group": "probability",
+      "script": [
+        "m = 3",
+        "n = 6",
+        "r = 1",
+        "p = r>0",
+        "f = FDistribution(m,n,x)",
+        "g = FDistribution(m,n,(x),false)",
+        "h = FDistribution(m,n,x,p)",
+        "a = f(1)",
+        "b = g(2)",
+        "c = h(0.5)",
+        "d = IsDefined(h)",
+        "e1 = h(0)",
+        "g1 = g(0)",
+        "h1 = f(-1)",
+        "k1 = g(-2)",
+        "m1 = f(40)",
+        "n1 = f(10^(-9))",
+        "o1 = g(10^(-9))",
+        "q1 = g(3)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -2
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 25
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 120
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 400
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 6
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistribution-003",
+      "group": "probability",
+      "script": [
+        "m = 3",
+        "n = 6",
+        "p = 0",
+        "a = InverseFDistribution(m,n,p)",
+        "b = InverseFDistribution(m,n,0.7-0.2)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1e-16
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.025
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.999
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": -0.1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1.1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -2
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 1e-10
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.3
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.9
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 4.5
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.6
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 0.1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 300
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 300
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.999999
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 25
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.05
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistribution-004",
+      "group": "probability",
+      "script": [
+        "s = 10^308",
+        "a = FDistribution(3,6,10^300)",
+        "b = FDistribution(3,6,-10^300)",
+        "c = FDistribution(3,6,10^(-300),false)",
+        "d = FDistribution(3,6,10^300,false)",
+        "e1 = FDistribution(s,6,1)",
+        "g1 = FDistribution(3,s,1)",
+        "h1 = FDistribution(3,6,1/0)",
+        "k1 = FDistribution(3,6,1/0,false)",
+        "l1 = FDistribution(3,6,-1/0)",
+        "m1 = FDistribution(1,1,0,false)",
+        "n1 = FDistribution(2,4,0,false)",
+        "o1 = InverseFDistribution(s,s,0.999)",
+        "p1 = FDistribution(2*10^6,3*10^6,1)",
+        "q1 = FDistribution(2*10^6,3*10^6,1,false)",
+        "r1 = FDistribution(0.002,0.003,0.5)",
+        "f = FDistribution(3,6,x,false)",
+        "g = FDistribution(s,s,x)",
+        "h = FDistribution(1,1,x,false)",
+        "u = f(10^(-300))",
+        "v = f(10^300)",
+        "w = g(1)",
+        "y1 = h(0)",
+        "z1 = FDistribution(1/0,6,1)",
+        "a2 = FDistribution(10^(-300),6,1)",
+        "b2 = FDistribution(10^(-300),6,1,false)",
+        "c2 = FDistribution(6,1/0,1)",
+        "d2 = FDistribution(30,40,-40)",
+        "e2 = FDistribution(7,9,10^(-5))",
+        "f2 = FDistribution(3,6,1/0,false)",
+        "g2 = FDistribution(4,6,0,false)",
+        "h2 = FDistribution(2,2,0,false)",
+        "k2 = h(-1)",
+        "l2 = f(0)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistribution-005",
+      "group": "probability",
+      "script": [
+        "L = Segment((0,0),(3,0))",
+        "a = FDistribution(L,2,1)",
+        "b = InverseFDistribution(2,L,0.75)",
+        "f = (FDistribution(L,4,x))",
+        "g = 2*FDistribution(L,4,x,false)",
+        "h = If(x>0,FDistribution(4,L,x),0)",
+        "c = f(1)",
+        "d = g(1)",
+        "q = h(1)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistribution-006",
+      "group": "probability",
+      "script": [
+        "m = 3",
+        "n = 5",
+        "v = 1",
+        "p = 0.5",
+        "a = FDistribution(m,n,v)",
+        "c = FDistribution(m,n,v,false)",
+        "q = InverseFDistribution(m,n,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": -2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.4
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 5
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-001",
+      "group": "probability",
+      "script": [
+        "a = InverseFDistribution(3,6,0)",
+        "b = InverseFDistribution(3,6,1)",
+        "c = InverseFDistribution(3,6,-0.5)",
+        "d = InverseFDistribution(3,6,1.5)",
+        "e1 = InverseFDistribution(3,6,0/0)",
+        "g1 = InverseFDistribution(0/0,6,0.5)",
+        "h1 = InverseFDistribution(3,0/0,0.5)",
+        "k1 = InverseFDistribution(1/0,6,0.5)",
+        "l1 = InverseFDistribution(3,1/0,0.5)",
+        "m1 = InverseFDistribution(10^308,10^308,10^(-300))",
+        "n1 = InverseFDistribution(10^(-3),6,0.5)",
+        "o1 = InverseFDistribution(3,6,10^(-300))",
+        "p1 = FDistribution(0/0,6,1)",
+        "q1 = FDistribution(3,0/0,1)",
+        "r1 = FDistribution(3,6,0/0,false)",
+        "s1 = InverseFDistribution(1,1,1-10^(-15))",
+        "t1 = InverseFDistribution(1,1,0.5)",
+        "u1 = InverseFDistribution(0.5,0.5,0.999)",
+        "v1 = InverseFDistribution(3,10^(-3),0.5)",
+        "w1 = InverseFDistribution(10^6,10^6,0.5)",
+        "f = FDistribution(3,6,x)",
+        "g = FDistribution(-3,6,x,false)",
+        "m = 3",
+        "q = FDistribution(m,6,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(FDistribution(2,4,x),false)",
+        "t2 = FormulaText(q)",
+        "t3 = FormulaText(q,false)",
+        "t4 = FormulaText(FDistribution(m,6,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-002",
+      "group": "probability",
+      "script": [
+        "f = FDistribution(2,4,x)",
+        "g = FDistribution(2,4,x,false)",
+        "q = FDistribution(3,5,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = FDistribution(-4,3,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(FDistribution(4,6,x,false))",
+        "k = FormulaText(FDistribution(1,1,x,false))",
+        "l = Text(FDistribution(4,6,x,false))",
+        "m1 = Text(FDistribution(1,1,x,false))",
+        "n1 = Text(FDistribution(-2,3,x,false))",
+        "o1 = FormulaText(FDistribution(-2,3,x,false))",
+        "p1 = Text(FDistribution(0,3,x,false))",
+        "q1 = FormulaText(FDistribution(0,3,x,false))",
+        "r1 = Text(FDistribution(2.5,3,x,false))",
+        "s1 = FormulaText(FDistribution(0.5,1.5,x))",
+        "t1 = Text(FDistribution(0.5,1.5,x))",
+        "u1 = Text(FDistribution(1,-1,x))",
+        "v1 = Text(FDistribution(3,0,x,false))",
+        "w1 = Text(FDistribution(3,1,x))",
+        "z1 = Text(FDistribution(-1,-1,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-003",
+      "group": "probability",
+      "script": [
+        "g = FDistribution(-3,6,x,false)",
+        "m = 3",
+        "n = 5",
+        "q = FDistribution(m,n,x,false)",
+        "w = FDistribution(m,n,x)",
+        "v = FDistribution(1,1,x)",
+        "u = FDistribution(24,30,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)",
+        "r = -2",
+        "s1 = FDistribution(r,n,x,false)",
+        "s = FormulaText(s1,false)",
+        "t = Text(s1,false)",
+        "o = FDistribution(m,r,x)",
+        "p = Text(o,false)",
+        "p1 = FormulaText(o,false)",
+        "k1 = FormulaText(q,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-004",
+      "group": "probability",
+      "script": [
+        "m = 2.5",
+        "n = -2.5",
+        "r = 5/2",
+        "s = 0",
+        "t = 1",
+        "u = -1",
+        "a = Text(FDistribution(-2.5,3,x,false))",
+        "b = Text(FDistribution(-2.5,3,x))",
+        "c = Text(FDistribution(m,3,x,false))",
+        "d = Text(FDistribution(m,3,x))",
+        "e1 = Text(FDistribution(n,3,x,false))",
+        "g1 = Text(FDistribution(r,3,x,false))",
+        "h = Text(FDistribution(r,r,x))",
+        "j = Text(FDistribution(s,3,x,false))",
+        "k = Text(FDistribution(t,t,x,false))",
+        "l = Text(FDistribution(u,3,x,false))",
+        "o = Text(FDistribution(3,-1,x,false))",
+        "p = Text(FDistribution(1/4,3,x,false))",
+        "q = Text(FDistribution(10^(-5),3,x,false))",
+        "v = Text(FDistribution(0.25,3,x))",
+        "w = FormulaText(FDistribution(-2.5,3,x,false))",
+        "z1 = FormulaText(FDistribution(m,3,x))",
+        "a1 = FormulaText(FDistribution(-1,3,x,false))",
+        "b1 = FormulaText(FDistribution(s,3,x,false))",
+        "c1 = Text(FDistribution(0,3,x))",
+        "d1 = FormulaText(FDistribution(0,3,x))",
+        "e2 = Text(FDistribution(1,3,x))",
+        "f2 = Text(FDistribution(s,s,x))",
+        "g2 = Text(FDistribution(2+1,3,x,false))",
+        "h2 = Text(FDistribution(m+1,3,x))",
+        "j2 = FormulaText(FDistribution(n,m,x,false))",
+        "k2 = Text(FDistribution(1.5e-7,3,x,false))",
+        "l2 = Text(FDistribution(3,m,x,false))",
+        "m2 = Text(FDistribution(3,r,x))",
+        "n2 = FormulaText(FDistribution(3,m,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
     }
   ]
 }
