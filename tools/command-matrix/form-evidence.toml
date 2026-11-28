@@ -5804,3 +5804,23 @@ cases = ["probability-chisquared-002"]
 command = "InverseChiSquared"
 form = "number,number"
 cases = ["probability-chisquared-003", "probability-chisquared-006"]
+
+[[form]]
+command = "Erlang"
+form = "number,number,number"
+cases = ["probability-erlang-001", "probability-erlang-003"]
+
+[[form]]
+command = "Erlang"
+form = "number,number,number,boolean"
+cases = ["probability-erlang-001", "probability-erlang-003"]
+
+[[form]]
+command = "Erlang"
+form = "number,number,function"
+cases = ["probability-erlang-002"]
+
+[[form]]
+command = "Erlang"
+form = "number,number,function,boolean"
+cases = ["probability-erlang-002"]

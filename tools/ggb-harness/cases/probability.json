@@ -3179,6 +3179,578 @@
           "action": "initial"
         }
       ]
+    },
+    {
+      "id": "probability-erlang-001",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 1",
+        "v = 1",
+        "a = Erlang(k,l,v)",
+        "b = Erlang(k,l,v,true)",
+        "c = Erlang(k,l,v,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 60
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0.01
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0.001
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 171
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 172
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 200
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 50
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 50
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1400
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-erlang-002",
+      "group": "probability",
+      "script": [
+        "k = 3",
+        "l = 2",
+        "n = 1",
+        "p = n>0",
+        "f = Erlang(k,l,x)",
+        "g = Erlang(k,l,(x),false)",
+        "h = Erlang(k,l,x,p)",
+        "a = f(1)",
+        "b = g(2)",
+        "c = h(0.5)",
+        "d = IsDefined(h)",
+        "e1 = h(0)",
+        "g1 = g(0)",
+        "h1 = f(-1)",
+        "k1 = g(-2)",
+        "m1 = f(40)",
+        "n1 = g(0.25)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -0.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 120
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 200
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-erlang-003",
+      "group": "probability",
+      "script": [
+        "k = 3",
+        "l = 2",
+        "v = 1",
+        "a = Erlang(k,l,v)",
+        "c = Erlang(k,l,v,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1.5
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "probability-erlang-004",
+      "group": "probability",
+      "script": [
+        "s = 10^308",
+        "a = Erlang(2,1,10^300)",
+        "b = Erlang(2,1,10^(-300))",
+        "c = Erlang(2,1,10^(-300),false)",
+        "d = Erlang(2,1,10^300,false)",
+        "e1 = Erlang(s,1,1)",
+        "g1 = Erlang(1,s,1,false)",
+        "h1 = Erlang(2,1,1/0)",
+        "k1 = Erlang(2,1,1/0,false)",
+        "l1 = Erlang(2,1,-1/0)",
+        "m1 = Erlang(1,1,0,false)",
+        "n1 = Erlang(2,1,0,false)",
+        "o1 = Erlang(1,s,1)",
+        "p1 = Erlang(10^6,1,10^6)",
+        "q1 = Erlang(10^6,1,10^6,false)",
+        "r1 = Erlang(0.002,1,0.5)",
+        "t1 = Erlang(170,1,150)",
+        "u1 = Erlang(170,1,150,false)",
+        "f = Erlang(2,1,x,false)",
+        "g = Erlang(s,1,x)",
+        "h = Erlang(1,1,x,false)",
+        "u = f(10^(-300))",
+        "v = f(10^300)",
+        "w = g(s)",
+        "y1 = h(0)",
+        "z1 = Erlang(1/0,1,1)",
+        "a2 = Erlang(2,1/0,1)",
+        "b2 = Erlang(2,-1/0,1,false)",
+        "c2 = Erlang(0,1,0)",
+        "d2 = Erlang(0,1,0,false)",
+        "e2 = Erlang(-1,2,-3,false)",
+        "f2 = Erlang(1,0,0,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-erlang-005",
+      "group": "probability",
+      "script": [
+        "L = Segment((0,0),(3,0))",
+        "a = Erlang(L,2,1)",
+        "f = (Erlang(L,2,x))",
+        "g = 2*Erlang(L,1,x,false)",
+        "h = If(x>0,Erlang(2,L,x),0)",
+        "c = f(1)",
+        "d = g(1)",
+        "q = h(1)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-001",
+      "group": "probability",
+      "script": [
+        "a = Erlang(0/0,1,1)",
+        "b = Erlang(2,0/0,1)",
+        "c = Erlang(2,1,0/0)",
+        "d = Erlang(2,1,0/0,false)",
+        "e1 = Erlang(0/0,1,-1)",
+        "g1 = Erlang(2,0/0,-1,false)",
+        "h1 = Erlang(2,1,10^(-320))",
+        "k1 = Erlang(2,10^300,10^(-300))",
+        "l1 = Erlang(2,-1,1,false)",
+        "m1 = Erlang(3,-1,1,false)",
+        "n1 = Erlang(2.5,-1,1,false)",
+        "o1 = Erlang(2,-1,1)",
+        "p1 = Erlang(2,0,5)",
+        "q1 = Erlang(2,0,5,false)",
+        "f = Erlang(2,1,x)",
+        "g = Erlang(-3,2,x,false)",
+        "m = 3",
+        "r = 2",
+        "q = Erlang(m,r,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(Erlang(2,1,x),false)",
+        "t1 = FormulaText(q)",
+        "t2 = FormulaText(q,false)",
+        "t3 = FormulaText(Erlang(m,r,x))",
+        "t4 = FormulaText(Erlang(2,r,x,false))",
+        "t5 = FormulaText(Erlang(m,1,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-002",
+      "group": "probability",
+      "script": [
+        "f = Erlang(2,1,x)",
+        "g = Erlang(2,1,x,false)",
+        "q = Erlang(3,0.5,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = Erlang(-4,1,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(Erlang(4,2,x,false))",
+        "k = FormulaText(Erlang(1,1,x,false))",
+        "l = Text(Erlang(4,2,x,false))",
+        "m1 = Text(Erlang(1,1,x,false))",
+        "n1 = Text(Erlang(-2,-1,x,false))",
+        "o1 = FormulaText(Erlang(-2,-1,x,false))",
+        "p1 = Text(Erlang(0,1,x,false))",
+        "q1 = FormulaText(Erlang(0,1,x,false))",
+        "r1 = Text(Erlang(2.5,1.5,x,false))",
+        "s1 = FormulaText(Erlang(0.5,2,x))",
+        "t1 = Text(Erlang(1,1,x))",
+        "u1 = FormulaText(Erlang(2,-3,x))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-003",
+      "group": "probability",
+      "script": [
+        "g = Erlang(-3,1,x,false)",
+        "m = 3",
+        "r = 2",
+        "q = Erlang(m,r,x,false)",
+        "w = Erlang(m,r,x)",
+        "v = Erlang(1,r,x)",
+        "u = Erlang(24,1,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)",
+        "n = -2",
+        "s1 = Erlang(n,r,x,false)",
+        "s = FormulaText(s1,false)",
+        "t = Text(s1,false)",
+        "y2 = Erlang(m,n,x)",
+        "z1 = FormulaText(y2,false)",
+        "z2 = Text(y2,false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-004",
+      "group": "probability",
+      "script": [
+        "n = -2",
+        "o = 0",
+        "u = 1",
+        "j = -1",
+        "m = 3",
+        "r = 2",
+        "a1 = Text(Erlang(2,-2,x,false))",
+        "a2 = FormulaText(Erlang(2,-2,x,false))",
+        "b1 = Text(Erlang(2,-0.5,x))",
+        "b2 = FormulaText(Erlang(2,-0.5,x))",
+        "c1 = Text(Erlang(2,0,x,false))",
+        "c2 = FormulaText(Erlang(2,0,x,false))",
+        "d1 = Text(Erlang(2,0,x))",
+        "d2 = FormulaText(Erlang(2,0,x))",
+        "f1 = Text(Erlang(2,-1,x))",
+        "f2 = FormulaText(Erlang(2,-1,x))",
+        "g1 = Text(Erlang(2,3,x))",
+        "g2 = Text(Erlang(-1.5,2,x,false))",
+        "h1 = Text(Erlang(2,n,x,false))",
+        "h2 = FormulaText(Erlang(2,n,x,false))",
+        "h3 = Text(Erlang(2,n,x))",
+        "h4 = FormulaText(Erlang(2,n,x,false),false)",
+        "k1 = Text(Erlang(2,o,x,false))",
+        "k2 = Text(Erlang(2,o,x))",
+        "l1 = Text(Erlang(2,u,x,false))",
+        "l2 = Text(Erlang(2,u,x))",
+        "l3 = FormulaText(Erlang(2,u,x,false))",
+        "m1 = Text(Erlang(2,j,x,false))",
+        "m2 = Text(Erlang(2,j,x))",
+        "m3 = FormulaText(Erlang(2,j,x,false))",
+        "n1 = Text(Erlang(u,2,x,false))",
+        "n2 = FormulaText(Erlang(u,2,x,false))",
+        "o1 = Text(Erlang(o,2,x,false))",
+        "o2 = FormulaText(Erlang(o,2,x,false))",
+        "p1 = Text(Erlang(2,1+1,x,false))",
+        "p2 = FormulaText(Erlang(m+1,r/2,x,false),false)",
+        "p3 = FormulaText(Erlang(m+1,r/2,x),false)",
+        "p4 = Text(Erlang(m+1,r/2,x,false))",
+        "q1 = FormulaText(Erlang(2,1,x,false),false)",
+        "q2 = FormulaText(Erlang(m,-r,x,false),false)",
+        "q3 = FormulaText(Erlang(-m,r,x,false),false)",
+        "q4 = Text(Erlang(2,-0.5,x,false))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ]
     }
   ]
 }

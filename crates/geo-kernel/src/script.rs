@@ -867,6 +867,7 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                     | "InverseGamma"
                     | "ChiSquared"
                     | "InverseChiSquared"
+                    | "Erlang"
             ) && split_call(arg).is_some_and(|(name, args)| {
                 name == "Segment" && args.iter().any(|point| point.starts_with('('))
             });
@@ -1738,6 +1739,7 @@ fn resolve_text_argument(c: &mut Construction, rhs: &str) -> Result<Option<Strin
             | "Weibull"
             | "Gamma"
             | "ChiSquared"
+            | "Erlang"
     ) {
         let Some(function) = crate::expr::argument_function(c, first, &label) else {
             return Ok(None);

@@ -335,3 +335,4 @@ Gamma,probability,4,"number,number,number | number,number,number,boolean | numbe
 InverseGamma,probability,1,"number,number,number"
 ChiSquared,probability,4,"number,number | number,number,boolean | number,function | number,function,boolean"
 InverseChiSquared,probability,1,"number,number"
+Erlang,probability,4,"number,number,number | number,number,number,boolean | number,number,function | number,number,function,boolean"
