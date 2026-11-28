@@ -2899,7 +2899,8 @@ impl Construction {
                 if let Def::Expr(d) = self.defs[i] {
                     let lists = expr::reset_list_records(self, d);
                     let transforms = expr::reset_transform_outputs(self, d);
-                    if lists || transforms {
+                    let distributions = expr::reset_distributions(self, d);
+                    if lists || transforms || distributions {
                         dirty.insert(self.evaluation_rank(Id(i)));
                     }
                 }
@@ -2919,6 +2920,8 @@ impl Construction {
             self.proof_intersections = Default::default();
         }
         self.rebuild_self_circle_updates();
+        // An assignment in place updates the cascade of the object.
+        let cascade = !rebuild_records && self.enqueue_armed_distributions(id, &mut dirty);
         let refresh = if rebuilds {
             // Restart independent vertex algorithms without refreshing the
             // definitions of their descendants as if those definitions changed.
@@ -2937,6 +2940,9 @@ impl Construction {
                 refresh_proofs,
             },
         );
+        if cascade {
+            expr::set_distribution_cascade(self, None);
+        }
         if rebuilds {
             self.inequality_helpers.pending.clear();
         }
@@ -3961,7 +3967,16 @@ impl Construction {
             && old.to_bits() == v.to_bits()
             && self.values[id.0].is_defined()
         {
-            return Ok(None);
+            // The reference updates the cascade of the number anyway.
+            let mut dirty = std::mem::take(&mut self.dirty);
+            dirty.fit(self.len());
+            if !self.enqueue_armed_distributions(id, &mut dirty) {
+                self.dirty = dirty;
+                return Ok(None);
+            }
+            let recomputed = self.propagate_dirty(dirty, self.evaluation_rank(id));
+            expr::set_distribution_cascade(self, None);
+            return Ok(Some(recomputed));
         }
         self.defs[id.0] = new_def;
         self.values[id.0] = self.compute(new_def, id.0);
@@ -4079,11 +4094,130 @@ impl Construction {
         } else {
             0
         };
+        let cascade = self.enqueue_armed_distributions(start, &mut dirty);
         let recomputed = self.propagate_dirty(dirty, self.evaluation_rank(start));
+        if cascade {
+            expr::set_distribution_cascade(self, None);
+        }
         // The sweep starts a fresh replay flag. Keep clamps by the initial
         // endpoint listeners alongside changes made during the sweep.
         self.last_update_requires_replay |= clamped_slider;
         recomputed + transient_count
+    }
+
+    /// The objects with an armed distribution command: its last build
+    /// failed while an older distribution stayed (see `expr::distributions`).
+    fn armed_distributions(&self) -> Vec<Id> {
+        if !expr::may_have_armed_distributions(self) {
+            return Vec::new();
+        }
+        (0..self.len())
+            .filter(|&i| matches!(self.defs[i], Def::Expr(d) if expr::armed_distribution(self, d)))
+            .map(Id)
+            .collect()
+    }
+
+    /// The objects that the update cascade of `start` reaches, by index,
+    /// and those of `armed` among them; `None` when none is reached.
+    fn armed_distribution_cascade(
+        &self,
+        start: Id,
+        armed: Vec<Id>,
+    ) -> Option<(Vec<bool>, Vec<Id>)> {
+        if armed.is_empty() {
+            return None;
+        }
+        let mut reached = vec![false; self.len()];
+        reached[start.0] = true;
+        let mut pending = vec![start];
+        while let Some(id) = pending.pop() {
+            for child in self.children[id.0].iter() {
+                if !reached[child.0] {
+                    reached[child.0] = true;
+                    pending.push(child);
+                }
+            }
+        }
+        let armed: Vec<Id> = armed.into_iter().filter(|id| reached[id.0]).collect();
+        (!armed.is_empty()).then_some((reached, armed))
+    }
+
+    /// `GeoElement.updateCascade` computes every algorithm below `start`,
+    /// even where a value stays the same. That matters to a distribution
+    /// command whose last build failed: it shows the distribution it kept.
+    /// Adds the reached objects with such a command to `dirty` and names
+    /// the reached objects for the sweep; tells whether it did, so that
+    /// the caller clears the names after the sweep.
+    fn enqueue_armed_distributions(&mut self, start: Id, dirty: &mut DirtySet) -> bool {
+        let armed = self.armed_distributions();
+        if armed.is_empty() {
+            expr::clear_armed_distributions(self);
+        }
+        let Some((reached, armed)) = self.armed_distribution_cascade(start, armed) else {
+            return false;
+        };
+        for id in armed {
+            dirty.insert(self.evaluation_rank(id));
+        }
+        expr::set_distribution_cascade(self, Some(reached));
+        true
+    }
+
+    /// Whether setting the free number `id` to the value it has computes
+    /// something again: a distribution command below it whose last build
+    /// failed shows the distribution it kept.
+    pub fn same_value_update_recomputes(&self, id: Id) -> bool {
+        id.0 < self.len()
+            && self
+                .armed_distribution_cascade(id, self.armed_distributions())
+                .is_some()
+    }
+
+    /// Whether `id` or an object it reads has a distribution command that
+    /// built no distribution. A saved file can hold a value that such a
+    /// command showed from the distribution it kept before an invalid edit;
+    /// the reference computes it again as undefined when it loads the file.
+    pub fn reads_failed_distribution(&self, id: Id) -> bool {
+        if id.0 >= self.len() {
+            return false;
+        }
+        let mut seen = vec![false; self.len()];
+        seen[id.0] = true;
+        let mut pending = vec![id];
+        while let Some(id) = pending.pop() {
+            if matches!(self.defs[id.0], Def::Expr(d) if expr::failed_distribution(self, d)) {
+                return true;
+            }
+            for parent in self.reads(id) {
+                if parent.0 < seen.len() && !seen[parent.0] {
+                    seen[parent.0] = true;
+                    pending.push(parent);
+                }
+            }
+        }
+        false
+    }
+
+    /// Gives every distribution command the state of a new algorithm, as
+    /// the reference has after it rebuilt the construction from its XML (an
+    /// undo, a redo or a reload), and recomputes what changed. Returns
+    /// whether a command was reset.
+    pub fn reset_distribution_caches(&mut self) -> bool {
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        let mut changed = false;
+        for i in 0..self.len() {
+            if matches!(self.defs[i], Def::Expr(d) if expr::reset_distributions(self, d)) {
+                dirty.insert(self.evaluation_rank(Id(i)));
+                changed = true;
+            }
+        }
+        if changed {
+            self.propagate_dirty(dirty, 0);
+        } else {
+            self.dirty = dirty;
+        }
+        changed
     }
 
     fn enqueue_updated_children(
@@ -4756,7 +4890,7 @@ impl Construction {
             value
         };
         let record_changed = revision.is_some() && revision != expr::list_record_revision(self, d);
-        self.last_update_requires_replay |= record_changed;
+        self.last_update_requires_replay |= record_changed | expr::take_distribution_history(self);
         changed || record_changed || d.kind() == Kind::Text && self.has_text_corner(Id(i))
     }
 

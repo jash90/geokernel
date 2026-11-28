@@ -84,6 +84,7 @@ pub(crate) fn text_order(a: &str, b: &str) -> std::cmp::Ordering {
 pub(crate) use commands::brent_minimum;
 mod decimal;
 pub(crate) mod derivative;
+mod distributions;
 /// Equations in `x` and `y` as lines and conics (see the module docs).
 pub(crate) mod equation;
 mod eval;
@@ -895,6 +896,8 @@ pub(crate) struct Entry {
     /// The command nodes of this tree that went undefined for good.
     stuck: Stuck,
     list_history: ListHistory,
+    /// The distributions its scalar distribution commands keep.
+    distributions: distributions::Distributions,
 }
 
 /// Nodes of algorithms that fill their result after an invalid input
@@ -1076,6 +1079,7 @@ impl Entry {
         let mut e = Entry {
             stuck: Stuck::default(),
             list_history: ListHistory::default(),
+            distributions: distributions::Distributions::default(),
             checks_branches,
             has_if_algorithm,
             inverts,
@@ -1173,6 +1177,14 @@ pub(crate) struct Table {
     /// compared with the last one.
     arena: Vec<Slot>,
     out: Vec<Slot>,
+    /// The objects the update in progress reaches, for armed distribution
+    /// commands (see [`distributions`]).
+    cascade: distributions::Cascade,
+    /// Whether a distribution command may be armed.
+    armed_distributions: bool,
+    /// Whether the last update stepped a distribution state that depends
+    /// on its history.
+    distribution_history: bool,
 }
 
 /// An expression object's tree, owned: what [`Construction::expression`]
@@ -1897,6 +1909,13 @@ fn evaluate_lists(
 
 /// The first evaluation can reject an invalid list transform argument.
 pub(crate) fn initialize(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Error> {
+    entry(c, d).distributions.begin();
+    let result = initialize_tree(c, id, d);
+    commit_distributions(c, d);
+    result
+}
+
+fn initialize_tree(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Error> {
     let e = entry(c, d);
     if e.lists
         && e.nodes.iter().any(|node| matches!(node, Node::If(..)))
@@ -1942,6 +1961,7 @@ pub(crate) struct SavedResult {
     list_value_revision: u64,
     coordinate_layout: Option<list::CoordinateLayout>,
     stuck: Vec<u32>,
+    distributions: distributions::Records,
     list_records: Option<ListRecords>,
     root_transform: Option<TransformActive>,
     nested_transforms: NestedTransforms,
@@ -1978,6 +1998,7 @@ impl SavedResult {
             list_value_revision: e.list_value_revision,
             coordinate_layout: e.coordinate_layout,
             stuck: stuck.clone(),
+            distributions: e.distributions.snapshot(),
             list_records: list_records.as_deref().cloned(),
             root_transform: e.root_transform.clone(),
             nested_transforms: e.nested_transforms.clone(),
@@ -1997,6 +2018,7 @@ impl SavedResult {
         e.nested_transforms = self.nested_transforms;
         e.coordinate_layout = self.coordinate_layout;
         *e.stuck.nodes() = self.stuck;
+        e.distributions.restore(self.distributions);
         if let Some(records) = self.list_records {
             *e.list_history.records() = records;
         }
@@ -2007,10 +2029,59 @@ impl SavedResult {
 /// and whether it changed (see [`store`]).
 pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
     let e = entry(c, d);
+    e.distributions.begin();
     if e.graph_rewrites.is_some() {
         c.exprs.entries[d.index as usize].graph_rewrites = cas::graph::refresh(c, e);
     }
-    update_value(c, id, d)
+    let result = update_value(c, id, d);
+    commit_distributions(c, d);
+    result
+}
+
+/// Keeps the distribution steps of one compute of `d`.
+fn commit_distributions(c: &mut Construction, d: ExprDef) {
+    let (history, armed) = entry(c, d).distributions.commit();
+    c.exprs.distribution_history |= history;
+    c.exprs.armed_distributions |= armed;
+}
+
+/// Whether an update since the last call stepped a distribution state that
+/// depends on its history; clears the flag.
+pub(crate) fn take_distribution_history(c: &mut Construction) -> bool {
+    std::mem::take(&mut c.exprs.distribution_history)
+}
+
+/// Whether a distribution command may be armed; `false` is certain.
+pub(crate) fn may_have_armed_distributions(c: &Construction) -> bool {
+    c.exprs.armed_distributions
+}
+
+/// Records that no distribution command is armed.
+pub(crate) fn clear_armed_distributions(c: &mut Construction) {
+    c.exprs.armed_distributions = false;
+}
+
+/// Whether a distribution command of `d` is armed: its last build failed
+/// while an older distribution stayed.
+pub(crate) fn armed_distribution(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d).distributions.armed()
+}
+
+/// Whether a distribution command of `d` built no distribution at all.
+pub(crate) fn failed_distribution(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d).distributions.failed()
+}
+
+/// Names the objects the update in progress reaches, by index, or `None`
+/// once it is done.
+pub(crate) fn set_distribution_cascade(c: &mut Construction, reached: Option<Vec<bool>>) {
+    c.exprs.cascade.set(reached);
+}
+
+/// Forgets the distribution states of `d` that a new algorithm would not
+/// have; tells whether `d` must be computed again.
+pub(crate) fn reset_distributions(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d).distributions.reset()
 }
 
 fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {

@@ -913,6 +913,17 @@ impl Log {
             self.ops
                 .push(Op::SavedProperty(Box::new(Property::ResetTransformOutputs)));
         }
+        self.reset_distribution_caches(c);
+    }
+
+    /// The reference rebuilds its algorithms from the XML when it reloads a
+    /// construction, so its distribution commands keep no distribution.
+    pub(crate) fn reset_distribution_caches(&mut self, c: &mut Construction) {
+        if c.reset_distribution_caches() {
+            self.ops.push(Op::SavedProperty(Box::new(
+                Property::ResetDistributionCaches,
+            )));
+        }
     }
 
     fn push_set(&mut self, label: &str, to: Setting, ordered: bool) {

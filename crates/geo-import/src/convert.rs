@@ -2721,6 +2721,9 @@ fn cross_check(
     let saved_defined =
         saved_defined(el).or_else(|| expression.filter(|exp| exp.trim() == "?").map(|_| false));
     match (value.is_defined(), saved_defined) {
+        // The value a distribution showed from the distribution it kept
+        // after an invalid edit: the reference loads it as undefined too.
+        (false, Some(true)) if c.reads_failed_distribution(id) => return None,
         (false, Some(true)) | (true, Some(false)) => return report(),
         (false, Some(false)) if kind == Kind::Line && el.coords.is_some() => {
             if let Value::UndefinedLine { a, b, c: intercept } = c.stored_value(id) {

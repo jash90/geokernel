@@ -1,0 +1,825 @@
+{
+  "cases": [
+    {
+      "id": "probability-distcache-001",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "p = 0.5",
+        "a = Weibull(k,l,t)",
+        "c = Weibull(k,l,t,false)",
+        "q = InverseWeibull(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -2
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.5
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-002",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "p = 0.5",
+        "a = Weibull(k,l,t)",
+        "c = Weibull(k,l,t,false)",
+        "q = InverseWeibull(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "redefine",
+          "line": "k = 0"
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "l = -1"
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-003",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "p = 0.5",
+        "a = Weibull(k,l,t)",
+        "c = Weibull(k,l,t,false)",
+        "q = InverseWeibull(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 5
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 5
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-004",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "a = Weibull(k,l,t)",
+        "g = Gamma(k,l,t)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "add",
+          "line": "b = Weibull(k,l,t)"
+        },
+        {
+          "action": "add",
+          "line": "h = Gamma(k,l,t)"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-005",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "p = 0.5",
+        "a = Weibull(k,l,t)",
+        "c = Weibull(k,l,t,false)",
+        "q = InverseWeibull(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "reload_ggb"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-006",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "p = 0.5",
+        "a = Weibull(k,l,t)",
+        "c = Weibull(k,l,t,false)",
+        "q = InverseWeibull(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-007",
+      "group": "probability",
+      "script": [
+        "m = 0",
+        "s = 1",
+        "v = 0.5",
+        "u = 1",
+        "p = 0.3",
+        "a = Normal(m,s,v)",
+        "c = Normal(m,s,v,false)",
+        "i = Normal(m,s,v,u)",
+        "q = InverseNormal(m,s,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "u",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.6
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-008",
+      "group": "probability",
+      "script": [
+        "m = 0",
+        "s = 1",
+        "v = 0.5",
+        "p = 0.3",
+        "a = Cauchy(m,s,v)",
+        "c = Cauchy(m,s,v,false)",
+        "q = InverseCauchy(m,s,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.6
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -2
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-009",
+      "group": "probability",
+      "script": [
+        "r = 2",
+        "v = 0.5",
+        "p = 0.3",
+        "a = Exponential(r,v)",
+        "c = Exponential(r,v,false)",
+        "q = InverseExponential(r,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.6
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": -0.0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.2
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-010",
+      "group": "probability",
+      "script": [
+        "m = 0",
+        "s = 1",
+        "v = 0.5",
+        "p = 0.3",
+        "a = LogNormal(m,s,v)",
+        "c = LogNormal(m,s,v,false)",
+        "q = InverseLogNormal(m,s,p)",
+        "b = Logistic(m,s,v)",
+        "d = Logistic(m,s,v,false)",
+        "r = InverseLogistic(m,s,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.6
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "v",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-011",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "m = 0",
+        "r = 2",
+        "u = r^2 - 1",
+        "a = Weibull(k,l,t) + m",
+        "b = Weibull(k,u,t)",
+        "w = Weibull(k,l,2t)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "m",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "r",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-012",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "p = 0.5",
+        "a = Gamma(k,l,t)",
+        "c = Gamma(k,l,t,false)",
+        "q = InverseGamma(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.25
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "p",
+          "value": 0.75
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcache-013",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "n = 1",
+        "h = 2n",
+        "a = Weibull(k,l,t)",
+        "b = Weibull(k,l,t) + h"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "h = 3n"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "n = 5"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "delete",
+          "label": "h"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

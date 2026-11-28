@@ -3866,6 +3866,32 @@ fn gamma_functions_round_trip_with_explicit_flags() {
 }
 
 #[test]
+fn values_of_kept_distributions_reload_undefined() {
+    // After a refused build the commands show the distribution they kept.
+    // The pinned reference loads the saved file with new algorithms, which
+    // keep none, so every one of them reloads undefined.
+    let mut wb = Workbench::from_script(
+        "k = 2\nl = 3\nt = 1\np = 0.5\na = Weibull(k,l,t)\nc = Gamma(k,l,t,false)\nq = InverseWeibull(k,l,p)\nb = a + 1\nm = 0\ns = 1\nn = Normal(m,s,t)",
+    )
+    .unwrap();
+    for (label, value) in [("l", -1.0), ("s", -1.0), ("t", 2.0), ("p", 0.25)] {
+        let id = wb.construction().id(label).unwrap();
+        assert!(wb.set_number(id, value), "{label}");
+    }
+    let value = |w: &Workbench, label: &str| {
+        let c = w.construction();
+        c.value(c.id(label).unwrap())
+    };
+    for label in ["a", "c", "q", "b", "n"] {
+        assert!(value(&wb, label).is_defined(), "{label}");
+    }
+    let (_, reopened) = round_trip("kept distributions", &wb, None);
+    for label in ["a", "c", "q", "b", "n"] {
+        assert!(!value(&reopened, label).is_defined(), "{label}");
+    }
+}
+
+#[test]
 fn reloaded_fit_lines_follow_point_edits() {
     let wb = Workbench::from_script(
         "A = (1, 2)\nB = (3, 4)\nC = (5, 1)\nL = {A, B, C}\ng = FitLine(L)\nh = FitLineX({A, B, C})",

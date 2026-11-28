@@ -1495,8 +1495,11 @@ impl Workbench {
         // exact decimal it was typed with loses it on any set, which can
         // change what reads it in the last bits even when the value stays:
         // that set is a change too, and it goes into the journal.
+        // The reference computes the cascade again even then, which a
+        // distribution command whose last build failed shows.
         let same = matches!(self.construction.value(id), Value::Number(old) if old.to_bits() == v.to_bits())
-            && self.construction.expression(id).is_none();
+            && self.construction.expression(id).is_none()
+            && !self.construction.same_value_update_recomputes(id);
         if same {
             return false;
         }

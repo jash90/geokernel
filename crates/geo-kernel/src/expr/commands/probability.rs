@@ -1,6 +1,7 @@
 use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 
 use super::{Ctx, Node, Parser, Ty, Val};
+use crate::expr::distributions::{self, Family};
 use crate::expr::{eval::with_library_budget, math, special, NONE};
 
 pub(super) const NAMES: &[&str] = &[
@@ -139,10 +140,34 @@ pub(in crate::expr) fn value_type(
     }
 }
 
+/// The distribution a scalar command builds and keeps between computes
+/// (`AlgoDistribution.getDist`). The logistic and log-normal commands have
+/// algorithms of their own that keep none.
+fn kept_distribution(op: Probability) -> Option<Family> {
+    match op {
+        Probability::Normal { function: false } | Probability::InverseNormal => {
+            Some(Family::Normal)
+        }
+        Probability::Exponential { function: false } | Probability::InverseExponential => {
+            Some(Family::Exponential)
+        }
+        Probability::Cauchy { function: false } | Probability::InverseCauchy => {
+            Some(Family::Cauchy)
+        }
+        Probability::Weibull { function: false } | Probability::InverseWeibull => {
+            Some(Family::Weibull)
+        }
+        Probability::Gamma { function: false } | Probability::InverseGamma => Some(Family::Gamma),
+        _ => None,
+    }
+}
+
+/// The value of the distribution command at `node`.
 pub(in crate::expr) fn value<const M: bool>(
     ctx: &Ctx<'_, M>,
     op: Probability,
     [mean, deviation, x, flag]: [u32; 4],
+    node: u32,
 ) -> f64 {
     let deviation = ctx.full_number(deviation);
     let x = ctx.full_number(x);
@@ -151,6 +176,53 @@ pub(in crate::expr) fn value<const M: bool>(
     } else {
         Val::B(true, true)
     };
+    let rate = matches!(
+        op,
+        Probability::Exponential { .. } | Probability::InverseExponential
+    );
+    let mean = if rate { 0.0 } else { ctx.full_number(mean) };
+    let Some(family) = kept_distribution(op) else {
+        return evaluate(ctx, op, mean, deviation, x, fourth);
+    };
+    // The exponential command keys its distribution by the rate alone.
+    let params = if rate {
+        [deviation, 0.0]
+    } else {
+        [mean, deviation]
+    };
+    let (upper, fourth_bits) = match fourth {
+        Val::N(upper) => (upper, upper.to_bits()),
+        Val::B(cumulative, _) => (0.0, u64::from(cumulative)),
+        Val::V(..) => (0.0, u64::MAX),
+    };
+    // `AlgoDistribution` subclasses check that their numeric inputs are
+    // defined before they ask for the distribution.
+    let defined = !(params.iter().any(|p| p.is_nan()) || x.is_nan() || upper.is_nan());
+    let inputs = [
+        params[0].to_bits(),
+        params[1].to_bits(),
+        x.to_bits(),
+        fourth_bits,
+    ];
+    distributions::compute(ctx, node, family, params, defined, inputs, |[a, b]| {
+        if rate {
+            evaluate(ctx, op, 0.0, a, x, fourth)
+        } else {
+            evaluate(ctx, op, a, b, x, fourth)
+        }
+    })
+}
+
+/// The value of the command for the given parameters: `deviation` is the
+/// rate of an exponential command.
+fn evaluate<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    op: Probability,
+    mean: f64,
+    deviation: f64,
+    x: f64,
+    fourth: Val,
+) -> f64 {
     match op {
         Probability::Exponential { function } => {
             return exponential(deviation, x, matches!(fourth, Val::B(true, _)), function);
@@ -158,7 +230,6 @@ pub(in crate::expr) fn value<const M: bool>(
         Probability::InverseExponential => return inverse_exponential(deviation, x),
         _ => {}
     }
-    let mean = ctx.full_number(mean);
     match op {
         Probability::Cauchy { function } => {
             return cauchy(
@@ -665,6 +736,70 @@ mod tests {
         ] {
             assert!(crate::script::load(source).is_err(), "{source}");
         }
+    }
+
+    use crate::kernel::{Construction, Def, Id, Value};
+
+    fn number(c: &Construction, label: &str) -> f64 {
+        match c.value(c.id(label).unwrap()) {
+            Value::Number(v) => v,
+            _ => f64::NAN,
+        }
+    }
+
+    fn weibull() -> (Construction, [Id; 3]) {
+        let c = crate::script::load(
+            "k = 2\nl = 3\nt = 1\np = 0.5\na = Weibull(k,l,t)\nq = InverseWeibull(k,l,p)",
+        )
+        .unwrap();
+        let ids = ["l", "t", "a"].map(|label| c.id(label).unwrap());
+        (c, ids)
+    }
+
+    #[test]
+    fn a_compute_after_a_refused_build_shows_the_kept_distribution() {
+        let (mut c, [l, t, _]) = weibull();
+        let (before, quantile) = (number(&c, "a"), number(&c, "q"));
+        c.set_number(l, -1.0).unwrap();
+        assert!(number(&c, "a").is_nan() && number(&c, "q").is_nan());
+        // The same value again computes the cascade again.
+        c.set_number(l, -1.0).unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "q")), (before, quantile));
+        c.set_number(t, 2.0).unwrap();
+        assert_eq!(number(&c, "a"), super::weibull(2.0, 3.0, 2.0, true));
+        // Another refused value forgets nothing but shows nothing either.
+        c.set_number(l, 0.0).unwrap();
+        assert!(number(&c, "a").is_nan());
+        c.set_number(t, 1.0).unwrap();
+        assert_eq!(number(&c, "a"), before);
+    }
+
+    #[test]
+    fn evaluating_a_tree_again_does_not_compute_its_distribution_again() {
+        let (mut c, [l, t, a]) = weibull();
+        c.set_number(l, -1.0).unwrap();
+        let Def::Expr(d) = c.def(a) else {
+            panic!("an expression");
+        };
+        for _ in 0..3 {
+            assert!(
+                matches!(crate::expr::evaluate(&c, d).raw, crate::expr::Raw::Num(v) if v.is_nan())
+            );
+            assert!(crate::expr::update(&mut c, a, d).0 == Value::Undefined);
+        }
+        assert!(number(&c, "a").is_nan());
+        c.set_number(t, 2.0).unwrap();
+        assert_eq!(number(&c, "a"), super::weibull(2.0, 3.0, 2.0, true));
+    }
+
+    #[test]
+    fn a_reset_gives_the_commands_new_algorithms() {
+        let (mut c, [l, t, _]) = weibull();
+        c.set_number(l, -1.0).unwrap();
+        assert!(c.reset_distribution_caches());
+        c.set_number(t, 2.0).unwrap();
+        assert!(number(&c, "a").is_nan());
+        assert!(!c.reset_distribution_caches());
     }
 
     #[test]
