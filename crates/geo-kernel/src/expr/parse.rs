@@ -12,12 +12,12 @@
 
 //! Recursive-descent parser with the precedence of GeoGebra's grammar,
 //! loosest first: implications (`->`, left associative), `||`, `⊕`, `&&`,
-//! comparisons (all at one level; a chain `1 < a < 3` is the conjunction
-//! of its links, which share the middle operand), sums, then products
-//! (`*` and implicit), then quotients (`/` binds tighter than a product,
-//! so `a/2a` is `(a/2)·a`), unary signs, powers (right associative,
-//! `-2^2 = -4`), factorials, square roots, negations (`!a^2` is
-//! `(!a)^2`), then elements.
+//! comparisons (`== != ⊆ ⊂ < > <= >=`, all at one level; a chain `1 < a < 3`
+//! is the conjunction of its links, which share the middle operand), `∈`,
+//! the set difference `\`, sums, then products (`*` and implicit), then
+//! quotients (`/` binds tighter than a product, so `a/2a` is `(a/2)·a`),
+//! unary signs, powers (right associative, `-2^2 = -4`), factorials,
+//! square roots, negations (`!a^2` is `(!a)^2`), then elements.
 
 mod cas_input;
 
@@ -533,9 +533,9 @@ impl Parser<'_> {
 
     /// `COMPAREterm`: sums joined by comparisons. A chain compares each
     /// sum with the next, and the comparisons are joined left to right by
-    /// `AND_INTERVAL`, a conjunction.
+    /// `AND_INTERVAL`, a conjunction. `⊆` and `⊂` chain with them.
     fn comparison(&mut self) -> Result<u32, String> {
-        let mut left = self.range()?;
+        let mut left = self.list_op()?;
         let mut joined: Option<u32> = None;
         loop {
             let op = match self.peek() {
@@ -545,18 +545,46 @@ impl Parser<'_> {
                 Some(Tok::GreaterEqual) => Bin::GreaterEqual,
                 Some(Tok::Equal) => Bin::Equal,
                 Some(Tok::NotEqual) => Bin::NotEqual,
+                Some(Tok::Subset) => Bin::Subset,
+                Some(Tok::SubsetStrict) => Bin::SubsetStrict,
                 _ => break,
             };
             self.pos += 1;
-            let right = self.range()?;
+            let right = self.list_op()?;
             let link = self.push(Node::Bin(op, left, right));
             joined = Some(match joined {
                 None => link,
-                Some(j) => self.push(Node::Bin(Bin::And, j, link)),
+                Some(j) => {
+                    let chain = self.push(Node::Bin(Bin::And, j, link));
+                    self.lits[chain as usize] = Lit::Chain;
+                    chain
+                }
             });
             left = right;
         }
         Ok(joined.unwrap_or(left))
+    }
+
+    /// `listopnode`: `\` differences joined by `∈`, left associative.
+    /// `∈` binds looser than every comparison and tighter than `\`.
+    fn list_op(&mut self) -> Result<u32, String> {
+        let mut left = self.set_difference()?;
+        while self.eat(&Tok::Element) {
+            let right = self.set_difference()?;
+            left = self.push(Node::Bin(Bin::Element, left, right));
+        }
+        Ok(left)
+    }
+
+    /// `setdifferencenode`: ranges joined by `\`, left associative; `\`
+    /// binds looser than `…` and tighter than `+` and `-`.
+    fn set_difference(&mut self) -> Result<u32, String> {
+        let mut left = self.range()?;
+        while self.eat(&Tok::SetDifference) {
+            let right = self.range()?;
+            left = self.push(Node::Bin(Bin::SetDifference, left, right));
+        }
+        Ok(left)
     }
 
     /// The ellipsis creates a list from the two bounds.

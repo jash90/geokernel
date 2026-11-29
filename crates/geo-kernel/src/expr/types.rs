@@ -318,7 +318,9 @@ fn type_node(
                     Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
                 ))
             };
-            let ty = if matches!(op, Bin::Equal | Bin::NotEqual)
+            let ty = if op.is_set_test() || op == Bin::SetDifference {
+                set_type(op, ta, tb)?
+            } else if matches!(op, Bin::Equal | Bin::NotEqual)
                 && (ta == Ty::Object || tb == Ty::Object)
                 && simple(ta)
                 && simple(tb)
@@ -1057,9 +1059,41 @@ fn scalar_unary_type(op: Un, a: Ty) -> Result<Ty, String> {
     }
 }
 
+/// `Operation.IS_ELEMENT_OF`, `IS_SUBSET_OF`, `IS_SUBSET_OF_STRICT` and
+/// `SET_DIFFERENCE`: an `IllegalListOperation` unless the lists are where
+/// they belong. The result is a boolean, or the first list for `\`.
+fn set_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
+    let left_list = matches!(a, Ty::List(_));
+    let right_list = matches!(b, Ty::List(_));
+    let lists = match op {
+        Bin::Element => right_list,
+        _ => left_list && right_list,
+    };
+    if !lists {
+        return Err(match op {
+            Bin::Element => "`∈` needs a list on its right",
+            Bin::Subset => "`⊆` needs two lists",
+            Bin::SubsetStrict => "`⊂` needs two lists",
+            _ => "`\\` needs two lists",
+        }
+        .into());
+    }
+    Ok(match op {
+        Bin::Element | Bin::Subset | Bin::SubsetStrict => Ty::Bool,
+        // the elements are those of the first list
+        _ => Ty::List(match a {
+            Ty::List(e) => e,
+            _ => Elem::Any,
+        }),
+    })
+}
+
 /// `MyDouble.add`, `mult`, `div`, `pow` for the angle dimension; vectors
 /// add, scale and multiply to the scalar product.
 fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
+    if op.is_set_test() || op == Bin::SetDifference {
+        return Err("a set operator needs a list".into());
+    }
     if a == Ty::Text || b == Ty::Text {
         return if op == Bin::Add {
             Ok(Ty::Text)

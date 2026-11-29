@@ -661,12 +661,22 @@ pub(crate) enum Bin {
     /// coordinate, equal within 1e-8.
     Equal,
     NotEqual,
-    /// `&&` (also what a chain such as `1 < a < 3` joins its comparisons
-    /// with, `AND_INTERVAL`), `||`, `⊕` and `->`.
+    /// `&&` (also what a chain such as `1 < a < 3` or `{1} ⊆ l ⊆ m`
+    /// joins its comparisons with, `AND_INTERVAL`), `||`, `⊕` and `->`.
     And,
     Or,
     Xor,
     Implies,
+    /// `∈`: whether the left value equals an element of the right list
+    /// (`MyList.isElementOf`).
+    Element,
+    /// `⊆` and `⊂`, chained like the comparisons (`MyList.listContains`,
+    /// `listContainsStrict`).
+    Subset,
+    SubsetStrict,
+    /// `\`, the set difference of two lists (`MyList.setDifference`),
+    /// looser than a sum and tighter than `∈`.
+    SetDifference,
 }
 
 impl Bin {
@@ -691,6 +701,12 @@ impl Bin {
     /// Whether this joins two booleans.
     fn is_logic(self) -> bool {
         matches!(self, Bin::And | Bin::Or | Bin::Xor | Bin::Implies)
+    }
+
+    /// Whether this tests lists and gives a boolean: `∈`, `⊆` and `⊂`
+    /// (`Operation.IS_ELEMENT_OF`, `IS_SUBSET_OF`, `IS_SUBSET_OF_STRICT`).
+    fn is_set_test(self) -> bool {
+        matches!(self, Bin::Element | Bin::Subset | Bin::SubsetStrict)
     }
 }
 
@@ -769,6 +785,9 @@ pub(crate) enum Lit {
     // trailing zeros that the exact decimal representation normalizes away.
     Special(Option<Dec>, Option<std::sync::Arc<str>>),
     Text(std::sync::Arc<str>),
+    /// Marks the `AND_INTERVAL` node that joins two links of a comparison
+    /// chain (`1 < a < 3`, `{1} ⊆ l ⊆ m`), which prints as a chain.
+    Chain,
 }
 
 impl Lit {

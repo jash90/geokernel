@@ -55,6 +55,13 @@ pub(crate) enum Tok {
     Implies,
     /// `==`, `≟`.
     Equal,
+    /// `∈` (`IS_ELEMENT_OF`).
+    Element,
+    /// `⊆` (`IS_SUBSET_OF`); `⊂` (`IS_SUBSET_OF_STRICT`).
+    Subset,
+    SubsetStrict,
+    /// `\`, the set difference (`SET_DIFFERENCE`).
+    SetDifference,
     Assign,
     /// `!=`, `≠`, `<>`.
     NotEqual,
@@ -245,6 +252,12 @@ pub(super) fn tokens_with_square_calls(
                 '\u{22bb}' | '\u{2295}' => Tok::Xor,
                 '\u{2192}' => Tok::Implies,
                 '\u{225f}' => Tok::Equal,
+                '\u{2208}' => Tok::Element,
+                '\u{2286}' => Tok::Subset,
+                '\u{2282}' => Tok::SubsetStrict,
+                // `SET_DIFFERENCE` is the ASCII backslash; the set-minus
+                // sign `∖` (U+2216) is not a token, as upstream
+                '\\' => Tok::SetDifference,
                 '=' => Tok::Assign,
                 '\u{2260}' => Tok::NotEqual,
                 '<' => Tok::Less,
@@ -499,6 +512,29 @@ mod tests {
         assert_eq!(kinds(".5°"), vec![Tok::Num(0.5), Tok::Degree]);
         assert_eq!(kinds("5."), vec![Tok::Num(5.0)]);
         assert!(tokens("a # b").is_err());
+        assert_eq!(
+            kinds("1 ∈ {1} ⊆ {1} ⊂ {2} \\ {3}"),
+            vec![
+                Tok::Num(1.0),
+                Tok::Element,
+                Tok::LBrace,
+                Tok::Num(1.0),
+                Tok::RBrace,
+                Tok::Subset,
+                Tok::LBrace,
+                Tok::Num(1.0),
+                Tok::RBrace,
+                Tok::SubsetStrict,
+                Tok::LBrace,
+                Tok::Num(2.0),
+                Tok::RBrace,
+                Tok::SetDifference,
+                Tok::LBrace,
+                Tok::Num(3.0),
+                Tok::RBrace
+            ]
+        );
+        assert!(tokens("{1} ∖ {2}").is_err());
         assert!(tokens(". 5").is_err());
         assert!(tokens("a_{1").is_err());
         assert!(tokens("1.2.3").is_err());
