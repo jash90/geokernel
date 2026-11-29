@@ -71,6 +71,7 @@ use super::list::{copy_tree, List, Slot};
 use super::math::{self, PI_180};
 use super::{Bin, CallOp, Elem, Entry, IfMode, ListOp, Node, Raw, Ty, Un};
 use crate::algo::intersect::Hint;
+use crate::algo::measure::segment_length;
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
 use std::borrow::Cow;
@@ -2719,15 +2720,6 @@ fn object(c: &Construction, id: Id) -> Val {
             Val::N(segment_length(x1, y1, x2, y2))
         }
         _ => Val::N(nan),
-    }
-}
-
-fn segment_length(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
-    let length = (x2 - x1).hypot(y2 - y1);
-    if math::is_zero(length) {
-        0.0
-    } else {
-        length
     }
 }
 

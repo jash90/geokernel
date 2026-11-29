@@ -147,8 +147,9 @@ pub(super) fn my_length(x: f64, y: f64) -> f64 {
     }
 }
 
-/// Length of a segment; GeoGebra sets lengths below the tolerance to 0.
-pub(crate) fn segment_length(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
+/// Length of a segment as `GeoSegment` holds it (`MyMath.length`, the same on
+/// every platform); GeoGebra sets lengths below the tolerance to 0.
+pub fn segment_length(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
     let length = my_length(x2 - x1, y2 - y1);
     if is_zero(length) {
         0.0

@@ -28,6 +28,7 @@
 use crate::compare::{compare_arc, compare_conic, compare_extra, compare_list, compare_sampled};
 use crate::model::Expected;
 use geo_kernel::algo::lines::LineDef;
+use geo_kernel::algo::measure::segment_length;
 use geo_kernel::kernel::EquationForm;
 use geo_kernel::{script, Construction, Def, Id, Kind, Value};
 use serde::{Deserialize, Serialize};
@@ -295,7 +296,7 @@ pub fn value_string(c: &Construction, id: Id, template: &str) -> Option<String> 
         (Value::Vector { x, y }, _) => text(*x, *y),
         (Value::Bool(b), _) => Some(b.to_string()),
         (Value::Text, _) => c.text(id).map(str::to_owned),
-        (Value::Segment { x1, y1, x2, y2 }, _) => Some(number((x2 - x1).hypot(y2 - y1))),
+        (Value::Segment { x1, y1, x2, y2 }, _) => Some(number(segment_length(*x1, *y1, *x2, *y2))),
         (Value::Polygon { area }, _) | (Value::Sector { area }, _) => Some(number(area.abs())),
         (Value::PolyLine { length }, _) | (Value::Arc { length }, _) => Some(number(*length)),
         (Value::Line { a, b, c: offset }, Kind::Line)
@@ -378,7 +379,7 @@ fn list_string(
         match element {
             Element::Value(Kind::Number, Value::Number(n)) => parts.push(ggb_double(n)),
             Element::Value(Kind::Segment, Value::Segment { x1, y1, x2, y2 }) => {
-                parts.push(ggb_double((x2 - x1).hypot(y2 - y1)));
+                parts.push(ggb_double(segment_length(x1, y1, x2, y2)));
             }
             Element::Value(Kind::Number, Value::Undefined) => parts.push("NaN".into()),
             Element::Value(Kind::Point | Kind::Vector, Value::Undefined) => {
