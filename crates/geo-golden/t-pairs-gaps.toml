@@ -2013,12 +2013,6 @@ reason = "the kernel refuses the input: unknown command `InversePoisson`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2376"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `InverseTDistribution`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2386"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `InverseZipf`"

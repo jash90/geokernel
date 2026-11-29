@@ -1,0 +1,489 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "probability-tdistributionedges-001",
+      "group": "probability",
+      "script": [
+        "a = InverseTDistribution(4,0)",
+        "b = InverseTDistribution(4,1)",
+        "c = InverseTDistribution(4,-0.5)",
+        "d = InverseTDistribution(4,1.5)",
+        "e1 = InverseTDistribution(4,0/0)",
+        "g1 = InverseTDistribution(0/0,0.5)",
+        "h1 = InverseTDistribution(1/0,0.5)",
+        "k1 = InverseTDistribution(10^308,10^(-300))",
+        "l1 = InverseTDistribution(10^(-3),0.5)",
+        "m1 = InverseTDistribution(2,10^(-300))",
+        "n1 = TDistribution(0/0,1)",
+        "o1 = TDistribution(4,0/0,false)",
+        "p1 = InverseTDistribution(1,1-10^(-15))",
+        "q1 = InverseTDistribution(1,0.5)",
+        "r1 = InverseTDistribution(0.5,0.999)",
+        "s1 = InverseTDistribution(3,10^(-300))",
+        "f = TDistribution(4,x)",
+        "g = TDistribution(-3,x,false)",
+        "m = 3",
+        "q = TDistribution(m,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(TDistribution(2,x),false)",
+        "t1 = FormulaText(q)",
+        "t2 = FormulaText(q,false)",
+        "t3 = FormulaText(TDistribution(m,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "infinity": -1 },
+          "b": { "type": "number", "defined": true, "infinity": 1 },
+          "c": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": false },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": false },
+          "l1": { "type": "number", "defined": true, "value": 0.0 },
+          "m1": { "type": "number", "defined": true, "value": -4.0917382598701773E149 },
+          "n1": { "type": "number", "defined": false },
+          "o1": { "type": "number", "defined": false },
+          "p1": { "type": "number", "defined": true, "value": 2.814749767106555E14 },
+          "q1": { "type": "number", "defined": true, "value": 0.0 },
+          "r1": { "type": "number", "defined": true, "value": 102849.11563017005 },
+          "s1": { "type": "number", "defined": true, "value": -8.660254037844385E149 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.619484546085963E-4],
+              [-4.0, 0.008065044950046285],
+              [-2.0, 0.05805826175840767],
+              [-1.0, 0.18695048315002954],
+              [-0.5, 0.3216649815909317],
+              [0.0, 0.5],
+              [0.5, 0.6783350184090683],
+              [1.0, 0.8130495168499705],
+              [2.0, 0.9419417382415923],
+              [4.0, 0.9919349550499537],
+              [8.0, 0.9993380515453913]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.369065209469264E-4],
+              [-4.0, 0.009163361142744466],
+              [-2.0, 0.06750966066389291],
+              [-1.0, 0.20674833578317203],
+              [-0.5, 0.31318091100882867],
+              [0.0, 0.36755259694786135],
+              [0.5, 0.31318091100882867],
+              [1.0, 0.20674833578317203],
+              [2.0, 0.06750966066389291],
+              [4.0, 0.009163361142744466],
+              [8.0, 7.369065209469264E-4]
+            ]
+          },
+          "h": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{4}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{4}{2}, 0.5, \\frac{4}{4 + x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" },
+          "j": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{-3} + 1 \\right)^{-\\frac{-3 + 1}{2}} \\;  \\Gamma \\left( \\frac{-3 + 1}{2} \\right)}{\\sqrt{-3 \\; \\pi } \\;  \\Gamma \\left( \\frac{-3}{2} \\right)}" },
+          "k": { "type": "text", "defined": true, "text": "TDistribution\\left(2, x, true \\right)" },
+          "t1": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{3} + 1 \\right)^{-\\frac{3 + 1}{2}} \\;  \\Gamma \\left( \\frac{3 + 1}{2} \\right)}{\\sqrt{3 \\; \\pi } \\;  \\Gamma \\left( \\frac{3}{2} \\right)}" },
+          "t2": { "type": "text", "defined": true, "text": "TDistribution\\left(m, x, false \\right)" },
+          "t3": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{3}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{3}{2}, 0.5, \\frac{3}{3 + x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionedges-002",
+      "group": "probability",
+      "script": [
+        "f = TDistribution(2,x)",
+        "g = TDistribution(2,x,false)",
+        "q = TDistribution(3,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = TDistribution(-4,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(TDistribution(4,x,false))",
+        "k = FormulaText(TDistribution(1,x,false))",
+        "l = Text(TDistribution(4,x,false))",
+        "m1 = Text(TDistribution(1,x,false))",
+        "n1 = Text(TDistribution(-2,x,false))",
+        "o1 = FormulaText(TDistribution(-2,x,false))",
+        "p1 = Text(TDistribution(0,x,false))",
+        "q1 = FormulaText(TDistribution(0,x,false))",
+        "r1 = Text(TDistribution(2.5,x,false))",
+        "s1 = FormulaText(TDistribution(0.5,x))",
+        "t1 = Text(TDistribution(0.5,x))",
+        "u1 = Text(TDistribution(-1,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.007634036082669049],
+              [-4.0, 0.028595479208968322],
+              [-2.0, 0.09175170953613693],
+              [-1.0, 0.21132486540518713],
+              [-0.5, 0.33333333333333337],
+              [0.0, 0.5],
+              [0.5, 0.6666666666666666],
+              [1.0, 0.7886751345948129],
+              [2.0, 0.9082482904638631],
+              [4.0, 0.9714045207910317],
+              [8.0, 0.992365963917331]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0018650225905959509],
+              [-4.0, 0.013094570021973105],
+              [-2.0, 0.06804138174397718],
+              [-1.0, 0.1924500897298753],
+              [-0.5, 0.29629629629629634],
+              [0.0, 0.35355339059327384],
+              [0.5, 0.29629629629629634],
+              [1.0, 0.1924500897298753],
+              [2.0, 0.06804138174397718],
+              [4.0, 0.013094570021973105],
+              [8.0, 0.0018650225905959509]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.369065209469264E-4],
+              [-4.0, 0.009163361142744466],
+              [-2.0, 0.06750966066389291],
+              [-1.0, 0.20674833578317203],
+              [-0.5, 0.31318091100882867],
+              [0.0, 0.36755259694786135],
+              [0.5, 0.31318091100882867],
+              [1.0, 0.20674833578317203],
+              [2.0, 0.06750966066389291],
+              [4.0, 0.009163361142744466],
+              [8.0, 7.369065209469264E-4]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{2}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{2}{2}, 0.5, \\frac{2}{2 + x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" },
+          "b": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{2} + 1 \\right)^{-\\frac{2 + 1}{2}} \\;  \\Gamma \\left( \\frac{2 + 1}{2} \\right)}{\\sqrt{2 \\; \\pi } \\;  \\Gamma \\left( \\frac{2}{2} \\right)}" },
+          "c": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(2 / 2, 0.5, 1) - betaRegularized(2 / 2, 0.5, 2 / (2 + x²))) sgn(x) / 2" },
+          "d": { "type": "text", "defined": true, "text": "((x² / 2 + 1)^(-(2 + 1) / 2) gamma((2 + 1) / 2)) / (sqrt(2π) gamma(2 / 2))" },
+          "e1": { "type": "text", "defined": true, "text": "((x² / 3 + 1)^(-(3 + 1) / 2) gamma((3 + 1) / 2)) / (sqrt(3π) gamma(3 / 2))" },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(-4 / 2, 0.5, 1) - betaRegularized(-4 / 2, 0.5, -4 / (-4 + x²))) sgn(x) / 2" },
+          "h": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{3} + 1 \\right)^{-\\frac{3 + 1}{2}} \\;  \\Gamma \\left( \\frac{3 + 1}{2} \\right)}{\\sqrt{3 \\; \\pi } \\;  \\Gamma \\left( \\frac{3}{2} \\right)}" },
+          "j": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{4} + 1 \\right)^{-\\frac{4 + 1}{2}} \\;  \\Gamma \\left( \\frac{4 + 1}{2} \\right)}{\\sqrt{4 \\; \\pi } \\;  \\Gamma \\left( \\frac{4}{2} \\right)}" },
+          "k": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{1} + 1 \\right)^{-\\frac{1 + 1}{2}} \\;  \\Gamma \\left( \\frac{1 + 1}{2} \\right)}{\\sqrt{\\pi } \\;  \\Gamma \\left( \\frac{1}{2} \\right)}" },
+          "l": { "type": "text", "defined": true, "text": "((x² / 4 + 1)^(-(4 + 1) / 2) gamma((4 + 1) / 2)) / (sqrt(4π) gamma(4 / 2))" },
+          "m1": { "type": "text", "defined": true, "text": "((x² / 1 + 1)^(-(1 + 1) / 2) gamma((1 + 1) / 2)) / (sqrt(π) gamma(1 / 2))" },
+          "n1": { "type": "text", "defined": true, "text": "((x² / -2 + 1)^(-(-2 + 1) / 2) gamma((-2 + 1) / 2)) / (sqrt(-2π) gamma(-2 / 2))" },
+          "o1": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{-2} + 1 \\right)^{-\\frac{-2 + 1}{2}} \\;  \\Gamma \\left( \\frac{-2 + 1}{2} \\right)}{\\sqrt{-2 \\; \\pi } \\;  \\Gamma \\left( \\frac{-2}{2} \\right)}" },
+          "p1": { "type": "text", "defined": true, "text": "((x² / 0 + 1)^(-(1) / 2) gamma((1) / 2)) / (sqrt(0) gamma(0 / 2))" },
+          "q1": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{0} + 1 \\right)^{-\\frac{1}{2}} \\;  \\Gamma \\left( \\frac{1}{2} \\right)}{\\sqrt{0} \\;  \\Gamma \\left( \\frac{0}{2} \\right)}" },
+          "r1": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5π) gamma((2.5) / 2))" },
+          "s1": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{0.5}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{0.5}{2}, 0.5, \\frac{0.5}{0.5 + x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" },
+          "t1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((0.5) / 2, 0.5, 1) - betaRegularized((0.5) / 2, 0.5, (0.5) / (0.5 + x²))) sgn(x) / 2" },
+          "u1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(-1 / 2, 0.5, 1) - betaRegularized(-1 / 2, 0.5, -1 / (-1 + x²))) sgn(x) / 2" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionedges-003",
+      "group": "probability",
+      "script": [
+        "g = TDistribution(-3,x,false)",
+        "m = 3",
+        "q = TDistribution(m,x,false)",
+        "w = TDistribution(m,x)",
+        "v = TDistribution(1,x)",
+        "u = TDistribution(24,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)",
+        "n = -2",
+        "r = TDistribution(n,x,false)",
+        "s = FormulaText(r,false)",
+        "t = Text(r,false)",
+        "o = TDistribution(n,x)",
+        "p = Text(o,false)",
+        "p1 = FormulaText(o,false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.369065209469264E-4],
+              [-4.0, 0.009163361142744466],
+              [-2.0, 0.06750966066389291],
+              [-1.0, 0.20674833578317203],
+              [-0.5, 0.31318091100882867],
+              [0.0, 0.36755259694786135],
+              [0.5, 0.31318091100882867],
+              [1.0, 0.20674833578317203],
+              [2.0, 0.06750966066389291],
+              [4.0, 0.009163361142744466],
+              [8.0, 7.369065209469264E-4]
+            ]
+          },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0020382887938927285],
+              [-4.0, 0.01400422800507306],
+              [-2.0, 0.06966298427942152],
+              [-1.0, 0.19550110947788518],
+              [-0.5, 0.32572398242407546],
+              [0.0, 0.5],
+              [0.5, 0.6742760175759246],
+              [1.0, 0.8044988905221149],
+              [2.0, 0.9303370157205785],
+              [4.0, 0.9859957719949269],
+              [8.0, 0.9979617112061072]
+            ]
+          },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.03958342416056554],
+              [-4.0, 0.07797913037736931],
+              [-2.0, 0.14758361765043326],
+              [-1.0, 0.2499999999999999],
+              [-0.5, 0.35241638234956674],
+              [0.0, 0.5],
+              [0.5, 0.6475836176504333],
+              [1.0, 0.7500000000000001],
+              [2.0, 0.8524163823495667],
+              [4.0, 0.9220208696226306],
+              [8.0, 0.9604165758394345]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.4913596689049644E-8],
+              [-4.0, 6.656993011795435E-4],
+              [-2.0, 0.05748474389912358],
+              [-1.0, 0.2370161199391131],
+              [-0.5, 0.34684161991748247],
+              [0.0, 0.39480938821349154],
+              [0.5, 0.34684161991748247],
+              [1.0, 0.2370161199391131],
+              [2.0, 0.05748474389912358],
+              [4.0, 6.656993011795435E-4],
+              [8.0, 3.4913596689049644E-8]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "((x² / -3 + 1)^(-(-3 + 1) / 2) gamma((-3 + 1) / 2)) / (sqrt(-3π) gamma(-3 / 2))" },
+          "b": { "type": "text", "defined": true, "text": "((x² / 3 + 1)^(-(3 + 1) / 2) gamma((3 + 1) / 2)) / (sqrt(3 π) gamma(3 / 2))" },
+          "c": { "type": "text", "defined": true, "text": "TDistribution(m, x, false)" },
+          "d": { "type": "text", "defined": true, "text": "TDistribution(m, x, true)" },
+          "e1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1 / 2, 0.5, 1) - betaRegularized(1 / 2, 0.5, 1 / (1 + x²))) sgn(x) / 2" },
+          "g1": { "type": "text", "defined": true, "text": "((x² / 24 + 1)^(-(24 + 1) / 2) gamma((24 + 1) / 2)) / (sqrt(24π) gamma(24 / 2))" },
+          "h": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{24} + 1 \\right)^{-\\frac{24 + 1}{2}} \\;  \\Gamma \\left( \\frac{24 + 1}{2} \\right)}{\\sqrt{24 \\; \\pi } \\;  \\Gamma \\left( \\frac{24}{2} \\right)}" },
+          "j": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{1}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{1}{2}, 0.5, \\frac{1}{1 + x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" },
+          "k": { "type": "text", "defined": true, "text": "TDistribution\\left(m, x, true \\right)" },
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "r": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "TDistribution\\left(n, x, false \\right)" },
+          "t": { "type": "text", "defined": true, "text": "TDistribution(n, x, false)" },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "p": { "type": "text", "defined": true, "text": "TDistribution(n, x, true)" },
+          "p1": { "type": "text", "defined": true, "text": "TDistribution\\left(n, x, true \\right)" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionedges-004",
+      "group": "probability",
+      "script": [
+        "m = 2.5",
+        "n = -2.5",
+        "r = 5/2",
+        "s = 0",
+        "t = 1",
+        "u = -1",
+        "a = Text(TDistribution(-2.5,x,false))",
+        "b = Text(TDistribution(-2.5,x))",
+        "c = Text(TDistribution(m,x,false))",
+        "d = Text(TDistribution(m,x))",
+        "e1 = Text(TDistribution(n,x,false))",
+        "g1 = Text(TDistribution(r,x,false))",
+        "h = Text(TDistribution(r,x))",
+        "j = Text(TDistribution(s,x,false))",
+        "k = Text(TDistribution(t,x,false))",
+        "l = Text(TDistribution(u,x,false))",
+        "o = Text(TDistribution(-1,x,false))",
+        "p = Text(TDistribution(1/4,x,false))",
+        "q = Text(TDistribution(10^(-5),x,false))",
+        "v = Text(TDistribution(0.25,x))",
+        "w = FormulaText(TDistribution(-2.5,x,false))",
+        "z1 = FormulaText(TDistribution(m,x))",
+        "a1 = FormulaText(TDistribution(-1,x,false))",
+        "b1 = FormulaText(TDistribution(s,x,false))",
+        "c1 = Text(TDistribution(0,x))",
+        "d1 = FormulaText(TDistribution(0,x))",
+        "e2 = Text(TDistribution(1,x))",
+        "f2 = Text(TDistribution(s,x))",
+        "g2 = Text(TDistribution(2+1,x,false))",
+        "h2 = Text(TDistribution(m+1,x))",
+        "j2 = FormulaText(TDistribution(n,x,false))",
+        "k2 = Text(TDistribution(1.5e-7,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "m": { "type": "number", "defined": true, "value": 2.5 },
+          "n": { "type": "number", "defined": true, "value": -2.5 },
+          "r": { "type": "number", "defined": true, "value": 2.5 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "number", "defined": true, "value": 1.0 },
+          "u": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "text", "defined": true, "text": "((x² / (-2.5) + 1)^(-(-2.5 + 1) / 2) gamma((-2.5 + 1) / 2)) / (sqrt(-2.5π) gamma((-2.5) / 2))" },
+          "b": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((-2.5) / 2, 0.5, 1) - betaRegularized((-2.5) / 2, 0.5, (-2.5) / (-2.5 + x²))) sgn(x) / 2" },
+          "c": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma((2.5) / 2))" },
+          "d": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "e1": { "type": "text", "defined": true, "text": "((x² / (-2.5) + 1)^(-(-2.5 + 1) / 2) gamma((-2.5 + 1) / 2)) / (sqrt(-2.5 π) gamma((-2.5) / 2))" },
+          "g1": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma((2.5) / 2))" },
+          "h": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "j": { "type": "text", "defined": true, "text": "((x² / 0 + 1)^(-(1) / 2) gamma((1) / 2)) / (sqrt(0) gamma(0 / 2))" },
+          "k": { "type": "text", "defined": true, "text": "((x² / 1 + 1)^(-(1 + 1) / 2) gamma((1 + 1) / 2)) / (sqrt(π) gamma(1 / 2))" },
+          "l": { "type": "text", "defined": true, "text": "((x² / -1 + 1)^(-(-1 + 1) / 2) gamma((-1 + 1) / 2)) / (sqrt(-π) gamma(-1 / 2))" },
+          "o": { "type": "text", "defined": true, "text": "((x² / -1 + 1)^(-(-1 + 1) / 2) gamma((-1 + 1) / 2)) / (sqrt(-π) gamma(-1 / 2))" },
+          "p": { "type": "text", "defined": true, "text": "((x² / (0.25) + 1)^(-(0.25 + 1) / 2) gamma((0.25 + 1) / 2)) / (sqrt(0.25π) gamma((0.25) / 2))" },
+          "q": { "type": "text", "defined": true, "text": "((x² / (0) + 1)^(-(1) / 2) gamma((1) / 2)) / (sqrt(0π) gamma((0) / 2))" },
+          "v": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((0.25) / 2, 0.5, 1) - betaRegularized((0.25) / 2, 0.5, (0.25) / (0.25 + x²))) sgn(x) / 2" },
+          "w": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{-2.5} + 1 \\right)^{-\\frac{-2.5 + 1}{2}} \\;  \\Gamma \\left( \\frac{-2.5 + 1}{2} \\right)}{\\sqrt{-2.5 \\; \\pi } \\;  \\Gamma \\left( \\frac{-2.5}{2} \\right)}" },
+          "z1": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{2.5}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{2.5}{2}, 0.5, \\frac{2.5}{2.5 + x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" },
+          "a1": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{-1} + 1 \\right)^{-\\frac{-1 + 1}{2}} \\;  \\Gamma \\left( \\frac{-1 + 1}{2} \\right)}{\\sqrt{-\\pi } \\;  \\Gamma \\left( \\frac{-1}{2} \\right)}" },
+          "b1": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{0} + 1 \\right)^{-\\frac{1}{2}} \\;  \\Gamma \\left( \\frac{1}{2} \\right)}{\\sqrt{0} \\;  \\Gamma \\left( \\frac{0}{2} \\right)}" },
+          "c1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(0 / 2, 0.5, 1) - betaRegularized(0 / 2, 0.5, 0 / (x²))) sgn(x) / 2" },
+          "d1": { "type": "text", "defined": true, "text": "0.5 + \\left(\\operatorname{I} \\left( \\frac{0}{2}, 0.5, 1 \\right) - \\operatorname{I} \\left( \\frac{0}{2}, 0.5, \\frac{0}{x^{2}} \\right) \\right) \\; \\frac{\\operatorname{sgn}\\left(x \\right)}{2}" },
+          "e2": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1 / 2, 0.5, 1) - betaRegularized(1 / 2, 0.5, 1 / (1 + x²))) sgn(x) / 2" },
+          "f2": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(0 / 2, 0.5, 1) - betaRegularized(0 / 2, 0.5, 0 / (x²))) sgn(x) / 2" },
+          "g2": { "type": "text", "defined": true, "text": "((x² / 3 + 1)^(-(3 + 1) / 2) gamma((3 + 1) / 2)) / (sqrt(3π) gamma(3 / 2))" },
+          "h2": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((3.5) / 2, 0.5, 1) - betaRegularized((3.5) / 2, 0.5, (3.5) / (3.5 + x²))) sgn(x) / 2" },
+          "j2": { "type": "text", "defined": true, "text": "\\frac{\\left(\\frac{x^{2}}{-2.5} + 1 \\right)^{-\\frac{-2.5 + 1}{2}} \\;  \\Gamma \\left( \\frac{-2.5 + 1}{2} \\right)}{\\sqrt{-2.5 \\; \\pi } \\;  \\Gamma \\left( \\frac{-2.5}{2} \\right)}" },
+          "k2": { "type": "text", "defined": true, "text": "((x² / -2.92 + 1)^(-(-2.92 + 1) / 2) gamma((-2.92 + 1) / 2)) / (sqrt(-2.92π) gamma(-2.92 / 2))" }
+        }
+      ]
+    }
+  ]
+}

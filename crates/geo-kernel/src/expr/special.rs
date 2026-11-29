@@ -2,7 +2,8 @@
 // links it: the `org.apache:math-cross-platform:3.6.3` build pinned by
 // gradle/libs.versions.toml at GeoGebra commit
 // 112919f2d450ec7430a5cd3b65dba226fdc43b74. The classes are
-// `special.Gamma`, `util.ContinuedFraction`, `distribution.GammaDistribution`,
+// `special.Gamma`, `special.Beta`, `util.ContinuedFraction`,
+// `distribution.GammaDistribution`, `distribution.TDistribution`,
 // `distribution.AbstractRealDistribution` and `analysis.solvers.BrentSolver`.
 // That build calls `java.lang.Math`, not `FastMath`.
 
@@ -78,7 +79,7 @@ pub(crate) fn log_gamma(x: f64) -> f64 {
     }
 }
 
-/// `Gamma.logGamma1p` for `-0.5 <= x <= 1.5`.
+/// `Gamma.logGamma1p` for `-0.5 <= x <= 1.5`, the range its callers keep to.
 fn log_gamma_1p(x: f64) -> f64 {
     -libm::log1p(inv_gamma_1p_m1(x))
 }
@@ -164,6 +165,48 @@ pub(crate) fn gamma(x: f64) -> f64 {
         return libm::exp(log_gamma(x));
     }
     -PI / (x * libm::exp(log_gamma(-x)) * libm::sin(PI * x))
+}
+
+/// `Gamma.SQRT_TWO_PI`.
+const SQRT_TWO_PI: f64 = 2.506_628_274_631_000_7;
+
+/// `Gamma.gamma`, which `Beta.logBeta` calls; unlike `MyMath2.gamma` it
+/// tests for the non-positive integers exactly.
+fn library_gamma(x: f64) -> f64 {
+    if x == libm::rint(x) && x <= 0.0 {
+        return f64::NAN;
+    }
+    let abs = x.abs();
+    if abs <= 20.0 {
+        if x >= 1.0 {
+            // Gamma(x) = (x - 1) ... (x - n) Gamma(x - n).
+            let mut product = 1.0;
+            let mut t = x;
+            while t > 2.5 {
+                t -= 1.0;
+                product *= t;
+            }
+            product / (1.0 + inv_gamma_1p_m1(t - 1.0))
+        } else {
+            // Gamma(x) = Gamma(x + n + 1) / (x (x + 1) ... (x + n)).
+            let mut product = x;
+            let mut t = x;
+            while t < -0.5 {
+                t += 1.0;
+                product *= t;
+            }
+            1.0 / (product * (1.0 + inv_gamma_1p_m1(t)))
+        }
+    } else {
+        let y = abs + LANCZOS_G + 0.5;
+        let gamma_abs =
+            SQRT_TWO_PI / abs * math::java_pow(y, abs + 0.5) * libm::exp(-y) * lanczos(abs);
+        if x > 0.0 {
+            gamma_abs
+        } else {
+            -PI / (x * libm::sin(PI * x) * gamma_abs)
+        }
+    }
 }
 
 /// `MyMath2.gammaIncomplete`: the lower incomplete gamma function, `NaN`
@@ -333,8 +376,264 @@ impl GammaDistribution {
     }
 }
 
+/// `Beta.HALF_LOG_TWO_PI`.
+const HALF_LOG_TWO_PI: f64 = 0.918_938_533_204_672_7;
+/// `Beta.DELTA`: the coefficients of the series of `Δ`, the error of
+/// Stirling's approximation of the log-gamma function.
+const DELTA: [f64; 15] = [
+    0.083_333_333_333_333_33,
+    -2.777_777_777_777_778e-5,
+    7.936_507_936_507_937e-8,
+    -5.952_380_952_380_953e-10,
+    8.417_508_417_508_329e-12,
+    -1.917_526_917_518_546e-13,
+    6.410_256_405_103_255e-15,
+    -2.955_065_141_253_382e-16,
+    1.796_437_163_594_022_5e-17,
+    -1.392_289_646_616_277_9e-18,
+    1.338_028_550_140_209e-19,
+    -1.542_460_098_679_661e-20,
+    1.977_019_929_809_574_3e-21,
+    -2.340_656_647_939_970_4e-22,
+    1.713_480_149_663_986e-23,
+];
+
+/// `Beta.regularizedBeta(x, a, b)` with the default accuracy; the
+/// continued fraction gives up after the kernel's step limit.
+pub(crate) fn regularized_beta(x: f64, a: f64, b: f64) -> Option<f64> {
+    if x.is_nan() || a.is_nan() || b.is_nan() || !(0.0..=1.0).contains(&x) || a <= 0.0 || b <= 0.0 {
+        return Some(f64::NAN);
+    }
+    if x > (a + 1.0) / (2.0 + b + a) && 1.0 - x <= (b + 1.0) / (2.0 + b + a) {
+        return Some(1.0 - regularized_beta(1.0 - x, b, a)?);
+    }
+    let fraction = continued_fraction(
+        |_, _| 1.0,
+        |n, x| {
+            if n % 2.0 == 0.0 {
+                let m = n / 2.0;
+                (m * (b - m) * x) / ((a + (2.0 * m) - 1.0) * (a + (2.0 * m)))
+            } else {
+                let m = (n - 1.0) / 2.0;
+                -((a + m) * (a + b + m) * x) / ((a + (2.0 * m)) * (a + (2.0 * m) + 1.0))
+            }
+        },
+        x,
+    )?;
+    Some(
+        libm::exp((a * libm::log(x)) + (b * libm::log1p(-x)) - libm::log(a) - log_beta(a, b))
+            / fraction,
+    )
+}
+
+/// `MyMath2.betaIncompleteRegularized(a, b, x)`: `NaN` where the library
+/// throws.
+pub(crate) fn beta_incomplete_regularized(a: f64, b: f64, x: f64) -> f64 {
+    regularized_beta(x, a, b).unwrap_or(f64::NAN)
+}
+
+/// `Beta.logGammaSum`: `log Γ(a + b)` for `1 <= a, b <= 2`.
+fn log_gamma_sum(a: f64, b: f64) -> f64 {
+    let x = (a - 1.0) + (b - 1.0);
+    if x <= 0.5 {
+        log_gamma_1p(1.0 + x)
+    } else if x <= 1.5 {
+        log_gamma_1p(x) + libm::log1p(x)
+    } else {
+        log_gamma_1p(x - 1.0) + libm::log(x * (1.0 + x))
+    }
+}
+
+/// `Beta.logGammaMinusLogGammaSum`: `log Γ(b) - log Γ(a + b)` for
+/// `a >= 0` and `b >= 10`.
+fn log_gamma_minus_log_gamma_sum(a: f64, b: f64) -> f64 {
+    // d = a + b - 0.5
+    let (d, w) = if a <= b {
+        (b + (a - 0.5), delta_minus_delta_sum(a, b))
+    } else {
+        (a + (b - 0.5), delta_minus_delta_sum(b, a))
+    };
+    let u = d * libm::log1p(a / b);
+    let v = a * (libm::log(b) - 1.0);
+    if u <= v {
+        (w - u) - v
+    } else {
+        (w - v) - u
+    }
+}
+
+/// `Beta.deltaMinusDeltaSum`: `Δ(b) - Δ(a + b)` for `0 <= a <= b` and
+/// `b >= 10`.
+fn delta_minus_delta_sum(a: f64, b: f64) -> f64 {
+    let h = a / b;
+    let p = h / (1.0 + h);
+    let q = 1.0 / (1.0 + h);
+    let q2 = q * q;
+    // s[i] = 1 + q + ... - q^(2i)
+    let mut s = [0.0; DELTA.len()];
+    s[0] = 1.0;
+    for i in 1..s.len() {
+        s[i] = 1.0 + (q + q2 * s[i - 1]);
+    }
+    let sqrt_t = 10.0 / b;
+    let t = sqrt_t * sqrt_t;
+    let mut w = DELTA[DELTA.len() - 1] * s[s.len() - 1];
+    for i in (0..DELTA.len() - 1).rev() {
+        w = t * w + DELTA[i] * s[i];
+    }
+    w * p / b
+}
+
+/// `Beta.sumDeltaMinusDeltaSum`: `Δ(p) + Δ(q) - Δ(p + q)` for
+/// `p, q >= 10`.
+fn sum_delta_minus_delta_sum(p: f64, q: f64) -> f64 {
+    let a = p.min(q);
+    let b = p.max(q);
+    let sqrt_t = 10.0 / a;
+    let t = sqrt_t * sqrt_t;
+    let mut z = DELTA[DELTA.len() - 1];
+    for i in (0..DELTA.len() - 1).rev() {
+        z = t * z + DELTA[i];
+    }
+    z / a + delta_minus_delta_sum(a, b)
+}
+
+/// `Beta.logBeta`.
+pub(crate) fn log_beta(p: f64, q: f64) -> f64 {
+    if p.is_nan() || q.is_nan() || p <= 0.0 || q <= 0.0 {
+        return f64::NAN;
+    }
+    let a = p.min(q);
+    let b = p.max(q);
+    if a >= 10.0 {
+        let w = sum_delta_minus_delta_sum(a, b);
+        let h = a / b;
+        let c = h / (1.0 + h);
+        let u = -(a - 0.5) * libm::log(c);
+        let v = b * libm::log1p(h);
+        let start = (-0.5 * libm::log(b) + HALF_LOG_TWO_PI) + w;
+        if u <= v {
+            (start - u) - v
+        } else {
+            (start - v) - u
+        }
+    } else if a > 2.0 {
+        if b > 1000.0 {
+            let n = libm::floor(a - 1.0) as i32;
+            let mut product = 1.0;
+            let mut reduced = a;
+            for _ in 0..n {
+                reduced -= 1.0;
+                product *= reduced / (1.0 + reduced / b);
+            }
+            (libm::log(product) - f64::from(n) * libm::log(b))
+                + (log_gamma(reduced) + log_gamma_minus_log_gamma_sum(reduced, b))
+        } else {
+            let mut product1 = 1.0;
+            let mut reduced_a = a;
+            while reduced_a > 2.0 {
+                reduced_a -= 1.0;
+                let h = reduced_a / b;
+                product1 *= h / (1.0 + h);
+            }
+            if b < 10.0 {
+                let mut product2 = 1.0;
+                let mut reduced_b = b;
+                while reduced_b > 2.0 {
+                    reduced_b -= 1.0;
+                    product2 *= reduced_b / (reduced_a + reduced_b);
+                }
+                libm::log(product1)
+                    + libm::log(product2)
+                    + (log_gamma(reduced_a)
+                        + (log_gamma(reduced_b) - log_gamma_sum(reduced_a, reduced_b)))
+            } else {
+                libm::log(product1)
+                    + log_gamma(reduced_a)
+                    + log_gamma_minus_log_gamma_sum(reduced_a, b)
+            }
+        }
+    } else if a >= 1.0 {
+        if b > 2.0 {
+            if b < 10.0 {
+                let mut product = 1.0;
+                let mut reduced = b;
+                while reduced > 2.0 {
+                    reduced -= 1.0;
+                    product *= reduced / (a + reduced);
+                }
+                libm::log(product)
+                    + (log_gamma(a) + (log_gamma(reduced) - log_gamma_sum(a, reduced)))
+            } else {
+                log_gamma(a) + log_gamma_minus_log_gamma_sum(a, b)
+            }
+        } else {
+            log_gamma(a) + log_gamma(b) - log_gamma_sum(a, b)
+        }
+    } else if b >= 10.0 {
+        log_gamma(a) + log_gamma_minus_log_gamma_sum(a, b)
+    } else {
+        libm::log(library_gamma(a) * library_gamma(b) / library_gamma(a + b))
+    }
+}
+
+/// `TDistribution(degreesOfFreedom)`.
+pub(crate) struct TDistribution {
+    freedom: f64,
+    factor: f64,
+}
+
+impl TDistribution {
+    /// `None` for non-positive degrees of freedom; `NaN` passes the check.
+    pub(crate) fn new(freedom: f64) -> Option<Self> {
+        if freedom <= 0.0 {
+            return None;
+        }
+        let factor = log_gamma((freedom + 1.0) / 2.0)
+            - 0.5 * (libm::log(PI) + libm::log(freedom))
+            - log_gamma(freedom / 2.0);
+        Some(Self { freedom, factor })
+    }
+
+    pub(crate) fn density(&self, x: f64) -> f64 {
+        let n = self.freedom;
+        libm::exp(self.factor - (n + 1.0) / 2.0 * libm::log(1.0 + x * x / n))
+    }
+
+    pub(crate) fn cumulative_probability(&self, x: f64) -> Option<f64> {
+        if x == 0.0 {
+            return Some(0.5);
+        }
+        let n = self.freedom;
+        let t = regularized_beta(n / (n + (x * x)), 0.5 * n, 0.5)?;
+        Some(if x < 0.0 { 0.5 * t } else { 1.0 - 0.5 * t })
+    }
+
+    /// `AbstractRealDistribution.inverseCumulativeProbability` over the
+    /// whole line, with the mean 0 above one degree of freedom and the
+    /// variance `n / (n - 2)` above two (infinite between one and two).
+    pub(crate) fn inverse_cumulative_probability(&self, p: f64) -> Option<f64> {
+        let n = self.freedom;
+        let mean = if n > 1.0 { 0.0 } else { f64::NAN };
+        let variance = if n > 2.0 {
+            n / (n - 2.0)
+        } else if n > 1.0 && n <= 2.0 {
+            f64::INFINITY
+        } else {
+            f64::NAN
+        };
+        inverse_cumulative_probability(
+            |x| self.cumulative_probability(x),
+            p,
+            f64::NEG_INFINITY,
+            mean,
+            variance.sqrt(),
+        )
+    }
+}
+
 /// `AbstractRealDistribution.inverseCumulativeProbability` for a connected
-/// support with a finite lower bound and no upper bound.
+/// support with no upper bound; `lower` is finite or minus infinity.
 fn inverse_cumulative_probability(
     cumulative: impl Fn(f64) -> Option<f64>,
     p: f64,
@@ -353,19 +652,31 @@ fn inverse_cumulative_probability(
         return Some(f64::INFINITY);
     }
     let chebyshev = mean.is_finite() && deviation.is_finite();
-    let upper = if chebyshev {
-        mean + deviation * (p / (1.0 - p)).sqrt()
-    } else {
-        let mut upper = 1.0;
+    // The library doubles the bounds without limit; the kernel gives up.
+    let widen = |mut bound: f64, outside: &dyn Fn(f64) -> Option<bool>| {
         let mut steps = 0;
-        while cumulative(upper)? < p {
-            upper *= 2.0;
+        while outside(bound)? {
+            bound *= 2.0;
             steps += 1;
             if steps > MAX_ITERATIONS {
                 return None;
             }
         }
-        upper
+        Some(bound)
+    };
+    let lower = if lower == f64::NEG_INFINITY {
+        if chebyshev {
+            mean - deviation * ((1.0 - p) / p).sqrt()
+        } else {
+            widen(-1.0, &|x| Some(cumulative(x)? >= p))?
+        }
+    } else {
+        lower
+    };
+    let upper = if chebyshev {
+        mean + deviation * (p / (1.0 - p)).sqrt()
+    } else {
+        widen(1.0, &|x| Some(cumulative(x)? < p))?
     };
     brent_solve(|x| Some(cumulative(x)? - p), lower, upper, 1e-9)
 }
@@ -513,6 +824,33 @@ mod tests {
         assert!((p - 0.999_500_600_772_612_7).abs() < 1e-15);
         assert!(regularized_gamma_p(2.0, f64::INFINITY).is_none());
         assert!(regularized_gamma_p(-1.0, 1.0).unwrap().is_nan());
+    }
+
+    #[test]
+    fn t_distribution_matches_closed_forms() {
+        // One degree of freedom is the Cauchy distribution, two have
+        // F(x) = 1/2 + x / (2 sqrt(2 + x²)).
+        let cauchy = TDistribution::new(1.0).unwrap();
+        assert!((cauchy.cumulative_probability(1.0).unwrap() - 0.75).abs() < 1e-15);
+        assert!((cauchy.density(0.0) - 1.0 / PI).abs() < 1e-15);
+        let two = TDistribution::new(2.0).unwrap();
+        let x: f64 = 1.5;
+        let closed = 0.5 + x / (2.0 * (2.0 + x * x).sqrt());
+        assert!((two.cumulative_probability(x).unwrap() - closed).abs() < 1e-15);
+        assert!((two.inverse_cumulative_probability(closed).unwrap() - x).abs() < 1e-8);
+        assert_eq!(
+            two.inverse_cumulative_probability(0.0),
+            Some(f64::NEG_INFINITY)
+        );
+        assert!(TDistribution::new(0.0).is_none());
+        // Large degrees of freedom take the series branches of `logBeta`.
+        // Values recorded from GeoGebra (`probability-tdistribution-001`).
+        let many = TDistribution::new(25.0).unwrap();
+        let p = many.cumulative_probability(-3.0).unwrap();
+        assert!((p - 0.003_019_089_782_571_740_5).abs() < 1e-17);
+        let d = many.density(-3.0);
+        assert!((d - 0.007_253_748_071_247_079).abs() < 1e-17);
+        assert!((log_beta(0.5, 0.5) - PI.ln()).abs() < 1e-15);
     }
 
     #[test]

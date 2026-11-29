@@ -596,6 +596,74 @@ impl Format {
                 }
             }
             Node::Probability(
+                Probability::TDistribution { function: true },
+                [_, freedom_node, x, flag],
+            ) => {
+                let x = term(x, 0)?;
+                if !substitute {
+                    let flag = if flag == NONE {
+                        "true".into()
+                    } else {
+                        term(flag, 0)?
+                    };
+                    return Some(self.command("TDistribution", &[term(freedom_node, 0)?, x, flag]));
+                }
+                let value = ctx.full_number(freedom_node);
+                let freedom = self.number(value);
+                // A quotient brackets a plain-text operand whose definition
+                // resolves to a fraction.
+                let operand = if !self.latex && resolves_to_fraction(ctx, freedom_node) {
+                    self.parenthesize(&freedom)
+                } else {
+                    freedom.clone()
+                };
+                // The serializer drops a printed `0 + `.
+                let plus = |term: &str| {
+                    if freedom == "0" {
+                        term.to_owned()
+                    } else {
+                        format!("{freedom} + {term}")
+                    }
+                };
+                let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
+                if cumulative {
+                    return Some(if self.latex {
+                        let sum = plus(&format!("{x}^{{2}}"));
+                        format!(
+                            r"0.5 + \left(\operatorname{{I}} \left( \frac{{{freedom}}}{{2}}, 0.5, 1 \right) - \operatorname{{I}} \left( \frac{{{freedom}}}{{2}}, 0.5, \frac{{{freedom}}}{{{sum}}} \right) \right) \; \frac{{\operatorname{{sgn}}\left({x} \right)}}{{2}}"
+                        )
+                    } else {
+                        let sum = plus(&format!("{x}²"));
+                        format!(
+                            "0.5 + (betaRegularized({operand} / 2, 0.5, 1) - betaRegularized({operand} / 2, 0.5, {operand} / ({sum}))) sgn({x}) / 2"
+                        )
+                    });
+                }
+                let lifted = plus("1");
+                // `n π` drops a factor ±1, and an exact 0 swallows π.
+                let pi = if self.latex { r"\pi " } else { "π" };
+                let scaled = match freedom.as_str() {
+                    "1" => pi.to_owned(),
+                    "-1" => format!("-{pi}"),
+                    "0" | "-0" if value.abs() < crate::tol::MAX_PRECISION => "0".to_owned(),
+                    _ if self.latex => format!(r"{freedom} \; {pi}"),
+                    // Plain text puts no space after a literal coefficient.
+                    _ if matches!(ctx.node(freedom_node), Node::Obj(_)) => {
+                        format!("{freedom} {pi}")
+                    }
+                    _ => format!("{freedom}{pi}"),
+                };
+                if self.latex {
+                    format!(
+                        r"\frac{{\left(\frac{{{x}^{{2}}}}{{{freedom}}} + 1 \right)^{{-\frac{{{lifted}}}{{2}}}} \;  \Gamma \left( \frac{{{lifted}}}{{2}} \right)}}{{\sqrt{{{scaled}}} \;  \Gamma \left( \frac{{{freedom}}}{{2}} \right)}}"
+                    )
+                } else {
+                    format!(
+                        "(({x}² / {operand} + 1)^(-({lifted}) / 2) gamma(({lifted}) / 2)) / (sqrt({scaled}) gamma({operand} / 2))"
+                    )
+                }
+            }
+            Node::Probability(
                 op @ (Probability::Normal { function: true }
                 | Probability::Cauchy { function: true }
                 | Probability::Logistic { function: true }),
@@ -815,6 +883,37 @@ impl Format {
             (true, Un::X | Un::Y) | (false, _) => self.command(unary_name(op), &[arg]),
             (true, _) => format!(r"\operatorname{{{}}} \left( {arg} \right)", unary_name(op)),
         }
+    }
+}
+
+/// `StringTemplate.isSinglePowerArg` fails for a number whose definition
+/// `Fractions.getResolution` turns into a quotient: a finite non-integer
+/// that it resolves exactly, which Euler's number prevents.
+fn resolves_to_fraction<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
+    let value = ctx.full_number(i);
+    value.is_finite() && value != value.trunc() && !mentions_euler(ctx, i, expr::parse::MAX_DEPTH)
+}
+
+fn mentions_euler<const M: bool>(ctx: &Ctx<'_, M>, i: u32, depth: u32) -> bool {
+    if depth == 0 || ctx.stop(1) {
+        return false;
+    }
+    let node = ctx.node(i);
+    match node {
+        Node::Num(value) => expr::math::is_euler(value),
+        Node::Obj(id) => match ctx.c.def(id) {
+            crate::Def::Expr(def) => {
+                let entry = expr::entry(ctx.c, def);
+                let nested = Ctx {
+                    e: entry,
+                    env: &Env::None,
+                    ..*ctx
+                };
+                mentions_euler(&nested, entry.root, depth - 1)
+            }
+            _ => false,
+        },
+        _ => expr::children(&node).any(|child| mentions_euler(ctx, child, depth - 1)),
     }
 }
 
