@@ -1232,6 +1232,27 @@ impl Converter {
                 auto: true,
             }]);
         }
+        if let Some(sizes) = self.saved_clip_sizes(name, &args, &labelled, elements) {
+            let line = match multi_output_count(&self.kernel, &call) {
+                // The clip gives as many outputs as the file names.
+                Some(Ok(count)) if count == labelled.len() => {
+                    format!("{{{}}} = {call}", labelled.join(", "))
+                }
+                // Outputs that are undefined now keep their labels as slots.
+                _ => format!(
+                    "{{{}}} = $clip({call}, {}, {}, {})",
+                    labelled.join(", "),
+                    sizes[0],
+                    sizes[1],
+                    sizes[2]
+                ),
+            };
+            return Ok(vec![Step {
+                line,
+                labels: labelled,
+                auto: false,
+            }]);
+        }
         let lowered = args.iter().any(|arg| arg.starts_with("$arg("));
         let line = match (!lowered)
             .then(|| multi_output_count(&self.kernel, &call))
@@ -1253,6 +1274,48 @@ impl Converter {
             labels: labelled,
             auto: false,
         }])
+    }
+
+    /// The numbers of polygons, points and edges the file names as outputs
+    /// of a clip of two polygons (`Union`, `Difference`, `IntersectPath` and
+    /// its aliases), in the order the reference writes them. `None` for any
+    /// other command, and for a clip of a path against a region, which
+    /// gives segments.
+    fn saved_clip_sizes(
+        &self,
+        name: &str,
+        args: &[String],
+        labelled: &[String],
+        elements: &BTreeMap<&str, &Element>,
+    ) -> Option<[usize; 3]> {
+        let polygons = args
+            .iter()
+            .filter(|arg| {
+                self.kernel
+                    .id(arg)
+                    .is_some_and(|id| self.kernel.kind(id) == Kind::Polygon)
+            })
+            .count();
+        let clip = match name {
+            "Union" | "IntersectPath" | "IntersectionPaths" | "IntersectRegion" => {
+                args.len() == 2 && polygons == 2
+            }
+            "Difference" => (args.len() == 2 || args.len() == 3) && polygons == 2,
+            _ => false,
+        };
+        if !clip {
+            return None;
+        }
+        let mut sizes = [0; 3];
+        for label in labelled {
+            match elements.get(label.as_str())?.kind.as_str() {
+                "polygon" => sizes[0] += 1,
+                "point" => sizes[1] += 1,
+                "segment" => sizes[2] += 1,
+                _ => return None,
+            }
+        }
+        (sizes[0] > 0).then_some(sizes)
     }
 
     /// Loading an indexed self-intersection seeds the shared solver from

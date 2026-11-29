@@ -1621,6 +1621,12 @@ fn validate_case(case: &Case) -> Result<(), String> {
                     {
                         clip_prefixes.insert(label_prefix(label));
                     }
+                    // `Union(polygon, polygon)` clips; two lists make a list.
+                    if let Some(label) =
+                        polygon_union(line, |arg| snap.get(arg).map(|object| object.kind))
+                    {
+                        clip_prefixes.insert(label_prefix(label));
+                    }
                     if let Some((label, kind)) = implicit_output(line, snap) {
                         let prefix = label_prefix(label);
                         if kind == Kind::Line {
@@ -1897,6 +1903,7 @@ impl PolygonNames {
                     .filter(|&&arg| kind(arg) == Some(Kind::Polygon))
                     .count()
                     == 2
+                || polygon_union(line, |arg| kind(arg)).is_some()
             {
                 names.default_points();
                 names.default_segments();
@@ -2010,6 +2017,21 @@ fn command_args(line: &str) -> Option<(&str, &str, Vec<&str>)> {
     let (name, inner) = rhs.trim().split_once('(')?;
     let args = inner.strip_suffix(')')?.split(',').map(str::trim).collect();
     Some((label.trim(), name.trim(), args))
+}
+
+/// The label of `name = Union(polygon, polygon)` (`AlgoPolygonUnion`): a
+/// polygon is a recorded polygon or one built inside the command. `None`
+/// for the union of two lists, which makes one list.
+fn polygon_union(line: &str, kind: impl Fn(&str) -> Option<Kind>) -> Option<&str> {
+    let (label, command, _) = command_args(line)?;
+    if command != "Union" {
+        return None;
+    }
+    let (_, rhs) = line.split('#').next()?.split_once('=')?;
+    let (_, args) = geo_kernel::script::split_call(rhs.trim())?;
+    let polygon =
+        |arg: &str| kind(arg) == Some(Kind::Polygon) || arg.trim_start().starts_with("Polygon(");
+    (args.len() == 2 && args.iter().all(|arg| polygon(arg))).then_some(label)
 }
 
 pub(crate) fn implicit_output<'a>(

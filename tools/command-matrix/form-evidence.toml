@@ -813,7 +813,7 @@ cases = ["lists-setops-006", "lists-setops-007", "lists-setops-008"]
 [[form]]
 command = "Union"
 form = "polygon,polygon"
-difference = "list-commands: `Union(polygon, polygon)`"
+cases = ["geomclip-union-001", "geomclip-union-002", "geomclip-union-003", "geomclip-union-004", "geomclip-union-005", "geomclip-union-006", "geomclip-union-007"]
 
 [[form]]
 command = "Unique"

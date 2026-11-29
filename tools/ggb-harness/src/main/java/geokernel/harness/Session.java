@@ -854,7 +854,11 @@ final class Session {
                 && (definition.startsWith("Difference(")
                 || definition.startsWith("IntersectPath(")
                 || definition.startsWith("IntersectRegion(")
-                || definition.startsWith("IntersectionPaths("))) {
+                || definition.startsWith("IntersectionPaths(")
+                // `Union(p, q)` of two polygons clips like the others; the
+                // union of two lists is one list and takes the plain path
+                || definition.startsWith("Union(")
+                    && out[0].toGeoElement() instanceof GeoPolygon)) {
             return runClipping(line, label, out);
         }
         if (out != null && out.length == 2 && definition.startsWith("Angle(")

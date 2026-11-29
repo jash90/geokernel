@@ -198,7 +198,7 @@ Intersection,,list,P2,done,1,1,"Intersection(list, list)"
 PointList,,list,P2,done,3,3,"PointList(list); PointList(number, number, ...); PointList(point, point, ...)"
 OrdinalRank,,list,P2,done,3,3,"OrdinalRank(list); OrdinalRank(number, number, ...)"
 TiedRank,,list,P2,done,3,3,"TiedRank(list); TiedRank(number, number, ...)"
-Union,,list,P2,done,2,2,"Union(list, list)"
+Union,,list,P2,done,2,2,"Union(list, list); Union(polygon, polygon)"
 Remove,,list,P2,done,1,1,"Remove(list, list)"
 BarChart,,charts,P2,done,7,7,
 BoxPlot,,charts,P2,done,4,4,

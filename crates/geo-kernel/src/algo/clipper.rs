@@ -63,10 +63,6 @@ pub(super) type Pt = (f64, f64);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ClipType {
     Intersection,
-    /// No kernel command clips two polygons with a union yet
-    /// (`Union(list, list)` is the set operation), so only the tests of this
-    /// module reach the variant that the reference's sweep has.
-    #[allow(dead_code)]
     Union,
     Difference,
     Xor,

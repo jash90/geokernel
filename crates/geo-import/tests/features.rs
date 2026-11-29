@@ -371,6 +371,152 @@ fn polygon_outputs_are_labelled_by_the_kernel() {
     assert_eq!(r.script[4], "ar = Area(p)");
 }
 
+/// The rectangle `p`, the square `q` with the corners (`q[0]`, `q[1]`) and
+/// (`q[2]`, `q[3]`), and the command that unites them. `outputs` are its
+/// slots with the kinds of their elements (an empty label is an output
+/// without a label), `sizes` the content of its `<outputSizes>`, which the
+/// reference writes before the outputs.
+fn union_file(q: [&str; 4], outputs: &[(&str, &str)], sizes: &str) -> String {
+    let points = free("A", "0", "0")
+        + &free("B", "6", "0")
+        + &free("C", "6", "5")
+        + &free("D", "0", "5")
+        + &free("E", q[0], q[1])
+        + &free("F", q[2], q[1])
+        + &free("G", q[2], q[3])
+        + &free("H", q[0], q[3]);
+    let polygon = |outputs: &str| format!("<command name=\"Polygon\">{outputs}</command>");
+    let slots: String = outputs
+        .iter()
+        .enumerate()
+        .map(|(n, (label, _))| format!("a{n}=\"{label}\" "))
+        .collect();
+    let elements: String = outputs
+        .iter()
+        .filter(|(label, _)| !label.is_empty())
+        .map(|(label, kind)| format!("<element type=\"{kind}\" label=\"{label}\"/>"))
+        .collect();
+    points
+        + &polygon("<input a0=\"A\" a1=\"B\" a2=\"C\" a3=\"D\"/><output a0=\"p\" a1=\"a\" a2=\"b\" a3=\"c\" a4=\"d\"/>")
+        + &polygon("<input a0=\"E\" a1=\"F\" a2=\"G\" a3=\"H\"/><output a0=\"q\" a1=\"e\" a2=\"f\" a3=\"g\" a4=\"h\"/>")
+        + "<command name=\"Union\"><input a0=\"p\" a1=\"q\"/>"
+        + sizes
+        + "<output "
+        + &slots
+        + "/></command>"
+        + &elements
+}
+
+/// The outputs of `u = Union(p, q)` for two overlapping squares, as
+/// `geomclip-union-001` records them.
+const UNION_OUTPUTS: &[(&str, &str)] = &[
+    ("u_{1}", "polygon"),
+    ("I", "point"),
+    ("J", "point"),
+    ("K", "point"),
+    ("L", "point"),
+    ("M", "point"),
+    ("N", "point"),
+    ("O", "point"),
+    ("P", "point"),
+    ("i", "segment"),
+    ("j", "segment"),
+    ("k", "segment"),
+    ("l", "segment"),
+    ("m", "segment"),
+    ("n", "segment"),
+    ("r", "segment"),
+    ("s", "segment"),
+];
+const UNION_SLOTS: &str = "{u_{1}, I, J, K, L, M, N, O, P, i, j, k, l, m, n, r, s}";
+
+#[test]
+fn a_union_command_names_its_outputs() {
+    use geo_kernel::{script, Kind, Value};
+
+    // the union gives as many outputs as the file names
+    let r = ok(&union_file(
+        ["3", "2", "8", "7"],
+        UNION_OUTPUTS,
+        "<outputSizes val=\"1,8,8\"/>",
+    ));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(
+        r.script.last().unwrap(),
+        &format!("{UNION_SLOTS} = Union(p, q)")
+    );
+    let c = script::load(&r.script.join("\n")).unwrap();
+    let area = |c: &geo_kernel::Construction| match c.value(c.id("u_{1}").unwrap()) {
+        Value::Polygon { area } => area,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(area(&c), 46.0);
+    let m = c.id("M").unwrap();
+    assert_eq!(c.value(m), Value::Point { x: 3.0, y: 5.0 });
+
+    // the file was saved while the square was inside the rectangle: the
+    // outputs that are undefined now keep their labels
+    let r = ok(&union_file(
+        ["1", "1", "5", "4"],
+        UNION_OUTPUTS,
+        "<outputSizes val=\"1,8,8\"/>",
+    ));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(
+        r.script.last().unwrap(),
+        &format!("{UNION_SLOTS} = $clip(Union(p, q), 1, 8, 8)")
+    );
+    let mut c = script::load(&r.script.join("\n")).unwrap();
+    assert_eq!(area(&c), 30.0);
+    assert_eq!(c.kind(m), Kind::Point);
+    assert_eq!(c.value(m), Value::Undefined);
+    assert_eq!(c.value(c.id("r").unwrap()), Value::Undefined);
+    // the square moves out: the slots fill, up to the seven vertices of
+    // the union now
+    c.move_point(c.id("F").unwrap(), 8.0, 1.0).unwrap();
+    assert_eq!(area(&c), 32.0);
+    assert_eq!(c.value(m), Value::Point { x: 0.0, y: 5.0 });
+    assert_eq!(c.value(c.id("O").unwrap()), Value::Point { x: 6.0, y: 0.0 });
+    assert_eq!(c.value(c.id("P").unwrap()), Value::Undefined);
+    assert_eq!(
+        c.value(c.id("r").unwrap()),
+        Value::Segment {
+            x1: 6.0,
+            y1: 0.0,
+            x2: 6.0,
+            y2: 1.0
+        }
+    );
+    assert_eq!(c.value(c.id("s").unwrap()), Value::Undefined);
+
+    // an empty clip: the edge that is never labelled is an empty slot
+    let r = ok(&union_file(
+        ["20", "20", "24", "24"],
+        &[("r_{1}", "polygon"), ("I", "point"), ("", "")],
+        "<outputSizes val=\"1,1,1\"/>",
+    )
+    .replacen("Union", "IntersectPath", 1));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(r.script.last().unwrap(), "{r_{1}, I} = IntersectPath(p, q)");
+    let c = script::load(&r.script.join("\n")).unwrap();
+    assert_eq!(c.value(c.id("r_{1}").unwrap()), Value::Undefined);
+
+    // a file that names fewer outputs than the union has vertices gives
+    // the named ones their slots; the rest of the union stays unlabelled
+    let r = ok(&union_file(["3", "2", "8", "7"], &UNION_OUTPUTS[..5], ""));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(
+        r.script.last().unwrap(),
+        "{u_{1}, I, J, K, L} = $clip(Union(p, q), 1, 4, 0)"
+    );
+    let c = script::load(&r.script.join("\n")).unwrap();
+    assert_eq!(
+        c.value(c.id("u_{1}").unwrap()),
+        Value::Polygon { area: 46.0 }
+    );
+    assert!(c.id("M").is_none());
+}
+
 fn circle_file(cx: &str, r: &str, matrix: &str) -> String {
     free("A", cx, "0")
         + &format!("<element type=\"numeric\" label=\"r\"><value val=\"{r}\"/></element>")

@@ -1827,12 +1827,6 @@ reason = "the kernel refuses the input: unknown command `IntegralBetween`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2106"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IntersectRegion`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2138"
 category = "incomplete-context"
 reason = "the kernel refuses the input: unknown command `ZoomIn`"
@@ -1875,19 +1869,7 @@ reason = "the kernel refuses the input: unknown command `IntersectPath`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2242"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `IntersectPath`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2253"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `IntersectPath`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2263"
 category = "incomplete-context"
 reason = "the kernel refuses the input: unknown command `IntersectPath`"
 mismatches = ["step"]
@@ -4647,15 +4629,9 @@ reason = "the kernel refuses the input: `UnitVector( Line((0,0,0),(2,2,1)) )`: a
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4758"
-category = "unsupported-form"
-reason = "the kernel refuses the input: a command inside a command is not supported, and the polygon form of `Union` needs Clipper (DIFFERENCES.md)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4769"
-category = "unsupported-form"
-reason = "the kernel refuses the input: a command inside a command is not supported, and the polygon form of `Union` needs Clipper (DIFFERENCES.md)"
+category = "unsupported-command"
+reason = "the kernel refuses the input: the nested `Polygon((1,1,0),(1,0,0),(0,1,0))` has 3D points; expected points or two points and a vertex count"
 mismatches = ["step"]
 
 [[gap]]
