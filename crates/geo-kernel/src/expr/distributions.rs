@@ -38,6 +38,7 @@ pub(super) enum Family {
     Gamma,
     ChiSquared,
     T,
+    F,
 }
 
 impl Family {
@@ -47,7 +48,7 @@ impl Family {
     fn builds(self, [a, b]: [f64; 2]) -> bool {
         match self {
             Self::Normal | Self::Cauchy => b > 0.0,
-            Self::Weibull | Self::Gamma => a > 0.0 && b > 0.0,
+            Self::Weibull | Self::Gamma | Self::F => a > 0.0 && b > 0.0,
             Self::Exponential => 1.0 / a > 0.0,
             // The chi-squared distribution builds a gamma distribution
             // with half the degrees of freedom as its shape.

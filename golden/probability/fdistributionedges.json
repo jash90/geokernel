@@ -1,0 +1,513 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "probability-fdistributionedges-001",
+      "group": "probability",
+      "script": [
+        "a = InverseFDistribution(3,6,0)",
+        "b = InverseFDistribution(3,6,1)",
+        "c = InverseFDistribution(3,6,-0.5)",
+        "d = InverseFDistribution(3,6,1.5)",
+        "e1 = InverseFDistribution(3,6,0/0)",
+        "g1 = InverseFDistribution(0/0,6,0.5)",
+        "h1 = InverseFDistribution(3,0/0,0.5)",
+        "k1 = InverseFDistribution(1/0,6,0.5)",
+        "l1 = InverseFDistribution(3,1/0,0.5)",
+        "m1 = InverseFDistribution(10^308,10^308,10^(-300))",
+        "n1 = InverseFDistribution(10^(-3),6,0.5)",
+        "o1 = InverseFDistribution(3,6,10^(-300))",
+        "p1 = FDistribution(0/0,6,1)",
+        "q1 = FDistribution(3,0/0,1)",
+        "r1 = FDistribution(3,6,0/0,false)",
+        "s1 = InverseFDistribution(1,1,1-10^(-15))",
+        "t1 = InverseFDistribution(1,1,0.5)",
+        "u1 = InverseFDistribution(0.5,0.5,0.999)",
+        "v1 = InverseFDistribution(3,10^(-3),0.5)",
+        "w1 = InverseFDistribution(10^6,10^6,0.5)",
+        "f = FDistribution(3,6,x)",
+        "g = FDistribution(-3,6,x,false)",
+        "m = 3",
+        "q = FDistribution(m,6,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(FDistribution(2,4,x),false)",
+        "t2 = FormulaText(q)",
+        "t3 = FormulaText(q,false)",
+        "t4 = FormulaText(FDistribution(m,6,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "infinity": 1 },
+          "c": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": false },
+          "h1": { "type": "number", "defined": false },
+          "k1": { "type": "number", "defined": false },
+          "l1": { "type": "number", "defined": false },
+          "m1": { "type": "number", "defined": false },
+          "n1": { "type": "number", "defined": true, "value": 1.4048664979583514E-9 },
+          "o1": { "type": "number", "defined": true, "value": 0.0 },
+          "p1": { "type": "number", "defined": false },
+          "q1": { "type": "number", "defined": false },
+          "r1": { "type": "number", "defined": false },
+          "s1": { "type": "number", "defined": true, "value": 9.007199254740992E15 },
+          "t1": { "type": "number", "defined": true, "value": 1.0 },
+          "u1": { "type": "number", "defined": true, "value": 8.462350798474953E10 },
+          "v1": { "type": "number", "defined": true, "value": 5.864062014805252E12 },
+          "w1": { "type": "number", "defined": true, "value": 1.0000000000219893 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.3041052449399717],
+              [1.0, 0.5452752542346467],
+              [2.0, 0.7844465853788255],
+              [4.0, 0.9298988838343547],
+              [8.0, 0.9838699100999074]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, 0.6010550723519436],
+              [1.0, 0.3742085078080909],
+              [2.0, 0.14501213286052247],
+              [4.0, 0.033075671681100025],
+              [8.0, 0.004695742752749559]
+            ]
+          },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{3}{2}, \\frac{6}{2}, \\frac{3 \\; x}{3 \\; x + 6} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{6^{\\frac{6}{2}} \\; \\left(-3 \\; x \\right)^{\\frac{-3}{2}}}{\\Beta \\left( \\frac{-3}{2}, \\frac{6}{2} \\right) \\; x \\; \\left(-3 \\; x + 6 \\right)^{\\frac{-3}{2} + \\frac{6}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{2}{2}, \\frac{4}{2}, \\frac{2 \\; x}{2 \\; x + 4} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "t2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{6^{\\frac{6}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{6}{2} \\right) \\; x \\; \\left(3 \\; x + 6 \\right)^{\\frac{3}{2} + \\frac{6}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "t3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{6^{\\frac{6}{2}} \\; \\left(m \\; x \\right)^{\\frac{m}{2}}}{\\Beta \\left( \\frac{m}{2}, \\frac{6}{2} \\right) \\; x \\; \\left(m \\; x + 6 \\right)^{\\frac{m}{2} + \\frac{6}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "t4": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{3}{2}, \\frac{6}{2}, \\frac{3 \\; x}{3 \\; x + 6} \\right)& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-002",
+      "group": "probability",
+      "script": [
+        "f = FDistribution(2,4,x)",
+        "g = FDistribution(2,4,x,false)",
+        "q = FDistribution(3,5,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = FDistribution(-4,3,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(FDistribution(4,6,x,false))",
+        "k = FormulaText(FDistribution(1,1,x,false))",
+        "l = Text(FDistribution(4,6,x,false))",
+        "m1 = Text(FDistribution(1,1,x,false))",
+        "n1 = Text(FDistribution(-2,3,x,false))",
+        "o1 = FormulaText(FDistribution(-2,3,x,false))",
+        "p1 = Text(FDistribution(0,3,x,false))",
+        "q1 = FormulaText(FDistribution(0,3,x,false))",
+        "r1 = Text(FDistribution(2.5,3,x,false))",
+        "s1 = FormulaText(FDistribution(0.5,1.5,x))",
+        "t1 = Text(FDistribution(0.5,1.5,x))",
+        "u1 = Text(FDistribution(1,-1,x))",
+        "v1 = Text(FDistribution(3,0,x,false))",
+        "w1 = Text(FDistribution(3,1,x))",
+        "z1 = Text(FDistribution(-1,-1,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.36],
+              [1.0, 0.5555555555555555],
+              [2.0, 0.75],
+              [4.0, 0.888888888888889],
+              [8.0, 0.96]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, 0.512],
+              [1.0, 0.2962962962962963],
+              [2.0, 0.125],
+              [4.0, 0.037037037037037035],
+              [8.0, 0.008]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, 0.5860147919966864],
+              [1.0, 0.36117447894228505],
+              [2.0, 0.1428963909075316],
+              [4.0, 0.035425118610830794],
+              [8.0, 0.005916025057303023]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{2}{2}, \\frac{4}{2}, \\frac{2 \\; x}{2 \\; x + 4} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "b": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{4^{\\frac{4}{2}} \\; \\left(2 \\; x \\right)^{\\frac{2}{2}}}{\\Beta \\left( \\frac{2}{2}, \\frac{4}{2} \\right) \\; x \\; \\left(2 \\; x + 4 \\right)^{\\frac{2}{2} + \\frac{4}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(2 / 2, 4 / 2, (2x) / (2x + 4)))" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, (4^(4 / 2) (2x)^(2 / 2)) / (beta(2 / 2, 4 / 2) x (2x + 4)^(2 / 2 + 4 / 2)))" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (5^(5 / 2) (3x)^(3 / 2)) / (beta(3 / 2, 5 / 2) x (3x + 5)^(3 / 2 + 5 / 2)))" },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(-4 / 2, 3 / 2, (-4x) / (-4x + 3)))" },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{5^{\\frac{5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{5}{2} \\right) \\; x \\; \\left(3 \\; x + 5 \\right)^{\\frac{3}{2} + \\frac{5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{6^{\\frac{6}{2}} \\; \\left(4 \\; x \\right)^{\\frac{4}{2}}}{\\Beta \\left( \\frac{4}{2}, \\frac{6}{2} \\right) \\; x \\; \\left(4 \\; x + 6 \\right)^{\\frac{4}{2} + \\frac{6}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{1^{\\frac{1}{2}} \\; \\left(x \\right)^{\\frac{1}{2}}}{\\Beta \\left( \\frac{1}{2}, \\frac{1}{2} \\right) \\; x \\; \\left(x + 1 \\right)^{\\frac{1}{2} + \\frac{1}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "l": { "type": "text", "defined": true, "text": "If(x < 0, 0, (6^(6 / 2) (4x)^(4 / 2)) / (beta(4 / 2, 6 / 2) x (4x + 6)^(4 / 2 + 6 / 2)))" },
+          "m1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (1^(1 / 2) (x)^(1 / 2)) / (beta(1 / 2, 1 / 2) x (x + 1)^(1 / 2 + 1 / 2)))" },
+          "n1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (-2x)^(-2 / 2)) / (beta(-2 / 2, 3 / 2) x (-2x + 3)^(-2 / 2 + 3 / 2)))" },
+          "o1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{3^{\\frac{3}{2}} \\; \\left(-2 \\; x \\right)^{\\frac{-2}{2}}}{\\Beta \\left( \\frac{-2}{2}, \\frac{3}{2} \\right) \\; x \\; \\left(-2 \\; x + 3 \\right)^{\\frac{-2}{2} + \\frac{3}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "p1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (0x)^(0 / 2)) / (beta(0 / 2, 3 / 2) x (0x + 3)^(0 / 2 + 3 / 2)))" },
+          "q1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{3^{\\frac{3}{2}} \\; \\left(0 \\; x \\right)^{\\frac{0}{2}}}{\\Beta \\left( \\frac{0}{2}, \\frac{3}{2} \\right) \\; x \\; \\left(0 \\; x + 3 \\right)^{\\frac{0}{2} + \\frac{3}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "r1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (2.5x)^(2.5 / 2)) / (beta(2.5 / 2, 3 / 2) x (2.5x + 3)^(2.5 / 2 + 3 / 2)))" },
+          "s1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{0.5}{2}, \\frac{1.5}{2}, \\frac{0.5 \\; x}{0.5 \\; x + 1.5} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "t1": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(0.5 / 2, 1.5 / 2, (0.5x) / (0.5x + 1.5)))" },
+          "u1": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(1 / 2, -1 / 2, (x) / (x - 1)))" },
+          "v1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (0^(0 / 2) (3x)^(3 / 2)) / (beta(3 / 2, 0 / 2) x (3x)^(3 / 2 + 0 / 2)))" },
+          "w1": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(3 / 2, 1 / 2, (3x) / (3x + 1)))" },
+          "z1": { "type": "text", "defined": true, "text": "If(x < 0, 0, ((-1)^(-1 / 2) (-x)^(-1 / 2)) / (beta(-1 / 2, -1 / 2) x (-x - 1)^(-1 / 2 - 1 / 2)))" }
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-003",
+      "group": "probability",
+      "script": [
+        "g = FDistribution(-3,6,x,false)",
+        "m = 3",
+        "n = 5",
+        "q = FDistribution(m,n,x,false)",
+        "w = FDistribution(m,n,x)",
+        "v = FDistribution(1,1,x)",
+        "u = FDistribution(24,30,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)",
+        "r = -2",
+        "s1 = FDistribution(r,n,x,false)",
+        "s = FormulaText(s1,false)",
+        "t = Text(s1,false)",
+        "o = FDistribution(m,r,x)",
+        "p = Text(o,false)",
+        "p1 = FormulaText(o,false)",
+        "k1 = FormulaText(q,false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, 0.5860147919966864],
+              [1.0, 0.36117447894228505],
+              [2.0, 0.1428963909075316],
+              [4.0, 0.035425118610830794],
+              [8.0, 0.005916025057303023]
+            ]
+          },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.3015473626950759],
+              [1.0, 0.5351452100063643],
+              [2.0, 0.7673760819999209],
+              [4.0, 0.9151230024584869],
+              [8.0, 0.9764588202826726]
+            ]
+          },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.391826552030607],
+              [1.0, 0.49999999999999983],
+              [2.0, 0.6081734479693928],
+              [4.0, 0.7048327646991335],
+              [8.0, 0.7836531040612146]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, 0.4409079046605397],
+              [1.0, 1.0204157724203962],
+              [2.0, 0.10190238711606207],
+              [4.0, 4.966653523984508E-4],
+              [8.0, 2.3220321299833146E-7]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "If(x < 0, 0, (6^(6 / 2) (-3x)^(-3 / 2)) / (beta(-3 / 2, 6 / 2) x (-3x + 6)^(-3 / 2 + 6 / 2)))" },
+          "b": { "type": "text", "defined": true, "text": "If(x < 0, 0, (5^(5 / 2) (3 x)^(3 / 2)) / (beta(3 / 2, 5 / 2) x (3 x + 5)^(3 / 2 + 5 / 2)))" },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, (5^(5 / 2) (3 x)^(3 / 2)) / (beta(3 / 2, 5 / 2) x (3 x + 5)^(3 / 2 + 5 / 2)))" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(3 / 2, 5 / 2, (3 x) / (3 x + 5)))" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(1 / 2, 1 / 2, (x) / (x + 1)))" },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (30^(30 / 2) (24x)^(24 / 2)) / (beta(24 / 2, 30 / 2) x (24x + 30)^(24 / 2 + 30 / 2)))" },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{30^{\\frac{30}{2}} \\; \\left(24 \\; x \\right)^{\\frac{24}{2}}}{\\Beta \\left( \\frac{24}{2}, \\frac{30}{2} \\right) \\; x \\; \\left(24 \\; x + 30 \\right)^{\\frac{24}{2} + \\frac{30}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{1}{2}, \\frac{1}{2}, \\frac{x}{x + 1} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{m}{2}, \\frac{n}{2}, \\frac{m \\; x}{m \\; x + n} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "r": { "type": "number", "defined": true, "value": -2.0 },
+          "s1": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{n^{\\frac{n}{2}} \\; \\left(r \\; x \\right)^{\\frac{r}{2}}}{\\Beta \\left( \\frac{r}{2}, \\frac{n}{2} \\right) \\; x \\; \\left(r \\; x + n \\right)^{\\frac{r}{2} + \\frac{n}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "t": { "type": "text", "defined": true, "text": "If(x < 0, 0, (5^(5 / 2) (-2 x)^(-2 / 2)) / (beta(-2 / 2, 5 / 2) x (-2 x + 5)^(-2 / 2 + 5 / 2)))" },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "p": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(3 / 2, -2 / 2, (3 x) / (3 x - 2)))" },
+          "p1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{m}{2}, \\frac{r}{2}, \\frac{m \\; x}{m \\; x + r} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "k1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{n^{\\frac{n}{2}} \\; \\left(m \\; x \\right)^{\\frac{m}{2}}}{\\Beta \\left( \\frac{m}{2}, \\frac{n}{2} \\right) \\; x \\; \\left(m \\; x + n \\right)^{\\frac{m}{2} + \\frac{n}{2}}}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    },
+    {
+      "id": "probability-fdistributionedges-004",
+      "group": "probability",
+      "script": [
+        "m = 2.5",
+        "n = -2.5",
+        "r = 5/2",
+        "s = 0",
+        "t = 1",
+        "u = -1",
+        "a = Text(FDistribution(-2.5,3,x,false))",
+        "b = Text(FDistribution(-2.5,3,x))",
+        "c = Text(FDistribution(m,3,x,false))",
+        "d = Text(FDistribution(m,3,x))",
+        "e1 = Text(FDistribution(n,3,x,false))",
+        "g1 = Text(FDistribution(r,3,x,false))",
+        "h = Text(FDistribution(r,r,x))",
+        "j = Text(FDistribution(s,3,x,false))",
+        "k = Text(FDistribution(t,t,x,false))",
+        "l = Text(FDistribution(u,3,x,false))",
+        "o = Text(FDistribution(3,-1,x,false))",
+        "p = Text(FDistribution(1/4,3,x,false))",
+        "q = Text(FDistribution(10^(-5),3,x,false))",
+        "v = Text(FDistribution(0.25,3,x))",
+        "w = FormulaText(FDistribution(-2.5,3,x,false))",
+        "z1 = FormulaText(FDistribution(m,3,x))",
+        "a1 = FormulaText(FDistribution(-1,3,x,false))",
+        "b1 = FormulaText(FDistribution(s,3,x,false))",
+        "c1 = Text(FDistribution(0,3,x))",
+        "d1 = FormulaText(FDistribution(0,3,x))",
+        "e2 = Text(FDistribution(1,3,x))",
+        "f2 = Text(FDistribution(s,s,x))",
+        "g2 = Text(FDistribution(2+1,3,x,false))",
+        "h2 = Text(FDistribution(m+1,3,x))",
+        "j2 = FormulaText(FDistribution(n,m,x,false))",
+        "k2 = Text(FDistribution(1.5e-7,3,x,false))",
+        "l2 = Text(FDistribution(3,m,x,false))",
+        "m2 = Text(FDistribution(3,r,x))",
+        "n2 = FormulaText(FDistribution(3,m,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "m": { "type": "number", "defined": true, "value": 2.5 },
+          "n": { "type": "number", "defined": true, "value": -2.5 },
+          "r": { "type": "number", "defined": true, "value": 2.5 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "number", "defined": true, "value": 1.0 },
+          "u": { "type": "number", "defined": true, "value": -1.0 },
+          "a": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (-2.5x)^(-2.5 / 2)) / (beta(-2.5 / 2, 3 / 2) x (-2.5x + 3)^(-2.5 / 2 + 3 / 2)))" },
+          "b": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(-2.5 / 2, 3 / 2, (-2.5x) / (-2.5x + 3)))" },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (2.5 x)^(2.5 / 2)) / (beta(2.5 / 2, 3 / 2) x (2.5 x + 3)^(2.5 / 2 + 3 / 2)))" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(2.5 / 2, 3 / 2, (2.5 x) / (2.5 x + 3)))" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (-2.5 x)^(-2.5 / 2)) / (beta(-2.5 / 2, 3 / 2) x (-2.5 x + 3)^(-2.5 / 2 + 3 / 2)))" },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (2.5 x)^(2.5 / 2)) / (beta(2.5 / 2, 3 / 2) x (2.5 x + 3)^(2.5 / 2 + 3 / 2)))" },
+          "h": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(2.5 / 2, 2.5 / 2, (2.5 x) / (2.5 x + 2.5)))" },
+          "j": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (0 x)^(0 / 2)) / (beta(0 / 2, 3 / 2) x (0 x + 3)^(0 / 2 + 3 / 2)))" },
+          "k": { "type": "text", "defined": true, "text": "If(x < 0, 0, (1^(1 / 2) (x)^(1 / 2)) / (beta(1 / 2, 1 / 2) x (x + 1)^(1 / 2 + 1 / 2)))" },
+          "l": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (-x)^(-1 / 2)) / (beta(-1 / 2, 3 / 2) x (-x + 3)^(-1 / 2 + 3 / 2)))" },
+          "o": { "type": "text", "defined": true, "text": "If(x < 0, 0, ((-1)^(-1 / 2) (3x)^(3 / 2)) / (beta(3 / 2, -1 / 2) x (3x - 1)^(3 / 2 - 1 / 2)))" },
+          "p": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (0.25x)^(0.25 / 2)) / (beta(0.25 / 2, 3 / 2) x (0.25x + 3)^(0.25 / 2 + 3 / 2)))" },
+          "q": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (0x)^(0 / 2)) / (beta(0 / 2, 3 / 2) x (0x + 3)^(0 / 2 + 3 / 2)))" },
+          "v": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(0.25 / 2, 3 / 2, (0.25x) / (0.25x + 3)))" },
+          "w": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{3^{\\frac{3}{2}} \\; \\left(-2.5 \\; x \\right)^{\\frac{-2.5}{2}}}{\\Beta \\left( \\frac{-2.5}{2}, \\frac{3}{2} \\right) \\; x \\; \\left(-2.5 \\; x + 3 \\right)^{\\frac{-2.5}{2} + \\frac{3}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "z1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{2.5}{2}, \\frac{3}{2}, \\frac{2.5 \\; x}{2.5 \\; x + 3} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "a1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{3^{\\frac{3}{2}} \\; \\left(-x \\right)^{\\frac{-1}{2}}}{\\Beta \\left( \\frac{-1}{2}, \\frac{3}{2} \\right) \\; x \\; \\left(-x + 3 \\right)^{\\frac{-1}{2} + \\frac{3}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "b1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{3^{\\frac{3}{2}} \\; \\left(0 \\; x \\right)^{\\frac{0}{2}}}{\\Beta \\left( \\frac{0}{2}, \\frac{3}{2} \\right) \\; x \\; \\left(0 \\; x + 3 \\right)^{\\frac{0}{2} + \\frac{3}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "c1": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(0 / 2, 3 / 2, (0x) / (0x + 3)))" },
+          "d1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{0}{2}, \\frac{3}{2}, \\frac{0 \\; x}{0 \\; x + 3} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "e2": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(1 / 2, 3 / 2, (x) / (x + 3)))" },
+          "f2": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(0 / 2, 0 / 2, (0 x) / (0 x)))" },
+          "g2": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (3x)^(3 / 2)) / (beta(3 / 2, 3 / 2) x (3x + 3)^(3 / 2 + 3 / 2)))" },
+          "h2": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(3.5 / 2, 3 / 2, (3.5x) / (3.5x + 3)))" },
+          "j2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{2.5^{\\frac{2.5}{2}} \\; \\left(-2.5 \\; x \\right)^{\\frac{-2.5}{2}}}{\\Beta \\left( \\frac{-2.5}{2}, \\frac{2.5}{2} \\right) \\; x \\; \\left(-2.5 \\; x + 2.5 \\right)^{\\frac{-2.5}{2} + \\frac{2.5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "k2": { "type": "text", "defined": true, "text": "If(x < 0, 0, (3^(3 / 2) (-2.92x)^(-2.92 / 2)) / (beta(-2.92 / 2, 3 / 2) x (-2.92x + 3)^(-2.92 / 2 + 3 / 2)))" },
+          "l2": { "type": "text", "defined": true, "text": "If(x < 0, 0, (2.5^(2.5 / 2) (3x)^(3 / 2)) / (beta(3 / 2, 2.5 / 2) x (3x + 2.5)^(3 / 2 + 2.5 / 2)))" },
+          "m2": { "type": "text", "defined": true, "text": "If(x < 0, 0, betaRegularized(3 / 2, 2.5 / 2, (3x) / (3x + 2.5)))" },
+          "n2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{2.5^{\\frac{2.5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{2.5}{2} \\right) \\; x \\; \\left(3 \\; x + 2.5 \\right)^{\\frac{3}{2} + \\frac{2.5}{2}}}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    }
+  ]
+}
