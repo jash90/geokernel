@@ -1346,6 +1346,9 @@ impl<const M: bool> Ctx<'_, M> {
             }
             Node::Bin(op, a, b) => {
                 let (l, r) = (self.operand(a), self.operand(b));
+                if let (Bin::Polygamma, N(x)) = (op, r.val) {
+                    self.charge(math::recursion_steps(x));
+                }
                 match (l.val, r.val) {
                     (N(_), N(_)) if matches!(op, Bin::Add | Bin::Sub | Bin::Mul | Bin::Div) => {
                         arithmetic(op, &l, &r)
@@ -1853,6 +1856,9 @@ impl<const M: bool> Ctx<'_, M> {
                 }));
             }
         };
+        if op == Un::Psi {
+            self.charge(math::recursion_steps(x));
+        }
         let deg = self.is_angle(a);
         let (special, dec) = operand.left();
         let v = match op {

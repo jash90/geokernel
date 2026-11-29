@@ -408,7 +408,7 @@ impl Walker<'_> {
             Un::Erf => (du * 2.0) / (squared(u).exp() * std::f64::consts::PI.sqrt()),
             // `u' polygamma(1, u)`
             Un::Psi => {
-                let trigamma = if self.budget.charge(self.steps(u)) {
+                let trigamma = if self.budget.charge(math::recursion_steps(u)) {
                     math::trigamma(u)
                 } else {
                     f64::NAN
@@ -428,17 +428,8 @@ impl Walker<'_> {
         }
     }
 
-    /// The recursion steps of `digamma` and `trigamma` at `x`.
-    fn steps(&self, x: f64) -> u64 {
-        if x.is_nan() || x.is_infinite() || !(-1e6..49.0).contains(&x) {
-            0
-        } else {
-            (49.0 - x).ceil() as u64
-        }
-    }
-
     fn digamma(&self, x: f64) -> f64 {
-        if self.budget.charge(self.steps(x)) {
+        if self.budget.charge(math::recursion_steps(x)) {
             math::digamma(x)
         } else {
             f64::NAN
@@ -519,7 +510,7 @@ impl Walker<'_> {
             Bin::Polygamma => {
                 if let Some(order) = self.number_constant(a)? {
                     let u = self.value(b);
-                    let polygamma = if self.budget.charge(self.steps(u)) {
+                    let polygamma = if self.budget.charge(math::recursion_steps(u)) {
                         math::polygamma(order + 1.0, u)
                     } else {
                         f64::NAN

@@ -553,11 +553,25 @@ pub(crate) fn factorial(x: f64) -> f64 {
     (1..=n).fold(1.0, |p, k| p * f64::from(k))
 }
 
+/// How far below zero `digamma` and `trigamma` recurse. The reference
+/// recurses once per step: it gives a value at -5000.5 and overflows the
+/// stack at -9000.5.
+const MAX_RECURSION: f64 = 1e4;
+
+/// The recursion steps of `digamma` and `trigamma` at `x`.
+pub(crate) fn recursion_steps(x: f64) -> u64 {
+    if (-MAX_RECURSION..49.0).contains(&x) {
+        (49.0 - x).ceil() as u64
+    } else {
+        0
+    }
+}
+
 /// `MyMath2.psi` (`Gamma.digamma` of GeoGebra's commons-math build): the
 /// digamma function, by recursion up to 49 and an asymptotic series past
 /// it. The recursion folds from 49 downwards, as evaluating the recursive
-/// formula does; far below zero, where GeoGebra would not stop either, the
-/// result is `NaN`.
+/// formula does; far below zero, where GeoGebra runs out of stack, the result
+/// is `NaN`.
 pub(crate) fn digamma(x: f64) -> f64 {
     if x.is_nan() || x.is_infinite() {
         return x;
@@ -571,7 +585,7 @@ pub(crate) fn digamma(x: f64) -> f64 {
             - 0.5 / x
             - inv * (0.083_333_333_333_333_33 + inv * (0.008_333_333_333_333_333 - inv / 252.0));
     }
-    if x < -1e6 {
+    if x < -MAX_RECURSION {
         return f64::NAN;
     }
     let steps = (49.0 - x).ceil() as u32;
@@ -585,7 +599,7 @@ pub(crate) fn digamma(x: f64) -> f64 {
 /// `Gamma.trigamma` of GeoGebra's commons-math build, which
 /// `MyMath2.polyGamma` calls for the order 1: by recursion up to 49 and an
 /// asymptotic series past it, folded as `digamma` folds; `NaN` far below
-/// zero, where GeoGebra would not stop either.
+/// zero, where GeoGebra runs out of stack.
 pub(crate) fn trigamma(x: f64) -> f64 {
     if x.is_nan() || x.is_infinite() {
         return x;
@@ -597,7 +611,7 @@ pub(crate) fn trigamma(x: f64) -> f64 {
         let inv = 1.0 / (x * x);
         return 1.0 / x + inv / 2.0 + inv / x * (1.0 / 6.0 - inv * (1.0 / 30.0 + inv / 42.0));
     }
-    if x < -1e6 {
+    if x < -MAX_RECURSION {
         return f64::NAN;
     }
     let steps = (49.0 - x).ceil() as u32;

@@ -284,6 +284,42 @@ fn a_function_is_undefined_when_an_input_is() {
 }
 
 #[test]
+fn a_label_that_names_a_function_stays_and_hides_it() {
+    // `Construction.isFreeLabel` allows such a label while a file loads, and
+    // `FunctionParser.makeFunctionNode` looks for an object first
+    for label in ["beta", "psi", "erf", "nroot", "NRoot", "Dirac", "asind"] {
+        let c = load(&format!(
+            "{label} = 2\nb = {label} + 1\nd = {label}(3)\ng(x) = {label} x\ne = g(5)\n"
+        ))
+        .unwrap();
+        assert_eq!(num(&c, "b"), 3.0, "{label}");
+        assert_eq!(num(&c, "d"), 6.0, "{label}");
+        assert_eq!(num(&c, "e"), 10.0, "{label}");
+        let c = load(&format!("{label}(x) = x + 1\nb = {label}(3)\n")).unwrap();
+        assert_eq!(num(&c, "b"), 4.0, "{label}");
+    }
+    // the names the kernel refused before stay refused
+    for label in ["sin", "gamma", "nCr", "nPr", "arctan"] {
+        assert!(load(&format!("{label} = 2\n")).is_err(), "{label}");
+    }
+}
+
+#[test]
+fn digamma_stops_where_the_reference_runs_out_of_stack() {
+    let c = load(
+        "a = psi(-5000.5)\nb = polygamma(1, -5000.5)\nd = psi(-20000.5)\n\
+         e = polygamma(1, -900000.5)\n",
+    )
+    .unwrap();
+    assert!((num(&c, "a") - 8.5173931703094).abs() < 1e-9);
+    assert!((num(&c, "b") - 9.869404441082027).abs() < 1e-9);
+    for label in ["d", "e"] {
+        let value = c.number(c.id(label).unwrap());
+        assert!(value.is_none_or(f64::is_nan), "{label}: {value:?}");
+    }
+}
+
+#[test]
 fn a_user_function_takes_its_first_argument() {
     // `FunctionParser.makeFunctionNode` reads `f(3, 4)` as `f(3)`; the
     // reference records `f(3, 4)` and `f((3, 4))` as 9 for `f(x) = x²`

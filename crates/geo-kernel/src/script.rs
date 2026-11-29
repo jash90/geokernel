@@ -2587,13 +2587,14 @@ fn parse_number(s: &str) -> Result<f64, String> {
 
 /// Names GeoGebra never gives to an object of these forms: `x = 5` and
 /// `pi = 3` are equations there, and `sin = 3` is renamed `sin_{1}` (all
-/// observed with the harness), as are `nroot = 2` and `NRoot = 2`, the two
-/// spellings of `Operation.NROOT`. Command names such as `Mod`, `max` and
-/// `NCR` and the letters `e` and `i` are ordinary labels. GeoGebra also
-/// reads `inf = ...`, `Infinity = ...`, `NaN = ...` and `Undefined = ...`
-/// as equations; here they stay labels, which the polygon forms rely on
-/// (see DIFFERENCES.md), while an expression still reads these words as `∞`
-/// and `?`.
+/// observed with the harness). Command names such as `Mod`, `max` and `NCR`
+/// and the letters `e` and `i` are ordinary labels. GeoGebra also renames
+/// `beta = 3` and the other names of [`kept_label`], but only outside file
+/// loading (`Construction.isFreeLabel`); here they stay labels, which saved
+/// files may hold. It reads `inf = ...`, `Infinity = ...`, `NaN = ...` and
+/// `Undefined = ...` as equations; here they stay labels too, which the
+/// polygon forms rely on (see DIFFERENCES.md), while an expression still
+/// reads these words as `∞` and `?`.
 fn check_label(name: &str) -> Result<(), String> {
     const RESERVED: &[&str] = &[
         "x",
@@ -2610,13 +2611,45 @@ fn check_label(name: &str) -> Result<(), String> {
         "True",
         "false",
         "False",
-        "nroot",
-        "NRoot",
     ];
-    if RESERVED.contains(&name) || crate::expr::is_function_name(name) && !is_command_name(name) {
+    if RESERVED.contains(&name)
+        || crate::expr::is_function_name(name) && !is_command_name(name) && !kept_label(name)
+    {
         return Err(format!("`{name}` is a reserved name"));
     }
     Ok(())
+}
+
+/// Names of built-in functions that are labels here, because files saved
+/// before the kernel read these functions may hold them. An object of that
+/// name hides the function, as in GeoGebra
+/// (`FunctionParser.makeFunctionNode`).
+fn kept_label(name: &str) -> bool {
+    matches!(
+        name,
+        "asind"
+            | "arcsind"
+            | "acosd"
+            | "arccosd"
+            | "atand"
+            | "arctand"
+            | "atan2d"
+            | "arctan2d"
+            | "nroot"
+            | "NRoot"
+            | "erf"
+            | "psi"
+            | "polygamma"
+            | "beta"
+            | "betaRegularized"
+            | "ibeta"
+            | "gammaRegularized"
+            | "Dirac"
+            | "Heaviside"
+            | "sinIntegral"
+            | "cosIntegral"
+            | "expIntegral"
+    )
 }
 
 /// Commands among the built-in names: a command of two numbers in any
