@@ -27,7 +27,7 @@ use super::decimal::Dec;
 use super::eval;
 use super::lex::{split_bars, tokens_with_square_calls, Tok, Token};
 use super::math::{self, PI_180};
-use super::names::{binary_builtin, builtin_name, unary_builtin};
+use super::names::{binary_builtin, builtin_name, ternary, unary_builtin};
 use super::types::check;
 use super::{Bin, Elem, ListOp, Lit, Node, Ty, Un, NONE};
 use crate::algo::{intersect, predicate, vector};
@@ -1393,6 +1393,13 @@ impl Parser<'_> {
             if let Some(node) = commands::parse(self, text)? {
                 return Ok(node);
             }
+            // `gamma(a, b, x)`: the function table has `gamma` of one or
+            // two arguments only, so the reference reads three or more as
+            // the command `Gamma`, the distribution
+            if text == "gamma" && self.argument_commas().len() >= 2 {
+                return commands::parse(self, "Gamma")?
+                    .ok_or_else(|| format!("`{text}` does not take a distribution"));
+            }
         }
         if coordinate.is_some() || builtin_name(text) {
             if !call {
@@ -1402,12 +1409,23 @@ impl Parser<'_> {
                 };
             }
             let args = self.arguments()?;
-            let node = match (unary_builtin(text), &args[..]) {
-                (Some(op), &[a]) => Node::Un(op, a),
-                _ => match (binary_builtin(text), &args[..]) {
-                    (Some(op), &[a, b]) => Node::Bin(op, a, b),
-                    _ => return Err(format!("`{text}` does not take {} argument(s)", args.len())),
+            let node = match (
+                unary_builtin(text),
+                binary_builtin(text),
+                ternary(text),
+                &args[..],
+            ) {
+                (Some(op), _, _, &[a]) => Node::Un(op, a),
+                (_, Some(op), _, &[a, b]) => Node::Bin(op, a, b),
+                (_, _, Some(regularized), &[a, b, x]) => Node::BetaIncomplete {
+                    regularized,
+                    a,
+                    b,
+                    x,
                 },
+                // `Dirac(x, t)`: the second argument is not read
+                (Some(Un::Dirac), _, _, &[a, _]) => Node::Un(Un::Dirac, a),
+                _ => return Err(format!("`{text}` does not take {} argument(s)", args.len())),
             };
             return Ok(self.push(node));
         }

@@ -284,11 +284,24 @@ fn a_function_is_undefined_when_an_input_is() {
 }
 
 #[test]
+fn a_user_function_takes_its_first_argument() {
+    // `FunctionParser.makeFunctionNode` reads `f(3, 4)` as `f(3)`; the
+    // reference records `f(3, 4)` and `f((3, 4))` as 9 for `f(x) = x²`
+    let c = load("a = 1\nf(x) = x + a\nb = f(1, 2)\nd = f(2, a, 3)\n").unwrap();
+    assert_eq!(num(&c, "b"), 2.0);
+    assert_eq!(num(&c, "d"), 3.0);
+    let mut c = load("a = 1\nf(x) = x + a\n").unwrap();
+    let before = c.len();
+    assert!(exec(&mut c, "b = f()").is_err());
+    assert_eq!(c.len(), before);
+}
+
+#[test]
 fn bad_function_lines_are_rejected() {
     let mut c = load("a = 1\nf(x) = x + a\n").unwrap();
     for bad in [
         "b = f + 1",
-        "b = f(1, 2)",
+        "b = f()",
         "g(x) = (x, 1)",
         "g(x) = Line(A, B)",
         "1(x) = x",

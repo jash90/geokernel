@@ -243,6 +243,23 @@ fn type_node(
             }
             (ty, depth + 1, cost, u64::from(function))
         }
+        Node::BetaIncomplete { a, b, x, .. } => {
+            let (a, b, x) = (a as usize, b as usize, x as usize);
+            let number = |i: usize| matches!(state.tys[i], Ty::Num(_) | Ty::Bool);
+            if !(number(a) && number(b) && number(x)) {
+                return Err("the incomplete beta function needs three numbers".into());
+            }
+            (
+                Ty::Num(0),
+                1 + state.depth[a].max(state.depth[b]).max(state.depth[x]),
+                1u64.saturating_add(state.cost[a])
+                    .saturating_add(state.cost[b])
+                    .saturating_add(state.cost[x]),
+                state.vars[a]
+                    .saturating_add(state.vars[b])
+                    .saturating_add(state.vars[x]),
+            )
+        }
         Node::Apply2(f, a, b) => {
             let (a, b) = (a as usize, b as usize);
             if !matches!((state.tys[a], state.tys[b]), (Ty::Num(_), Ty::Num(_))) {
@@ -1304,9 +1321,19 @@ pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         (Bin::Pow | Bin::RootPow, Num(x), Num(y)) => Ok(Num(if y > 0 { 0 } else { x })),
         (Bin::Pow | Bin::RootPow, Vec, Num(_)) => Ok(Num(0)),
         (Bin::Round2, Num(x), Num(_)) => Ok(Num(x)),
-        (Bin::Atan2 | Bin::LogB | Bin::FoldCount | Bin::Ncr | Bin::Npr, Num(_), Num(_)) => {
-            Ok(Num(0))
-        }
+        (
+            Bin::Atan2
+            | Bin::LogB
+            | Bin::FoldCount
+            | Bin::Ncr
+            | Bin::Npr
+            | Bin::Polygamma
+            | Bin::GammaIncomplete
+            | Bin::GammaRegularized
+            | Bin::Beta,
+            Num(_),
+            Num(_),
+        ) => Ok(Num(0)),
         // `MyDouble.atan2(y, true)`: `makeAngle`
         (Bin::Atan2D, Num(_), Num(_)) => Ok(Num(1)),
         (op, Num(_), Num(_)) if op.is_command() => Ok(Num(0)),

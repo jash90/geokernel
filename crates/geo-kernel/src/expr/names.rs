@@ -10,7 +10,7 @@ use super::{commands, Bin, Un};
 
 /// Whether `name` is a built-in function of any number of arguments.
 pub(crate) fn builtin_name(name: &str) -> bool {
-    unary_builtin(name).is_some() || binary_builtin(name).is_some()
+    unary_builtin(name).is_some() || binary_builtin(name).is_some() || ternary(name).is_some()
 }
 
 /// Built-in functions, the coordinate functions `x` and `y`, and the two
@@ -57,6 +57,13 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "log" | "lg" | "log10" => Un::Log10,
         "ld" | "log2" => Un::Log2,
         "gamma" => Un::Gamma,
+        "erf" => Un::Erf,
+        "psi" => Un::Psi,
+        "Dirac" => Un::Dirac,
+        "Heaviside" => Un::Heaviside,
+        "cosIntegral" => Un::Ci,
+        "sinIntegral" => Un::Si,
+        "expIntegral" => Un::Ei,
         _ => return None,
     })
 }
@@ -70,7 +77,22 @@ pub(crate) fn binary_builtin(name: &str) -> Option<Bin> {
         "atan2d" | "arctan2d" => Bin::Atan2D,
         "log" | "ln" => Bin::LogB,
         "round" => Bin::Round2,
+        "polygamma" => Bin::Polygamma,
+        "gamma" => Bin::GammaIncomplete,
+        "gammaRegularized" => Bin::GammaRegularized,
+        "beta" => Bin::Beta,
         // commands of two numbers, computed in place
         _ => return commands::binary_command(name),
     })
+}
+
+/// The three-argument functions of `ParserFunctionsFactory`: whether the
+/// name is the regularized incomplete beta function (`betaRegularized`,
+/// `ibeta`) or the incomplete one (`beta`); `None` for any other name.
+pub(crate) fn ternary(name: &str) -> Option<bool> {
+    match name {
+        "beta" => Some(false),
+        "betaRegularized" | "ibeta" => Some(true),
+        _ => None,
+    }
 }

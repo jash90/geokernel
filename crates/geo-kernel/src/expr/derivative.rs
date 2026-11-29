@@ -354,6 +354,8 @@ impl Walker<'_> {
             | Node::CasVariable(_)
             | Node::PolynomialPart(..)
             | Node::Algebra(..)
+            // no rule for the incomplete beta functions (`Derivative`)
+            | Node::BetaIncomplete { .. }
             | Node::ObjectDefined(_)
             | Node::Defined(..)
             | Node::Filter { .. } => f64::NAN,
@@ -398,13 +400,45 @@ impl Walker<'_> {
             Un::Log2 => (du / u) / LN_2,
             Un::Gamma => (self.digamma(u) * super::special::gamma(u)) * du,
             Un::Factorial => (self.digamma(u + 1.0) * math::factorial(u)) * du,
+            // `Derivative`: `u' sin(u) / u`, `u' cos(u) / u` and `u' exp(u) / u`
+            Un::Si => du * (libm::sin(u) / u),
+            Un::Ci => du * (libm::cos(u) / u),
+            Un::Ei => du * (libm::exp(u) / u),
+            // `(u' 2) / (exp(u²) sqrt(π))`
+            Un::Erf => (du * 2.0) / (squared(u).exp() * std::f64::consts::PI.sqrt()),
+            // `u' polygamma(1, u)`
+            Un::Psi => {
+                let trigamma = if self.budget.charge(self.steps(u)) {
+                    math::trigamma(u)
+                } else {
+                    f64::NAN
+                };
+                du * trigamma
+            }
+            // the derivative tree is `Dirac(u, fv)`: the delta of `u`, not
+            // times `u'`
+            Un::Dirac | Un::Heaviside => {
+                if u == 0.0 {
+                    f64::INFINITY
+                } else {
+                    0.0
+                }
+            }
             Un::X | Un::Y | Un::Not => 0.0,
         }
     }
 
+    /// The recursion steps of `digamma` and `trigamma` at `x`.
+    fn steps(&self, x: f64) -> u64 {
+        if x.is_nan() || x.is_infinite() || !(-1e6..49.0).contains(&x) {
+            0
+        } else {
+            (49.0 - x).ceil() as u64
+        }
+    }
+
     fn digamma(&self, x: f64) -> f64 {
-        let steps = (49.0 - x).ceil() as u64;
-        if self.budget.charge(steps) {
+        if self.budget.charge(self.steps(x)) {
             math::digamma(x)
         } else {
             f64::NAN
@@ -479,6 +513,20 @@ impl Walker<'_> {
                     let (num, den) = (v.ln(), u.ln());
                     let (dnum, dden) = (dv / v, du / u);
                     ((dnum * den) - (dden * num)) / (den * den)
+                }
+            }
+            // `u' polygamma(n + 1, u)` for an order `n` that reads no variable
+            Bin::Polygamma => {
+                if let Some(order) = self.number_constant(a)? {
+                    let u = self.value(b);
+                    let polygamma = if self.budget.charge(self.steps(u)) {
+                        math::polygamma(order + 1.0, u)
+                    } else {
+                        f64::NAN
+                    };
+                    self.gradient(b, depth)? * polygamma
+                } else {
+                    f64::NAN
                 }
             }
             // `x < c` and the other comparisons have derivative 0, so that
