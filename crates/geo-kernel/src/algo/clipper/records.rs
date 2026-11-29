@@ -116,7 +116,7 @@ impl Clipper<'_> {
             {
                 let out_pt = self.add_out_pt(prev_e, pt)?;
                 let top = self.top(e);
-                self.add_join(result, out_pt, top);
+                self.add_join(result, out_pt, top)?;
             }
         }
         Some(result)
