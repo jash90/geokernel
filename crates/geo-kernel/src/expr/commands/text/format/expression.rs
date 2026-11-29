@@ -960,6 +960,14 @@ impl Format {
                     format!("^{{{exponent}}}")
                 } else if let Some(digits) = superscript(&exponent) {
                     digits
+                } else if single_power_argument(ctx.node(b)) {
+                    // only the printed value of a fraction has brackets
+                    let exponent = if substitute {
+                        self.fraction_operand(ctx, b, exponent)
+                    } else {
+                        exponent
+                    };
+                    format!("^{exponent}")
                 } else {
                     format!("^({exponent})")
                 };
@@ -975,8 +983,15 @@ impl Format {
                     }
                 }
                 let left = term(a, 50)?;
-                let right = term(b, 60)?;
+                // a product or a quotient on the right needs no brackets
+                // (`requiresBrackets`), a negative one does: `2(-b)`
+                let right = term(b, 50)?;
                 let sep = product_separator(self.latex, ctx, a, b, &left, &right);
+                let right = if right.starts_with('-') {
+                    self.parenthesize(right)
+                } else {
+                    right
+                };
                 (50, format!("{left}{sep}{right}"))
             }
             Bin::Add | Bin::Sub => {
@@ -1158,6 +1173,17 @@ fn product_brackets(node: Node) -> bool {
             ) && !op.is_command()
         }
         Node::Un(Un::Not, _) => true,
+        _ => false,
+    }
+}
+
+/// Whether an exponent needs no brackets: a leaf
+/// (`StringTemplate.isSinglePowerArg`) or a function other than `exp`,
+/// whose `Operation` is above `POWER`.
+fn single_power_argument(node: Node) -> bool {
+    match node {
+        Node::Num(_) | Node::Var | Node::VarY | Node::Obj(_) | Node::Local(..) => true,
+        Node::Un(op, _) => !matches!(op, Un::Not | Un::Exp),
         _ => false,
     }
 }

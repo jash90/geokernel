@@ -288,4 +288,27 @@ case("errors", [pt("A", 0, 0), pt("B", 2, 0), pt("C", 0, 3), "g = Line(A, B)",
       reject("w = g ∥ h + 1", "geometric objects cannot be used as arithmetic operands"),
       reject("w = -g ∥ h", "geometric objects cannot be used as arithmetic operands")])
 
+# ------------------------------------------------------- sums and products
+# What the text of `⊗` inherits from `plusString`, `minusString` and
+# `multiplyString`: which operand of a sum, a difference or a product keeps
+# its brackets, and what goes between two factors.
+TEXTS = ["a + (a + b)", "a + (a - b)", "a - (a + b)", "a - (a - b)", "a + (a + (a + b))",
+         "a + 2 (a + b)", "a + a b", "a - a b", "(a + b) + a", "(a - b) - a",
+         "2 * (a + b)", "a * b", "a * (b * a)", "a * 2", "2 * a", "a * 2 * b",
+         "a * (b + 2)", "(a + b) * a", "(a + b) * (a - b)", "a * sqrt(b)", "2 * sqrt(b)",
+         "a * b^2", "a^2 * b", "2 * 3^a", "π * a", "a * π", "a * (b / 2)", "(a / 2) * b",
+         "a * (-b)", "2 * (-b)", "-a * b", "a + (-b)", "a - (-b)",
+         "a^b", "a^m", "a^(b + 1)", "a^(2 b)", "a^sqrt(b)", "a * 2^b", "2^a * b",
+         "a * c", "2 * c", "a * m", "m * a",
+         "a^(2!)", "a^(m!)", "a^(-m)", "a^-b"]
+# `a + (b + c)` with the same letters in an expression object and in the
+# text command, in plain form and in LaTeX
+for first in range(0, len(TEXTS), 11):
+    some = TEXTS[first:first + 11]
+    case("texts", ["a = 3", "b = 5", "c = -4", "m = 1 / 2"]
+         + [f"n{k} = {t}" for k, t in enumerate(some)]
+         + [f"t{k} = Text(n{k}, false)" for k in range(len(some))]
+         + [f"v{k} = FormulaText(n{k}, true)" for k in range(len(some))]
+         + [f"l{k} = FormulaText(n{k}, false, true)" for k in range(len(some))]
+         + [f"f{k} = LaTeX(n{k}, false)" for k in range(len(some))], [])
 cases.write()
