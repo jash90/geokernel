@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 7886;
+const MIN_GOLDEN_CASES: usize = 7962;
 
 #[test]
 fn fit_lines_match_raw_geogebra_coefficients() {
@@ -157,6 +157,20 @@ fn line_operators_match_geogebra() {
         .unwrap()
         .into_iter()
         .filter(|(id, _)| id.starts_with("lineops-"))
+        .collect();
+    let report = report::evaluate(&cases, &gaps);
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn function_texts_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("functexts-"));
+    assert_eq!(cases.len(), 76);
+    let gaps: gaps::Gaps = gaps::load()
+        .unwrap()
+        .into_iter()
+        .filter(|(id, _)| id.starts_with("functexts-"))
         .collect();
     let report = report::evaluate(&cases, &gaps);
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
