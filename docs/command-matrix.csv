@@ -322,7 +322,7 @@ Zipf,,probability,,out_of_scope,,,
 InverseZipf,,probability,,out_of_scope,,,
 Triangular,,probability,,out_of_scope,,,
 Uniform,,probability,,out_of_scope,,,
-Erlang,,probability,,out_of_scope,,,
+Erlang,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseLogNormal,,probability,P2,done,1,1,Log-normal quantile for a numeric probability.
 RandomPolynomial,,probability,,out_of_scope,,,
 RandomDiscrete,,probability,,out_of_scope,,,

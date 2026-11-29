@@ -460,6 +460,105 @@ impl Format {
                 }
             }
             Node::Probability(
+                Probability::Erlang { function: true },
+                [shape, rate_node, x, flag],
+            ) => {
+                // The reference builds the expression from the live inputs,
+                // so unsubstituted LaTeX keeps their names, not the command.
+                // Plain text shows the function's value string either way.
+                // The serializer drops a factor ±1 next to x, prints
+                // `0 - 1` as `-1` and, in LaTeX, a power to 1 as its base.
+                let x = term(x, 0)?;
+                let (shape, lowered, rate, factor, base) = if substitute || !self.latex {
+                    let (shape, rate) = (
+                        self.number(ctx.full_number(shape)),
+                        self.number(ctx.full_number(rate_node)),
+                    );
+                    (shape.clone(), shape, rate.clone(), rate.clone(), rate)
+                } else {
+                    (
+                        term(shape, 0)?,
+                        term(shape, 4)?,
+                        term(rate_node, 0)?,
+                        term(rate_node, 6)?,
+                        term(rate_node, 8)?,
+                    )
+                };
+                let base = if base.starts_with('-') {
+                    self.parenthesize(&base)
+                } else {
+                    base
+                };
+                // Plain text puts no space after a literal coefficient.
+                let space = if self.latex {
+                    r" \; "
+                } else if matches!(ctx.node(rate_node), Node::Obj(_)) {
+                    " "
+                } else {
+                    ""
+                };
+                let product = match rate.as_str() {
+                    "1" => x.clone(),
+                    "-1" => format!("-{x}"),
+                    _ => format!("{factor}{space}{x}"),
+                };
+                let lowered = if shape == "0" {
+                    "-1".to_owned()
+                } else {
+                    format!("{lowered} - 1")
+                };
+                let factorial = format!("{}!", self.parenthesize(&lowered));
+                let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
+                let branch = if cumulative {
+                    if self.latex {
+                        format!(
+                            r"\frac{{ \gamma \left( {shape}, {product} \right)}}{{{factorial}}}"
+                        )
+                    } else {
+                        format!("gamma({shape}, {product}) / {factorial}")
+                    }
+                } else {
+                    let exponent = match rate.as_str() {
+                        "0" => "-0".to_owned(),
+                        "-1" => x.clone(),
+                        _ => format!("-{product}"),
+                    };
+                    let power = if self.latex {
+                        if shape == "1" {
+                            base
+                        } else {
+                            format!("{base}^{{{shape}}}")
+                        }
+                    } else {
+                        match superscript(&shape) {
+                            Some(digits) => format!("{base}{digits}"),
+                            None => format!("{base}^({shape})"),
+                        }
+                    };
+                    let numeric = power.starts_with(|c: char| c.is_ascii_digit());
+                    if self.latex {
+                        let times = if numeric || power.starts_with(r"\frac") {
+                            r"\cdot"
+                        } else {
+                            r"\;"
+                        };
+                        format!(
+                            r"\frac{{\mathit{{e}}^{{{exponent}}} \; {x}^{{{lowered}}} {times} {power}}}{{{factorial}}}"
+                        )
+                    } else {
+                        let times = if numeric { " * " } else { " " };
+                        format!("(ℯ^({exponent}) {x}^({lowered}){times}{power}) / {factorial}")
+                    }
+                };
+                if self.latex {
+                    format!(
+                        r"\left\{{\begin{{array}}{{ll}} 0& : {x} < 0\\ {branch}& : \text{{otherwise}} \end{{array}}\right. "
+                    )
+                } else {
+                    format!("If({x} < 0, 0, {branch})")
+                }
+            }
+            Node::Probability(
                 Probability::ChiSquared { function: true },
                 [_, freedom, x, flag],
             ) => {

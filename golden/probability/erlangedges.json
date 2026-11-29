@@ -1,0 +1,513 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "probability-erlangedges-001",
+      "group": "probability",
+      "script": [
+        "a = Erlang(0/0,1,1)",
+        "b = Erlang(2,0/0,1)",
+        "c = Erlang(2,1,0/0)",
+        "d = Erlang(2,1,0/0,false)",
+        "e1 = Erlang(0/0,1,-1)",
+        "g1 = Erlang(2,0/0,-1,false)",
+        "h1 = Erlang(2,1,10^(-320))",
+        "k1 = Erlang(2,10^300,10^(-300))",
+        "l1 = Erlang(2,-1,1,false)",
+        "m1 = Erlang(3,-1,1,false)",
+        "n1 = Erlang(2.5,-1,1,false)",
+        "o1 = Erlang(2,-1,1)",
+        "p1 = Erlang(2,0,5)",
+        "q1 = Erlang(2,0,5,false)",
+        "f = Erlang(2,1,x)",
+        "g = Erlang(-3,2,x,false)",
+        "m = 3",
+        "r = 2",
+        "q = Erlang(m,r,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(Erlang(2,1,x),false)",
+        "t1 = FormulaText(q)",
+        "t2 = FormulaText(q,false)",
+        "t3 = FormulaText(Erlang(m,r,x))",
+        "t4 = FormulaText(Erlang(2,r,x,false))",
+        "t5 = FormulaText(Erlang(m,1,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": false },
+          "h1": { "type": "number", "defined": true, "value": 0.0 },
+          "k1": { "type": "number", "defined": true, "value": 0.2642411176571152 },
+          "l1": { "type": "number", "defined": true, "value": 2.718281828459045 },
+          "m1": { "type": "number", "defined": true, "value": -1.3591409142295225 },
+          "n1": { "type": "number", "defined": false },
+          "o1": { "type": "number", "defined": false },
+          "p1": { "type": "number", "defined": true, "value": 0.0 },
+          "q1": { "type": "number", "defined": true, "value": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09020401043104985],
+              [1.0, 0.2642411176571152],
+              [2.0, 0.5939941502901611],
+              [4.0, 0.9084218055563291],
+              [8.0, 0.9969808363488774]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.36787944117144233],
+              [1.0, 0.5413411329464508],
+              [2.0, 0.29305022221974686],
+              [4.0, 0.02146960818576076],
+              [8.0, 2.8809004728130334E-5]
+            ]
+          },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-2 \\; x} \\; x^{-3 - 1} \\cdot 2^{-3}}{\\left(-3 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-2 \\; x} \\; x^{3 - 1} \\cdot 2^{3}}{\\left(3 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-r \\; x} \\; x^{m - 1} \\; r^{m}}{\\left(m - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 3, 2 \\; x \\right)}{\\left(3 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t4": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-2 \\; x} \\; x^{2 - 1} \\cdot 2^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t5": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 3, x \\right)}{\\left(3 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-002",
+      "group": "probability",
+      "script": [
+        "f = Erlang(2,1,x)",
+        "g = Erlang(2,1,x,false)",
+        "q = Erlang(3,0.5,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = Erlang(-4,1,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(Erlang(4,2,x,false))",
+        "k = FormulaText(Erlang(1,1,x,false))",
+        "l = Text(Erlang(4,2,x,false))",
+        "m1 = Text(Erlang(1,1,x,false))",
+        "n1 = Text(Erlang(-2,-1,x,false))",
+        "o1 = FormulaText(Erlang(-2,-1,x,false))",
+        "p1 = Text(Erlang(0,1,x,false))",
+        "q1 = FormulaText(Erlang(0,1,x,false))",
+        "r1 = Text(Erlang(2.5,1.5,x,false))",
+        "s1 = FormulaText(Erlang(0.5,2,x))",
+        "t1 = Text(Erlang(1,1,x))",
+        "u1 = FormulaText(Erlang(2,-3,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.09020401043104985],
+              [1.0, 0.2642411176571152],
+              [2.0, 0.5939941502901611],
+              [4.0, 0.9084218055563291],
+              [8.0, 0.9969808363488774]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.3032653298563167],
+              [1.0, 0.36787944117144233],
+              [2.0, 0.2706705664732254],
+              [4.0, 0.07326255555493671],
+              [8.0, 0.002683701023220095]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.012168762235490701],
+              [1.0, 0.03790816623203959],
+              [2.0, 0.09196986029286058],
+              [4.0, 0.1353352832366127],
+              [8.0, 0.07326255555493671]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "b": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-x} \\; x^{2 - 1} \\cdot 1^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, x) / (2 - 1)!)" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(2 - 1) * 1²) / (2 - 1)!)" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-0.5x) x^(3 - 1) * 0.5³) / (3 - 1)!)" },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(-4, x) / (-4 - 1)!)" },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-0.5 \\; x} \\; x^{3 - 1} \\cdot 0.5^{3}}{\\left(3 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-2 \\; x} \\; x^{4 - 1} \\cdot 2^{4}}{\\left(4 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-x} \\; x^{1 - 1} \\cdot 1}{\\left(1 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "l": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2x) x^(4 - 1) * 2⁴) / (4 - 1)!)" },
+          "m1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(1 - 1) * 1¹) / (1 - 1)!)" },
+          "n1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(x) x^(-2 - 1) (-1)⁻²) / (-2 - 1)!)" },
+          "o1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{x} \\; x^{-2 - 1} \\; \\left(-1 \\right)^{-2}}{\\left(-2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "p1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(-1) * 1⁰) / (-1)!)" },
+          "q1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-x} \\; x^{-1} \\cdot 1^{0}}{\\left(-1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "r1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-1.5x) x^(2.5 - 1) * 1.5^(2.5)) / (2.5 - 1)!)" },
+          "s1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 0.5, 2 \\; x \\right)}{\\left(0.5 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(1, x) / (1 - 1)!)" },
+          "u1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, -3 \\; x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-003",
+      "group": "probability",
+      "script": [
+        "g = Erlang(-3,1,x,false)",
+        "m = 3",
+        "r = 2",
+        "q = Erlang(m,r,x,false)",
+        "w = Erlang(m,r,x)",
+        "v = Erlang(1,r,x)",
+        "u = Erlang(24,1,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)",
+        "n = -2",
+        "s1 = Erlang(n,r,x,false)",
+        "s = FormulaText(s1,false)",
+        "t = Text(s1,false)",
+        "y2 = Erlang(m,n,x)",
+        "z1 = FormulaText(y2,false)",
+        "z2 = Text(y2,false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.36787944117144233],
+              [1.0, 0.5413411329464508],
+              [2.0, 0.29305022221974686],
+              [4.0, 0.02146960818576076],
+              [8.0, 2.8809004728130334E-5]
+            ]
+          },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08030139707139418],
+              [1.0, 0.3233235838169365],
+              [2.0, 0.7618966944464557],
+              [4.0, 0.986246032255997],
+              [8.0, 0.9999836823996657]
+            ]
+          },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.6321205588285578],
+              [1.0, 0.8646647167633873],
+              [2.0, 0.9816843611112658],
+              [4.0, 0.9996645373720975],
+              [8.0, 0.9999998874648253]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 2.7968452042023642E-30],
+              [1.0, 1.4230202807276587E-23],
+              [2.0, 4.3914354965324873E-17],
+              [4.0, 4.9854853508322414E-11],
+              [8.0, 7.659835044316742E-6]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(-3 - 1) * 1⁻³) / (-3 - 1)!)" },
+          "b": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2 x) x^(3 - 1) * 2³) / (3 - 1)!)" },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2 x) x^(3 - 1) * 2³) / (3 - 1)!)" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(3, 2 x) / (3 - 1)!)" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(1, 2 x) / (1 - 1)!)" },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(24 - 1) * 1²⁴) / (24 - 1)!)" },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-x} \\; x^{24 - 1} \\cdot 1^{24}}{\\left(24 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 1, 2 \\; x \\right)}{\\left(1 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( m, r \\; x \\right)}{\\left(m - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "s1": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-r \\; x} \\; x^{n - 1} \\; r^{n}}{\\left(n - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "t": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2 x) x^(-2 - 1) * 2⁻²) / (-2 - 1)!)" },
+          "y2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "z1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( m, n \\; x \\right)}{\\left(m - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "z2": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(3, -2 x) / (3 - 1)!)" }
+        }
+      ]
+    },
+    {
+      "id": "probability-erlangedges-004",
+      "group": "probability",
+      "script": [
+        "n = -2",
+        "o = 0",
+        "u = 1",
+        "j = -1",
+        "m = 3",
+        "r = 2",
+        "a1 = Text(Erlang(2,-2,x,false))",
+        "a2 = FormulaText(Erlang(2,-2,x,false))",
+        "b1 = Text(Erlang(2,-0.5,x))",
+        "b2 = FormulaText(Erlang(2,-0.5,x))",
+        "c1 = Text(Erlang(2,0,x,false))",
+        "c2 = FormulaText(Erlang(2,0,x,false))",
+        "d1 = Text(Erlang(2,0,x))",
+        "d2 = FormulaText(Erlang(2,0,x))",
+        "f1 = Text(Erlang(2,-1,x))",
+        "f2 = FormulaText(Erlang(2,-1,x))",
+        "g1 = Text(Erlang(2,3,x))",
+        "g2 = Text(Erlang(-1.5,2,x,false))",
+        "h1 = Text(Erlang(2,n,x,false))",
+        "h2 = FormulaText(Erlang(2,n,x,false))",
+        "h3 = Text(Erlang(2,n,x))",
+        "h4 = FormulaText(Erlang(2,n,x,false),false)",
+        "k1 = Text(Erlang(2,o,x,false))",
+        "k2 = Text(Erlang(2,o,x))",
+        "l1 = Text(Erlang(2,u,x,false))",
+        "l2 = Text(Erlang(2,u,x))",
+        "l3 = FormulaText(Erlang(2,u,x,false))",
+        "m1 = Text(Erlang(2,j,x,false))",
+        "m2 = Text(Erlang(2,j,x))",
+        "m3 = FormulaText(Erlang(2,j,x,false))",
+        "n1 = Text(Erlang(u,2,x,false))",
+        "n2 = FormulaText(Erlang(u,2,x,false))",
+        "o1 = Text(Erlang(o,2,x,false))",
+        "o2 = FormulaText(Erlang(o,2,x,false))",
+        "p1 = Text(Erlang(2,1+1,x,false))",
+        "p2 = FormulaText(Erlang(m+1,r/2,x,false),false)",
+        "p3 = FormulaText(Erlang(m+1,r/2,x),false)",
+        "p4 = Text(Erlang(m+1,r/2,x,false))",
+        "q1 = FormulaText(Erlang(2,1,x,false),false)",
+        "q2 = FormulaText(Erlang(m,-r,x,false),false)",
+        "q3 = FormulaText(Erlang(-m,r,x,false),false)",
+        "q4 = Text(Erlang(2,-0.5,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "o": { "type": "number", "defined": true, "value": 0.0 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "j": { "type": "number", "defined": true, "value": -1.0 },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "a1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(--2x) x^(2 - 1) (-2)²) / (2 - 1)!)" },
+          "a2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{--2 \\; x} \\; x^{2 - 1} \\; \\left(-2 \\right)^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "b1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, -0.5x) / (2 - 1)!)" },
+          "b2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, -0.5 \\; x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "c1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-0) x^(2 - 1) * 0²) / (2 - 1)!)" },
+          "c2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-0} \\; x^{2 - 1} \\cdot 0^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "d1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, 0x) / (2 - 1)!)" },
+          "d2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, 0 \\; x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "f1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, -x) / (2 - 1)!)" },
+          "f2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( 2, -x \\right)}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, 3x) / (2 - 1)!)" },
+          "g2": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2x) x^(-1.5 - 1) * 2^(-1.5)) / (-1.5 - 1)!)" },
+          "h1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(--2 x) x^(2 - 1) (-2)²) / (2 - 1)!)" },
+          "h2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{--2 \\; x} \\; x^{2 - 1} \\; \\left(-2 \\right)^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "h3": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, -2 x) / (2 - 1)!)" },
+          "h4": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-n \\; x} \\; x^{2 - 1} \\; n^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "k1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-0) x^(2 - 1) * 0²) / (2 - 1)!)" },
+          "k2": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, 0 x) / (2 - 1)!)" },
+          "l1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(2 - 1) * 1²) / (2 - 1)!)" },
+          "l2": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, x) / (2 - 1)!)" },
+          "l3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-x} \\; x^{2 - 1} \\cdot 1^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "m1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(x) x^(2 - 1) (-1)²) / (2 - 1)!)" },
+          "m2": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2, -x) / (2 - 1)!)" },
+          "m3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{x} \\; x^{2 - 1} \\; \\left(-1 \\right)^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "n1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2x) x^(1 - 1) * 2¹) / (1 - 1)!)" },
+          "n2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-2 \\; x} \\; x^{1 - 1} \\cdot 2}{\\left(1 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "o1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2x) x^(-1) * 2⁰) / (-1)!)" },
+          "o2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-2 \\; x} \\; x^{-1} \\cdot 2^{0}}{\\left(-1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "p1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-2x) x^(2 - 1) * 2²) / (2 - 1)!)" },
+          "p2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-\\frac{r}{2} \\; x} \\; x^{m + 1 - 1} \\cdot \\frac{r}{2}^{m + 1}}{\\left(m + 1 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "p3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( m + 1, \\frac{r}{2} \\; x \\right)}{\\left(m + 1 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "p4": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(-x) x^(4 - 1) * 1⁴) / (4 - 1)!)" },
+          "q1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-x} \\; x^{2 - 1} \\cdot 1^{2}}{\\left(2 - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "q2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{--r \\; x} \\; x^{m - 1} \\; \\left(-r \\right)^{m}}{\\left(m - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "q3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{-r \\; x} \\; x^{-m - 1} \\; r^{-m}}{\\left(-m - 1 \\right)!}& : \\text{otherwise} \\end{array}\\right. " },
+          "q4": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^(--0.5x) x^(2 - 1) (-0.5)²) / (2 - 1)!)" }
+        }
+      ]
+    }
+  ]
+}

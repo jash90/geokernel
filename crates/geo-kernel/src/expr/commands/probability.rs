@@ -21,6 +21,7 @@ pub(super) const NAMES: &[&str] = &[
     "InverseGamma",
     "ChiSquared",
     "InverseChiSquared",
+    "Erlang",
 ];
 const QUANTILE_STEPS: u64 = 60;
 
@@ -42,6 +43,7 @@ pub(crate) enum Probability {
     InverseGamma,
     ChiSquared { function: bool },
     InverseChiSquared,
+    Erlang { function: bool },
 }
 
 impl Probability {
@@ -56,6 +58,7 @@ impl Probability {
                 | Self::Weibull { function: true }
                 | Self::Gamma { function: true }
                 | Self::ChiSquared { function: true }
+                | Self::Erlang { function: true }
         )
     }
 
@@ -116,6 +119,9 @@ pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
             function: matches!(p.node(*x), Node::Var),
         },
         ("InverseChiSquared", [_, _]) => Probability::InverseChiSquared,
+        ("Erlang", [_, _, x] | [_, _, x, _]) => Probability::Erlang {
+            function: matches!(p.node(*x), Node::Var),
+        },
         _ => return Err(format!("wrong number of arguments to `{name}`")),
     };
     let mut slots = [NONE; 4];
@@ -144,6 +150,7 @@ pub(in crate::expr) fn value_type(
                     | Probability::Weibull { .. }
                     | Probability::Gamma { .. }
                     | Probability::ChiSquared { .. }
+                    | Probability::Erlang { .. }
             ),
             Some(Ty::Num(_)) => matches!(op, Probability::Normal { function: false }),
             _ => false,
@@ -156,8 +163,8 @@ pub(in crate::expr) fn value_type(
 }
 
 /// The distribution a scalar command builds and keeps between computes
-/// (`AlgoDistribution.getDist`). The logistic and log-normal commands have
-/// algorithms of their own that keep none.
+/// (`AlgoDistribution.getDist`). The logistic, log-normal and Erlang commands
+/// have algorithms of their own that keep none.
 pub(in crate::expr) fn kept_distribution(op: Probability) -> Option<Family> {
     match op {
         Probability::Normal { function: false } | Probability::InverseNormal => {
@@ -313,6 +320,16 @@ fn evaluate<const M: bool>(
         }
         Probability::InverseGamma => {
             return with_library_budget(ctx.meter, || inverse_gamma(mean, deviation, x));
+        }
+        Probability::Erlang { function } => {
+            let cumulative = matches!(fourth, Val::B(true, _));
+            return with_library_budget(ctx.meter, || {
+                if function {
+                    erlang_function(mean, deviation, x, cumulative)
+                } else {
+                    erlang(mean, deviation, x, cumulative)
+                }
+            });
         }
         _ => {}
     }
@@ -501,19 +518,12 @@ fn weibull_function(shape: f64, scale: f64, x: f64, cumulative: bool) -> f64 {
     if x < 0.0 {
         return 0.0;
     }
-    let power = |base: f64, exponent: f64| {
-        if math::is_euler(base) {
-            exponent.exp()
-        } else {
-            math::my_pow(base, exponent)
-        }
-    };
     let ratio = x / scale;
-    let survival = libm::exp(-power(ratio, shape));
+    let survival = libm::exp(-function_power(ratio, shape));
     if cumulative {
         1.0 - survival
     } else {
-        shape / scale * (power(ratio, shape - 1.0) * survival)
+        shape / scale * (function_power(ratio, shape - 1.0) * survival)
     }
 }
 
@@ -557,14 +567,8 @@ fn gamma_function(shape: f64, scale: f64, x: f64, cumulative: bool) -> f64 {
     if cumulative {
         return special::gamma_incomplete(shape, ratio) / special::gamma(shape);
     }
-    let power = |base: f64, exponent: f64| {
-        if math::is_euler(base) {
-            exponent.exp()
-        } else {
-            math::my_pow(base, exponent)
-        }
-    };
-    libm::exp(-ratio) * power(x, shape - 1.0) / (special::gamma(shape) * power(scale, shape))
+    libm::exp(-ratio) * function_power(x, shape - 1.0)
+        / (special::gamma(shape) * function_power(scale, shape))
 }
 
 /// The function form evaluates the reference's expression tree without
@@ -578,14 +582,49 @@ fn chi_squared_function(freedom: f64, x: f64, cumulative: bool) -> f64 {
     if cumulative {
         return special::gamma_incomplete(half, x / 2.0) / special::gamma(half);
     }
-    let power = |base: f64, exponent: f64| {
-        if math::is_euler(base) {
-            exponent.exp()
-        } else {
-            math::my_pow(base, exponent)
-        }
-    };
-    power(x, half - 1.0) * libm::exp(-x / 2.0) / (special::gamma(half) * power(2.0, half))
+    function_power(x, half - 1.0) * libm::exp(-x / 2.0)
+        / (special::gamma(half) * function_power(2.0, half))
+}
+
+/// A power in a function form's expression tree, as `MyDouble` evaluates it.
+fn function_power(base: f64, exponent: f64) -> f64 {
+    if math::is_euler(base) {
+        exponent.exp()
+    } else {
+        math::my_pow(base, exponent)
+    }
+}
+
+/// `AlgoErlang` computes without guards on the shape or the rate: 0 below
+/// x = 0, otherwise `gamma(k, l x) / (k - 1)!` or
+/// `l^k x^(k-1) e^(-l x) / (k - 1)!`, with whatever these give.
+fn erlang(shape: f64, rate: f64, x: f64, cumulative: bool) -> f64 {
+    if shape.is_nan() || rate.is_nan() || x.is_nan() {
+        return f64::NAN;
+    }
+    if x < 0.0 {
+        return 0.0;
+    }
+    if cumulative {
+        return special::gamma_incomplete(shape, rate * x) / math::factorial(shape - 1.0);
+    }
+    math::java_pow(rate, shape) * math::java_pow(x, shape - 1.0) * (-rate * x).exp()
+        / math::factorial(shape - 1.0)
+}
+
+/// The function form evaluates the reference's expression tree:
+/// `gamma(k, l x) / (k - 1)!` or `e^(-(l x)) (x^(k-1) l^k) / (k - 1)!`, and
+/// 0 below x = 0.
+fn erlang_function(shape: f64, rate: f64, x: f64, cumulative: bool) -> f64 {
+    if x < 0.0 {
+        return 0.0;
+    }
+    let product = rate * x;
+    if cumulative {
+        return special::gamma_incomplete(shape, product) / math::factorial(shape - 1.0);
+    }
+    (-product).exp() * (function_power(x, shape - 1.0) * function_power(rate, shape))
+        / math::factorial(shape - 1.0)
 }
 
 fn inverse_gamma(shape: f64, scale: f64, probability: f64) -> f64 {
@@ -793,6 +832,15 @@ mod tests {
             "f = ChiSquared(2,1,2,true)",
             "f = InverseChiSquared(2,x)",
             "f = InverseChiSquared(2,1,0.5)",
+            "f = Erlang(2,1,x+1)",
+            "f = Erlang(x,1,x)",
+            "f = Erlang(2,x,x)",
+            "f = Erlang(2,1,x>0)",
+            "f = Erlang(2,1,2,3)",
+            "f = Erlang(2,1,x,2)",
+            "f = Erlang(2,x)",
+            "f = Erlang(2,1,2,true,1)",
+            "f = InverseErlang(2,1,0.5)",
         ] {
             assert!(crate::script::load(source).is_err(), "{source}");
         }

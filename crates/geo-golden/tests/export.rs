@@ -3888,6 +3888,28 @@ fn chisquared_functions_round_trip_with_explicit_flags() {
 }
 
 #[test]
+fn erlang_functions_round_trip_with_explicit_flags() {
+    let wb = Workbench::from_script(
+        "k = 3\nl = 2\nf = Erlang(k,l,(x))\ng = 2*Erlang(k,l,x)\nh = If(x>0,Erlang(k,l,x),0)\nq = Erlang(k,l,+x,false)\na = f(1.5)\nb = g(1.5)\nc = h(1.5)\nd = q(1.5)\nr = Erlang(k,l,1.5,false)\ns = Erlang(k,l,1.5)",
+    )
+    .unwrap();
+    let xml = exported_xml(&wb);
+    assert!(xml.contains("a0=\"k\" a1=\"l\" a2=\"x\" a3=\"true\""));
+    assert!(xml.contains("2*Erlang(k,l,x, true)"));
+    assert!(xml.contains("a1=\"Erlang(k,l,x, true)\""));
+    assert!(xml.contains("a0=\"k\" a1=\"l\" a2=\"x\" a3=\"false\""));
+    assert!(!xml.contains("+x"));
+    let (_, reopened) = round_trip("Erlang functions", &wb, None);
+    for label in ["a", "b", "c", "d", "r", "s"] {
+        let value = |w: &Workbench| {
+            let c = w.construction();
+            c.value(c.id(label).unwrap())
+        };
+        assert_eq!(value(&reopened), value(&wb), "{label}");
+    }
+}
+
+#[test]
 fn values_of_kept_distributions_reload_undefined() {
     // After a refused build the commands show the distribution they kept.
     // The pinned reference loads the saved file with new algorithms, which
