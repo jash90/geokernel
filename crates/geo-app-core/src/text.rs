@@ -170,6 +170,7 @@ pub const fn tool_caption(tool: Tool) -> &'static str {
         Tool::AngleBisector => "Dwusieczna",
         Tool::Tangents => "Styczne",
         Tool::Polar => "Biegunowa",
+        Tool::FitLine => "Linia trendu",
         Tool::Circle => "Okrąg: środek i punkt",
         Tool::CircleRadius => "Okrąg: środek i promień",
         Tool::Circle3 => "Okrąg przez trzy punkty",
@@ -297,6 +298,7 @@ pub enum Hint {
     AreaObject,
     SlopeObject,
     PointOrVector,
+    FitLinePoints,
 }
 
 /// Localizes the numerical findings shown by the Relation tool.
@@ -420,6 +422,7 @@ pub const fn hint(key: Hint) -> &'static str {
         Hint::AreaObject => "Kliknij wielokąt, stożkową lub wycinek",
         Hint::SlopeObject => "Kliknij prostą, odcinek, półprostą lub wykres funkcji",
         Hint::PointOrVector => "Kliknij punkt lub wektor",
+        Hint::FitLinePoints => "Wybierz kilka punktów lub listę punktów",
     }
 }
 

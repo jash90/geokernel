@@ -477,3 +477,93 @@ fn vector_polygon_accepts_up_to_a_thousand_vertices() {
     assert!(!state.accepts_new_point());
     assert!(state.accepts_object("P_0", Kind::Point));
 }
+
+/// The fit line tool (`fitLine`): a list of points is the line's input as
+/// it is; two points finish the line at once, in a list of their own that
+/// stays unnamed; a click on empty space or on another object makes
+/// nothing, the tool never places a point.
+#[test]
+fn fit_line_takes_a_list_or_two_points_and_never_makes_a_point() {
+    let mut s = ToolState::new(Tool::FitLine);
+    let has = |l: &str| matches!(l, "A" | "B" | "l");
+    assert_eq!(s.hint(), "Wybierz kilka punktów lub listę punktów");
+    assert!(!s.accepts_new_point());
+    assert_eq!(s.click(None, (0.0, 0.0), &none), Outcome::Ignored);
+    for (label, kind) in [("f", Kind::Line), ("c", Kind::Circle), ("v", Kind::Vector)] {
+        assert!(!s.accepts_object(label, kind), "{label}");
+        assert_eq!(
+            s.click(obj(label, kind), (0.0, 0.0), &none),
+            Outcome::Ignored
+        );
+    }
+    // One point waits for the second; clicking it again deselects it.
+    assert_eq!(
+        s.click(obj("A", Kind::Point), (0.0, 0.0), &has),
+        Outcome::Pending
+    );
+    assert_eq!(
+        s.click(obj("A", Kind::Point), (0.0, 0.0), &has),
+        Outcome::SelectionChanged
+    );
+    assert!(s.picks().is_empty());
+    assert_eq!(
+        s.click(obj("A", Kind::Point), (0.0, 0.0), &has),
+        Outcome::Pending
+    );
+    // A third kind is still refused, a list is taken.
+    assert!(!s.accepts_object("c", Kind::Circle));
+    assert_eq!(
+        s.click(obj("B", Kind::Point), (0.0, 0.0), &has),
+        Outcome::Run(vec!["f = FitLine({A, B})".into()])
+    );
+    assert!(s.picks().is_empty());
+    assert_eq!(
+        s.click(obj("l", Kind::List), (0.0, 0.0), &has),
+        Outcome::Run(vec!["f = FitLine(l)".into()])
+    );
+    // A list after a point is the input on its own (`addSelectedList` runs
+    // before the points), and the line skips a taken label.
+    s.click(obj("A", Kind::Point), (0.0, 0.0), &has);
+    assert_eq!(
+        s.click(obj("l", Kind::List), (0.0, 0.0), &|l| has(l) || l == "f"),
+        Outcome::Run(vec!["g = FitLine(l)".into()])
+    );
+    assert!(s.picks().is_empty());
+}
+
+/// What a selection rectangle hands the fit line tool
+/// (`ToolState::finish_rectangle`): its picks replace the ones made by
+/// clicks, and the tool finishes from them or not at all.
+#[test]
+fn fit_line_finishes_from_the_picks_of_a_rectangle_or_drops_them() {
+    let pick = |label: &str, kind| Pick::Object {
+        label: label.into(),
+        kind,
+    };
+    let mut s = ToolState::new(Tool::FitLine);
+    s.click(obj("A", Kind::Point), (0.0, 0.0), &none);
+    // One enclosed point is not enough, and the picked one is gone too.
+    assert_eq!(
+        s.finish_rectangle(vec![pick("B", Kind::Point)], &none),
+        Outcome::Ignored
+    );
+    assert!(s.picks().is_empty());
+    assert_eq!(s.finish_rectangle(Vec::new(), &none), Outcome::Ignored);
+    assert_eq!(
+        s.finish_rectangle(
+            vec![
+                pick("A", Kind::Point),
+                pick("B", Kind::Point),
+                pick("C", Kind::Point)
+            ],
+            &none
+        ),
+        Outcome::Run(vec!["f = FitLine({A, B, C})".into()])
+    );
+    assert!(s.picks().is_empty());
+    assert_eq!(
+        s.finish_rectangle(vec![pick("l", Kind::List)], &none),
+        Outcome::Run(vec!["f = FitLine(l)".into()])
+    );
+    assert!(s.picks().is_empty());
+}

@@ -14,6 +14,8 @@
 //! (one undo step) or is cancelled (the point goes). Tools that need
 //! a number (a radius, an angle, a factor) first return
 //! [`Outcome::AskNumber`]; the answer goes to [`ToolState::finish_number`].
+//! A tool whose picks come from a selection rectangle instead of clicks
+//! finishes through [`ToolState::finish_rectangle`].
 
 pub mod freehand;
 mod recipe;
@@ -49,6 +51,7 @@ pub enum Tool {
     AngleBisector,
     Tangents,
     Polar,
+    FitLine,
     Polygon,
     RegularPolygon,
     Polyline,
@@ -127,6 +130,7 @@ pub const GROUPS: &[&[Tool]] = &[
         Tool::AngleBisector,
         Tool::Tangents,
         Tool::Polar,
+        Tool::FitLine,
     ],
     &[
         Tool::Polygon,
@@ -760,6 +764,30 @@ impl ToolState {
                 then: Box::new(then),
             },
             None => then,
+        }
+    }
+
+    /// Ends the selection rectangle of a tool with the `picks` it enclosed
+    /// (`EuclidianController.processSelectionRectangle`, which clears the
+    /// selection before it adds the hits): they replace the picks made by
+    /// clicks, and the tool either finishes from them at once or is left
+    /// with nothing picked.
+    pub fn finish_rectangle(
+        &mut self,
+        picks: Vec<Pick>,
+        is_taken: &dyn Fn(&str) -> bool,
+    ) -> Outcome {
+        self.picks = picks;
+        if !matches!(
+            recipe::finish(self.tool, &self.kinds()),
+            Some(recipe::Finish::Now)
+        ) {
+            self.picks.clear();
+            return Outcome::Ignored;
+        }
+        match self.build(None, is_taken) {
+            Outcome::Pending => Outcome::Ignored,
+            outcome => outcome,
         }
     }
 

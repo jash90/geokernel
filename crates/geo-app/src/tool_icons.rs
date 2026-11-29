@@ -184,6 +184,14 @@ pub fn paint(painter: &Painter, tool: Tool, c: Pos2, half: f32) {
             red.line((2.0, -11.0), (2.0, 11.0));
             dot(9.0, 0.0);
         }
+        Tool::FitLine => {
+            red.line((-10.0, 7.0), (10.0, -7.0));
+            dot(-8.0, 2.0);
+            dot(-4.0, 4.5);
+            dot(-1.0, -3.0);
+            dot(4.0, -1.0);
+            dot(8.0, -5.5);
+        }
         Tool::Circle => {
             ink.circle(0.0, 0.0, 9.0);
             dot(0.0, 0.0);
