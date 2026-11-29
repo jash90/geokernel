@@ -242,7 +242,15 @@ impl Format {
                     self.finish(format!("\u{ac}{arg}"), NOT, outer)
                 };
             }
-            Node::Un(op, a) => self.unary(op, term(a, 0)?),
+            // `XCOORD` and `YCOORD` in value form: the coordinate of the
+            // point, when the argument does not read the variable
+            Node::Un(op @ (Un::X | Un::Y), a) if substitute && !reads_variable(ctx, a)? => {
+                match ctx.full(a).val {
+                    Val::V(x, y) => self.number(if op == Un::X { x } else { y }),
+                    _ => self.unary(ctx, op, a, substitute)?,
+                }
+            }
+            Node::Un(op, a) => self.unary(ctx, op, a, substitute)?,
             Node::Apply(id, a) => {
                 self.command(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
             }
@@ -936,6 +944,34 @@ impl Format {
         outer: u8,
     ) -> Option<String> {
         let term = |i, precedence| self.expression(ctx, i, substitute, precedence);
+        // `NROOT(x, n)`, the n-th root of `x`, kept as `x^(1/n)`
+        if let (Bin::RootPow, Node::Bin(Bin::Div, one, n)) = (op, ctx.node(b)) {
+            if matches!(ctx.node(one), Node::Num(x) if x == 1.0) {
+                let (x, n) = (term(a, 0)?, term(n, 0)?);
+                let root = if self.latex {
+                    format!(r"\sqrt[{n}]{{{x}}}")
+                } else {
+                    format!("nroot({x},{n})")
+                };
+                return Some(root);
+            }
+        }
+        // the built-in functions of two arguments (`twoVar`, `LOGB`, `ROUND2`)
+        if is_function_op(op) {
+            let (x, y) = (term(a, 0)?, term(b, 0)?);
+            let function = if !self.latex {
+                self.command(binary_name(op), &[x, y])
+            } else {
+                match op {
+                    Bin::LogB => format!(r"\log_{{{x}}}\left({y} \right)"),
+                    _ => format!(
+                        r"\operatorname{{{}}} \left( {x}, {y} \right)",
+                        binary_name(op)
+                    ),
+                }
+            };
+            return self.finish(function, 70, outer);
+        }
         let joined = |level: u8, latex: &str, plain: &str| -> Option<(u8, String)> {
             let sign = if self.latex { latex } else { plain };
             Some((
@@ -954,12 +990,20 @@ impl Format {
             Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => (60, format!("-{}", term(b, 60)?)),
             Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
             Bin::Pow | Bin::RootPow => {
-                let x = term(a, 80)?;
+                // `sin(x)^2` prints as `sin²(x)`
+                if let Some(power) = self.trig_power(ctx, a, b, substitute)? {
+                    return self.finish(power, 70, outer);
+                }
                 let exponent = term(b, 0)?;
                 let power = if self.latex {
-                    format!("^{{{exponent}}}")
-                } else if let Some(digits) = superscript(&exponent) {
-                    digits
+                    // LaTeX prints `x^1` as `x`, and brackets a power
+                    if exponent == "1" {
+                        String::new()
+                    } else if matches!(ctx.node(b), Node::Bin(Bin::Pow, ..)) {
+                        format!("^{{{}}}", self.parenthesize(&exponent))
+                    } else {
+                        format!("^{{{exponent}}}")
+                    }
                 } else if single_power_argument(ctx.node(b)) {
                     // only the printed value of a fraction has brackets
                     let exponent = if substitute {
@@ -967,11 +1011,27 @@ impl Format {
                     } else {
                         exponent
                     };
-                    format!("^{exponent}")
+                    match superscript(&exponent) {
+                        Some(digits) => digits,
+                        None => format!("^{exponent}"),
+                    }
                 } else {
-                    format!("^({exponent})")
+                    format!("^{}", self.parenthesize(&exponent))
                 };
-                (70, format!("{x}{power}"))
+                // the base is bracketed here and only here: around
+                // everything but a leaf, a root or a cube root, and around
+                // a leading minus
+                let base = term(a, 0)?;
+                let root = matches!(
+                    ctx.node(a),
+                    Node::Bin(Bin::RootPow, ..) | Node::Un(Un::Cbrt, _)
+                );
+                let base = if root || single_operand(ctx, a, substitute) && !base.starts_with('-') {
+                    base
+                } else {
+                    self.parenthesize(base)
+                };
+                (70, format!("{base}{power}"))
             }
             Bin::Mul => {
                 if substitute && self.simplify_coefficients {
@@ -1138,17 +1198,152 @@ impl Format {
         ))
     }
 
-    fn unary(self, op: Un, arg: String) -> String {
-        match (self.latex, op) {
+    /// A built-in function of one argument (`ExpressionSerializer`).
+    fn unary<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        op: Un,
+        a: u32,
+        substitute: bool,
+    ) -> Option<String> {
+        let node = ctx.node(a);
+        let arg = self.expression(ctx, a, substitute, 0)?;
+        let name = unary_name(op);
+        Some(match (self.latex, op) {
             (true, Un::Sqrt) => format!(r"\sqrt{{{arg}}}"),
             (true, Un::Cbrt) => format!(r"\sqrt[3]{{{arg}}}"),
-            (true, Un::Abs) => format!(r"\left|{arg} \right|"),
-            (_, Un::Factorial) => format!("{arg}!"),
+            (true, Un::Abs) => format!(r"\left|{arg}\right|"),
             (false, Un::Abs) => format!("abs({arg})"),
-            (true, Un::X | Un::Y) | (false, _) => self.command(unary_name(op), &[arg]),
-            (true, _) => format!(r"\operatorname{{{}}} \left( {arg} \right)", unary_name(op)),
+            // brackets around a sum, a product, a quotient, a power, a
+            // negation or a factorial, none around a leaf or a function
+            (_, Un::Factorial) => {
+                let plain = !arg.starts_with('-') && single_operand(ctx, a, substitute);
+                let function = follows_power(node) && !matches!(node, Node::Un(Un::Factorial, _));
+                let arg = if plain || function {
+                    arg
+                } else {
+                    self.parenthesize(arg)
+                };
+                format!("{arg}!")
+            }
+            // `ℯ^x`; LaTeX brackets a power in the exponent
+            (false, Un::Exp) => {
+                if is_leaf(node) {
+                    format!("ℯ^{arg}")
+                } else {
+                    format!("ℯ^{}", self.parenthesize(&arg))
+                }
+            }
+            (true, Un::Exp) => {
+                if matches!(node, Node::Bin(Bin::Pow, ..)) {
+                    format!(r"\mathit{{e}}^{{{}}}", self.parenthesize(&arg))
+                } else {
+                    format!(r"\mathit{{e}}^{{{arg}}}")
+                }
+            }
+            // `addLogBracketsIfNecessary`: no brackets around `abs`
+            (true, Un::Ln) if matches!(node, Node::Un(Un::Abs, _)) => format!(r"\ln{arg}"),
+            (true, Un::Ln) => format!(r"\ln\left({arg} \right)"),
+            (true, Un::Log10) => format!(r"\log_{{10}} \left({arg}\right)"),
+            (true, Un::Log2) => format!(r"\log_{{2}} \left({arg}\right)"),
+            (true, Un::Sgn) => format!(r"\operatorname{{sgn}}{}", self.parenthesize(&arg)),
+            (true, Un::Floor) => format!(r"\left\lfloor {arg}\right\rfloor "),
+            (true, Un::Ceil) => format!(r"\left\lceil {arg}\right\rceil "),
+            (true, Un::Round) => format!(r"\operatorname{{round}} \left( {arg} \right)"),
+            (true, Un::Gamma) => format!(r" \Gamma \left( {arg} \right)"),
+            (true, Un::X) => format!(r" x \left( {arg} \right)"),
+            (true, Un::Y) => format!(r" y \left( {arg}\right)"),
+            (false, _) => self.command(name, &[arg]),
+            (true, _) => format!(r"\operatorname{{{name}}} \left( {arg} \right)"),
+        })
+    }
+
+    /// `trigPowerString`: a trigonometric or hyperbolic function to a
+    /// constant positive integer power prints as `sin²(x)` and
+    /// `\operatorname{sin} ^{2}\left( x \right)`. The inner `None` says that
+    /// this is no such power; the outer `None` is past the size bound.
+    fn trig_power<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        a: u32,
+        b: u32,
+        substitute: bool,
+    ) -> Option<Option<String>> {
+        if !matches!(ctx.node(a), Node::Un(op, _) if is_trig(op)) || !constant_expression(ctx, b)? {
+            return Some(None);
+        }
+        let index = ctx.full_number(b);
+        if !(index > 0.0 && crate::expr::math::is_integer(index)) {
+            return Some(None);
+        }
+        let exponent = self.expression(ctx, b, substitute, 0)?;
+        let left = self.expression(ctx, a, substitute, 80)?;
+        let left = left.trim();
+        // the name ends at the first space in LaTeX, at the bracket in
+        // plain text; everything after it follows the power
+        let split = if self.latex {
+            left.find(' ')
+        } else {
+            left.find('(')
+        };
+        let split = split?;
+        // `numberToIndex` of `(int) Math.round(indexD)`
+        let index = (index.round() as i64) as i32;
+        let digits = superscript(&index.to_string())?;
+        Some(Some(if self.latex {
+            format!("{} ^{{{exponent}}}{}", &left[..split], &left[split + 1..])
+        } else {
+            format!("{}{digits}{}", &left[..split], &left[split..])
+        }))
+    }
+}
+
+/// `StringTemplate.isSinglePowerArg` for the operand `i` of a power or a
+/// factorial: a leaf, and in value form a number whose definition is no
+/// fraction.
+fn single_operand<const M: bool>(ctx: &Ctx<'_, M>, i: u32, substitute: bool) -> bool {
+    match ctx.node(i) {
+        Node::Obj(_) if substitute => !expr::fraction::definition_is_fraction(ctx.c, ctx.e, i),
+        node => is_leaf(node),
+    }
+}
+
+/// Whether the subtree at `i` reads a variable (`containsFunctionVariable`).
+fn reads_variable<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
+    if ctx.e.vars == 0 {
+        return Some(false);
+    }
+    let mut stack = vec![i];
+    while let Some(i) = stack.pop() {
+        if ctx.stop(1) {
+            return None;
+        }
+        match ctx.node(i) {
+            Node::Var | Node::VarY | Node::Local(..) => return Some(true),
+            node => stack.extend(expr::children(&node)),
         }
     }
+    Some(false)
+}
+
+/// `isTrigFunction`: the trigonometric and hyperbolic functions, without
+/// their inverses.
+fn is_trig(op: Un) -> bool {
+    matches!(
+        op,
+        Un::Sin
+            | Un::Cos
+            | Un::Tan
+            | Un::Sec
+            | Un::Csc
+            | Un::Cot
+            | Un::Sinh
+            | Un::Cosh
+            | Un::Tanh
+            | Un::Sech
+            | Un::Csch
+            | Un::Coth
+    )
 }
 
 // StringTemplate strips a printed minus when the right operand's
@@ -1163,27 +1358,18 @@ fn cancels_negative<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
 
 /// `StringTemplate.requiresBrackets` for a factor of a product: an
 /// operation that binds looser than a product (a sum, `⊗`, a comparison,
-/// a set operator, a negation).
+/// a set operator, a negation); the built-in functions of two arguments
+/// bind like a product.
 fn product_brackets(node: Node) -> bool {
     match node {
         Node::Bin(op, ..) => {
             !matches!(
                 op,
                 Bin::Mul | Bin::Div | Bin::Pow | Bin::RootPow | Bin::FoldCount
-            ) && !op.is_command()
+            ) && !is_function_op(op)
+                && !op.is_command()
         }
         Node::Un(Un::Not, _) => true,
-        _ => false,
-    }
-}
-
-/// Whether an exponent needs no brackets: a leaf
-/// (`StringTemplate.isSinglePowerArg`) or a function other than `exp`,
-/// whose `Operation` is above `POWER`.
-fn single_power_argument(node: Node) -> bool {
-    match node {
-        Node::Num(_) | Node::Var | Node::VarY | Node::Obj(_) | Node::Local(..) => true,
-        Node::Un(op, _) => !matches!(op, Un::Not | Un::Exp),
         _ => false,
     }
 }
@@ -1315,13 +1501,47 @@ const SET_DIFFERENCE: u8 = 37;
 const VECTOR_PRODUCT: u8 = 41;
 const SUBTRAHEND: u8 = 45;
 
-/// Whether a node prints without brackets after `¬` (`isLeaf`): anything
-/// that is not an operation.
-fn is_leaf(node: Node) -> bool {
-    !matches!(
-        node,
-        Node::Bin(..) | Node::Un(..) | Node::If(..) | Node::Tuple(..) | Node::Polar(..)
+/// The built-in functions of two arguments, which `Operation` lists with
+/// the functions (`ARCTAN2`, `LOGB`, `ROUND2`, `NCR`, `NPR`).
+fn is_function_op(op: Bin) -> bool {
+    matches!(
+        op,
+        Bin::Atan2 | Bin::LogB | Bin::Round2 | Bin::Ncr | Bin::Npr
     )
+}
+
+/// `isLeaf`: anything but an arithmetic operation, a built-in function,
+/// an `If` of a function and a call of a user function. A command stands for
+/// the helper object GeoGebra makes of it, which is a leaf too.
+fn is_leaf(node: Node) -> bool {
+    match node {
+        Node::Bin(op, ..) => op.is_command() && !is_function_op(op) || op == Bin::FoldCount,
+        Node::Un(..) | Node::Apply(..) | Node::Apply2(..) => false,
+        Node::If(mode, ..) => matches!(
+            mode,
+            crate::expr::IfMode::Algo | crate::expr::IfMode::AlgoNext
+        ),
+        _ => true,
+    }
+}
+
+/// Whether a node is an operation that follows `POWER` in the order of
+/// GeoGebra's `Operation`: the built-in functions, a root, a call of a user
+/// function and an `If`. `powerString` puts no brackets around such an
+/// exponent, and the factorial none around such a base.
+fn follows_power(node: Node) -> bool {
+    match node {
+        Node::Un(op, _) => op != Un::Not,
+        Node::Bin(op, ..) => is_function_op(op) || op == Bin::RootPow,
+        Node::Apply(..) | Node::Apply2(..) | Node::If(..) => true,
+        _ => false,
+    }
+}
+
+/// Whether an exponent needs no brackets: a leaf (`StringTemplate.isSinglePowerArg`)
+/// or an operation above `POWER` in the order of `Operation`, other than `exp`.
+fn single_power_argument(node: Node) -> bool {
+    is_leaf(node) || follows_power(node) && !matches!(node, Node::Un(Un::Exp, _))
 }
 
 /// `lessSign`, `leqSign`, `equalSign`, `notEqualSign`, `subsetSign`,
@@ -1352,6 +1572,8 @@ fn comparison_sign(op: Bin, latex: bool) -> &'static str {
     }
 }
 
+/// The names `loc.getFunction` gives the built-in functions in English:
+/// an inverse function is written with `⁻¹`.
 fn unary_name(op: Un) -> &'static str {
     match op {
         Un::Factorial => "factorial",
@@ -1367,12 +1589,12 @@ fn unary_name(op: Un) -> &'static str {
         Un::Csch => "csch",
         Un::Sech => "sech",
         Un::Coth => "coth",
-        Un::Asin | Un::AsinD => "asin",
-        Un::Acos | Un::AcosD => "acos",
-        Un::Atan | Un::AtanD => "atan",
-        Un::Asinh => "asinh",
-        Un::Acosh => "acosh",
-        Un::Atanh => "atanh",
+        Un::Asin | Un::AsinD => "sin\u{207b}\u{b9}",
+        Un::Acos | Un::AcosD => "cos\u{207b}\u{b9}",
+        Un::Atan | Un::AtanD => "tan\u{207b}\u{b9}",
+        Un::Asinh => "sinh\u{207b}\u{b9}",
+        Un::Acosh => "cosh\u{207b}\u{b9}",
+        Un::Atanh => "tanh\u{207b}\u{b9}",
         Un::Sqrt => "sqrt",
         Un::Cbrt => "cbrt",
         Un::Abs => "abs",
@@ -1397,6 +1619,8 @@ fn binary_name(op: Bin) -> &'static str {
         Bin::Atan2 => "atan2",
         Bin::LogB => "log",
         Bin::Round2 => "round",
+        Bin::Ncr => "nCr",
+        Bin::Npr => "nPr",
         Bin::Mod => "Mod",
         Bin::IntDiv => "Div",
         Bin::Gcd => "GCD",

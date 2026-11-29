@@ -2490,3 +2490,86 @@ fn line_operators_print_as_the_reference_does() {
     assert_eq!(c.text(c.id("tq").unwrap()), Some("u ⊗ a v"));
     assert!(exec(&mut c, "r = u ⊗ a v").is_err());
 }
+
+// The plain text of a function call reads back to an expression of the
+// same value that prints the same text: `ℯ^(a + b)`, `sin²(a)`,
+// `nroot(a,b)`, `(a!)!`, `b^Mod(a, b)`. `atan(a)` prints `tan⁻¹(a)`, as in
+// GeoGebra, which reads as the inverse in degrees.
+#[test]
+fn function_texts_read_back() {
+    let mut c = load("a = 3\nb = 5\nA = (3, 4)\n").unwrap();
+    for source in [
+        "sin(a)",
+        "sin(a)^2",
+        "sin(a)^(-1)",
+        "sin(sin(a))",
+        "exp(a)",
+        "exp(a + b)",
+        "exp(a^b)",
+        "exp(exp(a))",
+        "2 exp(a)",
+        "cosh(a)^2",
+        "nroot(a, b)",
+        "nroot(a, b)^2",
+        "log(b, a)",
+        "round(a, 2)",
+        "atan2(a, b)",
+        "nCr(b, a)",
+        "(a + b)!",
+        "(a!)!",
+        "sin(a)!",
+        "cbrt(a)^2",
+        "b^sin(a)",
+        "2 sin(a)",
+        "sin(a) b",
+        "x(A)",
+        "x(A)^2",
+        "lg(a)",
+        "ld(a)",
+        "ln(a)",
+        "Mod(a, b)",
+        "abs(a)",
+        "abs(a)^2",
+        "sgn(a)",
+        "floor(a)",
+        "ceil(a)",
+        "gamma(a)",
+        "a + sin(a)",
+        "sin(a) / b",
+        "b^Mod(a, b)",
+    ] {
+        exec(&mut c, &format!("tq = Text({source}, false)"))
+            .unwrap_or_else(|e| panic!("{source} as text is refused: {e}"))
+            .unwrap();
+        let text = c
+            .text(c.id("tq").unwrap())
+            .unwrap_or_else(|| panic!("{source} has no text"))
+            .to_owned();
+        exec(&mut c, &format!("q = {source}")).unwrap().unwrap();
+        exec(&mut c, &format!("r = {text}"))
+            .unwrap_or_else(|e| panic!("{source} prints {text:?}, which does not read back: {e}"))
+            .unwrap();
+        exec(&mut c, "tr = Text(r, false)").unwrap().unwrap();
+        assert_eq!(
+            c.text(c.id("tr").unwrap()),
+            Some(text.as_str()),
+            "{source} prints {text:?}"
+        );
+        assert_eq!(
+            c.value(c.id("q").unwrap()),
+            c.value(c.id("r").unwrap()),
+            "{source} prints {text:?}"
+        );
+    }
+    // `atan(a)` prints `tan⁻¹(a)`, which reads as the inverse in degrees:
+    // an angle of the same value, as in GeoGebra
+    let (q, s) = (
+        exec(&mut c, "q = atan(a)").unwrap().unwrap(),
+        exec(&mut c, "s = tan⁻¹(a)").unwrap().unwrap(),
+    );
+    assert_eq!(c.kind(q), crate::Kind::Number);
+    assert_eq!(c.kind(s), crate::Kind::Angle);
+    assert_eq!(c.value(q), c.value(s));
+    exec(&mut c, "tr = Text(s, false)").unwrap();
+    assert_eq!(c.text(c.id("tr").unwrap()), Some("tan⁻¹(a)"));
+}
