@@ -566,7 +566,7 @@ impl Parser<'_> {
     }
 
     /// `listopnode`: `\` differences joined by `∈`, left associative.
-    /// `∈` binds looser than every comparison and tighter than `\`.
+    /// `∈` binds tighter than every comparison and looser than `\`.
     fn list_op(&mut self) -> Result<u32, String> {
         let mut left = self.set_difference()?;
         while self.eat(&Tok::Element) {
@@ -577,7 +577,7 @@ impl Parser<'_> {
     }
 
     /// `setdifferencenode`: ranges joined by `\`, left associative; `\`
-    /// binds looser than `…` and tighter than `+` and `-`.
+    /// binds looser than `…`, `+` and `-`, and tighter than `∈`.
     fn set_difference(&mut self) -> Result<u32, String> {
         let mut left = self.range()?;
         while self.eat(&Tok::SetDifference) {

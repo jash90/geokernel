@@ -224,7 +224,8 @@ impl Format {
             }
             // the `AND_INTERVAL` of a comparison chain prints as the chain
             Node::Bin(Bin::And, a, b) if matches!(ctx.e.lits[i as usize], Lit::Chain) => {
-                return self.chain(ctx, a, b, substitute);
+                let chain = self.chain(ctx, a, b, substitute)?;
+                return self.finish(chain, COMPARISON, outer);
             }
             Node::Bin(op, a, b) => return self.binary(ctx, op, a, b, substitute, outer),
             // `notString`: `¬` before a leaf, brackets around anything else

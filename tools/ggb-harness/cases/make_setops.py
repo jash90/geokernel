@@ -276,4 +276,17 @@ case("latex", ["da = {{1}, {2}} \\ {{1}}", "ta = LaTeX(da)",
                "th = LaTeX({{1, 2}, {3, 4}} \\ {{3, 4}})", 'ti = "" + da',
                "tj = LaTeX({{1}, {1}} \\ {{1}})"], [])
 
+# A chain (`AND_INTERVAL`) keeps its brackets as an operand of a comparison,
+# of `∈` and of a negation; a conjunction binds looser and needs none.
+case("chaintext", ["a = 2", "ba = (1 < a < 3) == true", "bb = (1 < a < 3) ∈ {true}",
+               "bc = true ≠ (1 < a < 3)", "bd = !(1 < a < 3)",
+               "be = (1 < a < 3) && a > 1", "bf = a > 1 || (1 < a < 3)",
+               "bg = ({1} ⊆ {1, 2} ⊆ {1, 2}) ∈ {true}",
+               "bh = 1 < a < 3", "bi = (1 < a < 3) -> a > 5",
+               text("t1", "ba"), text("t2", "bb"), text("t3", "bc"), text("t4", "bd"),
+               text("t5", "be"), text("t6", "bf"), text("t7", "bg"), text("t8", "bh"),
+               text("t9", "bi"), "t10 = FormulaText(ba, false)",
+               "t11 = FormulaText(bb, false)", "t12 = FormulaText(bd, false)"],
+     [{"action": "set_number", "label": "a", "value": 4.0}])
+
 cases.write()
