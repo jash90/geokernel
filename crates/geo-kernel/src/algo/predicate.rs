@@ -244,14 +244,33 @@ fn lin_dep(g: Line3, h: Line3) -> bool {
     is_equal(x1 * y2, x2 * y1) && is_equal(z1 * y2, z2 * y1) && is_equal(x1 * z2, x2 * z1)
 }
 
+/// Whether the kind is a line, a segment or a ray: a `GeoLine`.
+pub(crate) fn is_line_kind(kind: Kind) -> bool {
+    matches!(kind, Kind::Line | Kind::Segment | Kind::Ray)
+}
+
 /// `GeoLine.isParallel`: `this` is `g`, the argument `h`.
-fn parallel(g: Line3, h: Line3) -> bool {
+pub(crate) fn parallel(g: Line3, h: Line3) -> bool {
     is_equal(h.0 * g.1, h.1 * g.0)
 }
 
 /// `GeoLine.isPerpendicular`.
-fn perpendicular(g: Line3, h: Line3) -> bool {
+pub(crate) fn perpendicular(g: Line3, h: Line3) -> bool {
     is_equal(h.0 * g.0, -h.1 * g.1)
+}
+
+/// The coefficients a `GeoLine` holds for the value of a line, a ray or a
+/// segment (the line through its end points, also when they coincide), as
+/// `Operation.PARALLEL` and `PERPENDICULAR` read an inline command; NaN
+/// for anything else.
+pub(crate) fn line_of_value(value: &Value) -> Line3 {
+    match value {
+        Value::Line { a, b, c } | Value::Ray { a, b, c, .. } | Value::UndefinedLine { a, b, c } => {
+            (*a, *b, *c)
+        }
+        Value::Segment { x1, y1, x2, y2 } => super::join((*x1, *y1), (*x2, *y2)),
+        _ => NAN3,
+    }
 }
 
 /// `GeoLine.isDegenerate`: all-zero direction with a finite offset.

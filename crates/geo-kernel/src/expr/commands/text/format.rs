@@ -381,6 +381,7 @@ impl Format {
             Def::Parallel { through, to } => ("Line", through, to),
             Def::Perpendicular { through, to } => ("PerpendicularLine", through, to),
             Def::Vector(VectorDef::Between(a, b)) => ("Vector", a, b),
+            Def::Vector(VectorDef::RayPoints(a, b) | VectorDef::RayVector(a, b)) => ("Ray", a, b),
             Def::Vector(VectorDef::Position(a)) => {
                 return Some(self.command("Vector", &[print(a)]))
             }

@@ -12,12 +12,13 @@
 
 //! Recursive-descent parser with the precedence of GeoGebra's grammar,
 //! loosest first: implications (`->`, left associative), `||`, `⊕`, `&&`,
-//! comparisons (`== != ⊆ ⊂ < > <= >=`, all at one level; a chain `1 < a < 3`
-//! is the conjunction of its links, which share the middle operand), `∈`,
-//! the set difference `\`, sums, then products (`*` and implicit), then
-//! quotients (`/` binds tighter than a product, so `a/2a` is `(a/2)·a`),
-//! unary signs, powers (right associative, `-2^2 = -4`), factorials,
-//! square roots, negations (`!a^2` is `(!a)^2`), then elements.
+//! comparisons (`== != ⊆ ⊂ ∥ ⟂ < > <= >=`, all at one level; a chain
+//! `1 < a < 3` is the conjunction of its links, which share the middle
+//! operand), `∈`, the set difference `\`, sums, then products (`*`, `⊗`
+//! and implicit), then quotients (`/` binds tighter than a product, so
+//! `a/2a` is `(a/2)·a`), unary signs, powers (right associative,
+//! `-2^2 = -4`), factorials, square roots, negations (`!a^2` is `(!a)^2`),
+//! then elements.
 
 mod cas_input;
 
@@ -29,7 +30,7 @@ use super::math::{self, PI_180};
 use super::names::{binary_builtin, builtin_name, unary_builtin};
 use super::types::check;
 use super::{Bin, Elem, ListOp, Lit, Node, Ty, Un, NONE};
-use crate::algo::{intersect, vector};
+use crate::algo::{intersect, predicate, vector};
 use crate::kernel::{Construction, Id, Kind};
 use std::f64::consts::{E, PI};
 use std::sync::Arc;
@@ -237,6 +238,7 @@ fn parse_in_with_work(
         uses_y: false,
         equation,
         inline_argument: mode == Mode::Argument || point_increment,
+        line_operand: 0,
         point_increment,
         split_names: equation && !whole_name,
         parameter: if let Mode::Parameter(name) = mode {
@@ -327,6 +329,9 @@ pub(super) struct Parser<'a> {
     /// coordinate function (see [`parse_equation`]).
     pub(super) equation: bool,
     inline_argument: bool,
+    /// How many operands after `∥` or `⟂` are being parsed: a line made
+    /// by a command is accepted there.
+    line_operand: u32,
     point_increment: bool,
     parameter: Option<&'a str>,
     /// Whether a name that resolves as nothing may read as a product of
@@ -533,7 +538,7 @@ impl Parser<'_> {
 
     /// `COMPAREterm`: sums joined by comparisons. A chain compares each
     /// sum with the next, and the comparisons are joined left to right by
-    /// `AND_INTERVAL`, a conjunction. `⊆` and `⊂` chain with them.
+    /// `AND_INTERVAL`, a conjunction. `⊆`, `⊂`, `∥` and `⟂` chain with them.
     fn comparison(&mut self) -> Result<u32, String> {
         let mut left = self.list_op()?;
         let mut joined: Option<u32> = None;
@@ -547,10 +552,16 @@ impl Parser<'_> {
                 Some(Tok::NotEqual) => Bin::NotEqual,
                 Some(Tok::Subset) => Bin::Subset,
                 Some(Tok::SubsetStrict) => Bin::SubsetStrict,
+                Some(Tok::Parallel) => Bin::Parallel,
+                Some(Tok::Perpendicular) => Bin::Perpendicular,
                 _ => break,
             };
             self.pos += 1;
-            let right = self.list_op()?;
+            // the operand after `∥` or `⟂` may be a line made by a command
+            self.line_operand += 1;
+            let right = self.list_op();
+            self.line_operand -= 1;
+            let right = right?;
             let link = self.push(Node::Bin(op, left, right));
             joined = Some(match joined {
                 None => link,
@@ -612,13 +623,22 @@ impl Parser<'_> {
         }
     }
 
-    /// `multterm`: quotients joined by `*` or by juxtaposition.
+    /// `multterm`: quotients joined by `*`, by `⊗` or by juxtaposition.
+    /// `⊗` binds like a product, so `u ⊗ v + 1` is `(u ⊗ v) + 1` and
+    /// `u ⊗ v w` is `(u ⊗ v) w`; it is left associative, and its right
+    /// operand is a quotient, so `u ⊗ v / 2` is `u ⊗ (v / 2)`.
     fn product(&mut self) -> Result<u32, String> {
         let mut left = self.quotient()?;
         loop {
-            if self.eat(&Tok::Star) {
+            let op: Option<Bin> = match self.peek() {
+                Some(Tok::Star) => Some(Bin::Mul),
+                Some(Tok::VectorProduct) => Some(Bin::VectorProduct),
+                _ => None,
+            };
+            if let Some(op) = op {
+                self.pos += 1;
                 let right = self.quotient()?;
-                left = self.push(Node::Bin(Bin::Mul, left, right));
+                left = self.push(Node::Bin(op, left, right));
             } else if self.starts_factor() {
                 let right = self.power_quotient()?;
                 left = self.implicit_product(left, right);
@@ -1946,10 +1966,17 @@ impl Parser<'_> {
             crate::script::parse_def(self.c, text)?
         };
         let kind = def.kind();
+        // A line or a ray is an operand of `∥` or `⟂` only: on the right of
+        // the operator, or written right before it; the type checker
+        // refuses every other use of it.
+        let line_test = predicate::is_line_kind(kind)
+            && (self.line_operand > 0
+                || matches!(self.peek(), Some(Tok::Parallel | Tok::Perpendicular)));
         if !matches!(
             kind,
             Kind::Number | Kind::Angle | Kind::Point | Kind::Vector | Kind::Boolean | Kind::Segment
-        ) {
+        ) && !line_test
+        {
             return Err(format!(
                 "`{text}` is a {kind}, not a number, a point, a boolean or a segment"
             ));

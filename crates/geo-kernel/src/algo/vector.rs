@@ -305,7 +305,14 @@ fn undefined_raw(c: &Construction, id: Id) -> Option<(f64, f64, f64)> {
     if let Value::UndefinedLine { a, b, c } = c.stored_value(id) {
         return Some((a, b, c));
     }
-    match c.def(id) {
+    undefined_definition(c, &c.def(id))
+}
+
+/// [`undefined_raw`] for a definition rather than an object: the
+/// coefficients GeoGebra keeps for a line an inline command gives as
+/// undefined (`Line(A, A)`).
+pub(crate) fn undefined_definition(c: &Construction, def: &Def) -> Option<(f64, f64, f64)> {
+    match *def {
         Def::Line(p, q) | Def::Vector(VectorDef::RayPoints(p, q)) => {
             super::basic::raw_line_through(c, p, q)
         }

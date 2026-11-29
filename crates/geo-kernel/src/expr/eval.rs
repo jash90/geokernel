@@ -72,6 +72,8 @@ use super::math::{self, PI_180};
 use super::{Bin, CallOp, Elem, Entry, IfMode, ListOp, Node, Raw, Ty, Un};
 use crate::algo::intersect::Hint;
 use crate::algo::measure::segment_length;
+use crate::algo::predicate;
+use crate::algo::vector;
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
 use std::borrow::Cow;
@@ -1274,6 +1276,10 @@ impl<const M: bool> Ctx<'_, M> {
                 let found = self.set_test(op, a, b);
                 Ex::plain(Val::B(found == Some(true), found.is_some()))
             }
+            // `Operation.PARALLEL` and `PERPENDICULAR` give a defined boolean
+            Node::Bin(op @ (Bin::Parallel | Bin::Perpendicular), a, b) => {
+                Ex::plain(self.line_test(op, a, b))
+            }
             Node::Degree => Ex {
                 val: N(PI_180),
                 dec: Some(Exact::Dec(degree().clone())),
@@ -1988,6 +1994,9 @@ impl<const M: bool> Ctx<'_, M> {
                 Some((start, count))
             }
             Node::Bin(Bin::SetDifference, a, b) => self.set_difference(a, b),
+            Node::Bin(op @ (Bin::Parallel | Bin::Perpendicular), a, b) => {
+                self.line_test_list(op, a, b)
+            }
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
             Node::RootList(a) => self.root_list(a),
@@ -2625,6 +2634,117 @@ impl<const M: bool> Ctx<'_, M> {
         }
         Some((start, len))
     }
+
+    /// The coefficients a `GeoLine` holds for an operand of `∥` or `⟂`: an
+    /// object, also one the kernel holds undefined (NaN where GeoGebra's
+    /// are NaN), or an inline command.
+    fn line_coefficients(&self, i: u32) -> Line3 {
+        let nan = (f64::NAN, f64::NAN, f64::NAN);
+        match self.node(i) {
+            Node::Obj(id) => vector::raw_or_undefined(self.c, id).unwrap_or(nan),
+            Node::CellLookup(column, row, kind) => self
+                .cell_lookup(column, row, kind)
+                .and_then(|id| vector::raw_or_undefined(self.c, id))
+                .unwrap_or(nan),
+            Node::Cmd(def, hint) => {
+                match with_command_budget(self.meter, || self.c.command_value(def, hint)) {
+                    Some(value) => predicate::line_of_value(&value),
+                    // the line is undefined: the coefficients GeoGebra
+                    // keeps (`Line(A, A)`)
+                    None => vector::undefined_definition(self.c, &def).unwrap_or(nan),
+                }
+            }
+            // the line the condition picks (`If(a > 0, g, h)`); none is
+            // an undefined line
+            Node::If(..) => {
+                let mark = self.lists.map(Lists::len);
+                let chosen = self.if_alternative(i);
+                if let (Some(lists), Some(mark)) = (self.lists, mark) {
+                    lists.truncate(mark);
+                }
+                chosen.map_or(nan, |branch| self.line_coefficients(branch))
+            }
+            _ => nan,
+        }
+    }
+
+    /// The coefficients of a list element that is a line.
+    fn slot_line(&self, slot: &Slot) -> Line3 {
+        slot.object_id()
+            .and_then(|id| vector::raw_or_undefined(self.c, id))
+            .unwrap_or_else(|| predicate::line_of_value(&slot.value))
+    }
+
+    /// `GeoLine.isParallel` and `isPerpendicular`: a defined boolean.
+    #[inline(never)]
+    fn line_test(&self, op: Bin, a: u32, b: u32) -> Val {
+        let g = self.line_coefficients(a);
+        let h = self.line_coefficients(b);
+        Val::B(line_predicate(op, g, h), true)
+    }
+
+    /// `MyList.apply` of `∥` or `⟂` with a list operand: element by
+    /// element, or every element with the other operand. Lists of unequal
+    /// length give an empty list. The reference stores each boolean of the
+    /// list as a `GeoNumeric`.
+    fn line_test_list(&self, op: Bin, a: u32, b: u32) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let mark = lists.len();
+        let line = |j: u32| {
+            let g = self.line_coefficients(j);
+            lists.truncate(mark);
+            g
+        };
+        let (la, lb) = (self.is_list(a), self.is_list(b));
+        let left = (!la).then(|| line(a));
+        let right = (!lb).then(|| line(b));
+        let ra = if la {
+            Some(self.list_for_arithmetic(a)?)
+        } else {
+            None
+        };
+        let rb = if lb {
+            Some(self.list_for_arithmetic(b)?)
+        } else {
+            None
+        };
+        let len = match (ra, rb) {
+            (Some((_, n)), Some((_, m))) if n != m => return Some((lists.len(), 0)),
+            (Some((_, n)), _) | (_, Some((_, n))) => n,
+            (None, None) => return None,
+        };
+        let start = lists.reserve(len)?;
+        if !lists.charge(u64::from(len) + 2) {
+            return None;
+        }
+        let runs = (ra.map(|r| r.0), rb.map(|r| r.0));
+        for k in 0..len {
+            let element = |from: Option<u32>| {
+                from.map_or((f64::NAN, f64::NAN, f64::NAN), |s| {
+                    self.slot_line(&lists.read(self.c, s + k))
+                })
+            };
+            let g = left.unwrap_or_else(|| element(runs.0));
+            let h = right.unwrap_or_else(|| element(runs.1));
+            lists.set(
+                start + k,
+                Slot::number(bool_number(line_predicate(op, g, h))),
+            );
+        }
+        Some((start, len))
+    }
+}
+
+type Line3 = (f64, f64, f64);
+
+/// `GeoLine.isParallel` (for `∥`) or `isPerpendicular` (for `⟂`): `g` is
+/// the line on the left, `h` the one on the right.
+fn line_predicate(op: Bin, g: Line3, h: Line3) -> bool {
+    if op == Bin::Parallel {
+        predicate::parallel(g, h)
+    } else {
+        predicate::perpendicular(g, h)
+    }
 }
 
 /// The value of an element as `AlgoStats1D` reads it (`NumberValue`): a
@@ -2921,6 +3041,8 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         (Bin::Mul, N(a), N(b)) => N(a * b),
         (Bin::Mul, N(n), V(a, b)) | (Bin::Mul, V(a, b), N(n)) => V(a * n, b * n),
         (Bin::Mul, V(a, b), V(c, d)) => N(a * c + b * d),
+        // `GeoVec2D.vectorProduct`
+        (Bin::VectorProduct, V(a, b), V(c, d)) => N(a * d - b * c),
         (Bin::Div, N(a), N(b)) => N(a / b),
         (Bin::Div, V(a, b), N(n)) => V(a / n, b / n),
         (Bin::Atan2, N(y), N(x)) => N(y.atan2(x)),

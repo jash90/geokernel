@@ -62,6 +62,12 @@ pub(crate) enum Tok {
     SubsetStrict,
     /// `\`, the set difference (`SET_DIFFERENCE`).
     SetDifference,
+    /// `∥` or `‖` (`PARALLEL`).
+    Parallel,
+    /// `⟂` or `⊥` (`PERPENDICULAR`).
+    Perpendicular,
+    /// `⊗` (`VECTORPRODUCT`), spelled like the output of `∥` and `⟂`.
+    VectorProduct,
     Assign,
     /// `!=`, `≠`, `<>`.
     NotEqual,
@@ -258,6 +264,11 @@ pub(super) fn tokens_with_square_calls(
                 // `SET_DIFFERENCE` is the ASCII backslash; the set-minus
                 // sign `∖` (U+2216) is not a token, as upstream
                 '\\' => Tok::SetDifference,
+                // `PARALLEL` and `PERPENDICULAR` take a second code point
+                // each; the signs `StringTemplate` prints are `∥` and `⟂`
+                '\u{2016}' | '\u{2225}' => Tok::Parallel,
+                '\u{22a5}' | '\u{27c2}' => Tok::Perpendicular,
+                '\u{2297}' => Tok::VectorProduct,
                 '=' => Tok::Assign,
                 '\u{2260}' => Tok::NotEqual,
                 '<' => Tok::Less,
@@ -535,6 +546,23 @@ mod tests {
             ]
         );
         assert!(tokens("{1} ∖ {2}").is_err());
+        assert_eq!(
+            kinds("g ∥ h ⟂ k ⊗ v ‖ w ⊥ u"),
+            vec![
+                name("g", false),
+                Tok::Parallel,
+                name("h", false),
+                Tok::Perpendicular,
+                name("k", false),
+                Tok::VectorProduct,
+                name("v", false),
+                // `‖` and `⊥` are the other spellings
+                Tok::Parallel,
+                name("w", false),
+                Tok::Perpendicular,
+                name("u", false),
+            ]
+        );
         assert!(tokens(". 5").is_err());
         assert!(tokens("a_{1").is_err());
         assert!(tokens("1.2.3").is_err());

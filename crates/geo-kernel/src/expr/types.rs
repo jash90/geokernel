@@ -16,7 +16,8 @@
 
 use super::cas::{self, graph};
 use super::commands;
-use super::{AlgebraOp, Bin, CallOp, Elem, IfMode, ListOp, Node, Ty, Un, NONE};
+use super::{AlgebraOp, Bin, CallOp, Elem, Element, IfMode, ListOp, Node, Ty, Un, NONE};
+use crate::algo::predicate;
 use crate::kernel::{Construction, Def, Id, Kind};
 
 /// Types, depths, costs and variable counts of the nodes reachable from
@@ -35,6 +36,9 @@ struct State {
     /// the type of the variable of every `Zip` whose expression is being
     /// typed (`GeoList.createTemplateElement`), newest last; scoped to it
     zip_locals: Vec<(u32, Ty)>,
+    /// the operands of `∥` and `⟂`: the only place a line made by an
+    /// inline command is accepted
+    line_operands: Vec<bool>,
 }
 
 impl State {
@@ -86,6 +90,15 @@ pub(super) fn check_line_calls(
             }
         }
     }
+    let mut line_operands = vec![false; n];
+    for node in nodes {
+        if let Node::Bin(op, a, b) = *node {
+            if op.is_line_test() {
+                line_operands[a as usize] = true;
+                line_operands[b as usize] = true;
+            }
+        }
+    }
     let mut state = State {
         body_root: super::body_root(nodes, root),
         expand_line_calls,
@@ -95,6 +108,7 @@ pub(super) fn check_line_calls(
         cost: Vec::with_capacity(n),
         vars: Vec::with_capacity(n),
         zip_locals: Vec::new(),
+        line_operands,
     };
     // the expressions of `Zip` calls are typed by their own arm, with the
     // variables bound to the elements of their lists
@@ -250,7 +264,13 @@ fn type_node(
         Node::Degree => (Ty::Num(1), 1, 1, 0),
         Node::Var | Node::VarY => (Ty::Num(0), 1, 1, 1),
         Node::Obj(id) => (object_type(c, id)?, 1, 1, 0),
-        Node::Cmd(def, _) => (result_type(def.kind())?, 1, 1, 0),
+        Node::Cmd(def, _) => {
+            // a segment is a number value and stays an operand everywhere
+            if matches!(def.kind(), Kind::Line | Kind::Ray) && !state.line_operands[i] {
+                return Err("a line made by a command is only an operand of `∥` and `⟂`".into());
+            }
+            (result_type(def.kind())?, 1, 1, 0)
+        }
         Node::FnName(_) => return Err("a function name needs an argument".into()),
         Node::Tuple(a, b) | Node::Polar(a, b) => {
             let (a, b) = (a as usize, b as usize);
@@ -320,6 +340,11 @@ fn type_node(
             };
             let ty = if op.is_set_test() || op == Bin::SetDifference {
                 set_type(op, ta, tb)?
+            } else if op.is_line_test() {
+                // a segment is a line here, not its length
+                line_test_type(c, nodes, op, a as u32, b as u32, state.tys[a], state.tys[b])?
+            } else if op == Bin::VectorProduct {
+                vector_product_type(ta, tb)?
             } else if matches!(op, Bin::Equal | Bin::NotEqual)
                 && (ta == Ty::Object || tb == Ty::Object)
                 && simple(ta)
@@ -1088,11 +1113,126 @@ fn set_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
     })
 }
 
+/// `Operation.PARALLEL` and `PERPENDICULAR`: an `IllegalComparison` unless
+/// both operands are lines, segments or rays (`GeoLine`), or lists whose
+/// elements all are (`MyList.apply` works element by element). The result
+/// is a boolean, or a list of numbers: the reference stores each boolean
+/// of a list as a `GeoNumeric`.
+fn line_test_type(
+    c: &Construction,
+    nodes: &[Node],
+    op: Bin,
+    a: u32,
+    b: u32,
+    ta: Ty,
+    tb: Ty,
+) -> Result<Ty, String> {
+    let need = || match op {
+        Bin::Parallel => "`∥` needs two lines",
+        _ => "`⟂` needs two lines",
+    };
+    let mut list = false;
+    for (i, t) in [(a, ta), (b, tb)] {
+        match t {
+            Ty::Object => {
+                if !is_line(c, nodes, i) {
+                    return Err(need().into());
+                }
+            }
+            Ty::List(e) if e != Elem::Empty => {
+                if line_list(c, nodes, i) != Some(true) {
+                    return Err(need().into());
+                }
+                list = true;
+            }
+            Ty::List(_) => list = true,
+            _ => return Err(need().into()),
+        }
+    }
+    Ok(if list { Ty::List(Elem::Num) } else { Ty::Bool })
+}
+
+/// Whether the node is a line, a segment or a ray: an object, a
+/// spreadsheet cell of that kind, an inline command, or an `If` whose
+/// branches all are.
+fn is_line(c: &Construction, nodes: &[Node], i: u32) -> bool {
+    match nodes[i as usize] {
+        Node::Obj(id) => predicate::is_line_kind(c.kind(id)),
+        Node::CellLookup(_, _, kind) => predicate::is_line_kind(kind),
+        Node::Cmd(def, _) => predicate::is_line_kind(def.kind()),
+        Node::If(_, _, then, rest) => {
+            is_line(c, nodes, then) && (rest == NONE || is_line(c, nodes, rest))
+        }
+        _ => false,
+    }
+}
+
+/// Whether every element of the list at `i` is a line: a list literal, or
+/// a list object whose elements are all of a line kind. `None` when the
+/// elements are not known from the tree, as for a list made by a command.
+fn line_list(c: &Construction, nodes: &[Node], i: u32) -> Option<bool> {
+    match nodes[i as usize] {
+        Node::List(first, len) => {
+            let mut all = true;
+            for item in first..first.saturating_add(len) {
+                let line = match nodes[item as usize] {
+                    Node::ItemObject(id) => Some(predicate::is_line_kind(c.kind(id))),
+                    Node::Item(x) => match nodes[x as usize] {
+                        Node::Obj(id) => Some(predicate::is_line_kind(c.kind(id))),
+                        Node::Cmd(def, _) => Some(predicate::is_line_kind(def.kind())),
+                        _ => None,
+                    },
+                    _ => return Some(false),
+                };
+                match line {
+                    Some(false) => return Some(false),
+                    other => all &= other.unwrap_or(false),
+                }
+            }
+            Some(all)
+        }
+        Node::Obj(id) if c.kind(id) == Kind::List => {
+            let elements = c.elements(id)?;
+            (0..elements.len()).try_fold(true, |all, k| match elements.get(k) {
+                Some(Element::Value(kind, _)) => Some(all && predicate::is_line_kind(kind)),
+                _ => None,
+            })
+        }
+        _ => None,
+    }
+}
+
+/// `Operation.VECTORPRODUCT` (`handleVectorProduct`): an
+/// `IllegalMultiplication` unless both operands are points or vectors, or
+/// the right one is a list of them (`MyList.apply` works element by
+/// element; a list on the left is refused as the reference refuses it
+/// next to a vector). Two lists make the cross product of two triples in
+/// the reference, which the kernel does not support. The result is a
+/// number, or a list of numbers.
+fn vector_product_type(a: Ty, b: Ty) -> Result<Ty, String> {
+    let vectors = |t: Ty| match t {
+        Ty::Vec => Some(false),
+        Ty::List(Elem::Vec | Elem::Empty) => Some(true),
+        _ => None,
+    };
+    match (vectors(a), vectors(b)) {
+        (Some(false), Some(list)) => Ok(if list {
+            Ty::List(Elem::Num)
+        } else {
+            Ty::Num(0)
+        }),
+        _ => Err("`⊗` needs two vectors".into()),
+    }
+}
+
 /// `MyDouble.add`, `mult`, `div`, `pow` for the angle dimension; vectors
 /// add, scale and multiply to the scalar product.
 fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
     if op.is_set_test() || op == Bin::SetDifference {
         return Err("a set operator needs a list".into());
+    }
+    if op.is_line_test() || op == Bin::VectorProduct {
+        return Err("a line operator needs lines or vectors".into());
     }
     if a == Ty::Text || b == Ty::Text {
         return if op == Bin::Add {

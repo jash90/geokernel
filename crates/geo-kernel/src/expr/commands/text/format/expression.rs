@@ -966,11 +966,6 @@ impl Format {
                 (70, format!("{x}{power}"))
             }
             Bin::Mul => {
-                let base = match ctx.node(b) {
-                    Node::Bin(Bin::Pow | Bin::RootPow, base, _) => ctx.node(base),
-                    node => node,
-                };
-                let variable = matches!(base, Node::Var | Node::VarY);
                 if substitute && self.simplify_coefficients {
                     match self.multiplier(ctx, a, b)? {
                         Some("1") => return term(b, outer),
@@ -979,18 +974,10 @@ impl Format {
                         _ => (),
                     }
                 }
-                let numeric = matches!(ctx.node(a), Node::Num(x) if x.is_finite()
-                    && x != std::f64::consts::PI && x != std::f64::consts::E);
-                let implicit =
-                    variable || !substitute && matches!(ctx.node(b), Node::Obj(_)) && numeric;
-                let sep = match (self.latex, implicit) {
-                    (false, false) => " * ",
-                    (false, true) if variable && numeric => "",
-                    (false, true) => " ",
-                    (true, false) => r" \cdot ",
-                    (true, true) => r" \; ",
-                };
-                (50, format!("{}{sep}{}", term(a, 50)?, term(b, 60)?))
+                let left = term(a, 50)?;
+                let right = term(b, 60)?;
+                let sep = product_separator(self.latex, ctx, a, b, &left, &right);
+                (50, format!("{left}{sep}{right}"))
             }
             Bin::Add | Bin::Sub => {
                 let zero = |i| match ctx.node(i) {
@@ -1006,7 +993,9 @@ impl Format {
                         return term(b, outer);
                     }
                 }
-                let right = term(b, 50)?;
+                // `plusString` brackets the right operand below a sum
+                // (`1 + u ⊗ v`); `minusString` also a sum (`a - (b + c)`)
+                let right = term(b, if op == Bin::Add { 40 } else { SUBTRAHEND })?;
                 if substitute && self.simplify_coefficients && right == "0" {
                     return term(a, outer);
                 }
@@ -1025,8 +1014,9 @@ impl Format {
                 (40, format!("{left}{sign}{term}"))
             }
             Bin::Div => (50, format!("{} / {}", term(a, 60)?, term(b, 60)?)),
-            // `COMPAREterm`, also `⊆` and `⊂`: an operand is bracketed
-            // below `∈` (`StringTemplate.append` by the `Operation` order)
+            // `COMPAREterm`, also `⊆`, `⊂`, `∥` and `⟂`: an operand is
+            // bracketed below `∈` (`StringTemplate.append` by the
+            // `Operation` order)
             Bin::Less
             | Bin::Greater
             | Bin::LessEqual
@@ -1034,7 +1024,9 @@ impl Format {
             | Bin::Equal
             | Bin::NotEqual
             | Bin::Subset
-            | Bin::SubsetStrict => {
+            | Bin::SubsetStrict
+            | Bin::Parallel
+            | Bin::Perpendicular => {
                 let sign = comparison_sign(op, self.latex);
                 (
                     COMPARISON,
@@ -1061,6 +1053,21 @@ impl Format {
                 (
                     SET_DIFFERENCE,
                     format!("{}{sign}{right}", term(a, SET_DIFFERENCE)?),
+                )
+            }
+            // `VECTORPRODUCT`: brackets around what binds looser (a sum, a
+            // comparison, a set operator); a product, a quotient or a power
+            // needs none. A second `⊗` on the right keeps its brackets.
+            Bin::VectorProduct => {
+                let sign = if self.latex { r" \otimes " } else { " ⊗ " };
+                let right = if matches!(ctx.node(b), Node::Bin(Bin::VectorProduct, ..)) {
+                    self.parenthesize(term(b, 0)?)
+                } else {
+                    term(b, VECTOR_PRODUCT)?
+                };
+                (
+                    VECTOR_PRODUCT,
+                    format!("{}{sign}{right}", term(a, VECTOR_PRODUCT)?),
                 )
             }
             // `andString`, `orString`, `xorString` and `IMPLICATION`: what
@@ -1139,6 +1146,71 @@ fn cancels_negative<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
     })
 }
 
+/// `StringTemplate.requiresBrackets` for a factor of a product: an
+/// operation that binds looser than a product (a sum, `⊗`, a comparison,
+/// a set operator, a negation).
+fn product_brackets(node: Node) -> bool {
+    match node {
+        Node::Bin(op, ..) => {
+            !matches!(
+                op,
+                Bin::Mul | Bin::Div | Bin::Pow | Bin::RootPow | Bin::FoldCount
+            ) && !op.is_command()
+        }
+        Node::Un(Un::Not, _) => true,
+        _ => false,
+    }
+}
+
+/// `ExpressionNode.endsInNumber`: a number written in digits (not `π` or
+/// `ℯ`), or a product that ends in one (`2x`).
+fn ends_in_number<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
+    match ctx.node(i) {
+        Node::MinusOne => true,
+        Node::Num(x) => x.is_finite() && x != std::f64::consts::PI && x != std::f64::consts::E,
+        Node::Bin(Bin::Mul, _, right) => ends_in_number(ctx, right),
+        _ => false,
+    }
+}
+
+/// `StringTemplate.multiplyString`: what goes between two factors. A
+/// factor that is written in brackets (a sum, `⊗`, a comparison) gets a
+/// space. Otherwise there is a multiplication sign before a digit (before
+/// a fraction after a power in LaTeX), nothing after a number written in
+/// digits (`2x`, `2π`, `2sqrt(a)`), and a space in every other case
+/// (`a b`, `π a`); LaTeX writes `\;` for every space, also after a number.
+fn product_separator<const M: bool>(
+    latex: bool,
+    ctx: &Ctx<'_, M>,
+    left_node: u32,
+    right_node: u32,
+    left: &str,
+    right: &str,
+) -> &'static str {
+    let digit = |c: char| c.is_ascii_digit();
+    let (last, first) = (left.chars().next_back(), right.chars().next());
+    if product_brackets(ctx.node(right_node)) {
+        return if latex { r" \; " } else { " " };
+    }
+    let sign = match (latex, first) {
+        (false, Some(f)) => {
+            (last.is_some_and(|c| digit(c) || c == ')') && (digit(f) || f == 'E')) || digit(f)
+        }
+        (true, Some(f)) => digit(f) || (last == Some('}') && right.starts_with(r"\frac")),
+        _ => false,
+    };
+    if sign {
+        return if latex { r" \cdot " } else { " * " };
+    }
+    if !latex && ends_in_number(ctx, left_node) {
+        ""
+    } else if latex {
+        r" \; "
+    } else {
+        " "
+    }
+}
+
 /// StringTemplate accepts constant subexpressions and leaves, and checks
 /// the operations that combine variables separately.
 fn polynomial_expression<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> {
@@ -1200,10 +1272,12 @@ fn matrix_columns<const M: bool>(ctx: &Ctx<'_, M>, start: u32, len: u32) -> Opti
     (!tensor).then_some(cols)
 }
 
-/// The levels of the boolean operators, the comparisons and the list
-/// operators, in the order of GeoGebra's `Operation`: an operand is
-/// bracketed inside an operator of a lower level. The list operators sit
-/// between the comparisons and the sums, which are 40.
+/// The levels of the boolean operators, the comparisons, the list
+/// operators and `⊗`, in the order of GeoGebra's `Operation`: an operand
+/// is bracketed inside an operator of a lower level. The list operators
+/// sit between the comparisons and the sums, which are 40; `⊗` sits
+/// between the sums and the products, which are 50. A difference brackets
+/// a sum on its right, so its level is just above `⊗`.
 const NOT: u8 = 2;
 const IMPLICATION: u8 = 5;
 const OR: u8 = 10;
@@ -1212,6 +1286,8 @@ const AND: u8 = 20;
 const COMPARISON: u8 = 30;
 const ELEMENT: u8 = 35;
 const SET_DIFFERENCE: u8 = 37;
+const VECTOR_PRODUCT: u8 = 41;
+const SUBTRAHEND: u8 = 45;
 
 /// Whether a node prints without brackets after `¬` (`isLeaf`): anything
 /// that is not an operation.
@@ -1222,9 +1298,10 @@ fn is_leaf(node: Node) -> bool {
     )
 }
 
-/// `lessSign`, `leqSign`, `equalSign`, `notEqualSign`, `subsetSign` and
-/// `strictSubsetSign`, with the space the serializer puts around a sign.
-/// The LaTeX `≟` sign ends in a space of its own.
+/// `lessSign`, `leqSign`, `equalSign`, `notEqualSign`, `subsetSign`,
+/// `strictSubsetSign`, `parallelSign` and `perpSign`, with the space the
+/// serializer puts around a sign. The LaTeX `≟` sign ends in a space of
+/// its own.
 fn comparison_sign(op: Bin, latex: bool) -> &'static str {
     match (op, latex) {
         (Bin::Less, _) => " < ",
@@ -1241,6 +1318,10 @@ fn comparison_sign(op: Bin, latex: bool) -> &'static str {
         (Bin::Subset, false) => " ⊆ ",
         (Bin::SubsetStrict, true) => r" \subset ",
         (Bin::SubsetStrict, false) => " ⊂ ",
+        (Bin::Parallel, true) => r" \parallel ",
+        (Bin::Parallel, false) => " \u{2225} ",
+        (Bin::Perpendicular, true) => r" \perp ",
+        (Bin::Perpendicular, false) => " \u{27c2} ",
         _ => " ? ",
     }
 }
