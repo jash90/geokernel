@@ -3968,8 +3968,8 @@ impl Construction {
         self.update_number(id, v, true)
     }
 
-    /// A numeric assignment to a slider sets its value outside the drag interval too,
-    /// widening a literal interval that does not contain it.
+    /// A numeric assignment to a slider widens a literal interval that does
+    /// not contain the value; an endpoint that is an expression clamps it.
     pub(crate) fn assign_slider_number(&mut self, id: Id, v: f64) -> Result<usize, Error> {
         Ok(self.update_number(id, v, false)?.unwrap_or(0))
     }
@@ -4002,13 +4002,13 @@ impl Construction {
             return Err(Error::NotFinite);
         }
         // A slider keeps its value in its active interval.
-        let (new_def, v) = if clamp_slider && matches!(new_def, Def::Number(_)) {
+        let (new_def, v) = if matches!(new_def, Def::Number(_)) {
+            if !clamp_slider {
+                self.extend_slider_bounds(id, v);
+            }
             let v = self.clamp_slider(id, v);
             (Def::Number(v), v)
         } else {
-            if matches!(new_def, Def::Number(_)) {
-                self.extend_slider_bounds(id, v);
-            }
             (new_def, v)
         };
         // A changed number loses its exact decimal (`GeoNumeric.setValue`),

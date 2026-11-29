@@ -2766,6 +2766,45 @@ fn a_fill_over_a_slider_survives_undo_redo_and_reopen() {
 }
 
 #[test]
+fn an_assignment_past_a_slider_interval_survives_undo_and_reopen() {
+    let state = |w: &Workbench| {
+        let c = w.construction();
+        let a = c.id("a").unwrap();
+        (c.value(a), c.slider_bounds(a))
+    };
+    // An expression endpoint clamps the value; a literal one widens, to
+    // infinity for an infinite value.
+    for (line, value, max) in [
+        ("a = Slider(0, m)", 10.0, 10.0),
+        ("a = Slider(0, 10)", 50.0, 50.0),
+    ] {
+        let mut w = Workbench::from_script(&format!("m = 10\n{line}")).unwrap();
+        let before = state(&w);
+        w.run_line("a = 50").unwrap();
+        let after = (Value::Number(value), [Some(0.0), Some(max)]);
+        assert_eq!(state(&w), after);
+        assert!(w.undo());
+        assert_eq!(state(&w), before);
+        assert!(w.redo());
+        assert_eq!(state(&w), after);
+        let bytes = w.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "Assigned slider").unwrap();
+        assert_eq!(state(&reopened), after);
+    }
+    for (line, max) in [("a = infinity", f64::INFINITY), ("a = ?", 10.0)] {
+        let mut w = Workbench::from_script("a = Slider(0, 10)").unwrap();
+        w.run_line(line).unwrap();
+        let after = state(&w);
+        assert_eq!(after.1, [Some(0.0), Some(max)], "{line}");
+        let bytes = w.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "Assigned slider").unwrap();
+        assert_eq!(state(&reopened), after, "{line}");
+    }
+}
+
+#[test]
 fn a_fill_that_replaces_a_slider_survives_undo_redo_and_reopen() {
     // FillCells removes the destination: the reopened file has no slider.
     let mut w = Workbench::from_script("B1 = Slider(0,10)\nq = B1 * 2").unwrap();

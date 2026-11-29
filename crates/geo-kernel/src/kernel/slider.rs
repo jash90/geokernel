@@ -61,12 +61,12 @@ impl Construction {
         self.saved_slider_bounds.get(&id).map_or_else(
             || {
                 self.slider_bounds(id)
-                    .map(|bound| bound.map(|v| v.to_string()))
+                    .map(|bound| bound.map(bound_source))
             },
             |bounds| {
                 bounds.map(|bound| {
                     bound.map(|bound| match bound {
-                        Bound::Literal(v) => v.to_string(),
+                        Bound::Literal(v) => bound_source(v),
                         Bound::Object(id) | Bound::Passive(id) => {
                             let label = self.label(id);
                             if label.starts_with('\0') {
@@ -283,7 +283,7 @@ impl Construction {
         if matches!(crate::script::ungroup(source), "?" | "NaN") {
             return Ok(Bound::Literal(f64::NAN));
         }
-        if let Some(v) = crate::expr::plain_number(source).filter(|v| v.is_finite()) {
+        if let Some(v) = crate::expr::plain_number(source).filter(|v| !v.is_nan()) {
             return Ok(Bound::Literal(v));
         }
         if let Some(owner) = owner.filter(|&id| source == self.label(id)) {
@@ -508,17 +508,24 @@ impl Construction {
         min: f64,
         max: f64,
     ) -> Result<Id, Error> {
-        if !(value.is_finite() && min.is_finite() && max.is_finite()) {
+        // An assigned infinity leaves an infinite interval, and `a = ?` an
+        // undefined value.
+        if min.is_nan() || max.is_nan() {
             return Err(Error::NotFinite);
         }
         let id = self.add(
             label,
-            Def::Number(if min <= max {
+            Def::Number(if !value.is_finite() {
+                0.0
+            } else if min <= max {
                 clamp(value, [Some(min), Some(max)])
             } else {
                 value
             }),
         )?;
+        if !value.is_finite() {
+            self.set_free_number(id, clamp(value, [Some(min), Some(max)]));
+        }
         self.sliders.push((id.0, min, max));
         self.remember_slider_slot(id);
         if min > max {
@@ -530,6 +537,15 @@ impl Construction {
 
 fn bound_parents(bounds: [Option<Bound>; 2]) -> impl Iterator<Item = Id> {
     bounds.into_iter().flatten().filter_map(Bound::dependency)
+}
+
+/// A literal endpoint as a saved file holds it.
+fn bound_source(value: f64) -> String {
+    match value {
+        f64::INFINITY => "Infinity".into(),
+        f64::NEG_INFINITY => "-Infinity".into(),
+        value => value.to_string(),
+    }
 }
 
 /// `GeoNumeric.setMinFrom`: a value below the minimum moves the minimum to
