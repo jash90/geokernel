@@ -5874,3 +5874,23 @@ cases = ["probability-fdistribution-002"]
 command = "InverseFDistribution"
 form = "number,number,number"
 cases = ["probability-fdistribution-003", "probability-fdistribution-006"]
+
+[[form]]
+command = "IntersectPath"
+form = "polygon,polygon"
+cases = ["geomclip-polygon-001", "geomclip-polygon-002", "geomclip-polygon-003", "georestclip-overlay-001", "georestclip-overlaylabels-001"]
+
+[[form]]
+command = "IntersectRegion"
+form = "polygon,polygon"
+cases = ["misc-alias-001", "misc-alias-003"]
+
+[[form]]
+command = "Difference"
+form = "polygon,polygon"
+cases = ["geomclip-difference-001", "geomclip-difference-003", "geomclip-difference-005", "geomclip-difference-007", "georestclip-overlay-001"]
+
+[[form]]
+command = "Difference"
+form = "polygon,polygon,boolean"
+cases = ["geomclip-difference-002", "geomclip-difference-004", "geomclip-difference-006", "geomclip-difference-008"]
