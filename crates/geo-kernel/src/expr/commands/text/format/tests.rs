@@ -124,3 +124,192 @@ fn function_calls_print_as_the_reference_does() {
     let l = script::exec(&mut c, "l = LaTeX(f, true)").unwrap().unwrap();
     assert_eq!(c.text(l), Some(r"\left(3 \right)^{2} + 3 \; x"));
 }
+
+// The `functexts` recordings of the other spellings and of the special
+// functions: an alias prints as the name of its operation.
+#[test]
+fn function_spellings_print_as_the_reference_does() {
+    let mut c = script::load("a = 0.5\nb = 2\n").unwrap();
+    for (source, plain, latex) in [
+        (
+            "asind(a)",
+            "sin⁻¹(a)",
+            r"\operatorname{sin⁻¹} \left( a \right)",
+        ),
+        (
+            "arccosd(a)",
+            "cos⁻¹(a)",
+            r"\operatorname{cos⁻¹} \left( a \right)",
+        ),
+        (
+            "arctand(2)",
+            "tan⁻¹(2)",
+            r"\operatorname{tan⁻¹} \left( 2 \right)",
+        ),
+        (
+            "atan2d(a, b)",
+            "atan2d(a, b)",
+            r"\operatorname{atan2d} \left( a, b \right)",
+        ),
+        (
+            "arctan2d(a, b)",
+            "atan2d(a, b)",
+            r"\operatorname{atan2d} \left( a, b \right)",
+        ),
+        ("NRoot(a, 2)", "nroot(a,2)", r"\sqrt[2]{a}"),
+        (
+            "ncr(b, a)",
+            "nCr(b, a)",
+            r"\operatorname{nCr} \left( b, a \right)",
+        ),
+        (
+            "NCR(b, a)",
+            "nCr(b, a)",
+            r"\operatorname{nCr} \left( b, a \right)",
+        ),
+        (
+            "npr(b, a)",
+            "nPr(b, a)",
+            r"\operatorname{nPr} \left( b, a \right)",
+        ),
+        ("mod(7, 2)", "Mod(7, 2)", r"Mod\left(7, 2 \right)"),
+        ("dIV(7, 2)", "Div(7, 2)", r"Div\left(7, 2 \right)"),
+        ("GcD(8, 6)", "GCD(8, 6)", r"GCD\left(8, 6 \right)"),
+        ("lCm(4, 6)", "LCM(4, 6)", r"LCM\left(4, 6 \right)"),
+        ("mAx(7, 2)", "Max(7, 2)", r"Max\left(7, 2 \right)"),
+        ("mIn(7, 2)", "Min(7, 2)", r"Min\left(7, 2 \right)"),
+        ("erf(a)", "erf(a)", r"\operatorname{erf}\left(a \right)"),
+        ("psi(a)", "psi(a)", r"\psi\left(a \right)"),
+        (
+            "polygamma(1, b)",
+            "polygamma(1, b)",
+            r"\psi_{1}\left(b \right)",
+        ),
+        ("beta(a, b)", "beta(a, b)", r"\Beta \left( a, b \right)"),
+        (
+            "beta(a, b, a)",
+            "beta(a, b, a)",
+            r"\Beta \left( a, b, a \right)",
+        ),
+        (
+            "ibeta(a, b, a)",
+            "betaRegularized(a, b, a)",
+            r"\operatorname{I} \left( a, b, a \right)",
+        ),
+        (
+            "betaRegularized(a, b, a)",
+            "betaRegularized(a, b, a)",
+            r"\operatorname{I} \left( a, b, a \right)",
+        ),
+        ("gamma(a, b)", "gamma(a, b)", r" \gamma \left( a, b \right)"),
+        (
+            "gammaRegularized(a, b)",
+            "gammaRegularized(a, b)",
+            r"\operatorname{P} \left( a, b \right)",
+        ),
+        ("Dirac(a)", "Dirac(a)", r" Dirac \left( a \right)"),
+        // `Dirac(x, t)` does not read its second argument
+        ("Dirac(a, b)", "Dirac(a)", r" Dirac \left( a \right)"),
+        (
+            "Heaviside(a)",
+            "Heaviside(a)",
+            r" Heaviside \left( a \right)",
+        ),
+        (
+            "sinIntegral(a)",
+            "sinIntegral(a)",
+            r"\operatorname{Si} \left( a \right)",
+        ),
+        (
+            "cosIntegral(a)",
+            "cosIntegral(a)",
+            r"\operatorname{Ci} \left( a \right)",
+        ),
+        (
+            "expIntegral(a)",
+            "expIntegral(a)",
+            r"\operatorname{Ei} \left( a \right)",
+        ),
+        (
+            "erf(a)^2",
+            "(erf(a))²",
+            r"\left(\operatorname{erf}\left(a \right) \right)^{2}",
+        ),
+        (
+            "2 erf(a)",
+            "2erf(a)",
+            r"2 \; \operatorname{erf}\left(a \right)",
+        ),
+        (
+            "polygamma(1, a)^2",
+            "(polygamma(1, a))²",
+            r"\left(\psi_{1}\left(a \right) \right)^{2}",
+        ),
+        (
+            "ncr(b, a)^2",
+            "(nCr(b, a))²",
+            r"\left(\operatorname{nCr} \left( b, a \right) \right)^{2}",
+        ),
+    ] {
+        let t = script::exec(&mut c, &format!("t = Text({source}, false)"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.text(t), Some(plain), "{source}");
+        let l = script::exec(&mut c, &format!("l = LaTeX({source}, false)"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.text(l), Some(latex), "{source}");
+    }
+    // the value forms: an angle in degrees, and the delta
+    for (source, value) in [
+        ("asind(a)", "30°"),
+        ("atan2d(a, a)", "45°"),
+        ("Dirac(0)", "∞"),
+    ] {
+        let t = script::exec(&mut c, &format!("t = Text({source}, true)"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.text(t), Some(value), "{source}");
+    }
+}
+
+// A name shadowed by an object or a user function: the object of exactly
+// that name wins, a user function takes its first argument, and the same
+// command in another case is the command.
+#[test]
+fn shadowed_command_names_print_as_the_reference_does() {
+    let mut c = script::load("a = 0.5\nb = 2\nmod = 3\nncr = 7\nNCR = 2\n").unwrap();
+    for (source, plain, latex) in [
+        ("mod(5)", "mod * 5", r"mod \cdot 5"),
+        ("mod(a)", "mod a", r"mod \; a"),
+        ("ncr(a, b)", "ncr (a, b)", r"ncr \; \left(a,\;b \right)"),
+        ("NCR(a, b)", "NCR (a, b)", r"NCR \; \left(a,\;b \right)"),
+        // no object of that name: the command
+        (
+            "Ncr(a, b)",
+            "nCr(a, b)",
+            r"\operatorname{nCr} \left( a, b \right)",
+        ),
+    ] {
+        let t = script::exec(&mut c, &format!("t = Text({source}, false)"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.text(t), Some(plain), "{source}");
+        let l = script::exec(&mut c, &format!("l = LaTeX({source}, false)"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.text(l), Some(latex), "{source}");
+    }
+    script::exec(&mut c, "Mod(x) = x^2").unwrap();
+    for (source, plain) in [
+        ("Mod(b)", "Mod(b)"),
+        ("Mod(b, a)", "Mod(b)"),
+        ("mod(b, a)", "mod (b, a)"),
+        ("MAX(b, a)", "Max(b, a)"),
+    ] {
+        let t = script::exec(&mut c, &format!("t = Text({source}, false)"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.text(t), Some(plain), "{source}");
+    }
+}
