@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{expr, script, Construction, Id, Kind, Value};
+use crate::{expr, script, Construction, Def, Id, Kind, Value};
 
 pub const MAX_ROWS: u16 = 9_999;
 pub const MAX_COLUMNS: u16 = 9_999;
@@ -386,6 +386,18 @@ pub(crate) fn is_fill(name: &str) -> bool {
     )
 }
 
+/// How a destination takes its formula.
+#[derive(Clone, Copy)]
+enum Write {
+    /// `FillRow`, `FillColumn` and a drag give an existing slider the value
+    /// of an independent number: `GeoElementSpreadsheet.setSpreadsheetCell`
+    /// and `RelativeCopy.updateOldValue` end in `processReplace`, which
+    /// sets the value of an independent number of the same type.
+    SliderValue(f64),
+    /// The destination is defined in place.
+    Definition,
+}
+
 pub(crate) fn fill(
     c: &mut Construction,
     command: &str,
@@ -409,25 +421,31 @@ pub(crate) fn fill(
             return Err("a fill result needs a fresh non-cell label".into());
         }
     }
-    let checkpoint = c.checkpoint();
-    // Define the labelled result before preflighting replacements, so the
-    // stage also checks that those replacements preserve its inputs.
-    let result = (|| {
-        let result = if matches!(command, "FillRow" | "FillColumn") {
-            output
-                .map(|label| {
-                    prepare_cells(c, source, Some(label), &mut visited, &mut BTreeSet::new())?;
-                    let id = expr::define(c, label, source, false)?;
-                    c.remember_construction_source(id, source);
-                    Ok::<_, String>(id)
+    // GeoGebra's fill commands return their list argument without a label.
+    // The kernel keeps that return value under the label it was given, as
+    // the independent list of the values the fill wrote: nothing of the
+    // fill then reads a cell after the fill changed its kind.
+    let result = output
+        .filter(|_| matches!(command, "FillRow" | "FillColumn"))
+        .map(|label| (label, fill_result_source(&plan)));
+    let writes: Vec<Write> = plan
+        .iter()
+        .map(|(address, formula)| {
+            matches!(command, "FillRow" | "FillColumn" | "$spreadsheetDrag")
+                .then(|| {
+                    let (id, value) =
+                        script::slider_assignment_value(c, &address.label(), formula)?;
+                    matches!(c.def(id), Def::Number(_)).then_some(Write::SliderValue(value))
                 })
-                .transpose()?
-        } else {
-            None
-        };
+                .flatten()
+                .unwrap_or(Write::Definition)
+        })
+        .collect();
+    let checkpoint = c.checkpoint();
+    let staged = (|| {
         let staged = c.checkpoint();
         let mut inputs = BTreeSet::new();
-        let order = stage_fill(c, &plan, &mut visited, &mut inputs);
+        let order = stage_fill(c, &plan, &writes, &mut visited, &mut inputs);
         c.discard_since(staged);
         let order = order?;
 
@@ -444,9 +462,21 @@ pub(crate) fn fill(
             c.release_definition_sources(bytes);
             return Err(error);
         }
-        Ok::<_, String>((order, result, bytes))
+        if let Some((_, list)) = &result {
+            // The list of the written formulas has to define, in the same
+            // budget, before any destination changes.
+            let probe = c.checkpoint();
+            let temp = format!("\0spreadsheet{}", c.len());
+            let defined = define_fill_result(c, &temp, list);
+            c.discard_since(probe);
+            if let Err(error) = defined {
+                c.release_definition_sources(bytes);
+                return Err(error);
+            }
+        }
+        Ok::<_, String>((order, bytes))
     })();
-    let (order, result, mut reserved) = match result {
+    let (order, mut reserved) = match staged {
         Ok(staged) => staged,
         Err(error) => {
             c.discard_since(checkpoint);
@@ -458,7 +488,15 @@ pub(crate) fn fill(
         let label = address.label();
         reserved -= formula.len();
         c.release_definition_sources(formula.len());
-        let written = script::define_prepared_cell(c, &label, formula);
+        let written = match writes[index] {
+            Write::SliderValue(value) => {
+                let slider = c.id(&label).expect("staged slider");
+                c.assign_slider_number(slider, value)
+                    .map(|_| None)
+                    .map_err(|error| error.to_string())
+            }
+            Write::Definition => script::define_prepared_cell(c, &label, formula),
+        };
         if written.is_err() {
             c.release_definition_sources(reserved);
         }
@@ -466,7 +504,35 @@ pub(crate) fn fill(
             c.request_hidden(id);
         }
     }
-    Ok(result)
+    match result {
+        Some((label, list)) => define_fill_result(c, label, &list).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// The list of the formulas a fill wrote: what `FillRow` and `FillColumn`
+/// return, as `GeoElement[] ret = {list}`.
+fn fill_result_source(plan: &[(Address, String)]) -> String {
+    let mut list = String::from("{");
+    for (_, formula) in plan {
+        if list.len() > 1 {
+            list.push_str(", ");
+        }
+        list.push_str(formula);
+    }
+    list.push('}');
+    list
+}
+
+fn define_fill_result(c: &mut Construction, label: &str, list: &str) -> Result<Id, String> {
+    c.reserve_definition_sources(list.len())?;
+    let result = script::define_after_label(c, label, list)
+        .and_then(|id| id.ok_or_else(|| "a fill result must be a list".into()));
+    c.release_definition_sources(list.len());
+    let id = result?;
+    // The journal saves a fill through the definitions of what it made.
+    c.remember_construction_source(id, list);
+    Ok(id)
 }
 
 /// Stage the new dependencies together so a multi-cell cycle is refused
@@ -474,6 +540,7 @@ pub(crate) fn fill(
 fn stage_fill(
     c: &mut Construction,
     plan: &[(Address, String)],
+    writes: &[Write],
     visited: &mut BTreeSet<Address>,
     inputs: &mut BTreeSet<Address>,
 ) -> Result<Vec<usize>, String> {
@@ -491,6 +558,11 @@ fn stage_fill(
     let mut budget = MAX_CELLS_PER_OPERATION * 4;
     for (index, ((address, formula), &(slot, existing))) in plan.iter().zip(&slots).enumerate() {
         let label = address.label();
+        if let Write::SliderValue(_) = writes[index] {
+            // The slider keeps its definition and only its value changes.
+            targets.insert(slot, (slot, index));
+            continue;
+        }
         prepare_cells(c, formula, Some(&label), visited, inputs)?;
         let temp = format!("\0spreadsheet{}", c.len());
         let before = c.len();

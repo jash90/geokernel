@@ -1035,6 +1035,11 @@ fn record_slider(c: &mut Construction, q: Id, a: Id) -> LocusData {
     let (Some((min, max)), Value::Number(_)) = (c.slider_interval(a), c.value(a)) else {
         return LocusData::default();
     };
+    // An assigned infinity widens the interval without end: no step of the
+    // mover reaches a defined value (`locus-sliderassign-015`).
+    if !min.is_finite() || !max.is_finite() {
+        return LocusData::default();
+    }
     let chain = chain(c, q, a);
     let mut ids = chain.clone();
     ids.push(a.0);

@@ -1,0 +1,197 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-slidercells-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": [],
+          "cells": { "B1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1,{7,50})",
+          "observe": [],
+          "cells": { "A1": "7", "B1": "50" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "B1 = 70",
+          "observe": [],
+          "cells": { "A1": "7", "B1": "70" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": [],
+          "cells": { "B1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "c = 4",
+          "observe": [],
+          "cells": { "B1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1,{7,c})",
+          "observe": [],
+          "cells": { "A1": "7", "B1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": [],
+          "cells": { "B1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 2 B1",
+          "observe": [],
+          "cells": { "B1": "0", "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1,{7,8})",
+          "observe": [],
+          "cells": { "A1": "7", "B1": "8", "C1": "16" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A2 = Slider(0,10)",
+          "observe": [],
+          "cells": { "A2": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "C1 = 2 A2",
+          "observe": [],
+          "cells": { "A2": "0", "C1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(1,{7,9})",
+          "observe": [],
+          "cells": { "A1": "7", "A2": "9", "C1": "18" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A2 = Slider(0,10)",
+          "observe": [],
+          "cells": { "A2": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(1,{7,\"t\"})",
+          "observe": [],
+          "cells": { "A1": "7", "A2": "t" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": [],
+          "cells": { "B1": "0" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:B1,3)",
+          "observe": [],
+          "cells": { "A1": "3", "B1": "3" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

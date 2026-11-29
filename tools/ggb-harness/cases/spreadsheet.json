@@ -1651,6 +1651,158 @@
           "input": "world"
         }
       ]
+    },
+    {
+      "id": "spreadsheet-slidercells-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1,{7,50})",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "B1 = 70",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "c = 4",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1,{7,c})",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C1 = 2 B1",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1,{7,8})",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A2 = Slider(0,10)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "C1 = 2 A2",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(1,{7,9})",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A2 = Slider(0,10)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillColumn(1,{7,\"t\"})",
+          "observe": []
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-slidercells-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "B1 = Slider(0,10)",
+          "observe": []
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:B1,3)",
+          "observe": []
+        }
+      ]
     }
   ]
 }

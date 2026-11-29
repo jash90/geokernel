@@ -1,5 +1,5 @@
 use geo_kernel::spreadsheet::Address;
-use geo_kernel::{script, Construction, Value};
+use geo_kernel::{script, Construction, Kind, Value};
 
 fn assert_number(c: &Construction, label: &str, expected: f64) {
     let id = c.id(label).unwrap();
@@ -156,11 +156,244 @@ fn a_lookup_observes_the_initial_address_even_when_created_later() {
 }
 
 #[test]
-fn fill_refusing_a_slider_replacement_leaves_the_sheet_unchanged() {
-    let mut c = script::load("B1 = Slider(0,10)").unwrap();
-    assert!(script::exec(&mut c, "FillRow(1,{7,8})").is_err());
-    assert!(c.id("A1").is_none());
-    assert_number(&c, "B1", 0.0);
+fn a_row_or_column_fill_sets_the_value_of_an_existing_slider() {
+    // `setSpreadsheetCell` ends in `processReplace`, which sets the value of
+    // an independent number instead of redefining the slider.
+    let mut c = script::load("B1 = Slider(0,10)\nq = B1 * 2").unwrap();
+    let (b1, q) = (c.id("B1").unwrap(), c.id("q").unwrap());
+    script::exec(&mut c, "FillRow(1,{7,8})").unwrap();
+    assert_number(&c, "A1", 7.0);
+    assert_number(&c, "B1", 8.0);
+    assert_eq!(c.id("B1"), Some(b1));
+    assert_eq!(c.slider_bounds(b1), [Some(0.0), Some(10.0)]);
+    assert_number(&c, "q", 16.0);
+    script::exec(&mut c, "FillColumn(2,{9})").unwrap();
+    assert_number(&c, "B1", 9.0);
+    assert_eq!(c.slider_bounds(b1), [Some(0.0), Some(10.0)]);
+    assert_number(&c, "q", 18.0);
+    // An angle is a number of a compatible type: its value goes in radians.
+    script::exec(&mut c, "FillColumn(2,{90°})").unwrap();
+    assert_number(&c, "B1", std::f64::consts::FRAC_PI_2);
+    assert_eq!(c.kind(b1), Kind::Number);
+    assert_eq!(c.slider_bounds(b1), [Some(0.0), Some(10.0)]);
+    // An undefined value keeps the slider too.
+    script::exec(&mut c, "FillColumn(2,{0/0})").unwrap();
+    assert_eq!(c.value(b1), Value::Undefined);
+    assert_eq!(c.slider_bounds(b1), [Some(0.0), Some(10.0)]);
+    assert_eq!(c.value(q), Value::Undefined);
+}
+
+#[test]
+fn a_drag_sets_the_value_of_an_existing_slider() {
+    // `RelativeCopy.updateOldValue` redefines in place, so a constant
+    // replaces the slider's value and a formula the slider itself.
+    use geo_kernel::spreadsheet::drag_line;
+    let mut c = script::load(
+        "A1 = 7\nA3 = 7\nA2 = $A$3 + 1\nB1 = Slider(0,10)\nB2 = Slider(0,10)\nq = B2 * 2",
+    )
+    .unwrap();
+    let (b1, b2) = (c.id("B1").unwrap(), c.id("B2").unwrap());
+    let line = drag_line(
+        &c,
+        Address::parse("A1").unwrap(),
+        Address::parse("B1").unwrap(),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(line, "$spreadsheetDrag(B1:B1, 7)");
+    script::exec(&mut c, &line).unwrap();
+    assert_number(&c, "B1", 7.0);
+    assert_eq!(c.slider_bounds(b1), [Some(0.0), Some(10.0)]);
+    let line = drag_line(
+        &c,
+        Address::parse("A2").unwrap(),
+        Address::parse("B2").unwrap(),
+    )
+    .unwrap()
+    .unwrap();
+    script::exec(&mut c, &line).unwrap();
+    assert_number(&c, "B2", 8.0);
+    assert_eq!(c.slider_bounds(b2), [None, None]);
+    assert_number(&c, "q", 16.0);
+}
+
+#[test]
+fn a_value_assigned_outside_a_slider_interval_widens_its_literal_bounds() {
+    // `GeoNumeric.extendMinMax`: the next 2, 5 or 10 times a power of ten,
+    // or zero when that would cross it.
+    let mut c = script::load("A1 = Slider(0,10)\nlo = 0\nhi = 10\na = Slider(lo,hi)").unwrap();
+    let (a1, a) = (c.id("A1").unwrap(), c.id("a").unwrap());
+    script::exec(&mut c, "FillRow(1,{50})").unwrap();
+    assert_number(&c, "A1", 50.0);
+    assert_eq!(c.slider_bounds(a1), [Some(0.0), Some(50.0)]);
+    script::exec(&mut c, "FillRow(1,{-7})").unwrap();
+    assert_eq!(c.slider_bounds(a1), [Some(-10.0), Some(50.0)]);
+    script::exec(&mut c, "FillRow(1,{12.5})").unwrap();
+    assert_eq!(c.slider_bounds(a1), [Some(-10.0), Some(50.0)]);
+    // A typed assignment widens the same way.
+    script::exec(&mut c, "b = Slider(0,10)").unwrap();
+    script::exec(&mut c, "b = 12.5").unwrap();
+    assert_eq!(c.slider_bounds(c.id("b").unwrap()), [Some(0.0), Some(20.0)]);
+    script::exec(&mut c, "b = -0.5").unwrap();
+    assert_eq!(
+        c.slider_bounds(c.id("b").unwrap()),
+        [Some(-0.5), Some(20.0)]
+    );
+    // Endpoints that name objects are not changeable and clamp the value
+    // (`locus-sliderassign-008`).
+    script::exec(&mut c, "a = 50").unwrap();
+    assert_number(&c, "a", 10.0);
+    assert_eq!(c.slider_bounds(a), [Some(0.0), Some(10.0)]);
+}
+
+#[test]
+fn a_slider_replaced_by_another_definition_loses_its_bounds() {
+    // `FillCells` removes the destination before it writes, and a value of
+    // another type redefines the slider: neither keeps a slider.
+    let mut c = script::load("B1 = Slider(0,10)\nq = B1 * 2\nB2 = Slider(0,10)\nB3 = Slider(0,10)")
+        .unwrap();
+    let (b1, b2, b3) = (
+        c.id("B1").unwrap(),
+        c.id("B2").unwrap(),
+        c.id("B3").unwrap(),
+    );
+    script::exec(&mut c, "FillCells(A1:B1, 3)").unwrap();
+    assert_number(&c, "A1", 3.0);
+    assert_number(&c, "B1", 3.0);
+    assert_eq!(c.id("B1"), Some(b1));
+    assert_eq!(c.slider_bounds(b1), [None, None]);
+    assert!(!c.has_slider_bounds(b1));
+    // A dependent follows the value of the redefined cell.
+    assert_number(&c, "q", 6.0);
+    script::exec(&mut c, "FillCells(B2, {5})").unwrap();
+    assert_number(&c, "B2", 5.0);
+    assert_eq!(c.slider_bounds(b2), [None, None]);
+    script::exec(&mut c, "FillCells(A3:B3, {5})").unwrap();
+    assert_number(&c, "B3", 5.0);
+    assert_eq!(c.slider_bounds(b3), [None, None]);
+    // A value of another type redefines the slider in its place.
+    script::exec(&mut c, "C1 = Slider(0,10)").unwrap();
+    script::exec(&mut c, "A4 = Slider(0,10)").unwrap();
+    script::exec(&mut c, "FillColumn(3,{\"text\"})").unwrap();
+    assert_eq!(c.text(c.id("C1").unwrap()), Some("text"));
+    assert!(!c.has_slider_bounds(c.id("C1").unwrap()));
+    script::exec(&mut c, "FillRow(4,{(1,2)})").unwrap();
+    assert_eq!(
+        c.value(c.id("A4").unwrap()),
+        Value::Point { x: 1.0, y: 2.0 }
+    );
+    assert!(!c.has_slider_bounds(c.id("A4").unwrap()));
+}
+
+#[test]
+fn a_fill_that_cannot_replace_a_cell_changes_no_cells() {
+    // A formula is compiled for the kind of its input: the fill is refused
+    // before any destination changes.
+    let mut c = script::load("A1 = Slider(0,10)\nq = A1 * 2\nB1 = 3\nr = B1 * 2").unwrap();
+    let a1 = c.id("A1").unwrap();
+    let error = script::exec(&mut c, "FillRow(1,{7,\"text\",1})").unwrap_err();
+    assert!(
+        error.contains("a dependent object requires the original cell kind"),
+        "{error}"
+    );
+    assert_eq!(c.value(a1), Value::Number(0.0));
+    assert_eq!(c.slider_bounds(a1), [Some(0.0), Some(10.0)]);
+    assert_number(&c, "B1", 3.0);
+    assert!(c.id("C1").is_none());
+    // A slider that a formula reads cannot become a text either.
+    let error = script::exec(&mut c, "FillRow(1,{\"text\"})").unwrap_err();
+    assert!(
+        error.contains("a dependent object requires the original cell kind"),
+        "{error}"
+    );
+    assert_eq!(c.value(a1), Value::Number(0.0));
+    assert_eq!(c.slider_bounds(a1), [Some(0.0), Some(10.0)]);
+    assert_number(&c, "q", 0.0);
+}
+
+#[test]
+fn a_labelled_fill_keeps_the_written_list_under_its_label() {
+    // GeoGebra's fill commands return their list argument unlabelled. The
+    // kernel keeps that return value under the label it was given, as an
+    // independent list of the written values: nothing of the fill reads a
+    // cell as the kind it had before, so A1 may become a text.
+    use geo_kernel::expr::Element;
+    let mut c = script::load("A1 = 3").unwrap();
+    let r = script::exec(&mut c, r#"r = FillRow(1,{"text",A1^2})"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(c.label(r), "r");
+    assert_eq!(c.text(c.id("A1").unwrap()), Some("text"));
+    assert_number(&c, "B1", 9.0);
+    let list = c.elements(r).unwrap();
+    assert!(matches!(list.get(0), Some(Element::Text("text"))));
+    assert!(matches!(
+        list.get(1),
+        Some(Element::Value(Kind::Number, Value::Number(9.0)))
+    ));
+    // The list is what the fill wrote: it does not follow the cells.
+    script::exec(&mut c, "B1 = 11").unwrap();
+    assert_number(&c, "B1", 11.0);
+    assert!(matches!(
+        c.elements(r).unwrap().get(1),
+        Some(Element::Value(Kind::Number, Value::Number(9.0)))
+    ));
+    script::exec(&mut c, "s = FillColumn(1,{7})").unwrap();
+    assert_number(&c, "A1", 7.0);
+    assert!(matches!(
+        c.elements(c.id("s").unwrap()).unwrap().get(0),
+        Some(Element::Value(Kind::Number, Value::Number(7.0)))
+    ));
+    // A label that names an object or a cell is refused.
+    let error = script::exec(&mut c, "r = FillRow(1,{1})").unwrap_err();
+    assert_eq!(error, "a fill result needs a fresh non-cell label");
+    assert_eq!(c.elements(r).unwrap().len(), 2);
+    let error = script::exec(&mut c, "A1 = FillRow(1,{1})").unwrap_err();
+    assert_eq!(error, "a fill result needs a fresh non-cell label");
+    assert_number(&c, "A1", 7.0);
+}
+
+#[test]
+fn a_constant_assignment_sets_a_slider_and_another_definition_replaces_it() {
+    // `processReplace`: an independent number of the same type sets the
+    // value, anything else redefines the slider without its bounds.
+    let mut c = script::load("a = Slider(0,10)\nb = 3").unwrap();
+    let a = c.id("a").unwrap();
+    assert!(script::is_slider_assignment(&c, "a = 3 + 5"));
+    assert!(script::is_slider_assignment(&c, "a = sqrt(2)"));
+    assert!(script::is_slider_assignment(&c, "a = 90°"));
+    assert!(script::is_slider_assignment(&c, "a = 5!"));
+    assert!(script::is_slider_assignment(&c, "a = nCr(5,2)"));
+    assert!(!script::is_slider_assignment(&c, "a = b + 1"));
+    assert!(!script::is_slider_assignment(&c, "a = ? + b"));
+    // A command GeoGebra computes with an algorithm is dependent over
+    // constants too: `Max(1,2)` replaces the slider.
+    assert!(!script::is_slider_assignment(&c, "a = Max(1,2)"));
+    script::exec(&mut c, "a = Max(1,2)").unwrap();
+    assert_number(&c, "a", 2.0);
+    assert!(!c.has_slider_bounds(a));
+    script::exec(&mut c, "a = Slider(0,10)").unwrap();
+    assert!(script::is_slider_assignment(&c, "a = 3 + 5"));
+    assert!(script::is_slider_assignment(&c, "a = sqrt(2)"));
+    assert!(!script::is_slider_assignment(&c, "a = b + 1"));
+    assert!(!script::is_slider_assignment(&c, "a = ? + b"));
+    script::exec(&mut c, "a = 3 + 5").unwrap();
+    assert_number(&c, "a", 8.0);
+    assert_eq!(c.slider_bounds(a), [Some(0.0), Some(10.0)]);
+    script::exec(&mut c, "a = sqrt(2)").unwrap();
+    assert_number(&c, "a", std::f64::consts::SQRT_2);
+    script::exec(&mut c, "a = ?").unwrap();
+    assert_eq!(c.value(a), Value::Undefined);
+    assert_eq!(c.slider_bounds(a), [Some(0.0), Some(10.0)]);
+    script::exec(&mut c, "a = b + 1").unwrap();
+    assert_number(&c, "a", 4.0);
+    assert_eq!(c.slider_bounds(a), [None, None]);
+    script::exec(&mut c, "b = 5").unwrap();
+    assert_number(&c, "a", 6.0);
+    script::exec(&mut c, "c = Slider(0,10)").unwrap();
+    script::exec(&mut c, "c = \"text\"").unwrap();
+    assert_eq!(c.text(c.id("c").unwrap()), Some("text"));
+    assert!(!c.has_slider_bounds(c.id("c").unwrap()));
 }
 
 #[test]
@@ -191,15 +424,6 @@ fn a_range_keeps_its_budget_when_command_parsing_backtracks() {
     let c = script::load("FillCells(A1:A600, {1})\nv = Sum(A1:A600)\nn = Length(A1:A600)").unwrap();
     assert_number(&c, "v", 600.0);
     assert_number(&c, "n", 600.0);
-}
-
-#[test]
-fn a_labelled_fill_that_cannot_keep_its_result_changes_no_cells() {
-    let mut c = script::load("A1 = 3").unwrap();
-    assert!(script::exec(&mut c, r#"r = FillRow(1,{"text",A1^2})"#).is_err());
-    assert_number(&c, "A1", 3.0);
-    assert!(c.id("B1").is_none());
-    assert!(c.id("r").is_none());
 }
 
 #[test]

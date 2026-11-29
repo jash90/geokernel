@@ -1,5 +1,6 @@
 //! Bounds of free numeric sliders, including expressions.
 
+use super::animation::next_pretty_number;
 use super::{Construction, Def, Error, Id, Value};
 use crate::Kind;
 use std::collections::HashSet;
@@ -58,14 +59,11 @@ impl Construction {
     /// The saved endpoint values or expressions used when writing a slider.
     pub fn slider_bound_sources(&self, id: Id) -> [Option<String>; 2] {
         self.saved_slider_bounds.get(&id).map_or_else(
-            || {
-                self.slider_bounds(id)
-                    .map(|bound| bound.map(|v| v.to_string()))
-            },
+            || self.slider_bounds(id).map(|bound| bound.map(bound_source)),
             |bounds| {
                 bounds.map(|bound| {
                     bound.map(|bound| match bound {
-                        Bound::Literal(v) => v.to_string(),
+                        Bound::Literal(v) => bound_source(v),
                         Bound::Object(id) | Bound::Passive(id) => {
                             let label = self.label(id);
                             if label.starts_with('\0') {
@@ -282,7 +280,7 @@ impl Construction {
         if matches!(crate::script::ungroup(source), "?" | "NaN") {
             return Ok(Bound::Literal(f64::NAN));
         }
-        if let Some(v) = crate::expr::plain_number(source).filter(|v| v.is_finite()) {
+        if let Some(v) = crate::expr::plain_number(source).filter(|v| !v.is_nan()) {
             return Ok(Bound::Literal(v));
         }
         if let Some(owner) = owner.filter(|&id| source == self.label(id)) {
@@ -394,6 +392,82 @@ impl Construction {
         true
     }
 
+    /// The endpoints of the slider `id` that are fixed numbers: `None` for
+    /// an endpoint that names an object or an expression, or is missing.
+    pub fn slider_literal_bounds(&self, id: Id) -> [Option<f64>; 2] {
+        match self.saved_slider_bounds.get(&id) {
+            Some(bounds) => bounds.map(|bound| match bound {
+                Some(Bound::Literal(value)) => Some(value),
+                _ => None,
+            }),
+            None => self
+                .sliders
+                .binary_search_by_key(&id.index(), |&(owner, ..)| owner)
+                .ok()
+                .map_or([None; 2], |slot| {
+                    let (_, min, max) = self.sliders[slot];
+                    [Some(min), Some(max)]
+                }),
+        }
+    }
+
+    /// `GeoNumeric.extendMinMax` with `setMaxFrom` and `setMinFrom`: a value
+    /// assigned to a slider widens its literal interval to contain it, to
+    /// the next 2, 5 or 10 times a power of ten (to zero when that number
+    /// would cross it). An endpoint that names an object or an expression is
+    /// not changeable and stays.
+    pub(super) fn extend_slider_bounds(&mut self, id: Id, value: f64) {
+        if let Some(bounds) = self.saved_slider_bounds.get_mut(&id) {
+            for (end, bound) in bounds.iter_mut().enumerate() {
+                if let Some(Bound::Literal(v)) = *bound {
+                    *bound = Some(Bound::Literal(if end == 0 {
+                        extended_min(v, value)
+                    } else {
+                        extended_max(v, value)
+                    }));
+                }
+            }
+            return;
+        }
+        if let Ok(slot) = self
+            .sliders
+            .binary_search_by_key(&id.0, |&(owner, ..)| owner)
+        {
+            let (owner, min, max) = self.sliders[slot];
+            self.sliders[slot] = (owner, extended_min(min, value), extended_max(max, value));
+        }
+    }
+
+    /// Forgets that `id` is a slider: its bounds, the edges from expression
+    /// endpoints, its placement, animation and style. `Construction.replace`
+    /// installs an object redefined without a slider in the label's place.
+    pub(super) fn forget_slider(&mut self, id: Id) {
+        for parent in self.slider_bound_parents(id) {
+            if let Some(children) = self.children.get_mut(parent.0) {
+                children.remove(id);
+            }
+        }
+        self.saved_slider_bounds.remove(&id);
+        if let Ok(slot) = self
+            .sliders
+            .binary_search_by_key(&id.0, |&(owner, ..)| owner)
+        {
+            self.sliders.remove(slot);
+        }
+        self.slider_default_slots.remove(&id);
+        self.slider_animation_options.remove(&id);
+        self.slider_styles.remove(&id);
+        self.slider_labels.remove(&id);
+        if self
+            .animations
+            .remove(&id)
+            .is_some_and(|animation| animation.playing)
+            && !self.animations.values().any(|animation| animation.playing)
+        {
+            self.animation_running = false;
+        }
+    }
+
     /// Adds a slider, `Slider(min, max)` (`CmdSlider`): a free number with an
     /// interval, which `Locus(Q, slider)` runs through and which
     /// [`Construction::set_number`] keeps its value in. A new number is 0,
@@ -431,17 +505,24 @@ impl Construction {
         min: f64,
         max: f64,
     ) -> Result<Id, Error> {
-        if !(value.is_finite() && min.is_finite() && max.is_finite()) {
+        // An assigned infinity leaves an infinite interval, and `a = ?` an
+        // undefined value.
+        if min.is_nan() || max.is_nan() {
             return Err(Error::NotFinite);
         }
         let id = self.add(
             label,
-            Def::Number(if min <= max {
+            Def::Number(if !value.is_finite() {
+                0.0
+            } else if min <= max {
                 clamp(value, [Some(min), Some(max)])
             } else {
                 value
             }),
         )?;
+        if !value.is_finite() {
+            self.set_free_number(id, clamp(value, [Some(min), Some(max)]));
+        }
         self.sliders.push((id.0, min, max));
         self.remember_slider_slot(id);
         if min > max {
@@ -453,6 +534,45 @@ impl Construction {
 
 fn bound_parents(bounds: [Option<Bound>; 2]) -> impl Iterator<Item = Id> {
     bounds.into_iter().flatten().filter_map(Bound::dependency)
+}
+
+/// A literal endpoint as a saved file holds it.
+fn bound_source(value: f64) -> String {
+    match value {
+        f64::INFINITY => "Infinity".into(),
+        f64::NEG_INFINITY => "-Infinity".into(),
+        value => value.to_string(),
+    }
+}
+
+/// `GeoNumeric.setMinFrom`: a value below the minimum moves the minimum to
+/// zero when the value's floor is positive, otherwise to minus the next
+/// pretty number of its absolute value.
+fn extended_min(min: f64, value: f64) -> f64 {
+    if value < min {
+        if value.floor() > 0.0 {
+            0.0
+        } else {
+            -next_pretty_number(value.abs())
+        }
+    } else {
+        min
+    }
+}
+
+/// `GeoNumeric.setMaxFrom`: a value above the maximum moves the maximum to
+/// zero when the value's ceiling is negative, otherwise to the next pretty
+/// number.
+fn extended_max(max: f64, value: f64) -> f64 {
+    if value > max {
+        if value.ceil() < 0.0 {
+            0.0
+        } else {
+            next_pretty_number(value)
+        }
+    } else {
+        max
+    }
 }
 
 fn clamp(value: f64, [min, max]: [Option<f64>; 2]) -> f64 {

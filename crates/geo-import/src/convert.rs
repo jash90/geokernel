@@ -2000,15 +2000,18 @@ impl Converter {
                     return Ok(Err("the element has no value".into()));
                 };
                 let v = number(text)?;
-                if v.is_finite() {
-                    if let Some([min, max]) = literal_slider_bounds(el) {
-                        Ok(format!("{label} = $slider({v}, {min}, {max})"))
-                    } else {
-                        Ok(format!("{label} = {v}"))
-                    }
+                Ok(if let Some([min, max]) = literal_slider_bounds(el) {
+                    format!("{label} = $slider({v}, {min}, {max})")
+                } else if !v.is_finite() && el.slider.is_some() {
+                    // A free number; `restore_slider` sets its endpoints.
+                    format!("{label} = $slider({v}, -inf, inf)")
+                } else if v.is_nan() {
+                    format!("{label} = ?")
+                } else if v.is_infinite() {
+                    format!("{label} = {}infinity", if v < 0.0 { "-" } else { "" })
                 } else {
-                    Err("the value is not finite".into())
-                }
+                    format!("{label} = {v}")
+                })
             }
             "penstroke" => {
                 use geo_kernel::algo::stroke::{
@@ -2109,7 +2112,8 @@ fn unsupported_element(kind: &str) -> String {
 
 fn literal_slider_bounds(el: &Element) -> Option<[f64; 2]> {
     let [min, max] = el.slider.as_ref()?;
-    Some([num(min.as_deref()?)?, num(max.as_deref()?)?])
+    let bound = |text: &str| num(text).or_else(|| saved_infinity(text));
+    Some([bound(min.as_deref()?)?, bound(max.as_deref()?)?])
 }
 
 fn expression_kind(saved_type: &str) -> Result<Kind, String> {

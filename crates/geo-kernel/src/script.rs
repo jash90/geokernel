@@ -710,22 +710,32 @@ pub(crate) fn define_after_label(
     result
 }
 
-/// The number that a slider assignment such as `b = 10` sets: a growing
-/// command that depends on it can reveal more outputs.
+/// The number that a slider assignment such as `b = 10` or `b = 3 + 5` sets:
+/// a growing command that depends on it can reveal more outputs.
 pub fn slider_assignment_target(c: &Construction, line: &str) -> Option<Id> {
     let (name, rhs, _) = assignment(split_comment(line).0)?;
     slider_assignment_value(c, name, rhs).map(|(id, _)| id)
 }
 
-/// Whether the line assigns a literal value to an existing slider.
+/// Whether the line assigns a constant value to an existing slider.
 pub fn is_slider_assignment(c: &Construction, line: &str) -> bool {
     slider_assignment_target(c, line).is_some()
 }
 
-fn slider_assignment_value(c: &Construction, name: &str, rhs: &str) -> Option<(Id, f64)> {
+/// An assignment to a slider whose value reads no object: `AlgebraProcessor.
+/// processReplace` copies the value of an independent number of the same type
+/// into the slider (`GeoNumeric.set`) instead of redefining it.
+pub(crate) fn slider_assignment_value(
+    c: &Construction,
+    name: &str,
+    rhs: &str,
+) -> Option<(Id, f64)> {
     let id = c.id(name)?;
     c.slider_interval(id)?;
-    Some((id, crate::expr::plain_number(rhs)?))
+    Some((
+        id,
+        crate::expr::plain_number(rhs).or_else(|| crate::expr::independent_number(c, rhs))?,
+    ))
 }
 
 fn implicit_multi_output(c: &Construction, rhs: &str) -> bool {
@@ -1196,9 +1206,9 @@ fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id
             ("$slider", [value, min, max]) => c
                 .add_saved_slider(
                     name,
-                    parse_number(value)?,
-                    parse_number(min)?,
-                    parse_number(max)?,
+                    parse_saved_number(value)?,
+                    parse_saved_number(min)?,
+                    parse_saved_number(max)?,
                 )
                 .map_err(|e| e.to_string()),
             ("$saved", [literal, _definition]) if literal.starts_with("$penStroke(") => {
@@ -2539,6 +2549,16 @@ pub(crate) fn parse_def(c: &Construction, rhs: &str) -> Result<Def, String> {
 pub(crate) fn object(c: &Construction, label: &str) -> Result<Id, String> {
     c.id(label)
         .ok_or_else(|| format!("unknown object `{label}`"))
+}
+
+/// A number as the importer writes it, possibly infinite or undefined.
+fn parse_saved_number(s: &str) -> Result<f64, String> {
+    match s {
+        "inf" => Ok(f64::INFINITY),
+        "-inf" => Ok(f64::NEG_INFINITY),
+        "NaN" => Ok(f64::NAN),
+        _ => parse_number(s),
+    }
 }
 
 fn parse_number(s: &str) -> Result<f64, String> {

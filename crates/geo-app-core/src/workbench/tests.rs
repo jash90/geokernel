@@ -2707,6 +2707,202 @@ fn moved_spreadsheet_point_round_trips_through_the_archive() {
     assert_eq!(wb.spreadsheet_display(a1), "(3, 4)");
 }
 
+fn slider_sheet(w: &Workbench) -> (Option<Value>, Value, [Option<f64>; 2], Value) {
+    let c = w.construction();
+    (
+        c.id("A1").map(|id| c.value(id)),
+        c.value(c.id("B1").unwrap()),
+        c.slider_bounds(c.id("B1").unwrap()),
+        c.value(c.id("q").unwrap()),
+    )
+}
+
+#[test]
+fn a_fill_over_a_slider_survives_undo_redo_and_reopen() {
+    // FillRow sets the slider's value and widens its literal interval.
+    let mut w = Workbench::from_script("B1 = Slider(0,10)\nq = B1 * 2").unwrap();
+    let before = (
+        None,
+        Value::Number(0.0),
+        [Some(0.0), Some(10.0)],
+        Value::Number(0.0),
+    );
+    let after = (
+        Some(Value::Number(7.0)),
+        Value::Number(50.0),
+        [Some(0.0), Some(50.0)],
+        Value::Number(100.0),
+    );
+    assert_eq!(slider_sheet(&w), before);
+    w.run_line("FillRow(1,{7,50})").unwrap();
+    assert_eq!(slider_sheet(&w), after);
+    assert!(w.undo());
+    assert_eq!(slider_sheet(&w), before);
+    assert!(w.redo());
+    assert_eq!(slider_sheet(&w), after);
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&bytes, "Spreadsheet fill over a slider")
+        .unwrap();
+    assert_eq!(slider_sheet(&reopened), after);
+    let mut restored = Workbench::default();
+    assert!(restored
+        .restore_text(&w.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(slider_sheet(&restored), after);
+    // The sheet goes on from the reopened file.
+    reopened.run_line("FillRow(1,{7,8})").unwrap();
+    assert_eq!(
+        slider_sheet(&reopened),
+        (
+            Some(Value::Number(7.0)),
+            Value::Number(8.0),
+            [Some(0.0), Some(50.0)],
+            Value::Number(16.0)
+        )
+    );
+}
+
+#[test]
+fn an_assignment_past_a_slider_interval_survives_undo_and_reopen() {
+    let state = |w: &Workbench| {
+        let c = w.construction();
+        let a = c.id("a").unwrap();
+        (c.value(a), c.slider_bounds(a))
+    };
+    // An expression endpoint clamps the value; a literal one widens, to
+    // infinity for an infinite value.
+    for (line, value, max) in [
+        ("a = Slider(0, m)", 10.0, 10.0),
+        ("a = Slider(0, 10)", 50.0, 50.0),
+    ] {
+        let mut w = Workbench::from_script(&format!("m = 10\n{line}")).unwrap();
+        let before = state(&w);
+        w.run_line("a = 50").unwrap();
+        let after = (Value::Number(value), [Some(0.0), Some(max)]);
+        assert_eq!(state(&w), after);
+        assert!(w.undo());
+        assert_eq!(state(&w), before);
+        assert!(w.redo());
+        assert_eq!(state(&w), after);
+        let bytes = w.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "Assigned slider").unwrap();
+        assert_eq!(state(&reopened), after);
+    }
+    for (slider, line, max) in [
+        ("a = Slider(0, 10)", "a = infinity", f64::INFINITY),
+        ("a = Slider(0, 10)", "a = ?", 10.0),
+        ("a = Slider(0, m)", "a = ?", 10.0),
+    ] {
+        let mut w = Workbench::from_script(&format!("m = 10\n{slider}")).unwrap();
+        w.run_line(line).unwrap();
+        let after = state(&w);
+        assert_eq!(after.1, [Some(0.0), Some(max)], "{line}");
+        let bytes = w.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "Assigned slider").unwrap();
+        assert_eq!(state(&reopened), after, "{line}");
+    }
+}
+
+#[test]
+fn a_fill_that_replaces_a_slider_survives_undo_redo_and_reopen() {
+    // FillCells removes the destination: the reopened file has no slider.
+    let mut w = Workbench::from_script("B1 = Slider(0,10)\nq = B1 * 2").unwrap();
+    w.run_line("FillCells(A1:B1, 3)").unwrap();
+    assert_eq!(
+        slider_sheet(&w),
+        (
+            Some(Value::Number(3.0)),
+            Value::Number(3.0),
+            [None, None],
+            Value::Number(6.0)
+        )
+    );
+    assert!(w.undo());
+    assert_eq!(
+        slider_sheet(&w),
+        (
+            None,
+            Value::Number(0.0),
+            [Some(0.0), Some(10.0)],
+            Value::Number(0.0)
+        )
+    );
+    assert!(w.redo());
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&bytes, "Spreadsheet fill over a slider")
+        .unwrap();
+    let c = reopened.construction();
+    let b1 = c.id("B1").unwrap();
+    assert_eq!(c.value(b1), Value::Number(3.0));
+    assert!(!c.has_slider_bounds(b1));
+    assert_eq!(c.value(c.id("q").unwrap()), Value::Number(6.0));
+}
+
+#[test]
+fn a_labelled_fill_survives_undo_redo_and_reopen() {
+    // The label keeps the list the fill wrote (`{"text", 9}`); A1 may become
+    // a text although the list was computed from it as a number.
+    let mut w = Workbench::default();
+    let a1 = geo_kernel::spreadsheet::Address::parse("A1").unwrap();
+    let b1 = geo_kernel::spreadsheet::Address::parse("B1").unwrap();
+    let result = |w: &Workbench| {
+        w.construction().id("r").map(|id| {
+            let c = w.construction();
+            c.elements(id)
+                .unwrap()
+                .iter()
+                .map(|element| match element {
+                    geo_kernel::expr::Element::Text(text) => text.to_owned(),
+                    geo_kernel::expr::Element::Value(_, Value::Number(value)) => value.to_string(),
+                    _ => "?".to_owned(),
+                })
+                .collect::<Vec<_>>()
+        })
+    };
+    let cells = |w: &Workbench| {
+        (
+            w.spreadsheet_display(a1),
+            w.spreadsheet_display(b1),
+            result(w),
+        )
+    };
+    let after = (
+        "text".to_owned(),
+        "9".to_owned(),
+        Some(["text", "9"].map(String::from).to_vec()),
+    );
+    w.edit_spreadsheet_cell(a1, "3").unwrap();
+    w.run_line(r#"r = FillRow(1,{"text",A1^2})"#).unwrap();
+    assert_eq!(cells(&w), after);
+    assert!(w.undo());
+    assert_eq!(cells(&w), ("3".to_owned(), String::new(), None));
+    assert!(w.redo());
+    assert_eq!(cells(&w), after);
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&bytes, "Labelled spreadsheet fill")
+        .unwrap();
+    assert_eq!(cells(&reopened), after);
+    let mut restored = Workbench::default();
+    assert!(restored
+        .restore_text(&w.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(cells(&restored), after);
+    // A cell the list came from may still change its kind.
+    reopened.run_line("A1 = 7").unwrap();
+    assert_eq!(reopened.spreadsheet_display(a1), "7");
+    assert_eq!(result(&reopened), after.2);
+}
+
 #[test]
 fn label_tool_changes_only_label_visibility_and_replays_it() {
     let mut wb = Workbench::from_script("A = (1, 2)").unwrap();

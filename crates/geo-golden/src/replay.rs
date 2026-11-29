@@ -755,8 +755,11 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
         Step::Redefine { line } => {
             let id = script::assignment_target(c, line)
                 .ok_or_else(|| format!("expected an assignment to an existing label: {line}"))?;
+            // An assigned constant sets the value of a slider.
+            let sets_slider = script::is_slider_assignment(c, line);
             match script::exec(c, line)? {
                 Some(replaced) if replaced == id => Ok(Some(id)),
+                None if sets_slider => Ok(Some(id)),
                 _ => Err(format!("expected one replacement: {line}")),
             }
         }

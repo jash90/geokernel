@@ -108,28 +108,36 @@ impl<'a> Writer<'a> {
         // A free number is a slider when it has a bound, or when its file
         // placed one for it.
         let numeric = c.slider_bound_sources(id);
+        let literals = c.slider_literal_bounds(id);
         let slider_command = script::split_comment(line)
             .0
             .split_once([':', '='])
             .and_then(|(_, rhs)| script::split_call(rhs.trim_start_matches('=').trim()))
             .filter(|(command, args)| *command == "Slider" && args.len() >= 2);
-        let bounds = match c.def(id) {
-            Def::Number(_) => self
-                .presentation
-                .slider_bounds
-                .get(label)
-                .copied()
-                .or_else(|| {
-                    slider_command.map(|(_, args)| {
-                        [0, 1].map(|i| match numeric[i].as_deref() {
-                            Some("NaN") => Some("NaN"),
-                            _ => Some(args[i]),
-                        })
-                    })
-                })
-                .unwrap_or_else(|| numeric.each_ref().map(|n| n.as_deref())),
-            _ => [None; 2],
+        let mut bounds: [Option<String>; 2] = match c.def(id) {
+            Def::Number(_) => match (
+                self.presentation.slider_bounds.get(label).copied(),
+                slider_command,
+            ) {
+                (Some(saved), _) => saved.map(|bound| bound.map(str::to_owned)),
+                (None, Some((_, args))) => [0, 1].map(|i| match numeric[i].as_deref() {
+                    Some("NaN") => Some("NaN".to_owned()),
+                    _ => Some(args[i].to_owned()),
+                }),
+                (None, None) => numeric.clone(),
+            },
+            _ => [None, None],
         };
+        for end in 0..2 {
+            // An assignment widened a literal endpoint (`GeoNumeric.
+            // extendMinMax`): the file keeps the live one.
+            if let (Some(text), Some(live)) = (bounds[end].as_deref(), literals[end]) {
+                if text != "NaN" && c.numeric_value(text) != Some(live) {
+                    bounds[end].clone_from(&numeric[end]);
+                }
+            }
+        }
+        let bounds = bounds.each_ref().map(|bound| bound.as_deref());
         let bounded = bounds.iter().any(Option::is_some);
         // The reference shows a number by giving it an interval around its
         // current value, so the value, and the slider with its bounds, come
