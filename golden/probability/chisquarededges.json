@@ -1,0 +1,380 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "probability-chisquarededges-001",
+      "group": "probability",
+      "script": [
+        "a = InverseChiSquared(4,0)",
+        "b = InverseChiSquared(4,1)",
+        "c = InverseChiSquared(4,-0.5)",
+        "d = InverseChiSquared(4,1.5)",
+        "e1 = InverseChiSquared(4,0/0)",
+        "g1 = InverseChiSquared(0/0,0.5)",
+        "h1 = InverseChiSquared(1/0,0.5)",
+        "k1 = InverseChiSquared(10^308,10^(-300))",
+        "l1 = InverseChiSquared(10^(-3),0.5)",
+        "m1 = InverseChiSquared(2,10^(-300))",
+        "n1 = ChiSquared(0/0,1)",
+        "o1 = ChiSquared(4,0/0,false)",
+        "p1 = InverseChiSquared(1,1-10^(-15))",
+        "f = ChiSquared(4,x)",
+        "g = ChiSquared(-3,x,false)",
+        "m = 3",
+        "q = ChiSquared(m,x,false)",
+        "h = FormulaText(f)",
+        "j = FormulaText(g)",
+        "k = FormulaText(ChiSquared(2,x),false)",
+        "t1 = FormulaText(q)",
+        "t2 = FormulaText(q,false)",
+        "t3 = FormulaText(ChiSquared(m,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "infinity": 1 },
+          "c": { "type": "number", "defined": false },
+          "d": { "type": "number", "defined": false },
+          "e1": { "type": "number", "defined": false },
+          "g1": { "type": "number", "defined": false },
+          "h1": { "type": "number", "defined": false },
+          "k1": { "type": "number", "defined": true, "value": 64.0 },
+          "l1": { "type": "number", "defined": true, "value": 1.3652665095900054E-9 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 },
+          "n1": { "type": "number", "defined": false },
+          "o1": { "type": "number", "defined": false },
+          "p1": { "type": "number", "defined": true, "value": 2.2369621833333325E7 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.026499021160743912],
+              [1.0, 0.09020401043104985],
+              [2.0, 0.2642411176571152],
+              [4.0, 0.5939941502901611],
+              [8.0, 0.9084218055563291]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 5.272695473612669],
+              [1.0, 0.72591217355743],
+              [2.0, 0.0778326557663615],
+              [4.0, 0.00506165311061138],
+              [8.0, 1.2109561730913311E-4]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.2196956447338612],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.20755374871029736],
+              [4.0, 0.1079819330263761],
+              [8.0, 0.020666985354092053]
+            ]
+          },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{4}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{4}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{-3}{2} - 1}}{2^{\\frac{-3}{2}} \\;  \\Gamma \\left( \\frac{-3}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{2}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{2}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "t1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{3}{2} - 1}}{2^{\\frac{3}{2}} \\;  \\Gamma \\left( \\frac{3}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "t2": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{m}{2} - 1}}{2^{\\frac{m}{2}} \\;  \\Gamma \\left( \\frac{m}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "t3": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{3}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{3}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquarededges-002",
+      "group": "probability",
+      "script": [
+        "f = ChiSquared(2,x)",
+        "g = ChiSquared(2,x,false)",
+        "q = ChiSquared(3,x,false)",
+        "a = FormulaText(f)",
+        "b = FormulaText(g)",
+        "c = Text(f)",
+        "d = Text(g)",
+        "e1 = Text(q)",
+        "w = ChiSquared(-4,x)",
+        "g1 = \"\" + w",
+        "h = FormulaText(q)",
+        "j = FormulaText(ChiSquared(4,x,false))",
+        "k = FormulaText(ChiSquared(1,x,false))",
+        "l = Text(ChiSquared(4,x,false))",
+        "m1 = Text(ChiSquared(1,x,false))",
+        "n1 = Text(ChiSquared(-2,x,false))",
+        "o1 = FormulaText(ChiSquared(-2,x,false))",
+        "p1 = Text(ChiSquared(0,x,false))",
+        "q1 = FormulaText(ChiSquared(0,x,false))",
+        "r1 = Text(ChiSquared(2.5,x,false))",
+        "s1 = FormulaText(ChiSquared(0.5,x))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.22119921692859512],
+              [1.0, 0.3934693402873665],
+              [2.0, 0.6321205588285578],
+              [4.0, 0.8646647167633873],
+              [8.0, 0.9816843611112658]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.5],
+              [0.5, 0.38940039153570244],
+              [1.0, 0.3032653298563167],
+              [2.0, 0.18393972058572117],
+              [4.0, 0.06766764161830635],
+              [8.0, 0.00915781944436709]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.2196956447338612],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.20755374871029736],
+              [4.0, 0.1079819330263761],
+              [8.0, 0.020666985354092053]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{2}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{2}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "b": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{2}{2} - 1}}{2^{\\frac{2}{2}} \\;  \\Gamma \\left( \\frac{2}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(2 / 2, x / 2) / gamma(2 / 2))" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(2 / 2 - 1)) / (2^(2 / 2) gamma(2 / 2)))" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(3 / 2 - 1)) / (2^(3 / 2) gamma(3 / 2)))" },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(-4 / 2, x / 2) / gamma(-4 / 2))" },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{3}{2} - 1}}{2^{\\frac{3}{2}} \\;  \\Gamma \\left( \\frac{3}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{4}{2} - 1}}{2^{\\frac{4}{2}} \\;  \\Gamma \\left( \\frac{4}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{1}{2} - 1}}{2^{\\frac{1}{2}} \\;  \\Gamma \\left( \\frac{1}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "l": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(4 / 2 - 1)) / (2^(4 / 2) gamma(4 / 2)))" },
+          "m1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(1 / 2 - 1)) / (2^(1 / 2) gamma(1 / 2)))" },
+          "n1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(-2 / 2 - 1)) / (2^(-2 / 2) gamma(-2 / 2)))" },
+          "o1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{-2}{2} - 1}}{2^{\\frac{-2}{2}} \\;  \\Gamma \\left( \\frac{-2}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "p1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(0 / 2 - 1)) / (2^(0 / 2) gamma(0 / 2)))" },
+          "q1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{0}{2} - 1}}{2^{\\frac{0}{2}} \\;  \\Gamma \\left( \\frac{0}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "r1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(2.5 / 2 - 1)) / (2^(2.5 / 2) gamma(2.5 / 2)))" },
+          "s1": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{0.5}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{0.5}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
+    },
+    {
+      "id": "probability-chisquarededges-003",
+      "group": "probability",
+      "script": [
+        "g = ChiSquared(-3,x,false)",
+        "m = 3",
+        "q = ChiSquared(m,x,false)",
+        "w = ChiSquared(m,x)",
+        "v = ChiSquared(1,x)",
+        "u = ChiSquared(24,x,false)",
+        "a = Text(g)",
+        "b = Text(q)",
+        "c = Text(q,false)",
+        "d = Text(w,false)",
+        "e1 = Text(v)",
+        "g1 = Text(u)",
+        "h = FormulaText(u)",
+        "j = FormulaText(v)",
+        "k = FormulaText(w,false)",
+        "n = -2",
+        "r = ChiSquared(n,x,false)",
+        "s = FormulaText(r,false)",
+        "t = Text(r,false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, { "infinity": 1 }],
+              [0.5, 5.272695473612669],
+              [1.0, 0.72591217355743],
+              [2.0, 0.0778326557663615],
+              [4.0, 0.00506165311061138],
+              [8.0, 1.2109561730913311E-4]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.2196956447338612],
+              [1.0, 0.24197072451914334],
+              [2.0, 0.20755374871029736],
+              [4.0, 0.1079819330263761],
+              [8.0, 0.020666985354092053]
+            ]
+          },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.08110858834532415],
+              [1.0, 0.1987480430987992],
+              [2.0, 0.42759329552912023],
+              [4.0, 0.7385358700508892],
+              [8.0, 0.9539882943107685]
+            ]
+          },
+          "v": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.5204998778130466],
+              [1.0, 0.6826894921370859],
+              [2.0, 0.842700792949715],
+              [4.0, 0.9544997361036424],
+              [8.0, 0.9953222650189526]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 2.3258449588026648E-15],
+              [1.0, 3.709685504446863E-12],
+              [2.0, 4.608077816501349E-9],
+              [4.0, 3.4718046044345064E-6],
+              [8.0, 9.622684866218392E-4]
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(-3 / 2 - 1)) / (2^(-3 / 2) gamma(-3 / 2)))" },
+          "b": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(3 / 2 - 1)) / (2^(3 / 2) gamma(3 / 2)))" },
+          "c": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(3 / 2 - 1)) / (2^(3 / 2) gamma(3 / 2)))" },
+          "d": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(3 / 2, x / 2) / gamma(3 / 2))" },
+          "e1": { "type": "text", "defined": true, "text": "If(x < 0, 0, gamma(1 / 2, x / 2) / gamma(1 / 2))" },
+          "g1": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(24 / 2 - 1)) / (2^(24 / 2) gamma(24 / 2)))" },
+          "h": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{24}{2} - 1}}{2^{\\frac{24}{2}} \\;  \\Gamma \\left( \\frac{24}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "j": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{1}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{1}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "k": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{ \\gamma \\left( \\frac{m}{2}, \\frac{x}{2} \\right)}{ \\Gamma \\left( \\frac{m}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "r": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "s": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\mathit{e}^{\\frac{-x}{2}} \\; x^{\\frac{n}{2} - 1}}{2^{\\frac{n}{2}} \\;  \\Gamma \\left( \\frac{n}{2} \\right)}& : \\text{otherwise} \\end{array}\\right. " },
+          "t": { "type": "text", "defined": true, "text": "If(x < 0, 0, (ℯ^((-x) / 2) x^(-2 / 2 - 1)) / (2^(-2 / 2) gamma(-2 / 2)))" }
+        }
+      ]
+    }
+  ]
+}

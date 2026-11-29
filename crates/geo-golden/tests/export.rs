@@ -3866,6 +3866,28 @@ fn gamma_functions_round_trip_with_explicit_flags() {
 }
 
 #[test]
+fn chisquared_functions_round_trip_with_explicit_flags() {
+    let wb = Workbench::from_script(
+        "s = 3\nf = ChiSquared(s,(x))\ng = 2*ChiSquared(s,x)\nh = If(x>0,ChiSquared(s,x),0)\nk = ChiSquared(s,+x,false)\na = f(1.5)\nb = g(1.5)\nc = h(1.5)\nd = k(1.5)\ne = InverseChiSquared(s,0.25)\nr = ChiSquared(s,1.5,false)",
+    )
+    .unwrap();
+    let xml = exported_xml(&wb);
+    assert!(xml.contains("a0=\"s\" a1=\"x\" a2=\"true\""));
+    assert!(xml.contains("2*ChiSquared(s,x, true)"));
+    assert!(xml.contains("a1=\"ChiSquared(s,x, true)\""));
+    assert!(xml.contains("a0=\"s\" a1=\"x\" a2=\"false\""));
+    assert!(!xml.contains("+x"));
+    let (_, reopened) = round_trip("ChiSquared functions", &wb, None);
+    for label in ["a", "b", "c", "d", "e", "r"] {
+        let value = |w: &Workbench| {
+            let c = w.construction();
+            c.value(c.id(label).unwrap())
+        };
+        assert_eq!(value(&reopened), value(&wb), "{label}");
+    }
+}
+
+#[test]
 fn values_of_kept_distributions_reload_undefined() {
     // After a refused build the commands show the distribution they kept.
     // The pinned reference loads the saved file with new algorithms, which

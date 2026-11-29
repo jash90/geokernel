@@ -121,6 +121,8 @@ PARTIAL = {
     "InverseWeibull": "Weibull quantile for a numeric probability.",
     "Gamma": "Numeric density, cumulative probability and the explicit distribution function in x.",
     "InverseGamma": "Gamma quantile for a numeric probability.",
+    "ChiSquared": "Numeric density, cumulative probability and the explicit distribution function in x.",
+    "InverseChiSquared": "Chi-squared quantile for a numeric probability.",
     "Locus": "Tracing point with a movable path point or slider, slope function with initial point, or slope field with initial point",
     "Line": "Line(point, point); Line(point, line, segment or ray); Line(point, vector)",
     "Segment": "Segment(point, point); Segment(point, length); Segment(point, point, polygon) creates no output",

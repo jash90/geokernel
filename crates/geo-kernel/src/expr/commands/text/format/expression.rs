@@ -460,6 +460,43 @@ impl Format {
                 }
             }
             Node::Probability(
+                Probability::ChiSquared { function: true },
+                [_, freedom, x, flag],
+            ) => {
+                // The reference builds the expression from the live input,
+                // so unsubstituted LaTeX keeps its name, not the command.
+                // Plain text shows the function's value string either way.
+                // Neither simplifies the halved degrees of freedom.
+                let x = term(x, 0)?;
+                let freedom = if substitute || !self.latex {
+                    self.number(ctx.full_number(freedom))
+                } else {
+                    term(freedom, 0)?
+                };
+                let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
+                let branch = match (self.latex, cumulative) {
+                    (true, true) => format!(
+                        r"\frac{{ \gamma \left( \frac{{{freedom}}}{{2}}, \frac{{{x}}}{{2}} \right)}}{{ \Gamma \left( \frac{{{freedom}}}{{2}} \right)}}"
+                    ),
+                    (false, true) => {
+                        format!("gamma({freedom} / 2, {x} / 2) / gamma({freedom} / 2)")
+                    }
+                    (true, false) => format!(
+                        r"\frac{{\mathit{{e}}^{{\frac{{-{x}}}{{2}}}} \; {x}^{{\frac{{{freedom}}}{{2}} - 1}}}}{{2^{{\frac{{{freedom}}}{{2}}}} \;  \Gamma \left( \frac{{{freedom}}}{{2}} \right)}}"
+                    ),
+                    (false, false) => format!(
+                        "(ℯ^((-{x}) / 2) {x}^({freedom} / 2 - 1)) / (2^({freedom} / 2) gamma({freedom} / 2))"
+                    ),
+                };
+                if self.latex {
+                    format!(
+                        r"\left\{{\begin{{array}}{{ll}} 0& : {x} < 0\\ {branch}& : \text{{otherwise}} \end{{array}}\right. "
+                    )
+                } else {
+                    format!("If({x} < 0, 0, {branch})")
+                }
+            }
+            Node::Probability(
                 op @ (Probability::Normal { function: true }
                 | Probability::Cauchy { function: true }
                 | Probability::Logistic { function: true }),

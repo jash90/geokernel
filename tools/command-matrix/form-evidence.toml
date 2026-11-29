@@ -5779,3 +5779,28 @@ cases = ["probability-gamma-001", "probability-gamma-006", "probability-distcach
 command = "InverseGamma"
 form = "number,number,number"
 cases = ["probability-gamma-003", "probability-gamma-006", "probability-distcache-012"]
+
+[[form]]
+command = "ChiSquared"
+form = "number,number"
+cases = ["probability-chisquared-001", "probability-chisquared-006"]
+
+[[form]]
+command = "ChiSquared"
+form = "number,number,boolean"
+cases = ["probability-chisquared-001", "probability-chisquared-006"]
+
+[[form]]
+command = "ChiSquared"
+form = "number,function"
+cases = ["probability-chisquared-002"]
+
+[[form]]
+command = "ChiSquared"
+form = "number,function,boolean"
+cases = ["probability-chisquared-002"]
+
+[[form]]
+command = "InverseChiSquared"
+form = "number,number"
+cases = ["probability-chisquared-003", "probability-chisquared-006"]

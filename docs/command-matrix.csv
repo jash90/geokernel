@@ -306,8 +306,8 @@ Gamma,,probability,P2,done,4,4,"Numeric density, cumulative probability and the 
 InverseGamma,,probability,P2,done,1,1,Gamma quantile for a numeric probability.
 Cauchy,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseCauchy,,probability,P2,done,1,1,Cauchy quantile for a numeric probability.
-ChiSquared,,probability,,out_of_scope,,,
-InverseChiSquared,,probability,,out_of_scope,,,
+ChiSquared,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
+InverseChiSquared,,probability,P2,done,1,1,Chi-squared quantile for a numeric probability.
 Exponential,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseExponential,,probability,P2,done,1,1,Exponential quantile for a numeric probability.
 HyperGeometric,,probability,,out_of_scope,,,
