@@ -312,6 +312,9 @@ struct Inputs {
     carrier: Value,
     raw: Option<(f64, f64, f64)>,
     conic: Option<Operand>,
+    /// Whether the line is a segment or ray that allows outlying
+    /// intersections.
+    outlying: bool,
 }
 
 impl Inputs {
@@ -320,6 +323,7 @@ impl Inputs {
             carrier: c.value(d.line),
             raw: c.raw_carrier(d.line),
             conic: Operand::get(c, d.conic),
+            outlying: c.allow_outlying_intersections(d.line),
         }
     }
 
@@ -327,6 +331,7 @@ impl Inputs {
         self.carrier.identical(&other.carrier)
             && self.raw == other.raw
             && Operand::same(self.conic, other.conic)
+            && self.outlying == other.outlying
     }
 }
 

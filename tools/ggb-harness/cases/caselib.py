@@ -35,6 +35,11 @@ def setn(label, v):
     return {"action": "set_number", "label": label, "value": float(v)}
 
 
+def outlying(label, allowed):
+    """Set whether intersections with a segment, ray, arc or sector may lie outside it."""
+    return {"action": "outlying_intersections", "label": label, "allowed": bool(allowed)}
+
+
 class Cases:
     """The cases of one group, written to cases/<group>.json."""
 

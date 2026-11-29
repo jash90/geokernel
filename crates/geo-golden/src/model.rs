@@ -181,6 +181,12 @@ pub enum Step {
         min: f64,
         max: f64,
     },
+    /// Whether intersections with the segment, ray, arc or sector may lie
+    /// outside it.
+    OutlyingIntersections {
+        label: String,
+        allowed: bool,
+    },
     /// `error`: the kernel's exact failure, when the case asserts it.
     Reject {
         line: String,
@@ -217,6 +223,7 @@ struct RawStep {
     infinity: Option<i8>,
     min: Option<f64>,
     max: Option<f64>,
+    allowed: Option<bool>,
     line: Option<String>,
     error: Option<String>,
     reference_parse_error: Option<bool>,
@@ -260,6 +267,11 @@ impl<'de> Deserialize<'de> for Step {
         if raw.action != "slider_animation" && raw.options.is_some() {
             return Err(D::Error::custom(
                 "only step `slider_animation` takes `options`",
+            ));
+        }
+        if raw.action != "outlying_intersections" && raw.allowed.is_some() {
+            return Err(D::Error::custom(
+                "only step `outlying_intersections` takes `allowed`",
             ));
         }
         if raw.action != "anchor_text" && raw.point.is_some() {
@@ -347,6 +359,17 @@ impl<'de> Deserialize<'de> for Step {
                     label: raw.label.ok_or_else(|| need("label"))?,
                     min: raw.min.ok_or_else(|| need("min"))?,
                     max: raw.max.ok_or_else(|| need("max"))?,
+                })
+            }
+            "outlying_intersections" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom(
+                        "step `outlying_intersections` takes only `label` and `allowed`",
+                    ));
+                }
+                Ok(Step::OutlyingIntersections {
+                    label: raw.label.ok_or_else(|| need("label"))?,
+                    allowed: raw.allowed.ok_or_else(|| need("allowed"))?,
                 })
             }
             "reject" | "add" | "redefine" | "append" => {

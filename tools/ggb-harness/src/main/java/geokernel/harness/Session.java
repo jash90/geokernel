@@ -73,6 +73,7 @@ import org.geogebra.common.kernel.geos.GeoImage;
 import org.geogebra.common.kernel.geos.GeoText;
 import org.geogebra.common.kernel.geos.GeoInputBox;
 import org.geogebra.common.kernel.geos.GeoLine;
+import org.geogebra.common.kernel.geos.LimitedPath;
 import org.geogebra.common.kernel.geos.GeoList;
 import org.geogebra.common.kernel.geos.GeoLocus;
 import org.geogebra.common.kernel.geos.GeoLocusStroke;
@@ -677,6 +678,18 @@ final class Session {
             options.put(attribute.group(1), attribute.group(2));
         }
         return options;
+    }
+
+    /**
+     * Sets whether intersections with a segment, ray, arc or sector may lie
+     * outside it, as the properties dialog does (OutlyingIntersectionsModel).
+     */
+    void setOutlyingIntersections(String label, boolean allowed) {
+        if (!(lookup(label) instanceof LimitedPath path)) {
+            throw new IllegalArgumentException(label + " is not a limited path");
+        }
+        path.setAllowOutlyingIntersections(allowed);
+        path.toGeoElement().updateRepaint();
     }
 
     void anchorText(String label, String point) {

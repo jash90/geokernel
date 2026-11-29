@@ -7,7 +7,8 @@
 
 //! Common tangents via the points of contact on the first conic.
 
-use super::conics::{on_part, Intersection, SavedSlots};
+use super::conics::{Intersection, Parts, SavedSlots};
+use super::pair::Operand;
 use super::Pt;
 use crate::algo::{conic_nd::ConicData, lines::LineDef, CONIC_OBJECTS};
 use crate::kernel::{Construction, Def, Id, Value};
@@ -115,13 +116,21 @@ impl CommonTangentState {
         };
         let part = c.arc(def.first);
         // The helper intersects the first conic's path, so only that
-        // operand's arc limits the points of contact.
-        let on_path = |point| part.as_ref().is_none_or(|part| on_part(part, point));
-        let mut points = self.intersection.update(&auxiliary, &a, false, on_path);
+        // operand's arc limits the points of contact (`AlgoIntersectConics`
+        // asks `isIntersectionPointIncident`, which a part with outlying
+        // intersections answers for its whole conic).
+        let operand = Operand::get(c, def.first);
+        let on_path = |point| operand.is_some_and(|operand| operand.contains(point));
+        let parts = Parts::new(None, part.as_ref());
+        let mut points = self
+            .intersection
+            .update(&auxiliary, &a, parts, false, on_path);
         if initialize && part.is_some() {
             // The reference helper computes at creation and again during
             // the first tangent computation, fixing its slot permutation.
-            points = self.intersection.update(&auxiliary, &a, false, on_path);
+            points = self
+                .intersection
+                .update(&auxiliary, &a, parts, false, on_path);
         }
         *assign_slots(&a, &b, points).get(usize::from(def.which))?
     }

@@ -243,7 +243,7 @@ fn retained_spline(c: &Construction, curve: Id) -> Option<Cartesian<'_>> {
 
 fn line_roots(c: &Construction, curve: Id, line: Id) -> CurveRoots {
     let cartesian = Cartesian::new(c, curve).or_else(|| retained_spline(c, curve));
-    let Some((cartesian, carrier)) = cartesian.zip(Carrier::of(c, line)) else {
+    let Some((cartesian, carrier)) = cartesian.zip(Carrier::intersection_carrier(c, line)) else {
         return Vec::new();
     };
     let (start, end) = cartesian.parameter_bounds();

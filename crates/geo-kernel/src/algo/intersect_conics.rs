@@ -21,7 +21,7 @@ mod roots;
 #[path = "intersect_conics_state.rs"]
 mod state;
 
-use self::distance::distance;
+use self::distance::{distance, part_distance};
 use self::roots::cubic;
 pub(crate) use self::roots::polynomial_roots;
 pub(in crate::algo) use self::roots::{
@@ -72,6 +72,27 @@ pub(crate) fn on_part(part: &ArcData, point: (f64, f64)) -> bool {
     on_part_with_precision(part, point, MIN_PRECISION)
 }
 
+/// `isIntersectionPointIncident` of an arc or a sector: the points of its
+/// part (`isOnPath`), or those of its whole conic (`isOnFullConic`) while it
+/// allows outlying intersections.
+pub(crate) fn part_incident(part: &ArcData, outlying: bool, point: (f64, f64)) -> bool {
+    part_incident_with_precision(part, outlying, point, MIN_PRECISION)
+}
+
+/// [`part_incident`] with the precision the caller passes in the reference.
+pub(crate) fn part_incident_with_precision(
+    part: &ArcData,
+    outlying: bool,
+    point: (f64, f64),
+    eps: f64,
+) -> bool {
+    if outlying {
+        part.conic.on_full_conic(point, eps)
+    } else {
+        on_part_with_precision(part, point, eps)
+    }
+}
+
 pub(crate) fn on_part_with_precision(part: &ArcData, point: (f64, f64), eps: f64) -> bool {
     let conic = &part.conic;
     if !part.defined || !conic.on_full_conic(point, eps) {
@@ -106,6 +127,7 @@ pub(crate) fn on_part_with_precision(part: &ArcData, point: (f64, f64), eps: f64
 fn solve(
     a: &ConicData,
     b: &ConicData,
+    parts: Parts,
     pencil: &mut ConicData,
     scratch: &mut RawScratch,
     continuous: bool,
@@ -127,14 +149,14 @@ fn solve(
     };
 
     let degenerate_input = a.ty.has_lines() || b.ty.has_lines();
-    let found = test_points(a, b, &mut p, MIN_PRECISION);
+    let found = test_points(a, b, parts, &mut p, MIN_PRECISION);
     if degenerate_input {
         scratch.points = p;
     }
     if !found {
         let mut eps = MAX_PRECISION;
         while eps <= MIN_PRECISION {
-            p = intersect(a, b, pencil, scratch, eps);
+            p = intersect(a, b, parts, pencil, scratch, eps);
             if p.iter().any(Option::is_some) {
                 break;
             }
@@ -146,6 +168,31 @@ fn solve(
         p
     } else {
         compact(p)
+    }
+}
+
+/// The arc or sector each operand of a conic pair is, which `testPoints`
+/// measures the distance of a point from as `GeoConicPart` does: from the
+/// part, not from its whole conic. `None` for a full conic.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Parts<'a>([Option<&'a ArcData>; 2]);
+
+impl<'a> Parts<'a> {
+    pub(crate) const fn new(first: Option<&'a ArcData>, second: Option<&'a ArcData>) -> Self {
+        Self([first, second])
+    }
+
+    /// The parts of the operands in the other order.
+    fn swapped(self) -> Self {
+        Self([self.0[1], self.0[0]])
+    }
+
+    /// `GeoConic.distance` of the operand `i`.
+    fn distance(self, i: usize, conic: &ConicData, point: (f64, f64)) -> f64 {
+        match self.0[i] {
+            Some(part) => part_distance(part, point),
+            None => distance(conic, point),
+        }
     }
 }
 
@@ -226,14 +273,14 @@ fn with_degenerate(conic: &ConicData, degenerate: &ConicData, eps: f64) -> Point
     }
 }
 
-fn test_points(a: &ConicData, b: &ConicData, p: &mut Points, eps: f64) -> bool {
+fn test_points(a: &ConicData, b: &ConicData, parts: Parts, p: &mut Points, eps: f64) -> bool {
     for slot in p.iter_mut() {
         let Some((x, y)) = *slot else { continue };
         let raw = (x, y);
         let rounded = (check_decimal_fraction(x), check_decimal_fraction(y));
         let q = if raw != rounded
-            && distance(a, rounded) <= distance(a, raw)
-            && distance(b, rounded) <= distance(b, raw)
+            && parts.distance(0, a, rounded) <= parts.distance(0, a, raw)
+            && parts.distance(1, b, rounded) <= parts.distance(1, b, raw)
         {
             rounded
         } else {
@@ -251,6 +298,7 @@ fn test_points(a: &ConicData, b: &ConicData, p: &mut Points, eps: f64) -> bool {
 fn intersect(
     a: &ConicData,
     b: &ConicData,
+    parts: Parts,
     pencil: &mut ConicData,
     scratch: &mut RawScratch,
     eps: f64,
@@ -259,49 +307,64 @@ fn intersect(
     let n = b.matrix;
     let minor = |i: usize, j: usize| (m[i] * n[j] - m[j] * n[i]).abs();
     if minor(0, 1) < eps && minor(0, 3) < eps && minor(1, 3) < eps {
-        return equal_quadratic_parts(a, b, &mut scratch.points, eps);
+        return equal_quadratic_parts(a, b, parts, &mut scratch.points, eps);
     }
 
     // Eliminate a variable directly when one equation is linear in it.
     // The special branches keep the ordering of the reference solver.
-    for (first, second) in [(a, b), (b, a)] {
+    let orders = [(a, b, parts), (b, a, parts.swapped())];
+    for (first, second, order) in orders {
         let m = first.matrix;
         let n = second.matrix;
         if m[0] == 0.0 && m[1] == 0.0 && n[3] == 0.0 {
-            return solve_bilinear(first, second, scratch, eps);
+            return solve_bilinear(first, second, order, scratch, eps);
         }
     }
-    for (first, second) in [(a, b), (b, a)] {
+    for (first, second, order) in orders {
         let m = first.matrix;
         let n = second.matrix;
         if m[3] == 0.0 && n[3] == 0.0 {
             if m[1] == 0.0 {
-                return solve_axis_parabola(first, second, scratch, true, eps);
+                return solve_axis_parabola(first, second, order, scratch, true, eps);
             }
             if m[0] == 0.0 {
-                return solve_axis_parabola(first, second, scratch, false, eps);
+                return solve_axis_parabola(first, second, order, scratch, false, eps);
             }
         }
     }
     for vertical in [true, false] {
-        for (first, second) in [(a, b), (b, a)] {
+        for (first, second, order) in orders {
             let m = first.matrix;
             let n = second.matrix;
             if m[usize::from(!vertical)] == 0.0 && n[0] == 0.0 && n[1] == 0.0 {
-                return solve_one_quadratic(first, second, scratch, vertical, eps);
+                return solve_one_quadratic(first, second, order, scratch, vertical, eps);
             }
         }
     }
 
-    let p = degenerate_pencil(a, b, normalize(m), normalize(n), pencil, eps);
+    let p = degenerate_pencil(a, b, parts, normalize(m), normalize(n), pencil, eps);
     if p.iter().any(Option::is_some) {
         p
     } else {
-        degenerate_pencil(b, a, normalize(n), normalize(m), pencil, eps)
+        degenerate_pencil(
+            b,
+            a,
+            parts.swapped(),
+            normalize(n),
+            normalize(m),
+            pencil,
+            eps,
+        )
     }
 }
 
-fn equal_quadratic_parts(a: &ConicData, b: &ConicData, scratch: &mut Points, eps: f64) -> Points {
+fn equal_quadratic_parts(
+    a: &ConicData,
+    b: &ConicData,
+    parts: Parts,
+    scratch: &mut Points,
+    eps: f64,
+) -> Points {
     let m = a.matrix;
     let n = b.matrix;
     let (i, sign) = if m[0] == 0.0 && n[0] == 0.0 && m[1] == 0.0 && n[1] == 0.0 {
@@ -315,7 +378,7 @@ fn equal_quadratic_parts(a: &ConicData, b: &ConicData, scratch: &mut Points, eps
     let line = [2.0 * entry(4), 2.0 * entry(5), entry(2)];
     for conic in [a, b] {
         scratch[..2].copy_from_slice(&on_line(line, conic, eps));
-        if test_points(a, b, scratch, MIN_PRECISION) {
+        if test_points(a, b, parts, scratch, MIN_PRECISION) {
             return *scratch;
         }
     }
@@ -343,6 +406,7 @@ fn det_derivative([a, b, c, d, e, f]: Matrix, [k, l, m, n, o, p]: Matrix) -> f64
 fn degenerate_pencil(
     a: &ConicData,
     b: &ConicData,
+    parts: Parts,
     m: Matrix,
     n: Matrix,
     pencil: &mut ConicData,
@@ -364,7 +428,7 @@ fn degenerate_pencil(
                 continue;
             }
             let mut p = with_degenerate(conic, pencil, eps);
-            if test_points(a, b, &mut p, MIN_PRECISION) {
+            if test_points(a, b, parts, &mut p, MIN_PRECISION) {
                 return p;
             }
         }
@@ -372,7 +436,13 @@ fn degenerate_pencil(
     [None; 4]
 }
 
-fn solve_bilinear(a: &ConicData, b: &ConicData, scratch: &mut RawScratch, eps: f64) -> Points {
+fn solve_bilinear(
+    a: &ConicData,
+    b: &ConicData,
+    parts: Parts,
+    scratch: &mut RawScratch,
+    eps: f64,
+) -> Points {
     let mut candidates = AxisSolutions::default();
     for vertical in [true, false] {
         let [_, _, c, d, e, f] = axis_matrix(a.matrix, vertical);
@@ -387,8 +457,7 @@ fn solve_bilinear(a: &ConicData, b: &ConicData, scratch: &mut RawScratch, eps: f
         ];
         let (roots, count) = polynomial_roots(coefficients);
         intersect_axes(
-            a,
-            b,
+            (a, b, parts),
             &roots[..count],
             vertical,
             eps,
@@ -410,6 +479,7 @@ fn axis_matrix([a, b, c, d, e, f]: Matrix, vertical: bool) -> Matrix {
 fn solve_axis_parabola(
     a: &ConicData,
     b: &ConicData,
+    parts: Parts,
     scratch: &mut RawScratch,
     vertical: bool,
     eps: f64,
@@ -427,8 +497,7 @@ fn solve_axis_parabola(
     roots[..count].sort_by(f64::total_cmp);
     let mut candidates = AxisSolutions::default();
     intersect_axes(
-        a,
-        b,
+        (a, b, parts),
         &roots[..count],
         vertical,
         eps,
@@ -441,6 +510,7 @@ fn solve_axis_parabola(
 fn solve_one_quadratic(
     a: &ConicData,
     b: &ConicData,
+    parts: Parts,
     scratch: &mut RawScratch,
     vertical: bool,
     eps: f64,
@@ -461,8 +531,7 @@ fn solve_one_quadratic(
     let (roots, count) = cubic(coefficients, eps);
     let mut candidates = AxisSolutions::default();
     intersect_axes(
-        a,
-        b,
+        (a, b, parts),
         &roots[..count],
         vertical,
         eps,
@@ -514,8 +583,7 @@ impl AxisSolutions {
 }
 
 fn intersect_axes(
-    a: &ConicData,
-    b: &ConicData,
+    (a, b, parts): (&ConicData, &ConicData, Parts),
     roots: &[f64],
     vertical: bool,
     eps: f64,
@@ -532,7 +600,7 @@ fn intersect_axes(
             // The line-conic solver writes only the first two scratch slots.
             // The other two can still supply valid points and affect order.
             scratch[..2].copy_from_slice(&on_line(line, conic, eps));
-            test_points(a, b, scratch, 10.0 * eps);
+            test_points(a, b, parts, scratch, 10.0 * eps);
             candidates.collect(scratch);
         }
     }

@@ -1,0 +1,113 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "outlying-ray-001",
+      "group": "outlying",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "r = Ray(A, B)",
+        "C = (-2, -3)",
+        "D = (-2, 3)",
+        "g = Line(C, D)",
+        "P = Intersect(r, g)",
+        "Q = Intersect(g, r)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "outlying_intersections", "label": "r", "allowed": true },
+        { "action": "outlying_intersections", "label": "r", "allowed": false },
+        { "action": "move", "label": "A", "x": -4.0, "y": 0.0 },
+        { "action": "outlying_intersections", "label": "r", "allowed": true },
+        { "action": "outlying_intersections", "label": "r", "allowed": false },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 },
+        { "action": "outlying_intersections", "label": "r", "allowed": true }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 4.0, "c": 0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 4.0, "c": 0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 4.0, "c": 0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": -4.0, "y": 0.0, "a": 0.0, "b": 8.0, "c": -0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": -4.0, "y": 0.0, "a": 0.0, "b": 8.0, "c": -0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": -4.0, "y": 0.0, "a": 0.0, "b": 8.0, "c": -0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 4.0, "c": 0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "r": { "type": "ray", "defined": true, "x": 0.0, "y": 0.0, "a": 0.0, "b": 4.0, "c": 0.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 0.0, "c": -12.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": -2.0, "y": -0.0 }
+        }
+      ]
+    }
+  ]
+}

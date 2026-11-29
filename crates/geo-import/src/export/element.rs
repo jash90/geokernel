@@ -343,6 +343,15 @@ impl<'a> Writer<'a> {
             }
             self.xml.tag("eqnStyle", &attrs)?;
         }
+        // `GeoSegment`, `GeoRay` and `GeoConicPart` save the flag right after
+        // the equation style, whatever its value.
+        if object_kind.is_limited_path() {
+            self.xml.charge_items(1)?;
+            self.xml.val(
+                "outlyingIntersections",
+                flag(c.allow_outlying_intersections(id)),
+            )?;
+        }
         if let Some(fixed) = saved.and_then(|style| style.fixed) {
             self.xml.val("fixed", flag(fixed))?;
         }

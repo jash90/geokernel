@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 7842;
+const MIN_GOLDEN_CASES: usize = 7860;
 
 #[test]
 fn fit_lines_match_raw_geogebra_coefficients() {
@@ -178,6 +178,15 @@ fn projective_update_cases_agree() {
             )
     });
     assert_eq!(cases.len(), 16);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn outlying_intersections_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("outlying-"));
+    assert_eq!(cases.len(), 18);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }

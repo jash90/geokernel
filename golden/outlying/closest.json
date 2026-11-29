@@ -1,0 +1,102 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "outlying-closest-001",
+      "group": "outlying",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "s = Segment(A, B)",
+        "C = (6, -1)",
+        "D = (6, 3)",
+        "t = Segment(C, D)",
+        "P = ClosestPoint(s, t)",
+        "Q = ClosestPoint(t, s)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "outlying_intersections", "label": "s", "allowed": true },
+        { "action": "outlying_intersections", "label": "s", "allowed": false },
+        { "action": "move", "label": "C", "x": 6.0, "y": 1.0 },
+        { "action": "outlying_intersections", "label": "s", "allowed": true },
+        { "action": "outlying_intersections", "label": "t", "allowed": true },
+        { "action": "outlying_intersections", "label": "s", "allowed": false }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": -1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": -1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": true, "x": 6.0, "y": -0.0 },
+          "Q": { "type": "point", "defined": true, "x": 6.0, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": -1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": 1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": 1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": 1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": true, "x": 6.0, "y": -0.0 },
+          "Q": { "type": "point", "defined": true, "x": 6.0, "y": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 3.0 },
+          "t": { "type": "segment", "defined": true, "x1": 6.0, "y1": 1.0, "x2": 6.0, "y2": 3.0 },
+          "P": { "type": "point", "defined": false },
+          "Q": { "type": "point", "defined": false }
+        }
+      ]
+    }
+  ]
+}

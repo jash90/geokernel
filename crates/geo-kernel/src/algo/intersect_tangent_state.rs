@@ -7,14 +7,16 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+use super::conics::part_incident_with_precision;
 use super::line_conic_state::Slots;
 use super::Pt;
+use crate::algo::arc::PartKey;
 use crate::algo::conic_nd::{ConicData, ConicType};
 use crate::algo::conic_parts::{self, ConicPartDef};
 use crate::algo::line_value;
 use crate::algo::lines::{self, LineDef};
 use crate::kernel::{Construction, Def, Id, Value};
-use crate::tol::STANDARD_PRECISION;
+use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
 
 type Line = (f64, f64, f64);
 
@@ -69,6 +71,10 @@ pub(crate) struct TangentState {
     equal_lines: bool,
     source: Option<Line>,
     conic: Option<ConicData>,
+    /// The arc or sector that is the conic, and whether it allows outlying
+    /// intersections: the tangent point then has to lie on the part
+    /// (`AlgoTangentPoint.isIntersectionPointIncident`).
+    part: Option<(PartKey, bool)>,
     values: [Option<Value>; 2],
     contacts: [Pt; 2],
 }
@@ -90,7 +96,12 @@ impl TangentState {
     }
 
     pub(crate) fn refresh(&mut self, c: &Construction, d: TangentDef, continuous: bool) {
-        let data = c.conic(d.conic).filter(|data| data.defined);
+        let part = c.arc(d.conic);
+        let outlying = c.allow_outlying_intersections(d.conic);
+        let data = part
+            .map(|part| part.conic)
+            .or_else(|| c.conic(d.conic))
+            .filter(|data| data.defined);
         let source = if d.point {
             c.point(d.input).map(|(x, y)| (x, y, 1.0))
         } else {
@@ -101,26 +112,33 @@ impl TangentState {
             (Some(a), Some(b)) => a.same(&b),
             _ => false,
         };
-        if self.initialized && self.source == source && same_conic {
+        let same_part = part.map(|part| (part.key(), outlying)) == self.part;
+        if self.initialized && self.source == source && same_conic && same_part {
             return;
         }
         self.source = source;
         self.conic = data;
+        self.part = part.map(|part| (part.key(), outlying));
         self.values = [None; 2];
         self.contacts = [None; 2];
 
         if let Some(data) = data.filter(|data| !data.ty.is_degenerate()) {
-            let circle = c
-                .circle(d.conic)
+            let circle = lines::tangent_circle(c, d.conic)
                 .map(|(x, y, r)| lines::CircleMatrix::new(x, y, r));
+            // `isIntersectionPointIncident` of the part with the precision
+            // the reference passes: a full conic takes every point.
+            let incident = |p: (f64, f64), eps: f64| {
+                part.is_none_or(|part| part_incident_with_precision(&part, outlying, p, eps))
+            };
             let on_conic = d.point
                 && c.point(d.input).is_some_and(|p| {
-                    if let Some(circle) = &circle {
+                    let on = if let Some(circle) = &circle {
                         circle.is_on(p.0, p.1, STANDARD_PRECISION)
                     } else {
                         data.on_full_conic(p, STANDARD_PRECISION)
                             || super::on_general_conic_by_construction(c, d.input, d.conic)
-                    }
+                    };
+                    on && incident(p, STANDARD_PRECISION)
                 });
             if !self.initialized || !on_conic {
                 let candidates = source.map_or([None; 2], |(x, y, _)| {
@@ -138,14 +156,17 @@ impl TangentState {
                     };
                     super::raw_helper_candidates(g, &data)
                 });
+                // The helper intersection keeps the tangent points that lie
+                // on the part (`pointLiesOnBothPaths`).
+                let on_path = candidates.map(|p| p.is_some_and(|p| incident(p, MIN_PRECISION)));
                 if !self.initialized {
                     self.slots
-                        .update(candidates, [true; 2], [false; 2], continuous);
+                        .update(candidates, on_path, [false; 2], continuous);
                 }
                 if !on_conic {
                     self.contacts = self
                         .slots
-                        .update(candidates, [true; 2], [false; 2], continuous);
+                        .update(candidates, on_path, [false; 2], continuous);
                     self.equal_lines = false;
                 }
             }

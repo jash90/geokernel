@@ -552,6 +552,17 @@ impl Carrier {
         })
     }
 
+    /// The carrier as `isIntersectionPointIncident` reads it: a segment or
+    /// ray that allows outlying intersections takes its whole line.
+    pub(super) fn intersection_carrier(c: &Construction, id: Id) -> Option<Self> {
+        let mut carrier = Self::of(c, id)?;
+        if c.allow_outlying_intersections(id) {
+            carrier.min = f64::NEG_INFINITY;
+            carrier.max = f64::INFINITY;
+        }
+        Some(carrier)
+    }
+
     pub(super) fn incident(self, p: Point, eps: f64) -> bool {
         on_line(self.line, p, eps)
             && (self.min - eps..=self.max + eps).contains(&parameter(self.line, self.origin, p))

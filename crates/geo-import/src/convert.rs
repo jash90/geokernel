@@ -63,6 +63,7 @@ pub(crate) fn convert_with_assets(
         function_path_bounds: doc.function_path_bounds,
         ..Converter::default()
     };
+    let mut intersects: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     if let Some(rounding) = doc
         .settings
         .significant_figures
@@ -103,10 +104,41 @@ pub(crate) fn convert_with_assets(
                         polygon_inputs.insert(label.as_str(), inputs.as_slice());
                     }
                 }
+                if name == "Intersect" {
+                    intersects.push((inputs.clone(), outputs.clone()));
+                }
             }
             Item::Element(el) => {
                 elements.insert(el.label.as_str(), el.as_ref());
             }
+        }
+    }
+    let undefined_in_file = |label: &str| {
+        elements
+            .get(label)
+            .is_none_or(|el| !coords3(el).is_some_and(|[x, y, _]| x.is_finite() && y.is_finite()))
+    };
+    for (inputs, outputs) in &intersects {
+        let Some([first, second]) = inputs.first_chunk::<2>() else {
+            continue;
+        };
+        // The indexed form saves every output as a command of its own.
+        let undefined: Vec<String> = intersects
+            .iter()
+            .filter(|(other, _)| {
+                other
+                    .first_chunk::<2>()
+                    .is_some_and(|[a, b]| a == first && b == second)
+            })
+            .flat_map(|(_, outputs)| outputs)
+            .filter(|output| undefined_in_file(output))
+            .cloned()
+            .collect();
+        for label in outputs {
+            c.intersect_siblings.insert(
+                label.clone(),
+                (first.clone(), second.clone(), undefined.clone()),
+            );
         }
     }
     for item in &doc.items {
@@ -156,6 +188,7 @@ pub(crate) fn convert_with_assets(
                     points.as_deref(),
                     f64::from(doc.settings.gui_font_size.unwrap_or(12)),
                 )?;
+                c.restore_outlying_early(el);
                 c.restore_slider_early(el);
             }
         }
@@ -742,6 +775,10 @@ struct Converter {
     early_bounds: BTreeSet<String>,
     self_circle_first: BTreeMap<String, String>,
     self_circle_swaps: BTreeMap<Id, bool>,
+    /// For every output of an `Intersect` command, its two operands and the
+    /// outputs of the commands on the same operands that the file left
+    /// undefined.
+    intersect_siblings: BTreeMap<String, (String, String, Vec<String>)>,
 }
 
 /// One script line and the labels it has to create.
@@ -1659,7 +1696,13 @@ impl Converter {
                 Def::IntersectCircles { c1, c2, .. }
                     if c1 == c2 && self.self_circle_swaps.get(&c1) == Some(&true)
             );
-            if !restored_self_intersection {
+            // On a load the reference fills the first slot of a line/conic
+            // intersection of limited paths with the points that lie on both
+            // (`AlgoIntersectLineConic.computeContinuous`, `firstIntersection`),
+            // so a saved point can take the label of an output the file left
+            // undefined. Its live coordinates then differ from the saved ones.
+            let reinitialized_slot = self.slot_reinitialized(el, id);
+            if !restored_self_intersection && !reinitialized_slot {
                 if let Some((saved, computed)) =
                     cross_check(el, &self.kernel, id, expression, polygon)
                 {
@@ -1674,6 +1717,54 @@ impl Converter {
             if el.shown == Some(false) {
                 self.out.hidden.push(el.label.clone());
             }
+        }
+    }
+
+    /// Whether `el` is a point of an `Intersect` command with a limited path
+    /// whose saved coordinates are now those of another output of the same
+    /// command that the file left undefined.
+    fn slot_reinitialized(&self, el: &Element, id: Id) -> bool {
+        if el.kind != "point" || self.kernel.value(id).is_defined() {
+            return false;
+        }
+        let Some((first, second, undefined)) = self.intersect_siblings.get(&el.label) else {
+            return false;
+        };
+        let kind = |label: &str| self.kernel.id(label).map(|x| self.kernel.kind(x));
+        if ![first, second]
+            .iter()
+            .any(|a| kind(a).is_some_and(|k| k.is_limited_path()))
+        {
+            return false;
+        }
+        let Some(saved) = coords3(el).map(|[x, y, z]| (x / z, y / z)) else {
+            return false;
+        };
+        undefined.iter().any(|other| {
+            self.kernel.id(other).is_some_and(|id| {
+                matches!(self.kernel.value(id), Value::Point { x, y }
+                    if close(x, saved.0) && close(y, saved.1))
+            })
+        })
+    }
+
+    /// The reference's reader sets whether a segment, ray, arc or sector
+    /// allows outlying intersections while it reads its element: to the
+    /// saved value, or to `true` for a file too old to save the tag. An
+    /// intersection the file makes later already sees it, so the flag is
+    /// restored here and not with the other style properties.
+    fn restore_outlying_early(&mut self, el: &Element) {
+        if !el.outlying_intersections.unwrap_or(true) {
+            return;
+        }
+        let property = Property::OutlyingIntersections {
+            label: el.label.clone(),
+            allowed: true,
+        };
+        // A missing object or one of another kind: the reference ignores
+        // the tag there too.
+        if property.apply(&mut self.kernel).is_ok() {
+            self.out.script.push(property.to_string());
         }
     }
 

@@ -1,0 +1,104 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "outlying-relation-001",
+      "group": "outlying",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "s = Segment(A, B)",
+        "C = (6, -3)",
+        "D = (8, 3)",
+        "g = Line(C, D)",
+        "t = Relation(s,g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "outlying_intersections", "label": "s", "allowed": true },
+        { "action": "outlying_intersections", "label": "s", "allowed": false },
+        { "action": "move", "label": "B", "x": 8.0, "y": 0.0 },
+        { "action": "outlying_intersections", "label": "s", "allowed": true }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 2.0, "c": 42.0 },
+          "t": {
+            "type": "relation",
+            "defined": true,
+            "reports": [
+              "null=false"
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 2.0, "c": 42.0 },
+          "t": {
+            "type": "relation",
+            "defined": true,
+            "reports": [
+              "null=true"
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 2.0, "c": 42.0 },
+          "t": {
+            "type": "relation",
+            "defined": true,
+            "reports": [
+              "null=false"
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 2.0, "c": 42.0 },
+          "t": {
+            "type": "relation",
+            "defined": true,
+            "reports": [
+              "null=true"
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 6.0, "y": -3.0 },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -6.0, "b": 2.0, "c": 42.0 },
+          "t": {
+            "type": "relation",
+            "defined": true,
+            "reports": [
+              "null=true"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

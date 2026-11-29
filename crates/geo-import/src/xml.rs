@@ -99,6 +99,9 @@ pub struct Element {
     /// The first `<strokeCoords val=>`: the vertices of an older pen stroke,
     /// which the reference smooths in its view unless Bezier points came.
     pub legacy_stroke: Option<String>,
+    /// `<outlyingIntersections val=>` of a segment, ray or conic part;
+    /// `None` without the tag, which the reference reader then takes as `true`.
+    pub outlying_intersections: Option<bool>,
     /// `<fixed val="true">`: not used, counted for a note.
     pub fixed: bool,
     /// `<auxiliary val="true">`: not used, counted for a note.
@@ -1117,6 +1120,16 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                         .expect("checked above")
                         .object_style
                         .decoration = attr(e, "type")?.and_then(|v| v.parse().ok());
+                }
+                "outlyingIntersections" if element.is_some() => {
+                    charge(&mut doc, 1)?;
+                    let el = element.as_mut().expect("checked above");
+                    // `handleOutlyingIntersections`: only a segment, a ray or
+                    // a conic part takes the tag; another kind ignores it.
+                    if matches!(el.kind.as_str(), "segment" | "ray" | "conicpart") {
+                        el.outlying_intersections =
+                            Some(attr(e, "val")?.is_some_and(|v| v == "true"));
+                    }
                 }
                 "selectionAllowed" | "trace" | "emphasizeRightAngle" if element.is_some() => {
                     let style = &mut element.as_mut().expect("checked above").object_style;

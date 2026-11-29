@@ -548,8 +548,13 @@ pub(crate) fn closest_lines(c: &Construction, l: Id, m: Id) -> Option<Value> {
     })
 }
 
-/// GeoSegment and GeoRay compare the projected path parameter to the bounds.
+/// GeoSegment and GeoRay compare the projected path parameter to the bounds
+/// (`isOnPath`). With outlying intersections allowed the full carrier takes
+/// the point (`isIntersectionPointIncident`).
 fn within_carrier(c: &Construction, id: Id, (x, y): (f64, f64)) -> bool {
+    if c.allow_outlying_intersections(id) {
+        return true;
+    }
     let (sx, sy, a, b, z, max) = match c.value(id) {
         Value::Line { .. } => return true,
         Value::Ray { x, y, a, b, c } => (x, y, a, b, c, f64::INFINITY),

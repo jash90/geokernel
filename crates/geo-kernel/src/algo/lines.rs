@@ -41,7 +41,9 @@
 //! decides "undefined" on those raw values; the rules below build the same
 //! raw triple and keep it (see [`Value::Line`]).
 
+use super::conic_nd::ConicType;
 pub use super::intersect::common_tangents::CommonTangentDef;
+use super::intersect::conics::part_incident_with_precision;
 use super::polygon::{count_arg, Count};
 use super::{
     check_index, line_value, normalized_coefficients, Group, Parents, CIRCLE, LINE_LIKE, POINT,
@@ -86,8 +88,9 @@ pub enum LineDef {
         h: Id,
         which: u8,
     },
-    /// One of the two tangents from a point to a circle
-    /// (`Tangent(P, c)`); `which` is 0 or 1 in GeoGebra's order.
+    /// One of the two tangents from a point to a circle or to an arc or a
+    /// sector of a circle (`Tangent(P, c)`); `which` is 0 or 1 in GeoGebra's
+    /// order.
     TangentPoint {
         point: Id,
         circle: Id,
@@ -187,7 +190,7 @@ impl Group for LineDef {
                 which,
             } => {
                 c.expect(point, POINT)?;
-                c.expect(circle, CIRCLE)?;
+                c.expect(circle, CIRCLE_OR_PART)?;
                 check_index(which)
             }
             LineDef::TangentLine {
@@ -267,7 +270,7 @@ impl Group for LineDef {
                 point,
                 circle,
                 which,
-            } => tangent_point(c.point(point)?, c.circle(circle)?, which),
+            } => tangent_point(c, point, circle, which),
             LineDef::TangentLine {
                 line,
                 circle,
@@ -369,9 +372,17 @@ impl Group for LineDef {
             ("Tangent", 2) if parse_single_tangent(c, args[0], args[1]).is_some() => None,
             ("Tangent", 2) => Some(objects(c, args).and_then(|ids| {
                 let (first, second) = (ids[0], ids[1]);
+                // The tangents of a part of another conic than a circle are
+                // not supported, as those of a conic are not made here.
+                let circle_part = |id: Id| {
+                    matches!(c.kind(id), Kind::Circle | Kind::Arc | Kind::Sector)
+                        && !c
+                            .arc(id)
+                            .is_some_and(|part| part.defined && part.conic.ty != ConicType::Circle)
+                };
                 match (c.kind(first), c.kind(second)) {
-                    (Kind::Point, Kind::Circle) => Ok(tangent_points(c, first, second)),
-                    (Kind::Circle, Kind::Point) => Ok(tangent_points(c, second, first)),
+                    (Kind::Point, _) if circle_part(second) => Ok(tangent_points(c, first, second)),
+                    (_, Kind::Point) if circle_part(first) => Ok(tangent_points(c, second, first)),
                     (Kind::Line | Kind::Segment, Kind::Circle) => Ok((0..2)
                         .map(|which| LineDef::TangentLine {
                             line: first,
@@ -388,6 +399,8 @@ impl Group for LineDef {
 }
 
 const SEGMENT: &[Kind] = &[Kind::Segment];
+/// The conics `Tangent(P, c)` takes: a circle, or an arc or sector of one.
+const CIRCLE_OR_PART: &[Kind] = &[Kind::Circle, Kind::Arc, Kind::Sector];
 
 fn parse_single_tangent(c: &Construction, a: &str, b: &str) -> Option<Result<LineDef, String>> {
     if let Some(curve) = c.id(b).filter(|&id| c.kind(id) == Kind::Curve) {
@@ -913,18 +926,47 @@ pub(crate) fn tangent_point_on(c: &Construction, d: LineDef, circle: Id) -> Opti
     }
 }
 
-/// `AlgoTangentPointND.compute` with `AlgoTangentPoint` for a circle.
-fn tangent_point(p: (f64, f64), circle: (f64, f64, f64), which: u8) -> Option<Value> {
-    let a = CircleMatrix::new(circle.0, circle.1, circle.2);
+/// The circle of a tangent's conic: a circle, or the circle an arc or a
+/// sector of a circle lies on. `None` for a part of another conic.
+pub(crate) fn tangent_circle(c: &Construction, id: Id) -> Option<(f64, f64, f64)> {
+    c.circle(id).or_else(|| {
+        let part = c.arc(id)?;
+        (part.defined && part.conic.ty == ConicType::Circle).then(|| {
+            (
+                part.conic.midpoint[0],
+                part.conic.midpoint[1],
+                part.conic.half_axes[0],
+            )
+        })
+    })
+}
+
+/// `AlgoTangentPointND.compute` with `AlgoTangentPoint` for a circle. For an
+/// arc or a sector the point and the tangent points have to lie on the part
+/// (`isIntersectionPointIncident`), and the tangent points on the part take
+/// the slots from the first, as the helper intersection does.
+fn tangent_point(c: &Construction, point: Id, conic: Id, which: u8) -> Option<Value> {
+    let p = c.point(point)?;
+    let (cx, cy, r) = tangent_circle(c, conic)?;
+    let a = CircleMatrix::new(cx, cy, r);
     if a.is_degenerate() {
         return None;
     }
+    let outlying = c.allow_outlying_intersections(conic);
+    let on_part = |q: (f64, f64)| {
+        c.arc(conic)
+            .is_none_or(|part| part_incident_with_precision(&part, outlying, q, MIN_PRECISION))
+    };
     let polar = a.polar(p.0, p.1);
-    if a.is_on(p.0, p.1, STANDARD_PRECISION) {
+    if a.is_on(p.0, p.1, STANDARD_PRECISION) && on_part(p) {
         // the polar of a point on the circle is its tangent
         return line_value(polar.0, polar.1, polar.2);
     }
-    let (tx, ty) = tangent_points_of(polar, &a)[which as usize]?;
+    let (tx, ty) = tangent_points_of(polar, &a)
+        .into_iter()
+        .flatten()
+        .filter(|&q| on_part(q))
+        .nth(usize::from(which))?;
     // `GeoVec3D.lineThroughPoints(P, T)`
     line_value(p.1 - ty, tx - p.0, p.0 * ty - p.1 * tx)
 }

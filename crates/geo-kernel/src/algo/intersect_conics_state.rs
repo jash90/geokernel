@@ -8,7 +8,7 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 use super::{
-    compact, distinct, pack_order, points_equal, solve, unpack_order, ConicData, Points, Pt,
+    compact, distinct, pack_order, points_equal, solve, unpack_order, ConicData, Parts, Points, Pt,
     RawScratch, IDENTITY,
 };
 
@@ -119,13 +119,14 @@ impl Intersection {
         &mut self,
         a: &ConicData,
         b: &ConicData,
+        parts: Parts,
         continuous: bool,
         on_paths: impl Fn((f64, f64)) -> bool,
     ) -> Points {
         if !a.defined || !b.defined {
             return self.undefined();
         }
-        let mut candidates = solve(a, b, &mut self.pencil, &mut self.scratch, continuous);
+        let mut candidates = solve(a, b, parts, &mut self.pencil, &mut self.scratch, continuous);
         if let Some(order) = self.restored_scratch.take() {
             // The stored branch permutation expects the parent's raw
             // scratch order, which can differ from a fresh solution.

@@ -210,8 +210,8 @@ fn pair(c: &Construction, a: Id, b: Id, stop: &impl Fn(u64) -> bool) -> Vec<Repo
                 let det = g.0 * h.1 - g.1 * h.0;
                 let p = ((g.1 * h.2 - g.2 * h.1) / det, (g.2 * h.0 - g.0 * h.2) / det);
                 intersection(
-                    on_path(c, a, p, stop).unwrap_or(false)
-                        && on_path(c, b, p, stop).unwrap_or(false),
+                    intersection_incident(c, a, p, stop).unwrap_or(false)
+                        && intersection_incident(c, b, p, stop).unwrap_or(false),
                 )
             }
         }
@@ -271,8 +271,8 @@ fn pair(c: &Construction, a: Id, b: Id, stop: &impl Fn(u64) -> bool) -> Vec<Repo
             let count = intersections.iter().filter(|point| point.is_some()).count();
             if limited {
                 intersection(intersections.into_iter().flatten().any(|p| {
-                    on_path(c, line, p, stop).unwrap_or(false)
-                        && on_path(c, conic, p, stop).unwrap_or(false)
+                    intersection_incident(c, line, p, stop).unwrap_or(false)
+                        && intersection_incident(c, conic, p, stop).unwrap_or(false)
                 }))
             } else if super::tangent(c, line, conic) {
                 finding(Some("IsTangent"), true, "The line is tangent to the conic.")
@@ -350,7 +350,7 @@ fn polynomial_equal(
 }
 
 fn conic_pair(c: &Construction, a: Id, b: Id) -> Vec<Report> {
-    use algo::intersect::conics::{on_part, Intersection};
+    use algo::intersect::conics::{Intersection, Parts};
     let (Some(first), Some(second)) = (algo::conic_object(c, a), algo::conic_object(c, b)) else {
         return vec![unavailable()];
     };
@@ -381,10 +381,13 @@ fn conic_pair(c: &Construction, a: Id, b: Id) -> Vec<Report> {
     if equal {
         return vec![equality(None, true)];
     }
-    let points = Intersection::default().update(&first, &second, false, |point| {
-        part_a.as_ref().is_none_or(|p| on_part(p, point))
-            && part_b.as_ref().is_none_or(|p| on_part(p, point))
-    });
+    let points = Intersection::default().update(
+        &first,
+        &second,
+        Parts::new(part_a.as_ref(), part_b.as_ref()),
+        false,
+        |point| conic_incident(c, a, point) && conic_incident(c, b, point),
+    );
     let message = if algo::intersect::points_equal(points[0], points[1]) {
         "The conics touch."
     } else if points.iter().any(Option::is_some) {
@@ -413,6 +416,48 @@ fn equal_lists(a: List<'_>, b: List<'_>, stop: &impl Fn(u64) -> bool) -> bool {
         },
         _ => false,
     })
+}
+
+/// `isIntersectionPointIncident` of a conic operand (`AlgoIntersectConics`
+/// asks it of both): a full conic takes every point, a part follows
+/// [`algo::intersect::conics::part_incident`].
+fn conic_incident(c: &Construction, id: Id, p: (f64, f64)) -> bool {
+    match c.arc(id) {
+        Some(part) => {
+            algo::intersect::conics::part_incident(&part, c.allow_outlying_intersections(id), p)
+        }
+        None => true,
+    }
+}
+
+/// `isIntersectionPointIncident`: [`on_path`], except that a segment, ray,
+/// arc or sector which allows outlying intersections takes the points of its
+/// whole line or conic.
+fn intersection_incident(
+    c: &Construction,
+    id: Id,
+    p: (f64, f64),
+    stop: &impl Fn(u64) -> bool,
+) -> Option<bool> {
+    if c.allow_outlying_intersections(id) {
+        let on_line = |(a, b, d)| algo::intersect::on_full_line([a, b, d], p, STANDARD_PRECISION);
+        return Some(match c.value(id) {
+            Value::Line { a, b, c } => on_line((a, b, c)),
+            Value::Segment { x1, y1, x2, y2 } => on_line(algo::join((x1, y1), (x2, y2))),
+            Value::Ray {
+                x: _,
+                y: _,
+                a,
+                b,
+                c,
+            } => on_line((a, b, c)),
+            Value::Arc { .. } | Value::Sector { .. } => {
+                c.arc(id)?.conic.on_full_conic(p, STANDARD_PRECISION)
+            }
+            _ => return on_path(c, id, p, stop),
+        });
+    }
+    on_path(c, id, p, stop)
 }
 
 fn on_path(c: &Construction, id: Id, p: (f64, f64), stop: &impl Fn(u64) -> bool) -> Option<bool> {

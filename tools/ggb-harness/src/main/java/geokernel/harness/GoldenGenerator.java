@@ -213,6 +213,16 @@ public final class GoldenGenerator {
                     outStep.put("line", line);
                     break;
                 }
+                case "outlying_intersections": {
+                    String label = (String) step.get("label");
+                    if (!(step.get("allowed") instanceof Boolean allowed)) {
+                        throw new IllegalArgumentException("outlying_intersections needs a boolean `allowed` in " + step);
+                    }
+                    session.setOutlyingIntersections(label, allowed);
+                    outStep.put("label", label);
+                    outStep.put("allowed", allowed);
+                    break;
+                }
                 case "anchor_text": {
                     String label = (String) step.get("label");
                     String point = (String) step.get("point");
