@@ -28,17 +28,6 @@ undefined = true
 # georestclip
 
 [[gap]]
-id = "georestclip-overlaylabels-001"
-reason = "For the same area-2 diamond, GeoGebra starts the contour at (1, 0) and the kernel starts at (0, 1). This rotates the labelled output vertices and edges by one position, as documented for IntersectPath(polygon, polygon) in DIFFERENCES.md."
-mismatches = ["0:A", "0:D", "0:E", "0:F", "0:f", "0:g", "0:h", "0:i", "0:r_{1}"]
-
-# conic
-
-# conics
-
-# lines
-
-[[gap]]
 id = "infinity-inputs-023"
 reason = "The recording schema omits nonfinite line coefficients. GeoGebra keeps the line defined with an infinite slope, as IsDefined(g) and the scalar calls show in statistics-linecallhorizontal-004."
 mismatches = ["1:g", "3:g"]
@@ -62,73 +51,6 @@ mismatches = ["0:c"]
 # polygon
 
 [[gap]]
-id = "geomclip-difference-001"
-reason = "The contours agree geometrically. GeoGebra's sweep selects a different first vertex, which rotates the polygon vertices and the emitted point and segment slots."
-mismatches = [
-  "0:I", "0:J", "0:K", "0:L", "0:M", "0:N", "0:i", "0:j",
-  "0:k", "0:l", "0:m", "0:n", "0:s_{1}", "1:I", "1:J", "1:K",
-  "1:L", "1:M", "1:N", "1:i", "1:j", "1:k", "1:l", "1:m",
-  "1:n", "1:s_{1}", "2:I", "2:J", "2:K", "2:L", "2:M", "2:N",
-  "2:i", "2:j", "2:k", "2:l", "2:m", "2:n", "2:s_{1}", "3:I",
-  "3:J", "3:K", "3:L", "3:M", "3:N", "3:i", "3:j", "3:k",
-  "3:l", "3:m", "3:n", "3:s_{1}",
-]
-
-[[gap]]
-id = "geomclip-difference-002"
-reason = "The contours agree geometrically. GeoGebra's sweep selects a different first vertex for the subject-only contour, which rotates the polygon vertices and the emitted point and segment slots."
-mismatches = [
-  "0:O", "0:P", "0:Q", "0:R", "0:S", "0:T", "0:f_1", "0:g_1",
-  "0:h_1", "0:i_1", "0:s", "0:s_{2}", "0:t", "1:I", "1:J", "1:K",
-  "1:L", "1:M", "1:N", "1:i", "1:j", "1:k", "1:l", "1:m",
-  "1:n", "1:s_{1}", "2:I", "2:J", "2:K", "2:L", "2:M", "2:N",
-  "2:i", "2:j", "2:k", "2:l", "2:m", "2:n", "2:s_{1}", "3:O",
-  "3:P", "3:Q", "3:R", "3:S", "3:T", "3:f_1", "3:g_1", "3:h_1",
-  "3:i_1", "3:s", "3:s_{2}", "3:t",
-]
-
-[[gap]]
-id = "geomclip-difference-006"
-reason = "The symmetric difference contours agree geometrically. GeoGebra's sweep selects different first vertices for the right and lower contours, which rotates the emitted point and segment slots."
-mismatches = [
-  "0:Q", "0:R", "0:S", "0:T", "0:U", "0:V", "0:W", "0:Z",
-  "0:f_1", "0:g_1", "0:h_1", "0:i_1", "0:j_1", "0:k_1", "0:l_1", "0:m_1",
-  "0:s_{3}", "0:s_{4}", "3:Q", "3:R", "3:S", "3:T", "3:U", "3:V",
-  "3:W", "3:Z", "3:f_1", "3:g_1", "3:h_1", "3:i_1", "3:j_1", "3:k_1",
-  "3:l_1", "3:m_1", "3:s_{3}", "3:s_{4}",
-]
-
-[[gap]]
-id = "geomclip-polygon-003"
-reason = "The contours agree geometrically. After the right boundaries cross, GeoGebra's sweep starts the intersection at the crossing and the kernel starts at the top of the contour."
-mismatches = [
-  "3:I", "3:J", "3:K", "3:L", "3:i", "3:j", "3:k", "3:l",
-  "3:s_{1}",
-]
-
-# intersectgrowth
-
-# Matrix and dilation forms that need new object representations.
-# ApplyMatrix(list,curve) and ApplyMatrix(list,function) produce a parametric
-# curve. For a function, GeoGebra first builds the curve (t, f(t)) over the
-# view-dependent parameter interval. The matrix then transforms coordinate
-# functions, including homogeneous division for 3 x 3 matrices. The kernel
-# does not yet transform parametric curves with matrices.
-# Dilate(curve,number) and Dilate(curve,number,point) transform both coordinate
-# functions about the origin or the center and retain the parameter interval.
-# Zero factor can leave a constant parametric curve. Dilation of parametric
-# curves is also unsupported.
-# ApplyMatrix(list,image), Dilate(image,number) and Dilate(image,number,point)
-# transform the image's placement corners (GeoImage.initTransformPoints);
-# matrix images also support projective division. The kernel has no image
-# object with placement corners.
-# Invert(function) handles the symbolic inversion rules. The fallback through
-# AlgoFunctionInvert.computeOutputUsingCAS requires a CAS.
-# List transforms handle points, vectors, and the scalar entries interleaved
-# with them. Lists of other geometry need corresponding element
-# representations, including curve and conic records.
-
-[[gap]]
 id = "algebralogic-logic-022"
 reason = "GeoFunction.isInRegion reads the separately stored GeoPoint x2D coordinate, which can be stale at construction and after a direct headless move. The kernel evaluates the inequality at the point's current Cartesian coordinates. The construction mismatch is recorded separately in algebralogic-logic-025."
 mismatches = ["1:b"]
@@ -137,11 +59,6 @@ mismatches = ["1:b"]
 id = "algebralogic-logic-025"
 reason = "GeoFunction.isInRegion also reads stale GeoPoint x2D at point construction. In the headless harness, IsInRegion((3,0), f) reads x2D = 0 for f(x) = x < 1 and reports true. The kernel evaluates f at x = 3."
 mismatches = ["0:b"]
-
-[[gap]]
-id = "misc-alias-003"
-reason = "The contours agree geometrically. Once the moved vertex makes the triangles overlap, GeoGebra's sweep starts the intersection at the crossing of the boundaries and the kernel starts at the top of the contour, which also moves the first output point; the same difference as geomclip-polygon-003."
-mismatches = ["1:r_{1}", "1:G"]
 
 [[gap]]
 id = "misc-optimize-009"
@@ -2530,47 +2447,6 @@ id = "cas-start-026"
 reason = "Start values (`variable = value`) are not supported, as on main: the lane's start-value solving was removed because the reference's numeric search picks roots that no rule over the equation predicts (golden/cas/start.json, magnitude.json, edge.json); future work."
 mismatches = ["0:script line 2"]
 failure = "expected up to three distinct solving variables"
-
-[[gap]]
-id = "georestclip-overlay-001"
-reason = "The polygon overlay traces contours with the interior on the left and chooses its own start vertex. Labelled vertices and edges follow that order."
-mismatches = [
-  "0:M",
-  "0:N",
-  "0:O",
-  "0:P",
-  "0:Q",
-  "0:R",
-  "0:f_1",
-  "0:m",
-  "0:n",
-  "0:r",
-  "0:s",
-  "0:s_{1}",
-  "0:t",
-  "1:I",
-  "1:J",
-  "1:K",
-  "1:L",
-  "1:M",
-  "1:N",
-  "1:O",
-  "1:P",
-  "1:Q",
-  "1:R",
-  "1:f_1",
-  "1:i",
-  "1:j",
-  "1:k",
-  "1:l",
-  "1:m",
-  "1:n",
-  "1:r",
-  "1:r_{1}",
-  "1:s",
-  "1:s_{1}",
-  "1:t",
-]
 
 [[gap]]
 id = "georestsmall-surdcomplex-001"
