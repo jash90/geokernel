@@ -200,7 +200,6 @@ impl ArcData {
         }
     }
 
-    /// Bit equality, so that a recomputation that changes any bit counts.
     /// The part without its conic, for an algorithm that compares the conic
     /// on its own: bit for bit, as [`Self::same`] does.
     pub(crate) fn key(&self) -> PartKey {
@@ -215,6 +214,7 @@ impl ArcData {
         }
     }
 
+    /// Bit equality, so that a recomputation that changes any bit counts.
     pub(crate) fn same(&self, o: &ArcData) -> bool {
         let b = |x: f64, y: f64| x.to_bits() == y.to_bits();
         let points = |p: Option<[(f64, f64); 2]>| p.map(|[a, c]| [a.0, a.1, c.0, c.1]);

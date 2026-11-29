@@ -118,27 +118,27 @@ pub(crate) fn convert_with_assets(
             .get(label)
             .is_none_or(|el| !coords3(el).is_some_and(|[x, y, _]| x.is_finite() && y.is_finite()))
     };
+    // The indexed form saves every output as a command of its own, so the
+    // outputs of the commands on one operand pair are kept together.
+    let mut groups: BTreeMap<(&str, &str), usize> = BTreeMap::new();
     for (inputs, outputs) in &intersects {
         let Some([first, second]) = inputs.first_chunk::<2>() else {
             continue;
         };
-        // The indexed form saves every output as a command of its own.
-        let undefined: Vec<String> = intersects
-            .iter()
-            .filter(|(other, _)| {
-                other
-                    .first_chunk::<2>()
-                    .is_some_and(|[a, b]| a == first && b == second)
-            })
-            .flat_map(|(_, outputs)| outputs)
-            .filter(|output| undefined_in_file(output))
-            .cloned()
-            .collect();
+        let group = *groups.entry((first, second)).or_insert_with(|| {
+            c.intersect_groups.push(IntersectGroup {
+                first: first.clone(),
+                second: second.clone(),
+                undefined: Vec::new(),
+            });
+            c.intersect_groups.len() - 1
+        });
         for label in outputs {
-            c.intersect_siblings.insert(
-                label.clone(),
-                (first.clone(), second.clone(), undefined.clone()),
-            );
+            let undefined = &mut c.intersect_groups[group].undefined;
+            if undefined.len() < MAX_UNDEFINED_SIBLINGS && undefined_in_file(label) {
+                undefined.push(label.clone());
+            }
+            c.intersect_siblings.insert(label.clone(), group);
         }
     }
     for item in &doc.items {
@@ -756,6 +756,20 @@ impl ImageAssets {
     }
 }
 
+/// The outputs of one `Intersect` command that the file left undefined that
+/// a saved point can have moved to: a line or conic pair has four at most,
+/// and a hostile file does not make the search longer.
+const MAX_UNDEFINED_SIBLINGS: usize = 16;
+
+/// The `Intersect` commands of a file on the same two operands.
+struct IntersectGroup {
+    first: String,
+    second: String,
+    /// The outputs that the file left undefined, up to
+    /// [`MAX_UNDEFINED_SIBLINGS`].
+    undefined: Vec<String>,
+}
+
 #[derive(Default)]
 struct Converter {
     out: Imported,
@@ -775,10 +789,9 @@ struct Converter {
     early_bounds: BTreeSet<String>,
     self_circle_first: BTreeMap<String, String>,
     self_circle_swaps: BTreeMap<Id, bool>,
-    /// For every output of an `Intersect` command, its two operands and the
-    /// outputs of the commands on the same operands that the file left
-    /// undefined.
-    intersect_siblings: BTreeMap<String, (String, String, Vec<String>)>,
+    /// The [`IntersectGroup`] of every output of an `Intersect` command.
+    intersect_siblings: BTreeMap<String, usize>,
+    intersect_groups: Vec<IntersectGroup>,
 }
 
 /// One script line and the labels it has to create.
@@ -1727,9 +1740,14 @@ impl Converter {
         if el.kind != "point" || self.kernel.value(id).is_defined() {
             return false;
         }
-        let Some((first, second, undefined)) = self.intersect_siblings.get(&el.label) else {
+        let Some(&group) = self.intersect_siblings.get(&el.label) else {
             return false;
         };
+        let IntersectGroup {
+            first,
+            second,
+            undefined,
+        } = &self.intersect_groups[group];
         let kind = |label: &str| self.kernel.id(label).map(|x| self.kernel.kind(x));
         if ![first, second]
             .iter()
@@ -1752,17 +1770,22 @@ impl Converter {
     /// allows outlying intersections while it reads its element: to the
     /// saved value, or to `true` for a file too old to save the tag. An
     /// intersection the file makes later already sees it, so the flag is
-    /// restored here and not with the other style properties.
+    /// restored here and not with the other style properties. The image of
+    /// a limited path has the flag of its original until then.
     fn restore_outlying_early(&mut self, el: &Element) {
-        if !el.outlying_intersections.unwrap_or(true) {
+        let allowed = el.outlying_intersections.unwrap_or(true);
+        if self
+            .kernel
+            .id(&el.label)
+            .is_none_or(|id| self.kernel.allow_outlying_intersections(id) == allowed)
+        {
             return;
         }
         let property = Property::OutlyingIntersections {
             label: el.label.clone(),
-            allowed: true,
+            allowed,
         };
-        // A missing object or one of another kind: the reference ignores
-        // the tag there too.
+        // An object of another kind: the reference ignores the tag there too.
         if property.apply(&mut self.kernel).is_ok() {
             self.out.script.push(property.to_string());
         }
