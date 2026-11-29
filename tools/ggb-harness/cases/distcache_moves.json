@@ -1,0 +1,357 @@
+{
+  "cases": [
+    {
+      "id": "probability-distcachemoves-001",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "A = (1, 2)",
+        "a = Weibull(k,l,x(A))",
+        "c = Weibull(k,l,x(A),false)",
+        "p = 0.5",
+        "q = InverseWeibull(k,l,p)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 1,
+          "y": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcachemoves-002",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "u = (3, 4)",
+        "a = Weibull(k,l,x(u))",
+        "b = Weibull(k,l,y(u),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "move",
+          "label": "u",
+          "x": 3,
+          "y": 4
+        },
+        {
+          "action": "move",
+          "label": "u",
+          "x": 4,
+          "y": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 2
+        },
+        {
+          "action": "move",
+          "label": "u",
+          "x": 4,
+          "y": 3
+        }
+      ]
+    },
+    {
+      "id": "probability-distcachemoves-003",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "c = true",
+        "a = Weibull(k,l,t,c)",
+        "b = Weibull(k,l,t)",
+        "n = 1",
+        "d = n > 0",
+        "e = Weibull(k,l,t,d)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "redefine",
+          "line": "c = false"
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 0
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 1
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "probability-distcachemoves-004",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "a = Weibull(k,l,t)",
+        "b = a + 1",
+        "c = Weibull(k,l,t,false)",
+        "d = c * 2"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "a = Weibull(k,l,t)"
+        },
+        {
+          "action": "redefine",
+          "line": "b = a + 1"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        },
+        {
+          "action": "redefine",
+          "line": "a = Weibull(k,l,t)"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "c = Weibull(k,l,t,false)"
+        }
+      ]
+    },
+    {
+      "id": "probability-distcachemoves-005",
+      "group": "probability",
+      "script": [
+        "k = 2",
+        "s = -1",
+        "t = 1",
+        "A = (1, 2)",
+        "b = Weibull(k,s,t)",
+        "a = Weibull(k,2,x(A))"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "s",
+          "value": 4
+        },
+        {
+          "action": "move",
+          "label": "A",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "k",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "probability-distcachemoves-006",
+      "group": "probability",
+      "script": [
+        "c = false",
+        "k = 2",
+        "l = 3",
+        "t = 1",
+        "a = If(c, Weibull(k,l,t), 0)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 2
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 3
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 4
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": -1
+        },
+        {
+          "action": "redefine",
+          "line": "c = false"
+        },
+        {
+          "action": "set_number",
+          "label": "t",
+          "value": 1
+        },
+        {
+          "action": "redefine",
+          "line": "c = true"
+        },
+        {
+          "action": "set_number",
+          "label": "l",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

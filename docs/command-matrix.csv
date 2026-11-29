@@ -302,8 +302,8 @@ FDistribution,,probability,,out_of_scope,,,
 InverseFDistribution,,probability,,out_of_scope,,,
 BetaDist,,probability,,out_of_scope,,,
 InverseBeta,,probability,,out_of_scope,,,
-Gamma,,probability,P2,partial,4,2,The explicit distribution function in x. The numeric forms miss the reused distribution after an invalid edit.
-InverseGamma,,probability,P2,todo,1,0,Gamma quantile for a numeric probability; misses the reused distribution after an invalid edit.
+Gamma,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
+InverseGamma,,probability,P2,done,1,1,Gamma quantile for a numeric probability.
 Cauchy,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseCauchy,,probability,P2,done,1,1,Cauchy quantile for a numeric probability.
 ChiSquared,,probability,,out_of_scope,,,
@@ -316,8 +316,8 @@ Pascal,,probability,,out_of_scope,,,
 InversePascal,,probability,,out_of_scope,,,
 Poisson,,probability,,out_of_scope,,,
 InversePoisson,,probability,,out_of_scope,,,
-Weibull,,probability,P2,partial,4,2,The explicit distribution function in x. The numeric forms miss the reused distribution after an invalid edit.
-InverseWeibull,,probability,P2,todo,1,0,Weibull quantile for a numeric probability; misses the reused distribution after an invalid edit.
+Weibull,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
+InverseWeibull,,probability,P2,done,1,1,Weibull quantile for a numeric probability.
 Zipf,,probability,,out_of_scope,,,
 InverseZipf,,probability,,out_of_scope,,,
 Triangular,,probability,,out_of_scope,,,

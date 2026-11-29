@@ -84,6 +84,7 @@ pub(crate) fn text_order(a: &str, b: &str) -> std::cmp::Ordering {
 pub(crate) use commands::brent_minimum;
 mod decimal;
 pub(crate) mod derivative;
+mod distributions;
 /// Equations in `x` and `y` as lines and conics (see the module docs).
 pub(crate) mod equation;
 mod eval;
@@ -865,6 +866,10 @@ pub(crate) struct Entry {
     checks_branches: bool,
     /// Whether the expression contains a separate AlgoIf predecessor.
     pub(crate) has_if_algorithm: bool,
+    /// Whether the tree has a scalar distribution command that keeps a
+    /// distribution between computes, so that the commands of an untaken
+    /// `If` branch compute too (see `Ctx::conditional`).
+    keeps_distributions: bool,
     /// Whether this tree or an applied function needs an expression work meter.
     inverts: bool,
     /// The objects named in the tree (a function's inputs).
@@ -895,6 +900,8 @@ pub(crate) struct Entry {
     /// The command nodes of this tree that went undefined for good.
     stuck: Stuck,
     list_history: ListHistory,
+    /// The distributions its scalar distribution commands keep.
+    distributions: distributions::Distributions,
 }
 
 /// Nodes of algorithms that fill their result after an invalid input
@@ -1073,11 +1080,16 @@ impl Entry {
             && p.nodes
                 .iter()
                 .any(|node| matches!(node, Node::If(IfMode::Algo | IfMode::AlgoNext, ..)));
+        let keeps_distributions = p.nodes.iter().any(|node| {
+            matches!(node, Node::Probability(op, ..) if commands::probability::kept_distribution(*op).is_some())
+        });
         let mut e = Entry {
             stuck: Stuck::default(),
             list_history: ListHistory::default(),
+            distributions: distributions::Distributions::default(),
             checks_branches,
             has_if_algorithm,
+            keeps_distributions,
             inverts,
             lists,
             items: Vec::new(),
@@ -1173,6 +1185,18 @@ pub(crate) struct Table {
     /// compared with the last one.
     arena: Vec<Slot>,
     out: Vec<Slot>,
+    /// The objects the update in progress reaches, for armed distribution
+    /// commands (see [`distributions`]).
+    cascade: distributions::Cascade,
+    /// Whether a distribution command may be armed.
+    armed_distributions: bool,
+    /// The objects whose expression held an armed distribution command when
+    /// it last computed (see [`distributions`]), by index. One that no
+    /// longer does is removed where the list is read.
+    armed: Vec<usize>,
+    /// Whether the last update stepped a distribution state that depends
+    /// on its history.
+    distribution_history: bool,
 }
 
 /// An expression object's tree, owned: what [`Construction::expression`]
@@ -1216,6 +1240,7 @@ impl Table {
     pub(crate) fn truncate(&mut self, len: usize, objects: usize) {
         self.entries.truncate(len);
         self.free.truncate(objects);
+        self.armed.retain(|&i| i < objects);
     }
 }
 
@@ -1897,6 +1922,13 @@ fn evaluate_lists(
 
 /// The first evaluation can reject an invalid list transform argument.
 pub(crate) fn initialize(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Error> {
+    entry(c, d).distributions.begin();
+    let result = initialize_tree(c, id, d);
+    commit_distributions(c, id, d);
+    result
+}
+
+fn initialize_tree(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Error> {
     let e = entry(c, d);
     if e.lists
         && e.nodes.iter().any(|node| matches!(node, Node::If(..)))
@@ -1942,6 +1974,7 @@ pub(crate) struct SavedResult {
     list_value_revision: u64,
     coordinate_layout: Option<list::CoordinateLayout>,
     stuck: Vec<u32>,
+    distributions: distributions::Records,
     list_records: Option<ListRecords>,
     root_transform: Option<TransformActive>,
     nested_transforms: NestedTransforms,
@@ -1978,13 +2011,14 @@ impl SavedResult {
             list_value_revision: e.list_value_revision,
             coordinate_layout: e.coordinate_layout,
             stuck: stuck.clone(),
+            distributions: e.distributions.snapshot(),
             list_records: list_records.as_deref().cloned(),
             root_transform: e.root_transform.clone(),
             nested_transforms: e.nested_transforms.clone(),
         })
     }
 
-    pub(crate) fn restore(self, c: &mut Construction, d: ExprDef) {
+    pub(crate) fn restore(self, c: &mut Construction, id: Id, d: ExprDef) {
         let e = &mut c.exprs.entries[d.index as usize];
         e.raw = self.raw;
         e.extra = self.extra;
@@ -1997,9 +2031,11 @@ impl SavedResult {
         e.nested_transforms = self.nested_transforms;
         e.coordinate_layout = self.coordinate_layout;
         *e.stuck.nodes() = self.stuck;
+        e.distributions.restore(self.distributions);
         if let Some(records) = self.list_records {
             *e.list_history.records() = records;
         }
+        refresh_armed(c, id);
     }
 }
 
@@ -2007,10 +2043,113 @@ impl SavedResult {
 /// and whether it changed (see [`store`]).
 pub(crate) fn update(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
     let e = entry(c, d);
+    e.distributions.begin();
     if e.graph_rewrites.is_some() {
         c.exprs.entries[d.index as usize].graph_rewrites = cas::graph::refresh(c, e);
     }
-    update_value(c, id, d)
+    let result = update_value(c, id, d);
+    commit_distributions(c, id, d);
+    result
+}
+
+/// Keeps the distribution steps of one compute of `d`, the expression of
+/// `id`.
+fn commit_distributions(c: &mut Construction, id: Id, d: ExprDef) {
+    let (history, armed) = entry(c, d).distributions.commit();
+    c.exprs.distribution_history |= history;
+    note_armed(c, id, armed);
+}
+
+/// Records whether the expression of `id` holds an armed distribution
+/// command (see [`distributions`]), so that an update looks for armed
+/// commands there only.
+pub(crate) fn note_armed(c: &mut Construction, id: Id, armed: bool) {
+    let list = &mut c.exprs.armed;
+    match list.binary_search(&id.0) {
+        Ok(at) if !armed => {
+            list.remove(at);
+        }
+        Err(at) if armed => list.insert(at, id.0),
+        _ => {}
+    }
+    c.exprs.armed_distributions |= armed;
+    c.exprs.armed_distributions &= !list.is_empty();
+}
+
+/// [`note_armed`] for the expression `id` has now.
+pub(crate) fn refresh_armed(c: &mut Construction, id: Id) {
+    let armed = matches!(c.def(id), Def::Expr(d) if armed_distribution(c, d));
+    note_armed(c, id, armed);
+}
+
+/// Takes the objects that may hold an armed distribution command; see
+/// [`note_armed`].
+pub(crate) fn take_armed(c: &mut Construction) -> Vec<usize> {
+    std::mem::take(&mut c.exprs.armed)
+}
+
+/// Gives back those of the objects of [`take_armed`] that are armed.
+pub(crate) fn give_armed(c: &mut Construction, armed: Vec<usize>) {
+    c.exprs.armed_distributions &= !armed.is_empty();
+    c.exprs.armed = armed;
+}
+
+/// Whether an update since the last call stepped a distribution state that
+/// depends on its history; clears the flag.
+pub(crate) fn take_distribution_history(c: &mut Construction) -> bool {
+    std::mem::take(&mut c.exprs.distribution_history)
+}
+
+/// Whether a distribution command may be armed; `false` is certain.
+pub(crate) fn may_have_armed_distributions(c: &Construction) -> bool {
+    c.exprs.armed_distributions
+}
+
+/// Records that no distribution command is armed.
+pub(crate) fn clear_armed_distributions(c: &mut Construction) {
+    c.exprs.armed_distributions = false;
+}
+
+/// Whether a distribution command of `d` is armed: its last build failed
+/// while an older distribution stayed.
+pub(crate) fn armed_distribution(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d).distributions.armed()
+}
+
+/// Whether a distribution command of `d` built no distribution at all.
+pub(crate) fn failed_distribution(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d).distributions.failed()
+}
+
+/// Names the objects the update in progress reaches, by index and in
+/// order, or `None` once it is done. `own` is the expression of an object
+/// redefined with the definition it has, whose own algorithm computes
+/// again.
+pub(crate) fn set_distribution_cascade(
+    c: &mut Construction,
+    reached: Option<Vec<usize>>,
+    own: Option<ExprDef>,
+) {
+    c.exprs.cascade.set(reached, own.map(|d| d.index));
+}
+
+/// `Construction.replace` keeps the algorithm of an object that is
+/// redefined with the definition it has: the commands of the new tree keep
+/// the distributions of the old one's, node by node.
+pub(crate) fn keep_distributions(c: &Construction, old: Def, new: Def) {
+    let (Def::Expr(old), Def::Expr(new)) = (old, new) else {
+        return;
+    };
+    if old.index != new.index {
+        let records = entry(c, old).distributions.snapshot();
+        entry(c, new).distributions.restore(records);
+    }
+}
+
+/// Forgets the distribution states of `d` that a new algorithm would not
+/// have; tells whether `d` must be computed again.
+pub(crate) fn reset_distributions(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d).distributions.reset()
 }
 
 fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {

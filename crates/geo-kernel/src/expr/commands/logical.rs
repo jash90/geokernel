@@ -272,7 +272,8 @@ impl<const M: bool> Ctx<'_, M> {
 
     /// `AlgoIf.compute` and `Operation.IF`, `IF_ELSE`, `IF_LIST` (see
     /// [`IfMode`]). Only the chosen branch is evaluated: an untaken branch
-    /// changes no value.
+    /// changes no value, but its scalar distribution commands compute, as
+    /// the helper algorithms they are (`CmdIf`).
     #[inline(never)]
     pub(crate) fn conditional(&self, i: u32, mode: IfMode) -> Ex {
         let ty = self.e.tys[i as usize];
@@ -284,7 +285,17 @@ impl<const M: bool> Ctx<'_, M> {
                 Ex::plain(Val::N(f64::NAN))
             }
         };
-        let Some(chosen) = self.if_alternative(i) else {
+        let chosen = self.if_alternative(i);
+        // A function or a sequence body has no helper algorithms: each of
+        // their samples is a new algorithm.
+        if self.e.keeps_distributions
+            && !self.e.function
+            && self.locals.is_none()
+            && !matches!(mode, IfMode::Else | IfMode::List)
+        {
+            self.update_unchosen_distributions(i, chosen);
+        }
+        let Some(chosen) = chosen else {
             return undefined();
         };
         let x = self.full(chosen);
@@ -387,6 +398,50 @@ impl<const M: bool> Ctx<'_, M> {
             node => {
                 for child in children(&node) {
                     self.update_unchosen_helpers(child, chosen);
+                }
+            }
+        }
+    }
+
+    /// `CmdIf` wraps every alternative in a helper algorithm of its own,
+    /// which an update computes whether or not `AlgoIf` takes the branch.
+    /// A scalar distribution command in an untaken branch keeps its
+    /// distribution that way; nothing else of the branch is evaluated.
+    fn update_unchosen_distributions(&self, mut i: u32, chosen: Option<u32>) {
+        for _ in 0..MAX_IF_ALTERNATIVES {
+            let Node::If(_, _, branch, rest) = self.node(i) else {
+                break;
+            };
+            self.unchosen_distribution(branch, chosen);
+            if rest == NONE {
+                break;
+            }
+            if !matches!(self.node(rest), Node::If(IfMode::AlgoNext, ..)) {
+                self.unchosen_distribution(rest, chosen);
+                break;
+            }
+            i = rest;
+        }
+    }
+
+    fn unchosen_distribution(&self, node: u32, chosen: Option<u32>) {
+        if Some(node) == chosen || self.stop(1) {
+            return;
+        }
+        match self.node(node) {
+            // These expressions are evaluated with locally bound arguments.
+            Node::Seq(..) | Node::Filter { .. } => {}
+            Node::Probability(op, args) if super::probability::kept_distribution(op).is_some() => {
+                // The command reads its arguments; a list among them is dropped.
+                let mark = self.lists.map(|lists| lists.len());
+                super::probability::value(self, op, args, node);
+                if let Some(lists) = self.lists {
+                    lists.truncate(mark.unwrap_or_default());
+                }
+            }
+            node => {
+                for child in children(&node) {
+                    self.unchosen_distribution(child, chosen);
                 }
             }
         }

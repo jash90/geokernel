@@ -5749,3 +5749,33 @@ cases = ["probability-gamma-002"]
 command = "Gamma"
 form = "number,number,function,boolean"
 cases = ["probability-gamma-002"]
+
+[[form]]
+command = "Weibull"
+form = "number,number,number"
+cases = ["probability-weibull-001", "probability-weibull-006", "probability-distcache-001"]
+
+[[form]]
+command = "Weibull"
+form = "number,number,number,boolean"
+cases = ["probability-weibull-001", "probability-weibull-006", "probability-distcache-001"]
+
+[[form]]
+command = "InverseWeibull"
+form = "number,number,number"
+cases = ["probability-weibull-003", "probability-weibull-006", "probability-distcache-001"]
+
+[[form]]
+command = "Gamma"
+form = "number,number,number"
+cases = ["probability-gamma-001", "probability-gamma-006", "probability-distcache-012"]
+
+[[form]]
+command = "Gamma"
+form = "number,number,number,boolean"
+cases = ["probability-gamma-001", "probability-gamma-006", "probability-distcache-012"]
+
+[[form]]
+command = "InverseGamma"
+form = "number,number,number"
+cases = ["probability-gamma-003", "probability-gamma-006", "probability-distcache-012"]

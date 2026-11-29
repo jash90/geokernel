@@ -1,6 +1,7 @@
 use std::f64::consts::{FRAC_1_SQRT_2, PI, SQRT_2};
 
 use super::{Ctx, Node, Parser, Ty, Val};
+use crate::expr::distributions::{self, Family};
 use crate::expr::{eval::with_library_budget, math, special, NONE};
 
 pub(super) const NAMES: &[&str] = &[
@@ -139,10 +140,34 @@ pub(in crate::expr) fn value_type(
     }
 }
 
+/// The distribution a scalar command builds and keeps between computes
+/// (`AlgoDistribution.getDist`). The logistic and log-normal commands have
+/// algorithms of their own that keep none.
+pub(in crate::expr) fn kept_distribution(op: Probability) -> Option<Family> {
+    match op {
+        Probability::Normal { function: false } | Probability::InverseNormal => {
+            Some(Family::Normal)
+        }
+        Probability::Exponential { function: false } | Probability::InverseExponential => {
+            Some(Family::Exponential)
+        }
+        Probability::Cauchy { function: false } | Probability::InverseCauchy => {
+            Some(Family::Cauchy)
+        }
+        Probability::Weibull { function: false } | Probability::InverseWeibull => {
+            Some(Family::Weibull)
+        }
+        Probability::Gamma { function: false } | Probability::InverseGamma => Some(Family::Gamma),
+        _ => None,
+    }
+}
+
+/// The value of the distribution command at `node`.
 pub(in crate::expr) fn value<const M: bool>(
     ctx: &Ctx<'_, M>,
     op: Probability,
     [mean, deviation, x, flag]: [u32; 4],
+    node: u32,
 ) -> f64 {
     let deviation = ctx.full_number(deviation);
     let x = ctx.full_number(x);
@@ -151,6 +176,53 @@ pub(in crate::expr) fn value<const M: bool>(
     } else {
         Val::B(true, true)
     };
+    let rate = matches!(
+        op,
+        Probability::Exponential { .. } | Probability::InverseExponential
+    );
+    let mean = if rate { 0.0 } else { ctx.full_number(mean) };
+    let Some(family) = kept_distribution(op) else {
+        return evaluate(ctx, op, mean, deviation, x, fourth);
+    };
+    // The exponential command keys its distribution by the rate alone.
+    let params = if rate {
+        [deviation, 0.0]
+    } else {
+        [mean, deviation]
+    };
+    let (upper, fourth_bits) = match fourth {
+        Val::N(upper) => (upper, upper.to_bits()),
+        Val::B(cumulative, _) => (0.0, u64::from(cumulative)),
+        Val::V(..) => (0.0, u64::MAX),
+    };
+    // `AlgoDistribution` subclasses check that their numeric inputs are
+    // defined before they ask for the distribution.
+    let defined = !(params.iter().any(|p| p.is_nan()) || x.is_nan() || upper.is_nan());
+    let inputs = [
+        params[0].to_bits(),
+        params[1].to_bits(),
+        x.to_bits(),
+        fourth_bits,
+    ];
+    distributions::compute(ctx, node, family, params, defined, inputs, |[a, b]| {
+        if rate {
+            evaluate(ctx, op, 0.0, a, x, fourth)
+        } else {
+            evaluate(ctx, op, a, b, x, fourth)
+        }
+    })
+}
+
+/// The value of the command for the given parameters: `deviation` is the
+/// rate of an exponential command.
+fn evaluate<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    op: Probability,
+    mean: f64,
+    deviation: f64,
+    x: f64,
+    fourth: Val,
+) -> f64 {
     match op {
         Probability::Exponential { function } => {
             return exponential(deviation, x, matches!(fourth, Val::B(true, _)), function);
@@ -158,7 +230,6 @@ pub(in crate::expr) fn value<const M: bool>(
         Probability::InverseExponential => return inverse_exponential(deviation, x),
         _ => {}
     }
-    let mean = ctx.full_number(mean);
     match op {
         Probability::Cauchy { function } => {
             return cauchy(
@@ -667,6 +738,70 @@ mod tests {
         }
     }
 
+    use crate::kernel::{Construction, Def, Id, Value};
+
+    fn number(c: &Construction, label: &str) -> f64 {
+        match c.value(c.id(label).unwrap()) {
+            Value::Number(v) => v,
+            _ => f64::NAN,
+        }
+    }
+
+    fn weibull() -> (Construction, [Id; 3]) {
+        let c = crate::script::load(
+            "k = 2\nl = 3\nt = 1\np = 0.5\na = Weibull(k,l,t)\nq = InverseWeibull(k,l,p)",
+        )
+        .unwrap();
+        let ids = ["l", "t", "a"].map(|label| c.id(label).unwrap());
+        (c, ids)
+    }
+
+    #[test]
+    fn a_compute_after_a_refused_build_shows_the_kept_distribution() {
+        let (mut c, [l, t, _]) = weibull();
+        let (before, quantile) = (number(&c, "a"), number(&c, "q"));
+        c.set_number(l, -1.0).unwrap();
+        assert!(number(&c, "a").is_nan() && number(&c, "q").is_nan());
+        // The same value again computes the cascade again.
+        c.set_number(l, -1.0).unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "q")), (before, quantile));
+        c.set_number(t, 2.0).unwrap();
+        assert_eq!(number(&c, "a"), super::weibull(2.0, 3.0, 2.0, true));
+        // Another refused value forgets nothing but shows nothing either.
+        c.set_number(l, 0.0).unwrap();
+        assert!(number(&c, "a").is_nan());
+        c.set_number(t, 1.0).unwrap();
+        assert_eq!(number(&c, "a"), before);
+    }
+
+    #[test]
+    fn evaluating_a_tree_again_does_not_compute_its_distribution_again() {
+        let (mut c, [l, t, a]) = weibull();
+        c.set_number(l, -1.0).unwrap();
+        let Def::Expr(d) = c.def(a) else {
+            panic!("an expression");
+        };
+        for _ in 0..3 {
+            assert!(
+                matches!(crate::expr::evaluate(&c, d).raw, crate::expr::Raw::Num(v) if v.is_nan())
+            );
+            assert!(crate::expr::update(&mut c, a, d).0 == Value::Undefined);
+        }
+        assert!(number(&c, "a").is_nan());
+        c.set_number(t, 2.0).unwrap();
+        assert_eq!(number(&c, "a"), super::weibull(2.0, 3.0, 2.0, true));
+    }
+
+    #[test]
+    fn a_reset_gives_the_commands_new_algorithms() {
+        let (mut c, [l, t, _]) = weibull();
+        c.set_number(l, -1.0).unwrap();
+        assert!(c.reset_distribution_caches());
+        c.set_number(t, 2.0).unwrap();
+        assert!(number(&c, "a").is_nan());
+        assert!(!c.reset_distribution_caches());
+    }
+
     #[test]
     fn gamma_quantiles_stay_inside_the_evaluation_work() {
         use crate::expr::{work_done, MAX_EVALUATION_WORK};
@@ -691,5 +826,153 @@ mod tests {
         let c = crate::script::load("q = InverseGamma(10^8,1,0.3)").unwrap();
         assert!(c.value(c.id("q").unwrap()).is_defined());
         assert!(work_done() - before < MAX_EVALUATION_WORK / 8);
+    }
+
+    fn id(c: &Construction, label: &str) -> Id {
+        c.id(label).unwrap()
+    }
+
+    fn undefined(c: &Construction, label: &str) -> bool {
+        !c.value(id(c, label)).is_defined()
+    }
+
+    #[test]
+    fn a_point_moved_to_its_own_coordinates_shows_the_kept_distribution() {
+        let mut c = crate::script::load(
+            "k = 2\nl = 3\nA = (1, 2)\nu = (3, 4)\na = Weibull(k,l,x(A))\
+             \nb = Weibull(k,l,y(u),false)\nq = InverseWeibull(k,l,0.5)",
+        )
+        .unwrap();
+        let kept = [number(&c, "a"), number(&c, "b")];
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        assert!(["a", "b", "q"].iter().all(|&label| undefined(&c, label)));
+        // `GeoPoint.setCoords` runs the cascade for the coordinates the
+        // point has; only the commands below the moved object compute.
+        assert_eq!(c.move_point(id(&c, "A"), 1.0, 2.0).unwrap(), 1);
+        assert_eq!(number(&c, "a"), kept[0]);
+        assert!(undefined(&c, "b") && undefined(&c, "q"));
+        assert_eq!(c.move_point(id(&c, "u"), 3.0, 4.0).unwrap(), 1);
+        assert_eq!(number(&c, "b"), kept[1]);
+        assert!(undefined(&c, "q"), "not below a moved object");
+    }
+
+    #[test]
+    fn a_batch_move_runs_the_cascade_of_the_points_that_stayed() {
+        let mut c = crate::script::load(
+            "k = 2\nl = 3\nA = (1, 2)\nB = (3, 4)\na = Weibull(k,l,x(A))\nd = x(B) + 1",
+        )
+        .unwrap();
+        let kept = number(&c, "a");
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        c.move_points(&[(id(&c, "A"), 1.0, 2.0), (id(&c, "B"), 5.0, 6.0)])
+            .unwrap();
+        assert_eq!(number(&c, "a"), kept);
+        assert_eq!(number(&c, "d"), 6.0);
+    }
+
+    #[test]
+    fn an_unchanged_move_recomputes_nothing_without_an_armed_command() {
+        let mut c = crate::script::load(
+            "A = (1, 2)\na = Weibull(2,3,x(A))\nb = a + 1\ns = -1\nu = Weibull(2,s,x(A))",
+        )
+        .unwrap();
+        let (point, s) = (id(&c, "A"), id(&c, "s"));
+        let before = [number(&c, "a"), number(&c, "b")];
+        // A command whose every build was refused keeps nothing to show.
+        assert!(undefined(&c, "u"));
+        assert_eq!(c.move_point(point, 1.0, 2.0).unwrap(), 0);
+        assert_eq!([number(&c, "a"), number(&c, "b")], before);
+
+        c.set_number(s, 3.0).unwrap();
+        let shown = number(&c, "u");
+        c.set_number(s, -1.0).unwrap();
+        assert_eq!(c.move_point(point, 1.0, 2.0).unwrap(), 1);
+        assert_eq!(number(&c, "u"), shown);
+
+        // Once a valid parameter built a distribution again nothing is armed.
+        c.set_number(s, 4.0).unwrap();
+        assert_eq!(c.move_point(point, 1.0, 2.0).unwrap(), 0);
+    }
+
+    #[test]
+    fn an_object_redefined_with_its_definition_keeps_its_distribution() {
+        let mut c = crate::script::load(
+            "k = 2\nl = 3\nt = 1\na = Weibull(k,l,t)\nb = a + 1\nu = Weibull(k,l,t) + 1",
+        )
+        .unwrap();
+        let shown = number(&c, "a");
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        // `Construction.replace` computes the algorithm of the redefined
+        // object and its cascade, not the helper algorithms it reads.
+        crate::script::exec(&mut c, "a = Weibull(k,l,t)").unwrap();
+        assert_eq!(number(&c, "a"), shown);
+        assert_eq!(number(&c, "b"), shown + 1.0);
+        assert!(undefined(&c, "u"));
+        // The helper keeps its distribution for the next change of its input.
+        c.set_number(id(&c, "t"), 2.0).unwrap();
+        assert_eq!(number(&c, "u"), super::weibull(2.0, 3.0, 2.0, true) + 1.0);
+        // A changed definition makes a new algorithm.
+        crate::script::exec(&mut c, "u = Weibull(k,l,t) + 2").unwrap();
+        assert!(undefined(&c, "u"));
+        c.set_number(id(&c, "t"), 3.0).unwrap();
+        assert!(undefined(&c, "u"));
+    }
+
+    #[test]
+    fn a_distribution_command_in_an_untaken_branch_keeps_its_distribution() {
+        let mut c = crate::script::load(
+            "c = false\nk = 2\nl = 3\nt = 1\na = If(c, Weibull(k,l,t), 0)\
+             \nb = If(c, Weibull(k,l,t) + 1, 0)",
+        )
+        .unwrap();
+        let kept = super::weibull(2.0, 3.0, 2.0, true);
+        c.set_number(id(&c, "l"), -1.0).unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "b")), (0.0, 0.0));
+        c.set_number(id(&c, "t"), 2.0).unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "b")), (0.0, 0.0));
+        // The helper algorithms of the branch computed with their inputs.
+        crate::script::exec(&mut c, "c = true").unwrap();
+        assert_eq!((number(&c, "a"), number(&c, "b")), (kept, kept + 1.0));
+    }
+
+    #[test]
+    fn an_armed_sweep_visits_only_what_the_armed_command_reads() {
+        fn sweep(unrelated: usize, armed_reads: &str, same: bool) -> (u64, usize) {
+            let mut script = format!(
+                "k = 2\nl = 3\nA = (1, 2)\na = Weibull(k,l,{armed_reads})\nM = (x(A) + 1, 1)"
+            );
+            for i in 0..unrelated {
+                script.push_str(&format!("\nv{i} = {i} + x(M)"));
+            }
+            let mut c = crate::script::load(&script).unwrap();
+            c.set_number(id(&c, "l"), -1.0).unwrap();
+            let before = crate::kernel::ARMED_VISITS.with(std::cell::Cell::get);
+            let to = if same { (1.0, 2.0) } else { (3.0, 2.0) };
+            let recomputed = c.move_point(id(&c, "A"), to.0, to.1).unwrap();
+            (
+                crate::kernel::ARMED_VISITS.with(std::cell::Cell::get) - before,
+                recomputed,
+            )
+        }
+        for (armed_reads, extra) in [("1", 0), ("x(A)", 1)] {
+            // The same coordinates: only an armed command below the point computes.
+            let (few, computed) = sweep(20, armed_reads, true);
+            assert_eq!(computed, extra, "{armed_reads}, same");
+            let (many, _) = sweep(2000, armed_reads, true);
+            assert_eq!(
+                few, many,
+                "{armed_reads}, same: the sweep looks at the unrelated objects"
+            );
+            assert!(many <= 8, "{armed_reads}, same: {many} visits");
+            // A real move computes what reads the point, as ever.
+            let (few, computed) = sweep(20, armed_reads, false);
+            assert_eq!(computed, 21 + extra, "{armed_reads}, moved");
+            let (many, _) = sweep(2000, armed_reads, false);
+            assert_eq!(
+                few, many,
+                "{armed_reads}, moved: the sweep looks at the unrelated objects"
+            );
+            assert!(many <= 8, "{armed_reads}, moved: {many} visits");
+        }
     }
 }
