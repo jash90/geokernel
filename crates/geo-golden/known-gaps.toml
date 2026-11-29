@@ -3205,3 +3205,11 @@ failure = "comparing lists is not supported"
 id = "setops-cas-001"
 reason = "Functions that agree at the two sample points and are no polynomials are equal when GeoGebra's CAS finds them so (`sin(x)` and `sin(x + 0)`); the kernel compares the expanded polynomials only and says false. See DIFFERENCES.md."
 mismatches = ["0:ba", "0:bb", "0:bc", "0:bd"]
+
+# lineops (cases/reference)
+
+[[gap]]
+id = "lineops-crosslists-001"
+reason = "`⊗` of two lists is the cross product of the two triples in GeoGebra (`MyList.vectorProduct`), and for two lists of two elements the difference of two products put behind two zeros; the kernel takes two vectors, or a vector and a list of vectors. See DIFFERENCES.md."
+mismatches = ["0:script line 1"]
+failure = "`⊗` needs two vectors"

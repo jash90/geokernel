@@ -1245,3 +1245,97 @@ fn the_set_operators_survive_a_file_round_trip() {
         geo_kernel::Value::List { len: 2 }
     );
 }
+
+#[test]
+fn the_line_operators_survive_a_file_round_trip() {
+    use geo_import::export::{ggb, Definition, Presentation};
+    let lines = [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "C = (0, 3)",
+        "g = Line(A, B)",
+        "h = Line(A, C)",
+        "k = Line(B, C)",
+        "P = (1, 2)",
+        "u = Vector(P)",
+        "v = Vector(A, B)",
+        "ba = g ∥ h",
+        "bb = g ⟂ h",
+        "bc = g ∥ h ⟂ k",
+        "bd = (g ∥ h) ∈ {true}",
+        "be = If(true, g, h) ∥ g",
+        "ca = u ⊗ v",
+        "cb = u ⊗ v + 1",
+        "cc = (u ⊗ v) (v ⊗ u)",
+        "cd = g ⟂ Line(A, C)",
+        "da = {g, h} ∥ g",
+        "t = Text(bc, false)",
+        "tl = FormulaText(u ⊗ v + 1, false, true)",
+        "la = LaTeX(da)",
+    ];
+    let c = geo_kernel::script::load(&lines.join("\n")).unwrap();
+    let outputs: Vec<Vec<String>> = lines
+        .iter()
+        .map(|line| vec![line.split(" = ").next().unwrap().to_owned()])
+        .collect();
+    let definitions: Vec<Definition> = lines
+        .iter()
+        .zip(&outputs)
+        .map(|(line, outputs)| Definition { line, outputs })
+        .collect();
+    let bytes = ggb(&c, definitions, &Presentation::default()).unwrap();
+    // the expressions are saved as written
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains(r#"<expression label="ba" exp="g ∥ h" type="boolean"/>"#));
+    assert!(xml.contains(r#"<expression label="bc" exp="g ∥ h ⟂ k" type="boolean"/>"#));
+    assert!(xml.contains(r#"<expression label="cc" exp="(u ⊗ v) (v ⊗ u)" type="numeric"/>"#));
+    let imported = import(&bytes).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let definitions: Vec<&str> = imported
+        .script
+        .iter()
+        .filter(|line| !line.starts_with('$'))
+        .map(String::as_str)
+        .collect();
+    assert_eq!(definitions, lines);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    let value = |label: &str| c.value(c.id(label).unwrap());
+    assert_eq!(value("ba"), geo_kernel::Value::Bool(false));
+    assert_eq!(value("bb"), geo_kernel::Value::Bool(true));
+    assert_eq!(value("bc"), geo_kernel::Value::Bool(false));
+    assert_eq!(value("bd"), geo_kernel::Value::Bool(false));
+    assert_eq!(value("be"), geo_kernel::Value::Bool(true));
+    assert!(matches!(value("ca"), geo_kernel::Value::Number(v) if v == -4.0));
+    assert!(matches!(value("cb"), geo_kernel::Value::Number(v) if v == -3.0));
+    assert!(matches!(value("cc"), geo_kernel::Value::Number(v) if v == -16.0));
+    assert_eq!(value("cd"), geo_kernel::Value::Bool(true));
+    let list = |label: &str| c.elements(c.id(label).unwrap()).unwrap().len();
+    assert_eq!(list("da"), 2);
+    assert_eq!(c.text(c.id("t").unwrap()), Some("g ∥ h ⟂ k"));
+    assert_eq!(c.text(c.id("tl").unwrap()), Some(r"u \otimes v + 1"));
+    assert_eq!(c.text(c.id("la").unwrap()), Some(r"\left\{1,\;0\right\}"));
+    // the booleans follow a move of a point after the import
+    let mut c = c;
+    c.move_point(c.id("C").unwrap(), 4.0, 0.0).unwrap();
+    assert_eq!(c.value(c.id("ba").unwrap()), geo_kernel::Value::Bool(true));
+    assert_eq!(c.value(c.id("bb").unwrap()), geo_kernel::Value::Bool(false));
+    assert_eq!(c.value(c.id("be").unwrap()), geo_kernel::Value::Bool(true));
+    assert_eq!(c.value(c.id("bc").unwrap()), geo_kernel::Value::Bool(false));
+    assert!(matches!(c.value(c.id("ca").unwrap()), geo_kernel::Value::Number(v) if v == -4.0));
+    // GeoGebra's own spelling of the operators, without a type on a boolean
+    let r = ok(
+        "<element type=\"point\" label=\"A\"><coords x=\"0\" y=\"0\" z=\"1\"/></element>\
+         <element type=\"point\" label=\"B\"><coords x=\"2\" y=\"0\" z=\"1\"/></element>\
+         <command name=\"Line\"><input a0=\"A\" a1=\"B\"/><output a0=\"f\"/></command>\
+         <element type=\"line\" label=\"f\"/>\
+         <expression label=\"b\" exp=\"f ‖ f\"/><element type=\"boolean\" label=\"b\"/>\
+         <expression label=\"c\" exp=\"f ⊥ f\"/><element type=\"boolean\" label=\"c\"/>\
+         <expression label=\"d\" exp=\"(1, 2) ⊗ (3, 4)\"/>\
+         <element type=\"numeric\" label=\"d\"/>",
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    assert_eq!(c.value(c.id("b").unwrap()), geo_kernel::Value::Bool(true));
+    assert_eq!(c.value(c.id("c").unwrap()), geo_kernel::Value::Bool(false));
+    assert!(matches!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(v) if v == -2.0));
+}

@@ -661,8 +661,9 @@ pub(crate) enum Bin {
     /// coordinate, equal within 1e-8.
     Equal,
     NotEqual,
-    /// `&&` (also what a chain such as `1 < a < 3` or `{1} ⊆ l ⊆ m`
-    /// joins its comparisons with, `AND_INTERVAL`), `||`, `⊕` and `->`.
+    /// `&&` (also what a chain such as `1 < a < 3`, `{1} ⊆ l ⊆ m` or
+    /// `g ∥ h ⟂ k` joins its comparisons with, `AND_INTERVAL`), `||`, `⊕`
+    /// and `->`.
     And,
     Or,
     Xor,
@@ -677,6 +678,14 @@ pub(crate) enum Bin {
     /// `\`, the set difference of two lists (`MyList.setDifference`),
     /// looser than a sum and tighter than `∈`.
     SetDifference,
+    /// `∥` (`Operation.PARALLEL`): `GeoLine.isParallel` of two lines,
+    /// segments or rays; `⟂` (`PERPENDICULAR`): `GeoLine.isPerpendicular`.
+    /// Both chain with the comparisons.
+    Parallel,
+    Perpendicular,
+    /// `⊗` (`VECTORPRODUCT`): the vector product of two vectors or points,
+    /// a number (`GeoVec2D.vectorProduct`). It binds like a product.
+    VectorProduct,
 }
 
 impl Bin {
@@ -707,6 +716,12 @@ impl Bin {
     /// (`Operation.IS_ELEMENT_OF`, `IS_SUBSET_OF`, `IS_SUBSET_OF_STRICT`).
     fn is_set_test(self) -> bool {
         matches!(self, Bin::Element | Bin::Subset | Bin::SubsetStrict)
+    }
+
+    /// Whether this tests two lines and gives a boolean: `∥` and `⟂`
+    /// (`Operation.PARALLEL`, `PERPENDICULAR`).
+    fn is_line_test(self) -> bool {
+        matches!(self, Bin::Parallel | Bin::Perpendicular)
     }
 }
 

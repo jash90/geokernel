@@ -1545,6 +1545,17 @@ fn tree(c: &Construction, label: &str) -> String {
             Node::Bool(b) => format!("{b}"),
             Node::Bin(op, a, b) => format!("({op:?} {} {})", write(c, e, a), write(c, e, b)),
             Node::Un(op, a) => format!("({op:?} {})", write(c, e, a)),
+            Node::If(_, cond, then, rest) => format!(
+                "(If {} {} {})",
+                write(c, e, cond),
+                write(c, e, then),
+                if rest == NONE {
+                    NONE.to_string()
+                } else {
+                    write(c, e, rest)
+                }
+            ),
+            Node::Cmd(def, _) => format!("(Cmd {def:?})"),
             Node::List(first, len) => {
                 let items: Vec<String> = (first..first + len)
                     .map(|k| match e.nodes[k as usize] {
@@ -1859,4 +1870,623 @@ fn set_operators_print_as_the_reference_does() {
         text("uk"),
         r"\left(\begin{array}{r}1\\2\\ \end{array}\right) \subseteq \left(\begin{array}{r}1\\2\\3\\ \end{array}\right)"
     );
+}
+
+#[test]
+fn line_operators_follow_the_grammar() {
+    let c = load(
+        "A = (0, 0)\n\
+         B = (2, 0)\n\
+         C = (0, 3)\n\
+         g = Line(A, B)\n\
+         h = Line(A, C)\n\
+         k = Line(B, C)\n\
+         u = Vector((1, 2))\n\
+         v = Vector((1, 0))\n\
+         w = Vector((0, 1))\n\
+         a = 3\n\
+         ba = g ∥ h ⟂ k\n\
+         bb = g ∥ h == true\n\
+         bc = (g ∥ h) ∈ {true}\n\
+         bd = g ‖ h\n\
+         be = g ⊥ h\n\
+         bf = ¬(g ∥ h)\n\
+         bg = g ∥ h && h ⟂ k\n\
+         ca = u ⊗ v + 1\n\
+         cb = 1 + u ⊗ v\n\
+         cc = u ⊗ v * a\n\
+         cd = u ⊗ v w\n\
+         ce = u ⊗ v / 2\n\
+         cf = 2 u ⊗ v\n\
+         cg = -u ⊗ v\n\
+         ch = (u ⊗ v)^2\n\
+         ci = u ⊗ v == -2\n\
+         cj = u ⊗ v < -1\n\
+         ck = u ⊗ v ∈ {-2}\n\
+         cl = Line(A, B) ⟂ h\n\
+         cm = If(a > 0, g, h) ∥ g",
+    )
+    .unwrap();
+    for (label, want) in [
+        ("ba", "(And (Parallel g h) (Perpendicular h k))"),
+        // the comparisons chain: the middle line is compared again
+        ("bb", "(And (Parallel g h) (Equal h true))"),
+        ("bc", "(Element (Parallel g h) {true})"),
+        ("bd", "(Parallel g h)"),
+        ("be", "(Perpendicular g h)"),
+        ("bf", "(Not (Parallel g h))"),
+        ("bg", "(And (Parallel g h) (Perpendicular h k))"),
+        // `⊗` binds like a product: its operand is a quotient
+        ("ca", "(Add (VectorProduct u v) 1)"),
+        ("cb", "(Add 1 (VectorProduct u v))"),
+        ("cc", "(Mul (VectorProduct u v) a)"),
+        ("cd", "(Mul (VectorProduct u v) w)"),
+        ("ce", "(VectorProduct u (Div v 2))"),
+        ("cf", "(VectorProduct (Mul 2 u) v)"),
+        ("cg", "(VectorProduct (Mul -1 u) v)"),
+        ("ch", "(Pow (VectorProduct u v) 2)"),
+        ("ci", "(Equal (VectorProduct u v) -2)"),
+        ("cj", "(Less (VectorProduct u v) -1)"),
+        ("ck", "(Element (VectorProduct u v) {-2})"),
+    ] {
+        assert_eq!(tree(&c, label), want, "{label}");
+    }
+    // an inline line and an `If` of lines are line operands
+    for label in ["cl", "cm"] {
+        let Def::Expr(d) = c.def(c.id(label).unwrap()) else {
+            panic!("`{label}` is no expression")
+        };
+        assert_eq!(super::entry(&c, d).root_ty(), super::Ty::Bool, "{label}");
+    }
+    // `∈` binds tighter than `∥`: `g ∥ h ∈ {true}` compares `g` with the
+    // boolean `h ∈ {true}`
+    let mut c = load("A = (0, 0)\nB = (2, 0)\ng = Line(A, B)\nh = Line(A, B)\n").unwrap();
+    let len = c.len();
+    assert_eq!(
+        exec(&mut c, "w = g ∥ h ∈ {true}").unwrap_err(),
+        "`∥` needs two lines"
+    );
+    assert_eq!(c.len(), len);
+}
+
+#[test]
+fn line_operators_evaluate_as_the_reference_does() {
+    let mut c = load(
+        "A = (0, 0)\n\
+         B = (2, 0)\n\
+         C = (0, 3)\n\
+         E = (2, 5)\n\
+         g = Line(A, B)\n\
+         h = Line(A, C)\n\
+         k = Line(B, C)\n\
+         s = Segment(A, B)\n\
+         r = Ray(A, B)\n\
+         q = Ray(C, A)\n\
+         m: x + 2y = 2\n\
+         u = Vector((1, 2))\n\
+         v = Vector(A, B)\n\
+         w = (0, 1)\n\
+         a = 3\n\
+         ba = g ∥ g\n\
+         bb = g ⟂ h\n\
+         bc = h ⟂ g\n\
+         bd = g ∥ k\n\
+         be = s ∥ g\n\
+         bf = r ⟂ h\n\
+         bg = q ∥ g\n\
+         bh = xAxis ⟂ yAxis\n\
+         bi = xAxis ∥ g\n\
+         bj = m ∥ g\n\
+         bk = g ∥ Line(A, B)\n\
+         bl = g ⟂ Line(B, E)\n\
+         bm = Line(A, B) ⟂ h\n\
+         bn = g ∥ (Line(A, B))\n\
+         bo = If(a > 0, g, h) ∥ g\n\
+         bp = g ⟂ If(a > 0, g, h)\n\
+         wa = u ⊗ v\n\
+         wb = u ⊗ u\n\
+         wc = A ⊗ B\n\
+         wd = u ⊗ w\n\
+         we = w ⊗ u\n\
+         wf = B ⊗ C\n\
+         wg = u ⊗ v * a\n\
+         wh = -u ⊗ v\n\
+         wi = u ⊗ -v\n\
+         wj = (u ⊗ v)^2\n\
+         wk = u ⊗ v / 2\n\
+         wl = (u + v) ⊗ v\n\
+         wm = u ⊗ (v + w)\n\
+         l = {g, h, s}\n\
+         la = {g, h} ∥ g\n\
+         lb = g ∥ {g, h}\n\
+         lc = {g, h} ∥ {h, g}\n\
+         aa = l ⟂ l\n\
+         le = h ⟂ l\n\
+         lf = {g} ∥ {g, h}\n\
+         ag = {} ∥ g\n\
+         ah = g ⟂ {}\n\
+         n = {Vector((1, 0)), (0, 1)}\n\
+         na = u ⊗ n\n\
+         nb = Sequence(k u ⊗ v, k, 1, 3)\n\
+         nc = {u ⊗ v, 2}",
+    )
+    .unwrap();
+    let value = |c: &Construction, label: &str| c.value(c.id(label).unwrap());
+    for label in [
+        "ba", "bb", "bc", "be", "bf", "bh", "bi", "bk", "bl", "bm", "bn", "bo",
+    ] {
+        assert_eq!(value(&c, label), Value::Bool(true), "{label}");
+    }
+    for label in ["bd", "bg", "bj"] {
+        assert_eq!(value(&c, label), Value::Bool(false), "{label}");
+    }
+    for (label, want) in [
+        ("wa", -4.0),
+        ("wb", 0.0),
+        ("wc", 0.0),
+        ("wd", 1.0),
+        ("we", -1.0),
+        ("wf", 6.0),
+        ("wg", -12.0),
+        ("wh", 4.0),
+        ("wi", 4.0),
+        ("wj", 16.0),
+        ("wk", -2.0),
+        ("wl", -4.0),
+        ("wm", -3.0),
+    ] {
+        assert_eq!(num(&c, label), want, "{label}");
+    }
+    for (label, want) in [
+        ("la", "{1, 0}"),
+        ("lb", "{1, 0}"),
+        ("lc", "{0, 0}"),
+        ("aa", "{0, 0, 0}"),
+        ("le", "{1, 0, 1}"),
+        ("lf", "{}"),
+        ("ag", "{}"),
+        ("ah", "{}"),
+        ("na", "{-2, 1}"),
+        ("nb", "{-4, -8, -12}"),
+        ("nc", "{-4, 2}"),
+    ] {
+        assert_eq!(elems(&c, label), want, "{label}");
+    }
+    // the booleans follow the lines
+    c.set_number(c.id("a").unwrap(), -1.0).unwrap();
+    assert_eq!(value(&c, "bo"), Value::Bool(false));
+    assert_eq!(value(&c, "bp"), Value::Bool(true));
+    c.move_point(c.id("B").unwrap(), 2.0, 3.0).unwrap();
+    assert_eq!(value(&c, "be"), Value::Bool(true));
+    assert_eq!(value(&c, "bf"), Value::Bool(false));
+    assert_eq!(elems(&c, "la"), "{1, 0}");
+    assert_eq!(elems(&c, "le"), "{0, 0, 0}");
+    // `g` and `s` degenerate (zero direction): parallel and perpendicular
+    // to everything, themselves included; `u ⊗ v` is then 0
+    c.move_point(c.id("B").unwrap(), 0.0, 0.0).unwrap();
+    assert_eq!(value(&c, "g"), Value::Undefined);
+    for label in ["ba", "bb", "be", "bf", "bo"] {
+        assert_eq!(value(&c, label), Value::Bool(true), "{label}");
+    }
+    assert_eq!(elems(&c, "la"), "{1, 1}");
+    assert_eq!(elems(&c, "le"), "{1, 0, 1}");
+    assert_eq!(num(&c, "wa"), 0.0);
+    c.move_point(c.id("B").unwrap(), 2.0, 0.0).unwrap();
+    c.set_number(c.id("a").unwrap(), 3.0).unwrap();
+    assert_eq!(num(&c, "wa"), -4.0);
+    // a line through an undefined point (NaN coefficients) is parallel and
+    // perpendicular to nothing, itself included; the numbers of a product
+    // are NaN, and the sign of a zero is kept
+    let mut c = load(
+        "A = (0, 0)\n\
+         B = (2, 0)\n\
+         a = 1\n\
+         g = Line(A, B)\n\
+         U = (a, sqrt(a))\n\
+         p = Line(U, (3, 1))\n\
+         u = Vector((1, 2))\n\
+         v = Vector(U, A)\n\
+         pa = p ∥ g\n\
+         pb = p ⟂ g\n\
+         pc = p ∥ p\n\
+         zz = Vector((1, 0))\n\
+         qa = u ⊗ v\n\
+         qb = u ⊗ (0/0, 1)\n\
+         qc = u ⊗ (0, 0)\n\
+         qd = u ⊗ zz * a",
+    )
+    .unwrap();
+    assert_eq!(value(&c, "pa"), Value::Bool(true));
+    assert_eq!(value(&c, "pb"), Value::Bool(false));
+    assert_eq!(value(&c, "pc"), Value::Bool(true));
+    assert_eq!(num(&c, "qa"), 1.0);
+    assert!(matches!(value(&c, "qb"), Value::Undefined));
+    assert_eq!(num(&c, "qc"), 0.0);
+    c.set_number(c.id("a").unwrap(), -1.0).unwrap();
+    for label in ["pa", "pb", "pc"] {
+        assert_eq!(value(&c, label), Value::Bool(false), "{label}");
+    }
+    assert!(matches!(value(&c, "qa"), Value::Undefined));
+    c.set_number(c.id("a").unwrap(), 0.0).unwrap();
+    // -2 * 0 keeps its sign, as the reference's double does
+    assert!(num(&c, "qd").is_sign_negative() && num(&c, "qd") == 0.0);
+}
+
+#[test]
+fn line_operators_refuse_what_the_reference_refuses() {
+    let mut c = load(
+        "A = (0, 0)\n\
+         B = (2, 0)\n\
+         C = (0, 3)\n\
+         g = Line(A, B)\n\
+         h = Line(A, C)\n\
+         u = Vector((1, 2))\n\
+         v = Vector((1, 0))\n\
+         a = 3\n\
+         f(x) = x\n\
+         k = Circle(A, B)\n\
+         t = \"a\"\n\
+         n = {(1, 0), (0, 1)}\n\
+         b = g ∥ h\n",
+    )
+    .unwrap();
+    let lines = "`∥` needs two lines";
+    let perp = "`⟂` needs two lines";
+    let cross = "`⊗` needs two vectors";
+    let objects = "geometric objects cannot be used as arithmetic operands";
+    for (line, error) in [
+        ("w = 1 ∥ 2", lines),
+        ("w = 1 ‖ 2", lines),
+        ("w = A ∥ B", lines),
+        ("w = u ∥ u", lines),
+        ("w = f ∥ g", lines),
+        ("w = k ∥ g", lines),
+        ("w = t ∥ t", lines),
+        ("w = g ∥", "unexpected end of the expression"),
+        ("w = ∥ g", "unexpected `∥`"),
+        ("w = 1 ⟂ 2", perp),
+        ("w = 1 ⊥ 2", perp),
+        ("w = A ⟂ g", perp),
+        ("w = u ⟂ u", perp),
+        ("w = g ⟂", "unexpected end of the expression"),
+        ("w = ⟂ g", "unexpected `⟂`"),
+        ("w = 1 ⊗ 2", cross),
+        ("w = u ⊗ 1", cross),
+        ("w = 1 ⊗ u", cross),
+        ("w = g ⊗ h", cross),
+        ("w = u ⊗ g", cross),
+        ("w = true ⊗ u", cross),
+        ("w = \"a\" ⊗ u", cross),
+        ("w = u ⊗", "unexpected end of the expression"),
+        ("w = ⊗ u", "unexpected `⊗`"),
+        // left associative: the product of the first two is a number
+        ("w = u ⊗ v ⊗ u", cross),
+        ("w = u ⊗ a v", cross),
+        ("w = {1, 2} ⊗ v", cross),
+        ("w = n ⊗ u", cross),
+        // two lists make the cross product of the triples in the reference
+        ("w = {1, 2, 3} ⊗ {4, 5, 6}", cross),
+        ("w = n ⊗ n", cross),
+        ("w = (g ∥ h) ⊗ u", cross),
+        // 3D operands are refused as all 3D input is
+        ("w = (1, 2, 0) ⊗ (1, 0, 0)", "expected `)`"),
+        ("w = u ⊗ (1, 2, 0)", "expected `)`"),
+        ("w = g ∥ h < 1", objects),
+        ("w = g ∥ h + 1", objects),
+        ("w = -g ∥ h", objects),
+        ("w = g ∥ h * 2", objects),
+        // `∈` binds tighter: `g ∥ (h ∈ {true})`
+        ("w = g ∥ h ∈ {true}", lines),
+        // a list whose elements are not all lines
+        ("w = {g, 1} ∥ g", lines),
+        ("w = {1, 2} ⟂ g", perp),
+        ("w = Reverse({g, h}) ∥ g", lines),
+        // a line made by a command is an operand of `∥` and `⟂` only
+        (
+            "w = 1 + Line(A, B)",
+            "`Line(A, B)` is a line, not a number, a point, a boolean or a segment",
+        ),
+        (
+            "w = g ∥ (Line(A, B) + 1)",
+            "a line made by a command is only an operand of `∥` and `⟂`",
+        ),
+        (
+            "w = g ∥ Max(Line(A, B), 1)",
+            "a line made by a command is only an operand of `∥` and `⟂`",
+        ),
+        (
+            "w = g ∥ {Line(A, B)}",
+            "a line made by a command is only an operand of `∥` and `⟂`",
+        ),
+    ] {
+        let len = c.len();
+        assert_eq!(exec(&mut c, line).unwrap_err(), error, "{line}");
+        assert_eq!(c.len(), len, "{line}");
+        assert!(c.id("w").is_none(), "{line}");
+    }
+    // hostile input is refused, not overflowed
+    let deep = format!("w = g {}{}h", "∥ (".repeat(100), "");
+    assert!(exec(&mut c, &deep).is_err());
+    let chain = format!("w = g {}h{}", "∥ g ".repeat(100000), "");
+    assert!(exec(&mut c, &chain).is_err());
+    let chain = format!("w = u {}v{}", "⊗ v ".repeat(100000), "");
+    assert!(exec(&mut c, &chain).is_err());
+    assert!(c.id("w").is_none());
+}
+
+#[test]
+fn line_operators_print_as_the_reference_does() {
+    let mut c = load(
+        "A = (0, 0)\n\
+         B = (2, 0)\n\
+         C = (0, 3)\n\
+         E = (5, 3)\n\
+         g = Line(A, B)\n\
+         h = Line(A, C)\n\
+         k = Line(C, (2, 3))\n\
+         s = Segment(A, B)\n\
+         u = Vector((1, 2))\n\
+         v = Vector((1, 0))\n\
+         w = Vector((0, 1))\n\
+         a = 3\n\
+         b = 2\n\
+         c = 4\n\
+         t01 = Text(g ⟂ h ⟂ k, false)\n\
+         t02 = Text(g ∥ k ⟂ h, false)\n\
+         t03 = Text(g ⟂ h ≠ k ⟂ h, false)\n\
+         t04 = Text(¬(g ⟂ h) && g ∥ k, false)\n\
+         t05 = Text(1 - (g ⟂ h), false)\n\
+         t06 = Text((g ⟂ h)^2, false)\n\
+         t07 = Text(g ∥ k ≟ true, false)\n\
+         t08 = Text(true ≟ g ∥ k, false)\n\
+         t09 = Text((g ∥ k) + 1, false)\n\
+         t10 = Text(2 (g ∥ h), false)\n\
+         t11 = Text((g ∥ k) (h ⟂ g), false)\n\
+         t12 = Text(-(g ∥ k), false)\n\
+         t13 = Text((g ∥ h) - 1, false)\n\
+         t14 = Text((g ∥ k) ∈ {true}, false)\n\
+         t15 = Text({g ∥ k} ∈ {{true}}, false)\n\
+         t16 = Text({g ∥ k} ⊆ {true}, false)\n\
+         t17 = Text((g ∥ h) -> (k ⟂ g), false)\n\
+         t18 = Text((g ∥ k) ⊕ (h ⟂ g), false)\n\
+         t19 = Text(g ∥ k && h ⟂ g, false)\n\
+         t20 = Text(g ∥ h || h ⟂ g, false)\n\
+         t21 = Text(¬(g ∥ h), false)\n\
+         t22 = Text(!(g ∥ k), false)\n\
+         t23 = Text(g ‖ h, false)\n\
+         t24 = Text(g ⊥ h, false)\n\
+         t25 = Text(Ray(A, B) ∥ s, false)\n\
+         t26 = Text(g ∥ Line(A, E), false)\n\
+         t27 = Text(If(a > 0, g, h) ∥ g, false)\n\
+         t28 = Text(xAxis ⟂ yAxis, false)\n\
+         t29 = Text({g, h} ∥ g, false)\n\
+         t30 = Text(u ⊗ v + 1, false)\n\
+         t31 = Text(1 + u ⊗ v, false)\n\
+         t32 = Text(u ⊗ v * a, false)\n\
+         t33 = Text(u ⊗ (a v), false)\n\
+         t34 = Text(u ⊗ (v + (0, 1)), false)\n\
+         t35 = Text((u + v) ⊗ v, false)\n\
+         t36 = Text(2 u ⊗ v, false)\n\
+         t37 = Text(-u ⊗ v, false)\n\
+         t38 = Text(u ⊗ -v, false)\n\
+         t39 = Text((u ⊗ v)^2, false)\n\
+         t40 = Text(u ⊗ v (0, 1), false)\n\
+         t41 = Text(u ⊗ v == -2, false)\n\
+         t42 = Text(u ⊗ v < -1, false)\n\
+         t43 = Text(¬(u ⊗ v < -1), false)\n\
+         t44 = Text(u ⊗ v ∈ {-2}, false)\n\
+         t45 = Text(u ⊗ v / 2, false)\n\
+         t46 = Text(u ⊗ (v / 2), false)\n\
+         t47 = Text((u ⊗ v) (v ⊗ u), false)\n\
+         t48 = Text(u ⊗ v - 1, false)\n\
+         t49 = Text(If(a > 1, u, v) ⊗ v, false)\n\
+         t50 = Text(u ⊗ If(a > 1, u, v), false)\n\
+         t51 = Text({u ⊗ v, 2}, false)\n\
+         t52 = Text((u ⊗ v) (v ⊗ u) + 1, false)\n\
+         u01 = FormulaText(g ⟂ h ⟂ k, false, true)\n\
+         u02 = FormulaText(g ∥ k ⟂ h, false, true)\n\
+         u03 = FormulaText((g ⟂ h) ≠ (g ∥ h), false, true)\n\
+         u04 = FormulaText(g ∥ k ≟ true, false, true)\n\
+         u05 = FormulaText(u ⊗ v + 1, false)\n\
+         u06 = FormulaText(u ⊗ (a v), false, true)\n\
+         cb = (1, 2) ⊗ (3, 4)\n\
+         u07 = FormulaText(cb, false)\n\
+         u08 = LaTeX({g, h} ⟂ {h, g})\n\
+         u09 = FormulaText(2 (g ⟂ h), false, true)\n\
+         u10 = FormulaText(2 a, false, true)\n\
+         u11 = Text(2 a, false)\n\
+         u12 = Text(a b, false)\n\
+         u13 = Text(a * 2, false)\n\
+         u14 = Text(2π, false)\n\
+         u15 = Text(π a, false)\n\
+         u17 = Text(-a (b + c), false)\n\
+         u18 = Text(2 sqrt(a), false)\n\
+         u19 = Text(a abs(a), false)\n\
+         u20 = FormulaText(a 2, false, true)\n\
+",
+    )
+    .unwrap();
+    let text = |c: &Construction, label: &str| {
+        let id = c
+            .id(label)
+            .unwrap_or_else(|| panic!("{label} does not exist"));
+        c.text(id)
+            .unwrap_or_else(|| panic!("{label} has no text"))
+            .to_owned()
+    };
+    for (label, want) in [
+        ("t01", "g ⟂ h ⟂ k"),
+        ("t02", "g ∥ k ⟂ h"),
+        ("t03", "g ⟂ h ≠ k ⟂ h"),
+        ("t04", "(¬(g ⟂ h)) ∧ g ∥ k"),
+        ("t05", "1 - (g ⟂ h)"),
+        ("t06", "(g ⟂ h)²"),
+        ("t07", "g ∥ k ≟ true"),
+        ("t08", "true ≟ g ∥ k"),
+        ("t09", "(g ∥ k) + 1"),
+        ("t10", "2 (g ∥ h)"),
+        ("t11", "(g ∥ k) (h ⟂ g)"),
+        ("t12", "-(g ∥ k)"),
+        ("t13", "(g ∥ h) - 1"),
+        ("t14", "(g ∥ k) ∈ {true}"),
+        ("t15", "{g ∥ k} ∈ {{true}}"),
+        ("t16", "{g ∥ k} ⊆ {true}"),
+        ("t17", "g ∥ h → k ⟂ g"),
+        ("t18", "g ∥ k ⊕ h ⟂ g"),
+        ("t19", "g ∥ k ∧ h ⟂ g"),
+        ("t20", "g ∥ h ∨ h ⟂ g"),
+        ("t21", "¬(g ∥ h)"),
+        ("t22", "¬(g ∥ k)"),
+        ("t23", "g ∥ h"),
+        ("t24", "g ⟂ h"),
+        ("t25", "Ray(A, B) ∥ s"),
+        ("t26", "g ∥ Line(A, E)"),
+        ("t27", "If(a > 0, g, h) ∥ g"),
+        ("t28", "xAxis ⟂ yAxis"),
+        ("t29", "{g, h} ∥ g"),
+        ("t30", "u ⊗ v + 1"),
+        ("t31", "1 + u ⊗ v"),
+        ("t32", "(u ⊗ v) a"),
+        ("t33", "u ⊗ a v"),
+        ("t34", "u ⊗ (v + (0, 1))"),
+        ("t35", "(u + v) ⊗ v"),
+        ("t36", "2u ⊗ v"),
+        ("t37", "-u ⊗ v"),
+        ("t38", "u ⊗ -v"),
+        ("t39", "(u ⊗ v)²"),
+        ("t40", "(u ⊗ v) (0, 1)"),
+        ("t41", "u ⊗ v ≟ -2"),
+        ("t42", "u ⊗ v < -1"),
+        ("t43", "¬(u ⊗ v < -1)"),
+        ("t44", "u ⊗ v ∈ {-2}"),
+        ("t45", "u ⊗ v / 2"),
+        ("t46", "u ⊗ v / 2"),
+        ("t47", "(u ⊗ v) (v ⊗ u)"),
+        ("t48", "u ⊗ v - 1"),
+        ("t49", "If(a > 1, u, v) ⊗ v"),
+        ("t50", "u ⊗ If(a > 1, u, v)"),
+        ("t51", "{u ⊗ v, 2}"),
+        ("t52", "(u ⊗ v) (v ⊗ u) + 1"),
+        ("u01", r"g \perp h \perp k"),
+        ("u02", r"g \parallel k \perp h"),
+        (
+            "u03",
+            r"\left(g \perp h \right) \neq \left(g \parallel h \right)",
+        ),
+        ("u04", r"g \parallel k \questeq  true"),
+        ("u05", r"u \otimes v + 1"),
+        ("u06", r"u \otimes a \; v"),
+        ("u07", r"\left(1,\;2 \right) \otimes \left(3,\;4 \right)"),
+        ("u08", r"\left\{1,\;1\right\}"),
+        ("u09", r"2 \; \left(g \perp h \right)"),
+        // products as `multiplyString` prints them
+        ("u10", r"2 \; a"),
+        ("u11", "2a"),
+        ("u12", "a b"),
+        ("u13", "a * 2"),
+        ("u14", "2π"),
+        ("u15", "π a"),
+        ("u17", "-a (b + c)"),
+        ("u18", "2sqrt(a)"),
+        ("u19", "a abs(a)"),
+        ("u20", r"a \cdot 2"),
+    ] {
+        assert_eq!(text(&c, label), want, "{label}");
+    }
+    // the text of a chain or of `⊗` as an operand of what binds looser
+    // keeps its brackets, and reads back as the same expression
+    for source in [
+        "g ∥ h ⟂ k",
+        "(g ∥ h ⟂ k) ∈ {true}",
+        "¬(g ∥ h ⟂ k)",
+        "(g ∥ h ⟂ k) + 1",
+        "-(g ∥ h ⟂ k)",
+        "(g ∥ h ⟂ k) (h ⟂ g)",
+        "true == g ∥ k",
+        "g ∥ k == true",
+        "{g ∥ k} ⊆ {true}",
+        "(g ∥ k) (h ⟂ g)",
+        "2 (g ∥ h)",
+        "g ⟂ h ∥ k",
+        "u ⊗ v + 1",
+        "1 + u ⊗ v",
+        "(u ⊗ v) a",
+        "u ⊗ v / 2",
+        "(u ⊗ v) w",
+        "2 u ⊗ v",
+        "-u ⊗ v",
+        "u ⊗ -v",
+        "(u ⊗ v)^2",
+        "u ⊗ v == -2",
+        "¬(u ⊗ v < -1)",
+        "u ⊗ v ∈ {-2}",
+        "(u + v) ⊗ v",
+        "u ⊗ (v + w)",
+        "(u ⊗ v) (v ⊗ u)",
+        "(u ⊗ v) (v ⊗ u) + 1",
+        "If(a > 1, u, v) ⊗ v",
+        "u ⊗ If(a > 1, u, v)",
+        "{u ⊗ v, 2}",
+        "a b + c",
+        "a (b + c)",
+        "(a + b) (c + a)",
+        "2 a (b + c)",
+        "a² (b + c)",
+        "2 (u ⊗ v)",
+    ] {
+        let text = {
+            exec(&mut c, &format!("tq = Text({source}, false)"))
+                .unwrap_or_else(|e| panic!("{source} as text is refused: {e}"));
+            c.text(c.id("tq").unwrap())
+                .unwrap_or_else(|| panic!("{source} has no text"))
+                .to_owned()
+        };
+        assert_ne!(text, "?", "{source}");
+        exec(&mut c, &format!("q = {source}"))
+            .unwrap_or_else(|e| panic!("{source} is refused: {e}"))
+            .unwrap();
+        exec(&mut c, &format!("r = {text}"))
+            .unwrap_or_else(|e| panic!("{source} prints {text:?}, which does not read back: {e}"))
+            .unwrap();
+        assert_eq!(tree(&c, "q"), tree(&c, "r"), "{source} prints {text:?}");
+        // the LaTeX form of the same expression, read back as well (a
+        // fraction is LaTeX only)
+        let latex = {
+            exec(&mut c, &format!("tl = FormulaText({source}, false, true)"))
+                .unwrap_or_else(|e| panic!("{source} as LaTeX is refused: {e}"));
+            c.text(c.id("tl").unwrap())
+                .unwrap_or_else(|| panic!("{source} has no LaTeX text"))
+                .to_owned()
+        };
+        if latex.contains(r"\frac") {
+            continue;
+        }
+        let plain = latex
+            .replace(r"\left(", "(")
+            .replace(" \\right)", ")")
+            .replace(r"\left\{", "{")
+            .replace(r"\right\}", "}")
+            .replace(",\\;", ", ")
+            .replace(" \\; ", " ")
+            .replace(r"\otimes", "⊗")
+            .replace(r"\parallel", "∥")
+            .replace(r"\perp", "⟂")
+            .replace(" \\in ", " ∈ ")
+            .replace(" \\subseteq ", " ⊆ ")
+            .replace("\\questeq ", "≟ ")
+            .replace(" \\neq ", " ≠ ")
+            .replace("\\neg ", "¬")
+            .replace("\\cdot ", " * ")
+            .replace("\\pi ", "π")
+            .replace("^{2}", "²");
+        exec(&mut c, &format!("rl = {plain}"))
+            .unwrap_or_else(|e| panic!("{source} prints {latex:?}, read as {plain:?}: {e}"))
+            .unwrap();
+        assert_eq!(tree(&c, "q"), tree(&c, "rl"), "{source} prints {latex:?}");
+    }
+    // as in GeoGebra, `u ⊗ (a v)` prints `u ⊗ a v`, which reads as
+    // `(u ⊗ a) v` and is refused
+    exec(&mut c, "tq = Text(u ⊗ (a v), false)").unwrap();
+    assert_eq!(c.text(c.id("tq").unwrap()), Some("u ⊗ a v"));
+    assert!(exec(&mut c, "r = u ⊗ a v").is_err());
 }
