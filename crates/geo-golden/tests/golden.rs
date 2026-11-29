@@ -166,7 +166,7 @@ fn line_operators_match_geogebra() {
 fn function_texts_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("functexts-"));
-    assert_eq!(cases.len(), 76);
+    assert_eq!(cases.len(), 90);
     let gaps: gaps::Gaps = gaps::load()
         .unwrap()
         .into_iter()

@@ -15,6 +15,10 @@ function of `x`, alone and combined (`w(x) = x sin(x) + sin(x)^2 / x - b^sin(x)`
 `random()` is left out: its value cannot be recorded. The arguments are
 chosen so that every value is defined, as an object that is undefined when
 it is created gets no label in GeoGebra.
+
+The topics `spellings` and `lowercase` cover the other spellings of the
+functions (`asind`, `arcsind`, `atan2d`, `NRoot`, `ncr` in any case) and
+the commands of two numbers in any case (`mod`, `MOD`, ...).
 """
 
 from caselib import Cases
@@ -271,6 +275,239 @@ record("mixed", STANDARD, [], [
 record("mixed", STANDARD + POINTS, [], [
     ("u0", "u0(x) = x(A)^2 + x(A) x + b^(x(A))"),
     ("w0", "w0(x) = x(-A) x + 2 y(B) - y(A)^2"),
+])
+
+# ------------------------------------------------------- other spellings
+# The inverse functions that give an angle are read as `asind`, `acosd`,
+# `atand` and as `arcsind`, `arccosd`, `arctand`; `atan2d` and `arctan2d`
+# give the angle of a point; `NRoot` and `nroot` are the n-th root; `nCr`
+# and `nPr` are read in any case, as the command of that name makes the
+# same operation. The function table itself is case-sensitive: a spelling
+# in another case is not a command and is refused. An alias prints as the
+# name of its operation (`sin⁻¹`, `atan2d`, `nroot`, `nCr`).
+def text_forms(labels, forms=FUNCTION_FORMS):
+    """The text forms `forms` of each object of `labels`, under its label
+    with the letter of the form in front: `ta1`, `sa1`, ... for `a1`."""
+    return [
+        f"{prefix}{label} = {form.format(u=label)}"
+        for label in labels
+        for prefix, form in forms
+    ]
+
+
+DEFINITION_AND_LATEX = [FUNCTION_FORMS[0], FUNCTION_FORMS[4], FUNCTION_FORMS[5]]
+# The plain forms, which a vector prints in both (the LaTeX of a vector is
+# its value in this kernel, its definition in the reference)
+PLAIN = FUNCTION_FORMS[:2]
+
+
+def rejects(lines):
+    return [{"action": "reject", "line": line} for line in lines]
+
+
+case("spellings", [
+    "a = 0.3", "b = 0.5", "n1 = asind(a)", "n2 = acosd(b)", "n3 = atand(a + b)",
+    "n4 = arcsind(a)", "n5 = arccosd(b)", "n6 = arctand(a + b)", "n7 = atan2d(a, b)",
+    "n8 = NRoot(a, b)", "n9 = ncr(b, a)", "n10 = npr(b, a)",
+], [])
+
+# every spelling with a number; the angles in every text form
+case("spellings", [
+    "a1 = asind(0.5)", "a2 = acosd(0.5)", "a3 = atand(2)", "a4 = arcsind(0.5)",
+    "a5 = arccosd(0.5)", "a6 = arctand(2)", "a7 = atan2d(1, 2)", "a8 = arctan2d(1, 2)",
+    "r1 = NRoot(8, 3)", "r2 = nroot(8, 3)", "r3 = NRoot(8, 0.5)", "r4 = nroot(8, -3)",
+    "c1 = ncr(5, 2)", "c2 = nCr(5, 2)", "c3 = NCR(5, 2)", "c4 = Ncr(5, 2)",
+    "p1 = npr(5, 2)", "p2 = nPr(5, 2)", "p3 = NPR(5, 2)", "p4 = nPR(5, 2)",
+] + text_forms([f"a{k}" for k in range(1, 9)])
+     + text_forms([f"{g}{k}" for g in "rcp" for k in range(1, 5)], DEFINITION_AND_LATEX), [])
+
+# a spelling in another case is neither a function nor a command, and a
+# function of the table with another number of arguments is no command
+case("spellings", ["a = 0.3", "b = 0.5"], rejects([
+    "n1 = ASIND(a)", "n2 = Asind(a)", "n3 = aSind(a)", "n4 = ACOSD(a)", "n5 = Acosd(a)",
+    "n6 = ATAND(a)", "n7 = Arctand(a)", "n8 = Arcsind(a)", "n9 = Arccosd(a)",
+    "n10 = Atan2d(a, b)", "n11 = ATAN2D(a, b)", "n12 = Arctan2d(a, b)",
+    "n13 = NROOT(a, 2)", "n14 = nRoot(a, 2)", "n15 = Nroot(8, 3)",
+    "n16 = ASIND(a, a)", "n17 = asind(a, a)", "n18 = asind(a", "n19 = acosd()",
+    "n20 = atand", "n21 = atan2d(a)", "n22 = atan2d(a, a, a)", "n23 = arctan2d(a)",
+    "n24 = nroot(a)", "n25 = nroot(a, b, a)", "n26 = NRoot(a)", "n27 = NRoot(a, b, a)",
+    "n28 = ncr(a)", "n29 = ncr(a, b, a)", "n30 = NCR(a)", "n31 = NCR(a, b, a)",
+    "n32 = npr(a)", "n33 = npr(a, b, a)", "n34 = NPR(a)", "n35 = NCR(5, 2, 2)",
+    "n36 = asind [ a ]", "n37 = NRoot [ a , 2 ]",
+]))
+
+# spaces (a space before a square bracket is no call); the square
+# brackets the reference reads a call with are not supported by the kernel
+case("spellings", [
+    "a = 0.5", "b = 0.5", "n1 = asind ( a )", "n2 = atand( a )", "n3 = atan2d( a , b )",
+    "n4 = NRoot( a , 2 )", "n5 = nroot( a , 2 )", "n6 = ncr( 5 , 2 )", "n7 = npr( 5 , 2 )",
+    "n8 = arctan2d( a ,b )", "n9 = acosd ( 0.5 )",
+] + text_forms([f"n{k}" for k in range(1, 10)]), [
+    {"action": "reject", "line": "n10 = asind[a, a]"},
+    {"action": "reject", "line": "n11 = NRoot[a]"},
+    {"action": "reject", "line": "n12 = ncr[a]"},
+])
+
+# outside the domain: undefined, an angle at infinity, or a root of zero
+case("spellings", [
+    "n1 = asind(2)", "n2 = acosd(-2)", "n3 = atand(1/0)", "n4 = atan2d(0, 0)",
+    "n5 = arcsind(-2)", "n6 = arccosd(2)", "n7 = arctand(0/0)", "n8 = arctan2d(0/0, 1)",
+    "n9 = asind(1)", "n10 = acosd(1)", "n11 = atand(-1/0)", "n12 = atan2d(-1/0, -1/0)",
+    "r1 = nroot(-8, 3)", "r2 = nroot(8, -3)", "r3 = nroot(8, 0)", "r4 = NRoot(-8, 3)",
+    "r5 = nroot(0, 0)", "r6 = NRoot(0, 3)", "r7 = nroot(-8, 2)", "r8 = nroot(1/0, 2)",
+    "c1 = ncr(2.5, 1)", "c2 = ncr(-1, 2)", "c3 = ncr(5, 7)", "c4 = NCR(-1, 2)", "c5 = ncr(5, 0)",
+    "c6 = ncr(5, 5)", "c7 = ncr(1/0, 2)", "c8 = ncr(0/0, 2)",
+    "p1 = npr(2.5, 1)", "p2 = npr(-1, 2)", "p3 = npr(5, 7)", "p4 = NPR(5, 0)", "p5 = npr(5, 5)",
+    "p6 = npr(0, 0)", "p7 = ncr(0, 0)",
+], [])
+
+# inside a function of x; the degree inverses, `atan2d`, `NRoot`, `nCr`
+# and `nPr` have no derivative rule in the reference (`Derivative`), so
+# their derivative is undefined
+case("spellings", ["b = 2"] + [
+    "u1(x) = asind(x)", "u2(x) = acosd(x) + atand(x)", "u3(x) = atan2d(x, b)",
+    "u4(x) = NRoot(x, b)", "u5(x) = ncr(x, b)", "u6(x) = npr(x, b)",
+    "u7(x) = arctan2d(x, b)", "u8(x) = arcsind(x) - arccosd(x) - arctand(x)",
+    "u9(x) = 2 asind(x) + asind(x)^2 / x - b^atand(x)",
+    "u10(x) = nroot(x, 3) + x ncr(x, 2)",
+    "d1 = Derivative(u1)", "d3 = Derivative(u3)", "d4 = Derivative(u4)",
+    "d5 = Derivative(u5)", "d6 = Derivative(u6)", "d9 = Derivative(u9)",
+] + text_forms([f"u{k}" for k in range(1, 11)])
+     + text_forms([f"d{k}" for k in [1, 3, 4, 5, 6, 9]], DEFINITION_AND_LATEX), [])
+
+# the values follow a number they read
+case("spellings", [
+    "a = 0.3", "b = 2", "n1 = asind(a)", "n2 = acosd(a)", "n3 = atand(a)", "n4 = arcsind(a)",
+    "n5 = arccosd(a)", "n6 = arctand(a)", "n7 = atan2d(a, b)", "n8 = arctan2d(a, b)",
+    "n9 = NRoot(a, 3)", "n10 = nroot(a, 3)", "n11 = ncr(5, a)", "n12 = NCR(5, a)",
+    "n13 = npr(5, a)", "n14 = npr(a, 2)", "n15 = asind(a - 2)", "n16 = atan2d(a - 1, b)",
+    "u1(x) = asind(x) + atan2d(x, b)", "d1 = Derivative(u1)",
+] + text_forms([f"n{k}" for k in range(1, 17)] + ["u1", "d1"]), [
+    {"action": "set_number", "label": "a", "value": 0.5},
+    {"action": "set_number", "label": "a", "value": 2.5},
+    {"action": "set_number", "label": "b", "value": -3},
+])
+
+# a name shadowed by an object: `ncr`, `npr` and `NCR` are ordinary
+# labels (the spellings of the function table, such as `nCr`, are
+# reserved: `asind = 3` is renamed, which the harness cannot record)
+case("spellings", [
+    "a = 0.3", "b = 0.5", "ncr = 7", "NCR = 2", "npr = 3",
+    "n1 = ncr(a, b)", "n2 = NCR(a, b)", "n3 = npr(a, b)", "n4 = ncr(a)",
+    "n5 = ncr(5, 2)", "n6 = asind(a)", "n7 = NRoot(a, b)", "n8 = nCr(a, b)", "n9 = nPr(a, b)",
+    "n10 = ncr(1, 2)",
+] + text_forms([f"n{k}" for k in range(1, 11) if k not in (1, 2, 3, 5, 10)])
+     + text_forms(["n1", "n2", "n3", "n5", "n10"], PLAIN), [
+    {"action": "set_number", "label": "ncr", "value": 4},
+    # three arguments make a 3D point, which the headless app cannot build
+    {"action": "reject", "line": "n11 = ncr(a, b, a)"},
+])
+
+# ------------------------------------------------------- commands in any case
+# `Mod`, `Div`, `GCD`, `LCM`, `Max` and `Min` are commands, which the
+# reference reads by their lowercased name: any case is the same command
+# and prints as its own name. An object of that name shadows the command,
+# as with any call.
+case("lowercase", [
+    "a = 3", "b = 5", "n1 = mod(a, b)", "n2 = div(a, a)", "n3 = gcd(a, b)", "n4 = lcm(a, b)",
+    "n5 = max(a, b)", "n6 = min(a, b)",
+], [])
+
+LOWER = ["mod", "div", "gcd", "lcm", "max", "min"]
+CAMEL = ["Mod", "Div", "GCD", "LCM", "Max", "Min"]
+OTHER = ["MOD", "MoD", "GcD", "lCm", "mAX", "MiN", "mIn", "DIV", "MIN", "Div", "Max", "Min"]
+
+# with a number, and in every other case
+case("lowercase", ["a = 3", "b = 5"] + [
+    f"n{k} = {name}(7, 3)" for k, name in enumerate(LOWER, 1)
+] + [
+    f"m{k} = {name}(7, 3)" for k, name in enumerate(CAMEL, 1)
+] + [
+    f"c{k} = {name}(a, b)" for k, name in enumerate(OTHER, 1)
+] + text_forms([f"n{k}" for k in range(1, 7)] + [f"m{k}" for k in range(1, 7)]
+                  + [f"c{k}" for k in range(1, 13)]), [])
+
+# wrong number of arguments, and a command of `x`, which is refused
+case("lowercase", ["a = 3", "b = 5"], rejects([
+    "n1 = mod(a)", "n2 = mod(a, b, a)", "n3 = div(a)", "n4 = div(a, b, a)",
+    "n5 = gcd(a)", "n6 = gcd(a, b, a)", "n7 = lcm(a)", "n8 = lcm(a, b, a)",
+    "n9 = max(a)", "n10 = max(a, b, a)", "n11 = min(a)", "n12 = min(a, b, a)",
+    "n13 = MOD(a, b, a)", "n14 = Max(a, b, a)", "n15 = mod()", "n16 = mod(a,",
+    "n17 = mod", "n18 = mod [ a , b ]", "n19 = MOD [ a , b ]", "n20 = max [ a , b ]",
+    "u1(x) = mod(x, a)", "u2(x) = max(x, a)", "u3(x) = MOD(x, 1, 2)",
+]))
+
+# spaces inside the brackets; a space between the command and its
+# bracket is no call, and the square brackets the reference reads a call
+# with are not supported by the kernel
+case("lowercase", [
+    "a = 3", "b = 5", "n1 = div( a ,b )", "n2 = gcd( a , b )", "n3 = min( a ,b )",
+    "n4 = Max( a , b )", "n5 = mod(7, 3)", "n6 = MOD( a , b )", "n7 = lcm( a ,b )",
+] + text_forms([f"n{k}" for k in range(1, 8)]), rejects([
+    "n8 = mod ( a , b )", "n9 = max (a, b)", "n10 = lcm ( a , b )", "n11 = MOD ( a , b )",
+    "n12 = Max (7, 3)",
+]))
+
+# the list forms in any case. This kernel reads `Mod` and `Div` of two
+# lists as element-wise operations, which the reference refuses, and the
+# reference prints the definition of a list command (`Min({a, b})`) where
+# this kernel prints the value, so only the values are recorded.
+case("lowercase", [
+    "a = 3", "b = 5", "l1 = {a, b}", "l2 = {1, 2}",
+    "n1 = min({a, b})", "n2 = MIN({a, b})", "n3 = Max(l1, l2)", "n4 = max(l1, l2)",
+    "n5 = GCD(l1)", "n6 = gcd(l1)", "n7 = LCM({a, b})", "n8 = lcm({a, b})",
+    "n9 = gcd({12, 18, 30})", "n10 = lcm({4, 6, 10})", "n11 = min({5, 2, 8})",
+    "n12 = Max({5, 2, 8}, {1, 2, 3})",
+] + text_forms([f"n{k}" for k in range(1, 13)], [FUNCTION_FORMS[1]]), [
+    {"action": "set_number", "label": "a", "value": 7},
+] + rejects([
+    "n15 = min(l1, 2)", "n16 = gcd({a, b}, {a, b})",
+]))
+
+# a name shadowed by an object: the object of exactly that name wins
+case("lowercase", [
+    "mod = 3", "max = 4", "Min = 6", "gcd = 1", "a = 5", "b = 7",
+    "n1 = mod(5)", "n2 = mod(a)", "v1 = mod(a, b)", "v2 = max(a, b)", "v3 = Min(a, b)",
+    "n3 = Max(a, b)", "n4 = MAX(a, b)", "n5 = gcd(a, b)", "n6 = GCD(a, b)",
+    "n7 = mod(a, b)", "n8 = MOD(a, b)", "n9 = Mod(a, b)", "n10 = Div(a, b)", "n11 = DIV(a, b)",
+    "n12 = div(a, b)", "n13 = LCM(a, b)", "n14 = lcm(a, b)", "n15 = min(2, 3)", "n16 = Min(2, 3)",
+    "v4 = max(7, 3)", "v5 = gcd(7, 3)",
+] + text_forms([f"n{k}" for k in range(1, 17) if k not in (5, 7, 16)])
+     + text_forms(["n5", "n7", "n16"] + [f"v{k}" for k in range(1, 6)], PLAIN), [
+    {"action": "set_number", "label": "mod", "value": 2},
+    {"action": "set_number", "label": "max", "value": 9},
+])
+
+# a name shadowed by a user function: the function of exactly that name
+# wins, and takes its first argument when several are given
+# (`FunctionParser.makeFunctionNode`); the same name in another case is
+# the command, which refuses one argument
+case("lowercase", [
+    "a = 3", "b = 5", "Mod(x) = x^2", "gcd(x) = x * 2", "MAX(x) = x^2", "min(x) = x + 1",
+    "Div(x) = x - 1", "LCM(x) = x / 2",
+    "n1 = Mod(b)", "n4 = gcd(b)", "n6 = MAX(b)", "n8 = min(b)", "n10 = Div(b)", "n12 = LCM(b)",
+    "n14 = Mod(Mod(b))", "n15 = max(Mod(b), 2)", "n16 = max(b, a)", "n17 = Min(2, 3)",
+    "n18 = Div(Mod(b), 2)", "n19 = mod(gcd(b), 3)", "n20 = MOD(3, 2)", "n21 = lcm(MAX(b), 2)",
+    "n22 = GCD(min(b), 2)", "n23 = Mod(b, a)", "n24 = min(2, 3)",
+    "v1 = max(b, a)", "v2 = Min(b, a)",
+] + text_forms([f"n{k}" for k in range(1, 25) if k not in (2, 3, 5, 7, 9, 11, 13)]
+                + ["v1", "v2", "Mod", "gcd", "MAX", "min", "Div", "LCM"]), [
+    {"action": "set_number", "label": "b", "value": 0.5},
+] + rejects([
+    "n2 = mod(b)", "n3 = MOD(b)", "n5 = GCD(b)", "n7 = max(b)", "n9 = Min(b)", "n11 = div(b)",
+    "n13 = lcm(b)", "u1 = Mod()",
+]))
+
+# the values follow the numbers they read, with their text in every form
+case("lowercase", [
+    "a = 3.5", "b = -2", "n1 = mod(a, b)", "n2 = div(a, b)", "n3 = gcd(a, b)", "n4 = lcm(a, b)",
+    "n5 = max(a, b)", "n6 = min(a, b)", "m1 = MOD(a, b)", "m2 = Div(a, b)", "m3 = GcD(a, b)",
+    "m4 = lCm(a, b)", "m5 = mAx(a, b)", "m6 = mIn(a, b)",
+] + text_forms([f"n{k}" for k in range(1, 7)] + [f"m{k}" for k in range(1, 7)]), [
+    {"action": "set_number", "label": "a", "value": 17.5},
+    {"action": "set_number", "label": "b", "value": -12.25},
+    {"action": "set_number", "label": "b", "value": 0},
+    {"action": "set_number", "label": "a", "value": -0.5},
 ])
 
 cases.write()
