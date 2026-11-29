@@ -1502,11 +1502,11 @@ const VECTOR_PRODUCT: u8 = 41;
 const SUBTRAHEND: u8 = 45;
 
 /// The built-in functions of two arguments, which `Operation` lists with
-/// the functions (`ARCTAN2`, `LOGB`, `ROUND2`, `NCR`, `NPR`).
+/// the functions (`ARCTAN2`, `ARCTAN2D`, `LOGB`, `ROUND2`, `NCR`, `NPR`).
 fn is_function_op(op: Bin) -> bool {
     matches!(
         op,
-        Bin::Atan2 | Bin::LogB | Bin::Round2 | Bin::Ncr | Bin::Npr
+        Bin::Atan2 | Bin::Atan2D | Bin::LogB | Bin::Round2 | Bin::Ncr | Bin::Npr
     )
 }
 
@@ -1617,6 +1617,7 @@ fn unary_name(op: Un) -> &'static str {
 fn binary_name(op: Bin) -> &'static str {
     match op {
         Bin::Atan2 => "atan2",
+        Bin::Atan2D => "atan2d",
         Bin::LogB => "log",
         Bin::Round2 => "round",
         Bin::Ncr => "nCr",

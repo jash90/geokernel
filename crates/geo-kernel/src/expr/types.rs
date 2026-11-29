@@ -1304,7 +1304,11 @@ pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         (Bin::Pow | Bin::RootPow, Num(x), Num(y)) => Ok(Num(if y > 0 { 0 } else { x })),
         (Bin::Pow | Bin::RootPow, Vec, Num(_)) => Ok(Num(0)),
         (Bin::Round2, Num(x), Num(_)) => Ok(Num(x)),
-        (Bin::Atan2 | Bin::LogB | Bin::FoldCount, Num(_), Num(_)) => Ok(Num(0)),
+        (Bin::Atan2 | Bin::LogB | Bin::FoldCount | Bin::Ncr | Bin::Npr, Num(_), Num(_)) => {
+            Ok(Num(0))
+        }
+        // `MyDouble.atan2(y, true)`: `makeAngle`
+        (Bin::Atan2D, Num(_), Num(_)) => Ok(Num(1)),
         (op, Num(_), Num(_)) if op.is_command() => Ok(Num(0)),
         (op, _, _) if op.is_command() => Err("the command takes two numbers".into()),
         _ => complex(),

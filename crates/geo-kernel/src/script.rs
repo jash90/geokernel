@@ -2587,11 +2587,13 @@ fn parse_number(s: &str) -> Result<f64, String> {
 
 /// Names GeoGebra never gives to an object of these forms: `x = 5` and
 /// `pi = 3` are equations there, and `sin = 3` is renamed `sin_{1}` (all
-/// observed with the harness). Command names such as `Mod` and the letters
-/// `e` and `i` are ordinary labels. GeoGebra also reads `inf = ...`,
-/// `Infinity = ...`, `NaN = ...` and `Undefined = ...` as equations; here
-/// they stay labels, which the polygon forms rely on (see DIFFERENCES.md),
-/// while an expression still reads these words as `∞` and `?`.
+/// observed with the harness), as are `nroot = 2` and `NRoot = 2`, the two
+/// spellings of `Operation.NROOT`. Command names such as `Mod`, `max` and
+/// `NCR` and the letters `e` and `i` are ordinary labels. GeoGebra also
+/// reads `inf = ...`, `Infinity = ...`, `NaN = ...` and `Undefined = ...`
+/// as equations; here they stay labels, which the polygon forms rely on
+/// (see DIFFERENCES.md), while an expression still reads these words as `∞`
+/// and `?`.
 fn check_label(name: &str) -> Result<(), String> {
     const RESERVED: &[&str] = &[
         "x",
@@ -2608,6 +2610,8 @@ fn check_label(name: &str) -> Result<(), String> {
         "True",
         "false",
         "False",
+        "nroot",
+        "NRoot",
     ];
     if RESERVED.contains(&name) || crate::expr::is_function_name(name) && !is_command_name(name) {
         return Err(format!("`{name}` is a reserved name"));
@@ -2615,9 +2619,12 @@ fn check_label(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Commands among the built-in names (`Mod`, `Max`, ...): upper case.
+/// Commands among the built-in names: a command of two numbers in any
+/// case (`Mod`, `max`, `NCR`), but not `nCr` and `nPr`, which
+/// `ParserFunctionsFactory` reserves as the names of `Operation.NCR` and
+/// `NPR` (`Construction.isFreeLabel`).
 fn is_command_name(name: &str) -> bool {
-    name.starts_with(|c: char| c.is_ascii_uppercase())
+    crate::expr::two_number_command(name).is_some() && !matches!(name, "nCr" | "nPr")
 }
 
 /// `$point(x, y)` and `$vector(x, y)`: a free point or a free vector whatever

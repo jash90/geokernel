@@ -1360,10 +1360,13 @@ impl Parser<'_> {
             if !call && self.c.kind(id) == Kind::Function {
                 return Ok(self.push(Node::FunctionObject(id)));
             }
+            // `FunctionParser.makeFunctionNode`: a function of one variable
+            // takes its first argument, whatever else follows (`f(3, 4)` is
+            // `f(3)`); no argument is no call
             if call && matches!(self.c.kind(id), Kind::Function | Kind::Line) {
                 return match self.arguments()?[..] {
-                    [a] => Ok(self.push(Node::Apply(id, a))),
-                    _ => Err(format!("the function `{text}` takes one argument")),
+                    [a, ..] => Ok(self.push(Node::Apply(id, a))),
+                    [] => Err(format!("the function `{text}` takes one argument")),
                 };
             }
             let obj = self.push(Node::Obj(id));

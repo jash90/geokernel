@@ -23,6 +23,7 @@ pub(super) const NAMES: &[&str] = &[
     "IterationList",
     "NInvert",
     "nroot",
+    "NRoot",
     "Asymptote",
     "Normalize",
     "SVD",
@@ -53,10 +54,11 @@ pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, Strin
                 list_form(name, ListOp::Normalize, false, args, lists)
             });
         }
-        "nroot" => {
+        // the two spellings of `Operation.NROOT`
+        "nroot" | "NRoot" => {
             let args = p.arguments()?;
             let [number, degree] = args[..] else {
-                return Err("nroot needs a number and degree".into());
+                return Err(format!("`{name}` takes two arguments"));
             };
             let one = p.push(Node::Num(1.0));
             let exponent = p.push(Node::Bin(crate::expr::Bin::Div, one, degree));

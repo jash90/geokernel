@@ -2204,7 +2204,7 @@ impl<const M: bool> Ctx<'_, M> {
                 | Node::Apply2(..)
                 | Node::Local(..)
                 | Node::Cmd(..) => true,
-                Node::Bin(op, ..) if op.is_command() && !matches!(op, Bin::Ncr | Bin::Npr) => true,
+                Node::Bin(op, ..) if op.is_command() => true,
                 // A list command creates a dependent result even with literal inputs.
                 node if super::is_list_node(&node) => true,
                 node => super::children(&node).any(|child| self.dependent_list_item(child)),
@@ -3045,11 +3045,12 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         (Bin::VectorProduct, V(a, b), V(c, d)) => N(a * d - b * c),
         (Bin::Div, N(a), N(b)) => N(a / b),
         (Bin::Div, V(a, b), N(n)) => V(a / n, b / n),
-        (Bin::Atan2, N(y), N(x)) => N(y.atan2(x)),
+        (Bin::Atan2 | Bin::Atan2D, N(y), N(x)) => N(y.atan2(x)),
         // `MyDouble.log(base)`
         (Bin::LogB, N(base), N(x)) => N(x.ln() / base.ln()),
         (Bin::Round2, N(x), N(digits)) => N(math::round(x, digits, left_angle)),
         (Bin::FoldCount, N(from), N(to)) => N(math::fold_count(from, to)),
+        (Bin::Ncr | Bin::Npr, N(a), N(b)) => N(commands::binary(op, a, b)),
         (op, N(a), N(b)) if op.is_command() => N(commands::binary(op, a, b)),
         _ => N(f64::NAN),
     }

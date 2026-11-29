@@ -587,8 +587,8 @@ pub(crate) enum Un {
     Asin,
     Acos,
     Atan,
-    /// `asind`, `acosd`, `atand`: the inverse functions that give an
-    /// angle (`sin^-1 x`).
+    /// `asind` (also `arcsind`, `sin^-1 x`): the inverse function that
+    /// gives an angle.
     AsinD,
     AcosD,
     AtanD,
@@ -634,6 +634,8 @@ pub(crate) enum Bin {
     Pow,
     RootPow,
     Atan2,
+    /// `atan2d(y, x)`: the angle of `(x, y)`, in degrees (`ARCTAN2D`).
+    Atan2D,
     /// `log(b, x)`: the base comes first.
     LogB,
     Round2,
@@ -1292,6 +1294,11 @@ impl Table {
 /// Whether `name` is a built-in function such as `sqrt` or `x`.
 pub(crate) fn is_function_name(name: &str) -> bool {
     names::is_builtin(name)
+}
+
+/// The canonical spelling of a command of two numbers written in any case.
+pub(crate) fn two_number_command(name: &str) -> Option<&'static str> {
+    commands::two_number_command(name)
 }
 
 /// The children of a node.
@@ -2976,10 +2983,10 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_argument(c, text).ok()?;
     let arithmetic = |node: &Node| match node {
         Node::Num(_) | Node::MinusOne | Node::Degree | Node::Un(..) => true,
-        // GeoGebra computes the two-number commands other than `nCr` and
-        // `nPr` with an algorithm, so their result is dependent even over
-        // constants (as `dependent_list_item` decides).
-        Node::Bin(op, ..) => !op.is_command() || matches!(op, Bin::Ncr | Bin::Npr),
+        // GeoGebra computes the two-number commands with an algorithm, so
+        // their result is dependent even over constants (as
+        // `dependent_list_item` decides).
+        Node::Bin(op, ..) => !op.is_command(),
         _ => false,
     };
     if parsed.uses_var

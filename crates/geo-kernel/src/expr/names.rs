@@ -13,9 +13,11 @@ pub(crate) fn builtin_name(name: &str) -> bool {
     unary_builtin(name).is_some() || binary_builtin(name).is_some()
 }
 
-/// Built-in functions and the coordinate functions `x` and `y`.
+/// Built-in functions, the coordinate functions `x` and `y`, and the two
+/// spellings of `nroot`, the operation `Operation.NROOT` that `commands`
+/// reads.
 pub(crate) fn is_builtin(name: &str) -> bool {
-    builtin_name(name) || name == "x" || name == "y"
+    builtin_name(name) || name == "x" || name == "y" || matches!(name, "nroot" | "NRoot")
 }
 
 /// One-argument functions of `ParserFunctionsFactory`.
@@ -34,8 +36,12 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "sech" => Un::Sech,
         "coth" | "cotanh" => Un::Coth,
         "asin" | "arcsin" => Un::Asin,
+        // the inverse functions that give an angle (`sin^-1`)
+        "asind" | "arcsind" => Un::AsinD,
         "acos" | "arccos" => Un::Acos,
+        "acosd" | "arccosd" => Un::AcosD,
         "atan" | "arctan" => Un::Atan,
+        "atand" | "arctand" => Un::AtanD,
         "asinh" | "arsinh" | "arcsinh" => Un::Asinh,
         "acosh" | "arcosh" | "arccosh" => Un::Acosh,
         "atanh" | "artanh" | "arctanh" => Un::Atanh,
@@ -60,6 +66,8 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
 pub(crate) fn binary_builtin(name: &str) -> Option<Bin> {
     Some(match name {
         "atan2" | "arctan2" => Bin::Atan2,
+        // `atan2` that gives an angle
+        "atan2d" | "arctan2d" => Bin::Atan2D,
         "log" | "ln" => Bin::LogB,
         "round" => Bin::Round2,
         // commands of two numbers, computed in place

@@ -104,9 +104,15 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
     algebra::parse(p, text)
 }
 
-/// The command of two numbers named `name`.
+/// The command of two numbers named `name`, in any case.
 pub(super) fn binary_command(name: &str) -> Option<Bin> {
     algebra::binary_command(name)
+}
+
+/// The canonical spelling of a command of two numbers written in any
+/// case (`mod`, `NCR`); `None` for any other name.
+pub(in crate::expr) fn two_number_command(name: &str) -> Option<&'static str> {
+    algebra::two_number_command(name)
 }
 
 /// Whether `op` is a command of two numbers.

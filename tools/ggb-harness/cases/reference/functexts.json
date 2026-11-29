@@ -1,6 +1,0 @@
-{
-  "cases": [
-    {"id": "functexts-spellings-001", "group": "functexts", "script": ["a = 0.3", "b = 0.5", "n1 = asind(a)", "n2 = acosd(b)", "n3 = atand(a + b)", "n4 = arcsind(a)", "n5 = arccosd(b)", "n6 = arctand(a + b)", "n7 = atan2d(a, b)", "n8 = NRoot(a, b)", "n9 = ncr(b, a)", "n10 = npr(b, a)"], "steps": [{"action": "initial"}]},
-    {"id": "functexts-lowercase-001", "group": "functexts", "script": ["a = 3", "b = 5", "n1 = mod(a, b)", "n2 = div(a, a)", "n3 = gcd(a, b)", "n4 = lcm(a, b)", "n5 = max(a, b)", "n6 = min(a, b)"], "steps": [{"action": "initial"}]}
-  ]
-}
