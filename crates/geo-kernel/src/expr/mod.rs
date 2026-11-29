@@ -90,7 +90,7 @@ mod eval;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
 mod inverse;
-pub(crate) use eval::{carrier_deadline, charge_carrier};
+pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units};
 pub(crate) use eval::{reserve_work, shared_work_refusals, with_work_deadline, work_deadline};
 #[doc(hidden)]
 pub use eval::{work_done, MAX_ELEMENTS, MAX_EVALUATION_WORK, MAX_OVERRUN};
@@ -219,6 +219,7 @@ pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CAN
 pub(crate) mod math;
 mod names;
 mod parse;
+pub(crate) mod special;
 pub(crate) use parse::{Parsed, MAX_DEPTH};
 mod types;
 mod wide;

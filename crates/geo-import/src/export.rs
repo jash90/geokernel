@@ -692,7 +692,8 @@ impl Writer<'_> {
             return self.command(command, &args[..1], outputs);
         }
         if let Some((
-            name @ ("Normal" | "Exponential" | "Cauchy" | "Logistic" | "LogNormal" | "Weibull"),
+            name @ ("Normal" | "Exponential" | "Cauchy" | "Logistic" | "LogNormal" | "Weibull"
+            | "Gamma"),
             inputs,
         )) = &call
         {
@@ -836,9 +837,16 @@ impl Writer<'_> {
 /// GeoGebra's archive reader needs an explicit cumulative flag even when the
 /// defaulted distribution function is nested in a larger expression.
 fn distribution_function_defaults(source: &str) -> std::borrow::Cow<'_, str> {
-    if !["Normal", "Exponential", "Cauchy", "Logistic", "Weibull"]
-        .iter()
-        .any(|command| source.contains(command))
+    if ![
+        "Normal",
+        "Exponential",
+        "Cauchy",
+        "Logistic",
+        "Weibull",
+        "Gamma",
+    ]
+    .iter()
+    .any(|command| source.contains(command))
     {
         return source.into();
     }
@@ -862,6 +870,7 @@ fn distribution_function_defaults(source: &str) -> std::borrow::Cow<'_, str> {
                             ("Logistic", 2),
                             ("LogNormal", 2),
                             ("Weibull", 2),
+                            ("Gamma", 2),
                         ]
                         .into_iter()
                         .find_map(|(command, slot)| {

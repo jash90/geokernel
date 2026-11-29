@@ -331,3 +331,5 @@ LogNormal,probability,4,"number,number,number | number,number,number,boolean | n
 InverseLogNormal,probability,1,"number,number,number"
 Weibull,probability,4,"number,number,number | number,number,number,boolean | number,number,function | number,number,function,boolean"
 InverseWeibull,probability,1,"number,number,number"
+Gamma,probability,4,"number,number,number | number,number,number,boolean | number,number,function | number,number,function,boolean"
+InverseGamma,probability,1,"number,number,number"

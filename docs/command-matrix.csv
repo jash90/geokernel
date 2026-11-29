@@ -302,8 +302,8 @@ FDistribution,,probability,,out_of_scope,,,
 InverseFDistribution,,probability,,out_of_scope,,,
 BetaDist,,probability,,out_of_scope,,,
 InverseBeta,,probability,,out_of_scope,,,
-Gamma,,probability,,out_of_scope,,,
-InverseGamma,,probability,,out_of_scope,,,
+Gamma,,probability,P2,partial,4,2,The explicit distribution function in x. The numeric forms miss the reused distribution after an invalid edit.
+InverseGamma,,probability,P2,todo,1,0,Gamma quantile for a numeric probability; misses the reused distribution after an invalid edit.
 Cauchy,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseCauchy,,probability,P2,done,1,1,Cauchy quantile for a numeric probability.
 ChiSquared,,probability,,out_of_scope,,,

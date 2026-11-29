@@ -645,12 +645,6 @@ reason = "the kernel refuses the input: a function cannot give a list"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:733"
-category = "incomplete-context"
-reason = "string `-0.000000000000002220446049250313`, GeoGebra prints `0`"
-mismatches = ["b"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:739"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `x^3+y^3+z^3` is not a valid object name"

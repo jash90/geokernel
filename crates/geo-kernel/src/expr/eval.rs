@@ -155,6 +155,11 @@ pub(crate) fn carrier_deadline() -> u64 {
 }
 
 pub(crate) fn charge_carrier(end: u64) -> bool {
+    charge_carrier_units(end, 1)
+}
+
+/// [`charge_carrier`] for a step of `units`.
+pub(crate) fn charge_carrier_units(end: u64, units: u64) -> bool {
     if work_done() >= end {
         // An enclosing expression must see that this command ran out of
         // work, even if it would normally consume an undefined argument.
@@ -163,21 +168,33 @@ pub(crate) fn charge_carrier(end: u64) -> bool {
         }
         return false;
     }
-    work(1);
+    work(units);
     true
+}
+
+/// Runs a routine of the math library under the allowance of the
+/// evaluation it is part of, or its own one outside a metered evaluation.
+/// Its nested loops share the bound (see [`carrier_deadline`]).
+pub(super) fn with_library_budget<T>(meter: Option<&Lists>, f: impl FnOnce() -> T) -> T {
+    let end = meter.map_or(u64::MAX, |meter| meter.end.get());
+    let _restore = CommandEnd(COMMAND_END.with(|c| c.replace(end.min(carrier_deadline()))));
+    f()
+}
+
+/// Puts the command allowance back.
+struct CommandEnd(u64);
+
+impl Drop for CommandEnd {
+    fn drop(&mut self) {
+        COMMAND_END.with(|end| end.set(self.0));
+    }
 }
 
 pub(super) fn with_command_budget<T>(meter: Option<&Lists>, f: impl FnOnce() -> T) -> T {
     let Some(meter) = meter else {
         return f();
     };
-    struct Restore(u64);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            COMMAND_END.with(|end| end.set(self.0));
-        }
-    }
-    let _restore = Restore(COMMAND_END.with(|end| end.replace(end.get().min(meter.end.get()))));
+    let _restore = CommandEnd(COMMAND_END.with(|end| end.replace(end.get().min(meter.end.get()))));
     f()
 }
 
@@ -2504,7 +2521,7 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
         Un::Ln => x.ln(),
         Un::Log10 => math::log10(x),
         Un::Log2 => math::log2(x),
-        Un::Gamma => math::gamma(x),
+        Un::Gamma => super::special::gamma(x),
         Un::X | Un::Y | Un::Not => f64::NAN,
     }
 }
