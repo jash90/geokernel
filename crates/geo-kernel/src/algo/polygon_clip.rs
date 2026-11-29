@@ -9,6 +9,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+use super::clipper::{self, ClipType};
 use super::conic_nd::ConicType;
 use super::intersect::conics::on_part;
 use super::intersect::{line_conic_points, normalized_coefficients};
@@ -18,7 +19,6 @@ use crate::expr::IntersectionWork;
 use crate::script::object;
 use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
 use crate::{Construction, Error, Id, Kind, Value};
-use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::sync::{Arc, Mutex};
@@ -564,154 +564,32 @@ fn closure_cut(origin: XY, dir: XY, (a, b): Edge, cuts: &mut Vec<f64>) {
     }
 }
 
-fn contains(vertices: &[XY], p: XY) -> bool {
-    edges(vertices)
-        .filter(|&(a, b)| {
-            (a.1 > p.1) != (b.1 > p.1) && (b.0 - a.0) * (p.1 - a.1) / (b.1 - a.1) + a.0 > p.0
-        })
-        .count()
-        % 2
-        == 1
-}
-
 fn area(ring: &[XY]) -> f64 {
     edges(ring).map(|(p, q)| cross(p, q)).sum::<f64>() / 2.0
 }
 
-fn top_right(a: XY, b: XY) -> Ordering {
-    a.1.total_cmp(&b.1).then(a.0.total_cmp(&b.0))
-}
-
+/// Charges the vertices of both polygons before the clip, `n * (n + 1)` for
+/// `n` vertices together. The allowance keeps a pair to about 8,900
+/// vertices; beyond it the overlay is undefined.
 fn charge_overlay_pairs(work: &IntersectionWork, a: usize, b: usize) -> bool {
     let vertices = (a as u64).saturating_add(b as u64);
     work.charge(vertices.saturating_mul(vertices.saturating_add(1)))
 }
 
-/// Split all boundary edges at crossings, orient the pieces with the result
-/// interior on the left, and join them into closed rings.
+/// `AlgoPolygonOperation.compute`: the contours of the clip of the subject
+/// `a` with the clip `b`, by GeoGebra's Clipper and in its order (see
+/// [`super::clipper`]). Undefined when the clip fails or exceeds the work
+/// budget.
 fn overlay(a: &[XY], b: &[XY], mode: ClipMode, work: &IntersectionWork) -> Option<Vec<Vec<XY>>> {
-    let all: Vec<_> = edges(a)
-        .chain(edges(b))
-        .filter(|&(p, q)| !near(p, q))
-        .collect();
-    let inside = |p| {
-        let (in_a, in_b) = (contains(a, p), contains(b, p));
-        match mode {
-            ClipMode::Intersection => in_a && in_b,
-            ClipMode::SymmetricDifference => in_a != in_b,
-            _ => in_a && !in_b,
-        }
+    let clip_type = match mode {
+        ClipMode::Intersection => ClipType::Intersection,
+        ClipMode::Difference => ClipType::Difference,
+        ClipMode::SymmetricDifference => ClipType::Xor,
+        // The carrier and conic modes clip a path against a region and
+        // give segment outputs.
+        ClipMode::Carrier | ClipMode::Conic => return None,
     };
-    let mut boundary: Vec<Edge> = Vec::new();
-    for &(origin, end) in &all {
-        let dir = sub(end, origin);
-        let mut cuts = vec![0.0, 1.0];
-        for &edge in &all {
-            cuts_on_line(origin, dir, edge, &mut cuts);
-        }
-        // Charge sorting, both containment tests per piece, and boundary scans.
-        let cuts_len = cuts.len() as u64;
-        if !work.charge(cuts_len * u64::from(cuts_len.ilog2() + 1)) {
-            return None;
-        }
-        restrict(&mut cuts, 0.0, 1.0);
-        for cut in cuts.windows(2) {
-            if !work.charge(2 * (a.len() + b.len()) as u64 + 1) {
-                return None;
-            }
-            let (u, v) = (cut[0], cut[1]);
-            let p = add(origin, scale(dir, u));
-            let q = add(origin, scale(dir, v));
-            let mid = add(origin, scale(dir, u.midpoint(v)));
-            let length = dir.0.hypot(dir.1);
-            let offset = (length * (v - u) * 0.000001)
-                .max(32.0 * f64::EPSILON * mid.0.abs().max(mid.1.abs()).max(1.0));
-            let normal = scale((-dir.1, dir.0), offset / length);
-            let piece = match (inside(add(mid, normal)), inside(sub(mid, normal))) {
-                (true, false) => (p, q),
-                (false, true) => (q, p),
-                _ => continue,
-            };
-            if !work.charge(boundary.len() as u64 + 1) {
-                return None;
-            }
-            if !boundary
-                .iter()
-                .any(|&(a, b)| near(a, piece.0) && near(b, piece.1))
-            {
-                boundary.push(piece);
-            }
-        }
-    }
-    let mut rings = Vec::new();
-    while let Some((start, mut end)) = boundary.pop() {
-        let mut ring = vec![start];
-        while !near(end, start) {
-            if !work.charge(boundary.len() as u64 + 1) {
-                return None;
-            }
-            let incoming = sub(end, *ring.last().unwrap());
-            let turn = |q| {
-                let out = sub(q, end);
-                cross(incoming, out).atan2(dot(incoming, out))
-            };
-            let next = boundary
-                .iter()
-                .enumerate()
-                .filter(|&(_, &(p, _))| near(p, end))
-                .max_by(|a, b| turn(a.1 .1).total_cmp(&turn(b.1 .1)))
-                .map(|(i, _)| i);
-            let Some(next) = next else { break };
-            ring.push(end);
-            end = boundary.swap_remove(next).1;
-        }
-        if !near(end, start) || ring.len() < 3 {
-            continue;
-        }
-        if !work.charge(4 * ring.len() as u64) {
-            return None;
-        }
-        remove_collinear(&mut ring, work)?;
-        let signed = area(&ring);
-        if signed.abs() < STANDARD_PRECISION || ring.len() < 3 {
-            continue;
-        }
-        let first = if signed > 0.0 {
-            ring.iter()
-                .enumerate()
-                .max_by(|(_, a), (_, b)| top_right(**a, **b))
-        } else {
-            ring.iter()
-                .enumerate()
-                .min_by(|(_, a), (_, b)| top_right(**a, **b))
-        };
-        if let Some((i, _)) = first {
-            ring.rotate_left(i);
-        }
-        rings.push(ring);
-    }
-    if !work.charge(rings.len() as u64 * u64::from(rings.len().max(1).ilog2() + 1)) {
-        return None;
-    }
-    rings.sort_by(|a, b| b[0].1.total_cmp(&a[0].1).then(a[0].0.total_cmp(&b[0].0)));
-    Some(rings)
-}
-
-fn remove_collinear(ring: &mut Vec<XY>, work: &IntersectionWork) -> Option<()> {
-    let mut i = ring.len();
-    while i > 0 && ring.len() > 2 {
-        i -= 1;
-        let n = ring.len();
-        let a = sub(ring[i], ring[(i + n - 1) % n]);
-        let b = sub(ring[(i + 1) % n], ring[i]);
-        if cross(a, b).abs() < STANDARD_PRECISION && dot(a, b) >= 0.0 {
-            if !work.charge((n - i) as u64) {
-                return None;
-            }
-            ring.remove(i);
-        }
-    }
-    Some(())
+    clipper::overlay(a, b, clip_type, work)
 }
 
 #[cfg(test)]
@@ -827,7 +705,7 @@ mod tests {
 
     #[test]
     fn overlay_refuses_more_vertices_than_the_work_bound_allows() {
-        // Even the initial edge-pair pass exceeds the work allowance.
+        // Even the charge for the vertices of the pair exceeds the work allowance.
         let work = IntersectionWork::new();
         let before = expr::work_done();
         assert!(!charge_overlay_pairs(&work, 10_000, 10_000));

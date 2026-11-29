@@ -36,8 +36,8 @@ Point,,geometry,P1,partial,4,1,"Coordinate list, point and vector, or a line, se
 Midpoint,,geometry,P0,partial,4,3,"Midpoint(point, point); Midpoint(segment); Midpoint(circle or conic)"
 LineBisector,,geometry,P1,partial,2,1,"LineBisector(point, point); LineBisector(segment)"
 Intersect,,geometry,P0,partial,79,73,"Carriers, conics, functions, polygonal boundaries and implicit polynomials. Includes line and Cartesian curve, polynomial and seeded Cartesian curve pairs, and path and point incidence."
-IntersectPath,,geometry,P1,partial,9,8,"Polygons with lines, segments, rays or other polygons. Conics with segments, polylines and polygon boundaries within the clipping work budget."
-IntersectRegion,,english,P2,partial,9,8,
+IntersectPath,,geometry,P1,done,9,9,"Polygons with lines, segments, rays or other polygons. Conics with segments, polylines and polygon boundaries within the clipping work budget."
+IntersectRegion,,english,P2,done,9,9,
 Distance,,geometry,P0,partial,4,3,"Distance(point, point); point and path in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers"
 Length,,geometry,P1,partial,11,10,"Point, vector, segment, list, text, locus sample count, conic part, function or Cartesian curve between bounds"
 Radius,,geometry,P1,done,1,1,Radius(conic or conic part); defined for circle and single-point types
@@ -82,7 +82,7 @@ IsTangent,,geometry,P1,done,1,1,"IsTangent(line, segment or ray, conic or conic 
 LocusEquation,,geometry,P1,partial,3,2,
 Envelope,,geometry,P1,todo,1,0,
 Volume,,3d,,out_of_scope,,,
-Difference,,geometry,P1,todo,2,0,"Difference(polygon, polygon); Difference(polygon, polygon, boolean)"
+Difference,,geometry,P1,done,2,2,"Difference(polygon, polygon); Difference(polygon, polygon, boolean)"
 Text,,text,P2,partial,7,6,
 LaTeX,,text,P2,done,3,3,
 LetterToUnicode,,text,P2,done,1,1,

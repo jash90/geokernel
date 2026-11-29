@@ -23,6 +23,7 @@ pub mod basic;
 pub mod calculus;
 pub mod charts;
 pub mod circle;
+mod clipper;
 pub mod conic;
 pub mod conic_nd;
 pub mod conic_parts;
