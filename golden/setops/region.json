@@ -1,0 +1,211 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "setops-region-001",
+      "group": "setops",
+      "script": [
+        "O = (0, 0)",
+        "A = (1, 0)",
+        "B = (3, 0)",
+        "C = (0, 3)",
+        "k = Circle(O, B)",
+        "g = Line(A, C)",
+        "s = Segment(A, B)",
+        "p = Polygon(O, A, C)",
+        "P = (1, 1)",
+        "ba = P ∈ k",
+        "bb = P ∈ g",
+        "bc = P ∈ s",
+        "be = P ∈ p",
+        "bf = P ∈ {P}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 1.0 },
+        { "action": "move", "label": "P", "x": 1.0, "y": 0.0 },
+        { "action": "move", "label": "P", "x": 0.5, "y": 0.5 },
+        { "action": "move", "label": "P", "x": 5.0, "y": 5.0 },
+        { "action": "move", "label": "P", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "o": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "o": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "ba": { "type": "boolean", "defined": true, "value": false },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "o": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "o": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.5 },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "o": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "ba": { "type": "boolean", "defined": true, "value": false },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 3.0, "y2": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 1.5,
+            "signed_area": 1.5
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+          "o": { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 0.0, "y2": 3.0 },
+          "a": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

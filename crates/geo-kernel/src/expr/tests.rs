@@ -1527,3 +1527,336 @@ fn projective_projection_follows_conic_type_changes() {
     )).unwrap();
     assert_homogeneous_pair(homogeneous_case_value(&c, "R"), (0.0, 0.0));
 }
+
+/// The tree of the expression object `label`, with every operator.
+fn tree(c: &Construction, label: &str) -> String {
+    let Def::Expr(d) = c.def(c.id(label).unwrap()) else {
+        panic!("`{label}` is no expression")
+    };
+    let e = super::entry(c, d);
+    fn write(c: &Construction, e: &super::Entry, i: u32) -> String {
+        use super::{Node, NONE};
+        match e.nodes[i as usize] {
+            Node::Obj(id) => c.label(id).to_owned(),
+            Node::Num(v) if v == f64::INFINITY => "inf".into(),
+            Node::Num(v) if v.is_nan() => "?".into(),
+            Node::Num(v) => format!("{v}"),
+            Node::MinusOne => "-1".into(),
+            Node::Bool(b) => format!("{b}"),
+            Node::Bin(op, a, b) => format!("({op:?} {} {})", write(c, e, a), write(c, e, b)),
+            Node::Un(op, a) => format!("({op:?} {})", write(c, e, a)),
+            Node::List(first, len) => {
+                let items: Vec<String> = (first..first + len)
+                    .map(|k| match e.nodes[k as usize] {
+                        Node::Item(a) => write(c, e, a),
+                        _ => unreachable!("a list item"),
+                    })
+                    .collect();
+                format!("{{{}}}", items.join(", "))
+            }
+            _ if i != NONE => panic!("unexpected node {:?}", e.nodes[i as usize]),
+            _ => NONE.to_string(),
+        }
+    }
+    write(c, e, e.root)
+}
+
+#[test]
+fn set_operators_follow_the_grammar() {
+    let c = load(
+        "a = 2\n\
+         l = {1, 2, 3}\n\
+         m = {2}\n\
+         p = a + 1 ∈ l \\ m\n\
+         q = a ∈ l \\ m + 1\n\
+         r = a ∈ l == true\n\
+         s = true == a ∈ l\n\
+         t = a ∈ l && a < 3\n\
+         u = a < 3 ∈ l\n\
+         w = {1} ⊆ l ⊂ m\n\
+         ya = 1 < a ∈ l\n\
+         za = -2 ∈ {-2}\n\
+         zb = -a ∈ {-2}\n\
+         aa = 2^2 ∈ {4}\n\
+         ab = {1, 2} \\ {2} \\ {1}\n\
+         ac = {1, 2, 3} \\ ({2} \\ {3})\n\
+         ae = 1 ∈ {1, 2} \\ {1}",
+    )
+    .unwrap();
+    for (label, want) in [
+        ("p", "(Element (Add a 1) (SetDifference l m))"),
+        ("q", "(Element a (SetDifference l (Add m 1)))"),
+        ("r", "(Equal (Element a l) true)"),
+        ("s", "(Equal true (Element a l))"),
+        ("t", "(And (Element a l) (Less a 3))"),
+        ("u", "(Less a (Element 3 l))"),
+        ("w", "(And (Subset {1} l) (SubsetStrict l m))"),
+        ("ya", "(Less 1 (Element a l))"),
+        // a literal is negated in place, a name is multiplied by -1
+        ("za", "(Element -2 {-2})"),
+        ("aa", "(Element (Pow 2 2) {4})"),
+        ("zb", "(Element (Mul -1 a) {-2})"),
+        ("ab", "(SetDifference (SetDifference {1, 2} {2}) {1})"),
+        ("ac", "(SetDifference {1, 2, 3} (SetDifference {2} {3}))"),
+        ("ae", "(Element 1 (SetDifference {1, 2} {1}))"),
+    ] {
+        assert_eq!(tree(&c, label), want, "{label}");
+    }
+}
+
+#[test]
+fn a_subset_of_a_boolean_is_refused() {
+    // `a ∈ l ⊆ m` is `(a ∈ l) ⊆ m`: `⊆` is a comparison and `∈` binds
+    // tighter
+    let mut c = load("l = {1, 2}\nm = {2}\na = 1\n").unwrap();
+    let len = c.len();
+    assert_eq!(
+        exec(&mut c, "w = a ∈ l ⊆ m").unwrap_err(),
+        "`⊆` needs two lists"
+    );
+    // `{1} ⊆ l ⊂ m ∈ {{true}}` chains `l ⊂ (m ∈ {{true}})`
+    assert_eq!(
+        exec(&mut c, "w = {1} ⊆ l ⊂ m ∈ {{true}}").unwrap_err(),
+        "`⊂` needs two lists"
+    );
+    assert_eq!(c.len(), len);
+    exec(&mut c, "v = {1} ⊆ l ⊂ m ⊆ l").unwrap().unwrap();
+    assert_eq!(
+        tree(&c, "v"),
+        "(And (And (Subset {1} l) (SubsetStrict l m)) (Subset m l))"
+    );
+}
+
+#[test]
+fn set_operators_evaluate_as_the_reference_does() {
+    let c = load(
+        "l = {1, 2, 3}\n\
+         m = {1, 2, 2}\n\
+         ba = 2 ∈ l\n\
+         bb = 4 ∈ l\n\
+         bc = m ⊆ {1, 2}\n\
+         bd = m ⊂ {1, 2}\n\
+         be = {} ⊂ {}\n\
+         bf = {} ⊂ l\n\
+         bg = {} ⊆ {}\n\
+         bh = 1.00000001 ∈ {1}\n\
+         bi = 1 ∈ {1.00000001}\n\
+         bj = {1.00000001} ⊆ {1}\n\
+         bk = 1.00000001 ∈ l \\ {1}\n\
+         A = (1, 2)\n\
+         B = (3, 4)\n\
+         bl = A ∈ {B, (1, 2.00000001)}\n\
+         bm = \"ab\" ∈ {\"a\" + \"b\"}\n\
+         bn = true ∈ {1}\n\
+         bo = ? ∈ {?}\n\
+         bp = {1} ∈ {{1}}\n\
+         bq = 1 ∈ {{1}}\n\
+         br = {{1}, ?} ⊂ {{1}}\n\
+         s = Segment(A, B)\n\
+         k = Circle(A, B)\n\
+         bs = s ∈ {s, sqrt(8)}\n\
+         bt = {s, k} \\ {k}\n\
+         bu = {s, k} \\ {2}\n",
+    )
+    .unwrap();
+    let value = |label: &str| c.value(c.id(label).unwrap());
+    for label in ["ba", "bh", "bl", "bm", "bn", "bp", "bs"] {
+        assert_eq!(value(label), Value::Bool(true), "{label}");
+    }
+    for label in ["bb", "bd", "be", "bi", "bj", "bk", "bo", "bq", "br"] {
+        assert_eq!(value(label), Value::Bool(false), "{label}");
+    }
+    for label in ["bg", "bf"] {
+        assert_eq!(value(label), Value::Bool(true), "{label}");
+    }
+    // a segment in a dependent list expression is its length; a circle stays
+    assert_eq!(elems(&c, "bt"), "{2.8284271247461903}");
+    assert_eq!(elems(&c, "bu"), "{2.8284271247461903, ?circle}");
+    // polygons and arcs are number values too
+    let c = load(
+        "A = (0, 0)\n\
+         B = (1, 0)\n\
+         C = (0, 1)\n\
+         p = Polygon(A, B, C)\n\
+         q = Polygon(A, B, (0, 2))\n\
+         ba = p ∈ {q}\n\
+         bb = p ∈ {0.5}\n\
+         bc = 1 ∈ {q}\n\
+         bd = {p} ⊆ {q}\n\
+         be = {p, q} \\ {q}",
+    )
+    .unwrap();
+    assert_eq!(c.value(c.id("ba").unwrap()), Value::Bool(false));
+    assert_eq!(c.value(c.id("bb").unwrap()), Value::Bool(true));
+    assert_eq!(c.value(c.id("bc").unwrap()), Value::Bool(true));
+    assert_eq!(c.value(c.id("bd").unwrap()), Value::Bool(false));
+    assert_eq!(elems(&c, "be"), "{0.5}");
+}
+
+#[test]
+fn set_operators_are_bounded() {
+    let mut c = load(
+        "l = Sequence(k, k, 1, 20000)\nm = Sequence(k, k, 1, 2000)\nq = Sequence(k, k, 1, 2500)\n",
+    )
+    .unwrap();
+    let id = |c: &Construction, label: &str| c.id(label).unwrap();
+    // 20000² comparisons are past the work bound, 2000² are not
+    let before = super::work_done();
+    let d = exec(&mut c, "d = l \\ l").unwrap().unwrap();
+    assert_eq!(c.value(d), Value::Undefined);
+    assert!(super::work_done() - before <= super::MAX_EVALUATION_WORK + super::MAX_OVERRUN);
+    let before = super::work_done();
+    exec(&mut c, "b = l ⊆ l").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "b")), Value::Undefined);
+    exec(&mut c, "c = l ⊂ l").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "c")), Value::Undefined);
+    assert!(super::work_done() - before <= 2 * (super::MAX_EVALUATION_WORK + super::MAX_OVERRUN));
+    exec(&mut c, "e = m \\ m").unwrap().unwrap();
+    assert_eq!(elems(&c, "e"), "{}");
+    exec(&mut c, "f = m ⊂ q").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "f")), Value::Bool(true));
+    exec(&mut c, "g = l ⊂ l").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "g")), Value::Undefined);
+    // an empty side needs no comparisons
+    exec(&mut c, "h = {} ⊆ l").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "h")), Value::Bool(true));
+    exec(&mut c, "i = l ⊆ {}").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "i")), Value::Bool(false));
+    exec(&mut c, "j = l \\ {}").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "j")), c.value(id(&c, "l")));
+    exec(&mut c, "k = {} \\ l").unwrap().unwrap();
+    assert_eq!(elems(&c, "k"), "{}");
+    exec(&mut c, "n = 20000 ∈ l").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "n")), Value::Bool(true));
+    exec(&mut c, "o = 1 ∈ Sequence(k, k, 1, 1E20)")
+        .unwrap()
+        .unwrap();
+    // a refused range inline makes the whole evaluation undefined, as for
+    // `Length`; an undefined list object reads as empty (golden setops-steps-003)
+    assert_eq!(c.value(id(&c, "o")), Value::Undefined);
+    exec(&mut c, "r = Sequence(k, k, 1, 1E20)")
+        .unwrap()
+        .unwrap();
+    exec(&mut c, "s = 1 ∈ r").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "s")), Value::Bool(false));
+    exec(&mut c, "t = {} ⊂ r").unwrap().unwrap();
+    assert_eq!(c.value(id(&c, "t")), Value::Bool(false));
+    // nested comparisons are charged too
+    exec(
+        &mut c,
+        "p = {Sequence(k, k, 1, 2000), 1} ∈ {Sequence(k, k, 1, 2000)}",
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(c.value(id(&c, "p")), Value::Bool(false));
+}
+
+#[test]
+fn set_operators_refuse_what_the_reference_refuses() {
+    let mut c = load("l = {1, 2}\nA = (1, 2)\nt = \"a\"\n").unwrap();
+    for (line, error) in [
+        ("w = 1 ∈ 2", "`∈` needs a list on its right"),
+        ("w = A ∈ A", "`∈` needs a list on its right"),
+        ("w = 1 ⊆ l", "`⊆` needs two lists"),
+        ("w = l ⊂ A", "`⊂` needs two lists"),
+        ("w = 1 \\ l", "`\\` needs two lists"),
+        ("w = l \\ t", "`\\` needs two lists"),
+        ("w = l \\ {1", "expected `}`"),
+        ("w = l ∖ l", "unexpected `∖`"),
+        ("w = l ⊆", "unexpected end of the expression"),
+        ("w = ∈ l", "unexpected `∈`"),
+        ("w = 1 ∈ l ∈ 2", "`∈` needs a list on its right"),
+    ] {
+        let len = c.len();
+        assert_eq!(exec(&mut c, line).unwrap_err(), error, "{line}");
+        assert_eq!(c.len(), len, "{line}");
+        assert!(c.id("w").is_none(), "{line}");
+    }
+    // hostile nesting is refused, not overflowed
+    let deep = format!(
+        "w = 1 ∈ {{{}}}1{{{}}}",
+        "{1 ∈ ".repeat(100),
+        "}".repeat(100)
+    );
+    assert!(exec(&mut c, &deep).is_err());
+    assert!(c.id("w").is_none());
+    let chain = format!("w = l {} {}", "\\ l".repeat(100000), "");
+    assert!(exec(&mut c, &chain).is_err());
+    assert!(c.id("w").is_none());
+}
+
+#[test]
+fn set_operators_print_as_the_reference_does() {
+    let c = load(
+        "a = 2\n\
+         l = {1, 2, 3}\n\
+         q = a < 3\n\
+         ta = Text(1 ∈ {1} ∧ {1} ⊆ {1}, false)\n\
+         tb = Text(1 < a ∈ l, false)\n\
+         tc = Text(a ∈ l < 3, false)\n\
+         td = Text({1} ⊆ l ⊆ l ⊂ {1, 2, 3}, false)\n\
+         te = Text(¬(1 ∈ {1}), false)\n\
+         tf = Text(¬q, false)\n\
+         tg = Text((¬q) ∧ (a > 1), false)\n\
+         th = Text(q -> a > 1 -> a < 1, false)\n\
+         ti = Text(q -> (a > 1 -> a < 1), false)\n\
+         tj = Text({1, 2} \\ ({2} \\ {1}) \\ l, false)\n\
+         tl = Text(q ⊕ a > 1 ∨ a < 1, false)\n\
+         ua = FormulaText(1 ∈ {1} ∧ {1} ⊆ {1}, false)\n\
+         ub = FormulaText(a ≤ 3, false)\n\
+         uc = FormulaText(a == 3, false)\n\
+         ud = FormulaText(a != 3, false)\n\
+         ue = FormulaText(a ≥ 3, false)\n\
+         uf = FormulaText(¬(1 ∈ {1}), false)\n\
+         ug = FormulaText(q -> a > 1, false)\n\
+         uh = FormulaText(q ⊕ a > 1, false)\n\
+         ui = FormulaText(q ∨ a > 0, false)\n\
+         uj = FormulaText({1, 2} \\ ({2} \\ {1}), false)\n\
+         uk = FormulaText({{1}, {2}} ⊆ {{1}, {2}, {3}}, false)\n\
+         ul = Text({{1}, {2}} \\ {{1}}, false)\n\
+         um = LaTeX({{1, 2}, {3, 4}} \\ {{3, 4}})\n\
+         un = LaTeX({{}})\n\
+         uo = FormulaText({{}})\n",
+    )
+    .unwrap();
+    let text = |label: &str| c.text(c.id(label).unwrap()).unwrap().to_owned();
+    for (label, want) in [
+        ("ta", "1 ∈ {1} ∧ {1} ⊆ {1}"),
+        ("tb", "1 < a ∈ l"),
+        ("tc", "a ∈ l < 3"),
+        ("td", "{1} ⊆ l ⊆ l ⊂ {1, 2, 3}"),
+        ("te", "¬(1 ∈ {1})"),
+        ("tf", "¬q"),
+        ("tg", "(¬q) ∧ a > 1"),
+        ("th", "q → a > 1 → a < 1"),
+        ("ti", "q → (a > 1 → a < 1)"),
+        ("tj", "{1, 2} \\ ({2} \\ {1}) \\ l"),
+        ("tl", "q ⊕ a > 1 ∨ a < 1"),
+        (
+            "ua",
+            r"1 \in \left\{1\right\} \wedge \left\{1\right\} \subseteq \left\{1\right\}",
+        ),
+        ("ub", r"a \leq 3"),
+        ("uc", r"a \questeq  3"),
+        ("ud", r"a \neq 3"),
+        ("ue", r"a \geq 3"),
+        ("uf", r"\neg \left(1 \in \left\{1\right\} \right)"),
+        ("ug", r"q \to a > 1"),
+        ("uh", r"q \oplus a > 1"),
+        ("ui", r"q \vee a > 0"),
+        (
+            "uj",
+            r"\left\{1,\;2\right\} \setminus \left(\left\{2\right\} \setminus \left\{1\right\} \right)",
+        ),
+        ("ul", "{{1}, {2}} \\ {{1}}"),
+        ("um", r"\left(\begin{array}{rr}1&2\\ \end{array}\right)"),
+        ("un", r"\left\{\left\{\right\}\right\}"),
+        ("uo", r"\left\{\left\{\right\}\right\}"),
+    ] {
+        assert_eq!(text(label), want, "{label}");
+    }
+    assert_eq!(
+        text("uk"),
+        r"\left(\begin{array}{r}1\\2\\ \end{array}\right) \subseteq \left(\begin{array}{r}1\\2\\3\\ \end{array}\right)"
+    );
+}

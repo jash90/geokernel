@@ -1053,3 +1053,77 @@ fn an_optimizer_over_a_slider_with_expression_endpoints_searches_after_import() 
     c.set_number(w, 1.0).unwrap();
     assert!((m(&c) - 2.0).abs() < 1e-6, "{}", m(&c));
 }
+
+#[test]
+fn the_set_operators_survive_a_file_round_trip() {
+    use geo_import::export::{ggb, Definition, Presentation};
+    let lines = [
+        "a = 2",
+        "l = {1, 2, 3}",
+        "b = a ∈ l",
+        "c = {1, 2} ⊆ l",
+        "d = {1, 2} ⊂ l",
+        "e = l \\ {2}",
+        "f = {1} ⊆ {1, 2} ⊆ l",
+        "g = l \\ {2} \\ {1}",
+        "h = {1, 2} \\ ({2} \\ {1})",
+        "t = Text(b, false)",
+        "u = FormulaText(g, false)",
+    ];
+    let c = geo_kernel::script::load(&lines.join("\n")).unwrap();
+    let outputs: Vec<Vec<String>> = lines
+        .iter()
+        .map(|line| vec![line.split(" = ").next().unwrap().to_owned()])
+        .collect();
+    let definitions: Vec<Definition> = lines
+        .iter()
+        .zip(&outputs)
+        .map(|(line, outputs)| Definition { line, outputs })
+        .collect();
+    let bytes = ggb(&c, definitions, &Presentation::default()).unwrap();
+    // the expressions are saved as written, the backslash unescaped (the
+    // writer also states the boolean type, which GeoGebra leaves out)
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains(r#"<expression label="b" exp="a ∈ l" type="boolean"/>"#));
+    assert!(xml.contains(r#"<expression label="f" exp="{1} ⊆ {1, 2} ⊆ l" type="boolean"/>"#));
+    assert!(xml.contains(r#"<expression label="h" exp="{1, 2} \ ({2} \ {1})" type="list"/>"#));
+    let imported = import(&bytes).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let definitions: Vec<&str> = imported
+        .script
+        .iter()
+        .filter(|line| !line.starts_with('$'))
+        .map(String::as_str)
+        .collect();
+    assert_eq!(definitions, lines);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    let value = |label: &str| c.value(c.id(label).unwrap());
+    assert_eq!(value("b"), geo_kernel::Value::Bool(true));
+    assert_eq!(value("c"), geo_kernel::Value::Bool(true));
+    assert_eq!(value("d"), geo_kernel::Value::Bool(true));
+    assert_eq!(value("f"), geo_kernel::Value::Bool(true));
+    let list = |label: &str| c.elements(c.id(label).unwrap()).unwrap().len();
+    assert_eq!((list("e"), list("g"), list("h")), (2, 1, 1));
+    assert_eq!(c.text(c.id("t").unwrap()), Some("a ∈ l"));
+    assert_eq!(
+        c.text(c.id("u").unwrap()),
+        Some(r"l \setminus \left\{2\right\} \setminus \left\{1\right\}")
+    );
+    // GeoGebra's own spelling: no type on a boolean, a list with its element
+    let r = ok(
+        "<element type=\"numeric\" label=\"a\"><value val=\"4\"/></element>\
+         <expression label=\"l\" exp=\"{1, 2, 3}\"/><element type=\"list\" label=\"l\"/>\
+         <expression label=\"b\" exp=\"a ∈ l\"/><element type=\"boolean\" label=\"b\"/>\
+         <expression label=\"c\" exp=\"{1, 2} ⊆ l\"/>\
+         <element type=\"boolean\" label=\"c\"/>\
+         <expression label=\"d\" exp=\"l \\ {2}\" type=\"list\"/>\
+         <element type=\"list\" label=\"d\"/>",
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    assert_eq!(c.value(c.id("b").unwrap()), geo_kernel::Value::Bool(false));
+    assert_eq!(
+        c.value(c.id("d").unwrap()),
+        geo_kernel::Value::List { len: 2 }
+    );
+}

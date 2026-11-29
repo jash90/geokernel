@@ -1,0 +1,89 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "setops-chaintext-001",
+      "group": "setops",
+      "script": [
+        "a = 2",
+        "ba = (1 < a < 3) == true",
+        "bb = (1 < a < 3) ∈ {true}",
+        "bc = true ≠ (1 < a < 3)",
+        "bd = !(1 < a < 3)",
+        "be = (1 < a < 3) && a > 1",
+        "bf = a > 1 || (1 < a < 3)",
+        "bg = ({1} ⊆ {1, 2} ⊆ {1, 2}) ∈ {true}",
+        "bh = 1 < a < 3",
+        "bi = (1 < a < 3) -> a > 5",
+        "t1 = Text(ba, false)",
+        "t2 = Text(bb, false)",
+        "t3 = Text(bc, false)",
+        "t4 = Text(bd, false)",
+        "t5 = Text(be, false)",
+        "t6 = Text(bf, false)",
+        "t7 = Text(bg, false)",
+        "t8 = Text(bh, false)",
+        "t9 = Text(bi, false)",
+        "t10 = FormulaText(ba, false)",
+        "t11 = FormulaText(bb, false)",
+        "t12 = FormulaText(bd, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": false },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": true },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": false },
+          "t1": { "type": "text", "defined": true, "text": "(1 < a < 3) ≟ true" },
+          "t2": { "type": "text", "defined": true, "text": "(1 < a < 3) ∈ {true}" },
+          "t3": { "type": "text", "defined": true, "text": "true ≠ (1 < a < 3)" },
+          "t4": { "type": "text", "defined": true, "text": "¬(1 < a < 3)" },
+          "t5": { "type": "text", "defined": true, "text": "1 < a < 3 ∧ a > 1" },
+          "t6": { "type": "text", "defined": true, "text": "a > 1 ∨ 1 < a < 3" },
+          "t7": { "type": "text", "defined": true, "text": "({1} ⊆ {1, 2} ⊆ {1, 2}) ∈ {true}" },
+          "t8": { "type": "text", "defined": true, "text": "1 < a < 3" },
+          "t9": { "type": "text", "defined": true, "text": "1 < a < 3 → a > 5" },
+          "t10": { "type": "text", "defined": true, "text": "\\left(1 < a < 3 \\right) \\questeq  true" },
+          "t11": { "type": "text", "defined": true, "text": "\\left(1 < a < 3 \\right) \\in \\left\\{true\\right\\}" },
+          "t12": { "type": "text", "defined": true, "text": "\\neg \\left(1 < a < 3 \\right)" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "ba": { "type": "boolean", "defined": true, "value": false },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": true },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": false },
+          "bi": { "type": "boolean", "defined": true, "value": true },
+          "t1": { "type": "text", "defined": true, "text": "(1 < a < 3) ≟ true" },
+          "t2": { "type": "text", "defined": true, "text": "(1 < a < 3) ∈ {true}" },
+          "t3": { "type": "text", "defined": true, "text": "true ≠ (1 < a < 3)" },
+          "t4": { "type": "text", "defined": true, "text": "¬(1 < a < 3)" },
+          "t5": { "type": "text", "defined": true, "text": "1 < a < 3 ∧ a > 1" },
+          "t6": { "type": "text", "defined": true, "text": "a > 1 ∨ 1 < a < 3" },
+          "t7": { "type": "text", "defined": true, "text": "({1} ⊆ {1, 2} ⊆ {1, 2}) ∈ {true}" },
+          "t8": { "type": "text", "defined": true, "text": "1 < a < 3" },
+          "t9": { "type": "text", "defined": true, "text": "1 < a < 3 → a > 5" },
+          "t10": { "type": "text", "defined": true, "text": "\\left(1 < a < 3 \\right) \\questeq  true" },
+          "t11": { "type": "text", "defined": true, "text": "\\left(1 < a < 3 \\right) \\in \\left\\{true\\right\\}" },
+          "t12": { "type": "text", "defined": true, "text": "\\neg \\left(1 < a < 3 \\right)" }
+        }
+      ]
+    }
+  ]
+}

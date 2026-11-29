@@ -222,7 +222,26 @@ impl Format {
             Node::Polar(r, phi) => {
                 self.parenthesize(format_args!("{}; {}", term(r, 0)?, term(phi, 0)?))
             }
+            // the `AND_INTERVAL` of a comparison chain prints as the chain
+            Node::Bin(Bin::And, a, b) if matches!(ctx.e.lits[i as usize], Lit::Chain) => {
+                let chain = self.chain(ctx, a, b, substitute)?;
+                return self.finish(chain, COMPARISON, outer);
+            }
             Node::Bin(op, a, b) => return self.binary(ctx, op, a, b, substitute, outer),
+            // `notString`: `¬` before a leaf, brackets around anything else
+            Node::Un(Un::Not, a) => {
+                let inner = term(a, 0)?;
+                let arg = if is_leaf(ctx.node(a)) {
+                    inner
+                } else {
+                    self.parenthesize(&inner)
+                };
+                return if self.latex {
+                    self.finish(format!(r"\neg {arg}"), NOT, outer)
+                } else {
+                    self.finish(format!("\u{ac}{arg}"), NOT, outer)
+                };
+            }
             Node::Un(op, a) => self.unary(op, term(a, 0)?),
             Node::Apply(id, a) => {
                 self.command(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
@@ -238,22 +257,46 @@ impl Format {
                 }
                 self.command("If", &args)
             }
-            Node::List(start, len) => {
-                let (left, sep, right) = if self.latex {
-                    (r"\left\{", r",\;", r"\right\}")
-                } else {
-                    ("{", ", ", "}")
-                };
-                let mut text = left.to_owned();
-                for n in start..start + len {
-                    if n != start {
-                        self.append(&mut text, sep)?;
+            Node::List(start, len) => match (self.latex, matrix_columns(ctx, start, len)) {
+                (true, Some(cols)) => {
+                    // `MyList.toMatrixString`
+                    let mut text =
+                        format!(r"\left(\begin{{array}}{{{}}}", "r".repeat(cols as usize));
+                    for row in start..start + len {
+                        let Node::Item(inner) = ctx.node(row) else {
+                            unreachable!("a row of the matrix")
+                        };
+                        let Node::List(first, _) = ctx.node(inner) else {
+                            unreachable!("a list literal")
+                        };
+                        for cell in first..first + cols {
+                            if cell != first {
+                                self.append(&mut text, "&")?;
+                            }
+                            self.append(&mut text, &term(cell, 0)?)?;
+                        }
+                        self.append(&mut text, r"\\")?;
                     }
-                    self.append(&mut text, &term(n, 0)?)?;
+                    self.append(&mut text, r" \end{array}\right)")?;
+                    text
                 }
-                self.append(&mut text, right)?;
-                text
-            }
+                _ => {
+                    let (left, sep, right) = if self.latex {
+                        (r"\left\{", r",\;", r"\right\}")
+                    } else {
+                        ("{", ", ", "}")
+                    };
+                    let mut text = left.to_owned();
+                    for n in start..start + len {
+                        if n != start {
+                            self.append(&mut text, sep)?;
+                        }
+                        self.append(&mut text, &term(n, 0)?)?;
+                    }
+                    self.append(&mut text, right)?;
+                    text
+                }
+            },
             Node::Text => {
                 let Lit::Text(text) = &ctx.e.lits[i as usize] else {
                     return None;
@@ -269,7 +312,7 @@ impl Format {
                 let rate = if substitute {
                     self.number(ctx.full_number(rate))
                 } else {
-                    term(rate, 6)?
+                    term(rate, 60)?
                 };
                 let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
                 let product = if self.latex { r" \; " } else { " * " };
@@ -311,7 +354,7 @@ impl Format {
                 } else {
                     // The squared deviation needs power-level brackets, so
                     // `s + 1` is written as `(s + 1)²`.
-                    (term(mean, 6)?, term(sd, 0)?, term(sd, 8)?)
+                    (term(mean, 60)?, term(sd, 0)?, term(sd, 80)?)
                 };
                 // A negative number is not bracketed at power level.
                 let base = if base.starts_with('-') {
@@ -368,7 +411,7 @@ impl Format {
                     // LaTeX fractions need no parentheses around either part.
                     (
                         term(shape_node, 0)?,
-                        term(shape_node, 4)?,
+                        term(shape_node, 40)?,
                         term(scale_node, 0)?,
                     )
                 };
@@ -423,9 +466,9 @@ impl Format {
                 } else {
                     (
                         term(shape_node, 0)?,
-                        term(shape_node, 4)?,
+                        term(shape_node, 40)?,
                         term(scale_node, 0)?,
-                        term(scale_node, 8)?,
+                        term(scale_node, 80)?,
                     )
                 };
                 let base = if base.starts_with('-') {
@@ -484,10 +527,10 @@ impl Format {
                 } else {
                     (
                         term(shape_node, 0)?,
-                        term(shape_node, 4)?,
+                        term(shape_node, 40)?,
                         term(rate_node, 0)?,
-                        term(rate_node, 6)?,
-                        term(rate_node, 8)?,
+                        term(rate_node, 60)?,
+                        term(rate_node, 80)?,
                     )
                 };
                 let base = if base.starts_with('-') {
@@ -583,10 +626,10 @@ impl Format {
                 } else {
                     (
                         term(numerator, 0)?,
-                        term(numerator, 6)?,
+                        term(numerator, 60)?,
                         term(denominator, 0)?,
-                        term(denominator, 8)?,
-                        term(denominator, 4)?,
+                        term(denominator, 80)?,
+                        term(denominator, 40)?,
                     )
                 };
                 let base = if base.starts_with('-') {
@@ -893,18 +936,25 @@ impl Format {
         outer: u8,
     ) -> Option<String> {
         let term = |i, precedence| self.expression(ctx, i, substitute, precedence);
+        let joined = |level: u8, latex: &str, plain: &str| -> Option<(u8, String)> {
+            let sign = if self.latex { latex } else { plain };
+            Some((
+                level,
+                format!("{}{sign}{}", term(a, level)?, term(b, level)?),
+            ))
+        };
         let (precedence, expr) = match op {
             Bin::FoldCount => {
                 let count = crate::expr::math::fold_count(ctx.full_number(a), ctx.full_number(b));
-                (8, self.number(count))
+                (80, self.number(count))
             }
             Bin::Mul if matches!(ctx.node(b), Node::Degree) => {
-                (8, format!("{}{}", term(a, 8)?, term(b, 0)?))
+                (80, format!("{}{}", term(a, 80)?, term(b, 0)?))
             }
-            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => (6, format!("-{}", term(b, 6)?)),
-            Bin::Div if self.latex => (8, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
+            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => (60, format!("-{}", term(b, 60)?)),
+            Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
             Bin::Pow | Bin::RootPow => {
-                let x = term(a, 8)?;
+                let x = term(a, 80)?;
                 let exponent = term(b, 0)?;
                 let power = if self.latex {
                     format!("^{{{exponent}}}")
@@ -913,7 +963,7 @@ impl Format {
                 } else {
                     format!("^({exponent})")
                 };
-                (7, format!("{x}{power}"))
+                (70, format!("{x}{power}"))
             }
             Bin::Mul => {
                 let base = match ctx.node(b) {
@@ -924,7 +974,7 @@ impl Format {
                 if substitute && self.simplify_coefficients {
                     match self.multiplier(ctx, a, b)? {
                         Some("1") => return term(b, outer),
-                        Some("-1") => return Some(format!("-{}", term(b, 6)?)),
+                        Some("-1") => return Some(format!("-{}", term(b, 60)?)),
                         Some("0") => return Some("0".into()),
                         _ => (),
                     }
@@ -940,7 +990,7 @@ impl Format {
                     (true, false) => r" \cdot ",
                     (true, true) => r" \; ",
                 };
-                (5, format!("{}{sep}{}", term(a, 5)?, term(b, 6)?))
+                (50, format!("{}{sep}{}", term(a, 50)?, term(b, 60)?))
             }
             Bin::Add | Bin::Sub => {
                 let zero = |i| match ctx.node(i) {
@@ -956,11 +1006,11 @@ impl Format {
                         return term(b, outer);
                     }
                 }
-                let right = term(b, 5)?;
+                let right = term(b, 50)?;
                 if substitute && self.simplify_coefficients && right == "0" {
                     return term(a, outer);
                 }
-                let left = term(a, 4)?;
+                let left = term(a, 40)?;
                 if substitute && self.simplify_coefficients && op == Bin::Add && left == "0" {
                     return Some(right);
                 }
@@ -972,20 +1022,68 @@ impl Format {
                 } else {
                     " + "
                 };
-                (4, format!("{left}{sign}{term}"))
+                (40, format!("{left}{sign}{term}"))
             }
-            Bin::Div => (5, format!("{} / {}", term(a, 6)?, term(b, 6)?)),
+            Bin::Div => (50, format!("{} / {}", term(a, 60)?, term(b, 60)?)),
+            // `COMPAREterm`, also `⊆` and `⊂`: an operand is bracketed
+            // below `∈` (`StringTemplate.append` by the `Operation` order)
             Bin::Less
             | Bin::Greater
             | Bin::LessEqual
             | Bin::GreaterEqual
             | Bin::Equal
-            | Bin::NotEqual => {
-                let sign = comparison_sign(op);
-                (3, format!("{}{sign}{}", term(a, 4)?, term(b, 4)?))
+            | Bin::NotEqual
+            | Bin::Subset
+            | Bin::SubsetStrict => {
+                let sign = comparison_sign(op, self.latex);
+                (
+                    COMPARISON,
+                    format!("{}{sign}{}", term(a, ELEMENT)?, term(b, ELEMENT)?),
+                )
+            }
+            // `IS_ELEMENT_OF` and `SET_DIFFERENCE`: brackets only around
+            // what binds looser, a comparison; a second difference on the
+            // right keeps its brackets
+            Bin::Element => {
+                let sign = if self.latex { r" \in " } else { " ∈ " };
+                (
+                    ELEMENT,
+                    format!("{}{sign}{}", term(a, ELEMENT)?, term(b, ELEMENT)?),
+                )
+            }
+            Bin::SetDifference => {
+                let sign = if self.latex { r" \setminus " } else { r" \ " };
+                let right = if matches!(ctx.node(b), Node::Bin(Bin::SetDifference, ..)) {
+                    self.parenthesize(term(b, 0)?)
+                } else {
+                    term(b, SET_DIFFERENCE)?
+                };
+                (
+                    SET_DIFFERENCE,
+                    format!("{}{sign}{right}", term(a, SET_DIFFERENCE)?),
+                )
+            }
+            // `andString`, `orString`, `xorString` and `IMPLICATION`: what
+            // binds looser than the operator keeps its brackets; the right
+            // side of an implication is bracketed below `||` only
+            Bin::And => joined(AND, r" \wedge ", " ∧ ")?,
+            Bin::Xor => joined(XOR, r" \oplus ", " ⊕ ")?,
+            Bin::Or => joined(OR, r" \vee ", " ∨ ")?,
+            Bin::Implies => {
+                let sign = if self.latex { r" \to " } else { " → " };
+                (
+                    IMPLICATION,
+                    format!("{}{sign}{}", term(a, IMPLICATION)?, term(b, OR)?),
+                )
             }
             _ => return Some(self.command(binary_name(op), &[term(a, 0)?, term(b, 0)?])),
         };
+        self.finish(expr, precedence, outer)
+    }
+
+    /// The text of a node of level `precedence`: `None` past the size
+    /// bound, in brackets where an operand of level `outer` needs them.
+    fn finish(self, expr: String, precedence: u8, outer: u8) -> Option<String> {
         if expr.len() > MAX_TEXT_BYTES {
             return None;
         }
@@ -994,6 +1092,28 @@ impl Format {
         } else {
             expr
         })
+    }
+
+    /// `andIntervalString`: a comparison chain such as `1 < a < 3` or
+    /// `{1} ⊆ l ⊆ m`, the left links, the sign of the last and its right
+    /// operand, which the link before shares. The links are joined left to
+    /// right, so the left part is a link or a chain of them.
+    fn chain<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        a: u32,
+        b: u32,
+        substitute: bool,
+    ) -> Option<String> {
+        let Node::Bin(op, _, right) = ctx.node(b) else {
+            return None;
+        };
+        let sign = comparison_sign(op, self.latex);
+        Some(format!(
+            "{}{sign}{}",
+            self.expression(ctx, a, substitute, 0)?,
+            self.expression(ctx, right, substitute, 0)?
+        ))
     }
 
     fn unary(self, op: Un, arg: String) -> String {
@@ -1055,14 +1175,73 @@ fn constant_expression<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> 
     })
 }
 
-fn comparison_sign(op: Bin) -> &'static str {
-    match op {
-        Bin::Less => " < ",
-        Bin::Greater => " > ",
-        Bin::LessEqual => " ≤ ",
-        Bin::GreaterEqual => " ≥ ",
-        Bin::Equal => " ≟ ",
-        _ => " ≠ ",
+/// The columns of the matrix a list literal prints as in LaTeX
+/// (`MyList.isMatrix`): every element is a list literal of the same length,
+/// and no row starts with a list; `None` for any other list.
+fn matrix_columns<const M: bool>(ctx: &Ctx<'_, M>, start: u32, len: u32) -> Option<u32> {
+    let row = |r: u32| match ctx.node(r) {
+        Node::Item(inner) => match ctx.node(inner) {
+            Node::List(first, cols) => Some((first, cols)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let cols = row(start)?.1;
+    let rows: Vec<_> = (start..start + len).map(row).collect();
+    if rows.iter().any(|r| r.is_none_or(|(_, n)| n != cols)) {
+        return None;
+    }
+    // a list at the head of a row makes it a tensor, not a matrix
+    // (`MyList.isMatrix`); a list of empty lists still is one here, unlike
+    // in a value
+    let tensor = rows.iter().flatten().any(|&(first, cols)| {
+        cols != 0 && matches!(ctx.node(first), Node::Item(cell) if matches!(ctx.node(cell), Node::List(..)))
+    });
+    (!tensor).then_some(cols)
+}
+
+/// The levels of the boolean operators, the comparisons and the list
+/// operators, in the order of GeoGebra's `Operation`: an operand is
+/// bracketed inside an operator of a lower level. The list operators sit
+/// between the comparisons and the sums, which are 40.
+const NOT: u8 = 2;
+const IMPLICATION: u8 = 5;
+const OR: u8 = 10;
+const XOR: u8 = 15;
+const AND: u8 = 20;
+const COMPARISON: u8 = 30;
+const ELEMENT: u8 = 35;
+const SET_DIFFERENCE: u8 = 37;
+
+/// Whether a node prints without brackets after `¬` (`isLeaf`): anything
+/// that is not an operation.
+fn is_leaf(node: Node) -> bool {
+    !matches!(
+        node,
+        Node::Bin(..) | Node::Un(..) | Node::If(..) | Node::Tuple(..) | Node::Polar(..)
+    )
+}
+
+/// `lessSign`, `leqSign`, `equalSign`, `notEqualSign`, `subsetSign` and
+/// `strictSubsetSign`, with the space the serializer puts around a sign.
+/// The LaTeX `≟` sign ends in a space of its own.
+fn comparison_sign(op: Bin, latex: bool) -> &'static str {
+    match (op, latex) {
+        (Bin::Less, _) => " < ",
+        (Bin::Greater, _) => " > ",
+        (Bin::LessEqual, true) => r" \leq ",
+        (Bin::LessEqual, false) => " ≤ ",
+        (Bin::GreaterEqual, true) => r" \geq ",
+        (Bin::GreaterEqual, false) => " ≥ ",
+        (Bin::Equal, true) => r" \questeq  ",
+        (Bin::Equal, false) => " ≟ ",
+        (Bin::NotEqual, true) => r" \neq ",
+        (Bin::NotEqual, false) => " ≠ ",
+        (Bin::Subset, true) => r" \subseteq ",
+        (Bin::Subset, false) => " ⊆ ",
+        (Bin::SubsetStrict, true) => r" \subset ",
+        (Bin::SubsetStrict, false) => " ⊂ ",
+        _ => " ? ",
     }
 }
 
@@ -1118,10 +1297,6 @@ fn binary_name(op: Bin) -> &'static str {
         Bin::CommonDenominator => "CommonDenominator",
         Bin::Max => "Max",
         Bin::Min => "Min",
-        Bin::And => "And",
-        Bin::Or => "Or",
-        Bin::Xor => "Xor",
-        Bin::Implies => "Implies",
         _ => unreachable!("operator has an infix or special form"),
     }
 }

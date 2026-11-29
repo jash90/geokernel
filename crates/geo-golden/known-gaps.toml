@@ -3180,3 +3180,28 @@ mismatches = ["0:output", "0:latex"]
 id = "spreadsheet-filldistinctbudget-001"
 reason = "GeoGebra fills A1 with ? and B1 with 0. geokernel rejects the entire fill before writing because the shifted formulas and destinations visit more than 1,024 distinct cells. See DIFFERENCES.md."
 mismatches = ["0:spreadsheet"]
+
+# setops (cases/reference)
+
+[[gap]]
+id = "setops-function-001"
+reason = "A list in a function of x is not supported, so `f(x) = x ∈ l` is refused (DIFFERENCES.md). See DIFFERENCES.md."
+mismatches = ["0:script line 2"]
+failure = "a list in a function is not supported"
+
+[[gap]]
+id = "setops-region-001"
+reason = "GeoGebra also takes a region or a path on the right of `∈` for a point object (`P ∈ k`, `P ∈ g`, `P ∈ p`); the kernel takes lists only. See DIFFERENCES.md."
+mismatches = ["0:script line 10"]
+failure = "`∈` needs a list on its right"
+
+[[gap]]
+id = "setops-chain-001"
+reason = "`⊆` chains with `==` and `!=`, which then compare the shared list, and lists compared with `==` are not supported. See DIFFERENCES.md."
+mismatches = ["0:script line 2"]
+failure = "comparing lists is not supported"
+
+[[gap]]
+id = "setops-cas-001"
+reason = "Functions that agree at the two sample points and are no polynomials are equal when GeoGebra's CAS finds them so (`sin(x)` and `sin(x + 0)`); the kernel compares the expanded polynomials only and says false. See DIFFERENCES.md."
+mismatches = ["0:ba", "0:bb", "0:bc", "0:bd"]

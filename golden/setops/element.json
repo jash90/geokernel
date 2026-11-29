@@ -1,0 +1,1326 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "setops-element-001",
+      "group": "setops",
+      "script": [
+        "b = 2 ∈ {1, 2, 3}",
+        "c = 4 ∈ {1, 2, 3}",
+        "d = {} ∈ {}",
+        "e = 1 ∈ {}",
+        "t = \"\" + b",
+        "u = FormulaText(b, false)",
+        "v = LaTeX(b)",
+        "w = Text(b, false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "e": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "2 \\in \\left\\{1,\\;2,\\;3\\right\\}" },
+          "v": { "type": "text", "defined": true, "text": "true" },
+          "w": { "type": "text", "defined": true, "text": "2 ∈ {1, 2, 3}" }
+        }
+      ]
+    },
+    {
+      "id": "setops-element-002",
+      "group": "setops",
+      "script": [
+        "a = 2",
+        "l = {1, 2, 3}",
+        "b = a ∈ l",
+        "t = \"\" + b",
+        "u = Text(b, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "set_number", "label": "a", "value": 2.000000001 },
+        { "action": "set_number", "label": "a", "value": 2.00000001 },
+        { "action": "set_number", "label": "a", "value": 1.99999999 },
+        { "action": "set_number", "label": "a", "value": 1.0E8 },
+        { "action": "redefine", "line": "l = {1E8 + 1}" },
+        { "action": "set_number", "label": "a", "value": 1.0E8 },
+        { "action": "set_number", "label": "a", "value": 1.00000001E8 },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "redefine", "line": "l = {1, 2, 3}" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.000000001 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.00000001 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.99999999 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0E8 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0E8 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.00000001E8 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0E8 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.00000001E8 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.00000001E8 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.00000001E8 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.00000001E8 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "a ∈ l" }
+        }
+      ]
+    },
+    {
+      "id": "setops-element-003",
+      "group": "setops",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 4)",
+        "u = (1, 2)",
+        "ca = A ∈ {(1, 2), (3, 4)}",
+        "cb = (1, 2) ∈ {A, B}",
+        "cc = u ∈ {A}",
+        "cd = A ∈ {u}",
+        "ce = (1, 2) ∈ {(1, 2.00000001)}",
+        "cf = (1, 2) ∈ {(1, 2.0000001)}",
+        "t = \"a\"",
+        "cg = t ∈ {\"a\", \"b\"}",
+        "ch = \"b\" ∈ {t}",
+        "ci = \"1\" ∈ {1}",
+        "cj = true ∈ {true}",
+        "ck = true ∈ {1}",
+        "cl = 1 ∈ {true}",
+        "cm = false ∈ {0}",
+        "al = 30°",
+        "cn = al ∈ {30°}",
+        "co = al ∈ {0.5235987755982988}",
+        "cp = 30° ∈ {al}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 2.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "ca": { "type": "boolean", "defined": true, "value": true },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": true },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": false },
+          "cj": { "type": "boolean", "defined": true, "value": true },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "al": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": true },
+          "cp": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "ca": { "type": "boolean", "defined": true, "value": true },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": true },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": false },
+          "cj": { "type": "boolean", "defined": true, "value": true },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "al": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": true },
+          "cp": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "ca": { "type": "boolean", "defined": true, "value": true },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": true },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": false },
+          "cj": { "type": "boolean", "defined": true, "value": true },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "al": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": true },
+          "cp": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "ca": { "type": "boolean", "defined": true, "value": true },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": true },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": false },
+          "cj": { "type": "boolean", "defined": true, "value": true },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "al": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": true },
+          "cp": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "ca": { "type": "boolean", "defined": true, "value": true },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": true },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": false },
+          "cj": { "type": "boolean", "defined": true, "value": true },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "al": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": true },
+          "cp": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "setops-element-004",
+      "group": "setops",
+      "script": [
+        "d = 1 / 0",
+        "ba = ? ∈ {1}",
+        "bb = d ∈ {1}",
+        "bc = 1 ∈ {?, 1}",
+        "bd = 1 ∈ {d}",
+        "be = d ∈ {?}",
+        "bf = d ∈ {d}",
+        "bg = 1 ∈ {}",
+        "bh = {} ∈ {}",
+        "bi = {1} ∈ {{1}, {2}}",
+        "bj = {1, 2} ∈ {{1}, {2}}",
+        "bk = {1} ∈ {{1, 2}}",
+        "bl = 1 ∈ {{1}, {2}}",
+        "bm = {} ∈ {{}}",
+        "bn = {} ∈ {{1}}",
+        "bo = {1} ∈ {1}",
+        "n = Sequence(k, k, 1, 2)",
+        "bp = 1 ∈ n",
+        "bq = {1} ∈ {n}",
+        "br = n ∈ {{1, 2}}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "n = Sequence(k, k, 2, 3)" }
+      ],
+      "snapshots": [
+        {
+          "d": { "type": "number", "defined": true, "infinity": 1 },
+          "ba": { "type": "boolean", "defined": true, "value": false },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true },
+          "bg": { "type": "boolean", "defined": true, "value": false },
+          "bh": { "type": "boolean", "defined": true, "value": false },
+          "bi": { "type": "boolean", "defined": true, "value": true },
+          "bj": { "type": "boolean", "defined": true, "value": false },
+          "bk": { "type": "boolean", "defined": true, "value": false },
+          "bl": { "type": "boolean", "defined": true, "value": false },
+          "bm": { "type": "boolean", "defined": true, "value": true },
+          "bn": { "type": "boolean", "defined": true, "value": false },
+          "bo": { "type": "boolean", "defined": true, "value": false },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "bp": { "type": "boolean", "defined": true, "value": true },
+          "bq": { "type": "boolean", "defined": true, "value": false },
+          "br": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "d": { "type": "number", "defined": true, "infinity": 1 },
+          "ba": { "type": "boolean", "defined": true, "value": false },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": false },
+          "bf": { "type": "boolean", "defined": true, "value": true },
+          "bg": { "type": "boolean", "defined": true, "value": false },
+          "bh": { "type": "boolean", "defined": true, "value": false },
+          "bi": { "type": "boolean", "defined": true, "value": true },
+          "bj": { "type": "boolean", "defined": true, "value": false },
+          "bk": { "type": "boolean", "defined": true, "value": false },
+          "bl": { "type": "boolean", "defined": true, "value": false },
+          "bm": { "type": "boolean", "defined": true, "value": true },
+          "bn": { "type": "boolean", "defined": true, "value": false },
+          "bo": { "type": "boolean", "defined": true, "value": false },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "bp": { "type": "boolean", "defined": true, "value": false },
+          "bq": { "type": "boolean", "defined": true, "value": false },
+          "br": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    },
+    {
+      "id": "setops-element-005",
+      "group": "setops",
+      "script": [
+        "f(x) = x",
+        "g(x) = x + 0",
+        "h(x) = x^2",
+        "k(x) = (x + 1)^2",
+        "m(x) = x^2 + 2x + 1",
+        "l = {g, h, k}",
+        "ba = f ∈ l",
+        "bb = g ∈ {f}",
+        "bc = f ∈ {g}",
+        "bd = g ∈ {h}",
+        "be = m ∈ {k}",
+        "bf = m ∈ {h}",
+        "A = (1, 1)",
+        "B = (3, 1)",
+        "s = Segment(A, B)",
+        "l1 = {s}",
+        "bg = s ∈ l1",
+        "bh = Segment(A, B) ∈ l1",
+        "bi = s ∈ {2}",
+        "bj = 2 ∈ {s}",
+        "c = Circle(A, B)",
+        "bk = c ∈ {c}",
+        "bl = {s, c} \\ {c}",
+        "bm = {s, c} \\ {s}",
+        "bn = s ∈ {3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 4.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 3.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 49.0],
+                  [-4.0, 9.0],
+                  [-2.0, 1.0],
+                  [-1.0, 0.0],
+                  [-0.5, 0.25],
+                  [0.0, 1.0],
+                  [0.5, 2.25],
+                  [1.0, 4.0],
+                  [2.0, 9.0],
+                  [4.0, 25.0],
+                  [8.0, 81.0]
+                ]
+              }
+            ]
+          },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": false },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "l1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 }
+            ]
+          },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": true },
+          "bj": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+          "bk": { "type": "boolean", "defined": true, "value": true },
+          "bl": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "bm": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 }
+            ]
+          },
+          "bn": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 49.0],
+                  [-4.0, 9.0],
+                  [-2.0, 1.0],
+                  [-1.0, 0.0],
+                  [-0.5, 0.25],
+                  [0.0, 1.0],
+                  [0.5, 2.25],
+                  [1.0, 4.0],
+                  [2.0, 9.0],
+                  [4.0, 25.0],
+                  [8.0, 81.0]
+                ]
+              }
+            ]
+          },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": false },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 4.0, "y2": 1.0 },
+          "l1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 4.0, "y2": 1.0 }
+            ]
+          },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": false },
+          "bj": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 3.0 },
+          "bk": { "type": "boolean", "defined": true, "value": true },
+          "bl": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "bm": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 3.0 }
+            ]
+          },
+          "bn": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 49.0],
+                  [-4.0, 9.0],
+                  [-2.0, 1.0],
+                  [-1.0, 0.0],
+                  [-0.5, 0.25],
+                  [0.0, 1.0],
+                  [0.5, 2.25],
+                  [1.0, 4.0],
+                  [2.0, 9.0],
+                  [4.0, 25.0],
+                  [8.0, 81.0]
+                ]
+              }
+            ]
+          },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": false },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "l1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 }
+            ]
+          },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": false },
+          "bj": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+          "bk": { "type": "boolean", "defined": true, "value": true },
+          "bl": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "bm": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 }
+            ]
+          },
+          "bn": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 49.0],
+              [-4.0, 9.0],
+              [-2.0, 1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.25],
+              [0.0, 1.0],
+              [0.5, 2.25],
+              [1.0, 4.0],
+              [2.0, 9.0],
+              [4.0, 25.0],
+              [8.0, 81.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -8.0],
+                  [-4.0, -4.0],
+                  [-2.0, -2.0],
+                  [-1.0, -1.0],
+                  [-0.5, -0.5],
+                  [0.0, 0.0],
+                  [0.5, 0.5],
+                  [1.0, 1.0],
+                  [2.0, 2.0],
+                  [4.0, 4.0],
+                  [8.0, 8.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 49.0],
+                  [-4.0, 9.0],
+                  [-2.0, 1.0],
+                  [-1.0, 0.0],
+                  [-0.5, 0.25],
+                  [0.0, 1.0],
+                  [0.5, 2.25],
+                  [1.0, 4.0],
+                  [2.0, 9.0],
+                  [4.0, 25.0],
+                  [8.0, 81.0]
+                ]
+              }
+            ]
+          },
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": false },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "l1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 }
+            ]
+          },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": true },
+          "bj": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+          "bk": { "type": "boolean", "defined": true, "value": true },
+          "bl": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "bm": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 }
+            ]
+          },
+          "bn": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    },
+    {
+      "id": "setops-element-006",
+      "group": "setops",
+      "script": [
+        "ba = 1 + 1 ∈ {1, 2, 3}",
+        "bb = 2 * 3 ∈ {6}",
+        "bc = 2^3 ∈ {8}",
+        "bd = -2 ∈ {-2}",
+        "be = -2^2 ∈ {-4}",
+        "bf = 2^2^2 ∈ {16}",
+        "bg = 1 ∈ {1} == true",
+        "bh = true == 1 ∈ {1}",
+        "bi = !(1 ∈ {1})",
+        "bj = 1 ∈ {1} && 2 ∈ {2}",
+        "bk = 1 ∈ {2} || 2 ∈ {2}",
+        "bl = 1 ∈ {1} || 2 ∈ {2} && 3 ∈ {3}",
+        "bm = 1 < 2 ∈ {true}",
+        "bn = 2 ∈ {2} < 3",
+        "bo = (2 ∈ {2}) + 1",
+        "bp = 2 + 1 ∈ {3} - 1",
+        "bq = 1 ∈ {1} ⊕ 2 ∈ {1}",
+        "br = 1 ∈ {2} -> 2 ∈ {2}",
+        "bs = 1 ∈ {1} -> 2 ∈ {1}",
+        "bt = 2 ∈ {2} ∈ {true}",
+        "bu = 1 ∈ {1, 2} \\ {1}",
+        "bv = 2 ∈ {1, 2} \\ {1}",
+        "bw = 1 ∈ {1} == 1 ∈ {1}",
+        "bx = 3 ∈ {1, 2, 3} ≠ 3 ∈ {1, 2}",
+        "t1 = Text(bi, false)",
+        "t10 = Text(bj, false)",
+        "t13 = Text(bm, false)",
+        "t14 = Text(bn, false)",
+        "t15 = Text(bo, false)",
+        "t17 = Text(bq, false)",
+        "t18 = Text(br, false)",
+        "t20 = Text(bt, false)",
+        "t21 = Text(bu, false)",
+        "t23 = Text(bw, false)",
+        "t24 = Text(bx, false)",
+        "t25 = FormulaText(bj, false)",
+        "t26 = FormulaText(bu, false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": true },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": true },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": true },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": false },
+          "bj": { "type": "boolean", "defined": true, "value": true },
+          "bk": { "type": "boolean", "defined": true, "value": true },
+          "bl": { "type": "boolean", "defined": true, "value": true },
+          "bm": { "type": "boolean", "defined": true, "value": false },
+          "bn": { "type": "boolean", "defined": true, "value": true },
+          "bo": { "type": "number", "defined": true, "value": 2.0 },
+          "bp": { "type": "boolean", "defined": true, "value": false },
+          "bq": { "type": "boolean", "defined": true, "value": true },
+          "br": { "type": "boolean", "defined": true, "value": true },
+          "bs": { "type": "boolean", "defined": true, "value": false },
+          "bt": { "type": "boolean", "defined": true, "value": true },
+          "bu": { "type": "boolean", "defined": true, "value": false },
+          "bv": { "type": "boolean", "defined": true, "value": true },
+          "bw": { "type": "boolean", "defined": true, "value": true },
+          "bx": { "type": "boolean", "defined": true, "value": true },
+          "t1": { "type": "text", "defined": true, "text": "¬(1 ∈ {1})" },
+          "t10": { "type": "text", "defined": true, "text": "1 ∈ {1} ∧ 2 ∈ {2}" },
+          "t13": { "type": "text", "defined": true, "text": "1 < 2 ∈ {true}" },
+          "t14": { "type": "text", "defined": true, "text": "2 ∈ {2} < 3" },
+          "t15": { "type": "text", "defined": true, "text": "(2 ∈ {2}) + 1" },
+          "t17": { "type": "text", "defined": true, "text": "1 ∈ {1} ⊕ 2 ∈ {1}" },
+          "t18": { "type": "text", "defined": true, "text": "1 ∈ {2} → 2 ∈ {2}" },
+          "t20": { "type": "text", "defined": true, "text": "2 ∈ {2} ∈ {true}" },
+          "t21": { "type": "text", "defined": true, "text": "1 ∈ {1, 2} \\ {1}" },
+          "t23": { "type": "text", "defined": true, "text": "1 ∈ {1} ≟ 1 ∈ {1}" },
+          "t24": { "type": "text", "defined": true, "text": "3 ∈ {1, 2, 3} ≠ 3 ∈ {1, 2}" },
+          "t25": { "type": "text", "defined": true, "text": "1 \\in \\left\\{1\\right\\} \\wedge 2 \\in \\left\\{2\\right\\}" },
+          "t26": { "type": "text", "defined": true, "text": "1 \\in \\left\\{1,\\;2\\right\\} \\setminus \\left\\{1\\right\\}" }
+        }
+      ]
+    }
+  ]
+}

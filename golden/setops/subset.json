@@ -1,0 +1,504 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "setops-subset-001",
+      "group": "setops",
+      "script": [
+        "ba = {1, 2} ⊆ {1, 2, 3}",
+        "bb = {1, 4} ⊆ {1, 2, 3}",
+        "bc = {} ⊆ {}",
+        "bd = {1} ⊆ {}",
+        "be = {1, 2, 2} ⊆ {1, 2}",
+        "bf = {1, 2, 2} ⊂ {1, 2}",
+        "bg = {1, 2} ⊂ {1, 2, 2}",
+        "bh = {1, 2} ⊂ {1, 2, 3}",
+        "bi = {1, 2} ⊂ {1, 2}",
+        "bj = {} ⊂ {}",
+        "bk = {} ⊂ {1}",
+        "bl = {1} ⊂ {}",
+        "bm = {1, 2} ⊆ {2, 1}",
+        "bn = {2} ⊂ {1, 2}",
+        "bo = {1, 2, 3} ⊆ {3, 2, 1}",
+        "bp = {1, 2, 3} ⊂ {3, 2, 1}",
+        "t = \"\" + ba",
+        "u = \"\" + bf",
+        "v = FormulaText(ba, false)",
+        "w = Text(ba, false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": false },
+          "bg": { "type": "boolean", "defined": true, "value": false },
+          "bh": { "type": "boolean", "defined": true, "value": true },
+          "bi": { "type": "boolean", "defined": true, "value": false },
+          "bj": { "type": "boolean", "defined": true, "value": false },
+          "bk": { "type": "boolean", "defined": true, "value": true },
+          "bl": { "type": "boolean", "defined": true, "value": false },
+          "bm": { "type": "boolean", "defined": true, "value": true },
+          "bn": { "type": "boolean", "defined": true, "value": true },
+          "bo": { "type": "boolean", "defined": true, "value": true },
+          "bp": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "false" },
+          "v": { "type": "text", "defined": true, "text": "\\left\\{1,\\;2\\right\\} \\subseteq \\left\\{1,\\;2,\\;3\\right\\}" },
+          "w": { "type": "text", "defined": true, "text": "{1, 2} ⊆ {1, 2, 3}" }
+        }
+      ]
+    },
+    {
+      "id": "setops-subset-002",
+      "group": "setops",
+      "script": [
+        "l = {1, 2, 3}",
+        "m = {1, 2}",
+        "b = m ⊆ l",
+        "c = m ⊂ l",
+        "t = \"\" + b",
+        "u = Text(b, false)",
+        "v = Text(c, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "m = {1, 2, 3}" },
+        { "action": "redefine", "line": "m = {4}" },
+        { "action": "redefine", "line": "m = {}" },
+        { "action": "redefine", "line": "m = {1, 2, 2}" },
+        { "action": "redefine", "line": "m = {1, 1.00000001, 3}" },
+        { "action": "redefine", "line": "m = {1, 1.0000001, 3}" },
+        { "action": "redefine", "line": "l = {1, 2, ?}" },
+        { "action": "redefine", "line": "l = {?, ?}" },
+        { "action": "redefine", "line": "m = {?, 1}" },
+        { "action": "redefine", "line": "l = {1, 2}" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.00000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": false }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false },
+              { "type": "number", "defined": false }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0000001 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false },
+              { "type": "number", "defined": false }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "m ⊆ l" },
+          "v": { "type": "text", "defined": true, "text": "m ⊂ l" }
+        }
+      ]
+    },
+    {
+      "id": "setops-subset-003",
+      "group": "setops",
+      "script": [
+        "d = 1 / 0",
+        "ca = {?} ⊆ {1}",
+        "cb = {1} ⊆ {?, 1}",
+        "cc = {d} ⊆ {d}",
+        "cd = {1, d} ⊂ {1, d}",
+        "ce = {{1}} ⊆ {{1}, {2}}",
+        "cf = {{1, 2}} ⊆ {{1}, {2}}",
+        "cg = {{1}} ⊂ {{1}, {2}}",
+        "ch = {{1}} ⊂ {{1}}",
+        "ci = {(1, 2)} ⊆ {(1, 2.00000001), 3}",
+        "cj = {(1, 2)} ⊆ {(1, 2.0000001), 3}",
+        "t = \"a\"",
+        "ck = {\"a\"} ⊆ {t, \"b\"}",
+        "cl = {1} ⊆ {true}",
+        "cm = {true} ⊆ {1}",
+        "cn = {30°} ⊆ {0.5235987755982988}",
+        "co = {1} ⊆ {{1}, {2}}",
+        "cp = {Sequence(k, k, 1, 2)} ⊆ {{1, 2}}",
+        "cq = {{1, 2}} ⊆ {Sequence(k, k, 1, 2)}",
+        "n = Sequence(k, k, 1, 2)",
+        "cr = {n} ⊆ {{1, 2}}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "n = Sequence(k, k, 1, 3)" }
+      ],
+      "snapshots": [
+        {
+          "d": { "type": "number", "defined": true, "infinity": 1 },
+          "ca": { "type": "boolean", "defined": true, "value": false },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": false },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": true },
+          "cj": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": false },
+          "cp": { "type": "boolean", "defined": true, "value": true },
+          "cq": { "type": "boolean", "defined": true, "value": true },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "cr": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "d": { "type": "number", "defined": true, "infinity": 1 },
+          "ca": { "type": "boolean", "defined": true, "value": false },
+          "cb": { "type": "boolean", "defined": true, "value": true },
+          "cc": { "type": "boolean", "defined": true, "value": true },
+          "cd": { "type": "boolean", "defined": true, "value": false },
+          "ce": { "type": "boolean", "defined": true, "value": true },
+          "cf": { "type": "boolean", "defined": true, "value": false },
+          "cg": { "type": "boolean", "defined": true, "value": true },
+          "ch": { "type": "boolean", "defined": true, "value": false },
+          "ci": { "type": "boolean", "defined": true, "value": true },
+          "cj": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": true, "text": "a" },
+          "ck": { "type": "boolean", "defined": true, "value": true },
+          "cl": { "type": "boolean", "defined": true, "value": true },
+          "cm": { "type": "boolean", "defined": true, "value": true },
+          "cn": { "type": "boolean", "defined": true, "value": true },
+          "co": { "type": "boolean", "defined": true, "value": false },
+          "cp": { "type": "boolean", "defined": true, "value": true },
+          "cq": { "type": "boolean", "defined": true, "value": true },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "cr": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    },
+    {
+      "id": "setops-subset-004",
+      "group": "setops",
+      "script": [
+        "ba = {1} ⊆ {1, 2} ⊆ {1, 2, 3}",
+        "bb = {2} ⊆ {1, 2} ⊆ {2}",
+        "bc = {1} ⊂ {1, 2} ⊂ {1, 2, 3}",
+        "bd = {1} ⊆ {1, 2} ⊂ {1, 2}",
+        "be = {1} ⊆ {1} && {2} ⊆ {2}",
+        "bf = {1} ⊆ {2} || {2} ⊆ {2}",
+        "bg = !({1} ⊆ {2})",
+        "bh = ({1} ⊆ {2}) + 1",
+        "bi = {1} ⊆ {1} + 1",
+        "bj = 1 + {1} ⊆ {1}",
+        "bk = {1, 2} ⊆ {1, 2} \\ {2}",
+        "bl = ({1, 2} \\ {2}) ⊆ {1}",
+        "bm = {1} ⊆ {1} ⊆ {1} ⊆ {1}",
+        "t1 = Text(ba, false)",
+        "t3 = Text(bc, false)",
+        "t5 = Text(be, false)",
+        "t8 = Text(bh, false)",
+        "t11 = Text(bk, false)",
+        "t12 = Text(bl, false)",
+        "t13 = Text(bm, false)",
+        "t18 = FormulaText(ba, false)",
+        "t19 = FormulaText(bc, false)",
+        "t20 = FormulaText(be, false)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "ba": { "type": "boolean", "defined": true, "value": true },
+          "bb": { "type": "boolean", "defined": true, "value": false },
+          "bc": { "type": "boolean", "defined": true, "value": true },
+          "bd": { "type": "boolean", "defined": true, "value": false },
+          "be": { "type": "boolean", "defined": true, "value": true },
+          "bf": { "type": "boolean", "defined": true, "value": true },
+          "bg": { "type": "boolean", "defined": true, "value": true },
+          "bh": { "type": "number", "defined": true, "value": 1.0 },
+          "bi": { "type": "boolean", "defined": true, "value": false },
+          "bj": { "type": "boolean", "defined": true, "value": false },
+          "bk": { "type": "boolean", "defined": true, "value": false },
+          "bl": { "type": "boolean", "defined": true, "value": true },
+          "bm": { "type": "boolean", "defined": true, "value": true },
+          "t1": { "type": "text", "defined": true, "text": "{1} ⊆ {1, 2} ⊆ {1, 2, 3}" },
+          "t3": { "type": "text", "defined": true, "text": "{1} ⊂ {1, 2} ⊂ {1, 2, 3}" },
+          "t5": { "type": "text", "defined": true, "text": "{1} ⊆ {1} ∧ {2} ⊆ {2}" },
+          "t8": { "type": "text", "defined": true, "text": "({1} ⊆ {2}) + 1" },
+          "t11": { "type": "text", "defined": true, "text": "{1, 2} ⊆ {1, 2} \\ {2}" },
+          "t12": { "type": "text", "defined": true, "text": "{1, 2} \\ {2} ⊆ {1}" },
+          "t13": { "type": "text", "defined": true, "text": "{1} ⊆ {1} ⊆ {1} ⊆ {1}" },
+          "t18": { "type": "text", "defined": true, "text": "\\left\\{1\\right\\} \\subseteq \\left\\{1,\\;2\\right\\} \\subseteq \\left\\{1,\\;2,\\;3\\right\\}" },
+          "t19": { "type": "text", "defined": true, "text": "\\left\\{1\\right\\} \\subset \\left\\{1,\\;2\\right\\} \\subset \\left\\{1,\\;2,\\;3\\right\\}" },
+          "t20": { "type": "text", "defined": true, "text": "\\left\\{1\\right\\} \\subseteq \\left\\{1\\right\\} \\wedge \\left\\{2\\right\\} \\subseteq \\left\\{2\\right\\}" }
+        }
+      ]
+    }
+  ]
+}

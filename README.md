@@ -129,6 +129,7 @@ N = (A + B) / 2         # points and vectors in expressions
 f(x) = x^2 + r          # a function of x; f(2) in other expressions
 v = If(r > 2, r, 0)     # comparisons, boolean operators and If
 L = Sequence(i^2, i, 1, 5)   # lists: {1, 4, 9, 16, 25}; also Sum, Sort, First, Join, L(2)
+b = 2 ∈ L                  # ∈, ⊆, ⊂ and \ (set difference) between lists
 ```
 
 The group files in `crates/geo-kernel/src/algo/` list every command and

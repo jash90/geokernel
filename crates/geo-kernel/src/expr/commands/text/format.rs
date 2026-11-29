@@ -15,7 +15,7 @@ use super::{format_angle, format_number_with_template, format_value, TextOp, MAX
 use crate::algo::polygon::{Count, PolygonDef};
 use crate::algo::vector::VectorDef;
 use crate::expr::eval::{Ctx, Val};
-use crate::expr::{self, Node, Ty};
+use crate::expr::{self, Node, Slot, Ty};
 use crate::kernel::{Def, Id, Kind, Value};
 
 pub(in crate::expr::commands) fn function_has_value<const M: bool>(
@@ -431,12 +431,45 @@ impl Format {
         if depth > expr::parse::MAX_DEPTH || ctx.stop(u64::from(len)) {
             return None;
         }
+        let lists = ctx.lists?;
+        // a list of non-empty lists of one length is a matrix in LaTeX
+        // (`MyList.isMatrix`, `toMatrixString`)
+        if self.latex && len != 0 {
+            let rows = (0..len)
+                .map(|i| lists.read(ctx.c, start + i).run())
+                .collect::<Option<Vec<_>>>();
+            if let Some(rows) = rows {
+                let cols = rows[0].1;
+                // a list of empty lists is no matrix, nor is one with a
+                // list inside a row
+                let matrix = cols != 0
+                    && rows.iter().all(|&(_, n)| n == cols)
+                    && !rows
+                        .iter()
+                        .any(|&(s, n)| (s..s + n).any(|k| lists.read(ctx.c, k).run().is_some()));
+                if matrix {
+                    self.append(
+                        out,
+                        &format!(r"\left(\begin{{array}}{{{}}}", "r".repeat(cols as usize)),
+                    )?;
+                    for &(s, _) in &rows {
+                        for j in 0..cols {
+                            if j != 0 {
+                                self.append(out, "&")?;
+                            }
+                            self.write_slot(ctx, &lists.read(ctx.c, s + j), depth + 1, out)?;
+                        }
+                        self.append(out, r"\\")?;
+                    }
+                    return self.append(out, r" \end{array}\right)");
+                }
+            }
+        }
         let (left, sep, right) = if self.latex {
             (r"\left\{", r",\;", r"\right\}")
         } else {
             ("{", ", ", "}")
         };
-        let lists = ctx.lists?;
         out.push_str(left);
         for i in 0..len {
             if i != 0 {
@@ -446,24 +479,38 @@ impl Format {
             if let Some((s, n)) = slot.run() {
                 self.write_list(ctx, s, n, depth + 1, out)?;
             } else {
-                let text = if let Some(text) = slot.text_value() {
-                    self.quoted(text)
-                } else if let Some(id) = slot.object_id().filter(|_| slot.value.is_defined()) {
-                    self.object_value(ctx, id)?
-                } else if matches!(slot.value, Value::Conic { .. }) {
-                    self.conic_equation(&slot.conic(ctx.c)?)
-                } else if slot.kind == Kind::Text {
-                    self.quoted("")
-                } else {
-                    self.shown(slot.kind, slot.shown())
-                };
-                if ctx.stop(text.len() as u64) {
-                    return None;
-                }
-                self.append(out, &text)?;
+                self.write_slot(ctx, &slot, depth, out)?;
             }
         }
         self.append(out, right)
+    }
+
+    /// One element of a list that is not a list, as a value.
+    fn write_slot<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        slot: &Slot,
+        depth: u32,
+        out: &mut String,
+    ) -> Option<()> {
+        if depth > expr::parse::MAX_DEPTH {
+            return None;
+        }
+        let text = if let Some(text) = slot.text_value() {
+            self.quoted(text)
+        } else if let Some(id) = slot.object_id().filter(|_| slot.value.is_defined()) {
+            self.object_value(ctx, id)?
+        } else if matches!(slot.value, Value::Conic { .. }) {
+            self.conic_equation(&slot.conic(ctx.c)?)
+        } else if slot.kind == Kind::Text {
+            self.quoted("")
+        } else {
+            self.shown(slot.kind, slot.shown())
+        };
+        if ctx.stop(text.len() as u64) {
+            return None;
+        }
+        self.append(out, &text)
     }
 
     fn append(self, out: &mut String, value: &str) -> Option<()> {

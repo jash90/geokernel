@@ -1270,6 +1270,10 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Bin(op, a, b) if op.is_comparison() || op.is_logic() => {
                 Ex::plain(self.logic(op, a, b))
             }
+            Node::Bin(op @ (Bin::Element | Bin::Subset | Bin::SubsetStrict), a, b) => {
+                let found = self.set_test(op, a, b);
+                Ex::plain(Val::B(found == Some(true), found.is_some()))
+            }
             Node::Degree => Ex {
                 val: N(PI_180),
                 dec: Some(Exact::Dec(degree().clone())),
@@ -1983,6 +1987,7 @@ impl<const M: bool> Ctx<'_, M> {
                 }
                 Some((start, count))
             }
+            Node::Bin(Bin::SetDifference, a, b) => self.set_difference(a, b),
             Node::Bin(op, a, b) => self.list_binary(op, a, b),
             Node::Un(op, a) => self.list_unary(op, a),
             Node::RootList(a) => self.root_list(a),
@@ -2408,6 +2413,206 @@ impl<const M: bool> Ctx<'_, M> {
         }
     }
 
+    /// The list an operand of a set operator reads. An undefined list
+    /// object still holds elements in the reference, which the operators
+    /// read as they are: the shape kept of it stands in for them, and a
+    /// list without any reads as empty.
+    fn set_list(&self, i: u32) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        if let Some(run) = self.list(i) {
+            return Some(run);
+        }
+        if lists.over() {
+            return None;
+        }
+        let kept = match self.node(i) {
+            Node::Obj(id) => super::kept_list_shape(self.c, id),
+            _ => self.e.kept_list_shape(i),
+        };
+        match kept {
+            Some(shape) => self.undefined_list_elements(&shape),
+            None => Some((lists.len(), 0)),
+        }
+    }
+
+    /// The left operand of `∈` as a list element is compared: an object by
+    /// its object, anything else as [`Ctx::element`] builds it.
+    fn set_element(&self, i: u32) -> Option<Slot> {
+        if self.is_list(i) {
+            return self.list(i).map(|(start, len)| Slot::list(start, len));
+        }
+        Some(match self.node(i) {
+            Node::Obj(id) | Node::FunctionObject(id) | Node::ItemObject(id) => {
+                Slot::object(self.c, id)
+            }
+            // `Segment(A, B) ∈ l`: an inline command is an unlabelled object
+            Node::Cmd(def, hint) => Slot::with_value(
+                def.kind(),
+                with_command_budget(self.meter, || self.c.command_value(def, hint))?,
+            ),
+            _ => self.element(i),
+        })
+    }
+
+    /// `Operation.IS_ELEMENT_OF`, `IS_SUBSET_OF` and `IS_SUBSET_OF_STRICT`
+    /// (`MyList.isElementOf`, `listContains`, `listContainsStrict`): a
+    /// defined boolean. Two values are equal as `==` finds them
+    /// (`ExpressionNode.isEqual`). The empty set is a subset of every set,
+    /// and a strict subset of every other set; a repeated element counts
+    /// once. `None` when the evaluation is past its bounds.
+    #[inline(never)]
+    fn set_test(&self, op: Bin, a: u32, b: u32) -> Option<bool> {
+        let lists = self.lists?;
+        let mark = lists.len();
+        let found = self.find_in_sets(op, a, b);
+        if !lists.over() {
+            // the result is a boolean: what it built is dropped
+            lists.truncate(mark);
+        }
+        found
+    }
+
+    /// The test of [`Ctx::set_test`], which builds its operands in the
+    /// scratch buffer.
+    fn find_in_sets(&self, op: Bin, a: u32, b: u32) -> Option<bool> {
+        let lists = self.lists?;
+        if op == Bin::Element {
+            let element = self.set_element(a)?;
+            let (start, len) = self.set_list(b)?;
+            return lists.charge(u64::from(len) + 2).then(|| {
+                (0..len).any(|k| self.equal_elements(&element, &lists.read(self.c, start + k)))
+            });
+        }
+        let (needles, nlen) = self.set_list(a)?;
+        let (haystack, hlen) = self.set_list(b)?;
+        // every needle scans the haystack, and a strict subset scans the
+        // other way round too (`listContainsStrict`)
+        let scans = u64::from(nlen).saturating_mul(u64::from(hlen));
+        let scans = if op == Bin::Subset {
+            scans
+        } else {
+            scans.saturating_mul(2)
+        };
+        if !lists.charge(scans + u64::from(nlen + hlen) + 2) {
+            return None;
+        }
+        let read = |i: u32| lists.read(self.c, i);
+        // `listContains` compares each haystack element with the needle,
+        // in that order: at the tolerance's edge `isEqual` is not symmetric
+        let mut contained = nlen == 0 && (op == Bin::Subset || hlen != 0);
+        if nlen != 0 {
+            contained = true;
+            'needles: for k in 0..nlen {
+                let needle = read(needles + k);
+                for j in 0..hlen {
+                    if self.equal_elements(&read(haystack + j), &needle) {
+                        continue 'needles;
+                    }
+                }
+                contained = false;
+                break;
+            }
+            if contained && op == Bin::SubsetStrict {
+                // the sets are equal when every haystack element has a needle
+                contained = false;
+                'haystack: for j in 0..hlen {
+                    let hay = read(haystack + j);
+                    for k in 0..nlen {
+                        if self.equal_elements(&hay, &read(needles + k)) {
+                            continue 'haystack;
+                        }
+                    }
+                    contained = true;
+                    break;
+                }
+            }
+        }
+        Some(contained)
+    }
+
+    /// Two text elements as `toValueString` compares them; an undefined
+    /// text reads as the empty string.
+    fn set_text_equal(&self, a: &Slot, b: &Slot) -> bool {
+        let text = |s: &Slot| {
+            s.text_value()
+                .or_else(|| s.object_id().and_then(|id| self.c.text(id)))
+                .unwrap_or("")
+                .to_owned()
+        };
+        text(a) == text(b)
+    }
+
+    /// Whether two list elements are equal as `ExpressionNode.isEqual`
+    /// finds them: numbers, booleans and segments (their lengths) within
+    /// `STANDARD_PRECISION`, points and vectors per coordinate, texts as
+    /// strings, lists element by element, and other objects by
+    /// `isEqualExtended`. An undefined value equals nothing.
+    fn equal_elements(&self, a: &Slot, b: &Slot) -> bool {
+        if let (Some(x), Some(y)) = (set_number(a), set_number(b)) {
+            return math::is_equal_eps(x, y, STANDARD_PRECISION);
+        }
+        match (a.kind, b.kind) {
+            (Kind::Text, Kind::Text) => self.set_text_equal(a, b),
+            (Kind::Point | Kind::Vector, Kind::Point | Kind::Vector) => {
+                match (slot_val(a), slot_val(b)) {
+                    (Val::V(x, y), Val::V(u, v)) => math::is_equal(x, u) && math::is_equal(y, v),
+                    _ => false,
+                }
+            }
+            // `MyList.isEqual`: as many elements, and each pair equal
+            (Kind::List, Kind::List) => match (a.run(), b.run()) {
+                (Some((x, n)), Some((y, m))) => {
+                    let Some(lists) = self.lists else {
+                        return false;
+                    };
+                    n == m
+                        && lists.charge(u64::from(n) + 1)
+                        && (0..n).all(|k| {
+                            self.equal_elements(
+                                &lists.read(self.c, x + k),
+                                &lists.read(self.c, y + k),
+                            )
+                        })
+                }
+                _ => false,
+            },
+            _ => match (a.object_id(), b.object_id()) {
+                (Some(x), Some(y)) => crate::algo::predicate::objects_equal(self.c, x, y),
+                _ => false,
+            },
+        }
+    }
+
+    /// `MyList.setDifference`: the elements of the first list that equal no
+    /// element of the second, as they are; `None` past the bounds.
+    fn set_difference(&self, a: u32, b: u32) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let (from, len) = self.set_list(a)?;
+        let (remove, rlen) = self.set_list(b)?;
+        // every element scans the second list until it finds an equal one
+        let scans = u64::from(len).saturating_mul(u64::from(rlen));
+        if !lists.charge(scans + u64::from(len + rlen) + 1) {
+            return None;
+        }
+        let start = lists.reserve(len)?;
+        let mut kept = 0u32;
+        'elements: for k in 0..len {
+            let slot = lists.read(self.c, from + k);
+            for j in 0..rlen {
+                if self.equal_elements(&slot, &lists.read(self.c, remove + j)) {
+                    continue 'elements;
+                }
+            }
+            // the list is a dependent list expression: a number value
+            // (a segment, a polygon, ...) is stored as a number
+            // (`AlgoDependentListExpression.toGeo`)
+            lists.set(start + kept, number_value_slot(&slot));
+            kept += 1;
+        }
+        lists.truncate(start + kept);
+        Some((start, kept))
+    }
+
     /// A copy of `len` elements from `from` at the end of the buffer.
     pub(super) fn copy_run(&self, from: u32, len: u32) -> Option<(u32, u32)> {
         let lists = self.lists?;
@@ -2453,6 +2658,46 @@ pub(super) fn count(lists: &Lists, values: impl Fn(&mut dyn FnMut(f64) -> bool))
         return None;
     }
     Some(n as u32)
+}
+
+/// The `NumberValue` of a list element: the area of a polygon, the length
+/// of a polyline, an arc or a sector, or the length of a segment
+/// (`GeoNumberValue`); `None` for anything else.
+fn geometry_number(slot: &Slot) -> Option<f64> {
+    Some(match (slot.kind, slot.value) {
+        (Kind::Segment, Value::Segment { x1, y1, x2, y2 }) => segment_length(x1, y1, x2, y2),
+        (Kind::Polygon, Value::Polygon { area }) => area,
+        (Kind::PolyLine, Value::PolyLine { length }) => length,
+        (Kind::Arc, Value::Arc { length }) => length,
+        (Kind::Sector, Value::Sector { area }) => area,
+        _ => return None,
+    })
+}
+
+/// The `NumberValue` of a list element for `ExpressionNode.isEqual`: a
+/// number, an angle, a boolean (1 or 0), or the number of a segment or
+/// another number-valued object; `None` for anything else. An undefined
+/// one is NaN, and a boolean 0.
+fn set_number(slot: &Slot) -> Option<f64> {
+    match (slot.kind, slot.value) {
+        (_, Value::Number(v)) => Some(v),
+        (_, Value::Bool(b)) => Some(bool_number(b)),
+        (Kind::Number | Kind::Angle, _) => slot.numeric_cell(),
+        (Kind::Segment | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector, _) => {
+            Some(geometry_number(slot).unwrap_or(f64::NAN))
+        }
+        (Kind::Boolean, _) => Some(0.0),
+        _ => None,
+    }
+}
+
+/// The element a set difference keeps, as `AlgoDependentListExpression`
+/// stores it: a number value is a plain number.
+fn number_value_slot(slot: &Slot) -> Slot {
+    match geometry_number(slot) {
+        Some(v) => Slot::number(v),
+        None => slot.clone(),
+    }
 }
 
 /// An element as an operand.

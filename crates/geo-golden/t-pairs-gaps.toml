@@ -441,33 +441,9 @@ reason = "the kernel refuses the input: unexpected `,`"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:486"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `\\`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:487"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `\\`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:488"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `\\`"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:489"
 category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `\\`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:498"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `\\`"
+reason = "the points are 3D: the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
