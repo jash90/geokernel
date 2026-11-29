@@ -10,6 +10,26 @@ use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 /// The drawn radius of a free point, in points (point size 5).
 pub const FREE_POINT_RADIUS: f32 = 5.0;
 
+/// The drawn radius of a dependent point, in points (point size 4).
+pub const DEPENDENT_POINT_RADIUS: f64 = 4.0;
+
+/// The radius the point `id` is drawn with, in points (`DrawPoint`: the
+/// point size of its style, kept to 1 to 9, else the default of a free or
+/// a dependent point). `imported` is the point size a loaded file kept for
+/// it.
+#[inline]
+pub fn point_radius(c: &Construction, imported: Option<i32>, id: Id) -> f64 {
+    let default = if c.def(id).is_free() {
+        f64::from(FREE_POINT_RADIUS)
+    } else {
+        DEPENDENT_POINT_RADIUS
+    };
+    c.appearance(id)
+        .point_size
+        .or(imported)
+        .map_or(default, |size| size.clamp(1, 9) as f64)
+}
+
 /// How strongly the inside of a polygon and the sector of an angle are
 /// tinted with the object's colour. In double precision, so that a file
 /// gets the decimal `0.1` and not a widened 32-bit value.

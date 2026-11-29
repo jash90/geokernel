@@ -778,17 +778,10 @@ fn paint_layer<'c>(
             if !(x.is_finite() && y.is_finite()) {
                 continue;
             }
-            let radius = if c.def(id).is_free() {
-                FREE_POINT_RADIUS
-            } else {
-                DEPENDENT_POINT_RADIUS
-            };
             let props = c.appearance(id);
             let saved = scene.palette.imported_style(id);
-            let radius = props
-                .point_size
-                .or_else(|| saved?.point_size)
-                .map_or(radius, |r| r.clamp(1, 9) as f32);
+            let radius =
+                style::point_radius(c, saved.and_then(|saved| saved.point_size), id) as f32;
             appearance::point(
                 painter,
                 p(x, y),

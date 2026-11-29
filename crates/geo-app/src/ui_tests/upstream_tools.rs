@@ -55,8 +55,19 @@ struct Scenario {
     tool: Tool,
     /// Setup lines, the ported form of the upstream `t(...)` calls.
     script: &'static str,
+    /// The upstream test holds the right button for its drags (`dragRWRight`).
+    right_button: bool,
     /// Drags (the upstream box selections) before the clicks, in pixels.
     drags: &'static [PixelDrag],
+    /// The tool the upstream test chooses once its drags are done
+    /// (`setMode` in the middle of the test); `None` keeps `tool`.
+    tool_after_drags: Option<Tool>,
+    /// Places the upstream test only moves the pointer to, before its
+    /// clicks (`moveMouseRW`, `wrapMouseMoved`), in pixels.
+    hovers: &'static [(i32, i32)],
+    /// The object the pointer must rest on after those moves (the upstream
+    /// `getHighlightedgeos`).
+    hovered: Option<&'static str>,
     clicks: &'static [(i32, i32)],
     /// Lines the upstream test types between its clicks (`t(...)` mid-test),
     /// given to the input row after `clicks`.
@@ -83,6 +94,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::Delete,
         script: "a: x = 1\nb: y = -1\n",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(50, 50)],
         mid_script: "",
         second_clicks: &[(50, 50)],
@@ -98,6 +113,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::ReflectPoint,
         script: "",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(0, 0), (100, 100)],
         // Upstream then types the circle and mirrors it at the same point.
         mid_script: "c: x^2 + y^2 = 25",
@@ -126,6 +145,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::ReflectLine,
         script: "P = (4,0)\nQ = (0,-4)\nf = Line(P, Q)\n",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(0, 0), (100, 100)],
         mid_script: "",
         second_clicks: &[],
@@ -144,6 +167,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::Rotate,
         script: "A = (1, -1)\nB = (2, -2)\n",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(50, 50), (100, 100)],
         mid_script: "",
         second_clicks: &[],
@@ -163,6 +190,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::RegularPolygon,
         script: "",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(100, 100), (0, 0)],
         mid_script: "",
         second_clicks: &[],
@@ -201,6 +232,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::ReflectCircle,
         script: "O = (0,0)\nr = 2.8284271247461903\nc = Circle(O, r)\nA = (1,-1)\n",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(50, 50), (100, 100)],
         mid_script: "",
         second_clicks: &[],
@@ -230,6 +265,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::Rotate,
         script: "A = (1, -1)\nB = (2, -1)\nC = (2, -2)\n",
         drags: &[((25, 25), (125, 75))],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(100, 100)],
         mid_script: "",
         second_clicks: &[],
@@ -251,6 +290,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::Rotate,
         script: "A = (1, -1)\nB = (3, -2)\n",
         drags: &[((25, 25), (175, 125))],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(150, 150)],
         mid_script: "",
         second_clicks: &[],
@@ -272,6 +315,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::Rotate,
         script: "U = (1,-1)\nV = (2,-2)\nW = (1,-2)\nt1 = Polygon(U, V, W)\nA = (3,-3)\n",
         drags: &[],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(60, 80), (150, 150)],
         mid_script: "",
         second_clicks: &[],
@@ -294,6 +341,10 @@ const SCENARIOS: &[Scenario] = &[
         tool: Tool::Rotate,
         script: "E1 = (1,-1)\nE2 = (3,-1)\nr1 = 0.5\nc = Circle(E1, r1)\nd = Circle(E2, r1)\nA = (2,-2)\n",
         drags: &[((10, 10), (190, 80))],
+        right_button: false,
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
         clicks: &[(100, 100)],
         mid_script: "",
         second_clicks: &[],
@@ -328,6 +379,267 @@ const SCENARIOS: &[Scenario] = &[
             ),
         ],
     },
+    // `FitLineToolTest`: the points go into an unnamed list in the line's
+    // definition (`fitLine` wraps them with `wrapInList`), so the content
+    // is the points and the line.
+    Scenario {
+        name: "fitLineToolSelectionRectangle",
+        tool: Tool::FitLine,
+        script: "A = (2, -2)\nB = (3, -5)\nC = (4, -8)\n",
+        right_button: false,
+        drags: &[((50, 50), (500, 500))],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("A", Kind::Point, "(2, -2)"),
+            ("B", Kind::Point, "(3, -5)"),
+            ("C", Kind::Point, "(4, -8)"),
+            ("f", Kind::Line, "FitLine({A, B, C})"),
+        ],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        // Upstream right-drags a rectangle in the move mode, which selects
+        // the three points, then chooses the fit line mode: a rectangle
+        // still drawn is the input of the mode that takes rectangles
+        // (`usesSelectionRectangleAsInput`).
+        name: "fitLineForPointsSelectedBeforeModeChange",
+        tool: Tool::Move,
+        script: "A = (2, -2)\nB = (3, -5)\nC = (4, -8)\n",
+        right_button: true,
+        drags: &[((50, 50), (500, 500))],
+        tool_after_drags: Some(Tool::FitLine),
+        hovers: &[],
+        hovered: None,
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("A", Kind::Point, "(2, -2)"),
+            ("B", Kind::Point, "(3, -5)"),
+            ("C", Kind::Point, "(4, -8)"),
+            ("f", Kind::Line, "FitLine({A, B, C})"),
+        ],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolTwoPointsByClick",
+        tool: Tool::FitLine,
+        script: "A = (1, -1)\nB = (2, -3)\n",
+        right_button: false,
+        drags: &[],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[(50, 50), (100, 150)],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("A", Kind::Point, "(1, -1)"),
+            ("B", Kind::Point, "(2, -3)"),
+            ("f", Kind::Line, "FitLine({A, B})"),
+        ],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolTwoPointsBySelectionRectangle",
+        tool: Tool::FitLine,
+        script: "A = (1, -1)\nB = (2, -3)\n",
+        right_button: false,
+        drags: &[((25, 25), (125, 175))],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("A", Kind::Point, "(1, -1)"),
+            ("B", Kind::Point, "(2, -3)"),
+            ("f", Kind::Line, "FitLine({A, B})"),
+        ],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        // Upstream hands the list to the controller as a hit (`processHits`),
+        // as the algebra view's selection would; a click on one of the
+        // points the list draws hits the list here (`DrawList.hit`).
+        name: "fitLineToolPointListSelection",
+        tool: Tool::FitLine,
+        script: "l = {(1, -1), (2, -3), (3, -5)}\n",
+        right_button: false,
+        drags: &[],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[(50, 50)],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("l", Kind::List, "{(1, -1), (2, -3), (3, -5)}"),
+            ("f", Kind::Line, "FitLine(l)"),
+        ],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolSinglePointDoesNotCreateLine",
+        tool: Tool::FitLine,
+        script: "A = (1, -1)\n",
+        right_button: false,
+        drags: &[],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[(50, 50)],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[("A", Kind::Point, "(1, -1)")],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolSinglePointSelectionRectangleDoesNotCreateLine",
+        tool: Tool::FitLine,
+        script: "A = (1, -1)\n",
+        right_button: false,
+        drags: &[((25, 25), (75, 75))],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[("A", Kind::Point, "(1, -1)")],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        // The pointer over the point highlights it and makes nothing.
+        name: "fitLineToolPointPreviewDoesNotCreateLine",
+        tool: Tool::FitLine,
+        script: "A = (1, -1)\n",
+        right_button: false,
+        drags: &[],
+        tool_after_drags: None,
+        hovers: &[(50, 50)],
+        hovered: Some("A"),
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[("A", Kind::Point, "(1, -1)")],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolSelectionRectangleIgnoresNonPoints",
+        tool: Tool::FitLine,
+        script: "A = (1, -1)\nB = (2, -3)\nC = (3, -5)\nc: (x - 2)^2 + (y + 3)^2 = 0.25\n",
+        right_button: false,
+        drags: &[((25, 25), (175, 275))],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("A", Kind::Point, "(1, -1)"),
+            ("B", Kind::Point, "(2, -3)"),
+            ("C", Kind::Point, "(3, -5)"),
+            ("c", Kind::Conic, "(x - 2)^2 + (y + 3)^2 = 0.25"),
+            ("f", Kind::Line, "FitLine({A, B, C})"),
+        ],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolEmptyClickDoesNothing",
+        tool: Tool::FitLine,
+        script: "",
+        right_button: false,
+        drags: &[],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[(100, 100)],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[],
+        points: &[],
+        values: &[],
+    },
+    Scenario {
+        name: "fitLineToolUnsupportedObjectDoesNothing",
+        tool: Tool::FitLine,
+        script: "g: y = -1\n",
+        right_button: false,
+        drags: &[],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[(50, 50)],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[("g", Kind::Line, "y = -1")],
+        points: &[],
+        values: &[],
+    },
+    // `FitTests.testFitLineRectangleSelectionForTwoPoints`: a rectangle
+    // around the two points (the upstream one covers its whole view, whose
+    // origin is not the top left corner there) makes a line.
+    Scenario {
+        name: "testFitLineRectangleSelectionForTwoPoints",
+        tool: Tool::FitLine,
+        script: "A = (1, 1)\nB = (2, 1)\n",
+        right_button: false,
+        drags: &[((-50, -100), (150, 0))],
+        tool_after_drags: None,
+        hovers: &[],
+        hovered: None,
+        clicks: &[],
+        mid_script: "",
+        second_clicks: &[],
+        number: None,
+        mid_expect: None,
+        expect: &[
+            ("A", Kind::Point, "(1, 1)"),
+            ("B", Kind::Point, "(2, 1)"),
+            ("f", Kind::Line, "FitLine({A, B})"),
+        ],
+        points: &[],
+        values: &[],
+    },
 ];
 
 /// Runs a scenario and reports every difference from its expectations.
@@ -335,7 +647,38 @@ fn run(s: &Scenario, h: &mut Harness<'_, App>) -> Vec<String> {
     h.state_mut().tool.set_tool(s.tool);
     for &((x1, y1), (x2, y2)) in s.drags {
         let (from, to) = (px(x1, y1), px(x2, y2));
-        drag(h, world(from.0, from.1), world(to.0, to.1));
+        drag_button(
+            h,
+            world(from.0, from.1),
+            world(to.0, to.1),
+            if s.right_button {
+                PointerButton::Secondary
+            } else {
+                PointerButton::Primary
+            },
+        );
+    }
+    if let Some(tool) = s.tool_after_drags {
+        h.state_mut().select_tool(tool);
+        h.run();
+    }
+    for &(x, y) in s.hovers {
+        let at = px(x, y);
+        moved(h, world(at.0, at.1));
+        h.run();
+    }
+    let mut diff = Vec::new();
+    if let Some(label) = s.hovered {
+        let hovered = h
+            .state()
+            .hovered
+            .map(|id| h.state().wb.construction().label(id).to_owned());
+        if hovered.as_deref() != Some(label) {
+            diff.push(format!(
+                "{}: the pointer rests on {hovered:?}, expected `{label}`",
+                s.name
+            ));
+        }
     }
     for &(x, y) in s.clicks {
         click(h, world(px(x, y).0, px(x, y).1));
@@ -345,7 +688,6 @@ fn run(s: &Scenario, h: &mut Harness<'_, App>) -> Vec<String> {
         h.state_mut().submit_input();
         h.run();
     }
-    let mut diff = Vec::new();
     if let Some(mid) = s.mid_expect {
         diff.extend(expect_diff(s, h, mid));
     }
@@ -405,7 +747,13 @@ fn expect_diff(
     let mut diff = Vec::new();
     let app = h.state();
     let c = app.wb.construction();
-    let labels: Vec<String> = c.ids().map(|id| c.label(id).to_owned()).collect();
+    // Upstream's `getAllObjectNames()`: the unnamed helper objects (a list
+    // a tool makes inside a definition) are not among the objects.
+    let labels: Vec<String> = c
+        .ids()
+        .map(|id| c.label(id).to_owned())
+        .filter(|label| !label.starts_with('\0'))
+        .collect();
     let wanted: Vec<&str> = want.iter().map(|(l, _, _)| *l).collect();
     if labels.iter().map(String::as_str).collect::<Vec<_>>() != wanted {
         diff.push(format!(

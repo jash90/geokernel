@@ -12,6 +12,7 @@ use geo_app_core::metrics::Metrics;
 use geo_kernel::kernel::Value;
 
 mod chrome;
+mod fit_line;
 mod gestures;
 mod pointer;
 mod properties;
@@ -79,9 +80,13 @@ fn group_button(i: usize) -> Pos2 {
 }
 
 fn button(h: &mut Harness<'_, App>, pos: Pos2, pressed: bool) {
+    press(h, pos, pressed, PointerButton::Primary);
+}
+
+fn press(h: &mut Harness<'_, App>, pos: Pos2, pressed: bool, button: PointerButton) {
     h.input_mut().events.push(Event::PointerButton {
         pos,
-        button: PointerButton::Primary,
+        button,
         pressed,
         modifiers: Modifiers::NONE,
     });
@@ -475,12 +480,17 @@ fn the_object_under_the_pointer_is_hovered() {
 }
 
 fn drag(h: &mut Harness<'_, App>, from: Pos2, to: Pos2) {
+    drag_button(h, from, to, PointerButton::Primary);
+}
+
+/// `drag` with `button` held (`dragRWRight` holds the right one).
+fn drag_button(h: &mut Harness<'_, App>, from: Pos2, to: Pos2, button: PointerButton) {
     moved(h, from);
-    button(h, from, true);
+    press(h, from, true, button);
     for i in 1..=10 {
         moved(h, from + (to - from) * (i as f32 / 10.0));
     }
-    button(h, to, false);
+    press(h, to, false, button);
     h.run();
 }
 

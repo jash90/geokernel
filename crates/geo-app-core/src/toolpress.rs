@@ -1,6 +1,7 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/EuclidianController.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/HitDetector.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/modes/ModeDeleteLocus.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/TextDispatcher.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDispatcher.java
@@ -26,10 +27,15 @@
 //!   object that a square of 20 px around the pointer meets is deleted, the
 //!   whole stroke one undo step (`ModeDeleteLocus.handleMouseDraggedForDelete`,
 //!   `storeUndoAfterDrag`; spec E11).
+//! - The fit line tool drags a selection rectangle out of a press on
+//!   empty space (`allowSelectionRectangle`), and takes what it encloses at
+//!   the release (`processSelectionRectangle`); a press on an object picks
+//!   and drags nothing.
 
 use crate::app::App;
 use crate::hit::{self, Reach};
 use crate::interact::{self, ViewTransform};
+use crate::rectangle::{self, Selection};
 use crate::tools::{
     creates_by_drag, intersection_pair, new_points_on_objects, NewPoint, Outcome, Pick, Tool,
     MAX_RIGID_VERTICES,
@@ -592,6 +598,16 @@ impl App {
             }
             id = picked;
         }
+        if tool == Tool::FitLine && id.is_some_and(|id| c.kind(id) == Kind::List) {
+            // A list is hit only when nothing else is: `HitDetector.setHits`
+            // removes the lists when there are other objects among the hits.
+            if hit::hits(c, t, pos, reach, |id| self.hittable(id))
+                .iter()
+                .any(|&other| c.kind(other) != Kind::List)
+            {
+                id = None;
+            }
+        }
         let accepts = |id| self.accepts_tool_hit(id);
         if matches!(
             tool,
@@ -864,6 +880,58 @@ impl App {
         }
     }
 
+    /// Ends the selection rectangle `selection` of the fit line tool at its
+    /// release (`processSelectionRectangle`, `MODE_FITLINE`): the line of
+    /// the points it encloses, or of the one list of points it encloses
+    /// alone; fewer than two points make nothing. What clicks picked before
+    /// goes (`clearSelections`), and the line is one undo step.
+    pub fn fit_line_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
+        let picks = self.rectangle_picks(t, selection);
+        let c = self.wb.construction();
+        let outcome = self
+            .tool
+            .finish_rectangle(picks, &|label| c.id(label).is_some());
+        self.apply_outcome(outcome);
+    }
+
+    /// What the fit line tool takes from a selection rectangle
+    /// (`HitDetector.setHits(rect)`: what is visible and lies inside it, in
+    /// drawing order): a list of points that is the only thing inside, else
+    /// the points inside, two at least.
+    fn rectangle_picks(&self, t: &ViewTransform, selection: &Selection) -> Vec<Pick> {
+        let c = self.wb.construction();
+        let palette = self.wb.palette();
+        let bounds = selection.bounds();
+        // Points have no vertices to pay for.
+        let mut work = usize::MAX;
+        let mut hits: Vec<Id> = c
+            .ids()
+            .filter(|&id| {
+                self.wb.is_visible(id)
+                    && match c.kind(id) {
+                        Kind::Point => {
+                            rectangle::encloses(c, &palette, id, t, bounds, &mut work) == Some(true)
+                        }
+                        Kind::List => rectangle::point_list_encloses(c, &palette, id, t, bounds),
+                        _ => false,
+                    }
+            })
+            .collect();
+        if !matches!(hits[..], [list] if c.kind(list) == Kind::List) {
+            hits.retain(|&id| c.kind(id) == Kind::Point);
+            if hits.len() < 2 {
+                hits.clear();
+            }
+        }
+        hits.sort_unstable_by_key(|&id| c.drawing_order(id));
+        hits.into_iter()
+            .map(|id| Pick::Object {
+                label: c.label(id).to_owned(),
+                kind: c.kind(id),
+            })
+            .collect()
+    }
+
     /// Where the free end of a tool's preview is drawn for the pointer at
     /// `pos` (in the area): on the point under the pointer, by the hit rule
     /// a click uses, else at the pointer (spec E6).
@@ -912,6 +980,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::interact;
+    use crate::properties::Field;
     use crate::view::Camera;
     use crate::workbench::Workbench;
     use geo_kernel::algo::path::PathDef;
@@ -1684,5 +1753,283 @@ mod tests {
         assert_eq!(app.wb.undo_depth(), (1, 0));
         assert!(app.undo());
         assert_eq!(labels(&app), ["O", "P", "c", "Q", "R", "f"]);
+    }
+
+    /// A selection rectangle from the world point `from` to the world
+    /// point `to`, after the pointer got there.
+    fn selection(from: (f64, f64), to: (f64, f64)) -> Selection {
+        let view = t();
+        let mut s = Selection::start(view.world_to_screen(from.0, from.1));
+        s.drag_to(view.world_to_screen(to.0, to.1));
+        s
+    }
+
+    /// Whether the line `label` is the line `y = slope * x + offset`.
+    fn is_line(app: &App, label: &str, slope: f64, offset: f64) -> bool {
+        let c = app.wb.construction();
+        let Some((a, b, k)) = c.value(c.id(label).expect("the line")).unit_line() else {
+            return false;
+        };
+        [(0.0, offset), (1.0, slope + offset)]
+            .iter()
+            .all(|&(x, y)| (a * x + b * y + k).abs() < 1e-9)
+    }
+
+    /// The labels of the construction, without the unnamed helper objects
+    /// (the list the fit line is made of stays unnamed).
+    fn named(app: &App) -> Vec<String> {
+        labels(app)
+            .into_iter()
+            .filter(|label| !label.starts_with('\0'))
+            .collect()
+    }
+
+    /// Two points of `FitLineToolTest`: their line is `y = -2x + 1`.
+    const TWO_POINTS: &str = "A = (1, -1)\nB = (2, -3)\n";
+    /// Three points of `FitLineToolTest`: their line is `y = -3x + 4`.
+    const FIT_POINTS: &str = "A = (2, -2)\nB = (3, -5)\nC = (4, -8)\n";
+
+    /// The fit line tool's rectangle (`FitLineToolTest.fitLineToolTwoPointsBySelectionRectangle`,
+    /// `fitLineToolSelectionRectangle`): the points whose drawn discs lie
+    /// inside it make one line, `FitLine({...})`, as one undo step
+    /// (`processSelectionRectangle`, `MODE_FITLINE`).
+    #[test]
+    fn fit_line_rectangle_makes_one_line_of_the_enclosed_points_as_one_undo_step() {
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -0.5), (2.5, -3.5)));
+        assert_eq!(named(&app), ["A", "B", "f"]);
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
+        assert!(is_line(&app, "f", -2.0, 1.0), "y = -2x + 1");
+        assert!(app.tool_error.is_none());
+        assert!(app.tool.picks().is_empty());
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.undo());
+        assert_eq!(named(&app), ["A", "B"]);
+        assert!(!app.can_undo());
+        assert!(app.redo());
+        assert_eq!(named(&app), ["A", "B", "f"]);
+        assert!(is_line(&app, "f", -2.0, 1.0));
+
+        let mut app = self::app(FIT_POINTS, Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((1.0, -1.0), (10.0, -10.0)));
+        assert_eq!(named(&app), ["A", "B", "C", "f"]);
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B, C})"));
+        assert!(is_line(&app, "f", -3.0, 4.0), "y = -3x + 4");
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+    }
+
+    /// `fitLineToolSinglePointSelectionRectangleDoesNotCreateLine`: "Fit
+    /// line is available from more than 1 point". A rectangle with fewer
+    /// makes nothing, shows no error, leaves no undo step, and the pick
+    /// made by a click before is gone (`clearSelections`, `hits.clear()`).
+    #[test]
+    fn fit_line_rectangle_needs_two_points_and_drops_earlier_picks() {
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        // A click picks the first point and waits.
+        click_tool(&mut app, 1.0, -1.0);
+        assert_eq!(picks(&app), ["A"]);
+        app.fit_line_rectangle(&t(), &selection((0.5, -1.5), (1.5, -0.5)));
+        assert!(app.tool.picks().is_empty(), "the rectangle cleared it");
+        assert_eq!(named(&app), ["A", "B"]);
+        assert!(app.tool_error.is_none());
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        app.fit_line_rectangle(&t(), &selection((-2.0, 2.0), (-1.0, 1.0)));
+        assert_eq!(named(&app), ["A", "B"]);
+        assert!(app.tool_error.is_none());
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        // The tool goes on: two clicks make the line.
+        click_tool(&mut app, 1.0, -1.0);
+        click_tool(&mut app, 2.0, -3.0);
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
+    }
+
+    /// `fitLineToolSelectionRectangleIgnoresNonPoints`: objects that are
+    /// not 2D points are left out of the hits, wherever they lie.
+    #[test]
+    fn fit_line_rectangle_ignores_objects_that_are_not_points() {
+        let src = "A = (1, -1)\nB = (2, -3)\nC = (3, -5)\n\
+                   c: (x - 2)^2 + (y + 3)^2 = 0.25\nf = Line(A, B)\nv = Vector(A, B)\n";
+        let mut app = self::app(src, Tool::FitLine);
+        assert_eq!(
+            app.wb
+                .construction()
+                .kind(app.wb.construction().id("c").unwrap()),
+            Kind::Conic
+        );
+        app.fit_line_rectangle(&t(), &selection((0.5, -0.5), (3.5, -5.5)));
+        assert_eq!(named(&app), ["A", "B", "C", "c", "f", "v", "g"]);
+        assert_eq!(app.wb.definition("g"), Some("FitLine({A, B, C})"));
+        assert!(is_line(&app, "g", -2.0, 1.0));
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+    }
+
+    /// A point is inside with its whole drawn disc (`DrawPoint.isInside`),
+    /// which has the radius of its point size; a hidden or an undefined
+    /// one is not drawn and never inside; a fixed one or one that may not
+    /// be selected is inside all the same (`setHits(rect)` asks neither).
+    #[test]
+    fn fit_line_rectangle_takes_a_point_with_its_whole_disc() {
+        // A is at 50 px per unit: its disc of 5 px spans 0.9 to 1.1.
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.899, -3.5), (2.5, -0.899)));
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
+        // The edge of the rectangle cuts the disc: A is out.
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.92, -3.5), (2.5, -0.899)));
+        assert_eq!(named(&app), ["A", "B"]);
+        // A point size of 9 widens the disc to 0.18.
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        app.wb
+            .edit_property(&["B".into()], Field::PointSize, "9", None)
+            .unwrap();
+        app.fit_line_rectangle(&t(), &selection((0.899, -3.5), (2.2, -0.899)));
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        app.wb
+            .edit_property(&["B".into()], Field::PointSize, "9", None)
+            .unwrap();
+        app.fit_line_rectangle(&t(), &selection((0.899, -3.5), (2.17, -0.899)));
+        assert_eq!(named(&app), ["A", "B"]);
+
+        // Hidden, undefined, fixed and not selectable.
+        let src = "A = (1, -1)\nB = (2, -3)\nC = (3, -5)\nD = (3.5, -5.5)\nE = (sqrt(-1), 0)\n";
+        let mut app = self::app(src, Tool::FitLine);
+        let c = app.wb.construction();
+        assert!(!c.value(c.id("E").unwrap()).is_defined());
+        let c = c.id("C").unwrap();
+        app.wb.toggle_visible(c);
+        app.wb
+            .edit_property(&["A".into()], Field::Fixed, "true", None)
+            .unwrap();
+        app.wb
+            .edit_property(&["D".into()], Field::Selectable, "false", None)
+            .unwrap();
+        app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.5, 0.5)));
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B, D})"));
+        assert!(app.tool_error.is_none());
+    }
+
+    /// The points go into the list in drawing order (`getAllDrawableList`):
+    /// by layer, then as they were made.
+    #[test]
+    fn fit_line_rectangle_lists_the_points_in_drawing_order() {
+        let mut app = self::app("C = (3, -5)\nA = (1, -1)\nB = (2, -3)\n", Tool::FitLine);
+        app.wb
+            .edit_property(&["C".into()], Field::Layer, "1", None)
+            .unwrap();
+        app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.0, -0.5)));
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B, C})"));
+        // Made the other way round, they come the other way round.
+        let mut app = self::app("B = (2, -3)\nA = (1, -1)\nC = (3, -5)\n", Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.0, -0.5)));
+        assert_eq!(app.wb.definition("f"), Some("FitLine({B, A, C})"));
+    }
+
+    /// A list of points that is the only thing inside is the line's input
+    /// as it is (`FitLine(list)`); a list among points is not a point and
+    /// is left out.
+    #[test]
+    fn fit_line_rectangle_takes_a_lone_list_and_leaves_a_list_among_points_out() {
+        let mut app = self::app("l = {(1, -1), (2, -3), (3, -5)}\n", Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.0, -0.5)));
+        assert_eq!(named(&app), ["l", "f"]);
+        assert_eq!(app.wb.definition("f"), Some("FitLine(l)"));
+        assert!(is_line(&app, "f", -2.0, 1.0));
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        // Partly outside: the list is not inside, and its points are no
+        // objects of their own, so nothing is.
+        let mut app = self::app("l = {(1, -1), (2, -3), (3, -5)}\n", Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (2.5, -0.5)));
+        assert_eq!(named(&app), ["l"]);
+        // A list of named points lies inside with them, but it is not a
+        // point: the points make the line.
+        let mut app = self::app("A = (1, -1)\nB = (2, -3)\nl = {A, B}\n", Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((0.5, -4.0), (3.0, -0.5)));
+        assert_eq!(named(&app), ["A", "B", "l", "f"]);
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
+    }
+
+    /// The line of the points of the rectangle runs in the kernel like any
+    /// other line: it follows the points, and the saved script brings it
+    /// back.
+    #[test]
+    fn fit_line_from_a_rectangle_is_live_and_survives_a_save() {
+        let mut app = self::app(FIT_POINTS, Tool::FitLine);
+        app.fit_line_rectangle(&t(), &selection((1.0, -1.0), (10.0, -10.0)));
+        assert!(is_line(&app, "f", -3.0, 4.0));
+        let c = app.wb.construction().id("C").unwrap();
+        assert!(app.wb.move_point(c, 4.0, -7.0));
+        assert!(is_line(&app, "f", -2.5, 17.0 / 6.0), "C moved to (4, -7)");
+        let script = app.wb.snapshot_text();
+        let mut again = Workbench::default();
+        assert!(again.restore_text(&script).unwrap().is_empty());
+        let c = again.construction();
+        let Some((a, b, k)) = c.value(c.id("f").expect("the line")).unit_line() else {
+            panic!("f is not a line");
+        };
+        for &(x, y) in &[(0.0, 17.0 / 6.0), (1.0, 1.0 / 3.0)] {
+            assert!((a * x + b * y + k).abs() < 1e-9, "({x}, {y})");
+        }
+        let bytes = app.wb.export_ggb(None).unwrap();
+        app.wb.load_bytes(&bytes, "fit.ggb").unwrap();
+        assert!(is_line(&app, "f", -2.5, 17.0 / 6.0));
+    }
+
+    /// A band of `count` points in rows 0.06 apart, 100 per row, as a
+    /// script; the band's middle row is its `mean`.
+    fn band(count: usize) -> String {
+        let mut src = String::new();
+        for k in 0..count {
+            let x = -8.0 + (k % 100) as f64 * 0.16;
+            let y = -6.0 + (k / 100) as f64 * 0.06;
+            src.push_str(&format!("P_{{{k}}} = ({x}, {y})\n"));
+        }
+        src
+    }
+
+    /// Thousands of points inside the rectangle are no case apart: the
+    /// tool caps nothing and cuts nothing, so the kernel's own limits
+    /// hold. 2,000 and 20,000 points give one line, the mean of the band,
+    /// as one undo step, and the saved script brings it back.
+    #[test]
+    fn fit_line_rectangle_with_thousands_of_points() {
+        for (count, mean) in [(2000usize, -5.43), (20_000, -0.03)] {
+            let mut app = self::app(&band(count), Tool::FitLine);
+            let before = app.wb.construction().len();
+            app.fit_line_rectangle(&t(), &selection((-9.0, -7.0), (9.0, 6.2)));
+            assert!(app.tool_error.is_none(), "{count} points");
+            assert!(is_line(&app, "f", 0.0, mean), "{count} points");
+            assert_eq!(app.wb.undo_depth(), (1, 0), "one step for the line");
+            // The line and the unnamed list it reads.
+            let all = app.wb.construction().len();
+            assert_eq!(all, before + 2);
+            assert!(app.undo(), "{count} points");
+            assert_eq!(app.wb.construction().len(), before);
+            assert!(app.redo());
+            assert_eq!(app.wb.construction().len(), all);
+            if count == 2000 {
+                let script = app.wb.snapshot_text();
+                let mut again = Workbench::default();
+                assert!(again.restore_text(&script).unwrap().is_empty());
+                assert!(again.construction().id("f").is_some());
+            }
+        }
+    }
+
+    /// A line of the tool the kernel refuses (here one that names an object
+    /// that does not exist) leaves nothing behind, shows the kernel's
+    /// message and records no step, like any other tool line.
+    #[test]
+    fn a_refused_fit_line_shows_the_kernel_message_and_leaves_nothing() {
+        let mut app = self::app(TWO_POINTS, Tool::FitLine);
+        click_tool(&mut app, 1.0, -1.0);
+        app.apply_outcome(Outcome::Run(vec!["f = FitLine({A, Z})".into()]));
+        assert_eq!(
+            app.tool_error.as_deref(),
+            Some("Zła liczba argumentów polecenia `FitLine`")
+        );
+        assert!(app.tool.picks().is_empty());
+        assert_eq!(named(&app), ["A", "B"]);
+        assert_eq!(app.wb.undo_depth(), (0, 0));
     }
 }
