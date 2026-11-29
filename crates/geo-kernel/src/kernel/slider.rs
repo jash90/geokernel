@@ -59,10 +59,7 @@ impl Construction {
     /// The saved endpoint values or expressions used when writing a slider.
     pub fn slider_bound_sources(&self, id: Id) -> [Option<String>; 2] {
         self.saved_slider_bounds.get(&id).map_or_else(
-            || {
-                self.slider_bounds(id)
-                    .map(|bound| bound.map(bound_source))
-            },
+            || self.slider_bounds(id).map(|bound| bound.map(bound_source)),
             |bounds| {
                 bounds.map(|bound| {
                     bound.map(|bound| match bound {

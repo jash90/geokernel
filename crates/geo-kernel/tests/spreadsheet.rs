@@ -239,9 +239,10 @@ fn a_value_assigned_outside_a_slider_interval_widens_its_literal_bounds() {
         c.slider_bounds(c.id("b").unwrap()),
         [Some(-0.5), Some(20.0)]
     );
-    // Endpoints that name objects are not changeable.
+    // Endpoints that name objects are not changeable and clamp the value
+    // (`locus-sliderassign-008`).
     script::exec(&mut c, "a = 50").unwrap();
-    assert_number(&c, "a", 50.0);
+    assert_number(&c, "a", 10.0);
     assert_eq!(c.slider_bounds(a), [Some(0.0), Some(10.0)]);
 }
 

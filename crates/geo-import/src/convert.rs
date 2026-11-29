@@ -2002,6 +2002,9 @@ impl Converter {
                 let v = number(text)?;
                 Ok(if let Some([min, max]) = literal_slider_bounds(el) {
                     format!("{label} = $slider({v}, {min}, {max})")
+                } else if !v.is_finite() && el.slider.is_some() {
+                    // A free number; `restore_slider` sets its endpoints.
+                    format!("{label} = $slider({v}, -inf, inf)")
                 } else if v.is_nan() {
                     format!("{label} = ?")
                 } else if v.is_infinite() {

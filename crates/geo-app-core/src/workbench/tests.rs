@@ -2792,8 +2792,12 @@ fn an_assignment_past_a_slider_interval_survives_undo_and_reopen() {
         reopened.load_bytes(&bytes, "Assigned slider").unwrap();
         assert_eq!(state(&reopened), after);
     }
-    for (line, max) in [("a = infinity", f64::INFINITY), ("a = ?", 10.0)] {
-        let mut w = Workbench::from_script("a = Slider(0, 10)").unwrap();
+    for (slider, line, max) in [
+        ("a = Slider(0, 10)", "a = infinity", f64::INFINITY),
+        ("a = Slider(0, 10)", "a = ?", 10.0),
+        ("a = Slider(0, m)", "a = ?", 10.0),
+    ] {
+        let mut w = Workbench::from_script(&format!("m = 10\n{slider}")).unwrap();
         w.run_line(line).unwrap();
         let after = state(&w);
         assert_eq!(after.1, [Some(0.0), Some(max)], "{line}");

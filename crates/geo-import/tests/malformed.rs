@@ -141,11 +141,15 @@ fn bad_numbers_are_errors_not_panics() {
         import(free_number("three").as_bytes()),
         Err(ImportError::BadNumber { .. })
     ));
-    // not finite: a skipped object with a reason
-    for v in ["NaN", "Infinity", "-Infinity"] {
+    // not finite: the reference keeps the number
+    for (v, line) in [
+        ("NaN", "r = ?"),
+        ("Infinity", "r = infinity"),
+        ("-Infinity", "r = -infinity"),
+    ] {
         let r = import(free_number(v).as_bytes()).unwrap();
-        assert!(r.script.is_empty(), "{v}");
-        assert_eq!(r.skipped.len(), 1, "{v}");
+        assert_eq!(r.script, [line], "{v}");
+        assert!(r.skipped.is_empty(), "{v}");
     }
     // no number at all
     let r = ok("<element type=\"numeric\" label=\"r\"/>");
