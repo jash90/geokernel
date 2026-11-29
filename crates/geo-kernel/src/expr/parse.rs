@@ -558,9 +558,9 @@ impl Parser<'_> {
             };
             self.pos += 1;
             // the operand after `∥` or `⟂` may be a line made by a command
-            self.line_operand += 1;
+            self.line_operand += u32::from(op.is_line_test());
             let right = self.list_op();
-            self.line_operand -= 1;
+            self.line_operand -= u32::from(op.is_line_test());
             let right = right?;
             let link = self.push(Node::Bin(op, left, right));
             joined = Some(match joined {
