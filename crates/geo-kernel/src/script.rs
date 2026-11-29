@@ -2808,6 +2808,16 @@ fn exec_slots(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<
                 "`$clip` needs a clip of two polygons, got `{call}`"
             ));
         };
+        // checked first: the outputs of a malformed line are never built
+        let outputs = sizes
+            .iter()
+            .try_fold(0usize, |sum, &size| sum.checked_add(size));
+        if sizes[0] == 0 || outputs.is_none_or(|outputs| outputs > slots.len()) {
+            return Err(format!(
+                "`$clip` needs a polygon and a label for each output, but {} labels are given",
+                slots.len()
+            ));
+        }
         return add_named_outputs(
             c,
             slots,

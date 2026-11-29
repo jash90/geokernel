@@ -1176,6 +1176,28 @@ mod tests {
         assert_eq!(saved_clip("Union(p, q)"), None);
         assert_eq!(saved_clip("$clip(Union(p, q), 1, 7)"), None);
         assert_eq!(saved_clip("$clip(Union(p, q), 1, x, 7)"), None);
+        // sizes that the labels cannot hold are refused before any output
+        // is made, and a clip always has a polygon
+        let before = c.len();
+        for sizes in [
+            "18446744073709551615, 1, 1",
+            "1, 99999999999, 0",
+            "1, 1, 1",
+            "0, 1, 1",
+        ] {
+            assert_eq!(
+                exec(
+                    &mut c,
+                    &format!("{{xx_1, yy_1}} = $clip(Union(p, q), {sizes})")
+                ),
+                Err(
+                    "`$clip` needs a polygon and a label for each output, but 2 labels are given"
+                        .into()
+                ),
+                "{sizes}"
+            );
+            assert_eq!(c.len(), before);
+        }
         // a saved form of anything else is refused
         script::exec(&mut c, "l = {1, 2}").unwrap();
         script::exec(&mut c, "k = {3}").unwrap();
