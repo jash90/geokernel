@@ -1,0 +1,54 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "setops-latex-001",
+      "group": "setops",
+      "script": [
+        "da = {{1}, {2}} \\ {{1}}",
+        "ta = LaTeX(da)",
+        "tb = FormulaText({{1}, {2}} \\ {{1}})",
+        "tc = FormulaText({{1}, {2}} ⊆ {{1}, {2}, {3}})",
+        "td = FormulaText({1} ∈ {{1}, {2}})",
+        "te = LaTeX({1, {1}} \\ {{1}})",
+        "tf = LaTeX({{}})",
+        "tg = Text(da, false)",
+        "th = LaTeX({{1, 2}, {3, 4}} \\ {{3, 4}})",
+        "ti = \"\" + da",
+        "tj = LaTeX({{1}, {1}} \\ {{1}})"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "da": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "ta": { "type": "text", "defined": true, "text": "\\left(\\begin{array}{r}2\\\\ \\end{array}\\right)" },
+          "tb": { "type": "text", "defined": true, "text": "\\left(\\begin{array}{r}2\\\\ \\end{array}\\right)" },
+          "tc": { "type": "text", "defined": true, "text": "true" },
+          "td": { "type": "text", "defined": true, "text": "true" },
+          "te": { "type": "text", "defined": true, "text": "\\left\\{1\\right\\}" },
+          "tf": { "type": "text", "defined": true, "text": "\\left\\{\\left\\{\\right\\}\\right\\}" },
+          "tg": { "type": "text", "defined": true, "text": "{{1}, {2}} \\ {{1}}" },
+          "th": { "type": "text", "defined": true, "text": "\\left(\\begin{array}{rr}1&2\\\\ \\end{array}\\right)" },
+          "ti": { "type": "text", "defined": true, "text": "{{2}}" },
+          "tj": { "type": "text", "defined": true, "text": "\\left\\{\\right\\}" }
+        }
+      ]
+    }
+  ]
+}

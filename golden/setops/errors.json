@@ -1,0 +1,290 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "setops-errors-001",
+      "group": "setops",
+      "script": [
+        "l = {1, 2}",
+        "b = 1 ∈ l"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "w = 1 ∈ 2", "error": "`∈` needs a list on its right" },
+        { "action": "reject", "line": "w = {1} ∈ 2", "error": "`∈` needs a list on its right" },
+        { "action": "reject", "line": "w = 1 ∈", "error": "unexpected end of the expression" },
+        { "action": "reject", "line": "w = ∈ {1}", "error": "unexpected `∈`" },
+        { "action": "reject", "line": "w = \"a\" ∈ \"a\"", "error": "`∈` needs a list on its right" },
+        { "action": "reject", "line": "w = 1 ⊆ {1}", "error": "`⊆` needs two lists" },
+        { "action": "reject", "line": "w = {1} ⊆ 1", "error": "`⊆` needs two lists" },
+        { "action": "reject", "line": "w = {1} ⊆", "error": "unexpected end of the expression" },
+        { "action": "reject", "line": "w = \"a\" ⊆ {\"a\"}", "error": "`⊆` needs two lists" },
+        { "action": "reject", "line": "w = 1 \\ {1}", "error": "`\\` needs two lists" },
+        { "action": "reject", "line": "w = {1} \\ 1", "error": "`\\` needs two lists" },
+        { "action": "reject", "line": "w = {1} \\", "error": "unexpected end of the expression" },
+        { "action": "reject", "line": "w = \\ {1}", "error": "unexpected `\\`" },
+        { "action": "reject", "line": "w = \"a\" \\ {\"a\"}", "error": "`\\` needs two lists" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "setops-errors-002",
+      "group": "setops",
+      "script": [
+        "A = (1, 2)",
+        "text = \"a\"",
+        "b = A ∈ {A}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "w = A ∈ 3", "error": "`∈` needs a list on its right" },
+        { "action": "reject", "line": "w = 1 ∈ A", "error": "`∈` needs a list on its right" },
+        { "action": "reject", "line": "w = A ⊆ {A}", "error": "`⊆` needs two lists" },
+        { "action": "reject", "line": "w = {A} ⊆ A", "error": "`⊆` needs two lists" },
+        { "action": "reject", "line": "w = A \\ {A}", "error": "`\\` needs two lists" },
+        { "action": "reject", "line": "w = {A} \\ A", "error": "`\\` needs two lists" },
+        { "action": "reject", "line": "w = text \\ {1}", "error": "`\\` needs two lists" },
+        { "action": "reject", "line": "w = (1, 2) ∈ 3", "error": "`∈` needs a list on its right" },
+        { "action": "reject", "line": "w = (1, 2) ⊆ {(1, 2)}", "error": "`⊆` needs two lists" },
+        { "action": "reject", "line": "w = {1} ∖ {1}", "error": "unexpected `∖`" },
+        { "action": "reject", "line": "w = ({1, 2} \\ {1}", "error": "expected `)`" },
+        { "action": "reject", "line": "w = {1, 2} \\)", "error": "unexpected `)`" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "text": { "type": "text", "defined": true, "text": "a" },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

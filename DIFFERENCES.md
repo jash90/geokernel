@@ -557,6 +557,7 @@ Each row lists the corpus IDs sharing a reason. The default ledger also covers t
 
 | Cases | Difference and reason |
 | --- | --- |
+| `setops-function-001`, `setops-region-001`, `setops-chain-001`, `setops-cas-001` | Not implemented yet (see "Expression syntax that is not supported" and "Set operators on lists" in the first table): a list inside a function of `x` (`f(x) = x ∈ l`), `∈` with a point object and a region or a path, a `⊆` or `⊂` chained with `==` (lists compared), and functions that only a CAS finds equal. |
 | `infinity-inputs-023`, `infinity-inputs-024` | The legacy golden schema omits nonfinite line coefficients and records `g` as undefined in steps 1 and 3. The pinned cases `statistics-linecallhorizontal-004` and `statistics-linecallhorizontal-005` observe `IsDefined(g)` and scalar values directly, confirming defined lines with an infinite slope or offset in both implementations. |
 | `algebralogic-logic-022` | GeoFunction.isInRegion reads the separately stored GeoPoint x2D coordinate, which can be stale at construction and after a direct headless move. The kernel evaluates the inequality at the point's current Cartesian coordinates. The construction mismatch is recorded separately in algebralogic-logic-025. |
 | `algebralogic-logic-025` | GeoFunction.isInRegion also reads stale GeoPoint x2D at point construction. In the headless harness, IsInRegion((3,0), f) reads x2D = 0 for f(x) = x < 1 and reports true. The kernel evaluates f at x = 3. |
