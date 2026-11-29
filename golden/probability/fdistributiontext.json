@@ -820,6 +820,49 @@
           "fd": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{2.5^{\\frac{2.5}{2}} \\; \\left(5 \\; x \\right)^{\\frac{5}{2}}}{\\Beta \\left( \\frac{5}{2}, \\frac{2.5}{2} \\right) \\; x \\; \\left(5 \\; x + 2.5 \\right)^{\\frac{5}{2} + \\frac{2.5}{2}}}& : \\text{otherwise} \\end{array}\\right. " }
         }
       ]
+    },
+    {
+      "id": "probability-fdistributiontext-010",
+      "group": "probability",
+      "script": [
+        "n = -5",
+        "ua = FormulaText(FDistribution(3,-5,x,false),false)",
+        "ub = FormulaText(FDistribution(3,-5,x,false))",
+        "uc = FormulaText(FDistribution(3,-5,x),false)",
+        "ud = FormulaText(FDistribution(-3,5,x,false),false)",
+        "ue = FormulaText(FDistribution(3,-2.5,x,false),false)",
+        "uf = FormulaText(FDistribution(3,n,x,false),false)",
+        "ug = FormulaText(FDistribution(3,-n,x,false),false)",
+        "uh = FormulaText(FDistribution(3,-5/2,x,false),false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.5 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": -5.0 },
+          "ua": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-5 \\right)^{\\frac{-5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-5}{2} \\right) \\; x \\; \\left(3 \\; x - 5 \\right)^{\\frac{3}{2} + \\frac{-5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "ub": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-5 \\right)^{\\frac{-5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-5}{2} \\right) \\; x \\; \\left(3 \\; x - 5 \\right)^{\\frac{3}{2} + \\frac{-5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "uc": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{3}{2}, \\frac{-5}{2}, \\frac{3 \\; x}{3 \\; x - 5} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "ud": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{5^{\\frac{5}{2}} \\; \\left(-3 \\; x \\right)^{\\frac{-3}{2}}}{\\Beta \\left( \\frac{-3}{2}, \\frac{5}{2} \\right) \\; x \\; \\left(-3 \\; x + 5 \\right)^{\\frac{-3}{2} + \\frac{5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "ue": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-2.5 \\right)^{\\frac{-2.5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-2.5}{2} \\right) \\; x \\; \\left(3 \\; x - 2.5 \\right)^{\\frac{3}{2} + \\frac{-2.5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "uf": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{n^{\\frac{n}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{n}{2} \\right) \\; x \\; \\left(3 \\; x + n \\right)^{\\frac{3}{2} + \\frac{n}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "ug": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-n \\right)^{\\frac{-n}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-n}{2} \\right) \\; x \\; \\left(3 \\; x - n \\right)^{\\frac{3}{2} + \\frac{-n}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "uh": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\frac{-5}{2}^{\\frac{\\frac{-5}{2}}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{\\frac{-5}{2}}{2} \\right) \\; x \\; \\left(3 \\; x + \\frac{-5}{2} \\right)^{\\frac{3}{2} + \\frac{\\frac{-5}{2}}{2}}}& : \\text{otherwise} \\end{array}\\right. " }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.5 },
+          "ua": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-5 \\right)^{\\frac{-5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-5}{2} \\right) \\; x \\; \\left(3 \\; x - 5 \\right)^{\\frac{3}{2} + \\frac{-5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "ub": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-5 \\right)^{\\frac{-5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-5}{2} \\right) \\; x \\; \\left(3 \\; x - 5 \\right)^{\\frac{3}{2} + \\frac{-5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "uc": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\operatorname{I} \\left( \\frac{3}{2}, \\frac{-5}{2}, \\frac{3 \\; x}{3 \\; x - 5} \\right)& : \\text{otherwise} \\end{array}\\right. " },
+          "ud": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{5^{\\frac{5}{2}} \\; \\left(-3 \\; x \\right)^{\\frac{-3}{2}}}{\\Beta \\left( \\frac{-3}{2}, \\frac{5}{2} \\right) \\; x \\; \\left(-3 \\; x + 5 \\right)^{\\frac{-3}{2} + \\frac{5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "ue": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-2.5 \\right)^{\\frac{-2.5}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-2.5}{2} \\right) \\; x \\; \\left(3 \\; x - 2.5 \\right)^{\\frac{3}{2} + \\frac{-2.5}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "uf": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{n^{\\frac{n}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{n}{2} \\right) \\; x \\; \\left(3 \\; x + n \\right)^{\\frac{3}{2} + \\frac{n}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "ug": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\left(-n \\right)^{\\frac{-n}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{-n}{2} \\right) \\; x \\; \\left(3 \\; x - n \\right)^{\\frac{3}{2} + \\frac{-n}{2}}}& : \\text{otherwise} \\end{array}\\right. " },
+          "uh": { "type": "text", "defined": true, "text": "\\left\\{\\begin{array}{ll} 0& : x < 0\\\\ \\frac{\\frac{-5}{2}^{\\frac{\\frac{-5}{2}}{2}} \\; \\left(3 \\; x \\right)^{\\frac{3}{2}}}{\\Beta \\left( \\frac{3}{2}, \\frac{\\frac{-5}{2}}{2} \\right) \\; x \\; \\left(3 \\; x + \\frac{-5}{2} \\right)^{\\frac{3}{2} + \\frac{\\frac{-5}{2}}{2}}}& : \\text{otherwise} \\end{array}\\right. " }
+        }
+      ]
     }
   ]
 }

@@ -580,12 +580,7 @@ impl Format {
                     // wrapper and `StringTemplate.isSinglePowerArg` takes
                     // its `isLeaf` branch. A power base is bracketed only
                     // when its text starts with a minus.
-                    let base = if d.starts_with('-') {
-                        self.parenthesize(&d)
-                    } else {
-                        d.clone()
-                    };
-                    (n.clone(), n, d.clone(), base, d)
+                    (n.clone(), n, d.clone(), d.clone(), d)
                 } else {
                     (
                         term(numerator, 0)?,
@@ -594,6 +589,11 @@ impl Format {
                         term(denominator, 8)?,
                         term(denominator, 4)?,
                     )
+                };
+                let base = if base.starts_with('-') {
+                    self.parenthesize(&base)
+                } else {
+                    base
                 };
                 // Plain text puts no space after a literal coefficient.
                 let space = if self.latex {

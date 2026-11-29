@@ -5011,6 +5011,31 @@
       ]
     },
     {
+      "id": "probability-fdistributiontext-010",
+      "group": "probability",
+      "script": [
+        "n = -5",
+        "ua = FormulaText(FDistribution(3,-5,x,false),false)",
+        "ub = FormulaText(FDistribution(3,-5,x,false))",
+        "uc = FormulaText(FDistribution(3,-5,x),false)",
+        "ud = FormulaText(FDistribution(-3,5,x,false),false)",
+        "ue = FormulaText(FDistribution(3,-2.5,x,false),false)",
+        "uf = FormulaText(FDistribution(3,n,x,false),false)",
+        "ug = FormulaText(FDistribution(3,-n,x,false),false)",
+        "uh = FormulaText(FDistribution(3,-5/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "set_number",
+          "label": "n",
+          "value": 2.5
+        }
+      ]
+    },
+    {
       "id": "probability-fdistribution-001",
       "group": "probability",
       "script": [
