@@ -1,0 +1,78 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "lineops-crosslists-001",
+      "group": "lineops",
+      "script": [
+        "ca = {1, 2, 3} ⊗ {4, 5, 6}",
+        "cb = {1, 2} ⊗ {3, 4}",
+        "cc = {(1, 2), (3, 4)} ⊗ {(5, 6), (7, 8)}",
+        "cd = {(1, 2), (3, 4)} ⊗ {(5, 6)}",
+        "u = (1, 2)",
+        "ce = {u, u} ⊗ {(1, 0), (0, 1)}",
+        "ta = \"\" + ca",
+        "tb = \"\" + cb",
+        "tc = \"\" + cc",
+        "td = \"\" + cd",
+        "te = \"\" + ce"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "ca": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -3.0 },
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": -3.0 }
+            ]
+          },
+          "cb": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": -2.0 }
+            ]
+          },
+          "cc": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": -16.0 }
+            ]
+          },
+          "cd": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "ce": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "ta": { "type": "text", "defined": true, "text": "{-3, 6, -3}" },
+          "tb": { "type": "text", "defined": true, "text": "{0, 0, -2}" },
+          "tc": { "type": "text", "defined": true, "text": "{0, 0, -16}" },
+          "td": { "type": "text", "defined": true, "text": "{}" },
+          "te": { "type": "text", "defined": true, "text": "{0, 0, 1}" }
+        }
+      ]
+    }
+  ]
+}
