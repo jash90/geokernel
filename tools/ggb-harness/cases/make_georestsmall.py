@@ -295,6 +295,17 @@ v = ApplyMatrix({{0, 1}, {1, n}}, {f, c})""".splitlines(),
            [setn("n", 0), setn("n", -1)])
 wide_view()
 
+# A numerator that does not read the parameter over a divisor that does: the
+# zero first product of the quotient rule gives way to the negated second one.
+case("matrixcurve", """n = 2
+c = Curve(t, t^2, t, 1, 2)
+d = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {1, 0, 0}}, c)
+a = Length(d, 1, 2)
+e = ApplyMatrix({{0, 0, 2}, {0, 0, n}, {1, 0, 1}}, c)
+b = Length(e, 1, 2)
+f = ApplyMatrix({{1, 0, 0}, {0, 0, n}, {0, 1, 1}}, c)
+g = Length(f, 1, 2)
+k = Derivative(f)""", [setn("n", 0), setn("n", -1)], curve=True)
+
 cases.write()
-reference.write("reference")
 reference.write("reference")

@@ -450,7 +450,6 @@ impl Plan {
                     // `first.subtract(second)`: a zero subtrahend is left out,
                     // and a zero minuend gives way to its negation.
                     let (second, negated) = match (first, second) {
-                        (Product::Const(0.0), _) => (None, false),
                         (_, Product::Const(0.0)) => (None, false),
                         (Product::Const(_), second) => (Some(second), true),
                         (_, second) => (Some(second), false),
@@ -486,8 +485,8 @@ mod tests {
 
     fn m3(rows: [[f64; 3]; 3]) -> Matrix {
         let mut data = [0.0; 9];
-        for (row, values) in data.chunks_exact_mut(3).zip(rows) {
-            row.copy_from_slice(&values);
+        for (i, values) in rows.iter().enumerate() {
+            data[3 * i..3 * i + 3].copy_from_slice(values);
         }
         Matrix::from_data(data, 3)
     }
@@ -631,6 +630,26 @@ mod tests {
         assert_eq!(c.number(c.id("l").unwrap()), Some(1.0));
         c.set_number(c.id("n").unwrap(), -1.0).unwrap();
         assert_eq!(c.number(c.id("l").unwrap()), Some(1.4789428607313935));
+    }
+
+    #[test]
+    fn a_constant_numerator_keeps_the_second_product_of_the_quotient_rule() {
+        // georestsmall-matrixcurve-016
+        let c = load(
+            "c = Curve(t, t^2, t, 1, 2)\n\
+             d = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {1, 0, 0}}, c)\na = Length(d, 1, 2)\n\
+             e = ApplyMatrix({{0, 0, 2}, {0, 0, 2}, {1, 0, 1}}, c)\nb = Length(e, 1, 2)\n\
+             f = ApplyMatrix({{1, 0, 0}, {0, 0, 2}, {0, 1, 1}}, c)\ng = Length(f, 1, 2)",
+        )
+        .unwrap();
+        for (label, want) in [
+            ("a", 0.7071067803206699),
+            ("b", 0.4714045207895676),
+            ("g", 0.6114268455851073),
+        ] {
+            let got = c.number(c.id(label).unwrap()).unwrap();
+            assert!((got - want).abs() < 1e-9, "{label}: {got}, want {want}");
+        }
     }
 
     #[test]
