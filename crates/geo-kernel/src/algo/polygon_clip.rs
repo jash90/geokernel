@@ -1175,6 +1175,9 @@ mod tests {
         );
         assert_eq!(saved_clip("Union(p, q)"), None);
         assert_eq!(saved_clip("$clip(Union(p, q), 1, 7)"), None);
+        // a command of four arguments with numbers is no saved clip
+        assert_eq!(saved_clip("Element(l, 1, 2, 3)"), None);
+        assert_eq!(saved_clip("$saved(l, 1, 2, 3)"), None);
         assert_eq!(saved_clip("$clip(Union(p, q), 1, x, 7)"), None);
         // sizes that the labels cannot hold are refused before any output
         // is made, and a clip always has a polygon

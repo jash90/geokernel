@@ -2750,7 +2750,13 @@ fn region_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip:
 /// edges, and `None` for any other definition. The file reader writes the
 /// form when the file names outputs that the clip does not give now.
 pub fn saved_clip(rhs: &str) -> Option<(&str, [usize; 3])> {
-    let mut args = split_call(rhs)?.1;
+    // asked of every row of the algebra view: other definitions are not split
+    if !rhs.starts_with("$clip(") {
+        return None;
+    }
+    let ("$clip", mut args) = split_call(rhs)? else {
+        return None;
+    };
     let [call, polygons, points, edges] = args.as_mut_slice() else {
         return None;
     };
