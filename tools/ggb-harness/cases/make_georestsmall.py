@@ -159,5 +159,142 @@ e = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {-1, 0, 0}}, d)
 k = Curve(0, t, t, -1, 1)
 q = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {-1, 0, 0}}, k)""", curve=True)
 
+
+def redefine(line):
+    return {"action": "redefine", "line": line}
+
+
+def wide_view():
+    # the view range of a function graph becomes the parameter range of
+    # its image curve: [-10, 10] here
+    cases.cases[-1]["view"] = [3, 3, -2, 4, 50, 50]
+
+
+# matrixTransform multiplies each coordinate by its matrix entry and adds a
+# constant third column. The entry 0 (either sign) replaces a product by the
+# constant itself, a zero addend is left out, and a zero factor of 1 keeps
+# the coordinate: none of them lets the NaN of sqrt(t) for t < 0 through.
+case("matrixcurve", """c = Curve(t, sqrt(t), t, -1, 1)
+s = ApplyMatrix({{-0, 1}, {1, -1}}, c)
+o = ApplyMatrix({{-0, -0}, {0, 1}}, c)""", curve=True)
+
+# The same rules read the entries as they are now: an entry that passes
+# through 0 or 1 and leaves again simplifies only while it is there.
+case("matrixcurve", """n = 2
+c = Curve(t, sqrt(t), t, -1, 1)
+d = ApplyMatrix({{n - 2, 1}, {1, n - 1}}, c)""",
+     [setn("n", 3), setn("n", 1), setn("n", 2)], curve=True)
+
+# An undefined entry reads as NaN and an infinite one as that infinity.
+case("matrixcurve", """n = 1
+u = 0 / n
+p = 1 / n
+c = Curve(t, sqrt(t), t, -1, 1)
+d = ApplyMatrix({{1, u}, {0, 1}}, c)
+e = ApplyMatrix({{1, p}, {0, 1}}, c)""", [setn("n", 0), setn("n", -2)], curve=True)
+
+# The third column is an addend and the third row a divisor, built with the
+# same operations. A literal -0 entry keeps its sign in a divisor.
+case("matrixcurve", """n = 1
+c = Curve(t, sqrt(t), t, -1, 1)
+d = ApplyMatrix({{1, 0, 0}, {0, 1, 0}, {n, 0, 1}}, c)
+e = ApplyMatrix({{1, 0, n}, {0, 1, 0}, {0, 0, 1}}, c)
+k = Curve(t, t, t, -1, 1)
+r = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {-0, 0, 0}}, k)""",
+     [setn("n", 0), setn("n", -1)], curve=True)
+
+# The length and the derivative of an image read the derivatives of its
+# coordinates; a zero third row divides by the constant +0.
+case("matrixcurve", """n = 2
+c = Curve(t, t^2, t, 0, 1)
+d = ApplyMatrix({{1, 0}, {0, n}}, c)
+l = Length(d, 0, 1)
+g = Derivative(d)
+e = ApplyMatrix({{1, 0, 0}, {0, 1, 0}, {0, 0, 0}}, c)
+m = Length(e, 0, 1)""", [setn("n", 0), setn("n", -1)], curve=True)
+
+# A point takes the image at its parameter; an intersection solves the
+# pulled-back line. The projective image of matrixcurve-005 stays defined
+# at t < 0 while n = 0.
+case("matrixcurve", """n = 1
+c = Curve(t, t^2, t, -2, 2)
+d = ApplyMatrix({{0, 1}, {1, 0}}, c)
+P = Point(d, 0.5)
+Q = Intersect(d, xAxis)
+e = Curve(t, sqrt(t), t, -1, 1)
+f = ApplyMatrix({{1, 0, 0}, {0, n, 0}, {0, 0, 1}}, e)
+R = Point(f, -0.5)
+S = Point(f, 0.25)""", [setn("n", 0), setn("n", 1)], curve=True)
+
+# Redefining the matrix rebuilds the image expressions from the new
+# entries: a 2 by 2 one, then a 3 by 3 one that still reads the slider.
+case("matrixcurve", """n = 1
+c = Curve(t, sqrt(t), t, -1, 1)
+m = {{1, 0}, {0, n}}
+d = ApplyMatrix(m, c)""", [
+    redefine("m = {{1, 0}, {0, 0}}"),
+    redefine("m = {{0, 0, 1}, {0, n, 0}, {-1, 0, 1}}"),
+    setn("n", 0),
+    setn("n", -1),
+], curve=True)
+
+# Every image starts from the simplified expressions of the one before: the
+# constant +0 of the first image survives the later products as long as no
+# divisor is involved, even under an undefined entry.
+case("matrixcurve", """c = Curve(t, sqrt(t), t, -1, 1)
+d = ApplyMatrix({{0, 0}, {0, 1}}, c)
+e = ApplyMatrix({{-1, 0}, {1, 1}}, d)
+f = ApplyMatrix({{0, 1}, {1, 0}}, e)
+g = ApplyMatrix({{1, 1}, {0, 1}}, f)
+h = ApplyMatrix({{1, 0}, {0, 1}}, g)
+n = 1
+u = 0 / n
+k = ApplyMatrix({{1, u}, {0, 1}}, f)
+p = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {-1, 0, 0}}, g)""", [setn("n", 0)], curve=True)
+
+# A dilated curve is a product with its ratio, so a zero entry drops it
+# but a nonzero one keeps the signed zero of the product.
+case("matrixcurve", """c = Curve(t, sqrt(t), t, -1, 1)
+d = Dilate(c, 0)
+e = ApplyMatrix({{-1, 0}, {0, 0}}, d)""", curve=True)
+
+# A function graph becomes a curve with the view as its parameter range
+# before the same expressions are built; its values are NaN for x < 1.
+case("matrixfunction", """A = (1, 2)
+n = 2
+f(x) = sqrt(x - x(A))
+c = ApplyMatrix({{1, 0}, {n, 1}}, f)""", [setn("n", 0), mv("A", 0, -2), setn("n", 1)], curve=True)
+wide_view()
+
+# A restricted domain is an If condition in the second coordinate; the
+# image keeps x finite where the function is undefined.
+case("matrixfunction", """n = 2
+f = Function(sin(x), -1, 2)
+c = ApplyMatrix({{1, 0}, {n, 1}}, f)
+P = Point(c, 0)
+Q = Point(c, -5)""", [setn("n", 0), setn("n", -1)], curve=True)
+wide_view()
+
+# A graph whose expression is a literal number, under a divisor that reads
+# only that coordinate.
+case("matrixfunction", """f(x) = 0
+g(x) = 1
+p = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {0, -1, 0}}, f)
+q = ApplyMatrix({{0, 0, 1}, {0, 0, 1}, {0, -1, 0}}, g)
+r = ApplyMatrix({{-1, 0}, {0, 1}}, f)""", curve=True)
+wide_view()
+
+# transformList gives a curve and a function leaf the image expressions of
+# the direct form.
+cases.case("matrixlist", """n = 2
+c = Curve(t, sqrt(t), t, -1, 1)
+f(x) = x^2
+l = {c, f}
+w = ApplyMatrix({{1, 0}, {0, n}}, l)
+v = ApplyMatrix({{0, 1}, {1, n}}, {f, c})""".splitlines(),
+           [setn("n", 0), setn("n", -1)])
+wide_view()
+
 cases.write()
+reference.write("reference")
 reference.write("reference")
