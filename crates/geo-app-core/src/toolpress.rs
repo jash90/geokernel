@@ -45,6 +45,10 @@ use geo_kernel::kernel::{Id, Kind, Value};
 /// Polygon preparation and vertex reads allowed for one constraint pick.
 const CONSTRAINT_VERTEX_WORK: usize = hit::SHAPE_HIT_WORK;
 
+/// Vertices read for the objects that a fit line rectangle may enclose
+/// besides points and lists.
+const MAX_RECTANGLE_VERTICES: usize = 4096;
+
 /// Label probes allowed for the outputs of one Roots or Extremum click.
 const ANALYSIS_LABEL_WORK: usize = 4096;
 
@@ -902,18 +906,18 @@ impl App {
         let c = self.wb.construction();
         let palette = self.wb.palette();
         let bounds = selection.bounds();
-        // Points have no vertices to pay for.
-        let mut work = usize::MAX;
+        // Only the vertices of other objects are paid for; one that is too
+        // large to read counts as outside.
+        let mut work = MAX_RECTANGLE_VERTICES;
         let mut hits: Vec<Id> = c
             .ids()
             .filter(|&id| {
                 self.wb.is_visible(id)
                     && match c.kind(id) {
-                        Kind::Point => {
+                        Kind::List => rectangle::point_list_encloses(c, &palette, id, t, bounds),
+                        _ => {
                             rectangle::encloses(c, &palette, id, t, bounds, &mut work) == Some(true)
                         }
-                        Kind::List => rectangle::point_list_encloses(c, &palette, id, t, bounds),
-                        _ => false,
                     }
             })
             .collect();
@@ -1941,6 +1945,15 @@ mod tests {
         let mut app = self::app("l = {(1, -1), (2, -3), (3, -5)}\n", Tool::FitLine);
         app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (2.5, -0.5)));
         assert_eq!(named(&app), ["l"]);
+        // A list with a segment inside the rectangle is not alone, and there
+        // are no points.
+        let mut app = self::app(
+            "l = {(1, -1), (2, -3), (3, -5)}\ns = Segment((1, -2), (2, -2))\n",
+            Tool::FitLine,
+        );
+        app.fit_line_rectangle(&t(), &selection((0.5, -6.0), (4.0, -0.5)));
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        assert!(!named(&app).contains(&"f".to_owned()));
         // A list of named points lies inside with them, but it is not a
         // point: the points make the line.
         let mut app = self::app("A = (1, -1)\nB = (2, -3)\nl = {A, B}\n", Tool::FitLine);

@@ -1679,8 +1679,7 @@ fn rectangle_list_hits(
         *work_left = work_left.checked_sub(1)?;
         if c.kind(id) != Kind::List
             && app.wb.is_visible(id)
-            && geo_app_core::rectangle::encloses(c, &palette, id, t, bounds, work_left)
-                == Some(true)
+            && geo_app_core::rectangle::encloses(c, &palette, id, t, bounds, work_left)?
         {
             hits.push(id);
             if hits.len() > MAX_LIST_TOOL_MEMBERS {
