@@ -849,8 +849,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     // What the rectangle of a drag that ended is for (`processZoomRectangle`,
     // `processSelectionRectangle`): the zoom in tool's zooms the view to
     // it, from 30 px on in both directions; a selection rectangle hands
-    // what it encloses to its tool. Both are taken at a release that went
-    // beyond the click threshold, a selection rectangle only once it exists.
+    // what it encloses to its tool, once it exists. The release has to be
+    // beyond the click threshold, except for the create list tool, which
+    // also takes a drag of a single move.
     if intents.end_drag {
         let dragged = intents.released.is_some_and(|r| r.beyond_threshold);
         if let Some(rectangle) = app.rectangle.take() {
@@ -878,7 +879,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         );
                     }
                 }
-                Rectangle::Selection(selection) if dragged && selection.started() => {
+                Rectangle::Selection(selection) if selection.started() => {
                     let t = cam.transform(w, h);
                     match tool {
                         Tool::CreateList => {
@@ -889,7 +890,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 create_list(app, hits, work_left);
                             }
                         }
-                        Tool::FitLine => app.fit_line_rectangle(&t, &selection),
+                        Tool::FitLine if dragged => app.fit_line_rectangle(&t, &selection),
                         _ => {}
                     }
                 }
