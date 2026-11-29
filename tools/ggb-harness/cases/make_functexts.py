@@ -193,7 +193,7 @@ for name in ["x", "y"]:
 pattern("twoargs", call("atan2", "b"))
 # the commands of two numbers; `Div(a, a)`, `nCr(b, a)` and `nPr(b, a)` are
 # not 0, so their reciprocals are defined. A command of `x` is no function
-# in the kernel, so these take no functions of `x`.
+# (`Mod(x, b)` is refused), so these take no functions of `x`.
 COMMAND = {"exponent": "b^({})", "functions": False}
 pattern("twoargs", call("Mod", "b"), **COMMAND)
 pattern("twoargs", call("Div", "a"), **COMMAND)
