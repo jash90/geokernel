@@ -394,7 +394,15 @@ fn union_file(q: [&str; 4], outputs: &[(&str, &str)], sizes: &str) -> String {
     let elements: String = outputs
         .iter()
         .filter(|(label, _)| !label.is_empty())
-        .map(|(label, kind)| format!("<element type=\"{kind}\" label=\"{label}\"/>"))
+        .map(|(label, kind)| {
+            // The reference saves the flag of every segment; without the tag
+            // its reader takes an old file's default, which allows them.
+            let flag = (*kind == "segment").then_some("<outlyingIntersections val=\"false\"/>");
+            format!(
+                "<element type=\"{kind}\" label=\"{label}\">{}</element>",
+                flag.unwrap_or_default()
+            )
+        })
         .collect();
     points
         + &polygon("<input a0=\"A\" a1=\"B\" a2=\"C\" a3=\"D\"/><output a0=\"p\" a1=\"a\" a2=\"b\" a3=\"c\" a4=\"d\"/>")
@@ -626,6 +634,116 @@ fn a_saved_infinite_number_is_a_value_to_compare() {
         let other = saved(value);
         assert_eq!(other.mismatched.len(), 1, "{value}");
         assert_eq!(other.mismatched[0].label, "c", "{value}");
+    }
+}
+
+#[test]
+fn outlying_intersections_are_read_where_the_reference_reads_them() {
+    use geo_kernel::script::saved::Property;
+    use geo_kernel::{script, Value};
+    let segment = |label: &str, tag: &str| {
+        format!(
+            "<command name=\"Segment\"><input a0=\"A\" a1=\"B\"/><output a0=\"{label}\"/></command>\
+             <element type=\"segment\" label=\"{label}\"><coords x=\"0\" y=\"4\" z=\"0\"/>{tag}</element>"
+        )
+    };
+    let crossing = |point: &str, path: &str, saved: &str| {
+        format!(
+            "<command name=\"Intersect\"><input a0=\"{path}\" a1=\"g\"/><output a0=\"{point}\"/></command>\
+             <element type=\"point\" label=\"{point}\"><coords x=\"{saved}\" y=\"0\" z=\"1\"/></element>"
+        )
+    };
+    let tag = "<outlyingIntersections val=\"true\"/>";
+    let body = free("A", "0", "0")
+        + &free("B", "4", "0")
+        + &free("C", "6", "-3")
+        + &free("D", "6", "3")
+        // The tag on another kind is ignored, as the reference reader does.
+        + "<command name=\"Line\"><input a0=\"C\" a1=\"D\"/><output a0=\"g\"/></command>\
+           <element type=\"line\" label=\"g\"><coords x=\"-6\" y=\"0\" z=\"36\"/>\
+           <outlyingIntersections val=\"true\"/></element>"
+        + &segment("p", tag)
+        + &segment("q", "<outlyingIntersections val=\"false\"/>")
+        + &segment("r", "")
+        + &segment("v", "<outlyingIntersections val=\"yes\"/>")
+        + &crossing("P", "p", "6")
+        + &crossing("Q", "q", "NaN")
+        + &crossing("R", "r", "6")
+        + &crossing("V", "v", "NaN");
+    let imported = ok(&body);
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+    assert!(imported.notes.is_empty(), "{:?}", imported.notes);
+    let line = |label: &str| {
+        Property::OutlyingIntersections {
+            label: label.into(),
+            allowed: true,
+        }
+        .to_string()
+    };
+    let position = |text: &str| imported.script.iter().position(|l| l == text);
+    // A saved `true` is restored, and a file without the tag is an old one,
+    // which the reference reads as allowing them. Any other value is `false`.
+    assert_eq!(position(&line("q")), None);
+    assert_eq!(position(&line("v")), None);
+    assert_eq!(position(&line("g")), None);
+    for (label, point) in [("p", "P"), ("r", "R")] {
+        let at = position(&line(label)).unwrap_or_else(|| panic!("no flag for `{label}`"));
+        let made = imported
+            .script
+            .iter()
+            .position(|l| l.starts_with(&format!("{label} = ")))
+            .unwrap();
+        let read = imported
+            .script
+            .iter()
+            .position(|l| l.starts_with(&format!("{point} = ")))
+            .unwrap();
+        // The reference sets the flag while it reads the element, so an
+        // intersection the file makes later already sees it.
+        assert!(made < at && at < read, "{:?}", imported.script);
+    }
+    let c = script::load(&imported.script.join("\n")).unwrap();
+    let value = |label: &str| c.value(c.id(label).unwrap());
+    assert_eq!(value("P"), Value::Point { x: 6.0, y: 0.0 });
+    assert_eq!(value("Q"), Value::Undefined);
+    assert_eq!(value("R"), Value::Point { x: 6.0, y: 0.0 });
+    assert_eq!(value("V"), Value::Undefined);
+}
+
+/// `restore_outlying_early`: the image of a segment takes the flag of its
+/// original when it is made, and its element then sets the saved value.
+#[test]
+fn a_saved_outlying_flag_of_an_image_replaces_the_inherited_one() {
+    use geo_kernel::script;
+    let image = |label: &str, tag: &str| {
+        format!(
+            "<command name=\"Reflect\"><input a0=\"s\" a1=\"C\"/><output a0=\"{label}\"/></command>\
+             <element type=\"segment\" label=\"{label}\"><coords x=\"0\" y=\"-4\" z=\"0\"/>{tag}</element>"
+        )
+    };
+    let flag = |value: &str| format!("<outlyingIntersections val=\"{value}\"/>");
+    for source in ["true", "false"] {
+        let body = free("A", "0", "0")
+            + &free("B", "4", "0")
+            + &free("C", "0", "0")
+            + &format!(
+                "<command name=\"Segment\"><input a0=\"A\" a1=\"B\"/><output a0=\"s\"/></command>\
+                 <element type=\"segment\" label=\"s\"><coords x=\"0\" y=\"4\" z=\"0\"/>{}</element>",
+                flag(source)
+            )
+            + &image("t", &flag("false"))
+            + &image("u", &flag("true"))
+            + &image("w", "");
+        let imported = ok(&body);
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        // the script that the import writes has the saved values
+        let c = script::load(&imported.script.join("\n")).unwrap();
+        let allowed = |label: &str| c.allow_outlying_intersections(c.id(label).unwrap());
+        assert_eq!(
+            [allowed("s"), allowed("t"), allowed("u"), allowed("w")],
+            [source == "true", false, true, true]
+        );
     }
 }
 

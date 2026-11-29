@@ -47,6 +47,12 @@ pub enum Property {
         label: String,
         angle: f64,
     },
+    /// Whether intersections with the segment, ray, arc or sector may lie
+    /// outside it (`<outlyingIntersections>`).
+    OutlyingIntersections {
+        label: String,
+        allowed: bool,
+    },
     RegularVertex {
         label: String,
         x: f64,
@@ -94,6 +100,7 @@ impl Property {
             | Self::Appearance { label, .. }
             | Self::EquationForm { label, .. }
             | Self::ClosestCircleAngle { label, .. }
+            | Self::OutlyingIntersections { label, .. }
             | Self::RegularVertex { label, .. }
             | Self::CellInput { label, .. }
             | Self::SliderBounds { label, .. }
@@ -170,6 +177,10 @@ impl Property {
             }
             Self::ClosestCircleAngle { label, angle } => c
                 .restore_closest_circle_angle(object(c, label)?, *angle)
+                .map_err(|e| e.to_string()),
+            Self::OutlyingIntersections { label, allowed } => c
+                .set_allow_outlying_intersections(object(c, label)?, *allowed)
+                .map(|_| ())
                 .map_err(|e| e.to_string()),
             Self::RegularVertex { label, x, y } => c
                 .restore_regular_vertex(object(c, label)?, *x, *y)
@@ -358,6 +369,13 @@ impl fmt::Display for Property {
             Self::ClosestCircleAngle { label, angle } => {
                 write!(f, "$closestCircleAngle({}, {angle:?})", encode_text(label))
             }
+            Self::OutlyingIntersections { label, allowed } => {
+                write!(
+                    f,
+                    "$outlyingIntersections({}, {allowed})",
+                    encode_text(label)
+                )
+            }
             Self::RegularVertex { label, x, y } => {
                 write!(f, "$regularVertex({}, {x:?}, {y:?})", encode_text(label))
             }
@@ -499,6 +517,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$equationForm(")
         && !line.starts_with("$cellInput(")
         && !line.starts_with("$closestCircleAngle(")
+        && !line.starts_with("$outlyingIntersections(")
         && !line.starts_with("$regularVertex(")
     {
         return None;
@@ -589,6 +608,12 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
             ("$closestCircleAngle", [label, angle]) => Ok(Property::ClosestCircleAngle {
                 label: decode_text(label)?,
                 angle: angle.parse().map_err(|_| "invalid closest-circle angle")?,
+            }),
+            ("$outlyingIntersections", [label, allowed]) => Ok(Property::OutlyingIntersections {
+                label: decode_text(label)?,
+                allowed: allowed
+                    .parse()
+                    .map_err(|_| "invalid outlying intersections flag")?,
             }),
             ("$regularVertex", [label, x, y]) => Ok(Property::RegularVertex {
                 label: decode_text(label)?,

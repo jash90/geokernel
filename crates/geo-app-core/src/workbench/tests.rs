@@ -318,6 +318,95 @@ fn moving_a_dependent_object_is_rejected() {
 }
 
 #[test]
+fn outlying_intersections_are_an_edited_property_that_survives_undo_and_files() {
+    use crate::properties::{EditError, Field};
+    let mut w = Workbench::from_script(
+        "A = (0, 0)\nB = (4, 0)\ns = Segment(A, B)\nt = Segment(A, B)\n\
+         k = CircularArc(A, B, (0, 4))\nC = (6, -3)\nD = (6, 3)\ng = Line(C, D)\n\
+         P = Intersect(s, g)\nQ = Intersect(t, g)\nR = Intersect(k, g, 1)\n",
+    )
+    .unwrap();
+    let id = |w: &Workbench, label: &str| w.construction().id(label).unwrap();
+    let value = |w: &Workbench, label: &str| w.construction().value(id(w, label));
+    let crossing = Value::Point { x: 6.0, y: 0.0 };
+    assert_eq!(value(&w, "P"), Value::Undefined);
+    assert_eq!(
+        w.property_value(id(&w, "s"), Field::OutlyingIntersections),
+        "false"
+    );
+    // The dialog offers the flag to a segment, a ray, an arc or a sector.
+    for label in ["s", "t", "k"] {
+        assert!(Field::OutlyingIntersections.supports(w.construction(), id(&w, label)));
+    }
+    for label in ["g", "A", "P"] {
+        assert!(!Field::OutlyingIntersections.supports(w.construction(), id(&w, label)));
+    }
+    w.edit_property(&["s".into()], Field::OutlyingIntersections, "true", None)
+        .unwrap();
+    assert_eq!(value(&w, "P"), crossing);
+    assert_eq!(
+        w.property_value(id(&w, "s"), Field::OutlyingIntersections),
+        "true"
+    );
+    // The same value again edits nothing, and another kind refuses the flag.
+    let version = w.version();
+    w.edit_property(&["s".into()], Field::OutlyingIntersections, "true", None)
+        .unwrap();
+    assert_eq!(w.version(), version);
+    assert_eq!(
+        w.edit_property(&["g".into()], Field::OutlyingIntersections, "true", None),
+        Err(EditError::InvalidValue)
+    );
+    // The journal keeps the line, so undo, redo and a snapshot keep the value.
+    assert!(w
+        .snapshot_text()
+        .contains("$outlyingIntersections(_73, true)"));
+    assert!(w.undo());
+    assert_eq!(value(&w, "P"), Value::Undefined);
+    assert!(w.redo());
+    assert_eq!(value(&w, "P"), crossing);
+    let mut snapshot = Workbench::default();
+    assert!(snapshot
+        .restore_text(&w.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(value(&snapshot, "P"), crossing);
+    // The file saves the flag of every segment, ray, arc and sector, and no
+    // other kind, as the reference does.
+    let flag_of = |xml: &str, label: &str| {
+        let start = xml.find(&format!("label=\"{label}\">")).unwrap();
+        let block = &xml[start..start + xml[start..].find("</element>").unwrap()];
+        [true, false]
+            .into_iter()
+            .find(|allowed| block.contains(&format!("<outlyingIntersections val=\"{allowed}\"/>")))
+    };
+    let bytes = w.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert_eq!(flag_of(&xml, "s"), Some(true));
+    assert_eq!(flag_of(&xml, "t"), Some(false));
+    assert_eq!(flag_of(&xml, "k"), Some(false));
+    assert_eq!(flag_of(&xml, "g"), None);
+    assert_eq!(flag_of(&xml, "P"), None);
+    // The reader sets the flag before it reads the intersections the file
+    // makes with the object, so the same construction comes back.
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "archive").unwrap();
+    assert_eq!(value(&reopened, "P"), crossing);
+    assert_eq!(value(&reopened, "Q"), Value::Undefined);
+    assert_eq!(
+        reopened.property_value(id(&reopened, "s"), Field::OutlyingIntersections),
+        "true"
+    );
+    reopened
+        .edit_property(&["s".into()], Field::OutlyingIntersections, "false", None)
+        .unwrap();
+    assert_eq!(value(&reopened, "P"), Value::Undefined);
+    let bytes = reopened.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert_eq!(flag_of(&xml, "s"), Some(false));
+}
+
+#[test]
 fn a_slow_plot_slider_assignment_survives_undo_and_redo() {
     let mut w = Workbench::from_script("f(x) = x\ng = SlowPlot(f)\np = g(2)\n").unwrap();
     let value = |w: &Workbench| {

@@ -9,7 +9,9 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 use super::roots::{cubic, quadratic};
+use crate::algo::arc::ArcData;
 use crate::algo::conic_nd::{my_length, ConicData, ConicType};
+use crate::algo::path::conic_parameter;
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -39,6 +41,37 @@ pub(super) fn distance(conic: &ConicData, point: (f64, f64)) -> f64 {
         _ => return f64::NAN,
     };
     my_length(x - qx, y - qy)
+}
+
+/// `GeoConicPart.distance(x, y, helper)`. The parameter of the point is
+/// taken relative to the part (`GeoConicPartParameters.setEllipseParameter`);
+/// outside `[0, 1]` the foot of the distance is an end of the part
+/// (`clipEllipseParameter` takes the start once the parameter is beyond the
+/// middle of the rest of the conic, the end otherwise), else it is the
+/// point of the conic that [`distance`] finds.
+pub(super) fn part_distance(part: &ArcData, point: (f64, f64)) -> f64 {
+    let conic = &part.conic;
+    if !matches!(conic.ty, ConicType::Circle | ConicType::Ellipse) {
+        return distance(conic, point);
+    }
+    let t = conic_parameter(conic, point, false);
+    let t = if t < 0.0 { t + TAU } else { t };
+    let t = t - part.start;
+    let t = (if t < 0.0 { t + TAU } else { t }) / part.extent;
+    if (0.0..=1.0).contains(&t) {
+        return distance(conic, point);
+    }
+    let angle = if t > 0.5 + PI / part.extent {
+        part.start
+    } else {
+        part.start + part.extent
+    };
+    let [a, b] = conic.half_axes;
+    let (x, y) = (a * angle.cos(), b * angle.sin());
+    let [[ex, ey], [fx, fy]] = conic.eigenvec;
+    let [mx, my] = conic.midpoint;
+    let foot = (x * ex + y * fx + mx, x * ey + y * fy + my);
+    my_length(point.0 - foot.0, point.1 - foot.1)
 }
 
 fn project_line([a, b, c]: [f64; 3], (x, y): (f64, f64)) -> (f64, f64) {

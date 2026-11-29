@@ -2,7 +2,7 @@
 
 use super::{
     circle_points,
-    conics::{on_part, Intersection, SavedSlots},
+    conics::{part_incident, Intersection, Parts, SavedSlots},
     general_conic_points, on_circle_by_construction, on_general_conic_by_construction, other_point,
     shared_point_case, Conic, Pt,
 };
@@ -242,13 +242,15 @@ impl Group for PairDef {
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Operand {
     Full(ConicData),
-    Limited(ArcData),
+    /// An arc or a sector with its flag for outlying intersections.
+    Limited(ArcData, bool),
 }
 
 impl Operand {
     pub(super) fn get(c: &Construction, id: Id) -> Option<Self> {
         if let Some(part) = c.arc(id) {
-            part.defined.then_some(Self::Limited(part))
+            part.defined
+                .then_some(Self::Limited(part, c.allow_outlying_intersections(id)))
         } else {
             c.conic(id).filter(|d| d.defined).map(Self::Full)
         }
@@ -257,14 +259,24 @@ impl Operand {
     pub(super) fn conic(&self) -> &ConicData {
         match self {
             Self::Full(data) => data,
-            Self::Limited(part) => &part.conic,
+            Self::Limited(part, _) => &part.conic,
         }
     }
 
+    pub(super) fn part(&self) -> Option<&ArcData> {
+        match self {
+            Self::Full(_) => None,
+            Self::Limited(part, _) => Some(part),
+        }
+    }
+
+    /// `isIntersectionPointIncident`: a full conic and a part that allows
+    /// outlying intersections take every point of their conic, a part
+    /// otherwise only the points of the part.
     pub(super) fn contains(&self, point: (f64, f64)) -> bool {
         match self {
             Self::Full(_) => true,
-            Self::Limited(part) => on_part(part, point),
+            Self::Limited(part, outlying) => part_incident(part, *outlying, point),
         }
     }
 
@@ -272,7 +284,9 @@ impl Operand {
         match (a, b) {
             (None, None) => true,
             (Some(Self::Full(a)), Some(Self::Full(b))) => a.same(&b),
-            (Some(Self::Limited(a)), Some(Self::Limited(b))) => a.same(&b),
+            (Some(Self::Limited(a, outlying)), Some(Self::Limited(b, other))) => {
+                a.same(&b) && outlying == other
+            }
             _ => false,
         }
     }
@@ -305,10 +319,13 @@ impl PairState {
 
     fn recompute(&mut self, continuous: bool) {
         if let [Some(a), Some(b)] = &self.operands {
-            self.intersection
-                .update(a.conic(), b.conic(), continuous, |point| {
-                    a.contains(point) && b.contains(point)
-                });
+            self.intersection.update(
+                a.conic(),
+                b.conic(),
+                Parts::new(a.part(), b.part()),
+                continuous,
+                |point| a.contains(point) && b.contains(point),
+            );
         } else {
             self.intersection.undefined();
         }

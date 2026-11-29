@@ -1,0 +1,249 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "outlying-commontangent-001",
+      "group": "outlying",
+      "script": [
+        "O = (0, 0)",
+        "A = (4, 0)",
+        "B = (-4, 0)",
+        "k = CircularArc(O, A, B)",
+        "D = (6, 0)",
+        "E = (7, 0)",
+        "d = Circle(D, E)",
+        "t = Tangent(k, d)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 0.0, "y": 4.0 },
+        { "action": "outlying_intersections", "label": "k", "allowed": true },
+        { "action": "outlying_intersections", "label": "k", "allowed": false },
+        { "action": "move", "label": "D", "x": 8.0, "y": 0.0 },
+        { "action": "outlying_intersections", "label": "k", "allowed": true },
+        { "action": "outlying_intersections", "label": "k", "allowed": false },
+        { "action": "move", "label": "A", "x": 4.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 12.566370614359172,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 3.141592653589793,
+            "arc_length": 12.566370614359172,
+            "area": 25.132741228718345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.0000000000000013, "b": 3.464101615137758, "c": -16.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 3.3333333333333326, "b": 2.211083193570285, "c": -16.0 }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.283185307179586,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 3.141592653589793,
+            "arc_length": 6.283185307179586,
+            "area": 4.5663706143591725,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t_{2}": { "type": "line", "defined": false }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.283185307179586,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 3.141592653589793,
+            "arc_length": 6.283185307179586,
+            "area": 4.5663706143591725,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 2.0000000000000013, "b": 3.464101615137758, "c": -16.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 3.3333333333333326, "b": 2.211083193570285, "c": -16.0 }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.283185307179586,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 3.141592653589793,
+            "arc_length": 6.283185307179586,
+            "area": 4.5663706143591725,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t_{2}": { "type": "line", "defined": false }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.283185307179586,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 3.141592653589793,
+            "arc_length": 6.283185307179586,
+            "area": 4.5663706143591725,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 8.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t_{2}": { "type": "line", "defined": false }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.283185307179586,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 3.141592653589793,
+            "arc_length": 6.283185307179586,
+            "area": 4.5663706143591725,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 8.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.4999999999999942, "b": 3.7080992435478897, "c": -16.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.500000000000004, "b": 3.122498999199247, "c": -16.0 }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.283185307179586,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 3.141592653589793,
+            "arc_length": 6.283185307179586,
+            "area": 4.5663706143591725,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 8.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": false },
+          "t_{2}": { "type": "line", "defined": false }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -4.0, "y": 0.0 },
+          "k": {
+            "type": "arc",
+            "defined": true,
+            "value": 12.566370614359172,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 3.141592653589793,
+            "arc_length": 12.566370614359172,
+            "area": 25.132741228718345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [4.0, 4.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "D": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 7.0, "y": 0.0 },
+          "d": { "type": "circle", "defined": true, "cx": 8.0, "cy": 0.0, "r": 1.0 },
+          "t_{1}": { "type": "line", "defined": true, "a": 1.4999999999999942, "b": 3.7080992435478897, "c": -16.0 },
+          "t_{2}": { "type": "line", "defined": true, "a": 2.500000000000004, "b": 3.122498999199247, "c": -16.0 }
+        }
+      ]
+    }
+  ]
+}

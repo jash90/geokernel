@@ -434,7 +434,6 @@ pub(crate) fn read(
         "parentLabel" => ("parentLabel", &["val"]),
         "tableview" => ("tableview", &["column", "points"]),
         "keepTypeOnTransform" => ("keepTypeOnTransform", &["val"]),
-        "outlyingIntersections" => ("outlyingIntersections", &["val"]),
         "showOnAxis" => ("showOnAxis", &["val"]),
         "symbolic" => ("symbolic", &["val"]),
         "simplifyCoefficients" => ("simplifyCoefficients", &["val"]),

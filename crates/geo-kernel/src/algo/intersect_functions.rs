@@ -476,7 +476,7 @@ impl FunctionIntersection {
         f: &impl Fn(f64) -> f64,
         work: &IntersectionWork,
     ) -> Vec<(f64, f64)> {
-        let Some(line) = Carrier::of(c, self.other) else {
+        let Some(line) = Carrier::intersection_carrier(c, self.other) else {
             return Vec::new();
         };
         let (a, b, d) = line.line;

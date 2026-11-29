@@ -1,0 +1,142 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "outlying-function-001",
+      "group": "outlying",
+      "script": [
+        "f(x) = x - 6",
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "s = Segment(A, B)",
+        "P = Intersect(f, s)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "outlying_intersections", "label": "s", "allowed": true },
+        { "action": "outlying_intersections", "label": "s", "allowed": false },
+        { "action": "move", "label": "B", "x": 8.0, "y": 0.0 },
+        { "action": "outlying_intersections", "label": "s", "allowed": true }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -14.0],
+              [-4.0, -10.0],
+              [-2.0, -8.0],
+              [-1.0, -7.0],
+              [-0.5, -6.5],
+              [0.0, -6.0],
+              [0.5, -5.5],
+              [1.0, -5.0],
+              [2.0, -4.0],
+              [4.0, -2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": false }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -14.0],
+              [-4.0, -10.0],
+              [-2.0, -8.0],
+              [-1.0, -7.0],
+              [-0.5, -6.5],
+              [0.0, -6.0],
+              [0.5, -5.5],
+              [1.0, -5.0],
+              [2.0, -4.0],
+              [4.0, -2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -14.0],
+              [-4.0, -10.0],
+              [-2.0, -8.0],
+              [-1.0, -7.0],
+              [-0.5, -6.5],
+              [0.0, -6.0],
+              [0.5, -5.5],
+              [1.0, -5.0],
+              [2.0, -4.0],
+              [4.0, -2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": false }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -14.0],
+              [-4.0, -10.0],
+              [-2.0, -8.0],
+              [-1.0, -7.0],
+              [-0.5, -6.5],
+              [0.0, -6.0],
+              [0.5, -5.5],
+              [1.0, -5.0],
+              [2.0, -4.0],
+              [4.0, -2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -14.0],
+              [-4.0, -10.0],
+              [-2.0, -8.0],
+              [-1.0, -7.0],
+              [-0.5, -6.5],
+              [0.0, -6.0],
+              [0.5, -5.5],
+              [1.0, -5.0],
+              [2.0, -4.0],
+              [4.0, -2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 }
+        }
+      ]
+    }
+  ]
+}

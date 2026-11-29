@@ -119,6 +119,7 @@ display instead. The Linux x86_64 harness records these cases with native Giac.
 | `reject` | `line`, optional `error` | Check that the command reports an error and creates no output. With `error`, the kernel's error must be exactly that text (GeoGebra's message is not recorded). |
 | `reload_ggb` | none | Save the construction in GeoGebra's file format and open it again. |
 | `slider_animation` | `label`, `options` | Check the saved animation step and speed of a slider. The harness supplies the values in `options` from the XML. |
+| `outlying_intersections` | `label`, `allowed` | Set whether intersections with the segment, ray, arc or sector `label` may lie outside it (`LimitedPath.setAllowOutlyingIntersections`, as the properties dialog does), and update what depends on it. The snapshot does not show the flag itself: the intersections do. |
 | `animate` | `frames` | Run that many frames of the playing sliders at 30 frames per second, the rate of a first frame: every playing number takes one animation step, the newest first, then what depends on the changed ones is updated once. |
 
 A `move` step may include `reference_parse_error`, which records whether the

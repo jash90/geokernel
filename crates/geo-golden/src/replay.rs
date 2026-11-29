@@ -242,6 +242,20 @@ fn replay_document(case: &Case) -> CaseOutcome {
             Step::SetSliderBounds { .. } => {
                 Err("unexpected slider bounds edit in a deletion case".into())
             }
+            Step::OutlyingIntersections { label, allowed } => {
+                let raw = if *allowed { "true" } else { "false" };
+                // The properties dialog's edit: journaled, so undo reverts it.
+                document
+                    .edit_property(
+                        std::slice::from_ref(label),
+                        geo_app_core::properties::Field::OutlyingIntersections,
+                        raw,
+                        None,
+                    )
+                    .map_err(|error| {
+                        format!("cannot set outlying intersections of `{label}`: {error:?}")
+                    })
+            }
             Step::Animate { .. } => Err("unexpected animation in a deletion case".into()),
         };
         if let Err(error) = result {
@@ -770,6 +784,12 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
             }
             .apply(c)?;
             Ok(None)
+        }
+        Step::OutlyingIntersections { label, allowed } => {
+            let id = c.id(label).ok_or(format!("unknown object `{label}`"))?;
+            c.set_allow_outlying_intersections(id, *allowed)
+                .map(|recomputed| (recomputed > 0).then_some(id))
+                .map_err(|e| format!("outlying intersections of `{label}`: {e}"))
         }
         Step::Animate { frames } => {
             for _ in 0..*frames {

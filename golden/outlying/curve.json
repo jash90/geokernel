@@ -1,0 +1,62 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "outlying-curve-001",
+      "group": "outlying",
+      "script": [
+        "c = Curve(t + 3, t - 3, t, -4, 4)",
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "s = Segment(A, B)",
+        "P = Intersect(c, s)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "outlying_intersections", "label": "s", "allowed": true },
+        { "action": "outlying_intersections", "label": "s", "allowed": false },
+        { "action": "move", "label": "B", "x": 8.0, "y": 0.0 },
+        { "action": "outlying_intersections", "label": "s", "allowed": true }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "curve", "defined": true, "start": -4.0, "end": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P_{1}": { "type": "point", "defined": false }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -4.0, "end": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -4.0, "end": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P_{1}": { "type": "point", "defined": false }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -4.0, "end": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 }
+        },
+        {
+          "c": { "type": "curve", "defined": true, "start": -4.0, "end": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 8.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+          "P_{1}": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 }
+        }
+      ]
+    }
+  ]
+}

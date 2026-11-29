@@ -130,6 +130,19 @@ pub enum ArcDef {
     InvertSegment { src: Id, circle: Id },
 }
 
+/// The data of an arc or sector that its conic does not hold, as
+/// [`ArcData::key`] gives it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct PartKey {
+    start: u64,
+    end: u64,
+    extent: u64,
+    positive: bool,
+    sector: bool,
+    defined: bool,
+    segment: Option<[(f64, f64); 2]>,
+}
+
 /// GeoGebra's `GeoConicPart` with its `GeoConicPartParameters`: the conic
 /// the part lies on, the range of its parameter and its measures.
 #[derive(Clone, Copy, Debug)]
@@ -184,6 +197,20 @@ impl ArcData {
             endpoint_parameters: [0.0; 2],
             defined: false,
             line_points: None,
+        }
+    }
+
+    /// The part without its conic, for an algorithm that compares the conic
+    /// on its own: bit for bit, as [`Self::same`] does.
+    pub(crate) fn key(&self) -> PartKey {
+        PartKey {
+            start: self.start.to_bits(),
+            end: self.end.to_bits(),
+            extent: self.extent.to_bits(),
+            positive: self.positive,
+            sector: self.sector,
+            defined: self.defined,
+            segment: self.line_points,
         }
     }
 

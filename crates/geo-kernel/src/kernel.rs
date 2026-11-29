@@ -174,7 +174,16 @@ impl Kind {
     pub const fn is_number(self) -> bool {
         matches!(self, Self::Number | Self::Angle)
     }
+
+    /// Whether the object is a `LimitedPath`: a segment, a ray, an arc or
+    /// a sector, whose intersections may be limited to the object itself.
+    pub const fn is_limited_path(self) -> bool {
+        matches!(self, Self::Segment | Self::Ray | Self::Arc | Self::Sector)
+    }
 }
+
+/// The kinds of [`Kind::is_limited_path`].
+pub const LIMITED_PATHS: &[Kind] = &[Kind::Segment, Kind::Ray, Kind::Arc, Kind::Sector];
 
 impl fmt::Display for Kind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -825,6 +834,23 @@ impl Def {
         ) || matches!(*self, Def::AngleObject(d) if d.is_free())
     }
 
+    /// The object whose image this definition is, when a geometric
+    /// transform keeps the type of a segment, ray, arc or sector
+    /// (`LimitedPath.createTransformedObject`).
+    pub(crate) fn transform_source(&self) -> Option<Id> {
+        match self {
+            Def::Transform(d) => Some(algo::transform::source_of(d)),
+            Def::Arc(
+                ArcDef::Transform { src, .. }
+                | ArcDef::TranslatePart { src, .. }
+                | ArcDef::InvertPart { src, .. }
+                | ArcDef::InvertSegment { src, .. },
+            ) => Some(*src),
+            Def::Vector(VectorDef::Translate { src, .. }) => Some(*src),
+            _ => None,
+        }
+    }
+
     /// The objects this definition reads. An expression reads the objects
     /// of its tree, which [`expr::parents`] lists, and an equation those of
     /// its coefficients ([`expr::equation::parents`]).
@@ -1171,6 +1197,9 @@ pub struct Construction {
     free_booleans: Vec<Id>,
     appearance_channels: std::collections::BTreeMap<Id, [Option<appearance::Channel>; 4]>,
     appearances: std::collections::BTreeMap<Id, appearance::Appearance>,
+    /// The segments, rays, arcs and sectors that allow intersections
+    /// outside themselves (`LimitedPath.allowOutlyingIntersections`).
+    outlying_intersections: std::collections::BTreeSet<Id>,
     drawing_styles: std::collections::BTreeMap<Id, DrawingStyle>,
     drawing_layers: u16,
     text_presentations: HashMap<Id, text::TextOverrides>,
@@ -1930,6 +1959,50 @@ impl Construction {
         Ok(self.propagate(id))
     }
 
+    /// Whether intersections with this segment, ray, arc or sector may lie
+    /// outside it (`LimitedPath.allowOutlyingIntersections`). Off for every
+    /// other kind.
+    pub fn allow_outlying_intersections(&self, id: Id) -> bool {
+        self.outlying_intersections.contains(&id) && self.kind(id).is_limited_path()
+    }
+
+    /// Sets whether intersections with this segment, ray, arc or sector may
+    /// lie outside it, as the properties dialog does, and updates the
+    /// objects that read it.
+    pub fn set_allow_outlying_intersections(
+        &mut self,
+        id: Id,
+        allowed: bool,
+    ) -> Result<usize, Error> {
+        if !self.exists(id) {
+            return Err(Error::UnknownObject);
+        }
+        if !self.kind(id).is_limited_path() {
+            return Err(Error::WrongKind {
+                label: self.label(id).to_owned(),
+                expected: LIMITED_PATHS,
+                found: self.kind(id),
+            });
+        }
+        if allowed == self.outlying_intersections.contains(&id) {
+            return Ok(0);
+        }
+        if allowed {
+            self.outlying_intersections.insert(id);
+        } else {
+            self.outlying_intersections.remove(&id);
+        }
+        Ok(self.propagate(id))
+    }
+
+    /// Gives a new object of a limited-path kind the flag of the limited
+    /// path it is an image of (`GeoElement.setVisualStyleForTransformations`).
+    pub(crate) fn copy_outlying_intersections(&mut self, from: Id, to: Id) {
+        if self.kind(to).is_limited_path() && self.allow_outlying_intersections(from) {
+            self.outlying_intersections.insert(to);
+        }
+    }
+
     /// `±∞` when `id` is an expression number whose value is infinite.
     /// GeoGebra counts such a number as defined: [`Self::value`] reports
     /// it as `Value::Number` of that infinity, and expressions that read
@@ -2337,6 +2410,7 @@ impl Construction {
             .truncate(self.free_booleans.partition_point(|id| id.0 < at.len));
         self.drawing_styles.split_off(&Id(at.len));
         self.appearances.split_off(&Id(at.len));
+        self.outlying_intersections.split_off(&Id(at.len));
         self.appearance_channels.split_off(&Id(at.len));
         self.equation_forms.retain(|id, _| id.0 < at.len);
         self.construction_sources.retain(|id, source| {
@@ -2876,6 +2950,12 @@ impl Construction {
         self.defs[id.0] = def;
         self.values[id.0] = self.store_point_coordinates(id.0, value);
         self.hints[id.0] = hint;
+        // The flag belongs to a limited path: a replacement of another kind
+        // drops it, one of a limited path keeps it, as the reference keeps
+        // the object it belongs to.
+        if !def.kind().is_limited_path() {
+            self.outlying_intersections.remove(&id);
+        }
         expr::refresh_armed(self, id);
         let requires_replay = if let Some(bounds) = bounds {
             let old_max = self.slider_upper_bound(id);
@@ -3575,6 +3655,11 @@ impl Construction {
             }
         }
         self.by_label.insert(label.to_string(), id);
+        // The image of a limited path that keeps its type starts with the
+        // outlying intersections of the original (`Transform.transform`).
+        if let Some(source) = def.transform_source() {
+            self.copy_outlying_intersections(source, id);
+        }
         if let Some(address) = crate::spreadsheet::Address::parse(label) {
             self.spreadsheet_slots.entry(address).or_insert(id);
         }
@@ -7020,6 +7105,111 @@ mod tests {
         assert!(c.value(s).is_defined());
         c.set_number(n, -2.0).unwrap();
         assert_eq!(c.value(s), Value::Undefined);
+    }
+
+    #[test]
+    fn outlying_intersections_follow_the_limited_path_that_allows_them() {
+        let mut c = crate::script::load(concat!(
+            "A = (0, 0)\nB = (4, 0)\ns = Segment(A, B)\n",
+            "C = (6, -3)\nD = (6, 3)\ng = Line(C, D)\n",
+            "P = Intersect(s, g)\nQ = Distance(P, A)\n",
+        ))
+        .unwrap();
+        let (s, p, q, a, g) = (
+            c.id("s").unwrap(),
+            c.id("P").unwrap(),
+            c.id("Q").unwrap(),
+            c.id("A").unwrap(),
+            c.id("g").unwrap(),
+        );
+        assert_eq!(c.value(p), Value::Undefined);
+        assert!(!c.allow_outlying_intersections(s));
+        // The objects that read the segment follow the edit.
+        assert_eq!(c.set_allow_outlying_intersections(s, true).unwrap(), 2);
+        assert_eq!(c.value(p), Value::Point { x: 6.0, y: 0.0 });
+        assert_eq!(c.value(q), Value::Number(6.0));
+        assert_eq!(c.set_allow_outlying_intersections(s, true).unwrap(), 0);
+        assert_eq!(c.set_allow_outlying_intersections(s, false).unwrap(), 2);
+        assert_eq!(c.value(p), Value::Undefined);
+        assert_eq!(c.value(q), Value::Undefined);
+        // Only a segment, ray, arc or sector has the flag.
+        assert!(matches!(
+            c.set_allow_outlying_intersections(a, true),
+            Err(Error::WrongKind {
+                found: Kind::Point,
+                ..
+            })
+        ));
+        assert!(matches!(
+            c.set_allow_outlying_intersections(g, true),
+            Err(Error::WrongKind {
+                found: Kind::Line,
+                ..
+            })
+        ));
+        assert_eq!(
+            c.set_allow_outlying_intersections(Id(c.len()), true),
+            Err(Error::UnknownObject)
+        );
+        // The script states the flag as a saved property of the object.
+        let property = |label: &str, allowed| {
+            crate::script::saved::Property::OutlyingIntersections {
+                label: label.into(),
+                allowed,
+            }
+            .to_string()
+        };
+        assert_eq!(property("s", true), "$outlyingIntersections(_73, true)");
+        assert_eq!(crate::script::exec(&mut c, &property("s", true)), Ok(None));
+        assert!(c.allow_outlying_intersections(s));
+        assert_eq!(c.value(p), Value::Point { x: 6.0, y: 0.0 });
+        assert!(crate::script::exec(&mut c, &property("g", true)).is_err());
+        assert!(crate::script::exec(&mut c, "$outlyingIntersections(_73, maybe)").is_err());
+        assert_eq!(crate::script::exec(&mut c, &property("s", false)), Ok(None));
+        assert!(!c.allow_outlying_intersections(s));
+        assert_eq!(c.value(p), Value::Undefined);
+        // Rolling back to before an object removes its flag with it.
+        let checkpoint = c.checkpoint();
+        crate::script::exec(&mut c, "t = Segment(C, D)").unwrap();
+        let t = c.id("t").unwrap();
+        c.set_allow_outlying_intersections(t, true).unwrap();
+        c.rollback(checkpoint).unwrap();
+        assert!(!c.exists(t));
+        crate::script::exec(&mut c, "t = Segment(C, D)").unwrap();
+        assert!(!c.allow_outlying_intersections(c.id("t").unwrap()));
+    }
+
+    #[test]
+    fn an_image_of_a_limited_path_keeps_its_outlying_intersections() {
+        let mut c = crate::script::load(concat!(
+            "A = (0, 0)\nB = (4, 0)\ns = Segment(A, B)\nO = (0, 1)\nU = (0, 3)\n",
+            "m = Line(O, U)\nk = CircularArc(A, B, (0, 4))\nw = Vector((1, 1))\n",
+        ))
+        .unwrap();
+        let (s, k) = (c.id("s").unwrap(), c.id("k").unwrap());
+        c.set_allow_outlying_intersections(s, true).unwrap();
+        let image = |c: &mut Construction, line: &str| {
+            crate::script::exec(c, line)
+                .unwrap_or_else(|e| panic!("{line}: {e}"))
+                .unwrap_or_else(|| panic!("{line} made no object"))
+        };
+        let t = image(&mut c, "t = Reflect(s, m)");
+        assert_eq!(c.kind(t), Kind::Segment);
+        assert!(c.allow_outlying_intersections(t));
+        // The arc does not allow them, so neither does its image.
+        let l = image(&mut c, "l = Reflect(k, m)");
+        assert_eq!(c.kind(l), Kind::Arc);
+        assert!(!c.allow_outlying_intersections(l));
+        c.set_allow_outlying_intersections(k, true).unwrap();
+        let u = image(&mut c, "u = Translate(k, w)");
+        assert!(c.allow_outlying_intersections(u));
+        // The image in a point keeps it too.
+        let v = image(&mut c, "v = Mirror(s, A)");
+        assert_eq!(c.kind(v), Kind::Segment);
+        assert!(c.allow_outlying_intersections(v));
+        // The flag was read when the image was made: the original moves on.
+        c.set_allow_outlying_intersections(k, false).unwrap();
+        assert!(c.allow_outlying_intersections(u));
     }
 
     #[test]

@@ -118,6 +118,7 @@ impl Workbench {
                 .or_else(|| saved.and_then(|s| s.emphasize_right_angle))
                 .unwrap_or(true)
                 .to_string(),
+            OutlyingIntersections => c.allow_outlying_intersections(id).to_string(),
             Color => {
                 let Rgba { r, g, b, .. } = self.palette().static_color(id);
                 hex([r, g, b])
@@ -336,10 +337,25 @@ impl Workbench {
         // Graph edits, formula preparation and playback can revisit unrelated
         // objects. Keyed appearance records only need the target-count limit.
         let charged_targets = match field {
-            AngleInterval | LineEquation | ConicEquation | SliderMin | SliderMax | Condition
-            | Animating | AnimationSpeed | AnimationMode | DynamicRed | DynamicGreen
-            | DynamicBlue | DynamicAlpha | Anchor | TextSize | TextBold | TextItalic
-            | TextLatex => labels.len(),
+            AngleInterval
+            | LineEquation
+            | ConicEquation
+            | SliderMin
+            | SliderMax
+            | Condition
+            | Animating
+            | AnimationSpeed
+            | AnimationMode
+            | DynamicRed
+            | DynamicGreen
+            | DynamicBlue
+            | DynamicAlpha
+            | Anchor
+            | TextSize
+            | TextBold
+            | TextItalic
+            | TextLatex
+            | OutlyingIntersections => labels.len(),
             Absolute | PositionX | PositionY => labels
                 .iter()
                 .filter(|label| {
@@ -542,6 +558,12 @@ impl Workbench {
             Visible => return Ok(Change::Visibility(checked)),
             Condition => return Ok(Change::Condition(raw)),
             AngleInterval => return Ok(Change::Angle(AngleStyle::from_xml(integral))),
+            OutlyingIntersections => {
+                return saved(Property::OutlyingIntersections {
+                    label: label_owned(),
+                    allowed: checked,
+                });
+            }
             LineEquation | ConicEquation => {
                 let form = match (field, integral) {
                     (LineEquation, 1) => EquationForm::Explicit,

@@ -250,6 +250,7 @@ fn corpus() -> Vec<Case> {
                 Step::Reject { .. }
                 | Step::Delete { .. }
                 | Step::SetSliderBounds { .. }
+                | Step::OutlyingIntersections { .. }
                 | Step::SliderAnimation { .. }
                 | Step::Append { .. }
                 | Step::AnchorText { .. }

@@ -150,6 +150,7 @@ fields! {
     ImageBackground, Basic, "Obraz w tle", Check;
     AngleInterval, Basic, "Zakres kąta", Choice(&["0°–360°", "0°–180°", "180°–360°"]);
     RightAngle, Basic, "Wyróżnij kąt prosty", Check;
+    OutlyingIntersections, Basic, "Zezwól na przecięcia poza obiektem", Check;
     Color, Color, "Kolor obiektu", Color;
     FillOpacity, Color, "Krycie wypełnienia (%)", Integer(0, 100);
     TextBackground, Color, "Kolor tła tekstu", Color;
@@ -259,6 +260,8 @@ impl Field {
             ImageBackground | ImageInterpolate => image,
             AngleInterval => angle && !c.def(id).is_free(),
             RightAngle | AngleRadius => angle,
+            // The dialog offers it to every LimitedPath (OutlyingIntersectionsModel).
+            OutlyingIntersections => kind.is_limited_path(),
             PointSize | PointStyle => kind == K::Point,
             Thickness => {
                 line || fill
