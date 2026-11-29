@@ -82,6 +82,8 @@ To list candidate cases for new rows:
    `notes` column. `forms.csv` contains the signatures of in-scope commands.
 1. Groups `3d`, `spreadsheet`, `probability`, `cas`, `scripting`,
    `statistics`: status `out_of_scope`, priority empty.
+   For `scripting`, `docs/script-commands.csv` states the scope and the status
+   of each form until this rule drops the group.
 2. Hand-listed exceptions the kernel already covers in part: `notes` lists
    the covered forms (the status comes from rule 5); an alias copies its target.
    The list lives in `PARTIAL` in the script and comes from
