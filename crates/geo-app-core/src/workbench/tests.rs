@@ -262,12 +262,21 @@ fn a_move_to_the_same_place_shows_a_kept_distribution_without_an_undo_step() {
     let shown = values(&w);
     assert!(w.set_number(w.construction().id("l").unwrap(), -1.0));
     assert_eq!(values(&w), [Value::Undefined; 2]);
-    let depth = w.undo_depth();
+    let (depth, version) = (w.undo_depth(), w.version());
     let a = w.construction().id("A").unwrap();
     // The reference computes the cascade of the point; the move is no edit.
     assert!(!w.move_point(a, 1.0, 2.0));
     assert_eq!(values(&w), shown);
     assert_eq!(w.undo_depth(), depth);
+    assert_ne!(
+        w.version(),
+        version,
+        "views that cache the values read them again"
+    );
+    // With nothing to show again, the same move computes nothing.
+    let version = w.version();
+    assert!(!w.move_point(a, 1.0, 2.0));
+    assert_eq!(w.version(), version);
 }
 
 #[test]

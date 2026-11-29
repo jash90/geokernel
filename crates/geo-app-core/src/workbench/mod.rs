@@ -1203,12 +1203,14 @@ impl Workbench {
         let Ok(recomputed) = self.construction.move_point(id, x, y) else {
             return false;
         };
-        if same {
-            return false;
-        }
         // A point on a path goes where the kernel projects the position: it
-        // may stay where it was.
-        if bits(self.construction.stored_value(id)) == old {
+        // may stay where it was. The cascade of a point that stays can still
+        // change values (a kept distribution is shown again): no step of the
+        // undo list, but what is cached by the version is out of date.
+        if same || bits(self.construction.stored_value(id)) == old {
+            if recomputed > 0 {
+                self.version += 1;
+            }
             return false;
         }
         // The journal does not have the move yet: the undo step is taken
