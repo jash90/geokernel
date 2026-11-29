@@ -2939,25 +2939,13 @@ pub(crate) fn arithmetic_number(c: &Construction, text: &str) -> Option<f64> {
 /// evaluation exceeds its work budget.
 pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_argument(c, text).ok()?;
-    let arithmetic = |node: &Node| {
-        matches!(
-            node,
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Un(..) | Node::Bin(..)
-        ) && !matches!(
-            node,
-            // GeoGebra computes these two-number commands with an algorithm,
-            // so their result is dependent even over constants.
-            Node::Bin(
-                Bin::Mod
-                    | Bin::IntDiv
-                    | Bin::Gcd
-                    | Bin::Lcm
-                    | Bin::CommonDenominator
-                    | Bin::Max
-                    | Bin::Min,
-                ..
-            )
-        )
+    let arithmetic = |node: &Node| match node {
+        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Un(..) => true,
+        // GeoGebra computes the two-number commands other than `nCr` and
+        // `nPr` with an algorithm, so their result is dependent even over
+        // constants (as `dependent_list_item` decides).
+        Node::Bin(op, ..) => !op.is_command() || matches!(op, Bin::Ncr | Bin::Npr),
+        _ => false,
     };
     if parsed.uses_var
         || parsed.uses_y
