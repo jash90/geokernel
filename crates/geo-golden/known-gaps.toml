@@ -3196,3 +3196,17 @@ reason = "`⊗` of two lists is the cross product of the two triples in GeoGebra
 mismatches = ["0:script line 1"]
 failure = "`⊗` needs two vectors"
 
+# functexts (cases/reference)
+
+[[gap]]
+id = "functexts-zeta-001"
+reason = "The reference computes `zeta` with the vendored `org.geogebra.common.util.mathIT.Riemann` (GPL-3.0), whose numerical method this kernel does not port; the line is refused and nothing behind it is read. See DIFFERENCES.md."
+mismatches = ["0:script line 2"]
+failure = "unknown command `zeta`"
+
+[[gap]]
+id = "functexts-lambertw-001"
+reason = "The reference computes `LambertW` with a port of the GNU Scientific Library (GPL-3.0), whose numerical method this kernel does not port; the line is refused and nothing behind it is read. See DIFFERENCES.md."
+mismatches = ["0:script line 2"]
+failure = "unknown command `LambertW`"
+

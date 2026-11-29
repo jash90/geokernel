@@ -18,7 +18,12 @@ it is created gets no label in GeoGebra.
 
 The topics `spellings` and `lowercase` cover the other spellings of the
 functions (`asind`, `arcsind`, `atan2d`, `NRoot`, `ncr` in any case) and
-the commands of two numbers in any case (`mod`, `MOD`, ...).
+the commands of two numbers in any case (`mod`, `MOD`, ...). The topics
+`special`, `integrals`, `polygamma`, `beta`, `incomplete` and `betainc`
+cover the special functions (`erf`, `psi`, `Dirac`, `Heaviside`, the
+integrals, `polygamma`, `beta`, the incomplete gamma and beta functions);
+`derivatives` their derivatives without the CAS. `zeta` and `LambertW` are
+in cases/reference/functexts.json.
 """
 
 from caselib import Cases
@@ -508,6 +513,213 @@ case("lowercase", [
     {"action": "set_number", "label": "b", "value": -12.25},
     {"action": "set_number", "label": "b", "value": 0},
     {"action": "set_number", "label": "a", "value": -0.5},
+])
+
+# ------------------------------------------------------- special functions
+# The functions of the parser's table that commons-math computes
+# (`erf`, `psi`, `polygamma`, `beta`, `gamma(a, x)`, `gammaRegularized`,
+# the incomplete beta functions) and the integrals of `MyMath2`.
+# `Derivative` needs the CAS (it is undefined in the headless reference),
+# so the derivatives are recorded as `NDerivative`, `Tangent` and `Slope`.
+pattern("special", call("erf"))
+pattern("special", call("psi"))
+# `Dirac(0)` is infinite and `Dirac(x)` zero elsewhere
+pattern("special", call("Dirac"), number="0")
+pattern("special", call("Heaviside"))
+pattern("integrals", call("sinIntegral"))
+pattern("integrals", call("cosIntegral"))
+pattern("integrals", call("expIntegral"))
+
+# the order of `polygamma` is cut to an integer and selects `digamma` (0)
+# or `trigamma` (1); every other order is undefined
+pattern("polygamma", lambda arg: f"polygamma(1, {arg})")
+pattern("polygamma", lambda arg: f"polygamma(0, {arg})")
+case("polygamma", [
+    "g1 = polygamma(0, 2)", "g2 = polygamma(1, 2)", "g3 = polygamma(1.5, 2)", "g4 = polygamma(-1, 2)",
+    "g5 = polygamma(3, 2)", "g6 = polygamma(0/0, 2)", "g7 = polygamma(2, 2)", "g8 = polygamma(-0.5, 2)",
+    "g9 = polygamma(1/0, 2)", "g10 = polygamma(-1/0, 2)", "g11 = polygamma(10^10, 2)",
+    "g12 = polygamma(-10^10, 2)", "g13 = polygamma(true, 2)", "g14 = polygamma(1, 0.5)",
+    "g15 = polygamma(0, 0.5)", "g16 = polygamma(1, 49)", "g17 = polygamma(0, 48.5)",
+    "g18 = polygamma(1, 48.5)", "g19 = polygamma(1, -0.5)", "g20 = polygamma(0, -1.5)",
+    "g21 = polygamma(1, 3)", "g22 = polygamma(1, psi(2))",
+] + text_forms([f"g{k}" for k in range(1, 23)]), [
+    {"action": "reject", "line": "h1 = polygamma(2)"},
+    {"action": "reject", "line": "h2 = polygamma(2, 3, 4)"},
+    {"action": "reject", "line": "h3 = Polygamma(1, 2)"},
+    {"action": "reject", "line": "h4 = polygamma(1, (1, 2))"},
+])
+
+# outside the domain: undefined, or infinite at a pole
+case("special", [
+    "n1 = erf(1/0)", "n2 = erf(-1/0)", "n3 = erf(0/0)", "n4 = erf(45)", "n5 = erf(-45)",
+    "n6 = erf(20)", "n7 = erf(-20)", "n8 = erf(39)", "n9 = erf(0.9)", "n10 = erf(2)",
+    "n11 = psi(0)", "n12 = psi(-1)", "n13 = psi(-2)", "n14 = psi(1/0)", "n15 = psi(0/0)",
+    "n16 = psi(-1/0)", "n17 = psi(-0.5)", "n18 = psi(49)", "n19 = psi(48.5)", "n20 = psi(-2.5)",
+    "n21 = Dirac(0)", "n22 = Dirac(0/0)", "n23 = Dirac(1/0)", "n24 = Dirac(-1/0)",
+    "n25 = Heaviside(0)", "n26 = Heaviside(0/0)", "n27 = Heaviside(-1/0)", "n28 = Heaviside(1/0)",
+    "n29 = psi(true)", "n30 = Dirac(30°)",
+], [])
+case("integrals", [
+    "n1 = sinIntegral(0)", "n2 = sinIntegral(-1)", "n3 = sinIntegral(5)", "n4 = sinIntegral(1/0)",
+    "n5 = sinIntegral(-1/0)", "n6 = sinIntegral(2)", "n7 = sinIntegral(2.5)", "n8 = sinIntegral(3/2)",
+    "n9 = cosIntegral(0)", "n10 = cosIntegral(-1)", "n11 = cosIntegral(5)", "n12 = cosIntegral(1/0)",
+    "n13 = cosIntegral(2)", "n14 = cosIntegral(1)", "n15 = cosIntegral(0.5)", "n16 = cosIntegral(3/2)",
+    "n17 = expIntegral(0)", "n18 = expIntegral(-1)", "n19 = expIntegral(-5)", "n20 = expIntegral(1/0)",
+    "n21 = expIntegral(-1/0)", "n22 = expIntegral(5)", "n23 = expIntegral(50)", "n24 = expIntegral(-50)",
+    "n25 = expIntegral(1)", "n26 = expIntegral(0.5)", "n27 = expIntegral(3/2)",
+], [])
+
+# the binary functions: `beta(a, b)`, `gamma(a, x)` and `gammaRegularized(a, x)`
+pattern("beta", call("beta", "b"))
+pattern("incomplete", call("gamma", "b"))
+pattern("incomplete", call("gammaRegularized", "b"))
+case("incomplete", [
+    "b1 = beta(0, 1)", "b2 = beta(1, 0)", "b3 = beta(-2, 3)", "b4 = beta(2, -3)", "b5 = beta(0.5, 0.5)",
+    "b6 = beta(-1.1, -3.1)", "b7 = beta(1/0, 2)", "b8 = beta(1, 1/0)", "b9 = beta(1/0, 1/0)",
+    "b10 = beta(0/0, 1)", "b11 = beta(2, 1/0)", "b12 = beta(-0.5, 3)", "b13 = beta(170, 3)",
+    "b14 = beta(2, 100)", "b15 = beta(0.01, 0.01)",
+    "g1 = gamma(2, 0)", "g2 = gamma(-1, 1)", "g3 = gamma(0, 1)", "g4 = gamma(2, -1)", "g5 = gamma(1/0, 1)",
+    "g6 = gamma(2, 1/0)", "g7 = gamma(0.5, 1)", "g8 = gamma(-0.5, 1)", "g9 = gamma(170, 2)",
+    "g10 = gamma(100, 100)", "g11 = gamma(2, 200)", "g12 = gamma(0/0, 1)", "g13 = gamma(2, 0/0)",
+    "g14 = gamma(10, 0.5)", "g15 = gamma(1, 1)", "g16 = gamma(3, 3)",
+    "r1 = gammaRegularized(-1, 1)", "r2 = gammaRegularized(0, 1)", "r3 = gammaRegularized(2, -1)",
+    "r4 = gammaRegularized(1/0, 1)", "r5 = gammaRegularized(2, 1/0)", "r6 = gammaRegularized(0.5, 1)",
+    "r7 = gammaRegularized(-0.5, 1)", "r8 = gammaRegularized(100, 100)", "r9 = gammaRegularized(0/0, 1)",
+    "r10 = gammaRegularized(2, 0/0)", "r11 = gammaRegularized(10, 0.5)", "r12 = gammaRegularized(1, 1)",
+    "r13 = gammaRegularized(0.1, 0.1)", "r14 = gammaRegularized(1000, 1000)", "r15 = gammaRegularized(1, 0)",
+], [])
+
+# the functions of three arguments: the incomplete beta function and its
+# regularized form, read as `betaRegularized` or `ibeta`
+def ternary(topic, name, nested=None):
+    """A function of three arguments in every aspect: the first one varies
+    as in `pattern`, the second is `b` and the third is `0.5`."""
+    invoke = lambda arg: f"{name}({arg}, b, 0.5)"
+    c = invoke("a")
+    numbers = [
+        invoke("a"), invoke("2"), invoke("a + b"), invoke("a b"), invoke("-c"),
+        nested or f"{name}(a, b, beta(2, 2))",
+        f"2 {c}", f"{c} b", f"{c}^2", f"{c}^(-1)", f"b^{c}", f"a + {c}", f"{c} / b",
+    ]
+    x = invoke("x")
+    bodies = [
+        ("u0", f"u0(x) = {x}"),
+        ("w0", f"w0(x) = x {x} + {x}^2 / x - b^{x}"),
+    ]
+    record(topic, STANDARD, numbers, bodies)
+
+
+ternary("betainc", "beta")
+ternary("betainc", "betaRegularized")
+ternary("betainc", "ibeta", nested="ibeta(3, beta(2, 2), 0.5)")
+case("betainc", [
+    "b1 = beta(2, 3, 2)", "b2 = beta(2, 3, -1)", "b3 = beta(-2, 3, 0.5)", "b4 = beta(0, 3, 0.5)",
+    "b5 = beta(2, 0, 0.5)", "b6 = beta(2, 3, 0)", "b7 = beta(2, 3, 1)", "b8 = beta(2, 3, 1/0)",
+    "b9 = beta(2, 3, 0/0)", "b10 = beta(1/0, 3, 0.5)", "b11 = beta(2, 1/0, 0.5)",
+    "b12 = beta(0/0, 3, 0.5)", "b13 = beta(170, 3, 0.5)", "b14 = beta(0.01, 0.01, 0.5)",
+    "b15 = beta(2, 3, 0.25)", "b16 = beta(2, 3, 0.75)", "b17 = beta(100, 100, 0.5)",
+    "b18 = beta(0.5, 0.5, 0.5)", "b19 = beta(5, 2, 0.1)", "b20 = beta(2, 5, 0.9)",
+    "r1 = betaRegularized(2, 3, 2)", "r2 = betaRegularized(2, 3, -1)", "r3 = betaRegularized(-2, 3, 0.5)",
+    "r4 = betaRegularized(0, 3, 0.5)", "r5 = betaRegularized(2, 0, 0.5)", "r6 = betaRegularized(2, 3, 0)",
+    "r7 = betaRegularized(2, 3, 1)", "r8 = betaRegularized(2, 3, 1/0)", "r9 = betaRegularized(2, 3, 0/0)",
+    "r10 = betaRegularized(1/0, 3, 0.5)", "r11 = betaRegularized(0/0, 3, 0.5)",
+    "r12 = betaRegularized(0.01, 0.01, 0.5)", "r13 = betaRegularized(100, 100, 0.5)",
+    "r14 = betaRegularized(0.5, 0.5, 0.5)", "r15 = betaRegularized(5, 2, 0.1)",
+    "r16 = betaRegularized(2, 5, 0.9)", "r17 = ibeta(2, 3, 0)", "r18 = ibeta(2, 3, 1)",
+    "r19 = betaRegularized(170, 3, 0.5)", "r20 = betaRegularized(1000, 2, 0.5)",
+    "t1 = Text(b1, true)", "t2 = Text(r6, true)", "t3 = Text(r7, true)",
+], [])
+
+# `gamma(a, b, x)` is the `Gamma` distribution: the function table has
+# `gamma` of one or two arguments only, so three make the command. The
+# command in any other case than `gamma` is not read by this kernel.
+case("incomplete", [
+    "a = 2", "b = 3", "c = 1", "n1 = gamma(a, b, c)", "n2 = gamma(a, b, c, true)",
+    "n3 = gamma(a, b, c, false)",
+    "u1(x) = gamma(a, b, x)", "u2(x) = gamma(a, b, x, true)",
+    "m1 = gamma(a, c)", "m2 = gamma(a, a + b)", "m3 = gamma(a, b, a + b)",
+    # this kernel prints the value, not the definition, of a distribution
+    # command, so no text of `gamma(a, b, c)` is recorded
+] + text_forms(["u1", "u2", "m1", "m2"]), [
+    {"action": "reject", "line": "k1 = Gamma(a, b)"},
+    {"action": "reject", "line": "k3 = gammaRegularized(a)"},
+    {"action": "reject", "line": "k4 = gamma(a, b, c, d)"},
+    {"action": "set_number", "label": "c", "value": 4},
+])
+
+# another case, a wrong number of arguments, and spaces
+case("special", ["a = 0.5", "b = 2", "n1 = erf ( a )", "n2 = polygamma( 1 , 2 )", "n3 = beta( 2 , 3 )",
+                  "n4 = sinIntegral (1)", "n5 = Dirac( a , b )", "n6 = Heaviside ( 0 )",
+                  "n7 = psi( a )", "n8 = gamma( a , b )", "n9 = ibeta( 2 , 3 , 0.5 )"]
+     + text_forms([f"n{k}" for k in range(1, 10)]), [
+    {"action": "reject", "line": "k1 = Erf(a)"},
+    {"action": "reject", "line": "k2 = PSI(a)"},
+    {"action": "reject", "line": "k3 = dirac(a)"},
+    {"action": "reject", "line": "k4 = heaviside(a)"},
+    {"action": "reject", "line": "k5 = Beta(2, 3)"},
+    {"action": "reject", "line": "k6 = sinintegral(1)"},
+    {"action": "reject", "line": "k7 = CosIntegral(1)"},
+    {"action": "reject", "line": "k8 = expintegral(1)"},
+    {"action": "reject", "line": "k9 = erf(a, a)"},
+    {"action": "reject", "line": "k10 = psi(1, 2)"},
+    {"action": "reject", "line": "k11 = beta(2)"},
+    {"action": "reject", "line": "k12 = betaRegularized(2, 3)"},
+    {"action": "reject", "line": "k13 = ibeta(2, 3, 0.5, 1)"},
+    {"action": "reject", "line": "k14 = sinIntegral(1, 2)"},
+    {"action": "reject", "line": "k15 = Dirac()"},
+    {"action": "reject", "line": "k16 = erf"},
+    {"action": "reject", "line": "k17 = erf + 1"},
+    {"action": "reject", "line": "k18 = erf((1, 2))"},
+    {"action": "reject", "line": "k20 = beta(1, 2, 0.5, 2)"},
+    {"action": "reject", "line": "k21 = psi(a, a)"},
+    {"action": "reject", "line": "k22 = Heaviside(a, a)"},
+])
+
+# the values follow a number they read
+case("special", [
+    "a = 0.5", "n1 = erf(a)", "n2 = psi(a)", "n3 = sinIntegral(a)", "n4 = cosIntegral(a)",
+    "n5 = expIntegral(a)", "n6 = Heaviside(a)", "n7 = Dirac(a)", "n8 = polygamma(1, a)",
+    "n9 = beta(a, a)", "n10 = beta(a, a, a)", "n11 = betaRegularized(a, a, a)", "n12 = gamma(a, a)",
+    "n13 = gammaRegularized(a, a)", "n14 = ibeta(a, a, a)", "n15 = polygamma(a, a)",
+    "u1(x) = erf(x) + psi(a)", "u2(x) = beta(x, a, a) + gamma(x, a)",
+] + text_forms([f"n{k}" for k in range(1, 16)] + ["u1", "u2"]), [
+    {"action": "set_number", "label": "a", "value": 1.5},
+    {"action": "set_number", "label": "a", "value": 0},
+    {"action": "set_number", "label": "a", "value": -2.5},
+    {"action": "set_number", "label": "a", "value": 3},
+])
+
+# the derivatives without the CAS: `NDerivative`, and the tangent and its
+# slope. This kernel prints the value, not the definition, of these
+# commands, so no text of them is recorded.
+case("derivatives", [
+    "b = 3", "u1(x) = erf(x)", "d1 = NDerivative(u1)", "t1 = Tangent(0.5, u1)", "s1 = Slope(t1)",
+    "e1 = NDerivative(u1, 2)", "u2(x) = psi(x)", "d2 = NDerivative(u2)", "t2 = Tangent(1, u2)",
+    "s2 = Slope(t2)", "u3(x) = sinIntegral(x)", "d3 = NDerivative(u3)", "t3 = Tangent(2, u3)",
+    "s3 = Slope(t3)", "u4(x) = cosIntegral(x)", "d4 = NDerivative(u4)", "t4 = Tangent(2, u4)",
+    "s4 = Slope(t4)", "u5(x) = expIntegral(x)", "d5 = NDerivative(u5)", "t5 = Tangent(1, u5)",
+    "s5 = Slope(t5)", "u6(x) = Heaviside(x)", "d6 = NDerivative(u6)",
+    "u7(x) = Dirac(x)", "d7 = NDerivative(u7)",
+    "u8(x) = polygamma(1, x)", "d8 = NDerivative(u8)",
+    "u9(x) = polygamma(0, x)", "d9 = NDerivative(u9)",
+    "u10(x) = x!", "d10 = NDerivative(u10)", "l10 = Tangent(2, u10)", "s10 = Slope(l10)",
+    "u11(x) = gamma(x)", "d11 = NDerivative(u11)", "l11 = Tangent(2, u11)", "s11 = Slope(l11)",
+    "u12(x) = 2 erf(x) + erf(x)^2", "d12 = NDerivative(u12)", "l12 = Tangent(1, u12)",
+    "s12 = Slope(l12)",
+    "u13(x) = erf(2x) + psi(x^2) + sinIntegral(3x) b", "d13 = NDerivative(u13)",
+    "t13 = Tangent(1, u13)", "s13 = Slope(t13)",
+    "u14(x) = Heaviside(2x) + Dirac(x - 1)", "d14 = NDerivative(u14)",
+    "u15(x) = expIntegral(x^2) + cosIntegral(2x)", "d15 = NDerivative(u15)",
+    "u16(x) = polygamma(b, x)", "d16 = NDerivative(u16)",
+    "u17(x) = gamma(x, 3)", "d17 = NDerivative(u17)",
+    "u18(x) = beta(x, 3)", "d18 = NDerivative(u18)",
+    "u19(x) = betaRegularized(x, 3, 0.5)", "d19 = NDerivative(u19)",
+    "u20(x) = gammaRegularized(x, 3)", "d20 = NDerivative(u20)",
+], [
+    {"action": "set_number", "label": "b", "value": 0},
+    {"action": "set_number", "label": "b", "value": 1},
+    {"action": "set_number", "label": "b", "value": 1.5},
+    {"action": "set_number", "label": "b", "value": 2},
 ])
 
 cases.write()
