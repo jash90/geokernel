@@ -159,6 +159,10 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
                         && !has(existing_point)
                         && !has(line_like)))
         }
+        // A list of points is taken at any time; a second point finishes
+        // (`fitLine`: `addSelectedList(hits, 1, ..)` runs before the points).
+        // A click on empty space makes no point.
+        Tool::FitLine => n <= 1 && (existing_point(cand) || cand == Some(Kind::List)),
         Tool::Polar => {
             n < 2
                 && ((circle(cand) && !has(circle))
@@ -237,6 +241,7 @@ pub(super) enum Finish {
 pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
     let n = picks.len();
     let first = picks.first().copied();
+    let last = picks.last().copied();
     let done = match tool {
         Tool::Point | Tool::PointOnObject | Tool::Roots | Tool::Extremum => n == 1,
         Tool::SegmentFixed => {
@@ -278,6 +283,9 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
             None => false,
         },
         Tool::AngleBisector => n == 3 || (n == 2 && first != Some(Kind::Point)),
+        // The line is made as soon as a second point is picked
+        // (`selPoints() > 1`); a selection rectangle can bring more.
+        Tool::FitLine => n >= 2 || last == Some(Kind::List),
         Tool::CircleRadius => {
             return (n == 1).then_some(Finish::Ask(NumberRequest {
                 title: text::tool_caption(Tool::CircleRadius),
@@ -522,6 +530,15 @@ pub(super) fn build(
             format!("Polar({})", circle_last(&args)),
             Name::Fresh(Kind::Line),
         ),
+        // A list is the line's input as it is; the points go into a list of
+        // their own, which stays unnamed (`fitLine`: `wrapInList`).
+        Tool::FitLine => {
+            let list = match picks.iter().find(|p| p.kind() == Kind::List) {
+                Some(list) => list.label().to_owned(),
+                None => format!("{{{}}}", args.join(", ")),
+            };
+            (format!("FitLine({list})"), Name::Fresh(Kind::Line))
+        }
         Tool::Polygon => (
             format!("Polygon({})", args.join(", ")),
             Name::Polygon(args.len()),
@@ -646,6 +663,7 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
         (Tool::Polar, 0) => Hint::PointThenCircle,
         (Tool::Polar, _) if first == Some(Kind::Circle) => Hint::Point,
         (Tool::Polar, _) => Hint::Circle,
+        (Tool::FitLine, _) => Hint::FitLinePoints,
         (Tool::Circle, 0) => Hint::CenterOfCircle,
         (Tool::Circle, _) => Hint::PointOnCircle,
         (Tool::CircleRadius, _) => Hint::CenterOfCircle,

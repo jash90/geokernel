@@ -37,6 +37,11 @@ id = "rotateByAngleToolMultipleObjectsToNewPoint"
 category = "selection"
 reason = "upstream drag-selects two circles and rotates them by 180deg around a new point; no box selection in the window"
 
+[[gap]]
+id = "fitLineForPointsSelectedBeforeModeChange"
+category = "selection"
+reason = "upstream right-drags a selection rectangle in the move mode, which selects the three points, then switches to the fit line mode, which takes the rectangle still drawn as its input (usesSelectionRectangleAsInput); the window's move tool has no selection rectangle (a right drag pans the view), and the rectangle exists for the fit line tool alone, so no line is made"
+
 [[missing]]
 method = "EuclidianControllerTest.penTool"
 tool = "pen"

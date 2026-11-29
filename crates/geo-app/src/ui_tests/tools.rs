@@ -71,6 +71,7 @@ fn every_tool_works_with_real_clicks() {
             Tool::AngleBisector => ("g", Kind::Line, "AngleBisector(A, C, B)"),
             Tool::Tangents => ("g_{1}", Kind::Line, "Tangent(C, k)"),
             Tool::Polar => ("g", Kind::Line, "Polar(C, k)"),
+            Tool::FitLine => ("g", Kind::Line, "FitLine({A, C})"),
             Tool::Polygon => ("t1", Kind::Polygon, "Polygon(A, B, C)"),
             Tool::RegularPolygon => ("q1", Kind::Polygon, "Polygon(A, B, a)"),
             Tool::Circle => ("c", Kind::Circle, "Circle(A, C)"),

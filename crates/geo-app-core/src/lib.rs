@@ -27,6 +27,7 @@ pub mod layout;
 pub mod metrics;
 pub mod palette;
 pub mod properties;
+pub mod rectangle;
 pub mod scriptlog;
 pub mod shape;
 pub mod snap;

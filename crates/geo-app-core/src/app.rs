@@ -221,10 +221,10 @@ pub struct App {
     /// An axis the current drag rescales (`camera::axis_scale`), with the
     /// world value the press grabbed on it.
     pub axis: Option<crate::camera::AxisDrag>,
-    /// The press of a zoom rectangle drag, in the area's pixels.
-    pub rect_from: Option<(f64, f64)>,
-    /// The pointer's last place of the rectangle drag, for its preview.
-    pub rect_to: Option<(f64, f64)>,
+    /// The rectangle the drag in progress pulls out of the drawing: the
+    /// zoom in tool's, or the selection rectangle of a tool that takes what
+    /// it encloses (`rectangle::Rectangle`).
+    pub rectangle: Option<crate::rectangle::Rectangle>,
     /// The zoom factor the keyboard asked for (Ctrl + plus / minus), about
     /// the last pointer position (spec D14).
     pub key_zoom: Option<f64>,
@@ -321,8 +321,7 @@ impl App {
             pinch: None,
             touch_target: None,
             axis: None,
-            rect_from: None,
-            rect_to: None,
+            rectangle: None,
             key_zoom: None,
             was_typing: false,
             label_rects: RefCell::new(Vec::new()),
@@ -514,6 +513,8 @@ impl App {
         self.relation_report = None;
         self.tool.reset();
         self.tool_press = None;
+        // A rectangle the tool was dragging out is abandoned with it.
+        self.rectangle = None;
         self.wb.cancel_tool_use();
         // An eraser stroke stops here (the reference's drag goes to the new
         // mode's handler); what it deleted so far stays as one undo step

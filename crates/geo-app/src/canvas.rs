@@ -15,6 +15,7 @@ use crate::view::{self, Camera};
 use eframe::egui::{self, pos2, vec2, Rect, Sense, Stroke, Ui};
 use geo_app_core::app::InputBoxEdit;
 use geo_app_core::camera;
+use geo_app_core::rectangle::Rectangle;
 use geo_app_core::text::{self, Label};
 use geo_kernel::kernel::{Id, Kind, Value};
 
@@ -522,7 +523,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     // press on an axis rescales that axis instead of panning when the view
     // can be scaled there (`moveAxesPossible`): the view-move tool, or any
     // tool with Shift. The zoom in tool drags a rectangle out (`processZoomRectangle`);
-    // its zoom out kin has no rectangle.
+    // its zoom out kin has no rectangle. The create list tool and the fit
+    // line tool drag a selection rectangle out and take what it encloses
+    // at the release (`allowSelectionRectangle`); the fit line tool's
+    // starts only from empty space.
     let shift = fed.pressed_mods.shift && !fed.pressed_mods.ctrl;
     let space = ui.input(|i| i.key_down(egui::Key::Space));
     let modifiers_pan = shift || space;
@@ -605,7 +609,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let mut refused = None;
     let mut erase = false;
     let mut axis = None;
-    let mut rect_from = None;
+    let mut rectangle = None;
     let intents = gesture.end_frame(|origin| {
         let ((sx, sy), pt) = at_press(app, origin.egui());
         let c = app.wb.construction();
@@ -613,7 +617,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             return Grab::Nothing;
         }
         if tool == Tool::CreateList {
-            rect_from = Some((sx, sy));
+            rectangle = Some(Rectangle::selection((sx, sy)));
             return Grab::Rect;
         }
         if tool == Tool::ZoomIn || tool == Tool::ZoomOut {
@@ -623,7 +627,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             let empty =
                 hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none();
             if tool == Tool::ZoomIn && empty {
-                rect_from = Some((sx, sy));
+                rectangle = Some(Rectangle::zoom((sx, sy)));
                 return Grab::Rect;
             }
             return Grab::Nothing;
@@ -713,6 +717,16 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 return Grab::Nothing;
             }
         }
+        if tool == Tool::FitLine {
+            // The selection rectangle starts from empty space only; a drag
+            // that begins on an object drags nothing (`view.getHits()
+            // .isEmpty()` in `wrapMouseDraggedND`).
+            if hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| shown(app, id)).is_none() {
+                rectangle = Some(Rectangle::selection((sx, sy)));
+                return Grab::Rect;
+            }
+            return Grab::Nothing;
+        }
         let on_point = hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| {
             shown(app, id) && c.kind(id) == Kind::Point
         })
@@ -754,7 +768,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         // A drag that only changes the view (a pan, an axis rescale, a
         // zoom rectangle) holds no object.
         app.axis = axis;
-        app.rect_from = rect_from;
+        app.rectangle = rectangle;
     }
     if let (Some(pos), Some(mut drag)) = (intents.drag_to, app.drag) {
         // A drag that a pinch suspended and that now goes on is a gesture
@@ -808,9 +822,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             app.rules.scale_limits,
         );
     }
-    // The rectangle the zoom in tool drags out, for its preview.
-    if let (Some(pos), true) = (intents.drag_to, app.rect_from.is_some()) {
-        app.rect_to = Some(to_local(pos.egui()));
+    // The rectangle the drag pulls out, for its preview: the pointer only
+    // moves its corner.
+    if let (Some(pos), Some(rectangle)) = (intents.drag_to, app.rectangle.as_mut()) {
+        rectangle.drag_to(to_local(pos.egui()));
     }
     // The eraser deletes what it meets once the pointer went beyond the
     // click threshold (`draggingBeyondThreshold`), at each position the
@@ -831,47 +846,55 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     if let Some((dx, dy)) = intents.pan {
         cam.pan_pixels(dx as f64, dy as f64);
     }
-    // The zoom rectangle the release applies (`processZoomRectangle`):
-    // only the zoom in tool's, and only from 30 px on in both directions.
+    // What the rectangle of a drag that ended is for (`processZoomRectangle`,
+    // `processSelectionRectangle`): the zoom in tool's zooms the view to
+    // it, from 30 px on in both directions; a selection rectangle hands
+    // what it encloses to its tool, once it exists. The release has to be
+    // beyond the click threshold, except for the create list tool, which
+    // also takes a drag of a single move.
     if intents.end_drag {
-        if let (Some(from), Some(to)) = (app.rect_from, app.rect_to) {
-            if tool == Tool::CreateList {
-                let t = cam.transform(w, h);
-                let bounds = [
-                    from.0.min(to.0),
-                    from.1.min(to.1),
-                    from.0.max(to.0),
-                    from.1.max(to.1),
-                ];
-                let contains = |x, y| {
-                    let (x, y) = t.world_to_screen(x, y);
-                    (bounds[0]..=bounds[2]).contains(&x) && (bounds[1]..=bounds[3]).contains(&y)
-                };
-                let mut work_left = MAX_LIST_TOOL_WORK;
-                if let Some(hits) = rectangle_list_hits(app, contains, &mut work_left) {
-                    create_list(app, hits, work_left);
+        let dragged = intents.released.is_some_and(|r| r.beyond_threshold);
+        if let Some(rectangle) = app.rectangle.take() {
+            match rectangle {
+                Rectangle::Zoom { from, to } if dragged => {
+                    let (x0, y0, x1, y1) = camera::zoom_rectangle(from, to, w, h);
+                    if x1 - x0 >= camera::ZOOM_RECT_THRESHOLD
+                        && y1 - y0 >= camera::ZOOM_RECT_THRESHOLD
+                    {
+                        let t_now = cam.transform(w, h);
+                        let wx0 = t_now.screen_to_world(x0, y0).0;
+                        let wx1 = t_now.screen_to_world(x1, y0).0;
+                        let wy0 = t_now.screen_to_world(x0, y1).1;
+                        let wy1 = t_now.screen_to_world(x0, y0).1;
+                        cam = Camera::showing(
+                            view::Bounds {
+                                xmin: wx0,
+                                ymin: wy0,
+                                xmax: wx1,
+                                ymax: wy1,
+                            },
+                            w,
+                            h,
+                            app.rules.scale_limits,
+                        );
+                    }
                 }
-            } else if intents.released.is_some_and(|r| r.beyond_threshold) {
-                let (x0, y0, x1, y1) = camera::zoom_rectangle(from, to, w, h);
-                if x1 - x0 >= camera::ZOOM_RECT_THRESHOLD && y1 - y0 >= camera::ZOOM_RECT_THRESHOLD
-                {
-                    let t_now = cam.transform(w, h);
-                    let wx0 = t_now.screen_to_world(x0, y0).0;
-                    let wx1 = t_now.screen_to_world(x1, y0).0;
-                    let wy0 = t_now.screen_to_world(x0, y1).1;
-                    let wy1 = t_now.screen_to_world(x0, y0).1;
-                    cam = Camera::showing(
-                        view::Bounds {
-                            xmin: wx0,
-                            ymin: wy0,
-                            xmax: wx1,
-                            ymax: wy1,
-                        },
-                        w,
-                        h,
-                        app.rules.scale_limits,
-                    );
+                Rectangle::Selection(selection) if selection.started() => {
+                    let t = cam.transform(w, h);
+                    match tool {
+                        Tool::CreateList => {
+                            let mut work_left = MAX_LIST_TOOL_WORK;
+                            if let Some(hits) =
+                                rectangle_list_hits(app, &selection, &t, &mut work_left)
+                            {
+                                create_list(app, hits, work_left);
+                            }
+                        }
+                        Tool::FitLine if dragged => app.fit_line_rectangle(&t, &selection),
+                        _ => {}
+                    }
                 }
+                _ => {}
             }
         }
     }
@@ -1155,30 +1178,27 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         painter.add(egui::Shape::line(samples, Stroke::new(2.0, theme::TEXT)));
     }
     preview(app, &painter, rect, &t, response.hover_pos());
-    // The rectangle the zoom in tool drags out, snapped to the view's ratio
-    // when it is near it (`updateSelectionRectangle`).
-    if let (Some(from), Some(to)) = (app.rect_from, app.rect_to) {
-        let (x0, y0, x1, y1) = if tool == Tool::CreateList {
-            (
-                from.0.min(to.0),
-                from.1.min(to.1),
-                from.0.max(to.0),
-                from.1.max(to.1),
-            )
-        } else {
-            camera::zoom_rectangle(from, to, w, h)
+    // The rectangle the drag pulls out (`updateSelectionRectangle`): the
+    // zoom in tool's, snapped to the view's ratio when it is near it; a
+    // selection rectangle once the pointer went far enough for it.
+    if let Some(rectangle) = app.rectangle {
+        let drawn = match rectangle {
+            Rectangle::Zoom { from, to } => Some(camera::zoom_rectangle(from, to, w, h)),
+            Rectangle::Selection(selection) => selection.started().then_some(selection.bounds()),
         };
-        let r = Rect::from_min_max(
-            rect.min + vec2(x0 as f32, y0 as f32),
-            rect.min + vec2(x1 as f32, y1 as f32),
-        );
-        painter.rect_filled(r, 2.0, theme::POLYGON.gamma_multiply(0.08));
-        painter.rect_stroke(
-            r,
-            2.0,
-            Stroke::new(1.5, theme::CURVE),
-            egui::StrokeKind::Outside,
-        );
+        if let Some((x0, y0, x1, y1)) = drawn {
+            let r = Rect::from_min_max(
+                rect.min + vec2(x0 as f32, y0 as f32),
+                rect.min + vec2(x1 as f32, y1 as f32),
+            );
+            painter.rect_filled(r, 2.0, theme::POLYGON.gamma_multiply(0.08));
+            painter.rect_stroke(
+                r,
+                2.0,
+                Stroke::new(1.5, theme::CURVE),
+                egui::StrokeKind::Outside,
+            );
+        }
     }
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
@@ -1363,8 +1383,7 @@ fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
         app.drag = None;
         app.erasing = false;
         app.axis = None;
-        app.rect_from = None;
-        app.rect_to = None;
+        app.rectangle = None;
     }
 }
 
@@ -1644,30 +1663,25 @@ fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>) {
 const MAX_LIST_TOOL_MEMBERS: usize = 256;
 const MAX_LIST_TOOL_WORK: usize = 4096;
 
+/// The visible objects the selection rectangle encloses (`HitDetector
+/// .setHits(rect)`), in construction order, leaving the lists out; `None`
+/// when the work runs out or more than `MAX_LIST_TOOL_MEMBERS` lie inside.
 fn rectangle_list_hits(
     app: &App,
-    contains: impl Fn(f64, f64) -> bool,
+    selection: &geo_app_core::rectangle::Selection,
+    t: &ViewTransform,
     work_left: &mut usize,
 ) -> Option<Vec<Id>> {
     let c = app.wb.construction();
+    let palette = app.wb.palette();
+    let bounds = selection.bounds();
     let mut hits = Vec::new();
     for id in c.ids() {
         *work_left = work_left.checked_sub(1)?;
-        if !app.wb.is_visible(id) {
-            continue;
-        }
-        let inside = match c.value(id) {
-            Value::Point { x, y } => contains(x, y),
-            Value::Segment { x1, y1, x2, y2 } => contains(x1, y1) && contains(x2, y2),
-            Value::Circle { cx, cy, r } => contains(cx - r, cy + r) && contains(cx + r, cy - r),
-            Value::Polygon { .. } | Value::PolyLine { .. } => {
-                let mut vertices = c.vertices_with_work(id, work_left)?;
-                vertices.size_hint().0 > 0
-                    && vertices.all(|p| p.is_some_and(|(x, y)| contains(x, y)))
-            }
-            _ => false,
-        };
-        if inside {
+        if c.kind(id) != Kind::List
+            && app.wb.is_visible(id)
+            && geo_app_core::rectangle::encloses(c, &palette, id, t, bounds, work_left)?
+        {
             hits.push(id);
             if hits.len() > MAX_LIST_TOOL_MEMBERS {
                 return None;

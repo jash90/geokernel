@@ -121,8 +121,9 @@ pub enum Grab {
     Pan,
     /// Nothing: the drag does nothing until it ends.
     Nothing,
-    /// A rectangle the zoom in tool will zoom to (`processZoomRectangle`);
-    /// the drag only shows it.
+    /// A rectangle the tool drags out (`updateSelectionRectangle`): the
+    /// zoom in tool zooms to it (`processZoomRectangle`), a tool with a
+    /// selection rectangle takes what it encloses; the drag only shows it.
     Rect,
     /// An axis the drag rescales (`scaleXAxis` / `scaleYAxis`): the view
     /// move tool, or Shift with the move tool, pressing on an axis.
@@ -178,7 +179,7 @@ enum Mode {
     Pan,
     /// A drag whose target is gone (the construction was rebuilt).
     Inert,
-    /// A rectangle the zoom in tool drags out.
+    /// A rectangle a tool drags out.
     Rect,
     /// An axis a drag rescales.
     Axis,
