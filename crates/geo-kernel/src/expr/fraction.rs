@@ -4,12 +4,17 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoNumeratorDenominatorFun.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/Fractions.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNode.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/MySpecialDouble.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/StringTemplate.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/Kernel.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 //! `Fractions.getFraction` in the mode used by `AlgoNumeratorDenominatorFun`.
 //! Split a function's products, quotients and powers once, then evaluate
 //! the numerator and denominator separately at each sample.
+//! Also `ExpressionNode.isFraction` (`Fractions.getResolution`), which
+//! decides the brackets of a number in a plain-text quotient.
 
 use super::equation::Builder;
 use super::eval::{sample_subtree, Ctx, Env, Lists, Local, Val};
@@ -79,20 +84,66 @@ pub(super) fn project_function(
 /// and without it they are left alone
 /// (`AlgoNumeratorDenominatorFun`).
 pub(super) fn get_fraction(b: &mut Builder, i: u32, expand: bool) -> (Option<u32>, Option<u32>) {
-    let side = |b: &mut Builder, i: u32| -> (u32, Option<u32>) {
-        // checkFraction recurses into a subtree that is itself a node,
-        // and leaves the node itself otherwise
+    split_fraction(b, i, expand, &mut None)
+}
+
+/// The number objects whose definitions `Fractions.checkFraction` splits
+/// too. Unlike GeoGebra, it stops following definitions after
+/// [`MAX_DEFINITION_DEPTH`] nested objects or [`MAX_DEFINITION_NODES`]
+/// copied nodes and leaves the further objects whole.
+struct Definitions<'a> {
+    c: &'a Construction,
+    depth: u32,
+    nodes: usize,
+}
+
+const MAX_DEFINITION_DEPTH: u32 = super::parse::MAX_NESTING;
+const MAX_DEFINITION_NODES: usize = 1 << 16;
+
+fn split_fraction(
+    b: &mut Builder,
+    i: u32,
+    expand: bool,
+    definitions: &mut Option<Definitions<'_>>,
+) -> (Option<u32>, Option<u32>) {
+    // `getFraction`: a decimal literal on its own becomes its fraction
+    if expand {
+        if let Some((num, den)) = literal_fraction(b, i) {
+            return (Some(num), Some(den));
+        }
+    }
+    let mut side = |b: &mut Builder, i: u32| -> (u32, Option<u32>) {
+        // checkFraction recurses into a subtree that is itself a node or
+        // into the definition of a number object, splits a decimal literal
+        // and leaves any other node itself
         match b.node(i) {
+            Node::Num(_) if expand => match literal_fraction(b, i) {
+                Some((num, den)) => (num, Some(den)),
+                None => (i, None),
+            },
+            Node::Obj(id) => match definitions
+                .as_mut()
+                .and_then(|definitions| definitions.definition(b, id))
+            {
+                Some(Definition::Tree(root)) => {
+                    let (num, den) = split_fraction(b, root, expand, definitions);
+                    if let Some(definitions) = definitions.as_mut() {
+                        definitions.depth -= 1;
+                    }
+                    (num.unwrap_or(root), den)
+                }
+                Some(Definition::Parts(num, den)) => (num, den),
+                None => (i, None),
+            },
             Node::Num(_)
             | Node::Var
             | Node::MinusOne
             | Node::Degree
-            | Node::Obj(_)
             | Node::Bool(_)
             | Node::VarY
             | Node::Local(..) => (i, None),
             _ => {
-                let (num, den) = get_fraction(b, i, expand);
+                let (num, den) = split_fraction(b, i, expand, definitions);
                 (num.unwrap_or(i), den)
             }
         }
@@ -158,6 +209,209 @@ pub(super) fn get_fraction(b: &mut Builder, i: u32, expand: bool) -> (Option<u32
         }
         _ => (Some(i), None),
     }
+}
+
+/// A number object's definition as `checkFraction` splits it.
+enum Definition {
+    /// The copied tree, still to be split.
+    Tree(u32),
+    /// The constant parts of a free number's definition.
+    Parts(u32, Option<u32>),
+}
+
+impl Definitions<'_> {
+    /// `GeoNumeric.getFraction` of the number object `id`, `None` for an
+    /// object that is no number or has no definition.
+    fn definition(&mut self, b: &mut Builder, id: Id) -> Option<Definition> {
+        if self.depth >= MAX_DEFINITION_DEPTH || !matches!(self.c.value(id), Value::Number(_)) {
+            return None;
+        }
+        let Some(definition) = super::cas::number_definition(self.c, id) else {
+            let fraction = super::free_fraction(self.c, id)?;
+            let num = b.push(Node::Num(fraction.num));
+            let den = fraction.den.map(|den| b.push(Node::Num(den)));
+            return Some(Definition::Parts(num, den));
+        };
+        self.nodes = self.nodes.checked_add(definition.nodes.len())?;
+        if self.nodes > MAX_DEFINITION_NODES {
+            return None;
+        }
+        self.depth += 1;
+        Some(Definition::Tree(b.append_tree(&definition)))
+    }
+}
+
+/// What `Fractions.getResolution` reads of a definition: the values of the
+/// numerator and denominator `getFraction` splits it into (`None` for the
+/// implicit 1), and whether it has a decimal literal (`Fractions.isDecimal`)
+/// that keeps it from resolving to a fraction.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct FreeFraction {
+    num: f64,
+    den: Option<f64>,
+    decimal: bool,
+}
+
+impl FreeFraction {
+    /// `ExpressionNode.isFraction`: whether the resolution, allowing
+    /// multiples of π, is a quotient.
+    fn is_quotient(self) -> bool {
+        if self.decimal {
+            return false;
+        }
+        let exact = |v: f64| v == super::math::java_round(v) as f64;
+        let quotient = self.num / std::f64::consts::PI;
+        let (lt, pi, left_integer) = if super::math::is_integer(quotient)
+            && !super::math::is_zero(quotient)
+            && quotient.abs() < 1000.0
+        {
+            // a multiple of π below the limit, with some tolerance
+            (quotient, true, super::math::is_integer(quotient))
+        } else {
+            (self.num, false, exact(self.num))
+        };
+        let rt = match self.den {
+            Some(rt) => rt,
+            // the value itself
+            None if !pi => return false,
+            None => 1.0,
+        };
+        const MAX_NUM_DENOMINATOR: f64 = 1e15;
+        if !(exact(rt)
+            && left_integer
+            && !super::math::is_zero(rt)
+            && lt.abs() < MAX_NUM_DENOMINATOR
+            && rt.abs() < MAX_NUM_DENOMINATOR)
+        {
+            // `numericResolve` gives a plain number
+            return false;
+        }
+        // `ExpressionNode.divide(double)` keeps the numerator alone when the
+        // reduced denominator is 1, and negates it when that is -1
+        let gcd = java_gcd(super::math::java_round(lt), super::math::java_round(rt));
+        rt.abs() != gcd.unsigned_abs() as f64
+    }
+}
+
+/// `MySpecialDouble.initFraction`: the power of ten that makes the literal
+/// written as `spelling` whole, or `None` when the literal has more than
+/// three decimals, a long mantissa or no decimals at all.
+fn literal_denominator(spelling: &str) -> Option<f64> {
+    let after_last_digit = spelling.strip_suffix('%').unwrap_or(spelling).len();
+    let e_position = spelling.find('E').unwrap_or(after_last_digit);
+    let mut shift = 0i64;
+    if e_position < after_last_digit {
+        shift = -spelling
+            .get(e_position + 1..after_last_digit)?
+            .parse::<i64>()
+            .ok()?;
+    }
+    if after_last_digit < spelling.len() {
+        shift += 2;
+    }
+    let decimals = spelling
+        .find('.')
+        .map_or(0, |dot| e_position as i64 - dot as i64 - 1);
+    let zeros = decimals + shift.max(0);
+    if decimals > 3 || e_position > 8 || zeros > 8 || zeros == 0 {
+        return None;
+    }
+    Some(10f64.powi(zeros as i32))
+}
+
+/// `MySpecialDouble.asFraction`: the numerator and denominator of a
+/// literal that `literal_denominator` turns whole.
+fn literal_fraction(b: &mut Builder, i: u32) -> Option<(u32, u32)> {
+    let Node::Num(value) = b.node(i) else {
+        return None;
+    };
+    let Lit::Special(_, Some(spelling)) = b.lit(i) else {
+        return None;
+    };
+    let den = literal_denominator(spelling)?;
+    let num = super::math::java_round(den * value) as f64;
+    Some((b.push(Node::Num(num)), b.push(Node::Num(den))))
+}
+
+/// The fraction of a free number defined by the plain literal `text` of
+/// value `value`, `None` when it has no denominator and so is the value.
+pub(crate) fn literal_fraction_of(text: &str, value: f64) -> Option<FreeFraction> {
+    let spelling = text.strip_prefix('-').unwrap_or(text);
+    let den = literal_denominator(spelling)?;
+    Some(FreeFraction {
+        num: super::math::java_round(den * value) as f64,
+        den: Some(den),
+        decimal: false,
+    })
+}
+
+/// `Fractions.isDecimal`: a literal with a decimal point that
+/// `MySpecialDouble.isFraction` cannot convert.
+fn is_decimal(lit: &Lit) -> bool {
+    matches!(lit, Lit::Special(_, Some(spelling))
+        if spelling.contains('.') && literal_denominator(spelling).is_none())
+}
+
+/// `StringTemplate.isSinglePowerArg` in value form fails for a number
+/// object whose definition `isFraction`; an argument that is no object
+/// stands for the auxiliary number GeoGebra defines by it.
+pub(super) fn definition_is_fraction(c: &Construction, e: &Entry, i: u32) -> bool {
+    let Node::Obj(id) = e.nodes[i as usize] else {
+        return tree_fraction(c, e, i).is_some_and(FreeFraction::is_quotient);
+    };
+    if !matches!(c.value(id), Value::Number(_)) {
+        return false;
+    }
+    match super::cas::number_definition(c, id) {
+        Some(definition) => tree_fraction(c, &definition, definition.root),
+        None => super::free_fraction(c, id),
+    }
+    .is_some_and(FreeFraction::is_quotient)
+}
+
+/// `Fractions.getResolution` up to the resolution: the tree at `i` split
+/// with sums and decimals expanded, and its parts evaluated.
+pub(super) fn tree_fraction(c: &Construction, e: &Entry, i: u32) -> Option<FreeFraction> {
+    let mut seen = vec![false; e.nodes.len()];
+    let mut stack = vec![i];
+    let mut decimal = false;
+    while let Some(j) = stack.pop() {
+        if std::mem::replace(&mut seen[j as usize], true) {
+            continue;
+        }
+        if is_decimal(&e.lits[j as usize]) {
+            decimal = true;
+            break;
+        }
+        stack.extend(super::children(&e.nodes[j as usize]));
+    }
+    let mut b = Builder::function(e);
+    let mut definitions = Some(Definitions {
+        c,
+        depth: 0,
+        nodes: 0,
+    });
+    let (num, den) = split_fraction(&mut b, i, true, &mut definitions);
+    let value = |part: u32| b.number_value(c, part).unwrap_or(f64::NAN);
+    Some(FreeFraction {
+        num: value(num?),
+        den: den.map(value),
+        decimal,
+    })
+}
+
+/// `Kernel.gcd`.
+fn java_gcd(m: i64, n: i64) -> i64 {
+    if m == 0 || n == 0 {
+        return m.abs().max(n.abs());
+    }
+    let (mut p, mut q) = (m, n);
+    while p % q != 0 {
+        let r = p % q;
+        p = q;
+        q = r;
+    }
+    q
 }
 
 pub(crate) struct FunctionFraction<'a> {
@@ -388,4 +642,44 @@ fn push(tree: &mut Entry, node: Node, ty: Ty, lit: Lit) -> u32 {
     tree.lits.push(lit);
     tree.tys.push(ty);
     i
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{literal_denominator, FreeFraction};
+
+    #[test]
+    fn literal_denominators_follow_my_special_double() {
+        assert_eq!(literal_denominator("2.5"), Some(10.0));
+        assert_eq!(literal_denominator("0.125"), Some(1000.0));
+        assert_eq!(literal_denominator("1.2345"), None);
+        assert_eq!(literal_denominator("2.5000"), None);
+        assert_eq!(literal_denominator("5"), None);
+        assert_eq!(literal_denominator("50%"), Some(100.0));
+        assert_eq!(literal_denominator("1.5E-7"), Some(1e8));
+        assert_eq!(literal_denominator("123456789.5"), None);
+    }
+
+    #[test]
+    fn quotients_need_a_reduced_denominator_other_than_one() {
+        let fraction = |num, den| FreeFraction {
+            num,
+            den,
+            decimal: false,
+        };
+        assert!(fraction(10.0, Some(4.0)).is_quotient());
+        assert!(fraction(6.0, Some(-4.0)).is_quotient());
+        assert!(!fraction(7.0, Some(7.0)).is_quotient());
+        assert!(!fraction(-7.0, Some(7.0)).is_quotient());
+        assert!(!fraction(2.5, None).is_quotient());
+        assert!(fraction(std::f64::consts::PI, Some(2.0)).is_quotient());
+        assert!(!fraction(3.0 * std::f64::consts::PI, None).is_quotient());
+        assert!(!fraction(std::f64::consts::SQRT_2, None).is_quotient());
+        assert!(!FreeFraction {
+            num: 25.0,
+            den: Some(10.0),
+            decimal: true
+        }
+        .is_quotient());
+    }
 }

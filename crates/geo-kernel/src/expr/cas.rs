@@ -32,6 +32,7 @@ use crate::cas::{Poly, Quotient, Rat, Work};
 use crate::{Construction, Kind};
 
 pub(super) use functional::{function, print_poly, FunctionResult};
+pub(super) use input::number_definition;
 use input::read;
 
 pub(super) const NAMES: &[&str] = &[

@@ -1,0 +1,246 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "probability-tdistributionfraction-001",
+      "group": "probability",
+      "script": [
+        "a1 = 2.5",
+        "a2 = sqrt(2)",
+        "a3 = π/2",
+        "a4 = 7/7",
+        "a5 = -5/2",
+        "a6 = 10/4",
+        "m = 5",
+        "a7 = m/2",
+        "a8 = 1.2345",
+        "a9 = 0.1 + 0.2",
+        "b1 = 2.5000",
+        "b2 = 3π",
+        "b3 = ℯ/2",
+        "b4 = 2^(-1)",
+        "b5 = 1/3",
+        "b6 = 2π/4",
+        "p = 2.5",
+        "b7 = p/2",
+        "b8 = -7/7",
+        "b9 = 6/(-4)",
+        "t1 = Text(TDistribution(a1,x))",
+        "t2 = Text(TDistribution(a2,x))",
+        "t3 = Text(TDistribution(a3,x))",
+        "t4 = Text(TDistribution(a4,x))",
+        "t5 = Text(TDistribution(a5,x))",
+        "t6 = Text(TDistribution(a6,x))",
+        "t7 = Text(TDistribution(a7,x))",
+        "t8 = Text(TDistribution(a8,x))",
+        "t9 = Text(TDistribution(a9,x))",
+        "t10 = Text(TDistribution(b1,x))",
+        "t11 = Text(TDistribution(b2,x))",
+        "t12 = Text(TDistribution(b3,x))",
+        "t13 = Text(TDistribution(b4,x))",
+        "t14 = Text(TDistribution(b5,x))",
+        "t15 = Text(TDistribution(b6,x))",
+        "t16 = Text(TDistribution(b7,x))",
+        "t17 = Text(TDistribution(b8,x))",
+        "t18 = Text(TDistribution(b9,x))",
+        "u1 = Text(TDistribution(a1,x,false))",
+        "u2 = Text(TDistribution(a2,x,false))",
+        "u3 = Text(TDistribution(a3,x,false))",
+        "u4 = Text(TDistribution(a4,x,false))",
+        "u5 = Text(TDistribution(a5,x,false))",
+        "u6 = Text(TDistribution(a6,x,false))",
+        "u7 = Text(TDistribution(a7,x,false))",
+        "u8 = Text(TDistribution(a8,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a1": { "type": "number", "defined": true, "value": 2.5 },
+          "a2": { "type": "number", "defined": true, "value": 1.4142135623730951 },
+          "a3": { "type": "number", "defined": true, "value": 1.5707963267948966 },
+          "a4": { "type": "number", "defined": true, "value": 1.0 },
+          "a5": { "type": "number", "defined": true, "value": -2.5 },
+          "a6": { "type": "number", "defined": true, "value": 2.5 },
+          "m": { "type": "number", "defined": true, "value": 5.0 },
+          "a7": { "type": "number", "defined": true, "value": 2.5 },
+          "a8": { "type": "number", "defined": true, "value": 1.2345 },
+          "a9": { "type": "number", "defined": true, "value": 0.3 },
+          "b1": { "type": "number", "defined": true, "value": 2.5 },
+          "b2": { "type": "number", "defined": true, "value": 9.42477796076938 },
+          "b3": { "type": "number", "defined": true, "value": 1.3591409142295225 },
+          "b4": { "type": "number", "defined": true, "value": 0.5 },
+          "b5": { "type": "number", "defined": true, "value": 0.3333333333333333 },
+          "b6": { "type": "number", "defined": true, "value": 1.5707963267948966 },
+          "p": { "type": "number", "defined": true, "value": 2.5 },
+          "b7": { "type": "number", "defined": true, "value": 1.25 },
+          "b8": { "type": "number", "defined": true, "value": -1.0 },
+          "b9": { "type": "number", "defined": true, "value": -1.5 },
+          "t1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "t2": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1.41 / 2, 0.5, 1) - betaRegularized(1.41 / 2, 0.5, 1.41 / (1.41 + x²))) sgn(x) / 2" },
+          "t3": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((1.57) / 2, 0.5, 1) - betaRegularized((1.57) / 2, 0.5, (1.57) / (1.57 + x²))) sgn(x) / 2" },
+          "t4": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1 / 2, 0.5, 1) - betaRegularized(1 / 2, 0.5, 1 / (1 + x²))) sgn(x) / 2" },
+          "t5": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((-2.5) / 2, 0.5, 1) - betaRegularized((-2.5) / 2, 0.5, (-2.5) / (-2.5 + x²))) sgn(x) / 2" },
+          "t6": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "t7": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "t8": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1.23 / 2, 0.5, 1) - betaRegularized(1.23 / 2, 0.5, 1.23 / (1.23 + x²))) sgn(x) / 2" },
+          "t9": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((0.3) / 2, 0.5, 1) - betaRegularized((0.3) / 2, 0.5, (0.3) / (0.3 + x²))) sgn(x) / 2" },
+          "t10": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(2.5 / 2, 0.5, 1) - betaRegularized(2.5 / 2, 0.5, 2.5 / (2.5 + x²))) sgn(x) / 2" },
+          "t11": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(9.42 / 2, 0.5, 1) - betaRegularized(9.42 / 2, 0.5, 9.42 / (9.42 + x²))) sgn(x) / 2" },
+          "t12": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1.36 / 2, 0.5, 1) - betaRegularized(1.36 / 2, 0.5, 1.36 / (1.36 + x²))) sgn(x) / 2" },
+          "t13": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((0.5) / 2, 0.5, 1) - betaRegularized((0.5) / 2, 0.5, (0.5) / (0.5 + x²))) sgn(x) / 2" },
+          "t14": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((0.33) / 2, 0.5, 1) - betaRegularized((0.33) / 2, 0.5, (0.33) / (0.33 + x²))) sgn(x) / 2" },
+          "t15": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((1.57) / 2, 0.5, 1) - betaRegularized((1.57) / 2, 0.5, (1.57) / (1.57 + x²))) sgn(x) / 2" },
+          "t16": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((1.25) / 2, 0.5, 1) - betaRegularized((1.25) / 2, 0.5, (1.25) / (1.25 + x²))) sgn(x) / 2" },
+          "t17": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(-1 / 2, 0.5, 1) - betaRegularized(-1 / 2, 0.5, -1 / (-1 + x²))) sgn(x) / 2" },
+          "t18": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((-1.5) / 2, 0.5, 1) - betaRegularized((-1.5) / 2, 0.5, (-1.5) / (-1.5 + x²))) sgn(x) / 2" },
+          "u1": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma((2.5) / 2))" },
+          "u2": { "type": "text", "defined": true, "text": "((x² / 1.41 + 1)^(-(1.41 + 1) / 2) gamma((1.41 + 1) / 2)) / (sqrt(1.41 π) gamma(1.41 / 2))" },
+          "u3": { "type": "text", "defined": true, "text": "((x² / (1.57) + 1)^(-(1.57 + 1) / 2) gamma((1.57 + 1) / 2)) / (sqrt(1.57 π) gamma((1.57) / 2))" },
+          "u4": { "type": "text", "defined": true, "text": "((x² / 1 + 1)^(-(1 + 1) / 2) gamma((1 + 1) / 2)) / (sqrt(π) gamma(1 / 2))" },
+          "u5": { "type": "text", "defined": true, "text": "((x² / (-2.5) + 1)^(-(-2.5 + 1) / 2) gamma((-2.5 + 1) / 2)) / (sqrt(-2.5 π) gamma((-2.5) / 2))" },
+          "u6": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma((2.5) / 2))" },
+          "u7": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma((2.5) / 2))" },
+          "u8": { "type": "text", "defined": true, "text": "((x² / 1.23 + 1)^(-(1.23 + 1) / 2) gamma((1.23 + 1) / 2)) / (sqrt(1.23 π) gamma(1.23 / 2))" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-002",
+      "group": "probability",
+      "script": [
+        "s = 2.5",
+        "t = Text(TDistribution(s,x))",
+        "w = Text(TDistribution(s,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "s", "value": 1.5 },
+        { "action": "set_number", "label": "s", "value": 0.75 },
+        { "action": "set_number", "label": "s", "value": 3.0 },
+        { "action": "set_number", "label": "s", "value": 2.5 }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "number", "defined": true, "value": 2.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "w": { "type": "text", "defined": true, "text": "((x² / (2.5) + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma((2.5) / 2))" }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1.5 / 2, 0.5, 1) - betaRegularized(1.5 / 2, 0.5, 1.5 / (1.5 + x²))) sgn(x) / 2" },
+          "w": { "type": "text", "defined": true, "text": "((x² / 1.5 + 1)^(-(1.5 + 1) / 2) gamma((1.5 + 1) / 2)) / (sqrt(1.5 π) gamma(1.5 / 2))" }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 0.75 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(0.75 / 2, 0.5, 1) - betaRegularized(0.75 / 2, 0.5, 0.75 / (0.75 + x²))) sgn(x) / 2" },
+          "w": { "type": "text", "defined": true, "text": "((x² / 0.75 + 1)^(-(0.75 + 1) / 2) gamma((0.75 + 1) / 2)) / (sqrt(0.75 π) gamma(0.75 / 2))" }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(3 / 2, 0.5, 1) - betaRegularized(3 / 2, 0.5, 3 / (3 + x²))) sgn(x) / 2" },
+          "w": { "type": "text", "defined": true, "text": "((x² / 3 + 1)^(-(3 + 1) / 2) gamma((3 + 1) / 2)) / (sqrt(3 π) gamma(3 / 2))" }
+        },
+        {
+          "s": { "type": "number", "defined": true, "value": 2.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(2.5 / 2, 0.5, 1) - betaRegularized(2.5 / 2, 0.5, 2.5 / (2.5 + x²))) sgn(x) / 2" },
+          "w": { "type": "text", "defined": true, "text": "((x² / 2.5 + 1)^(-(2.5 + 1) / 2) gamma((2.5 + 1) / 2)) / (sqrt(2.5 π) gamma(2.5 / 2))" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-003",
+      "group": "probability",
+      "script": [
+        "m = 5",
+        "n = m/2",
+        "t = Text(TDistribution(n,x))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "m", "value": 4.0 },
+        { "action": "set_number", "label": "m", "value": 3.0 },
+        { "action": "set_number", "label": "m", "value": 7.0 }
+      ],
+      "snapshots": [
+        {
+          "m": { "type": "number", "defined": true, "value": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(2 / 2, 0.5, 1) - betaRegularized(2 / 2, 0.5, 2 / (2 + x²))) sgn(x) / 2" }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((1.5) / 2, 0.5, 1) - betaRegularized((1.5) / 2, 0.5, (1.5) / (1.5 + x²))) sgn(x) / 2" }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 7.0 },
+          "n": { "type": "number", "defined": true, "value": 3.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((3.5) / 2, 0.5, 1) - betaRegularized((3.5) / 2, 0.5, (3.5) / (3.5 + x²))) sgn(x) / 2" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-004",
+      "group": "probability",
+      "script": [
+        "m = 4",
+        "n = m/2",
+        "t = Text(TDistribution(n,x))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "m", "value": 5.0 },
+        { "action": "set_number", "label": "m", "value": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(2 / 2, 0.5, 1) - betaRegularized(2 / 2, 0.5, 2 / (2 + x²))) sgn(x) / 2" }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((1.5) / 2, 0.5, 1) - betaRegularized((1.5) / 2, 0.5, (1.5) / (1.5 + x²))) sgn(x) / 2" }
+        }
+      ]
+    },
+    {
+      "id": "probability-tdistributionfraction-005",
+      "group": "probability",
+      "script": [
+        "t1 = Text(TDistribution(sqrt(2),x))",
+        "t2 = Text(TDistribution(3π,x))",
+        "t3 = Text(TDistribution(1.2345,x))",
+        "t4 = Text(TDistribution(10/4,x))",
+        "t5 = Text(TDistribution(π/2,x,false))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "t1": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1.41 / 2, 0.5, 1) - betaRegularized(1.41 / 2, 0.5, 1.41 / (1.41 + x²))) sgn(x) / 2" },
+          "t2": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(9.42 / 2, 0.5, 1) - betaRegularized(9.42 / 2, 0.5, 9.42 / (9.42 + x²))) sgn(x) / 2" },
+          "t3": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized(1.23 / 2, 0.5, 1) - betaRegularized(1.23 / 2, 0.5, 1.23 / (1.23 + x²))) sgn(x) / 2" },
+          "t4": { "type": "text", "defined": true, "text": "0.5 + (betaRegularized((2.5) / 2, 0.5, 1) - betaRegularized((2.5) / 2, 0.5, (2.5) / (2.5 + x²))) sgn(x) / 2" },
+          "t5": { "type": "text", "defined": true, "text": "((x² / (1.57) + 1)^(-(1.57 + 1) / 2) gamma((1.57 + 1) / 2)) / (sqrt(1.57π) gamma((1.57) / 2))" }
+        }
+      ]
+    }
+  ]
+}

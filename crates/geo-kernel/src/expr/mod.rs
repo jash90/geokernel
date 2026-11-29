@@ -1180,6 +1180,10 @@ pub(crate) struct Table {
     /// constant expression made and that were never changed since
     /// (`GeoNumeric.exactValue` with a constant definition), by object.
     free: Vec<Option<Dec>>,
+    /// What `Fractions.getFraction` makes of the constant definition of a
+    /// free number that was never changed since, by object: GeoGebra keeps
+    /// that definition, which `ExpressionNode.isFraction` reads.
+    free_fractions: Vec<Option<fraction::FreeFraction>>,
     /// Scratch buffers of list evaluations, kept so that a recompute does
     /// not allocate: the lists being built, and a list result before it is
     /// compared with the last one.
@@ -1219,8 +1223,13 @@ enum Form {
         angle_style: AngleStyle,
         function_of_y: bool,
     },
-    /// A free number with its exact decimal (see [`Table`]).
-    Exact { def: Def, dec: Dec },
+    /// A free number with its exact decimal and its definition's fraction
+    /// (see [`Table`]).
+    Exact {
+        def: Def,
+        dec: Dec,
+        fraction: Option<fraction::FreeFraction>,
+    },
 }
 
 impl Expression {
@@ -1241,6 +1250,7 @@ impl Table {
         self.entries.truncate(len);
         self.free.truncate(objects);
         self.armed.retain(|&i| i < objects);
+        self.free_fractions.truncate(objects);
     }
 }
 
@@ -1506,25 +1516,53 @@ fn set_free_decimal(c: &mut Construction, id: Id, d: Dec) {
 }
 
 /// Records the decimal of the free number `id` that a script line made from
-/// the decimal literal `text` (a `MySpecialDouble`).
+/// the decimal literal `text` (a `MySpecialDouble`), and its fraction.
 pub(crate) fn record_literal(c: &mut Construction, id: Id, text: &str) {
-    if let (Some(_), Some(d)) = (plain_number(text), Dec::parse(text.trim())) {
+    if let (Some(value), Some(d)) = (plain_number(text), Dec::parse(text.trim())) {
         set_free_decimal(c, id, d);
+        set_free_fraction(c, id, fraction::literal_fraction_of(text.trim(), value));
     }
 }
 
-pub(crate) fn replace_free_decimal(c: &mut Construction, id: Id, decimal: Option<Dec>) {
+/// The fraction of the constant definition of the free number `id`.
+pub(crate) fn free_fraction(c: &Construction, id: Id) -> Option<fraction::FreeFraction> {
+    c.exprs.free_fractions.get(id.0).copied().flatten()
+}
+
+fn set_free_fraction(c: &mut Construction, id: Id, f: Option<fraction::FreeFraction>) {
+    let fractions = &mut c.exprs.free_fractions;
+    if f.is_some() && fractions.len() <= id.0 {
+        fractions.resize(id.0 + 1, None);
+    }
+    if let Some(slot) = fractions.get_mut(id.0) {
+        *slot = f;
+    }
+}
+
+pub(crate) fn replace_free_decimal(
+    c: &mut Construction,
+    id: Id,
+    decimal: Option<Dec>,
+    fraction: Option<fraction::FreeFraction>,
+) {
     if let Some(decimal) = decimal {
         set_free_decimal(c, id, decimal);
     } else {
         forget_decimal(c, id);
     }
+    set_free_fraction(c, id, fraction);
 }
 
-/// Forgets the exact decimal of a free number that is being changed
-/// (`GeoNumeric.setValue`); whether it had one.
+/// Forgets the exact decimal and the definition's fraction of a free number
+/// that is being changed (`GeoNumeric.setValue`); whether it had either.
 pub(crate) fn forget_decimal(c: &mut Construction, id: Id) -> bool {
-    c.exprs.free.get_mut(id.0).and_then(Option::take).is_some()
+    let fraction = c
+        .exprs
+        .free_fractions
+        .get_mut(id.0)
+        .and_then(Option::take)
+        .is_some();
+    c.exprs.free.get_mut(id.0).and_then(Option::take).is_some() || fraction
 }
 
 pub(crate) fn independent_definition(c: &Construction, def: Def) -> bool {
@@ -1579,6 +1617,7 @@ pub(crate) fn expression(c: &Construction, id: Id) -> Option<Expression> {
             form: Form::Exact {
                 def,
                 dec: free_decimal(c, id)?.clone(),
+                fraction: free_fraction(c, id),
             },
         }),
         _ => None,
@@ -1602,9 +1641,10 @@ pub(crate) fn add_expression(
             angle_style,
             function_of_y,
         } => (nodes, lits, *root, *angle_style, *function_of_y),
-        Form::Exact { def, dec } => {
+        Form::Exact { def, dec, fraction } => {
             let id = c.add(name, *def)?;
             set_free_decimal(c, id, dec.clone());
+            set_free_fraction(c, id, *fraction);
             return Ok(id);
         }
     };
@@ -3501,12 +3541,17 @@ fn add_parsed(
             Raw::List(_) | Raw::Num(_) | Raw::Vec(..) | Raw::Homogeneous(_) => None,
         };
         if let Some(def) = free {
+            let number = matches!(kind, Kind::Number | Kind::Angle) && matches!(raw, Raw::Num(_));
+            let fraction = number
+                .then(|| fraction::tree_fraction(c, &entry, entry.root))
+                .flatten();
             let id = c.add(name, def)?;
-            if let (Some(d), Kind::Number | Kind::Angle, Raw::Num(v)) = (dec, kind, raw) {
+            if let (Some(d), true, Raw::Num(v)) = (dec, number, raw) {
                 if let Some(d) = d.get(v) {
                     set_free_decimal(c, id, d.into_owned());
                 }
             }
+            set_free_fraction(c, id, fraction);
             return Ok(id);
         }
     }

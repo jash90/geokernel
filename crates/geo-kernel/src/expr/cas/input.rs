@@ -48,7 +48,10 @@ pub(super) fn read(
     read_at::<false>(c, e, i, vars, work, 0)
 }
 
-pub(super) fn number_definition(c: &Construction, id: Id) -> Option<std::borrow::Cow<'_, Entry>> {
+pub(in crate::expr) fn number_definition(
+    c: &Construction,
+    id: Id,
+) -> Option<std::borrow::Cow<'_, Entry>> {
     match c.def(id) {
         Def::Expr(def) => Some(std::borrow::Cow::Borrowed(entry(c, def))),
         Def::Number(_) => {
