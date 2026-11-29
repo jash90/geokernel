@@ -1,0 +1,36 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functexts-lowercase-001",
+      "group": "functexts",
+      "script": [
+        "a = 3",
+        "b = 5",
+        "n1 = mod(a, b)",
+        "n2 = div(a, a)",
+        "n3 = gcd(a, b)",
+        "n4 = lcm(a, b)",
+        "n5 = max(a, b)",
+        "n6 = min(a, b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 5.0 },
+          "n1": { "type": "number", "defined": true, "value": 3.0 },
+          "n2": { "type": "number", "defined": true, "value": 1.0 },
+          "n3": { "type": "number", "defined": true, "value": 1.0 },
+          "n4": { "type": "number", "defined": true, "value": 15.0 },
+          "n5": { "type": "number", "defined": true, "value": 5.0 },
+          "n6": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functexts-spellings-001",
+      "group": "functexts",
+      "script": [
+        "a = 0.3",
+        "b = 0.5",
+        "n1 = asind(a)",
+        "n2 = acosd(b)",
+        "n3 = atand(a + b)",
+        "n4 = arcsind(a)",
+        "n5 = arccosd(b)",
+        "n6 = arctand(a + b)",
+        "n7 = atan2d(a, b)",
+        "n8 = NRoot(a, b)",
+        "n9 = ncr(b, a)",
+        "n10 = npr(b, a)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.3 },
+          "b": { "type": "number", "defined": true, "value": 0.5 },
+          "n1": { "type": "angle", "defined": true, "value": 0.3046926540153975 },
+          "n2": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "n3": { "type": "angle", "defined": true, "value": 0.6747409422235527 },
+          "n4": { "type": "angle", "defined": true, "value": 0.3046926540153975 },
+          "n5": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "n6": { "type": "angle", "defined": true, "value": 0.6747409422235527 },
+          "n7": { "type": "angle", "defined": true, "value": 0.5404195002705842 },
+          "n8": { "type": "number", "defined": true, "value": 0.09 },
+          "n9": { "type": "number", "defined": true, "value": 0.0 },
+          "n10": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

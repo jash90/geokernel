@@ -690,7 +690,9 @@ pub(crate) fn define_after_label(
         let numeric_expression = c.kind(*id).is_number()
             && crate::expr::plain_number(rhs).is_none()
             && !rhs.ends_with('°')
-            && split_call(rhs).is_none_or(|(name, _)| crate::expr::is_function_name(name));
+            && split_call(rhs).is_none_or(|(name, _)| {
+                crate::expr::is_function_name(name) || is_inverse_spelling(name)
+            });
         let coordinate_expression = c.kind(*id) == Kind::Point
             && rhs
                 .strip_prefix('(')
@@ -1366,6 +1368,15 @@ fn define_cartesian_curve(c: &mut Construction, name: &str, args: &[&str]) -> Re
         c.discard_since(checkpoint);
     }
     result
+}
+
+/// `sin^-1(x)` and `sin⁻¹(x)`: a built-in function written with the power
+/// that makes it its inverse is a function call, not a command.
+fn is_inverse_spelling(name: &str) -> bool {
+    ["^-1", "\u{207b}\u{b9}"].iter().any(|suffix| {
+        name.strip_suffix(suffix)
+            .is_some_and(crate::expr::is_function_name)
+    })
 }
 
 fn define_expression_or_command(c: &mut Construction, name: &str, rhs: &str) -> Result<Id, String> {
