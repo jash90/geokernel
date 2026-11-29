@@ -7,6 +7,7 @@
 //! slots can own text, and [`List`] reads the elements from the buffer.
 
 use crate::algo::conic_nd::ConicData;
+use crate::algo::vector::matrix::Matrix;
 use crate::kernel::{Construction, Id, Kind, Value};
 use std::sync::Arc;
 
@@ -35,9 +36,19 @@ impl PartialEq for SlotConic {
     }
 }
 
+/// The image of a named curve or function graph that an `ApplyMatrix` on a
+/// list built, with the matrix as it read it.
+#[derive(Debug, PartialEq)]
+pub(crate) struct CurveImage {
+    pub(crate) source: Id,
+    pub(crate) kind: Kind,
+    pub(crate) matrix: Matrix,
+}
+
 #[derive(Debug, PartialEq)]
 enum SlotExtra {
     Conic(Box<SlotConic>),
+    CurveImage(Box<CurveImage>),
     Text(String),
     ListShape(Arc<[Kind]>),
     InfiniteCircle,
@@ -159,6 +170,26 @@ impl Slot {
             extra: Some(Arc::new(SlotExtra::Conic(Box::new(SlotConic(data))))),
             ..Self::with_value(kind, value)
         }
+    }
+
+    /// An image of a curve or of a function graph under a matrix, a curve
+    /// with the parameter range `value`.
+    pub(super) fn curve_image(source: Id, kind: Kind, matrix: Matrix, value: Value) -> Self {
+        Self {
+            value,
+            extra: Some(Arc::new(SlotExtra::CurveImage(Box::new(CurveImage {
+                source,
+                kind,
+                matrix,
+            })))),
+            ..Self::undefined(Kind::Curve)
+        }
+    }
+
+    /// Whether the slot shows a named object, or an image whose source is
+    /// one: either can change data held outside its value.
+    fn tracks_object(&self) -> bool {
+        self.object != NO_OBJECT || matches!(self.extra.as_deref(), Some(SlotExtra::CurveImage(_)))
     }
 
     pub(super) fn conic(&self, c: &Construction) -> Option<ConicData> {
@@ -324,7 +355,7 @@ impl Slot {
         {
             return false;
         }
-        if self.object != NO_OBJECT
+        if self.tracks_object()
             && (self.value != other.value
                 || self.kind == Kind::Line && !self.value.is_defined()
                 || matches!(
@@ -793,6 +824,9 @@ impl<'a> List<'a> {
     /// Samples a Cartesian curve stored at this list position.
     pub fn curve_sample_at(&self, c: &Construction, k: usize, t: f64) -> Option<(f64, f64)> {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
+        if let Some(SlotExtra::CurveImage(image)) = slot.extra.as_deref() {
+            return c.matrix_curve_sample(image.source, image.kind, image.matrix, t);
+        }
         #[cfg(feature = "giac")]
         if let Some(SlotExtra::GiacCurve(coords)) = slot.extra.as_deref() {
             return Some((coords[0].value(t), coords[1].value(t)));
@@ -873,6 +907,78 @@ mod dilation_tests {
         let list = c.elements(c.id("l").unwrap()).unwrap();
         let record = list.slots[0].conic(&c).unwrap();
         assert!(record.same(&c.conic(c.id("q").unwrap()).unwrap()));
+    }
+}
+
+#[cfg(test)]
+mod matrix_image_tests {
+    use super::Element;
+    use crate::kernel::{Construction, Kind, Value};
+
+    /// `transformList` of `AlgoApplyMatrix`: a curve leaf and a graph leaf
+    /// hold the image expressions of the direct form, the graph as a curve
+    /// over the view.
+    #[test]
+    fn apply_matrix_on_a_list_images_its_curve_and_graph_leaves() {
+        let mut c = crate::script::load(
+            "n = 2\nc = Curve(t, sqrt(t), t, -1, 1)\nf(x) = x^2\nl = {c, f}\n\
+             w = ApplyMatrix({{1, 0}, {0, n}}, l)\n\
+             v = ApplyMatrix({{0, 1}, {1, n}}, {f, c})\n\
+             d = ApplyMatrix({{1, 0}, {0, n}}, c)\n\
+             e = ApplyMatrix({{1, 0}, {0, n}}, f)\n\
+             g = ApplyMatrix({{0, 1}, {1, n}}, f)\n\
+             h = ApplyMatrix({{0, 1}, {1, n}}, c)",
+        )
+        .unwrap();
+        let same = |a: (f64, f64), b: (f64, f64)| {
+            let close = |x: f64, y: f64| x == y || x.is_nan() && y.is_nan();
+            close(a.0, b.0) && close(a.1, b.1)
+        };
+        let direct = |c: &Construction, label: &str, t: f64| {
+            let id = c.id(label).unwrap();
+            (c.value(id), c.curve_sample(id, t).unwrap())
+        };
+        for (name, labels) in [("w", ["d", "e"]), ("v", ["g", "h"])] {
+            let list = c.elements(c.id(name).unwrap()).unwrap();
+            assert_eq!(list.len(), 2);
+            for (k, label) in labels.into_iter().enumerate() {
+                let (value, sample) = direct(&c, label, -0.75);
+                assert!(
+                    matches!(list.get(k), Some(Element::Value(Kind::Curve, v)) if v == value),
+                    "{name} {label}"
+                );
+                let got = list.curve_sample_at(&c, k, -0.75);
+                assert!(
+                    got.is_some_and(|got| same(got, sample)),
+                    "{name} {label}: {got:?}"
+                );
+            }
+        }
+        // an entry of 0 leaves no product, so the image is finite where the
+        // second coordinate is NaN, in the list as in the direct image
+        c.set_number(c.id("n").unwrap(), 0.0).unwrap();
+        let w = c.elements(c.id("w").unwrap()).unwrap();
+        let (value, sample) = direct(&c, "d", -0.75);
+        assert!(matches!(w.get(0), Some(Element::Value(Kind::Curve, v)) if v == value));
+        let got = w.curve_sample_at(&c, 0, -0.75);
+        assert!(got.is_some_and(|got| same(got, sample)));
+        assert_eq!(sample, (-0.75, 0.0));
+    }
+
+    /// A matrix that is not square of size 2 or 3 leaves every image leaf
+    /// undefined.
+    #[test]
+    fn apply_matrix_on_a_list_leaves_undefined_images_undefined() {
+        let c = crate::script::load(
+            "c = Curve(t, t, t, -1, 1)\nf(x) = x^2\n\
+             w = ApplyMatrix({{1, 0, 0}, {0, 1}}, {c, f})",
+        )
+        .unwrap();
+        let w = c.elements(c.id("w").unwrap()).unwrap();
+        assert_eq!(w.len(), 2);
+        assert!(w
+            .iter()
+            .all(|e| matches!(e, Element::Value(Kind::Curve, Value::Undefined))));
     }
 }
 

@@ -757,7 +757,12 @@ impl Group for VectorDef {
                 if kind == Kind::Image {
                     return c.transformed_image_value(Def::Vector(*self));
                 }
-                let transform = c.elements(matrix).and_then(matrix::Matrix::read);
+                // `MyList.getCellAsDouble`: an undefined entry of a curve or
+                // a graph reads as NaN
+                let transform = c.elements(matrix).and_then(|matrix| match kind {
+                    Kind::Curve | Kind::Function => matrix::Matrix::read_numbers(matrix),
+                    _ => matrix::Matrix::read(matrix),
+                });
                 match kind {
                     Kind::Polygon | Kind::PolyLine => {
                         super::polygon::apply_matrix(c, src, kind, transform)

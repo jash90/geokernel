@@ -378,7 +378,7 @@ pub(crate) fn inverse<T>(
     })
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Matrix {
     data: [f64; 9],
     size: usize,
@@ -386,15 +386,41 @@ pub(crate) struct Matrix {
 
 impl Matrix {
     pub(crate) fn read(list: List<'_>) -> Option<Self> {
+        Self::read_with(list, matrix_cell)
+    }
+
+    /// `MyList.getCellAsDouble` for a curve or a function graph: a cell that
+    /// is not a number, an undefined one included, reads as NaN.
+    pub(crate) fn read_numbers(list: List<'_>) -> Option<Self> {
+        Self::read_with(list, |element| {
+            Some(matrix_cell(element).unwrap_or(f64::NAN))
+        })
+    }
+
+    fn read_with(list: List<'_>, read: fn(Element<'_>) -> Option<f64>) -> Option<Self> {
         let size = list.len();
         if !matches!(size, 2 | 3) {
             return None;
         }
         let mut data = [0.0; 9];
-        for (entry, dest) in cells(list, size, matrix_cell).zip(&mut data) {
+        for (entry, dest) in cells(list, size, read).zip(&mut data) {
             *dest = entry?;
         }
         Some(Self { data, size })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn from_data(data: [f64; 9], size: usize) -> Self {
+        Self { data, size }
+    }
+
+    /// The entries, row by row.
+    pub(crate) fn data(self) -> [f64; 9] {
+        self.data
+    }
+
+    pub(crate) fn size(self) -> usize {
+        self.size
     }
 
     pub(crate) fn area_scale(self) -> f64 {

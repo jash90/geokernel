@@ -15,13 +15,18 @@
 use crate::expr::derivative::FunctionDerivative;
 use crate::expr::IntersectionWork;
 use crate::tol::STANDARD_PRECISION;
-use crate::{Construction, Id, Value};
+use crate::{Construction, Id, Kind, Value};
 
-use super::{transform::TransformDef, vector::matrix::Matrix};
+#[path = "curve_matrix.rs"]
+pub(crate) mod matrix;
+
+use super::transform::TransformDef;
+use super::vector::matrix::Matrix;
+use matrix::Plan;
 
 /// Bounds of the reference function-to-curve conversion. Only legacy saved
 /// interval functions carry a domain in addition to their expression.
-pub(super) fn function_graph_range(c: &Construction, id: Id) -> Option<Value> {
+pub(crate) fn function_graph_range(c: &Construction, id: Id) -> Option<Value> {
     let interval = crate::expr::function_interval(c, id);
     if interval.is_none() && c.value(id) != Value::Function {
         return None;
@@ -202,6 +207,9 @@ pub(super) struct Cartesian<'a> {
     work_at_start: u64,
 }
 
+// an image keeps its fixed-size expression plan on the stack; boxing it
+// would allocate on every sample
+#[allow(clippy::large_enum_variant)]
 enum CurveSource<'a> {
     Coordinates([Id; 2], Box<[FunctionDerivative<'a>; 2]>),
     Spline(std::sync::Arc<super::analysis::Spline>),
@@ -214,12 +222,20 @@ enum CurveSource<'a> {
         ratio: f64,
         center: (f64, f64),
     },
-    MatrixCurve(Box<Cartesian<'a>>, Matrix),
-    MatrixGraph {
+    /// The graph of a function, read as the curve `(t, f(t))`.
+    Graph {
         construction: &'a Construction,
         function: Id,
         derivative: Option<Box<FunctionDerivative<'a>>>,
+    },
+    /// An image under a matrix. The plan holds the expressions
+    /// `GeoCurveCartesian.matrixTransform` builds for the coordinates, and
+    /// `zero` which of them is a leaf constant of zero.
+    Matrix {
+        source: Box<Cartesian<'a>>,
         matrix: Matrix,
+        plan: Plan,
+        zero: [Option<f64>; 2],
     },
 }
 
@@ -249,16 +265,14 @@ fn line_coefficients(
     Some(coefficients)
 }
 
-fn matrix_value(matrix: Matrix, value: (f64, f64)) -> (f64, f64) {
-    let (x, y, w) = matrix.curve_coordinates(value, 1.0);
-    (x / w, y / w)
-}
-
-fn matrix_first(matrix: Matrix, value: (f64, f64), first: (f64, f64)) -> (f64, f64) {
-    let (x, y, w) = matrix.curve_coordinates(value, 1.0);
-    let (dx, dy, dw) = matrix.curve_coordinates(first, 0.0);
-    let square = w * w;
-    ((dx * w - x * dw) / square, (dy * w - y * dw) / square)
+/// `Function.translateY`, which adds nothing for a shift of zero: an image
+/// from a center on the axis keeps the signed zero of the product.
+fn dilated(value: f64, ratio: f64, center: f64) -> f64 {
+    if center == 0.0 {
+        ratio * value
+    } else {
+        ratio * (value - center) + center
+    }
 }
 
 impl<'a> Cartesian<'a> {
@@ -327,20 +341,20 @@ impl<'a> Cartesian<'a> {
                 matrix,
                 src,
                 kind: Kind::Curve,
-            }) => CurveSource::MatrixCurve(
-                Box::new(Self::with_depth(c, src, depth.checked_sub(1)?)?),
-                Matrix::read(c.elements(matrix)?)?,
-            ),
+            }) => {
+                let source = Self::with_depth(c, src, depth.checked_sub(1)?)?;
+                let matrix = Matrix::read_numbers(c.elements(matrix)?)?;
+                return Some(Self::matrix(source, matrix, start, end));
+            }
             Def::Vector(VectorDef::ApplyMatrix {
                 matrix,
                 src,
                 kind: Kind::Function,
-            }) => CurveSource::MatrixGraph {
-                construction: c,
-                function: src,
-                derivative: FunctionDerivative::for_curve_graph(c, src).map(Box::new),
-                matrix: Matrix::read(c.elements(matrix)?)?,
-            },
+            }) => {
+                let source = Self::graph(c, src);
+                let matrix = Matrix::read_numbers(c.elements(matrix)?)?;
+                return Some(Self::matrix(source, matrix, start, end));
+            }
             _ => return None,
         };
         Some(Self {
@@ -349,6 +363,92 @@ impl<'a> Cartesian<'a> {
             end,
             work_at_start: crate::expr::work_done(),
         })
+    }
+
+    /// The graph of a function as a curve source.
+    fn graph(c: &'a Construction, function: Id) -> Self {
+        let derivative = FunctionDerivative::for_curve_graph(c, function).map(Box::new);
+        Self::from_source(CurveSource::Graph {
+            construction: c,
+            function,
+            derivative,
+        })
+    }
+
+    /// The image of `source` under a 2 by 2 or a 3 by 3 matrix, built like
+    /// `GeoCurveCartesian.matrixTransform` from the coordinates as they are
+    /// now, with the parameter range of the image.
+    fn matrix(source: Self, matrix: Matrix, start: f64, end: f64) -> Self {
+        let zero = source.zero();
+        let plan = Plan::new(matrix, zero);
+        let zero = plan.leaf_zero(zero);
+        Self {
+            source: CurveSource::Matrix {
+                source: Box::new(source),
+                matrix,
+                plan,
+                zero,
+            },
+            start,
+            end,
+            work_at_start: crate::expr::work_done(),
+        }
+    }
+
+    fn from_source(source: CurveSource<'a>) -> Self {
+        Self {
+            source,
+            start: 0.0,
+            end: 0.0,
+            work_at_start: crate::expr::work_done(),
+        }
+    }
+
+    /// Whether each coordinate's expression is a leaf `MyDouble` of zero,
+    /// with its sign. Only an image holds one, or a graph whose expression
+    /// is a literal zero.
+    fn zero(&self) -> [Option<f64>; 2] {
+        match &self.source {
+            CurveSource::Graph { derivative, .. } => {
+                [None, derivative.as_ref().and_then(|d| d.literal_zero())]
+            }
+            CurveSource::Matrix { zero, .. } => *zero,
+            _ => [None; 2],
+        }
+    }
+
+    /// Whether each coordinate reads the parameter (`containsDeep`).
+    fn reads(&self) -> [bool; 2] {
+        match &self.source {
+            CurveSource::Coordinates(_, f) => [f[0].reads_variable(), f[1].reads_variable()],
+            CurveSource::Graph { derivative, .. } => {
+                [true, derivative.as_ref().is_none_or(|d| d.reads_variable())]
+            }
+            CurveSource::Dilated { original, .. } => original.reads(),
+            CurveSource::Matrix { source, plan, .. } => plan.reads(source.reads()),
+            _ => [true; 2],
+        }
+    }
+
+    /// Whether the derivative tree of each coordinate is a leaf `MyDouble`
+    /// of zero, with its sign.
+    fn first_zero(&self) -> [Option<f64>; 2] {
+        match &self.source {
+            CurveSource::Coordinates(_, f) => {
+                [f[0].derivative_leaf_zero(), f[1].derivative_leaf_zero()]
+            }
+            CurveSource::Graph { derivative, .. } => {
+                // `t` differentiates to the leaf 1
+                [
+                    None,
+                    derivative.as_ref().and_then(|d| d.derivative_leaf_zero()),
+                ]
+            }
+            // `MULTIPLY(ratio, expression)` keeps a zero leaf of the expression
+            CurveSource::Dilated { original, .. } => original.first_zero(),
+            CurveSource::Matrix { source, plan, .. } => plan.first_zero(source),
+            _ => [None; 2],
+        }
     }
 
     pub(super) fn polynomial_line_roots(
@@ -432,16 +532,13 @@ impl<'a> Cartesian<'a> {
                     ),
                 );
             }
-            CurveSource::MatrixCurve(original, matrix) => {
+            CurveSource::Matrix { source, matrix, .. } => {
                 let line = matrix.pull_back_affine_line((a, b, constant))?;
-                return original.line_polynomial(c, work, line);
+                return source.line_polynomial(c, work, line);
             }
-            CurveSource::MatrixGraph {
-                function, matrix, ..
-            } => {
-                let line = matrix.pull_back_affine_line((a, b, constant))?;
+            CurveSource::Graph { function, .. } => {
                 let y = work.curve_polynomial(c, *function)?;
-                line_coefficients(&[0.0, 1.0], &y, line, work)?
+                line_coefficients(&[0.0, 1.0], &y, (a, b, constant), work)?
             }
             CurveSource::ParametricDerivative(original) => {
                 let LinePolynomial::Coefficients(x) =
@@ -487,17 +584,15 @@ impl<'a> Cartesian<'a> {
             CurveSource::Dilated {
                 original,
                 ratio,
-                center: (cx, cy),
+                center,
             } => {
                 let (x, y) = original.value(t);
-                (ratio * (x - cx) + cx, ratio * (y - cy) + cy)
+                (dilated(x, *ratio, center.0), dilated(y, *ratio, center.1))
             }
-            CurveSource::MatrixCurve(original, matrix) => matrix_value(*matrix, original.value(t)),
-            CurveSource::MatrixGraph {
+            CurveSource::Graph {
                 construction,
                 function,
                 derivative,
-                matrix,
             } => {
                 let y = derivative.as_ref().map_or_else(
                     || {
@@ -507,8 +602,11 @@ impl<'a> Cartesian<'a> {
                     },
                     |f| f.value(t),
                 );
-                matrix_value(*matrix, (t, y))
+                (t, y)
             }
+            CurveSource::Matrix {
+                source, plan, zero, ..
+            } => plan.value(source.value(t), *zero),
         }
     }
 
@@ -535,26 +633,22 @@ impl<'a> Cartesian<'a> {
                 let (dx, dy) = original.first(t);
                 (ratio * dx, ratio * dy)
             }
-            CurveSource::MatrixCurve(original, matrix) => {
-                matrix_first(*matrix, original.value(t), original.first(t))
-            }
-            CurveSource::MatrixGraph {
+            CurveSource::Graph {
                 construction,
                 function,
                 derivative,
-                matrix,
             } => {
                 let evaluate = |x| {
                     construction
                         .function_value(*function, x)
                         .unwrap_or(f64::NAN)
                 };
-                let (y, dy) = derivative.as_ref().map_or_else(
-                    || (evaluate(t), slope(evaluate, t)),
-                    |f| (f.value(t), f.slope(t)),
-                );
-                matrix_first(*matrix, (t, y), (1.0, dy))
+                let dy = derivative
+                    .as_ref()
+                    .map_or_else(|| slope(evaluate, t), |f| f.slope(t));
+                (1.0, dy)
             }
+            CurveSource::Matrix { source, plan, .. } => plan.first(source, t),
         }
     }
 
@@ -629,6 +723,25 @@ impl<'a> Cartesian<'a> {
             }
         }
         result
+    }
+}
+
+impl Construction {
+    /// The image of a curve or of a function graph under a matrix that was
+    /// read as numbers, sampled at `parameter`: the image a list leaf holds.
+    pub(crate) fn matrix_curve_sample(
+        &self,
+        source: Id,
+        kind: Kind,
+        matrix: Matrix,
+        parameter: f64,
+    ) -> Option<(f64, f64)> {
+        let source = match kind {
+            Kind::Curve => Cartesian::with_depth(self, source, 12)?,
+            Kind::Function => Cartesian::graph(self, source),
+            _ => return None,
+        };
+        Some(Cartesian::matrix(source, matrix, 0.0, 0.0).value(parameter))
     }
 }
 

@@ -3027,7 +3027,7 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
             let Some(order) = derivative_order(c, order) else {
                 return (None, None);
             };
-            let Some((x, y)) =
+            let Some(Coordinates { x, y, .. }) =
                 curve_coordinates(c, gid(curve), MAX_CURVE_SOURCES, &mut Budget::new())
             else {
                 return (None, None);
@@ -3113,13 +3113,36 @@ fn derivative_tree(c: &Construction, entry: &Entry, order: u32, cas_gated: bool)
 
 const MAX_CURVE_SOURCES: u8 = 12;
 
+/// The two coordinate functions of a defined Cartesian curve, and whether
+/// each expression is a leaf constant of zero, which `matrixTransform`
+/// reads in front of a coordinate.
+struct Coordinates {
+    x: Entry,
+    y: Entry,
+    zero: [Option<f64>; 2],
+}
+
+/// Two coordinate functions whose leaf constants count as such: the trees
+/// the calculus records, the CAS and `matrixTransform` build. A coordinate
+/// of a `Curve` command does not, see [`curve_coordinates`].
+fn coordinates(x: Entry, y: Entry) -> Coordinates {
+    Coordinates {
+        zero: [
+            expr::derivative::literal_zero(&x, x.root),
+            expr::derivative::literal_zero(&y, y.root),
+        ],
+        x,
+        y,
+    }
+}
+
 /// The two coordinate functions of a defined Cartesian curve.
 fn curve_coordinates(
     c: &Construction,
     id: Id,
     depth: u8,
     budget: &mut Budget,
-) -> Option<(Entry, Entry)> {
+) -> Option<Coordinates> {
     use super::{analysis::AnalysisDef, transform::TransformDef, vector::VectorDef};
     let depth = depth.checked_sub(1)?;
     let id = c.conditional_source(id)?;
@@ -3139,16 +3162,25 @@ fn curve_coordinates(
                 Def::Expr(d) => Some(expr::source_entry(c, d)),
                 _ => None,
             };
-            Some((copy(entry(x)?, budget)?, copy(entry(y)?, budget)?))
+            // a coordinate of a `Curve` command is a number object in
+            // GeoGebra: a literal zero among them is not a leaf constant
+            Some(Coordinates {
+                x: copy(entry(x)?, budget)?,
+                y: copy(entry(y)?, budget)?,
+                zero: [None, None],
+            })
         }
         Def::Calculus(CalculusDef::CurveDerivative { .. }) => {
             let record = c.calculus_record(id)?;
             let (x, y) = (record.tree.as_ref()?, record.tree2.as_ref()?);
-            Some((copy(x, budget)?, copy(y, budget)?))
+            Some(coordinates(copy(x, budget)?, copy(y, budget)?))
         }
-        Def::Analysis(AnalysisDef::Spline(input)) => spline_coordinates(c, input),
+        Def::Analysis(AnalysisDef::Spline(input)) => {
+            let (x, y) = spline_coordinates(c, input)?;
+            Some(coordinates(x, y))
+        }
         Def::Analysis(AnalysisDef::ParametricDerivative(source)) => {
-            let (x, y) = curve_coordinates(c, source, depth, budget)?;
+            let Coordinates { x, y, .. } = curve_coordinates(c, source, depth, budget)?;
             let dx = expr::function_entry(c, derivative_tree(c, &x, 1, false)?);
             let dy = expr::function_entry(c, derivative_tree(c, &y, 1, false)?);
             let nodes = dx.nodes.len() + dy.nodes.len();
@@ -3159,7 +3191,7 @@ fn curve_coordinates(
             let denominator = builder.append_tree(&dx);
             let root = builder.push(Node::Bin(Bin::Div, dy.root, denominator));
             let slope = expr::function_entry(c, builder.finish(c, root).ok()?);
-            Some((x, slope))
+            Some(coordinates(x, slope))
         }
         Def::Transform(TransformDef::Dilate {
             src,
@@ -3167,7 +3199,7 @@ fn curve_coordinates(
             center,
             ..
         }) => {
-            let coordinates = curve_coordinates(c, src, depth, budget)?;
+            let source = curve_coordinates(c, src, depth, budget)?;
             let ratio = c.number(factor)?;
             let (cx, cy) = center.map_or(Some((0.0, 0.0)), |id| c.point(id))?;
             let affine = [
@@ -3175,10 +3207,11 @@ fn curve_coordinates(
                 [0.0, ratio, cy - ratio * cy],
                 [0.0, 0.0, 1.0],
             ];
-            transform_coordinate_trees(c, coordinates, affine, budget)
+            let (x, y) = transform_coordinate_trees(c, (source.x, source.y), affine, budget)?;
+            Some(coordinates(x, y))
         }
         Def::Vector(VectorDef::ApplyMatrix { matrix, src, kind }) => {
-            let coordinates = match kind {
+            let source = match kind {
                 Kind::Curve => curve_coordinates(c, src, depth, budget)?,
                 Kind::Function => {
                     let y =
@@ -3186,18 +3219,60 @@ fn curve_coordinates(
                     let mut builder = Builder::empty();
                     let root = builder.push(Node::Var);
                     let x = expr::function_entry(c, builder.finish(c, root).ok()?);
-                    (x, copy(y, budget)?)
+                    coordinates(x, copy(y, budget)?)
                 }
                 _ => return None,
             };
-            let matrix = super::vector::matrix::Matrix::read(c.elements(matrix)?)?;
-            let (a, d, g) = matrix.curve_coordinates((1.0, 0.0), 0.0);
-            let (b, e, h) = matrix.curve_coordinates((0.0, 1.0), 0.0);
-            let (p, q, r) = matrix.curve_coordinates((0.0, 0.0), 1.0);
-            transform_coordinate_trees(c, coordinates, [[a, b, p], [d, e, q], [g, h, r]], budget)
+            let matrix = super::vector::matrix::Matrix::read_numbers(c.elements(matrix)?)?;
+            let plan = super::curve::matrix::Plan::new(matrix, source.zero);
+            matrix_coordinates(c, source, &plan, budget)
         }
         _ => None,
     }
+}
+
+/// The coordinate expressions `matrixTransform` builds, as nodes: the
+/// remaining terms with a factor in front of each coordinate, then the
+/// additions from the left and the division of a 3 by 3 matrix.
+fn matrix_coordinates(
+    c: &Construction,
+    source: Coordinates,
+    plan: &super::curve::matrix::Plan,
+    budget: &mut Budget,
+) -> Option<Coordinates> {
+    // three terms of two nodes, two additions and a division per coordinate
+    if !budget.step(c, 3 * (2 * 3 + 2 + 1)) {
+        return None;
+    }
+    let mut builder = Builder::function(&source.x);
+    let roots = [source.x.root, builder.append_tree(&source.y)];
+    let mut linear = |expression: &super::curve::matrix::Expression| {
+        let mut root = NONE;
+        for term in expression.terms() {
+            let node = match term {
+                super::curve::matrix::Term::Const(v) => builder.push(Node::Num(v)),
+                super::curve::matrix::Term::Coordinate(k) => roots[k],
+                super::curve::matrix::Term::Product { factor, coordinate } => {
+                    let factor = builder.push(Node::Num(factor));
+                    builder.push(Node::Bin(Bin::Mul, factor, roots[coordinate]))
+                }
+            };
+            root = if root == NONE {
+                node
+            } else {
+                builder.push(Node::Bin(Bin::Add, root, node))
+            };
+        }
+        root
+    };
+    let mut expressions = plan.expressions();
+    let mut roots = [linear(expressions.next()?), linear(expressions.next()?)];
+    if let Some(divisor) = expressions.next() {
+        let divisor = linear(divisor);
+        roots = roots.map(|root| builder.push(Node::Bin(Bin::Div, root, divisor)));
+    }
+    let make = |root| Some(expr::function_entry(c, builder.finish(c, root).ok()?));
+    Some(coordinates(make(roots[0])?, make(roots[1])?))
 }
 
 fn transform_coordinate_trees(

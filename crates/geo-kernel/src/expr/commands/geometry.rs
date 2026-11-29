@@ -385,14 +385,26 @@ pub(super) fn list_fn<const M: bool>(
     }
     let (start, len) = ctx.list(l)?;
     if op == ListOp::ApplyMatrix {
-        let m = lists.with_list(ctx.c, start, len, |list| Some(matrix::Matrix::read(list)))?;
+        let (m, numbers) = lists.with_list(ctx.c, start, len, |list| {
+            Some((
+                matrix::Matrix::read(list),
+                matrix::Matrix::read_numbers(list),
+            ))
+        })?;
         let source = ctx.list(n)?;
-        return map_list(ctx, node, source, |slot| match m?.apply(slot.value)? {
-            point @ (Value::Point { .. }
-            | Value::HomogeneousPoint { .. }
-            | Value::NormalizedPointAtInfinity { .. }) => Some(Slot::point(point)),
-            Value::Vector { x, y } => Some(Slot::coords(Kind::Vector, x, y)),
-            _ => None,
+        return map_list(ctx, node, source, |slot| {
+            match slot.kind {
+                // a curve or a graph takes the image expressions of the
+                // direct form, a graph as a curve
+                Kind::Curve | Kind::Function => Some(matrix_image(ctx.c, slot, numbers)),
+                _ => match m?.apply(slot.value)? {
+                    point @ (Value::Point { .. }
+                    | Value::HomogeneousPoint { .. }
+                    | Value::NormalizedPointAtInfinity { .. }) => Some(Slot::point(point)),
+                    Value::Vector { x, y } => Some(Slot::coords(Kind::Vector, x, y)),
+                    _ => None,
+                },
+            }
         });
     }
     if op == ListOp::MatrixDimension {
@@ -467,6 +479,26 @@ pub(in crate::expr) fn dilate_slot(
     )
 }
 
+/// `transformList` for a curve or a graph: the image expressions of the
+/// direct form, with the parameter range of the curve or of the view for a
+/// graph. A matrix that is not square of size 2 or 3 leaves it undefined.
+fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) -> Slot {
+    let image = || {
+        let matrix = numbers?;
+        let source = slot.object_id()?;
+        let value = match slot.kind {
+            Kind::Curve => slot.value,
+            Kind::Function if slot.value == Value::Function => {
+                crate::algo::curve::function_graph_range(c, source)?
+            }
+            _ => return None,
+        };
+        matches!(value, Value::Curve { .. })
+            .then(|| Slot::curve_image(source, slot.kind, matrix, value))
+    };
+    image().unwrap_or_else(|| Slot::undefined(Kind::Curve))
+}
+
 /// Transform leaves in depth-first order. A scalar is copied, while the
 /// transformation reuses its last point or vector output.
 pub(in crate::expr) fn map_list<const M: bool>(
@@ -477,6 +509,7 @@ pub(in crate::expr) fn map_list<const M: bool>(
 ) -> Option<(u32, u32)> {
     let lists = ctx.lists?;
     let dilate = matches!(ctx.node(node), Node::Dilate(..));
+    let matrix = matches!(ctx.node(node), Node::ListOp(ListOp::ApplyMatrix, ..));
     let transformable = |kind| {
         matches!(kind, Kind::Point | Kind::Vector)
             || dilate
@@ -484,6 +517,7 @@ pub(in crate::expr) fn map_list<const M: bool>(
                     kind,
                     Kind::Segment | Kind::Line | Kind::Ray | Kind::Circle | Kind::Conic
                 )
+            || matrix && matches!(kind, Kind::Curve | Kind::Function)
     };
     let transformed = |slot: Slot| match transform(&slot) {
         Some(slot) => slot,

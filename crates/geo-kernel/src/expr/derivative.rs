@@ -72,6 +72,146 @@ impl<'a> FunctionDerivative<'a> {
             ..Ctx::new(self.construction, e, env)
         }
     }
+
+    /// Whether the function's expression is a lone leaf `MyDouble` of zero:
+    /// a literal number by itself, as in `f(x) = 0`.
+    pub(crate) fn literal_zero(&self) -> Option<f64> {
+        literal_zero(self.function, self.function.root)
+    }
+
+    /// Whether the expression reads its variable (`containsDeep`).
+    pub(crate) fn reads_variable(&self) -> bool {
+        reads_variable(self.function, self.function.root, super::parse::MAX_DEPTH)
+    }
+
+    /// Whether the tree `Derivative.get` builds for the expression is a leaf
+    /// `MyDouble` of zero, with its sign.
+    pub(crate) fn derivative_leaf_zero(&self) -> Option<f64> {
+        derivative_leaf_zero(
+            self.construction,
+            self.function,
+            self.function.root,
+            super::parse::MAX_DEPTH,
+        )
+    }
+}
+
+/// A lone leaf `MyDouble` of zero.
+pub(crate) fn literal_zero(entry: &Entry, root: u32) -> Option<f64> {
+    match entry.nodes[root as usize] {
+        Node::Num(v) if v == 0.0 => Some(v),
+        _ => None,
+    }
+}
+
+/// Whether the subtree reads the function variable or the variable of a
+/// `Sequence` around it (`containsDeep`), without a work meter.
+fn reads_variable(entry: &Entry, i: u32, depth: u32) -> bool {
+    let Some(depth) = depth.checked_sub(1) else {
+        return true;
+    };
+    match entry.nodes[i as usize] {
+        Node::Var | Node::VarY | Node::Local(..) => true,
+        node => children(&node).any(|child| reads_variable(entry, child, depth)),
+    }
+}
+
+/// A lone `MyDouble` of the subtree.
+fn literal(entry: &Entry, i: u32) -> Option<f64> {
+    match entry.nodes[i as usize] {
+        Node::Num(v) => Some(v),
+        _ => None,
+    }
+}
+
+/// `isNumberValue` and `!containsDeep(fv)`: a numeric subtree that reads
+/// no variable.
+fn constant(entry: &Entry, i: u32, depth: u32) -> bool {
+    matches!(entry.tys[i as usize], Ty::Num(_)) && !reads_variable(entry, i, depth)
+}
+
+/// `this.multiply(v2)` with `v2` a constant factor: a literal zero factor
+/// takes the place of the product with its sign; otherwise the product is a
+/// leaf exactly when `this`, the derivative of the other factor, is one.
+fn multiplied(derivative: Option<f64>, factor: Option<f64>) -> Option<f64> {
+    match factor {
+        Some(v) if v == 0.0 => Some(v),
+        _ => derivative,
+    }
+}
+
+/// `wrap(left).multiply(right')` of the product rule: the derivative of the
+/// right factor, or the literal zero on the left.
+fn product(left: Option<f64>, derivative: Option<f64>) -> Option<f64> {
+    derivative.or(left.filter(|v| *v == 0.0))
+}
+
+/// `left'.plus(right')`: the sum is a leaf exactly when the right addend is
+/// a zero leaf that is left out.
+fn added(left: Option<f64>, right: Option<f64>) -> Option<f64> {
+    right.is_some().then_some(left).flatten()
+}
+
+/// Whether the tree `Derivative.get` builds for the subtree is a leaf
+/// `MyDouble` of zero, with its sign. `None` for every other tree, including
+/// the ones these rules do not follow.
+fn derivative_leaf_zero(c: &Construction, e: &Entry, i: u32, depth: u32) -> Option<f64> {
+    let depth = depth.checked_sub(1)?;
+    let zero = Some(0.0);
+    let rec = |i| derivative_leaf_zero(c, e, i, depth);
+    match e.nodes[i as usize] {
+        // a MyDouble leaf and a GeoElement leaf differentiate to the leaf 0
+        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Obj(_) | Node::VarY => zero,
+        // `new ExpressionNode(kernel, 0)`
+        Node::Un(Un::Floor | Un::Ceil | Un::Round, _)
+        | Node::Bin(
+            Bin::Round2
+            | Bin::FoldCount
+            | Bin::Less
+            | Bin::Greater
+            | Bin::LessEqual
+            | Bin::GreaterEqual,
+            _,
+            _,
+        ) => zero,
+        // `node(left).multiply(left')` without a later factor or divisor
+        // keeps a zero leaf of the argument
+        Node::Un(
+            Un::Sin | Un::Tan | Un::Sec | Un::Sinh | Un::Cosh | Un::Tanh | Un::Exp | Un::Gamma,
+            arg,
+        ) => rec(arg),
+        // `f'(arg) * arg'`
+        Node::Apply(f, arg) if c.kind(f) == crate::Kind::Function => rec(arg),
+        // a constant factor comes out, GeoGebra's right one first
+        Node::Bin(Bin::Mul, a, b) if constant(e, b, depth) => multiplied(rec(a), literal(e, b)),
+        Node::Bin(Bin::Mul, a, b) if constant(e, a, depth) => multiplied(rec(b), literal(e, a)),
+        // `left.multiply(right').plus(right.multiply(left'))`
+        Node::Bin(Bin::Mul, a, b) => added(
+            product(literal(e, a), rec(b)),
+            product(literal(e, b), rec(a)),
+        ),
+        Node::Bin(Bin::Add, a, b) => added(rec(a), rec(b)),
+        // `left'.subtract(right')`: a zero right side leaves the left one,
+        // and a zero left one gives way to a negated tree
+        Node::Bin(Bin::Sub, a, b) => rec(b).is_some().then_some(rec(a)).flatten(),
+        // `left'.divideSimplify(right)` by a constant divisor: a zero leaf
+        // stays and a divisor of 1 is left out
+        Node::Bin(Bin::Div, a, b) if constant(e, b, depth) => {
+            let derivative = rec(a);
+            (derivative.is_some() || literal(e, b) == Some(1.0))
+                .then_some(derivative)
+                .flatten()
+        }
+        // `derivativePower` with a literal exponent: the exponent 0 gives the
+        // leaf 0; the derivative ends in a product with the derivative of the
+        // base, which a final factor of 2 or another integer turns into a node
+        Node::Bin(Bin::Pow, a, b) => match literal(e, b) {
+            Some(0.0) => zero,
+            Some(v) if v == 1.0 || !math::is_integer(v) => rec(a),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 struct Walker<'a> {
@@ -488,6 +628,55 @@ pub(crate) fn decimal_to_fraction(decimal: f64, accuracy: f64) -> (f64, f64) {
 mod tests {
     use super::*;
     use crate::expr::{eval::with_work_limit, work_done, MAX_OVERRUN};
+
+    #[test]
+    fn a_literal_zero_expression_is_a_leaf_zero_and_reads_no_variable() {
+        let c = crate::script::load("n = 0\nf(x) = 0\ng(x) = n\nh(x) = 0 * x\nk(x) = x").unwrap();
+        let shapes = |label: &str| {
+            let d = FunctionDerivative::new(&c, c.id(label).unwrap()).unwrap();
+            (
+                d.literal_zero(),
+                d.reads_variable(),
+                d.derivative_leaf_zero(),
+            )
+        };
+        // `f(x) = 0` holds the wrapped MyDouble; a number object is not one
+        assert_eq!(shapes("f"), (Some(0.0), false, Some(0.0)));
+        assert_eq!(shapes("g"), (None, false, Some(0.0)));
+        // `0 * x` differentiates to the leaf 0, `x` to the leaf 1
+        assert_eq!(shapes("h"), (None, true, Some(0.0)));
+        assert_eq!(shapes("k"), (None, true, None));
+    }
+
+    #[test]
+    fn derivative_trees_that_are_a_leaf_zero() {
+        let c = crate::script::load(
+            "f(x) = floor(x)\ng(x) = sin(floor(x))\nh(x) = cos(floor(x))\n\
+             k(x) = -floor(x)\nm(x) = floor(x) * 3\np(x) = x - x\n\
+             q(x) = floor(x) / 2\nr(x) = x^3\ns(x) = floor(x)^3\nt(x) = x^0.5",
+        )
+        .unwrap();
+        let zero = |label: &str| {
+            FunctionDerivative::new(&c, c.id(label).unwrap())
+                .unwrap()
+                .derivative_leaf_zero()
+        };
+        // `node(x).multiply(x')` keeps the zero leaf of a step function
+        assert_eq!(zero("f"), Some(0.0));
+        assert_eq!(zero("g"), Some(0.0));
+        // a factor of -1 after the product makes a node
+        assert_eq!(zero("h"), None);
+        // `-floor(x)` is MinusOne in front of the step function: the zero
+        // leaf stays, as under the constant factor 3 and the divisor 2
+        assert_eq!(zero("k"), Some(0.0));
+        assert_eq!(zero("m"), Some(0.0));
+        assert_eq!(zero("p"), None);
+        assert_eq!(zero("q"), Some(0.0));
+        // `x^3` ends in a factor of 3; a non-integer exponent does not
+        assert_eq!(zero("r"), None);
+        assert_eq!(zero("s"), None);
+        assert_eq!(zero("t"), None);
+    }
 
     #[test]
     fn derivative_samples_and_nested_functions_share_one_work_budget() {
