@@ -1666,11 +1666,7 @@ impl Construction {
         let refuse = |reason| format!("object `{}` already exists: {reason}", self.label(old));
         let (before, after) = (self.def(old), self.def(new));
         let same_line = before == after && matches!(before, Def::Line(..));
-        let loses_slider = (self.slider_interval(old).is_some()
-            || self.saved_slider_bounds.contains_key(&old))
-            && self.slider_interval(new).is_none()
-            && !self.saved_slider_bounds.contains_key(&new);
-        if loses_slider || !(same_line || redefinable(before) && redefinable(after)) {
+        if !(same_line || redefinable(before) && redefinable(after)) {
             return Err(refuse("this definition cannot be replaced in place"));
         }
         if self.kind(old) != self.kind(new)
@@ -2700,10 +2696,7 @@ impl Construction {
             let old_bounds = self.saved_slider_bounds.get(&id).copied();
             let def = self.defs[new.0];
             let same_line = matches!(old, Def::Line(..)) && old == def;
-            if (!redefinable(old) && !same_line)
-                || ((self.slider_interval(id).is_some() || old_bounds.is_some())
-                    && new_bounds.is_none())
-            {
+            if !redefinable(old) && !same_line {
                 return Err(refuse("this definition cannot be replaced in place"));
             }
             if new.0 < checkpoint.len
@@ -2787,6 +2780,17 @@ impl Construction {
                 return Err(error);
             }
         };
+        // `Construction.replace` installs the new object in the old label's
+        // place: a slider that is redefined without bounds loses them.
+        if bounds.is_none()
+            && (self.saved_slider_bounds.contains_key(&id)
+                || self
+                    .sliders
+                    .binary_search_by_key(&id.0, |&(owner, ..)| owner)
+                    .is_ok())
+        {
+            self.forget_slider(id);
+        }
 
         let same_definition = expr::same_definition(self, old, def);
         let rebuilds_construction =
@@ -3964,11 +3968,16 @@ impl Construction {
         self.update_number(id, v, true)
     }
 
-    /// A numeric assignment to a slider sets its value outside the drag interval too.
+    /// A numeric assignment to a slider sets its value outside the drag interval too,
+    /// widening a literal interval that does not contain it.
     pub(crate) fn assign_slider_number(&mut self, id: Id, v: f64) -> Result<usize, Error> {
         Ok(self.update_number(id, v, false)?.unwrap_or(0))
     }
 
+    /// Sets the value, returning the number of recomputed objects when the
+    /// value or its definition changed. A drag (`clamp_slider`) stays in the
+    /// slider's interval and needs a finite value; an assignment may leave
+    /// the slider undefined, as `a = ?` does.
     fn update_number(
         &mut self,
         id: Id,
@@ -3989,7 +3998,7 @@ impl Construction {
             }),
             _ => return Err(Error::NotFree(self.labels[id.0].clone())),
         };
-        if v.is_nan() || (!matches!(new_def, Def::Number(_)) && !v.is_finite()) {
+        if v.is_nan() && clamp_slider || (!matches!(new_def, Def::Number(_)) && !v.is_finite()) {
             return Err(Error::NotFinite);
         }
         // A slider keeps its value in its active interval.
@@ -3997,6 +4006,9 @@ impl Construction {
             let v = self.clamp_slider(id, v);
             (Def::Number(v), v)
         } else {
+            if matches!(new_def, Def::Number(_)) {
+                self.extend_slider_bounds(id, v);
+            }
             (new_def, v)
         };
         // A changed number loses its exact decimal (`GeoNumeric.setValue`),

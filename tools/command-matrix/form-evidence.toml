@@ -5266,6 +5266,11 @@ form = "object"
 cases = ["spreadsheet-address-001"]
 
 [[form]]
+command = "FillRow"
+form = "number,list"
+cases = ["spreadsheet-fillrow-001", "spreadsheet-fillslider-001", "spreadsheet-labelledfill-001", "spreadsheet-labelledfillrange-001"]
+
+[[form]]
 command = "FillColumn"
 form = "number,list"
 cases = ["spreadsheet-fillcolumn-001"]

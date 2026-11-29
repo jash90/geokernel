@@ -2930,6 +2930,56 @@ pub(crate) fn arithmetic_number(c: &Construction, text: &str) -> Option<f64> {
     value_of_tree(c, &parsed)
 }
 
+/// The value of a numeric expression that reads no object and that GeoGebra
+/// evaluates without an algorithm: a literal, `π`, `e`, `∞`, `?`, an angle,
+/// and arithmetic or a function over such values (`3 + 5`, `sqrt(2)`,
+/// `90°`, `nCr(5,2)`). `None` for anything that names an object or a cell,
+/// uses `x`, holds a command GeoGebra computes with an algorithm (so that
+/// `Max(1,2)` is dependent), a list, a text or a comparison, or whose
+/// evaluation exceeds its work budget.
+pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
+    let parsed = parse::parse_argument(c, text).ok()?;
+    let arithmetic = |node: &Node| {
+        matches!(
+            node,
+            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Un(..) | Node::Bin(..)
+        ) && !matches!(
+            node,
+            // GeoGebra computes these two-number commands with an algorithm,
+            // so their result is dependent even over constants.
+            Node::Bin(
+                Bin::Mod
+                    | Bin::IntDiv
+                    | Bin::Gcd
+                    | Bin::Lcm
+                    | Bin::CommonDenominator
+                    | Bin::Max
+                    | Bin::Min,
+                ..
+            )
+        )
+    };
+    if parsed.uses_var
+        || parsed.uses_y
+        || !parsed.parents.is_empty()
+        || !parsed.inputs.is_empty()
+        || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_))
+        || !parsed.nodes.iter().all(arithmetic)
+    {
+        return None;
+    }
+    let entry = Entry::new(c, parsed, false);
+    with_evaluation_budget(MAX_INDEPENDENT_WORK, || {
+        match eval::root(c, &entry, None).0 {
+            Raw::Num(value) => Some(value),
+            _ => None,
+        }
+    })
+}
+
+/// Work allowed for one [`independent_number`].
+const MAX_INDEPENDENT_WORK: u64 = 2048;
+
 /// The form of a validated point increment and the lists it requires.
 pub enum PointIncrement {
     Scalar,
