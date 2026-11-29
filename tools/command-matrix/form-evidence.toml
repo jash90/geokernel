@@ -1234,6 +1234,42 @@ command = "ApplyMatrix"
 form = "list,polyline"
 cases = ["matrixdilate-applypoly-001", "matrixdilate-applypoly-002"]
 
+# The image of a curve or of a function graph holds the expressions
+# GeoCurveCartesian.matrixTransform builds (crates/geo-kernel/src/algo/curve_matrix.rs).
+[[form]]
+command = "ApplyMatrix"
+form = "list,curve"
+cases = [
+  "georestsmall-matrixcurve-001",
+  "georestsmall-matrixcurve-002",
+  "georestsmall-matrixcurve-003",
+  "georestsmall-matrixcurve-004",
+  "georestsmall-matrixcurve-005",
+  "georestsmall-matrixcurve-006",
+  "georestsmall-matrixcurve-007",
+  "georestsmall-matrixcurve-008",
+  "georestsmall-matrixcurve-009",
+  "georestsmall-matrixcurve-010",
+  "georestsmall-matrixcurve-011",
+  "georestsmall-matrixcurve-012",
+  "georestsmall-matrixcurve-013",
+  "georestsmall-matrixcurve-014",
+  "georestsmall-matrixcurve-015",
+]
+
+[[form]]
+command = "ApplyMatrix"
+form = "list,function"
+cases = [
+  "georestsmall-matrixfunction-001",
+  "georestsmall-matrixfunction-002",
+  "georestsmall-matrixfunction-003",
+  "georestsmall-matrixfunction-004",
+  "georestsmall-matrixfunction-005",
+  "georestsmall-matrixfunction-006",
+  "georestsmall-matrixfunction-007",
+]
+
 [[form]]
 command = "Dilate"
 form = "function,number"
@@ -3559,6 +3595,7 @@ cases = [
   "optimizerreview-transform-008",
   "optimizerreview-nestedreplacement-002",
   "vectorforms-inlineimages-001",
+  "georestsmall-matrixlist-001",
 ]
 
 [[form]]
