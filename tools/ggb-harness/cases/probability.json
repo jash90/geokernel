@@ -4576,6 +4576,914 @@
       ]
     },
     {
+      "id": "probability-powerbrackets-001",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(Normal(1,5/2,x,false))",
+        "fa = FormulaText(Normal(1,5/2,x,false))",
+        "ua = FormulaText(Normal(1,5/2,x,false),false)",
+        "tb = Text(Normal(1,2.5,x,false))",
+        "fb = FormulaText(Normal(1,2.5,x,false))",
+        "ub = FormulaText(Normal(1,2.5,x,false),false)",
+        "tc = Text(Normal(1,-2.5,x,false))",
+        "fc = FormulaText(Normal(1,-2.5,x,false))",
+        "uc = FormulaText(Normal(1,-2.5,x,false),false)",
+        "td = Text(Normal(1,a,x,false))",
+        "fd = FormulaText(Normal(1,a,x,false))",
+        "ud = FormulaText(Normal(1,a,x,false),false)",
+        "te = Text(Normal(1,-a,x,false))",
+        "fe = FormulaText(Normal(1,-a,x,false))",
+        "ue = FormulaText(Normal(1,-a,x,false),false)",
+        "tf = Text(Normal(1,a/2,x,false))",
+        "ff = FormulaText(Normal(1,a/2,x,false))",
+        "uf = FormulaText(Normal(1,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-002",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(LogNormal(1,5/2,x,false))",
+        "fa = FormulaText(LogNormal(1,5/2,x,false))",
+        "ua = FormulaText(LogNormal(1,5/2,x,false),false)",
+        "tb = Text(LogNormal(1,2.5,x,false))",
+        "fb = FormulaText(LogNormal(1,2.5,x,false))",
+        "ub = FormulaText(LogNormal(1,2.5,x,false),false)",
+        "tc = Text(LogNormal(1,-2.5,x,false))",
+        "fc = FormulaText(LogNormal(1,-2.5,x,false))",
+        "uc = FormulaText(LogNormal(1,-2.5,x,false),false)",
+        "td = Text(LogNormal(1,a,x,false))",
+        "fd = FormulaText(LogNormal(1,a,x,false))",
+        "ud = FormulaText(LogNormal(1,a,x,false),false)",
+        "te = Text(LogNormal(1,-a,x,false))",
+        "fe = FormulaText(LogNormal(1,-a,x,false))",
+        "ue = FormulaText(LogNormal(1,-a,x,false),false)",
+        "tf = Text(LogNormal(1,a/2,x,false))",
+        "ff = FormulaText(LogNormal(1,a/2,x,false))",
+        "uf = FormulaText(LogNormal(1,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-003",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(Cauchy(1,5/2,x,false))",
+        "fa = FormulaText(Cauchy(1,5/2,x,false))",
+        "ua = FormulaText(Cauchy(1,5/2,x,false),false)",
+        "tb = Text(Cauchy(1,2.5,x,false))",
+        "fb = FormulaText(Cauchy(1,2.5,x,false))",
+        "ub = FormulaText(Cauchy(1,2.5,x,false),false)",
+        "tc = Text(Cauchy(1,-2.5,x,false))",
+        "fc = FormulaText(Cauchy(1,-2.5,x,false))",
+        "uc = FormulaText(Cauchy(1,-2.5,x,false),false)",
+        "td = Text(Cauchy(1,a,x,false))",
+        "fd = FormulaText(Cauchy(1,a,x,false))",
+        "ud = FormulaText(Cauchy(1,a,x,false),false)",
+        "te = Text(Cauchy(1,-a,x,false))",
+        "fe = FormulaText(Cauchy(1,-a,x,false))",
+        "ue = FormulaText(Cauchy(1,-a,x,false),false)",
+        "tf = Text(Cauchy(1,a/2,x,false))",
+        "ff = FormulaText(Cauchy(1,a/2,x,false))",
+        "uf = FormulaText(Cauchy(1,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-004",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(Erlang(2,5/2,x,false))",
+        "fa = FormulaText(Erlang(2,5/2,x,false))",
+        "ua = FormulaText(Erlang(2,5/2,x,false),false)",
+        "tb = Text(Erlang(2,2.5,x,false))",
+        "fb = FormulaText(Erlang(2,2.5,x,false))",
+        "ub = FormulaText(Erlang(2,2.5,x,false),false)",
+        "tc = Text(Erlang(2,-2.5,x,false))",
+        "fc = FormulaText(Erlang(2,-2.5,x,false))",
+        "uc = FormulaText(Erlang(2,-2.5,x,false),false)",
+        "td = Text(Erlang(2,a,x,false))",
+        "fd = FormulaText(Erlang(2,a,x,false))",
+        "ud = FormulaText(Erlang(2,a,x,false),false)",
+        "te = Text(Erlang(2,-a,x,false))",
+        "fe = FormulaText(Erlang(2,-a,x,false))",
+        "ue = FormulaText(Erlang(2,-a,x,false),false)",
+        "tf = Text(Erlang(2,a/2,x,false))",
+        "ff = FormulaText(Erlang(2,a/2,x,false))",
+        "uf = FormulaText(Erlang(2,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-005",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(Weibull(3,5/2,x,false))",
+        "fa = FormulaText(Weibull(3,5/2,x,false))",
+        "ua = FormulaText(Weibull(3,5/2,x,false),false)",
+        "tb = Text(Weibull(3,2.5,x,false))",
+        "fb = FormulaText(Weibull(3,2.5,x,false))",
+        "ub = FormulaText(Weibull(3,2.5,x,false),false)",
+        "tc = Text(Weibull(3,-2.5,x,false))",
+        "fc = FormulaText(Weibull(3,-2.5,x,false))",
+        "uc = FormulaText(Weibull(3,-2.5,x,false),false)",
+        "td = Text(Weibull(3,a,x,false))",
+        "fd = FormulaText(Weibull(3,a,x,false))",
+        "ud = FormulaText(Weibull(3,a,x,false),false)",
+        "te = Text(Weibull(3,-a,x,false))",
+        "fe = FormulaText(Weibull(3,-a,x,false))",
+        "ue = FormulaText(Weibull(3,-a,x,false),false)",
+        "tf = Text(Weibull(3,a/2,x,false))",
+        "ff = FormulaText(Weibull(3,a/2,x,false))",
+        "uf = FormulaText(Weibull(3,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-006",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(Gamma(3,5/2,x,false))",
+        "fa = FormulaText(Gamma(3,5/2,x,false))",
+        "ua = FormulaText(Gamma(3,5/2,x,false),false)",
+        "tb = Text(Gamma(3,2.5,x,false))",
+        "fb = FormulaText(Gamma(3,2.5,x,false))",
+        "ub = FormulaText(Gamma(3,2.5,x,false),false)",
+        "tc = Text(Gamma(3,-2.5,x,false))",
+        "fc = FormulaText(Gamma(3,-2.5,x,false))",
+        "uc = FormulaText(Gamma(3,-2.5,x,false),false)",
+        "td = Text(Gamma(3,a,x,false))",
+        "fd = FormulaText(Gamma(3,a,x,false))",
+        "ud = FormulaText(Gamma(3,a,x,false),false)",
+        "te = Text(Gamma(3,-a,x,false))",
+        "fe = FormulaText(Gamma(3,-a,x,false))",
+        "ue = FormulaText(Gamma(3,-a,x,false),false)",
+        "tf = Text(Gamma(3,a/2,x,false))",
+        "ff = FormulaText(Gamma(3,a/2,x,false))",
+        "uf = FormulaText(Gamma(3,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-007",
+      "group": "probability",
+      "script": [
+        "a = 2",
+        "ta = Text(Logistic(1,5/2,x,false))",
+        "fa = FormulaText(Logistic(1,5/2,x,false))",
+        "ua = FormulaText(Logistic(1,5/2,x,false),false)",
+        "tb = Text(Logistic(1,2.5,x,false))",
+        "fb = FormulaText(Logistic(1,2.5,x,false))",
+        "ub = FormulaText(Logistic(1,2.5,x,false),false)",
+        "tc = Text(Logistic(1,-2.5,x,false))",
+        "fc = FormulaText(Logistic(1,-2.5,x,false))",
+        "uc = FormulaText(Logistic(1,-2.5,x,false),false)",
+        "td = Text(Logistic(1,a,x,false))",
+        "fd = FormulaText(Logistic(1,a,x,false))",
+        "ud = FormulaText(Logistic(1,a,x,false),false)",
+        "te = Text(Logistic(1,-a,x,false))",
+        "fe = FormulaText(Logistic(1,-a,x,false))",
+        "ue = FormulaText(Logistic(1,-a,x,false),false)",
+        "tf = Text(Logistic(1,a/2,x,false))",
+        "ff = FormulaText(Logistic(1,a/2,x,false))",
+        "uf = FormulaText(Logistic(1,a/2,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2.5"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = pi/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 1/3"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-008",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(Normal(a,2,x,false))",
+        "f0 = FormulaText(Normal(a,2,x,false))",
+        "u0 = FormulaText(Normal(a,2,x,false),false)",
+        "t1 = Text(Normal(2.5,2,x,false))",
+        "f1 = FormulaText(Normal(2.5,2,x,false))",
+        "u1 = FormulaText(Normal(2.5,2,x,false),false)",
+        "t2 = Text(Normal(a,2,x))",
+        "f2 = FormulaText(Normal(a,2,x))",
+        "u2 = FormulaText(Normal(a,2,x),false)",
+        "t3 = Text(Normal(2,a,x))",
+        "f3 = FormulaText(Normal(2,a,x))",
+        "u3 = FormulaText(Normal(2,a,x),false)",
+        "t4 = Text(Normal(2,-2.5,x))",
+        "f4 = FormulaText(Normal(2,-2.5,x))",
+        "u4 = FormulaText(Normal(2,-2.5,x),false)",
+        "t5 = Text(Normal(a,a,x,false))",
+        "f5 = FormulaText(Normal(a,a,x,false))",
+        "u5 = FormulaText(Normal(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-009",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(LogNormal(a,2,x,false))",
+        "f0 = FormulaText(LogNormal(a,2,x,false))",
+        "u0 = FormulaText(LogNormal(a,2,x,false),false)",
+        "t1 = Text(LogNormal(2.5,2,x,false))",
+        "f1 = FormulaText(LogNormal(2.5,2,x,false))",
+        "u1 = FormulaText(LogNormal(2.5,2,x,false),false)",
+        "t2 = Text(LogNormal(a,2,x))",
+        "f2 = FormulaText(LogNormal(a,2,x))",
+        "u2 = FormulaText(LogNormal(a,2,x),false)",
+        "t3 = Text(LogNormal(2,a,x))",
+        "f3 = FormulaText(LogNormal(2,a,x))",
+        "u3 = FormulaText(LogNormal(2,a,x),false)",
+        "t4 = Text(LogNormal(2,-2.5,x))",
+        "f4 = FormulaText(LogNormal(2,-2.5,x))",
+        "u4 = FormulaText(LogNormal(2,-2.5,x),false)",
+        "t5 = Text(LogNormal(a,a,x,false))",
+        "f5 = FormulaText(LogNormal(a,a,x,false))",
+        "u5 = FormulaText(LogNormal(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-010",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(Cauchy(a,2,x,false))",
+        "f0 = FormulaText(Cauchy(a,2,x,false))",
+        "u0 = FormulaText(Cauchy(a,2,x,false),false)",
+        "t1 = Text(Cauchy(2.5,2,x,false))",
+        "f1 = FormulaText(Cauchy(2.5,2,x,false))",
+        "u1 = FormulaText(Cauchy(2.5,2,x,false),false)",
+        "t2 = Text(Cauchy(a,2,x))",
+        "f2 = FormulaText(Cauchy(a,2,x))",
+        "u2 = FormulaText(Cauchy(a,2,x),false)",
+        "t3 = Text(Cauchy(2,a,x))",
+        "f3 = FormulaText(Cauchy(2,a,x))",
+        "u3 = FormulaText(Cauchy(2,a,x),false)",
+        "t4 = Text(Cauchy(2,-2.5,x))",
+        "f4 = FormulaText(Cauchy(2,-2.5,x))",
+        "u4 = FormulaText(Cauchy(2,-2.5,x),false)",
+        "t5 = Text(Cauchy(a,a,x,false))",
+        "f5 = FormulaText(Cauchy(a,a,x,false))",
+        "u5 = FormulaText(Cauchy(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-011",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(Erlang(a,2,x,false))",
+        "f0 = FormulaText(Erlang(a,2,x,false))",
+        "u0 = FormulaText(Erlang(a,2,x,false),false)",
+        "t1 = Text(Erlang(2.5,2,x,false))",
+        "f1 = FormulaText(Erlang(2.5,2,x,false))",
+        "u1 = FormulaText(Erlang(2.5,2,x,false),false)",
+        "t2 = Text(Erlang(a,2,x))",
+        "f2 = FormulaText(Erlang(a,2,x))",
+        "u2 = FormulaText(Erlang(a,2,x),false)",
+        "t3 = Text(Erlang(2,a,x))",
+        "f3 = FormulaText(Erlang(2,a,x))",
+        "u3 = FormulaText(Erlang(2,a,x),false)",
+        "t4 = Text(Erlang(2,-2.5,x))",
+        "f4 = FormulaText(Erlang(2,-2.5,x))",
+        "u4 = FormulaText(Erlang(2,-2.5,x),false)",
+        "t5 = Text(Erlang(a,a,x,false))",
+        "f5 = FormulaText(Erlang(a,a,x,false))",
+        "u5 = FormulaText(Erlang(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-012",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(Weibull(a,2,x,false))",
+        "f0 = FormulaText(Weibull(a,2,x,false))",
+        "u0 = FormulaText(Weibull(a,2,x,false),false)",
+        "t1 = Text(Weibull(2.5,2,x,false))",
+        "f1 = FormulaText(Weibull(2.5,2,x,false))",
+        "u1 = FormulaText(Weibull(2.5,2,x,false),false)",
+        "t2 = Text(Weibull(a,2,x))",
+        "f2 = FormulaText(Weibull(a,2,x))",
+        "u2 = FormulaText(Weibull(a,2,x),false)",
+        "t3 = Text(Weibull(2,a,x))",
+        "f3 = FormulaText(Weibull(2,a,x))",
+        "u3 = FormulaText(Weibull(2,a,x),false)",
+        "t4 = Text(Weibull(2,-2.5,x))",
+        "f4 = FormulaText(Weibull(2,-2.5,x))",
+        "u4 = FormulaText(Weibull(2,-2.5,x),false)",
+        "t5 = Text(Weibull(a,a,x,false))",
+        "f5 = FormulaText(Weibull(a,a,x,false))",
+        "u5 = FormulaText(Weibull(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-013",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(Gamma(a,2,x,false))",
+        "f0 = FormulaText(Gamma(a,2,x,false))",
+        "u0 = FormulaText(Gamma(a,2,x,false),false)",
+        "t1 = Text(Gamma(2.5,2,x,false))",
+        "f1 = FormulaText(Gamma(2.5,2,x,false))",
+        "u1 = FormulaText(Gamma(2.5,2,x,false),false)",
+        "t2 = Text(Gamma(a,2,x))",
+        "f2 = FormulaText(Gamma(a,2,x))",
+        "u2 = FormulaText(Gamma(a,2,x),false)",
+        "t3 = Text(Gamma(2,a,x))",
+        "f3 = FormulaText(Gamma(2,a,x))",
+        "u3 = FormulaText(Gamma(2,a,x),false)",
+        "t4 = Text(Gamma(2,-2.5,x))",
+        "f4 = FormulaText(Gamma(2,-2.5,x))",
+        "u4 = FormulaText(Gamma(2,-2.5,x),false)",
+        "t5 = Text(Gamma(a,a,x,false))",
+        "f5 = FormulaText(Gamma(a,a,x,false))",
+        "u5 = FormulaText(Gamma(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-014",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(Logistic(a,2,x,false))",
+        "f0 = FormulaText(Logistic(a,2,x,false))",
+        "u0 = FormulaText(Logistic(a,2,x,false),false)",
+        "t1 = Text(Logistic(2.5,2,x,false))",
+        "f1 = FormulaText(Logistic(2.5,2,x,false))",
+        "u1 = FormulaText(Logistic(2.5,2,x,false),false)",
+        "t2 = Text(Logistic(a,2,x))",
+        "f2 = FormulaText(Logistic(a,2,x))",
+        "u2 = FormulaText(Logistic(a,2,x),false)",
+        "t3 = Text(Logistic(2,a,x))",
+        "f3 = FormulaText(Logistic(2,a,x))",
+        "u3 = FormulaText(Logistic(2,a,x),false)",
+        "t4 = Text(Logistic(2,-2.5,x))",
+        "f4 = FormulaText(Logistic(2,-2.5,x))",
+        "u4 = FormulaText(Logistic(2,-2.5,x),false)",
+        "t5 = Text(Logistic(a,a,x,false))",
+        "f5 = FormulaText(Logistic(a,a,x,false))",
+        "u5 = FormulaText(Logistic(a,a,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "probability-powerbrackets-015",
+      "group": "probability",
+      "script": [
+        "a = 5/2",
+        "t0 = Text(ChiSquared(a,x))",
+        "f0 = FormulaText(ChiSquared(a,x))",
+        "u0 = FormulaText(ChiSquared(a,x),false)",
+        "t1 = Text(ChiSquared(a,x,false))",
+        "f1 = FormulaText(ChiSquared(a,x,false))",
+        "u1 = FormulaText(ChiSquared(a,x,false),false)",
+        "t2 = Text(ChiSquared(2.5,x))",
+        "f2 = FormulaText(ChiSquared(2.5,x))",
+        "u2 = FormulaText(ChiSquared(2.5,x),false)",
+        "t3 = Text(ChiSquared(2.5,x,false))",
+        "f3 = FormulaText(ChiSquared(2.5,x,false))",
+        "u3 = FormulaText(ChiSquared(2.5,x,false),false)"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        },
+        {
+          "action": "redefine",
+          "line": "a = -5/2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 2"
+        },
+        {
+          "action": "redefine",
+          "line": "a = 5/2"
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -2.5
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 12
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": -3
+        },
+        {
+          "action": "set_number",
+          "label": "a",
+          "value": 0
+        }
+      ]
+    },
+    {
       "id": "probability-fdistributiontext-001",
       "group": "probability",
       "script": [

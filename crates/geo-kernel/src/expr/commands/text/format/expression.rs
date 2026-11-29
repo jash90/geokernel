@@ -352,19 +352,27 @@ impl Format {
                     format!("If({x} ≤ 0, 0, {branch})")
                 }
             }
-            Node::Probability(Probability::Weibull { function: true }, [shape, scale, x, flag]) => {
+            Node::Probability(
+                Probability::Weibull { function: true },
+                [shape_node, scale_node, x, flag],
+            ) => {
                 // The reference builds the expression from the live inputs,
                 // so unsubstituted LaTeX keeps their names, not the command.
                 // Plain text shows the function's value string either way.
                 let x = term(x, 0)?;
                 let number = |i| self.number(ctx.full_number(i));
                 let (shape, lowered, scale) = if substitute || !self.latex {
-                    let (shape, scale) = (number(shape), number(scale));
+                    let (shape, scale) = (number(shape_node), number(scale_node));
                     (shape.clone(), shape, scale)
                 } else {
                     // LaTeX fractions need no parentheses around either part.
-                    (term(shape, 0)?, term(shape, 4)?, term(scale, 0)?)
+                    (
+                        term(shape_node, 0)?,
+                        term(shape_node, 4)?,
+                        term(scale_node, 0)?,
+                    )
                 };
+                let lowered = minus_one(&shape, &lowered);
                 let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
                 let branch = if self.latex {
                     let ratio = format!(r"\left(\frac{{{x}}}{{{scale}}} \right)");
@@ -378,20 +386,18 @@ impl Format {
                         format!("1 - {survival}")
                     } else {
                         format!(
-                            r"\frac{{{shape}}}{{{scale}}} \; {ratio}^{{{lowered} - 1}} \; {survival}"
+                            r"\frac{{{shape}}}{{{scale}}} \; {ratio}^{{{lowered}}} \; {survival}"
                         )
                     }
                 } else {
+                    let scale = self.quotient_operand(ctx, scale_node, scale);
                     let ratio = format!("({x} / {scale})");
-                    let power = match superscript(&shape) {
-                        Some(digits) => format!("{ratio}{digits}"),
-                        None => format!("{ratio}^({shape})"),
-                    };
+                    let power = self.plain_power(ctx, &ratio, shape_node, &shape);
                     let survival = format!("ℯ^(-{power})");
                     if cumulative {
                         format!("1 - {survival}")
                     } else {
-                        format!("{shape} / {scale} {ratio}^({lowered} - 1) {survival}")
+                        format!("{shape} / {scale} {ratio}^({lowered}) {survival}")
                     }
                 };
                 if self.latex {
@@ -402,28 +408,33 @@ impl Format {
                     format!("If({x} < 0, 0, {branch})")
                 }
             }
-            Node::Probability(Probability::Gamma { function: true }, [shape, scale, x, flag]) => {
+            Node::Probability(
+                Probability::Gamma { function: true },
+                [shape_node, scale_node, x, flag],
+            ) => {
                 // The reference builds the expression from the live inputs,
                 // so unsubstituted LaTeX keeps their names, not the command.
                 // Plain text shows the function's value string either way.
                 let x = term(x, 0)?;
                 let number = |i| self.number(ctx.full_number(i));
                 let (shape, lowered, scale, base) = if substitute || !self.latex {
-                    let (shape, scale) = (number(shape), number(scale));
-                    let base = if scale.starts_with('-') {
-                        self.parenthesize(&scale)
-                    } else {
-                        scale.clone()
-                    };
-                    (shape.clone(), shape, scale, base)
+                    let (shape, scale) = (number(shape_node), number(scale_node));
+                    (shape.clone(), shape, scale.clone(), scale)
                 } else {
                     (
-                        term(shape, 0)?,
-                        term(shape, 4)?,
-                        term(scale, 0)?,
-                        term(scale, 8)?,
+                        term(shape_node, 0)?,
+                        term(shape_node, 4)?,
+                        term(scale_node, 0)?,
+                        term(scale_node, 8)?,
                     )
                 };
+                let base = if base.starts_with('-') {
+                    self.parenthesize(&base)
+                } else {
+                    base
+                };
+                let scale = self.quotient_operand(ctx, scale_node, scale);
+                let lowered = minus_one(&shape, &lowered);
                 let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
                 let branch = match (self.latex, cumulative) {
                     (true, true) => format!(
@@ -438,17 +449,12 @@ impl Format {
                             _ => format!(r"{base}^{{{shape}}} \; "),
                         };
                         format!(
-                            r"\frac{{{x}^{{{lowered} - 1}} \; \mathit{{e}}^{{-\frac{{{x}}}{{{scale}}}}}}}{{{factor} \Gamma \left( {shape} \right)}}"
+                            r"\frac{{{x}^{{{lowered}}} \; \mathit{{e}}^{{-\frac{{{x}}}{{{scale}}}}}}}{{{factor} \Gamma \left( {shape} \right)}}"
                         )
                     }
                     (false, false) => {
-                        let power = match superscript(&shape) {
-                            Some(digits) => format!("{base}{digits}"),
-                            None => format!("{base}^({shape})"),
-                        };
-                        format!(
-                            "({x}^({lowered} - 1) ℯ^(-{x} / {scale})) / ({power} gamma({shape}))"
-                        )
+                        let power = self.plain_power(ctx, &base, shape_node, &shape);
+                        format!("({x}^({lowered}) ℯ^(-{x} / {scale})) / ({power} gamma({shape}))")
                     }
                 };
                 if self.latex {
@@ -461,7 +467,7 @@ impl Format {
             }
             Node::Probability(
                 Probability::Erlang { function: true },
-                [shape, rate_node, x, flag],
+                [shape_node, rate_node, x, flag],
             ) => {
                 // The reference builds the expression from the live inputs,
                 // so unsubstituted LaTeX keeps their names, not the command.
@@ -471,14 +477,14 @@ impl Format {
                 let x = term(x, 0)?;
                 let (shape, lowered, rate, factor, base) = if substitute || !self.latex {
                     let (shape, rate) = (
-                        self.number(ctx.full_number(shape)),
+                        self.number(ctx.full_number(shape_node)),
                         self.number(ctx.full_number(rate_node)),
                     );
                     (shape.clone(), shape, rate.clone(), rate.clone(), rate)
                 } else {
                     (
-                        term(shape, 0)?,
-                        term(shape, 4)?,
+                        term(shape_node, 0)?,
+                        term(shape_node, 4)?,
                         term(rate_node, 0)?,
                         term(rate_node, 6)?,
                         term(rate_node, 8)?,
@@ -502,11 +508,7 @@ impl Format {
                     "-1" => format!("-{x}"),
                     _ => format!("{factor}{space}{x}"),
                 };
-                let lowered = if shape == "0" {
-                    "-1".to_owned()
-                } else {
-                    format!("{lowered} - 1")
-                };
+                let lowered = minus_one(&shape, &lowered);
                 let factorial = format!("{}!", self.parenthesize(&lowered));
                 let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
                 let branch = if cumulative {
@@ -530,10 +532,7 @@ impl Format {
                             format!("{base}^{{{shape}}}")
                         }
                     } else {
-                        match superscript(&shape) {
-                            Some(digits) => format!("{base}{digits}"),
-                            None => format!("{base}^({shape})"),
-                        }
+                        self.plain_power(ctx, &base, shape_node, &shape)
                     };
                     let numeric = power.starts_with(|c: char| c.is_ascii_digit());
                     if self.latex {
@@ -704,13 +703,7 @@ impl Format {
                 let freedom = self.number(value);
                 // A plain-text quotient brackets a number whose definition
                 // is a fraction (`StringTemplate.isSinglePowerArg`).
-                let operand = if !self.latex
-                    && expr::fraction::definition_is_fraction(ctx.c, ctx.e, freedom_node)
-                {
-                    self.parenthesize(&freedom)
-                } else {
-                    freedom.clone()
-                };
+                let operand = self.quotient_operand(ctx, freedom_node, freedom.clone());
                 // The serializer drops a printed `0 + `.
                 let plus = |term: &str| {
                     if freedom == "0" {
@@ -782,6 +775,14 @@ impl Format {
                 }
                 let mean = self.number(ctx.full_number(mean));
                 let sd = self.number(ctx.full_number(deviation));
+                // A power base is bracketed when its text starts with a
+                // minus or its definition is a fraction
+                // (`StringTemplate.isSinglePowerArg`).
+                let base = if sd.starts_with('-') {
+                    self.parenthesize(&sd)
+                } else {
+                    self.fraction_operand(ctx, deviation, sd.clone())
+                };
                 let offset = if mean == "0" {
                     x
                 } else if let Some(positive) = mean.strip_prefix('-') {
@@ -809,19 +810,14 @@ impl Format {
                         (true, true) => format!(
                             r"\frac{{\operatorname{{tan⁻¹}} \left( \frac{{{offset}}}{{\left|{sd}\right|}} \right)}}{{\pi }} + 0.5"
                         ),
-                        (false, true) => format!("atan(({offset}) / abs({sd})) / π + 0.5"),
+                        (false, true) => format!("tan⁻¹(({offset}) / abs({sd})) / π + 0.5"),
                         (_, false) => {
-                            let base = if sd.starts_with('-') {
-                                self.parenthesize(&sd)
-                            } else {
-                                sd.clone()
-                            };
                             if self.latex {
                                 format!(
                                     r"\frac{{\left|{sd}\right|}}{{\left({base}^{{2}} + \left({offset} \right)^{{2}} \right) \; \pi }}"
                                 )
                             } else {
-                                format!("abs({sd}) / (({base}² + ({offset})²) * π)")
+                                format!("abs({sd}) / (({base}² + ({offset})²) π)")
                             }
                         }
                     }
@@ -834,17 +830,12 @@ impl Format {
                         format!("(erf(({offset}) / (abs({sd}) sqrt(2))) + 1) / 2")
                     }
                 } else {
-                    let base = if sd.starts_with('-') {
-                        self.parenthesize(&sd)
-                    } else {
-                        sd.clone()
-                    };
                     if self.latex {
                         format!(
                             r"\frac{{\mathit{{e}}^{{\frac{{-\left({offset} \right)^{{2}}}}{{{base}^{{2}} \cdot 2}}}}}}{{\left|{sd}\right| \; \sqrt{{2 \; \pi }}}}"
                         )
                     } else {
-                        format!("exp(-({offset})² / ({base}² * 2)) / (abs({sd}) sqrt(2 π))")
+                        format!("ℯ^((-({offset})²) / ({base}² * 2)) / (abs({sd}) sqrt(2π))")
                     }
                 }
             }
@@ -852,6 +843,44 @@ impl Format {
             _ => self.value(ctx, i)?,
         };
         Some(text)
+    }
+
+    /// The printed value `text` of the operand `i`, bracketed when the
+    /// definition of `i` is a fraction (`StringTemplate.isSinglePowerArg`).
+    fn fraction_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32, text: String) -> String {
+        if expr::fraction::definition_is_fraction(ctx.c, ctx.e, i) {
+            self.parenthesize(&text)
+        } else {
+            text
+        }
+    }
+
+    /// `base` to the power `exponent`, the printed value of `i`, in plain
+    /// text: an integer is written above the line, and only a fraction has
+    /// brackets (`StringTemplate.powerString`).
+    fn plain_power<const M: bool>(
+        self,
+        ctx: &Ctx<'_, M>,
+        base: &str,
+        i: u32,
+        exponent: &str,
+    ) -> String {
+        match superscript(exponent) {
+            Some(digits) => format!("{base}{digits}"),
+            None => format!(
+                "{base}^{}",
+                self.fraction_operand(ctx, i, exponent.to_owned())
+            ),
+        }
+    }
+
+    /// The same for an operand of a quotient, which LaTeX does not bracket.
+    fn quotient_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32, text: String) -> String {
+        if self.latex {
+            text
+        } else {
+            self.fraction_operand(ctx, i, text)
+        }
     }
 
     fn binary<const M: bool>(
@@ -1094,5 +1123,15 @@ fn binary_name(op: Bin) -> &'static str {
         Bin::Xor => "Xor",
         Bin::Implies => "Implies",
         _ => unreachable!("operator has an infix or special form"),
+    }
+}
+
+/// `lowered - 1`, where `lowered` is the operand that prints `shape`: the
+/// serializer drops a printed `0` in front.
+fn minus_one(shape: &str, lowered: &str) -> String {
+    if shape == "0" {
+        "-1".to_owned()
+    } else {
+        format!("{lowered} - 1")
     }
 }
