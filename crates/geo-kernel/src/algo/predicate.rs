@@ -52,6 +52,7 @@
 pub(crate) mod relation;
 pub use relation::Report as RelationReport;
 
+use super::measure::segment_length;
 use super::vector::VectorDef;
 use super::{normalized_coefficients, Group, Parents, POINT};
 use crate::expr::{Element, List, MAX_EVALUATION_WORK};
@@ -288,28 +289,6 @@ fn equal_matrix(a: &[f64; 6], b: &[f64; 6]) -> bool {
         }
     }
     equal
-}
-
-/// Length of a segment as `GeoSegment` holds it: below the tolerance is 0.
-fn segment_length(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
-    let (dx, dy) = (x2 - x1, y2 - y1);
-    let (ax, ay) = (dx.abs(), dy.abs());
-    let length = if ax == 0.0 {
-        ay
-    } else if ay == 0.0 {
-        ax
-    } else if ax > ay {
-        let t = ay / ax;
-        ax * (1.0 + t * t).sqrt()
-    } else {
-        let t = ax / ay;
-        ay * (1.0 + t * t).sqrt()
-    };
-    if is_zero(length) {
-        0.0
-    } else {
-        length
-    }
 }
 
 fn truth(v: Value) -> bool {

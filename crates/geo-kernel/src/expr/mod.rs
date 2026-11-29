@@ -469,7 +469,8 @@ pub(crate) enum ListOp {
     /// `TiedRank(list)` (`AlgoTiedRank`).
     TiedRank,
     /// `Union(l1, l2)` (`AlgoUnion`); `Intersection(l1, l2)`
-    /// (`AlgoIntersection`); `Remove(l1, l2)` (`AlgoRemove`).
+    /// (`AlgoIntersection`); `Remove(l1, l2)` (`AlgoRemove`). Two polygons
+    /// in `Union` make the clip of `algo::polygon_clip` instead.
     Union,
     Intersect,
     Remove,

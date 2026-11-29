@@ -497,7 +497,7 @@ pub(super) fn format_value(value: Value) -> String {
         Value::Number(v) => v,
         Value::Point { x, y } | Value::Vector { x, y } => return format_coords(x, y),
         Value::Bool(b) => return b.to_string(),
-        Value::Segment { x1, y1, x2, y2 } => (x2 - x1).hypot(y2 - y1),
+        Value::Segment { x1, y1, x2, y2 } => crate::algo::measure::segment_length(x1, y1, x2, y2),
         Value::Polygon { area, .. } => area.abs(),
         Value::PolyLine { length, .. } => length,
         Value::Arc { length } => length,

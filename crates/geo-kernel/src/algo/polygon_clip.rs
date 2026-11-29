@@ -6,6 +6,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoIntersectSegmentConicRegion.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoPolygonOperation.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoPolygonDifference.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoPolygonUnion.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -37,6 +38,8 @@ pub enum ClipMode {
     Carrier,
     Conic,
     Intersection,
+    /// `Union(polygon, polygon)`: `AlgoPolygonUnion` with `PolyOperation.UNION`
+    Union,
     Difference,
     SymmetricDifference,
 }
@@ -76,34 +79,41 @@ impl ClipCache {
 impl ClipDef {
     pub(crate) fn parse(c: &Construction, func: &str, args: &[&str]) -> Result<Self, String> {
         let (a, b, xor) = match (func, args) {
-            ("IntersectPath" | "IntersectionPaths" | "IntersectRegion" | "Difference", [a, b]) => {
-                (*a, *b, None)
-            }
+            (
+                "IntersectPath" | "IntersectionPaths" | "IntersectRegion" | "Difference" | "Union",
+                [a, b],
+            ) => (*a, *b, None),
 
             ("Difference", [a, b, xor]) => (*a, *b, Some(*xor)),
             _ => return Err(format!("`{func}` does not take {} argument(s)", args.len())),
         };
         let (mut first, mut second) = (object(c, a)?, object(c, b)?);
         let mut flag = None;
-        let mode = if func == "Difference" {
+        let mode = if matches!(func, "Difference" | "Union") {
+            // `CmdUnion` has two forms only, two lists or two polygons;
+            // the list union is made by the expression engine.
             c.expect(first, &[Kind::Polygon])
                 .map_err(|e| e.to_string())?;
             c.expect(second, &[Kind::Polygon])
                 .map_err(|e| e.to_string())?;
-            match xor {
-                None | Some("false") => ClipMode::Difference,
-                Some("true") => ClipMode::SymmetricDifference,
-                Some(label) => {
-                    let id = object(c, label)?;
-                    c.expect(id, &[Kind::Boolean]).map_err(|e| e.to_string())?;
-                    flag = u32::try_from(id.index())
-                        .ok()
-                        .and_then(|n| n.checked_add(1))
-                        .and_then(NonZeroU32::new);
-                    if flag.is_none() {
-                        return Err("the Boolean handle is out of range".into());
+            if func == "Union" {
+                ClipMode::Union
+            } else {
+                match xor {
+                    None | Some("false") => ClipMode::Difference,
+                    Some("true") => ClipMode::SymmetricDifference,
+                    Some(label) => {
+                        let id = object(c, label)?;
+                        c.expect(id, &[Kind::Boolean]).map_err(|e| e.to_string())?;
+                        flag = u32::try_from(id.index())
+                            .ok()
+                            .and_then(|n| n.checked_add(1))
+                            .and_then(NonZeroU32::new);
+                        if flag.is_none() {
+                            return Err("the Boolean handle is out of range".into());
+                        }
+                        ClipMode::Difference
                     }
-                    ClipMode::Difference
                 }
             }
         } else if CONIC_OBJECTS.contains(&c.kind(first))
@@ -247,6 +257,16 @@ impl ClipDef {
 
     pub(crate) fn vertices(self, c: &Construction) -> Option<Vec<XY>> {
         self.rings(c).get(self.index as usize).cloned()
+    }
+
+    /// The number of outputs of a clip of two polygons in GeoGebra's order:
+    /// its polygons, their points and their edges. An empty result keeps one
+    /// polygon and one point (`AlgoPolygonOperation` keeps the sizes at one);
+    /// its edge is never labelled, so the kernel makes none.
+    pub(crate) fn region_counts(self, c: &Construction) -> [usize; 3] {
+        let rings = self.rings(c);
+        let vertices: usize = rings.iter().map(Vec::len).sum();
+        [rings.len().max(1), vertices.max(1), vertices]
     }
 
     /// A bounded graphics query uses computed contours without recomputing an overlay.
@@ -583,6 +603,7 @@ fn charge_overlay_pairs(work: &IntersectionWork, a: usize, b: usize) -> bool {
 fn overlay(a: &[XY], b: &[XY], mode: ClipMode, work: &IntersectionWork) -> Option<Vec<Vec<XY>>> {
     let clip_type = match mode {
         ClipMode::Intersection => ClipType::Intersection,
+        ClipMode::Union => ClipType::Union,
         ClipMode::Difference => ClipType::Difference,
         ClipMode::SymmetricDifference => ClipType::Xor,
         // The carrier and conic modes clip a path against a region and
@@ -728,5 +749,464 @@ mod tests {
         assert!(clip.slot(ClipOutput::Edge, 0).compute(&c).is_some());
         assert_eq!(expr::work_done(), after);
         assert!(expr::work_done() > before);
+    }
+
+    /// The script of `geomclip-union-001`: two overlapping squares.
+    fn squares() -> Construction {
+        script::load(
+            "A = (0, 0)\nB = (6, 0)\nC = (6, 5)\nD = (0, 5)\np = Polygon(A, B, C, D)\n\
+             E = (3, 2)\nF = (8, 2)\nG = (8, 7)\nH = (3, 7)\nq = Polygon(E, F, G, H)",
+        )
+        .unwrap()
+    }
+
+    fn xy(c: &Construction, label: &str) -> (f64, f64) {
+        c.point(c.id(label).expect(label))
+            .unwrap_or_else(|| panic!("{label} is undefined"))
+    }
+
+    #[test]
+    fn a_polygon_union_follows_the_reference() {
+        // golden/geomclip/union.json, `geomclip-union-001` and `-002`
+        let mut c = squares();
+        let u = script::exec(&mut c, "u = Union(p, q)").unwrap().unwrap();
+        assert_eq!((c.label(u), c.kind(u)), ("u_{1}", Kind::Polygon));
+        assert_eq!(c.value(u), Value::Polygon { area: 46.0 });
+        // the contour from its first vertex, in the reference's order, with
+        // the default labels of the points and the edges
+        let vertices: Vec<_> = c.vertices(u).collect::<Option<_>>().unwrap();
+        assert_eq!(
+            vertices,
+            [
+                (6.0, 2.0),
+                (8.0, 2.0),
+                (8.0, 7.0),
+                (3.0, 7.0),
+                (3.0, 5.0),
+                (0.0, 5.0),
+                (0.0, 0.0),
+                (6.0, 0.0)
+            ]
+        );
+        assert_eq!(
+            ["I", "J", "K", "L", "M", "N", "O", "P"]
+                .map(|l| xy(&c, l))
+                .to_vec(),
+            vertices
+        );
+        assert_eq!(
+            c.value(c.id("i").unwrap()),
+            segment(((6.0, 2.0), (8.0, 2.0)))
+        );
+        assert_eq!(
+            c.value(c.id("s").unwrap()),
+            segment(((6.0, 0.0), (6.0, 2.0)))
+        );
+        let labels: Vec<_> = c.ids().map(|id| c.label(id).to_owned()).collect();
+        assert_eq!(labels.len(), c.len());
+        assert!(!labels.iter().any(|l| l.starts_with('\0')));
+    }
+
+    #[test]
+    fn disjoint_polygons_give_a_polygon_each() {
+        // golden/geomclip/union.json, `geomclip-union-002`
+        let mut c = script::load(
+            "A = (0, 0)\nB = (6, 0)\nC = (6, 5)\nD = (0, 5)\np = Polygon(A, B, C, D)\n\
+             E = (8, 1)\nF = (10, 1)\nG = (10, 3)\nH = (8, 3)\nq = Polygon(E, F, G, H)",
+        )
+        .unwrap();
+        let first = script::exec(&mut c, "u = Union(p, q)").unwrap().unwrap();
+        assert_eq!(c.label(first), "u_{1}");
+        // each contour from its first vertex, in the reference's order
+        assert_eq!(
+            c.vertices(first).collect::<Option<Vec<_>>>().unwrap(),
+            [(6.0, 5.0), (0.0, 5.0), (0.0, 0.0), (6.0, 0.0)]
+        );
+        let second = c.id("u_{2}").unwrap();
+        assert_eq!(c.value(second), Value::Polygon { area: 4.0 });
+        assert_eq!(
+            c.vertices(second).collect::<Option<Vec<_>>>().unwrap(),
+            [(10.0, 3.0), (8.0, 3.0), (8.0, 1.0), (10.0, 1.0)]
+        );
+        assert_eq!(xy(&c, "P"), (10.0, 1.0));
+        // they move apart: both stay, with their vertices
+        for (label, x, y) in [("E", 7.0, 1.0), ("F", 11.0, 1.0)] {
+            c.move_point(c.id(label).unwrap(), x, y).unwrap();
+        }
+        assert_eq!(c.value(second), Value::Polygon { area: 6.0 });
+        assert_eq!(xy(&c, "O"), (7.0, 1.0));
+    }
+
+    #[test]
+    fn a_union_moves_through_the_states_of_the_reference() {
+        // golden/geomclip/union.json, `geomclip-union-003`
+        let mut c = squares();
+        script::exec(&mut c, "u = Union(p, q)").unwrap();
+        let area = |c: &Construction| match c.value(c.id("u_{1}").unwrap()) {
+            Value::Polygon { area } => area,
+            other => panic!("{other:?}"),
+        };
+        let vertices = |c: &Construction| {
+            c.vertices(c.id("u_{1}").unwrap())
+                .collect::<Option<Vec<_>>>()
+                .unwrap()
+                .len()
+        };
+        // the second square moves inside the first
+        for (label, x, y) in [("E", 1.0, 1.0), ("F", 5.0, 1.0), ("G", 5.0, 4.0)] {
+            c.move_point(c.id(label).unwrap(), x, y).unwrap();
+        }
+        assert_eq!((vertices(&c), area(&c)), (7, 32.0));
+        c.move_point(c.id("H").unwrap(), 1.0, 4.0).unwrap();
+        assert_eq!((vertices(&c), area(&c)), (4, 30.0));
+        assert_eq!(c.value(c.id("M").unwrap()), Value::Undefined);
+        assert_eq!(c.value(c.id("m").unwrap()), Value::Undefined);
+        // and out on the other side
+        c.move_point(c.id("H").unwrap(), -1.0, 4.0).unwrap();
+        assert_eq!((vertices(&c), area(&c)), (7, 30.75));
+        c.move_point(c.id("E").unwrap(), -2.0, 1.0).unwrap();
+        assert_eq!((vertices(&c), area(&c)), (8, 34.5));
+        assert_eq!(xy(&c, "M"), (-2.0, 1.0));
+    }
+
+    #[test]
+    fn a_union_of_disjoint_polygons_touches_at_one_corner_and_merges() {
+        // golden/geomclip/union.json, `geomclip-union-005`
+        let mut c = script::load(
+            "A = (0, 0)\nB = (6, 0)\nC = (6, 5)\nD = (0, 5)\np = Polygon(A, B, C, D)\n\
+             E = (8, 3)\nF = (10, 3)\nG = (10, 7)\nH = (8, 7)\nq = Polygon(E, F, G, H)",
+        )
+        .unwrap();
+        let first = script::exec(&mut c, "u = Union(p, q)").unwrap().unwrap();
+        let second = c.id("u_{2}").unwrap();
+        let rings = |c: &Construction, id| {
+            c.vertices(id)
+                .collect::<Option<Vec<_>>>()
+                .unwrap_or_default()
+        };
+        assert_eq!(
+            rings(&c, first),
+            [(10.0, 7.0), (8.0, 7.0), (8.0, 3.0), (10.0, 3.0)]
+        );
+        assert_eq!(
+            rings(&c, second),
+            [(6.0, 5.0), (0.0, 5.0), (0.0, 0.0), (6.0, 0.0)]
+        );
+        // the second square meets the first at its corner only: two polygons
+        // that share the vertex
+        c.move_point(c.id("E").unwrap(), 6.0, 5.0).unwrap();
+        assert_eq!(c.value(first), Value::Polygon { area: 10.0 });
+        assert_eq!(
+            rings(&c, first),
+            [(10.0, 7.0), (8.0, 7.0), (6.0, 5.0), (10.0, 3.0)]
+        );
+        assert_eq!((xy(&c, "K"), xy(&c, "M")), ((6.0, 5.0), (6.0, 5.0)));
+        assert_eq!(c.value(second), Value::Polygon { area: 30.0 });
+        // overlapping: one polygon with eight vertices, the second undefined
+        c.move_point(c.id("E").unwrap(), 2.0, 2.0).unwrap();
+        assert_eq!(
+            c.value(first),
+            Value::Polygon {
+                area: 45.400_000_000_000_006
+            }
+        );
+        assert_eq!(
+            rings(&c, first),
+            [
+                (6.0, 2.5),
+                (10.0, 3.0),
+                (10.0, 7.0),
+                (8.0, 7.0),
+                (5.6, 5.0),
+                (0.0, 5.0),
+                (0.0, 0.0),
+                (6.0, 0.0)
+            ]
+        );
+        assert_eq!(c.value(second), Value::Undefined);
+        assert_eq!(xy(&c, "M"), (5.6, 5.0));
+        // back to the corner, then apart
+        c.move_point(c.id("E").unwrap(), 6.0, 5.0).unwrap();
+        assert_eq!(c.value(second), Value::Polygon { area: 30.0 });
+        c.move_point(c.id("G").unwrap(), 11.0, 9.0).unwrap();
+        assert_eq!(c.value(first), Value::Polygon { area: 14.0 });
+        c.move_point(c.id("E").unwrap(), 9.0, 4.0).unwrap();
+        assert_eq!(c.value(first), Value::Polygon { area: 9.0 });
+        assert_eq!(xy(&c, "K"), (9.0, 4.0));
+    }
+
+    #[test]
+    fn a_union_with_a_hole_keeps_two_contours() {
+        // golden/geomclip/union.json, `geomclip-union-006`
+        let mut c = script::load(
+            "A = (0, 0)\nB = (6, 0)\nC = (6, 2)\nD = (2, 2)\nE = (2, 4)\nF = (6, 4)\nG = (6, 6)\nH = (0, 6)\n\
+             p = Polygon(A, B, C, D, E, F, G, H)\n\
+             I = (4, -1)\nJ = (5, -1)\nK = (5, 7)\nL = (4, 7)\nq = Polygon(I, J, K, L)\nu = Union(p, q)",
+        )
+        .unwrap();
+        let outer = c.id("u_{1}").unwrap();
+        let hole = c.id("u_{2}").unwrap();
+        assert_eq!(c.value(outer), Value::Polygon { area: 36.0 });
+        // a hole runs clockwise, so its signed area is negative
+        assert_eq!(c.value(hole), Value::Polygon { area: -4.0 });
+        // the hole runs clockwise, from its first vertex in the reference
+        assert_eq!(
+            c.vertices(hole).collect::<Option<Vec<_>>>().unwrap(),
+            [(4.0, 2.0), (2.0, 2.0), (2.0, 4.0), (4.0, 4.0)]
+        );
+        assert_eq!(
+            c.vertices(outer).collect::<Option<Vec<_>>>().unwrap().len(),
+            16
+        );
+        // the bar widens: the hole shrinks, then the outer contour simplifies
+        for (label, x) in [("I", 3.0), ("L", 3.0)] {
+            let (_, y) = xy(&c, label);
+            c.move_point(c.id(label).unwrap(), x, y).unwrap();
+        }
+        assert_eq!(
+            c.vertices(hole).collect::<Option<Vec<_>>>().unwrap(),
+            [(3.0, 2.0), (2.0, 2.0), (2.0, 4.0), (3.0, 4.0)]
+        );
+        assert_eq!(c.value(hole), Value::Polygon { area: -2.0 });
+        for (label, x) in [("J", 6.0), ("K", 6.0)] {
+            let (_, y) = xy(&c, label);
+            c.move_point(c.id(label).unwrap(), x, y).unwrap();
+        }
+        assert_eq!(c.value(outer), Value::Polygon { area: 42.0 });
+        assert_eq!(
+            c.vertices(outer).collect::<Option<Vec<_>>>().unwrap(),
+            [
+                (3.0, 7.0),
+                (3.0, 6.0),
+                (0.0, 6.0),
+                (0.0, 0.0),
+                (3.0, 0.0),
+                (3.0, -1.0),
+                (6.0, -1.0),
+                (6.0, 7.0)
+            ]
+        );
+        // the bar fills the notch: no hole
+        for (label, x) in [("I", 2.0), ("L", 2.0)] {
+            let (_, y) = xy(&c, label);
+            c.move_point(c.id(label).unwrap(), x, y).unwrap();
+        }
+        assert_eq!(c.value(hole), Value::Undefined);
+        assert_eq!(c.value(outer), Value::Polygon { area: 44.0 });
+    }
+
+    #[test]
+    fn an_undefined_input_gives_an_undefined_union() {
+        // The reference loops forever in `Edge.findNextLocMin` here
+        // (DIFFERENCES.md), so no golden case shows it.
+        let mut c = script::load(
+            "g: x = 0\nh: x = 1\nE = Intersect(g, h)\nF = (1, 1)\nG = (5, 1)\nq = Polygon(E, F, G)",
+        )
+        .unwrap();
+        assert_eq!(c.value(c.id("q").unwrap()), Value::Undefined);
+        let u = script::exec(&mut c, "u = Union(q, Polygon((0, 0), (6, 0), (0, 5)))")
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.label(u), "u_{1}");
+        assert_eq!(c.value(u), Value::Undefined);
+        let point = c.id("A").unwrap();
+        assert_eq!(c.value(point), Value::Undefined);
+        assert_eq!(c.reads(u).len(), 2);
+    }
+
+    #[test]
+    fn the_union_of_two_lists_is_unchanged() {
+        // `CommandsTest.cmdUnion`, next to a polygon union
+        let mut c = squares();
+        script::exec(&mut c, "l = {1, 2, 3}").unwrap();
+        script::exec(&mut c, "k = {2, 2, 2, 4, 4, 4}").unwrap();
+        let list = script::exec(&mut c, "w = Union(l, k)").unwrap().unwrap();
+        assert_eq!(c.kind(list), Kind::List);
+        assert_eq!(c.label(list), "w");
+        let elements: Vec<f64> = c
+            .elements(list)
+            .unwrap()
+            .iter()
+            .map(|element| match element {
+                crate::expr::Element::Value(_, Value::Number(v)) => v,
+                _ => panic!("not a number"),
+            })
+            .collect();
+        assert_eq!(elements, [1.0, 2.0, 3.0, 4.0]);
+        let before = c.len();
+        let polygon = script::exec(&mut c, "u = Union(p, q)").unwrap().unwrap();
+        assert_eq!(c.label(polygon), "u_{1}");
+        // the list takes no default label away from the polygon's outputs
+        assert_eq!(c.label(c.id("I").unwrap()), "I");
+        assert_eq!(c.label(c.id("i").unwrap()), "i");
+        assert_eq!(c.len() - before, 17);
+    }
+
+    #[test]
+    fn union_refuses_what_it_does_not_take() {
+        let mut c = squares();
+        for (line, error) in [
+            ("w = Union(p)", "`Union` does not take 1 argument(s)"),
+            ("w = Union(p, q, q)", "`Union` does not take 3 argument(s)"),
+            ("w = Union(A, B)", "`A` is a point, expected a polygon"),
+            ("w = Union(p, A)", "`A` is a point, expected a polygon"),
+            ("w = Union(p, {1, 2})", "unknown object `{1, 2}`"),
+            // the union of a list keeps the message of the list commands
+            (
+                "w = Union({1, 2}, p)",
+                "`Union` of a list does not take 2 arguments",
+            ),
+        ] {
+            let before = c.len();
+            assert_eq!(
+                script::exec(&mut c, line).map(|_| ()),
+                Err(error.to_owned()),
+                "{line}"
+            );
+            assert_eq!(c.len(), before, "{line} leaves nothing behind");
+        }
+    }
+
+    #[test]
+    fn polygons_built_inside_the_union_command() {
+        // `CommandsTest.cmdUnion`, `join = Union[Polygon[...], Polygon[...]]`
+        let mut c = Construction::new();
+        let first = script::exec(
+            &mut c,
+            "join = Union(Polygon((1, 1), (1, 0), (0, 1)), Polygon((0, 0), (1, 0), (0, 1)))",
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(c.label(first), "join_{1}");
+        assert_eq!(c.value(first), Value::Polygon { area: 1.0 });
+        assert_eq!(
+            c.vertices(first).collect::<Option<Vec<_>>>().unwrap(),
+            [(1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)]
+        );
+        // the nested polygons and their points stay unlabelled, so the
+        // outputs take the default labels the reference gives them
+        assert_eq!(
+            ["A", "B", "C", "D"].map(|l| xy(&c, l)),
+            [(1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)]
+        );
+        for (label, length) in [("f", 1.0), ("g", 1.0), ("h", 1.0), ("i", 1.0)] {
+            let Value::Segment { x1, y1, x2, y2 } = c.value(c.id(label).unwrap()) else {
+                panic!("{label} is no segment");
+            };
+            assert!(((x2 - x1).hypot(y2 - y1) - length).abs() < 1e-12);
+        }
+        let visible = c.ids().filter(|&id| !c.label(id).starts_with('\0')).count();
+        assert_eq!(visible, 9);
+    }
+
+    #[test]
+    fn a_saved_union_names_its_outputs() {
+        use crate::script::{exec, multi_output_count};
+        let mut c = squares();
+        script::exec(&mut c, "u = Union(p, q)").unwrap();
+        let first = exec(
+            &mut c,
+            "{poly_{1}, T, U, V, W, Z, A_1, B_1, C_1, t, v, w, aa_1, bb_1, cc_1, dd_1, ee_1} = \
+             Union(p, q)",
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(c.label(first), "poly_{1}");
+        assert_eq!(xy(&c, "T"), (6.0, 2.0));
+        assert_eq!(xy(&c, "C_1"), (6.0, 0.0));
+        assert_eq!(
+            c.value(c.id("ee_1").unwrap()),
+            segment(((6.0, 0.0), (6.0, 2.0)))
+        );
+        assert_eq!(
+            multi_output_count(&c, "Union(p, q)"),
+            Some(Ok(17)),
+            "the union of lists is not a clip of polygons"
+        );
+        assert_eq!(multi_output_count(&c, "Union({1, 2}, {3})"), None);
+        assert_eq!(multi_output_count(&c, "Difference(p, q)"), Some(Ok(13)));
+        // too few slots: nothing changes
+        let before = c.len();
+        assert_eq!(
+            exec(&mut c, "{a_1, a_2} = Union(p, q)"),
+            Err("the command creates 17 outputs, but 2 labels are given".into())
+        );
+        assert_eq!(c.len(), before);
+    }
+
+    #[test]
+    fn a_saved_union_keeps_the_outputs_a_file_names() {
+        use crate::script::{exec, saved_clip};
+        // a file saved while the second square was inside the first names
+        // the eight points and edges the union had when it was created
+        let mut c = script::load(
+            "A = (0, 0)\nB = (6, 0)\nC = (6, 5)\nD = (0, 5)\np = Polygon(A, B, C, D)\n\
+             E = (2, 1)\nF = (4, 1)\nG = (4, 3)\nH = (2, 3)\nq = Polygon(E, F, G, H)",
+        )
+        .unwrap();
+        let first = exec(
+            &mut c,
+            "{ff_{1}, D_1, E_1, F_1, G_1, H_1, I_1, J_1, K_1, pp_1, qq_1, rr_1, ss_1, tt_1, \
+             uu_1, vv_1, ww_1} = $clip(Union(p, q), 1, 8, 8)",
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(c.label(first), "ff_{1}");
+        assert_eq!(c.value(first), Value::Polygon { area: 30.0 });
+        assert_eq!(xy(&c, "D_1"), (6.0, 5.0));
+        assert_eq!(xy(&c, "G_1"), (6.0, 0.0));
+        assert_eq!(c.value(c.id("H_1").unwrap()), Value::Undefined);
+        assert_eq!(c.value(c.id("ww_1").unwrap()), Value::Undefined);
+        // the slots fill as the union grows
+        c.move_point(c.id("F").unwrap(), 8.0, 1.0).unwrap();
+        assert_eq!(xy(&c, "D_1"), (6.0, 1.0));
+        assert_eq!(xy(&c, "I_1"), (0.0, 0.0));
+        assert_eq!(xy(&c, "J_1"), (6.0, 0.0));
+        assert_eq!(c.value(c.id("K_1").unwrap()), Value::Undefined);
+        assert_eq!(
+            c.value(c.id("vv_1").unwrap()),
+            segment(((6.0, 0.0), (6.0, 1.0)))
+        );
+        // the eighth edge has no vertices yet
+        assert_eq!(c.value(c.id("ww_1").unwrap()), Value::Undefined);
+        assert_eq!(
+            saved_clip("$clip(Union(p, q), 1, 7, 7)"),
+            Some(("Union(p, q)", [1, 7, 7]))
+        );
+        assert_eq!(saved_clip("Union(p, q)"), None);
+        assert_eq!(saved_clip("$clip(Union(p, q), 1, 7)"), None);
+        // a command of four arguments with numbers is no saved clip
+        assert_eq!(saved_clip("Element(l, 1, 2, 3)"), None);
+        assert_eq!(saved_clip("$saved(l, 1, 2, 3)"), None);
+        assert_eq!(saved_clip("$clip(Union(p, q), 1, x, 7)"), None);
+        // sizes that the labels cannot hold are refused before any output
+        // is made, and a clip always has a polygon
+        let before = c.len();
+        for sizes in [
+            "18446744073709551615, 1, 1",
+            "1, 99999999999, 0",
+            "1, 1, 1",
+            "0, 1, 1",
+        ] {
+            assert_eq!(
+                exec(
+                    &mut c,
+                    &format!("{{xx_1, yy_1}} = $clip(Union(p, q), {sizes})")
+                ),
+                Err(
+                    "`$clip` needs a polygon and a label for each output, but 2 labels are given"
+                        .into()
+                ),
+                "{sizes}"
+            );
+            assert_eq!(c.len(), before);
+        }
+        // a saved form of anything else is refused
+        script::exec(&mut c, "l = {1, 2}").unwrap();
+        script::exec(&mut c, "k = {3}").unwrap();
+        assert_eq!(
+            exec(&mut c, "{dd_1} = $clip(Union(l, k), 1, 7, 7)"),
+            Err("`$clip` needs a clip of two polygons, got `Union(l, k)`".into())
+        );
     }
 }

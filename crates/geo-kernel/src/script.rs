@@ -895,6 +895,15 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                         ("PathParameter", Some("Point"))
                             | ("Centroid", Some("Polygon"))
                             | ("Intersect", Some("Line"))
+                            // a polygon built inside a clip of two polygons
+                            | (
+                                "IntersectPath"
+                                    | "IntersectionPaths"
+                                    | "IntersectRegion"
+                                    | "Difference"
+                                    | "Union",
+                                Some("Polygon")
+                            )
                     ));
             if inline {
                 rewritten = true;
@@ -2684,6 +2693,9 @@ pub fn multi_output_count(c: &Construction, rhs: &str) -> Option<Result<usize, S
     if let Some(def) = conic_clip(c, rhs.trim()) {
         return Some(Ok(def.segments(c).len().max(1)));
     }
+    if let Some(def) = region_clip(c, rhs.trim()) {
+        return Some(Ok(def.region_counts(c).into_iter().sum()));
+    }
     if let Some(("Segment", args)) = split_call(rhs.trim()) {
         if let [_, length] = args.as_slice() {
             if crate::algo::polygon::is_fixed_segment_length(c, length) {
@@ -2725,6 +2737,34 @@ fn conic_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip::
         .filter(|def| def.is_conic())
 }
 
+/// A clip of two polygons that gives polygons: `Union`, `Difference` and
+/// `IntersectPath` of two polygons with its aliases (`AlgoPolygonOperation`).
+fn region_clip(c: &Construction, rhs: &str) -> Option<crate::algo::polygon_clip::ClipDef> {
+    let (func, args) = split_call(rhs)?;
+    let def = crate::algo::polygon_clip::ClipDef::parse(c, func, &args).ok()?;
+    (def.kind() == Kind::Polygon).then_some(def)
+}
+
+/// The command of `$clip(Union(p, q), 1, 8, 8)`: a clip of two polygons as
+/// a saved file names it, with the numbers of its polygons, points and
+/// edges, and `None` for any other definition. The file reader writes the
+/// form when the file names outputs that the clip does not give now.
+pub fn saved_clip(rhs: &str) -> Option<(&str, [usize; 3])> {
+    // asked of every row of the algebra view: other definitions are not split
+    if !rhs.starts_with("$clip(") {
+        return None;
+    }
+    let ("$clip", mut args) = split_call(rhs)? else {
+        return None;
+    };
+    let [call, polygons, points, edges] = args.as_mut_slice() else {
+        return None;
+    };
+    let size = |n: &mut &str| n.trim().parse::<usize>().ok();
+    let sizes = [size(polygons)?, size(points)?, size(edges)?];
+    Some((*call, sizes))
+}
+
 /// `{t_{1}, t_{2}} = Tangent(P, k)`: names the outputs of a command that
 /// creates several objects. The slots follow GeoGebra's output order; an
 /// empty slot is an output that is not created. Nothing is created when the
@@ -2759,6 +2799,36 @@ fn exec_slots(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<
             .map(|i| Def::Polygon(PolygonDef::Clip(clip.slot(ClipOutput::Segment, i))))
             .collect();
         return add_named_outputs(c, slots, defs);
+    }
+    if let Some(clip) = region_clip(c, rhs) {
+        // The slots name the polygons, then the points, then the edges; an
+        // edge of an empty result has no label in a saved file, so its slot
+        // stays empty.
+        return add_named_outputs(c, slots, crate::algo::polygon::region_outputs(c, clip));
+    }
+    if let Some((call, sizes)) = saved_clip(rhs) {
+        // A saved clip names outputs that are undefined now; the saved
+        // sizes keep them as slots of the clip.
+        let Some(clip) = region_clip(c, call) else {
+            return Err(format!(
+                "`$clip` needs a clip of two polygons, got `{call}`"
+            ));
+        };
+        // checked first: the outputs of a malformed line are never built
+        let outputs = sizes
+            .iter()
+            .try_fold(0usize, |sum, &size| sum.checked_add(size));
+        if sizes[0] == 0 || outputs.is_none_or(|outputs| outputs > slots.len()) {
+            return Err(format!(
+                "`$clip` needs a polygon and a label for each output, but {} labels are given",
+                slots.len()
+            ));
+        }
+        return add_named_outputs(
+            c,
+            slots,
+            crate::algo::polygon::sized_region_outputs(clip, sizes),
+        );
     }
     if let Some((func, args)) = split_call(rhs) {
         if let ("Segment", [start, length]) = (func, args.as_slice()) {

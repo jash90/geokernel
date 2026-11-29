@@ -1500,6 +1500,21 @@ pub(crate) fn exec(
         "IntersectPath" | "IntersectionPaths" | "IntersectRegion" | "Difference" => {
             clip_line(c, name, func, &args)
         }
+        // `CmdUnion` takes two lists or two polygons. The list union is the
+        // expression engine's (`Union(l1, l2)`), which also reports the
+        // arguments of a list; any other existing object in the first slot
+        // leads here, where only a polygon pair is accepted.
+        "Union"
+            if args
+                .first()
+                .and_then(|arg| kind_of(c, arg))
+                .is_some_and(|kind| kind != Kind::List) =>
+        {
+            if n != 2 {
+                return Some(Err(format!("`Union` does not take {n} argument(s)")));
+            }
+            clip_line(c, name, func, &args)
+        }
 
         "Segment" if let [a, b, polygon] = args.as_slice() => {
             let checked = (|| {
@@ -1835,9 +1850,8 @@ fn clip_line(c: &mut Construction, name: &str, func: &str, args: &[&str]) -> Res
             );
         }
     } else {
-        let rings = def.rings(c);
-        let vertices: usize = rings.iter().map(Vec::len).sum();
-        for i in 0..rings.len().max(1) {
+        let [polygons, points, edges] = def.region_counts(c);
+        for i in 0..polygons {
             let label = labels.next(c, &plan.taken, &label_work)?;
             plan.push(
                 label,
@@ -1852,8 +1866,8 @@ fn clip_line(c: &mut Construction, name: &str, func: &str, args: &[&str]) -> Res
         // sizes at one); a labelled segment would show in the algebra view,
         // so the kernel keeps the point alone.
         for (chars, output, count) in [
-            (POINT_LABELS, ClipOutput::Point, vertices.max(1)),
-            (LINE_LABELS, ClipOutput::Edge, vertices),
+            (POINT_LABELS, ClipOutput::Point, points),
+            (LINE_LABELS, ClipOutput::Edge, edges),
         ] {
             let mut labels = DefaultLabels::new(c, chars);
             for i in 0..count {
@@ -1866,6 +1880,32 @@ fn clip_line(c: &mut Construction, name: &str, func: &str, args: &[&str]) -> Res
         }
     }
     plan.commit(c)
+}
+
+/// The outputs of a clip of two polygons (`Union`, `Difference` and
+/// `IntersectPath` of two polygons) in GeoGebra's output order: the
+/// polygons, then their points, then their edges.
+pub(crate) fn region_outputs(c: &Construction, def: ClipDef) -> Vec<Def> {
+    sized_region_outputs(def, def.region_counts(c))
+}
+
+/// The outputs of a clip for the sizes of its three kinds: the polygons,
+/// then the points, then the edges, each from its first slot. A slot beyond
+/// what the clip gives now is an output that is undefined.
+pub(crate) fn sized_region_outputs(
+    def: ClipDef,
+    [polygons, points, edges]: [usize; 3],
+) -> Vec<Def> {
+    [
+        (ClipOutput::Polygon, polygons),
+        (ClipOutput::Point, points),
+        (ClipOutput::Edge, edges),
+    ]
+    .into_iter()
+    .flat_map(|(output, count)| {
+        (0..count).map(move |i| Def::Polygon(PolygonDef::Clip(def.slot(output, i))))
+    })
+    .collect()
 }
 
 /// Rigid copies keep an independent first vertex and the bearing of the

@@ -123,14 +123,16 @@ pub struct Entry {
 impl Entry {
     /// The definition after the first `:` or `=`, as typed. An equation
     /// line keeps its `:` (`a: 2x + 3y = 6`), so its definition is the
-    /// whole equation.
+    /// whole equation. A saved value and a saved clip show their command.
     pub fn rhs(&self) -> &str {
         let body = split_comment(&self.line).0;
         let rhs = body
             .find([':', '='])
             .and_then(|i| body.get(i + 1..))
             .map_or("", str::trim);
-        geo_kernel::script::saved_definition(rhs).unwrap_or(rhs)
+        geo_kernel::script::saved_definition(rhs)
+            .or_else(|| geo_kernel::script::saved_clip(rhs).map(|(call, _)| call))
+            .unwrap_or(rhs)
     }
 
     fn replay(&self, c: &mut Construction) -> Result<Option<Id>, String> {

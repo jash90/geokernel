@@ -250,7 +250,7 @@ PARTIAL = {
     "Classes": "Classes(list, number of classes); Classes(list, start, width)",
     "Zip": "Zip(expression, variable, list, ...)",
     "Intersection": "Intersection(list, list)",
-    "Union": "Union(list, list)",
+    "Union": "Union(list, list); Union(polygon, polygon)",
     "Remove": "Remove(list, list)",
     "PointList": "PointList(list); PointList(number, number, ...); "
                  "PointList(point, point, ...)",

@@ -9,6 +9,7 @@ mod live;
 
 use crate::{archive, Settings};
 use geo_kernel::algo::measure::MeasureDef;
+use geo_kernel::algo::polygon::PolygonDef;
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{script, Construction, Def, Id, Kind};
 use std::collections::{BTreeMap, HashSet};
@@ -666,7 +667,12 @@ impl Writer<'_> {
             .construction_source(id)
             .or_else(|| script::saved_definition(source))
             .unwrap_or(source);
-        let call = script::split_call(source);
+        // `$clip(Union(p, q), 1, 8, 8)` is a saved clip; the sizes below
+        // come from its outputs.
+        let call = match script::saved_clip(source) {
+            Some((inner, _)) => script::split_call(inner),
+            None => script::split_call(source),
+        };
 
         match def {
             Def::Image(_) | Def::Boolean(_) | Def::Button => return Ok(()),
@@ -787,7 +793,12 @@ impl Writer<'_> {
                         .collect::<Vec<_>>();
                     return self.command(name, &inputs, &ordered);
                 }
-                return self.command(name, &inputs, outputs);
+                return self.command_with_sizes(
+                    name,
+                    &inputs,
+                    outputs,
+                    region_clip_sizes(c, &def, outputs),
+                );
             }
         }
         if outputs.len() != 1 {
@@ -823,6 +834,18 @@ impl Writer<'_> {
     }
 
     fn command(&mut self, name: &str, inputs: &[&str], outputs: &[Id]) -> Result<(), ExportError> {
+        self.command_with_sizes(name, inputs, outputs, None)
+    }
+
+    /// A command with its outputs; a clip of two polygons also saves the
+    /// sizes of its three output handlers (`sizes`).
+    fn command_with_sizes(
+        &mut self,
+        name: &str,
+        inputs: &[&str],
+        outputs: &[Id],
+        sizes: Option<[usize; 3]>,
+    ) -> Result<(), ExportError> {
         self.xml.open("command", &[("name", name)])?;
         self.xml.numbered(
             "input",
@@ -831,11 +854,49 @@ impl Writer<'_> {
                 .map(|input| syntax(input).map(distribution_function_defaults))
                 .collect::<Result<Vec<_>, _>>()?,
         )?;
-        self.xml
-            .numbered("output", outputs.iter().map(|&id| self.c.label(id)))?;
+        if let Some([polygons, points, edges]) = sizes {
+            // `AlgoPolygonOperation.getCmdOutputXML` writes the sizes of its
+            // three output kinds before the outputs: the reference reader
+            // runs the command when it reads them and needs the sizes first.
+            self.xml.tag(
+                "outputSizes",
+                &[("val", &format!("{polygons},{points},{edges}"))],
+            )?;
+        }
+        let mut slots: Vec<&str> = outputs.iter().map(|&id| self.c.label(id)).collect();
+        let empty = [""];
+        // The edge of an empty clip has no label; it is saved as an empty slot.
+        if let Some(sizes) = sizes {
+            let total: usize = sizes.iter().sum();
+            slots.extend(empty.iter().cycle().take(total.saturating_sub(slots.len())));
+        }
+        self.xml.numbered("output", slots)?;
         self.xml.buffer.push_str("</command>\n");
         Ok(())
     }
+}
+
+/// The sizes `AlgoPolygonOperation.getCmdOutputXML` saves for a clip of two
+/// polygons: its polygons, its points and its edges, each counted over all
+/// outputs. The one edge of an empty result has no label and no object, so
+/// it makes the empty output slot. `None` for any other command.
+fn region_clip_sizes(c: &Construction, def: &Def, outputs: &[Id]) -> Option<[usize; 3]> {
+    if !matches!(def, Def::Polygon(PolygonDef::Clip(_)))
+        || !outputs.iter().any(|&id| c.kind(id) == Kind::Polygon)
+    {
+        return None;
+    }
+    let mut sizes = [0; 3];
+    for &id in outputs {
+        match c.kind(id) {
+            Kind::Polygon => sizes[0] += 1,
+            Kind::Point => sizes[1] += 1,
+            Kind::Segment => sizes[2] += 1,
+            _ => {}
+        }
+    }
+    sizes[2] = sizes[2].max(1);
+    Some(sizes)
 }
 
 /// GeoGebra's archive reader needs an explicit cumulative flag even when the
@@ -1227,6 +1288,96 @@ mod tests {
             limit_error(&presentation),
             "construction exceeds the import object limit",
         );
+    }
+
+    #[test]
+    fn a_clip_of_two_polygons_saves_its_output_sizes() {
+        use geo_kernel::script;
+        // the script of `geomclip-union-001`, with a disjoint square for an
+        // empty clip
+        let c = script::load(
+            "A = (0, 0)\nB = (6, 0)\nC = (6, 5)\nD = (0, 5)\np = Polygon(A, B, C, D)\n\
+             E = (3, 2)\nF = (8, 2)\nG = (8, 7)\nH = (3, 7)\nq = Polygon(E, F, G, H)\n\
+             u = Union(p, q)\nR = (20, 20)\nS = (24, 20)\nT = (24, 24)\nU = (20, 24)\n\
+             sq = Polygon(R, S, T, U)\ncut = IntersectPath(p, sq)",
+        )
+        .unwrap();
+        let labelled: Vec<String> = c
+            .ids()
+            .map(|id| c.label(id).to_owned())
+            .filter(|label| !label.starts_with('\0'))
+            .collect();
+        let lines = [
+            ("A = (0, 0)", 1),
+            ("B = (6, 0)", 1),
+            ("C = (6, 5)", 1),
+            ("D = (0, 5)", 1),
+            ("p = Polygon(A, B, C, D)", 5),
+            ("E = (3, 2)", 1),
+            ("F = (8, 2)", 1),
+            ("G = (8, 7)", 1),
+            ("H = (3, 7)", 1),
+            ("q = Polygon(E, F, G, H)", 5),
+            ("u = Union(p, q)", 17),
+            ("R = (20, 20)", 1),
+            ("S = (24, 20)", 1),
+            ("T = (24, 24)", 1),
+            ("U = (20, 24)", 1),
+            ("sq = Polygon(R, S, T, U)", 5),
+            ("cut = IntersectPath(p, sq)", 2),
+        ];
+        let mut at = 0;
+        let journal: Vec<(String, Vec<String>)> = lines
+            .iter()
+            .map(|(line, count)| {
+                let outputs = labelled[at..at + count].to_vec();
+                at += count;
+                ((*line).to_owned(), outputs)
+            })
+            .collect();
+        assert_eq!(at, labelled.len());
+        let union = &journal[10].1;
+        assert_eq!(union[0], "u_{1}");
+        let empty = &journal[16].1;
+        let export = |journal: &[(String, Vec<String>)]| {
+            let definitions: Vec<Definition> = journal
+                .iter()
+                .map(|(line, outputs)| Definition { line, outputs })
+                .collect();
+            let bytes = ggb(&c, definitions, &Presentation::default()).unwrap();
+            archive::extract_xml(&bytes).unwrap().into_owned()
+        };
+        let union_command = |outputs: &str| {
+            format!(
+                "<command name=\"Union\">\n<input a0=\"p\" a1=\"q\"/>\n<outputSizes val=\"1,8,8\"/>\n\
+                 <output {outputs}/>\n</command>\n"
+            )
+        };
+        let slots = "a0=\"u_{1}\" a1=\"I\" a2=\"J\" a3=\"K\" a4=\"L\" a5=\"M\" a6=\"N\" \
+                     a7=\"O\" a8=\"P\" a9=\"i\" a10=\"j\" a11=\"k\" a12=\"l\" a13=\"m\" \
+                     a14=\"n\" a15=\"r\" a16=\"s\"";
+        // `AlgoPolygonOperation.getCmdOutputXML`: the sizes, then the outputs
+        let xml = export(&journal);
+        assert!(
+            xml.contains(&union_command(slots)),
+            "{}",
+            xml.split("<command name=\"Union\">").nth(1).unwrap_or(&xml)
+        );
+        // the edge of an empty clip is an empty slot, and counts as one
+        assert!(
+            xml.contains(&format!(
+                "<command name=\"IntersectPath\">\n<input a0=\"p\" a1=\"sq\"/>\n<outputSizes val=\"1,1,1\"/>\n\
+                 <output a0=\"cut_{{1}}\" a1=\"{}\" a2=\"\"/>\n</command>\n",
+                empty[1]
+            )),
+            "{}",
+            xml
+        );
+        // a journal of a saved clip writes the same command
+        let saved = format!("{{{}}} = $clip(Union(p, q), 1, 8, 8)", union.join(", "));
+        let mut resaved = journal.clone();
+        resaved[10].0 = saved;
+        assert!(export(&resaved).contains(&union_command(slots)));
     }
 
     #[test]

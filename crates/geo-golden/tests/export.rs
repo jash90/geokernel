@@ -42,6 +42,9 @@ const GOLDEN_CASES: &[(&str, usize)] = &[
     ("export-sliders-002", 2),
     ("export-texts-001", 0),
     ("funcanalysis-curvatureupstream-002", 0),
+    // A polygon union with its points and edges, after the file round trip
+    // of the case (step 5) while every output is defined.
+    ("geomclip-union-007", 5),
     ("georestintersect-affine-002", 0),
     ("georestintersect-growth-001", 2),
     ("georestintersect-pathcurve-001", 0),
@@ -242,14 +245,14 @@ fn corpus() -> Vec<Case> {
                     let bytes = wb.export_ggb(None).unwrap();
                     wb.load_for_export(&bytes, name).unwrap();
                 }
+                Step::Undo => assert!(wb.undo(), "{name}: cannot undo"),
+                Step::Redo => assert!(wb.redo(), "{name}: cannot redo"),
                 Step::Reject { .. }
                 | Step::Delete { .. }
                 | Step::SetSliderBounds { .. }
                 | Step::SliderAnimation { .. }
                 | Step::Append { .. }
                 | Step::AnchorText { .. }
-                | Step::Undo
-                | Step::Redo
                 | Step::Reload => {
                     panic!("{name}: unexpected step")
                 }
@@ -551,6 +554,77 @@ fn a_fixed_segment_saves_its_endpoint_as_a_point_on_an_inline_circle() {
             c.value(c.id(label).unwrap())
         );
     }
+}
+
+#[test]
+fn a_polygon_union_saves_its_outputs_and_reads_back_in_any_state() {
+    let mut wb = Workbench::from_script(
+        "A = (0, 0)\nB = (6, 0)\nC = (6, 5)\nD = (0, 5)\np = Polygon(A, B, C, D)\n\
+         E = (3, 2)\nF = (8, 2)\nG = (8, 7)\nH = (3, 7)\nq = Polygon(E, F, G, H)\nu = Union(p, q)",
+    )
+    .unwrap();
+    // `AlgoPolygonOperation.getCmdOutputXML`: the sizes of the three output
+    // kinds, then the outputs
+    let exported = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&exported).unwrap();
+    assert!(
+        xml.contains(
+            "<command name=\"Union\">\n<input a0=\"p\" a1=\"q\"/>\n<outputSizes val=\"1,8,8\"/>\n\
+             <output a0=\"u_{1}\" a1=\"I\" a2=\"J\" a3=\"K\" a4=\"L\" a5=\"M\" a6=\"N\" a7=\"O\" \
+             a8=\"P\" a9=\"i\" a10=\"j\" a11=\"k\" a12=\"l\" a13=\"m\" a14=\"n\" a15=\"r\" a16=\"s\"/>\n\
+             </command>\n"
+        ),
+        "{xml}"
+    );
+    let round_trip = |wb: &Workbench| {
+        let exported = wb.export_ggb(None).unwrap();
+        let mut again = Workbench::default();
+        again.load_for_export(&exported, "union").unwrap();
+        let (c, restored) = (wb.construction(), again.construction());
+        let labels: Vec<_> = c
+            .ids()
+            .map(|id| c.label(id).to_owned())
+            .filter(|label| !label.starts_with('\0'))
+            .collect();
+        assert_eq!(labels.len(), 35);
+        for label in &labels {
+            assert_eq!(
+                restored.value(restored.id(label).unwrap()),
+                c.value(c.id(label).unwrap()),
+                "{label}"
+            );
+        }
+    };
+    round_trip(&wb);
+    // the second square moves inside the first: eight outputs are undefined
+    // and keep their labels, which the file keeps as slots
+    let inside = [
+        ("E", 1.0, 1.0),
+        ("F", 5.0, 1.0),
+        ("G", 5.0, 4.0),
+        ("H", 1.0, 4.0),
+    ];
+    for &(label, x, y) in &inside {
+        wb.move_point(wb.construction().id(label).unwrap(), x, y);
+    }
+    assert_eq!(
+        wb.construction().value(wb.construction().id("M").unwrap()),
+        geo_kernel::Value::Undefined
+    );
+    round_trip(&wb);
+    for &(label, x, y) in &[
+        ("E", 3.0, 2.0),
+        ("F", 8.0, 2.0),
+        ("G", 8.0, 7.0),
+        ("H", 3.0, 7.0),
+    ] {
+        wb.move_point(wb.construction().id(label).unwrap(), x, y);
+    }
+    round_trip(&wb);
+    assert_ne!(
+        wb.construction().value(wb.construction().id("M").unwrap()),
+        geo_kernel::Value::Undefined
+    );
 }
 
 #[test]
