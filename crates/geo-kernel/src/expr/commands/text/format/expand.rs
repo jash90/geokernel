@@ -1,0 +1,154 @@
+//! The expanded tree of a function that calls other functions.
+//!
+//! `AlgoDependentFunction` expands every call of a function into the
+//! callee's expression, the argument in place of its variable, and keeps
+//! that tree: the value string of the function shows it. The kernel
+//! evaluates a call in place and keeps no expanded tree, so the text
+//! builds one when a function is printed.
+
+use crate::expr::{children, map_children, types, Entry, Lit, Node, Parsed, MAX_DEPTH};
+use crate::kernel::{Construction, Def, Id};
+
+/// The largest expanded tree that is printed; a larger one shows the
+/// definition instead. Nested calls double the tree at every level.
+const MAX_EXPANDED_NODES: usize = 1 << 16;
+
+/// Whether the function `f` keeps its tree secret: its call stays a call,
+/// which the text shows as the command.
+pub(super) fn is_secret(c: &Construction, f: Id) -> bool {
+    matches!(c.def(f), Def::Calculus(d) if d.keeps_tree_secret())
+}
+
+/// Whether the text of the function's tree differs from its definition:
+/// it calls a function that has a tree of its own, or one that keeps it
+/// secret.
+pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
+    e.nodes.iter().any(|node| match *node {
+        Node::Apply(f, _) => is_secret(c, f) || crate::expr::function_object_entry(c, f).is_some(),
+        _ => false,
+    })
+}
+
+/// The tree of the function `e` with every call of a function that has a
+/// tree replaced by that tree, the argument in place of its variable. A
+/// call of a function without a shown tree stays a call. `None` when the
+/// tree would be too large.
+pub(super) fn expanded(c: &Construction, e: &Entry) -> Option<Entry> {
+    let mut copier = Copier {
+        c,
+        nodes: Vec::new(),
+        lits: Vec::new(),
+    };
+    let root = copier.copy(e, e.root, None, 0)?;
+    let (tys, depth, cost, vars) = types::check(c, &copier.nodes, root).ok()?;
+    let at = |v: &[u64]| v[root as usize];
+    let mut expanded = Entry::new(
+        c,
+        Parsed {
+            nodes: copier.nodes,
+            lits: copier.lits,
+            tys,
+            root,
+            parents: e.parents.clone(),
+            inputs: e.inputs.clone(),
+            uses_var: false,
+            uses_y: false,
+            depth: depth[root as usize],
+            cost: at(&cost),
+            vars: at(&vars),
+        },
+        true,
+    );
+    expanded.function_of_y = e.function_of_y;
+    expanded.curve_parameter = e.curve_parameter.clone();
+    Some(expanded)
+}
+
+struct Copier<'a> {
+    c: &'a Construction,
+    nodes: Vec<Node>,
+    lits: Vec<Lit>,
+}
+
+impl Copier<'_> {
+    /// Copies the subtree `i` of `source` into the new arena, `argument`
+    /// in place of the variable of `source`; where it is.
+    fn copy(&mut self, source: &Entry, i: u32, argument: Option<u32>, depth: u32) -> Option<u32> {
+        if depth > MAX_DEPTH || self.nodes.len() >= MAX_EXPANDED_NODES {
+            return None;
+        }
+        let node = source.nodes[i as usize];
+        if let (Some(argument), Node::Var) = (argument, node) {
+            return Some(argument);
+        }
+        let lit = || source.lits[i as usize].clone();
+        if let Node::Apply(f, a) = node {
+            let argument = self.copy(source, a, argument, depth + 1)?;
+            let callee = if is_secret(self.c, f) {
+                None
+            } else {
+                crate::expr::function_object_entry(self.c, f)
+            };
+            return match callee {
+                Some(callee) => self.copy(callee, callee.root, Some(argument), depth + 1),
+                None => self.push(Node::Apply(f, argument), lit()),
+            };
+        }
+        // the items of a list, a call or a text command are contiguous
+        let run = match node {
+            Node::List(first, len)
+            | Node::CellRange(first, len, _)
+            | Node::TextCmd(_, first, len)
+            | Node::Call(_, first, len) => Some((first, len)),
+            _ => None,
+        };
+        if let Some((first, len)) = run {
+            let start = self.copy_run(source, first, len, argument, depth)?;
+            return self.push(
+                match node {
+                    Node::List(..) => Node::List(start, len),
+                    Node::CellRange(_, _, template) => Node::CellRange(start, len, template),
+                    Node::TextCmd(op, _, _) => Node::TextCmd(op, start, len),
+                    Node::Call(op, _, _) => Node::Call(op, start, len),
+                    _ => unreachable!("matched above"),
+                },
+                lit(),
+            );
+        }
+        let old: Vec<u32> = children(&node).collect();
+        let copied = old
+            .iter()
+            .map(|&child| self.copy(source, child, argument, depth + 1))
+            .collect::<Option<Vec<_>>>()?;
+        let mut copy = node;
+        map_children(&mut copy, |child| {
+            copied[old.iter().position(|&old| old == child).expect("a child")]
+        });
+        self.push(copy, lit())
+    }
+
+    /// Copies `len` items from `first` on, one after the other; where the
+    /// first one is.
+    fn copy_run(
+        &mut self,
+        source: &Entry,
+        first: u32,
+        len: u32,
+        argument: Option<u32>,
+        depth: u32,
+    ) -> Option<u32> {
+        let start = self.nodes.len() as u32;
+        for item in first..first + len {
+            self.copy(source, item, argument, depth + 1)?;
+        }
+        Some(start)
+    }
+
+    /// Adds a node over its copied children.
+    fn push(&mut self, node: Node, lit: Lit) -> Option<u32> {
+        let index = self.nodes.len() as u32;
+        self.nodes.push(node);
+        self.lits.push(lit);
+        Some(index)
+    }
+}

@@ -8,6 +8,7 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 use super::Format;
+use crate::algo::calculus::CalculusDef;
 use crate::algo::conic_nd::ConicData;
 use crate::algo::measure::MeasureDef;
 use crate::equation;
@@ -22,6 +23,12 @@ impl Construction {
     pub fn formatted_equation(&self, id: Id) -> Option<String> {
         Format::new(false).equation::<false>(self, id, None)
     }
+
+    /// The body of a function's tree in LaTeX, without its variables.
+    fn function_body(&self, entry: &Entry) -> Option<String> {
+        let meter = Lists::new(Vec::new());
+        Format::new(true).entry_value::<true>(self, entry, Some(&meter), false)
+    }
 }
 
 impl Construction {
@@ -34,8 +41,7 @@ impl Construction {
                     Kind::Function => expr::function_object_entry(self, id)?,
                     _ => expr::entry(self, def),
                 };
-                let meter = Lists::new(Vec::new());
-                let body = format.entry_value::<true>(self, entry, Some(&meter), false)?;
+                let body = self.function_body(entry)?;
                 let variables = if def.kind() == Kind::FunctionNVar {
                     "x,y"
                 } else {
@@ -46,6 +52,16 @@ impl Construction {
                 };
                 Some(format!(
                     r"{}\left({variables}\right) = {body}",
+                    Format::label(self.label(id), true)
+                ))
+            }
+            // a function a calculus command made shows the tree of its
+            // record, unless the command keeps it secret
+            Def::Calculus(d) if d.has_record() && !d.keeps_tree_secret() => {
+                let entry = expr::function_object_entry(self, id)?;
+                let body = self.function_body(entry)?;
+                Some(format!(
+                    r"{}\left(x \right) = {body}",
                     Format::label(self.label(id), true)
                 ))
             }
@@ -105,11 +121,39 @@ impl Format {
         }
         match ctx.c.def(id) {
             Def::Expr(def) if def.kind() == Kind::Function => {
+                let entry = expr::entry(ctx.c, def);
+                // a function that calls other functions shows them expanded
+                let expanded = super::expand::calls_functions(ctx.c, entry)
+                    .then(|| super::expand::expanded(ctx.c, entry))
+                    .flatten();
+                let format = Self {
+                    simplify_coefficients: true,
+                    expanded: expanded.is_some(),
+                    ..self
+                };
+                format.entry_value::<M>(ctx.c, expanded.as_ref().unwrap_or(entry), ctx.meter, true)
+            }
+            // the tree a calculus command keeps in its record; a secret
+            // tree (`isSecret`) shows the command instead, and the freehand
+            // function its operation
+            Def::Calculus(d) if d.keeps_tree_secret() => Some(self.secret_definition(ctx.c, &d)),
+            Def::Calculus(CalculusDef::Freehand { .. }) => Some("freehand(x)".to_owned()),
+            Def::Calculus(CalculusDef::EmptyData) => Some(if self.latex {
+                r"DataFunction\left[x \right]".to_owned()
+            } else {
+                "DataFunction[x]".to_owned()
+            }),
+            Def::Calculus(d) if d.has_record() => {
                 let format = Self {
                     simplify_coefficients: true,
                     ..self
                 };
-                format.entry_value::<M>(ctx.c, expr::entry(ctx.c, def), ctx.meter, true)
+                format.entry_value::<M>(
+                    ctx.c,
+                    expr::function_object_entry(ctx.c, id)?,
+                    ctx.meter,
+                    true,
+                )
             }
             Def::Expr(def) if def.kind() == Kind::FunctionNVar => {
                 let entry = expr::entry(ctx.c, def);
@@ -159,6 +203,45 @@ impl Format {
             }
             _ => Some(self.shown_complex(ctx.c.kind(id), value, style)),
         }
+    }
+
+    /// An argument of a command in a definition: the label, or the value of
+    /// an unlabelled literal argument.
+    fn argument_label(self, c: &Construction, id: Id) -> String {
+        let label = c.label(id);
+        if label.starts_with('\0') {
+            self.shown(c.kind(id), c.value(id))
+        } else {
+            Self::label(label, self.latex)
+        }
+    }
+
+    /// What a secret calculus function shows in place of its expression:
+    /// the command with its arguments (`AlgoDerivative.getDefinition`),
+    /// and the integral of `AlgoIntegral.toString` in LaTeX.
+    pub(super) fn secret_definition(self, c: &Construction, d: &CalculusDef) -> String {
+        let args: Vec<String> = d
+            .argument_labels()
+            .into_iter()
+            .map(|id| self.argument_label(c, id))
+            .collect();
+        let name = match d {
+            CalculusDef::Derivative { .. } => "NDerivative",
+            CalculusDef::IndefiniteIntegral { .. } | CalculusDef::NumericInterval { .. } => {
+                "NIntegral"
+            }
+            _ => unreachable!("only a secret function reaches here"),
+        };
+        if self.latex && name == "NIntegral" {
+            // `\int f\,dx` and `\int\limits_{a}^{b}f\,dx`
+            let integral = match args.as_slice() {
+                [f] => format!(r"\int {f}"),
+                [f, a, b, _] => format!(r"\int\limits_{{{a}}}^{{{b}}}{f}"),
+                _ => unreachable!("the integral names one or four objects"),
+            };
+            return format!("{integral}\\,\\mathrm{{d}}x");
+        }
+        self.command(name, &args)
     }
 
     pub(super) fn user_equation<const M: bool>(

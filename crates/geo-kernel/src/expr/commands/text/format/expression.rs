@@ -9,6 +9,7 @@ use super::{super::superscript, Format, MAX_TEXT_BYTES};
 use crate::expr::commands::probability::Probability;
 use crate::expr::eval::{Ctx, Env, Val};
 use crate::expr::{self, Bin, Entry, Lit, Node, Un, NONE};
+use crate::kernel::{Def, Id};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Printed {
@@ -79,7 +80,9 @@ impl Format {
             | Node::If(..)
             | Node::List(..)
             | Node::Un(..)
-            | Node::Apply2(..) => {
+            | Node::Apply2(..)
+            // an inverted function prints its value, never a lone `?`
+            | Node::Inverse(_) => {
                 return Some(Printed::Other);
             }
             _ => (),
@@ -276,6 +279,7 @@ impl Format {
                 }
             }
             Node::Un(op, a) => self.unary(ctx, op, a, substitute)?,
+            Node::Apply(id, _) if self.expanded => self.kept_call(ctx, id, outer)?,
             Node::Apply(id, a) => {
                 self.command(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
             }
@@ -921,6 +925,22 @@ impl Format {
         Some(text)
     }
 
+    /// A call that an expanded tree kept: of a function whose tree
+    /// GeoGebra keeps secret. The text is the command in place of the
+    /// callee's whole tree (`ExpressionNode.toString`), in the brackets
+    /// that the root of that tree needs.
+    fn kept_call<const M: bool>(self, ctx: &Ctx<'_, M>, id: Id, outer: u8) -> Option<String> {
+        let Def::Calculus(d) = ctx.c.def(id) else {
+            unreachable!("an expanded tree keeps only a secret call");
+        };
+        let level = ctx
+            .c
+            .calculus_record(id)
+            .and_then(|record| record.tree.as_ref())
+            .map_or(80, root_level);
+        self.finish(self.secret_definition(ctx.c, &d), level, outer)
+    }
+
     /// The printed value `text` of the operand `i`, bracketed when the
     /// definition of `i` is a fraction (`StringTemplate.isSinglePowerArg`).
     fn fraction_operand<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32, text: String) -> String {
@@ -1078,7 +1098,7 @@ impl Format {
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
-                let sep = product_separator(self.latex, ctx, a, b, &left, &right);
+                let sep = product_separator(self.latex, ctx, a, b, &left, &right, self.expanded);
                 let right = if right.starts_with('-') {
                     self.parenthesize(right)
                 } else {
@@ -1438,10 +1458,20 @@ fn product_separator<const M: bool>(
     right_node: u32,
     left: &str,
     right: &str,
+    expanded: bool,
 ) -> &'static str {
     let digit = |c: char| c.is_ascii_digit();
     let (last, first) = (left.chars().next_back(), right.chars().next());
-    if product_brackets(ctx.node(right_node)) {
+    // the call of a secret function binds like the root of its hidden tree
+    let right_kind = match (expanded, ctx.node(right_node)) {
+        (true, Node::Apply(id, _)) => ctx
+            .c
+            .calculus_record(id)
+            .and_then(|record| record.tree.as_ref())
+            .map_or(ctx.node(right_node), |e| e.nodes[e.root as usize]),
+        _ => ctx.node(right_node),
+    };
+    if product_brackets(right_kind) {
         return if latex { r" \; " } else { " " };
     }
     let sign = match (latex, first) {
@@ -1540,6 +1570,19 @@ const ELEMENT: u8 = 35;
 const SET_DIFFERENCE: u8 = 37;
 const VECTOR_PRODUCT: u8 = 41;
 const SUBTRAHEND: u8 = 45;
+
+/// The level of the root of a tree, as `expression` gives it: what binds
+/// looser than a sum is bracketed inside one, a sum inside a product, and
+/// a product inside a power or as the operand of a negation. Anything
+/// else binds like a leaf.
+fn root_level(e: &Entry) -> u8 {
+    match e.nodes[e.root as usize] {
+        Node::Bin(Bin::Add | Bin::Sub, ..) => 40,
+        Node::Bin(Bin::Mul | Bin::Div, ..) => 50,
+        Node::Bin(Bin::Pow | Bin::RootPow, ..) => 70,
+        _ => 80,
+    }
+}
 
 /// The built-in functions of two arguments, which `Operation` lists with
 /// the functions (`ARCTAN2`, `ARCTAN2D`, `LOGB`, `ROUND2`, `NCR`, `NPR`,
