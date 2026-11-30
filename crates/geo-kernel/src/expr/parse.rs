@@ -659,6 +659,7 @@ impl Parser<'_> {
                     | Tok::LParen
                     | Tok::Degree
                     | Tok::Sqrt
+                    | Tok::Imaginary
                     | Tok::Infinity
                     | Tok::Undefined
                     | Tok::Not
@@ -1816,7 +1817,9 @@ impl Parser<'_> {
             // any class).
             if !matches!(
                 parsed.tys[(list - start as u32) as usize],
-                Ty::List(Elem::Vec | Elem::Any | Elem::Object | Elem::Function)
+                Ty::List(
+                    Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function
+                )
             ) {
                 return Ok(None);
             }
@@ -1868,15 +1871,15 @@ impl Parser<'_> {
         self.push(Node::List(start, args.len() as u32))
     }
 
-    /// Whether the subtree at `i` is a point or a vector, the argument
-    /// `x(...)` and `y(...)` read as a coordinate of.
+    /// Whether the subtree at `i` is a point, a vector or a complex number,
+    /// the argument `x(...)` and `y(...)` read as a coordinate of.
     pub(super) fn is_point_or_vector(&self, i: u32) -> bool {
-        matches!(check(self.c, &self.nodes, i), Ok((tys, ..)) if matches!(tys[i as usize], Ty::Vec))
+        matches!(check(self.c, &self.nodes, i), Ok((tys, ..)) if matches!(tys[i as usize], Ty::Vec | Ty::Complex))
     }
 
     pub(super) fn coordinate_kind(&self, i: u32) -> Option<Kind> {
         let (types, ..) = check(self.c, &self.nodes, i).ok()?;
-        (types[i as usize] == Ty::Vec)
+        matches!(types[i as usize], Ty::Vec | Ty::Complex)
             .then(|| super::types::vec_kind(self.c, &self.nodes, &types, i))
     }
 

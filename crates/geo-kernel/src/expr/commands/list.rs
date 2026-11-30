@@ -625,6 +625,9 @@ pub(super) fn list_type(
             of_numbers(numbers)?
         }
         ListOp::Product => of_numbers(numbers)?,
+        // an element of a list of complex numbers is one, a point whatever
+        // the label
+        ListOp::Element(Some(_)) if elem == Elem::Complex => Ty::Complex,
         ListOp::Element(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
         ListOp::Element(Some(Kind::Number)) => Ty::Num(0),
         // a curve, a function, a polygon or a polyline copied from a list
@@ -717,8 +720,13 @@ pub(crate) fn call_type(
             Ty::Num(0)
         }
         CallOp::Zip => Ty::List(elem_of(tys[first as usize])),
-        // points and vectors fold to a point (`PointNDFold`)
-        CallOp::Fold | CallOp::SumFold if tys[first as usize] == Ty::Vec => Ty::Vec,
+        // points and vectors fold to a point (`PointNDFold`): the product
+        // of complex numbers is one (`AlgoFoldExpression`), their sum a
+        // plain point
+        CallOp::Fold if tys[first as usize] == Ty::Complex => Ty::Complex,
+        CallOp::Fold | CallOp::SumFold if matches!(tys[first as usize], Ty::Vec | Ty::Complex) => {
+            Ty::Vec
+        }
         CallOp::Fold | CallOp::SumFold => Ty::Num(0),
     })
 }
@@ -1355,7 +1363,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// (`PointNDFold`): added for a sum, multiplied as complex numbers for
     /// a product.
     pub(crate) fn fold(&self, first: u32, len: u32, multiply: bool) -> Val {
-        let coordinates = self.e.tys[first as usize] == Ty::Vec;
+        let coordinates = matches!(self.e.tys[first as usize], Ty::Vec | Ty::Complex);
         let undefined = if coordinates {
             Val::V(f64::NAN, f64::NAN)
         } else {
@@ -1421,7 +1429,12 @@ impl<const M: bool> Ctx<'_, M> {
             k = k.wrapping_add(1);
         }
         if coordinates {
-            Val::V(acc.0, acc.1)
+            // the product of complex numbers is one (`AlgoFoldExpression`)
+            if multiply && self.e.tys[first as usize] == Ty::Complex {
+                Val::C(acc.0, acc.1)
+            } else {
+                Val::V(acc.0, acc.1)
+            }
         } else {
             Val::N(acc.0)
         }

@@ -239,7 +239,9 @@ pub(super) fn list_type(
 ) -> Result<Option<Ty>, String> {
     Ok(Some(match op {
         // `AlgoStats1D` reads numbers; `Sum` adds points and vectors too
-        ListOp::Sum if elem == Elem::Vec => Ty::Vec,
+        // `Sum` of points is a point (`AlgoSum`); the sum of complex
+        // numbers is a plain point
+        ListOp::Sum if matches!(elem, Elem::Vec | Elem::Complex) => Ty::Vec,
         ListOp::Sum => of_numbers(numbers)?,
         ListOp::Mean if n == NONE => of_numbers(numbers)?,
         ListOp::Mode => Ty::List(Elem::Num),
@@ -792,8 +794,9 @@ impl<const M: bool> Ctx<'_, M> {
             return undefined;
         }
         for k in 0..size {
+            // a complex number element counts with its coordinates
             match slot_val(&lists.read(self.c, start + k)) {
-                Val::V(a, b) => {
+                Val::V(a, b) | Val::C(a, b) => {
                     x += a;
                     y += b;
                 }

@@ -75,7 +75,7 @@ impl Parser<'_> {
     }
 }
 
-fn independent_coordinates<const M: bool>(ctx: &Ctx<'_, M>, root: u32) -> bool {
+pub(super) fn independent_coordinates<const M: bool>(ctx: &Ctx<'_, M>, root: u32) -> bool {
     let mut pending = vec![root];
     while let Some(i) = pending.pop() {
         if ctx.stop(1) {

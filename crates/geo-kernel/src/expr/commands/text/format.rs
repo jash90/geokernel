@@ -107,7 +107,19 @@ fn defined<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
         Ty::List(_) => ctx.list(i).is_some(),
         _ => match ctx.full(i).val {
             Val::N(x) => !x.is_nan(),
-            Val::V(x, y) | Val::C(x, y) => !x.is_nan() && !y.is_nan(),
+            // coordinates with an infinite part are those of the helper point
+            // of a constant expression (`Text(1 / 0 + i)`, a free point that
+            // keeps its coordinates); a dependent one is undefined, as
+            // `AlgoDependentPoint` refuses an infinite coordinate
+            Val::V(x, y) | Val::C(x, y) => {
+                !x.is_nan()
+                    && !y.is_nan()
+                    && (x.is_finite() && y.is_finite()
+                        || matches!(
+                            ctx.node(i),
+                            Node::Tuple(..) | Node::Polar(..) | Node::Bin(..) | Node::Un(..)
+                        ) && super::super::logical::independent_coordinates(ctx, i))
+            }
             Val::B(_, defined) => defined,
         },
     }
@@ -319,8 +331,12 @@ impl Format {
     }
 
     /// `GeoVec2D.toString` of a complex number: `(x + yί)`, in whatever
-    /// coordinate style the number came about.
+    /// coordinate style the number came about; the imaginary unit itself is
+    /// its sign only.
     pub(super) fn complex_value(self, x: f64, y: f64) -> String {
+        if x == 0.0 && y == 1.0 {
+            return self.imaginary().into();
+        }
         let coefficient = if y == -1.0 {
             "- ".to_owned()
         } else if y == 1.0 {
@@ -355,19 +371,31 @@ impl Format {
         out
     }
 
-    fn point(self, x: f64, y: f64, complex: bool) -> String {
-        if complex {
-            self.complex_point(x, y)
-        } else {
-            self.pair(&self.number(x), &self.number(y))
+    fn point(self, x: f64, y: f64, style: Option<crate::algo::point::CoordMode>) -> String {
+        use crate::algo::point::CoordMode;
+        match style {
+            Some(CoordMode::Complex) => self.complex_point(x, y),
+            // `GeoPoint.buildValueString` in the style `COORD_POLAR`:
+            // `(r; φ°)`
+            Some(CoordMode::Polar) => self.parenthesize(format_args!(
+                "{}; {}",
+                self.number(crate::expr::eval::length(x, y)),
+                super::format_angle(y.atan2(x))
+            )),
+            _ => self.pair(&self.number(x), &self.number(y)),
         }
     }
 
     /// An object's value; a point in the style `COORD_COMPLEX` is a
     /// complex number.
-    fn shown_complex(self, kind: Kind, value: Value, complex: bool) -> String {
+    fn shown_complex(
+        self,
+        kind: Kind,
+        value: Value,
+        style: Option<crate::algo::point::CoordMode>,
+    ) -> String {
         match value {
-            Value::Point { x, y } => self.point(x, y, complex),
+            Value::Point { x, y } => self.point(x, y, style),
             value => self.shown(kind, value),
         }
     }
@@ -387,12 +415,13 @@ impl Format {
     fn value<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32) -> Option<String> {
         match ctx.e.tys[i as usize] {
             Ty::Complex => {
-                // the value of a `GeoVec2D` in the style `COORD_COMPLEX`
+                // `Text(1 + i)`: the command makes a helper point of a
+                // complex argument, and the text is its value
                 let Val::C(x, y) = ctx.full(i).val else {
                     return Some("?".into());
                 };
                 Some(if x.is_finite() && y.is_finite() || defined(ctx, i) {
-                    self.complex_value(x, y)
+                    self.complex_point(x, y)
                 } else {
                     "?".into()
                 })
@@ -403,7 +432,7 @@ impl Format {
                 };
                 Some(if matches!(ctx.node(i), Node::Vector(_)) {
                     self.vector(x, y)
-                } else if x.is_finite() && y.is_finite() {
+                } else if x.is_finite() && y.is_finite() || defined(ctx, i) {
                     self.pair(&self.number(x), &self.number(y))
                 } else {
                     "?".into()
@@ -603,7 +632,12 @@ impl Format {
         } else if slot.kind == Kind::Text {
             self.quoted("")
         } else {
-            self.shown_complex(slot.kind, slot.shown(), slot.complex)
+            self.shown_complex(
+                slot.kind,
+                slot.shown(),
+                slot.complex
+                    .then_some(crate::algo::point::CoordMode::Complex),
+            )
         };
         if ctx.stop(text.len() as u64) {
             return None;

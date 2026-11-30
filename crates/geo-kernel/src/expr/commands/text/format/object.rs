@@ -91,8 +91,8 @@ impl Construction {
 impl Format {
     pub(super) fn object_value<const M: bool>(self, ctx: &Ctx<'_, M>, id: Id) -> Option<String> {
         let value = ctx.c.value(id);
-        // a point in the style `COORD_COMPLEX` prints as a complex number
-        let complex = ctx.c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex);
+        // a point in the style `COORD_COMPLEX` or `COORD_POLAR` prints in it
+        let style = ctx.c.coordinate_mode(id);
         if !value.is_defined() {
             return Some(self.shown(ctx.c.kind(id), value));
         }
@@ -138,7 +138,7 @@ impl Format {
                     LocusDef::Slider { point, slider } => ("Locus", [Some(point), Some(slider)]),
                     LocusDef::Ode { point, source } => ("Locus", [Some(source), Some(point)]),
                     LocusDef::Numeric(_) => {
-                        return Some(self.shown_complex(ctx.c.kind(id), value, complex))
+                        return Some(self.shown_complex(ctx.c.kind(id), value, style))
                     }
                     LocusDef::SlopeField(source) => ("SlopeField", [Some(source), None]),
                     LocusDef::Hull(list) => ("Hull", [Some(list), None]),
@@ -157,7 +157,7 @@ impl Format {
                     .collect::<Option<Vec<_>>>()?;
                 Some(self.command(command, &args))
             }
-            _ => Some(self.shown_complex(ctx.c.kind(id), value, complex)),
+            _ => Some(self.shown_complex(ctx.c.kind(id), value, style)),
         }
     }
 

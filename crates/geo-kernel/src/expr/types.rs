@@ -1377,12 +1377,24 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         Ty::List(e) => ty_of(e).map(Some),
         _ => Ok(None),
     };
-    // `handleMinus`: a list minus a point or vector, or the other way
-    // round, reads the list as one vector (`GeoVec2D.sub`), whatever its
-    // elements are
+    // `handleMinus`: a list minus a point, a vector or a complex number, or
+    // the other way round, reads the list as one vector (`GeoVec2D.sub`),
+    // whatever its elements are
     let is_list = |t: Ty| matches!(t, Ty::List(_));
-    if op == Bin::Sub && is_list(a) != is_list(b) && (a == Ty::Vec || b == Ty::Vec) {
+    let coordinates = |t: Ty| matches!(t, Ty::Vec | Ty::Complex);
+    if op == Bin::Sub && is_list(a) != is_list(b) && (coordinates(a) || coordinates(b)) {
         return Ok(Ty::Vec);
+    }
+    // `handleMult`, `handleDivide` and `handlePower`: a list multiplied by,
+    // divided by or raised to a point, a vector or a complex number is
+    // illegal (the other way round the operation applies to every element)
+    if is_list(a) && coordinates(b) && matches!(op, Bin::Mul | Bin::Div | Bin::Pow | Bin::RootPow) {
+        return Err(match op {
+            Bin::Mul => "illegal multiplication",
+            Bin::Div => "illegal division",
+            _ => "illegal exponent",
+        }
+        .into());
     }
     match (list(a)?, list(b)?) {
         (None, None) => scalar_binary_type(op, a, b),
@@ -1445,6 +1457,7 @@ pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         // `handleDivide`: the quotient of two vectors is complex whatever
         // their style, and so is a number divided by a vector
         (Bin::Div, _, _) if coordinates(a) && coordinates(b) => Ok(Ty::Complex),
+        (Bin::Div, Num(_), Vec) => Ok(Ty::Complex),
         (Bin::Pow | Bin::RootPow, Num(x), Num(y)) => Ok(Num(if y > 0 { 0 } else { x })),
         (Bin::Pow | Bin::RootPow, _, _) if either_complex => Ok(Ty::Complex),
         // `v^2` is the inner product of `v` with itself; `nroot(v, n)` is

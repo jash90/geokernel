@@ -1877,8 +1877,12 @@ impl<const M: bool> Ctx<'_, M> {
                 Val::N(if e == 2.0 { x * x + y * y } else { f64::NAN })
             }),
             (Val::C(x, y), Val::N(e)) => Ex::plain(complex_power_number(x, y, e)),
-            (base @ (Val::V(..) | Val::C(..)), exponent @ Val::C(..))
-            | (base @ Val::N(_), exponent @ Val::C(..)) => Ex::plain(complex_power(base, exponent)),
+            // `handlePower`: the power of two vectors, or of a number and
+            // one, is a complex power whatever their style
+            (base @ (Val::V(..) | Val::C(..)), exponent @ (Val::C(..) | Val::V(..)))
+            | (base @ Val::N(_), exponent @ (Val::C(..) | Val::V(..))) => {
+                Ex::plain(complex_power(base, exponent))
+            }
             _ => Ex::plain(Val::N(f64::NAN)),
         }
     }
@@ -3094,9 +3098,17 @@ pub(super) fn combine(op: Bin, x: Val, y: Val) -> Slot {
         ) => complex_power(base, exponent),
         _ => binary(op, x, y, false),
     };
+    // A number that a complex number is added to gives a complex number;
+    // every other result is a plain point in the style `COORD_CARTESIAN`,
+    // as the list algorithms copy their values into new points.
+    let complex = matches!(r, Val::C(..))
+        && (matches!((x, y), (Val::N(_), Val::C(..)) | (Val::C(..), Val::N(_)))
+            && matches!(op, Bin::Add));
     match r {
         Val::N(v) => Slot::number(v),
-        Val::V(a, b) | Val::C(a, b) => Slot::coords(Kind::Point, a, b),
+        Val::V(a, b) => Slot::coords(Kind::Point, a, b),
+        Val::C(a, b) if complex => Slot::complex(a, b),
+        Val::C(a, b) => Slot::coords(Kind::Point, a, b),
         Val::B(b, _) => Slot::boolean(b),
     }
 }
@@ -3235,7 +3247,7 @@ fn complex_power_number(x: f64, y: f64, power: f64) -> Val {
 /// exponent that is a complex number, or of a number and a complex one:
 /// the number `e` to a complex power is `Complex.exp`.
 fn complex_power(base: Val, exponent: Val) -> Val {
-    let Val::C(u, v) = exponent else {
+    let Some((u, v, _)) = exponent.coordinates() else {
         return Val::N(f64::NAN);
     };
     let exponent = complex::Complex::new(u, v);
@@ -3381,14 +3393,6 @@ fn object_ex(c: &Construction, id: Id) -> Ex {
     }
 }
 
-/// A complex operand of `binary`: the `GeoVec2D` the operation reads.
-fn complex_operand(v: Val) -> Option<complex::Complex> {
-    match v {
-        Val::C(x, y) => Some(complex::Complex::new(x, y)),
-        _ => None,
-    }
-}
-
 /// The complex result of an operation, in the coordinate style `COORD_COMPLEX`
 /// (`GeoVec2D.fromComplex`).
 fn from_complex(z: complex::Complex) -> Val {
@@ -3407,45 +3411,58 @@ fn coordinate_round(x: f64) -> f64 {
 /// complex number (a `GeoVec2D` in the style `COORD_COMPLEX`) takes the
 /// operations of the complex arithmetic: a sum or a difference with a
 /// number moves the real part only, the product of two is a complex
-/// product, a quotient of two and a number divided by one are complex
-/// quotients.
+/// product, and the quotient of two vectors, or of a number and a vector,
+/// is a complex quotient whatever their style.
 fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
     use Val::{N, V};
-    let (lc, rc) = (complex_operand(l), complex_operand(r));
-    if lc.is_some() || rc.is_some() {
-        return match (op, lc, rc) {
-            // `GeoVec2D.add` and `sub` of a vector and a number: the real
-            // part only
-            (Bin::Add, Some(a), None) => Val::C(a.re + r.num(), a.im),
-            (Bin::Add, None, Some(b)) => Val::C(b.re + l.num(), b.im),
-            (Bin::Sub, Some(a), None) => Val::C(a.re - r.num(), a.im),
-            // `GeoVec2D.sub(NumberValue, GeoVec2D)`: `(b - a.x, -a.y)`
-            (Bin::Sub, None, Some(b)) => Val::C(l.num() - b.re, -b.im),
-            // of two vectors: coordinate by coordinate
-            (Bin::Add, Some(a), Some(b)) => Val::C(a.re + b.re, a.im + b.im),
-            (Bin::Sub, Some(a), Some(b)) => Val::C(a.re - b.re, a.im - b.im),
-            // `GeoVec2D.mult` and `div`: both coordinates
-            (Bin::Mul, Some(a), None) => {
-                let n = r.num();
-                Val::C(a.re * n, a.im * n)
-            }
-            (Bin::Mul, None, Some(b)) => {
-                let n = l.num();
-                Val::C(b.re * n, b.im * n)
-            }
-            (Bin::Div, Some(a), None) => {
-                let n = r.num();
-                Val::C(a.re / n, a.im / n)
-            }
-            // `complexMultiply` and `complexDivide`
-            (Bin::Mul, Some(a), Some(b)) => from_complex(a.multiply(b)),
-            (Bin::Div, None, Some(b)) => {
-                from_complex(complex::Complex::new(l.num(), 0.0).divide(b))
-            }
-            (Bin::Div, Some(a), Some(b)) => from_complex(a.divide(b)),
-            // `ROUND2`, `FLOOR`, `CEIL` and `ROUND` of a vector work on
-            // both coordinates and keep the style (`GeoVec2D.round`)
-            (Bin::Round2, Some(a), None) => Val::C(coordinate_round(a.re), coordinate_round(a.im)),
+    // the result is a complex number when an operand is one (`getToStringMode`)
+    let complex = matches!(l, Val::C(..)) || matches!(r, Val::C(..));
+    if let (Some((a, b, _)), Some((c, d, _))) = (l.coordinates(), r.coordinates()) {
+        let quotient = matches!(op, Bin::Div | Bin::Pow | Bin::RootPow);
+        if complex || quotient {
+            return match op {
+                // `GeoVec2D.add` and `sub`: coordinate by coordinate
+                Bin::Add => Val::C(a + c, b + d),
+                Bin::Sub => Val::C(a - c, b - d),
+                // `complexMultiply` and `complexDivide`
+                Bin::Mul => {
+                    from_complex(complex::Complex::new(a, b).multiply(complex::Complex::new(c, d)))
+                }
+                Bin::Div => {
+                    from_complex(complex::Complex::new(a, b).divide(complex::Complex::new(c, d)))
+                }
+                Bin::Pow | Bin::RootPow => complex_power(l, r),
+                // `ROUND2` of a vector works on both coordinates and keeps
+                // the style (`GeoVec2D.round`)
+                Bin::Round2 => Val::C(coordinate_round(a), coordinate_round(b)),
+                _ => N(f64::NAN),
+            };
+        }
+    }
+    if complex {
+        return match (l, r) {
+            (Val::C(a, b), N(n)) => match op {
+                // `GeoVec2D.add` and `sub` of a vector and a number: the
+                // real part only
+                Bin::Add => Val::C(a + n, b),
+                Bin::Sub => Val::C(a - n, b),
+                // `GeoVec2D.mult` and `div`: both coordinates
+                Bin::Mul => Val::C(a * n, b * n),
+                Bin::Div => Val::C(a / n, b / n),
+                Bin::Round2 => Val::C(coordinate_round(a), coordinate_round(b)),
+                _ => N(f64::NAN),
+            },
+            (N(n), Val::C(c, d)) => match op {
+                Bin::Add => Val::C(c + n, d),
+                // `GeoVec2D.sub(NumberValue, GeoVec2D)`: `(b - a.x, -a.y)`
+                Bin::Sub => Val::C(n - c, -d),
+                Bin::Mul => Val::C(c * n, d * n),
+                // `complexDivide(NumberValue, GeoVec2D)`
+                Bin::Div => {
+                    from_complex(complex::Complex::new(n, 0.0).divide(complex::Complex::new(c, d)))
+                }
+                _ => N(f64::NAN),
+            },
             _ => N(f64::NAN),
         };
     }
@@ -3465,6 +3482,14 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         (Bin::VectorProduct, V(a, b), V(c, d)) => N(a * d - b * c),
         (Bin::Div, N(a), N(b)) => N(a / b),
         (Bin::Div, V(a, b), N(n)) => V(a / n, b / n),
+        // `complexDivide`: the quotient of two vectors, or of a number and
+        // a vector, is a complex number whatever their style
+        (Bin::Div, V(a, b), V(c, d)) => {
+            from_complex(complex::Complex::new(a, b).divide(complex::Complex::new(c, d)))
+        }
+        (Bin::Div, N(n), V(c, d)) => {
+            from_complex(complex::Complex::new(n, 0.0).divide(complex::Complex::new(c, d)))
+        }
         (Bin::Atan2 | Bin::Atan2D, N(y), N(x)) => N(y.atan2(x)),
         // `MyDouble.log(base)`
         (Bin::LogB, N(base), N(x)) => N(x.ln() / base.ln()),
@@ -3558,7 +3583,7 @@ fn complex_abs(x: f64, y: f64) -> f64 {
 }
 
 /// `MyMath.length`: the length of `(x, y)` without overflow.
-fn length(x: f64, y: f64) -> f64 {
+pub(in crate::expr) fn length(x: f64, y: f64) -> f64 {
     let (ax, ay) = (x.abs(), y.abs());
     if ax == 0.0 {
         ay

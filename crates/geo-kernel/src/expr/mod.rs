@@ -2946,7 +2946,7 @@ pub(crate) fn add_built(
 pub(crate) fn is_coordinate_product(c: &Construction, d: ExprDef) -> bool {
     let e = entry(c, d);
     matches!(e.nodes[e.root as usize], Node::Call(CallOp::Fold, ..))
-        && e.tys[e.root as usize] == Ty::Vec
+        && matches!(e.tys[e.root as usize], Ty::Vec | Ty::Complex)
 }
 
 /// The last stored result.

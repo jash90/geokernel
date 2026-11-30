@@ -24,6 +24,16 @@ use crate::{Construction, Def, Id, Kind, Value};
 /// `AlgoDefined` uses an object's defined flag. For functions it also
 /// checks the value string. Projective points at infinity and vectors with
 /// infinite coordinates return false.
+/// Whether an expression with coordinates reads no object, a function
+/// variable or a command: a constant one, which GeoGebra makes a free
+/// point of that may hold infinite coordinates.
+pub(in crate::expr::commands) fn independent_coordinates<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    root: u32,
+) -> bool {
+    filters::independent_coordinates(ctx, root)
+}
+
 pub(in crate::expr) fn defined_object<const M: bool>(ctx: &Ctx<'_, M>, id: Id) -> Option<bool> {
     let c = ctx.c;
     Some(match c.kind(id) {
