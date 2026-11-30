@@ -482,6 +482,9 @@ impl<'a> Writer<'a> {
         if c.text_presentation(id).is_some() {
             self.text_style(id)?;
         }
+        if matches!(object_kind, Kind::Point | Kind::Vector) {
+            self.coordinate_style(id)?;
+        }
         if let Some(properties) = saved.and_then(|s| s.preserved.as_deref()) {
             self.properties(id, properties, class, false)?;
         }
@@ -499,8 +502,23 @@ impl<'a> Writer<'a> {
         for tag in properties.for_class(class).iter().filter(|tag| {
             (class != "angle" || !tag.is_angle_style())
                 && (tag.name == "eigenvectors") == before_matrix
+                // the coordinate style of the construction is written by `coordinate_style`
+                && tag.name != "coordStyle"
         }) {
             self.property(id, tag)?;
+        }
+        Ok(())
+    }
+
+    /// `<coordStyle>`: a point writes the style it prints in unless it is
+    /// the Cartesian one, a vector always writes it (`GeoPoint` and
+    /// `GeoVector`).
+    fn coordinate_style(&mut self, id: Id) -> Result<(), ExportError> {
+        use geo_kernel::algo::point::CoordMode;
+        let style = self.c.coordinate_mode(id).unwrap_or(CoordMode::Cartesian);
+        if self.c.kind(id) == Kind::Vector || style != CoordMode::Cartesian {
+            self.xml.charge_items(1)?;
+            self.xml.tag("coordStyle", &[("style", style.xml_name())])?;
         }
         Ok(())
     }

@@ -826,3 +826,94 @@ fn folds_and_sequences() {
         Some(CoordMode::Complex)
     );
 }
+
+#[test]
+fn the_coordinate_style_is_set_when_the_object_is_defined() {
+    // The style of a dependent point is the one its expression evaluated
+    // to when it was defined; it then stays, as `AlgoDependentPoint`
+    // computes coordinates only.
+    let mut c = build("A = (1, 2)\nB = A + 1\nt = Text(A)\nu = Text(B)");
+    let (a, b) = (c.id("A").unwrap(), c.id("B").unwrap());
+    assert_eq!(c.coordinate_mode(b), None);
+    // the properties dialog makes `A` a complex number: `B` follows in
+    // value, not in style
+    c.set_coordinate_style(a, CoordMode::Complex).unwrap();
+    assert_point(&c, "B", (2.0, 2.0));
+    assert_eq!(text(&c, "t"), "1 + 2\u{3af}");
+    assert_eq!(text(&c, "u"), "(2, 2)");
+    c.set_coordinate_style(b, CoordMode::Complex).unwrap();
+    assert_eq!(text(&c, "u"), "2 + 2\u{3af}");
+    c.set_coordinate_style(a, CoordMode::Cartesian).unwrap();
+    assert_point(&c, "B", (2.0, 3.0));
+    assert_eq!(text(&c, "u"), "2 + 3\u{3af}");
+    c.set_coordinate_style(b, CoordMode::Polar).unwrap();
+    assert_eq!(text(&c, "u"), "(3.61; 56.31\u{b0})");
+    // a conversion follows its definition
+    let v = c.id("A").unwrap();
+    script::exec(&mut c, "w = ToComplex(A)").unwrap();
+    let w = c.id("w").unwrap();
+    assert_eq!(
+        c.set_coordinate_style(w, CoordMode::Cartesian),
+        Err(geo_kernel::Error::NotFree("w".into()))
+    );
+    assert_eq!(c.kind(v), Kind::Point);
+}
+
+#[test]
+fn a_dependent_complex_number_keeps_its_style() {
+    let mut c = build("A = 1 + 2i\nB = A + 1\nC = B + 1\nt = Text(B)\nu = Text(C)");
+    let (a, b, d) = (c.id("A").unwrap(), c.id("B").unwrap(), c.id("C").unwrap());
+    for id in [b, d] {
+        assert_eq!(c.coordinate_mode(id), Some(CoordMode::Complex));
+    }
+    // `A` back to Cartesian coordinates: `B` is computed like a point and
+    // still shown as a complex number
+    c.set_coordinate_style(a, CoordMode::Cartesian).unwrap();
+    assert_point(&c, "B", (2.0, 3.0));
+    assert_eq!(text(&c, "t"), "2 + 3\u{3af}");
+    // `C` reads `B` as the complex number it still is
+    assert_point(&c, "C", (3.0, 3.0));
+    assert_eq!(text(&c, "u"), "3 + 3\u{3af}");
+}
+
+#[test]
+fn a_redefined_point_keeps_its_coordinate_style() {
+    let mut c = build("A = 1 + 2i\nt = Text(A)");
+    script::exec(&mut c, "A = (5, 6)").unwrap();
+    assert_point(&c, "A", (5.0, 6.0));
+    assert_eq!(text(&c, "t"), "5 + 6\u{3af}");
+    let mut c = build("A = (5, 6)\nt = Text(A)");
+    script::exec(&mut c, "A = 1 + 2i").unwrap();
+    assert_point(&c, "A", (1.0, 2.0));
+    assert_eq!(c.coordinate_mode(c.id("A").unwrap()), None);
+    assert_eq!(text(&c, "t"), "(1, 2)");
+}
+
+#[test]
+fn polar_pairs_keep_their_style() {
+    let c = build(
+        "A = (5; 53\u{b0})\nB = A + 1\nC = (1; 45\u{b0})\nv = C * 2\nD = 2 C\nE = C / 2\nF = sqrt(C)\n\
+         G = C^2\nP = C + C\nS = C / A\nt = Text(A)\nu = Text(B)",
+    );
+    for label in ["A", "B", "C", "v", "D", "E", "P"] {
+        assert_eq!(
+            c.coordinate_mode(c.id(label).unwrap()),
+            Some(CoordMode::Polar),
+            "{label}"
+        );
+    }
+    for label in ["F", "S"] {
+        assert_eq!(
+            c.coordinate_mode(c.id(label).unwrap()),
+            Some(CoordMode::Complex),
+            "{label}"
+        );
+    }
+    assert_eq!(c.kind(c.id("v").unwrap()), Kind::Vector);
+    assert_number(&c, "G", 1.0);
+    assert_point(&c, "A", (3.009_075_115_760_242, 3.993_177_550_236_464));
+    assert_point(&c, "B", (4.009_075_115_760_242, 4.993_177_550_236_464));
+    assert_point(&c, "F", (0.923_879_532_511_286_7, 0.382_683_432_365_089_7));
+    assert_eq!(text(&c, "t"), "(5; 53\u{b0})");
+    assert_eq!(text(&c, "u"), "(6.4; 51.24\u{b0})");
+}

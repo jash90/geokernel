@@ -2949,6 +2949,30 @@ pub(crate) fn is_coordinate_product(c: &Construction, d: ExprDef) -> bool {
         && matches!(e.tys[e.root as usize], Ty::Vec | Ty::Complex)
 }
 
+/// Whether an expression with coordinates has the value of a point or a
+/// vector in the style `COORD_POLAR` when it is defined: a polar pair, an
+/// object printed in that style, or a sum, a difference, a product or a
+/// quotient with one (`ExpressionNodeEvaluator` computes those in the
+/// operand's own value object, which keeps its style).
+pub(crate) fn polar_value(c: &Construction, d: ExprDef) -> bool {
+    polar_entry(c, entry(c, d))
+}
+
+/// [`polar_value`] of an expression before it is added to the construction.
+pub(crate) fn polar_entry(c: &Construction, e: &Entry) -> bool {
+    fn is(c: &Construction, e: &Entry, i: u32) -> bool {
+        match e.nodes[i as usize] {
+            Node::Polar(..) => true,
+            Node::Bin(op, a, b) if matches!(op, Bin::Add | Bin::Sub | Bin::Mul | Bin::Div) => {
+                is(c, e, a) || is(c, e, b)
+            }
+            Node::Obj(id) => c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Polar),
+            _ => false,
+        }
+    }
+    is(c, e, e.root)
+}
+
 /// The last stored result.
 pub(crate) fn raw(c: &Construction, d: ExprDef) -> Raw {
     entry(c, d).raw
@@ -3828,8 +3852,12 @@ fn add_parsed(
                 .then(|| fraction::tree_fraction(c, &entry, entry.root))
                 .flatten();
             let id = c.add(name, def)?;
-            if matches!(raw, Raw::Complex(..)) {
-                c.set_complex_style(id);
+            match raw {
+                // a complex number is a free point in the style `COORD_COMPLEX`
+                Raw::Complex(..) => c.set_complex_style(id),
+                // a polar pair, or arithmetic on one, keeps the style `COORD_POLAR`
+                Raw::Vec(..) if polar_entry(c, &entry) => c.set_polar_style(id),
+                _ => {}
             }
             if let (Some(d), true, Raw::Num(v)) = (dec, number, raw) {
                 if let Some(d) = d.get(v) {
@@ -3871,7 +3899,9 @@ fn add_entry(
         }),
     );
     c.exprs.pending = None;
-    if result.is_err() {
+    if let Ok(id) = &result {
+        c.defined_coordinate_style(*id);
+    } else {
         c.exprs.entries.pop();
     }
     result

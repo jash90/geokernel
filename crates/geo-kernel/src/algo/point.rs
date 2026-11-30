@@ -150,6 +150,28 @@ pub enum CoordMode {
     Polar,
 }
 
+impl CoordMode {
+    /// The name of the style in a construction file (`<coordStyle>`).
+    pub fn xml_name(self) -> &'static str {
+        match self {
+            Self::Cartesian => "cartesian",
+            Self::Complex => "complex",
+            Self::Polar => "polar",
+        }
+    }
+
+    /// The style of that name, when it is one a point of the plane can
+    /// have (`ConsElementXMLHandler.handleCoordStyle`).
+    pub fn from_xml_name(name: &str) -> Option<Self> {
+        match name {
+            "cartesian" => Some(Self::Cartesian),
+            "complex" => Some(Self::Complex),
+            "polar" => Some(Self::Polar),
+            _ => None,
+        }
+    }
+}
+
 pub(crate) fn parse_view_corner(
     c: &Construction,
     args: &[&str],

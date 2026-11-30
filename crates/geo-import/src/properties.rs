@@ -123,6 +123,23 @@ impl Properties {
         self.tags.iter().fold(initial, Tag::apply_angle_style)
     }
 
+    /// The coordinate style a saved point or vector of the class `class`
+    /// prints in (`<coordStyle>`); `None` when the file has none the
+    /// reference reader knows.
+    pub(crate) fn coordinate_style(
+        &self,
+        class: &str,
+    ) -> Option<geo_kernel::algo::point::CoordMode> {
+        self.for_class(class)
+            .iter()
+            .filter(|tag| tag.name == "coordStyle")
+            .rev()
+            .find_map(|tag| {
+                tag.attr("style")
+                    .and_then(geo_kernel::algo::point::CoordMode::from_xml_name)
+            })
+    }
+
     /// The reference normalizes a free angle's raw value whenever a bounded
     /// style is active after reading the value. Switching back to unbounded
     /// leaves that normalization in place, without the reflex reflection.
