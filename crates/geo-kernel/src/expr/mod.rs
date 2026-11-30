@@ -996,11 +996,10 @@ pub(crate) struct Entry {
     depth: u32,
     cost: u64,
     pub(crate) vars: u64,
-    /// The depth of the tree with every applied function counted as one
-    /// node: the levels the evaluator recurses through in this tree
-    /// alone, before it descends into the tree of an applied function
-    /// (see `eval::Ctx::budget`).
-    own: u32,
+    /// Whether a dependent can outlive this tree: the record of a calculus
+    /// function changes with its source, and a line with its definition
+    /// (see `eval::Ctx::enter`).
+    pub(crate) grows: bool,
     /// The operands the symbolic prover replaced with segments, by node
     /// index, with the endpoints of each (see [`replace_distance_operands`]).
     segment_operands: Vec<(u32, [Id; 2])>,
@@ -1202,7 +1201,6 @@ impl Entry {
         let keeps_distributions = p.nodes.iter().any(|node| {
             matches!(node, Node::Probability(op, ..) if commands::probability::kept_distribution(*op).is_some())
         });
-        let own = own_depth(&p.nodes, p.root);
         let mut e = Entry {
             stuck: Stuck::default(),
             list_history: ListHistory::default(),
@@ -1235,7 +1233,7 @@ impl Entry {
             depth: p.depth,
             cost: p.cost,
             vars: p.vars,
-            own,
+            grows: false,
             segment_operands: Vec::new(),
         };
         e.graph_rewrites = cas::graph::initial(c, &e);
@@ -1383,22 +1381,6 @@ pub(crate) fn is_function_name(name: &str) -> bool {
 /// The canonical spelling of a command of two numbers written in any case.
 pub(crate) fn two_number_command(name: &str) -> Option<&'static str> {
     commands::two_number_command(name)
-}
-
-/// The depth of the tree `nodes` from `root` with every applied function
-/// counted as one node over its argument: the depth the evaluator reaches
-/// in this tree alone (see `Entry::own`). Children come before their
-/// parents, as `types::check_line_calls` assumes too.
-fn own_depth(nodes: &[Node], root: u32) -> u32 {
-    let mut own = vec![0u32; nodes.len()];
-    for (i, node) in nodes.iter().enumerate() {
-        let deepest = children(node)
-            .map(|child| own[child as usize])
-            .max()
-            .unwrap_or(0);
-        own[i] = deepest.saturating_add(1);
-    }
-    own[root as usize]
 }
 
 /// The children of a node.

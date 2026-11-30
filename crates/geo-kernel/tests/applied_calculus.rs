@@ -1948,3 +1948,25 @@ fn symbolic_coefficients_stay_bounded() {
         start.elapsed().as_secs()
     );
 }
+
+/// The depth bound of an expanded tree is the parser's: a chain of typed
+/// functions that it accepts evaluates, with and without a nested argument.
+#[test]
+fn typed_chains_the_parser_accepts_evaluate() {
+    let mut script = String::from("f0(x) = x + 1\nh0(x) = x + 1\n");
+    for i in 1..100 {
+        script.push_str(&format!("f{i}(x) = f{}(x) + 1\n", i - 1));
+    }
+    for i in 1..40 {
+        script.push_str(&format!("h{i}(x) = h{}(h0(x)) + 1\n", i - 1));
+    }
+    script.push_str("a = f99(1)\nb = f55(f55(1))\nd = h39(1)\n");
+    let c = load(&script).unwrap();
+    for (label, value) in [("a", 101.0), ("b", 113.0), ("d", 80.0)] {
+        assert_eq!(
+            c.value(c.id(label).unwrap()),
+            Value::Number(value),
+            "{label}"
+        );
+    }
+}

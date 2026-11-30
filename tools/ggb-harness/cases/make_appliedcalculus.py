@@ -20,7 +20,7 @@ running GeoGebra through the harness
 (`harness.sh golden appliedcalculus`).
 """
 
-from caselib import Cases, num, pt, setn
+from caselib import Cases, mv, num, pt, setn
 
 cases = Cases("appliedcalculus")
 case = cases.case
@@ -316,5 +316,11 @@ case("nocas", ["f(x) = x^2 sin(x)", "g = NDerivative(f)", "h = Derivative(g)", "
 case("nocas", ["f(x) = sin(x)", "g = Derivative(f)", "h(x) = g(x) + 1", "k = Invert(g)",
                "m = Dilate(g, 2)", "n = Function(g, 0, 3)", "p = Coefficients(g)", "t = Text(g)",
                "u = FormulaText(g)", "v = LaTeX(g)", "l = {g, g}", "o = Element(l, 1)"], [])
+
+# A complex argument evaluates the whole tree of the record.
+topic("complex")
+case("complex", ["f(x) = x^3 + x", "g = Derivative(f)", "A = g(1 + i)", "W = 2 - i", "B = g(W)",
+                 "k(x) = g(x) + 1", "D = k(W)", "e = g((2, 3))", "t = Text(A)", "U = g(W) + 1"],
+     [mv("W", 0.5, 2)])
 
 cases.write()

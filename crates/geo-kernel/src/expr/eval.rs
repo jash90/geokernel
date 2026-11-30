@@ -786,11 +786,11 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) locals: Option<&'a Local<'a>>,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
-    /// The depth left for the trees of the functions this evaluation
-    /// expands ([`Ctx::enter`]). The parser bounds an expanded tree by
-    /// [`super::MAX_DEPTH`] when it is parsed; the record of a calculus
-    /// function and the body of a line can grow after that, so the bound
-    /// is checked again wherever the evaluator descends into such a tree.
+    /// The depth left for the trees that can grow after a dependent was
+    /// parsed ([`Ctx::enter`]). The parser bounds an expanded tree by
+    /// [`super::MAX_DEPTH`], with the trees of records and lines as they
+    /// were then; what these trees may add to a recursion at run time is
+    /// bounded by as much again.
     pub(super) budget: u32,
 }
 
@@ -804,18 +804,32 @@ impl<'a, const M: bool> Ctx<'a, M> {
             meter: None,
             locals: None,
             text_latex_override: None,
-            // the levels of this tree itself are already on the stack
-            budget: super::MAX_DEPTH.saturating_sub(e.own),
+            budget: super::MAX_DEPTH,
         }
     }
 
     /// The depth budget of an evaluation inside the tree `e` of an applied
-    /// function: the tree's whole depth is added to the recursion, also
-    /// when its variable leads back into the caller's argument. `None`
-    /// when that would make the recursion deeper than [`super::MAX_DEPTH`];
-    /// the caller answers `NaN` then.
+    /// function: a tree that can grow takes its depth. `None` when the
+    /// budget is spent; the caller answers `NaN` then.
     fn enter(&self, e: &Entry) -> Option<u32> {
-        self.budget.checked_sub(e.depth)
+        if e.grows {
+            self.budget.checked_sub(e.depth)
+        } else {
+            Some(self.budget)
+        }
+    }
+
+    /// Evaluates in the context of the function's `caller`, for an argument
+    /// that replaces the variable here: below the trees entered so far.
+    fn in_caller<R>(&self, caller: &Ctx<'_, M>, f: impl FnOnce(&Ctx<'_, M>) -> R) -> R {
+        if caller.budget == self.budget {
+            f(caller)
+        } else {
+            f(&Ctx {
+                budget: self.budget,
+                ..*caller
+            })
+        }
     }
 
     pub(super) fn text_latex(&self) -> bool {
@@ -1375,7 +1389,7 @@ impl<const M: bool> Ctx<'_, M> {
                 Env::Complex(x, y) => Ex::plain(Val::C(x, y)),
                 // `AlgoDependentFunction.substituteFunction` puts a copy of
                 // the argument in place of `x`: it keeps its decimal
-                Env::Arg(caller, a) => caller.full(a),
+                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.full(a)),
             },
             Node::VarY => Ex::plain(N(match *self.env {
                 Env::Pair(_, y) => y,
@@ -1631,14 +1645,12 @@ impl<const M: bool> Ctx<'_, M> {
                 .sample_application(f, || self.fast(a))
                 .unwrap_or(f64::NAN);
         };
-        // the function's nodes are charged to the evaluation with lists
-        // this one is part of, if any
         let Some(budget) = self.enter(e) else {
             return f64::NAN;
         };
-        // the argument is evaluated with the callee's depth paid for
-        let caller = Ctx { budget, ..*self };
-        let env = Env::Arg(&caller, a);
+        // the function's nodes are charged to the evaluation with lists
+        // this one is part of, if any
+        let env = Env::Arg(self, a);
         Ctx {
             meter: self.meter,
             budget,
@@ -1667,8 +1679,6 @@ impl<const M: bool> Ctx<'_, M> {
         let Some(budget) = self.enter(e) else {
             return Ex::plain(Val::N(f64::NAN));
         };
-        // the argument is evaluated with the callee's depth paid for
-        let caller = Ctx { budget, ..*self };
         let env: &Env<'_, M> = if self.e.function {
             // inside a function the argument is substituted (`x` reads it);
             // a complex one is read once here to learn its parts
@@ -1678,7 +1688,7 @@ impl<const M: bool> Ctx<'_, M> {
                 };
                 return self.complex_application(e, budget, x, y);
             }
-            &Env::Arg(&caller, a)
+            &Env::Arg(self, a)
         } else {
             let argument = self.full(a).val;
             if let Val::C(x, y) = argument {
@@ -1781,7 +1791,7 @@ impl<const M: bool> Ctx<'_, M> {
         match *self.env {
             Env::None | Env::Complex(..) => f64::NAN,
             Env::Value(x) | Env::Pair(x, _) => x,
-            Env::Arg(ctx, a) => ctx.fast(a),
+            Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.fast(a)),
         }
     }
 
@@ -1853,7 +1863,7 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Var => match *self.env {
                 Env::None | Env::Complex(..) => f64::NAN,
                 Env::Value(x) | Env::Pair(x, _) => x,
-                Env::Arg(caller, a) => caller.fast(a),
+                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.fast(a)),
             },
             Node::VarY => match *self.env {
                 Env::Pair(_, y) => y,
@@ -1941,7 +1951,7 @@ impl<const M: bool> Ctx<'_, M> {
         match self.node(exponent) {
             // an expanded function: the shape is the argument's
             Node::Var => match *self.env {
-                Env::Arg(caller, a) => caller.neg_power(base, a),
+                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.neg_power(base, a)),
                 _ => None,
             },
             Node::Bin(Bin::Div, a, b) => Some(self.neg_power_fraction(base, a, b, exponent)),

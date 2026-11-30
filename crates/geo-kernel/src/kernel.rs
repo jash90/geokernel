@@ -5607,7 +5607,7 @@ impl Construction {
     /// bound together with the records of the other objects is left empty,
     /// which makes its object undefined until an update lets it fit.
     /// `slot` is the record's slot, `None` for a new object.
-    fn fit_calculus_record(&mut self, slot: Option<usize>, record: CalcRecord) -> CalcRecord {
+    fn fit_calculus_record(&mut self, slot: Option<usize>, mut record: CalcRecord) -> CalcRecord {
         let old = slot.map_or(0, |slot| self.calculus[slot].1.size());
         let size = record.size();
         let others = self.calculus_nodes - old;
@@ -5615,6 +5615,9 @@ impl Construction {
             return algo::calculus::empty_record();
         }
         self.calculus_nodes = others + size;
+        if let Some(tree) = &mut record.tree {
+            tree.grows = true;
+        }
         record
     }
 

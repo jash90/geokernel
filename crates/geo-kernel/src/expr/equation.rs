@@ -1483,7 +1483,8 @@ fn add(
     let has_explicit_body = !conic && lhs.nodes[lhs.root as usize] == Node::VarY && !rhs.uses_y;
     let sides = sides.map(|parsed| {
         let index = c.exprs.entries.len() as u32;
-        let entry = Entry::new(c, parsed, true);
+        let mut entry = Entry::new(c, parsed, true);
+        entry.grows = true;
         c.exprs.entries.push(entry);
         index
     });
