@@ -254,6 +254,16 @@ pub(super) fn complex_coordinates(x: f64, y: f64, latex: bool) -> String {
     Format::new(latex).complex_value(x, y)
 }
 
+/// A point or a vector in the coordinate style `style` (`GeoVec2D.toString`).
+pub(super) fn styled_coordinates(
+    x: f64,
+    y: f64,
+    style: crate::algo::point::CoordMode,
+    latex: bool,
+) -> String {
+    Format::new(latex).point(x, y, Some(style))
+}
+
 impl Format {
     fn new(latex: bool) -> Self {
         Self {
@@ -395,7 +405,10 @@ impl Format {
         style: Option<crate::algo::point::CoordMode>,
     ) -> String {
         match value {
-            Value::Point { x, y } => self.point(x, y, style),
+            // a vector prints in its coordinate style too (`GeoVec2D`)
+            Value::Point { x, y } | Value::Vector { x, y } if style.is_some() => {
+                self.point(x, y, style)
+            }
             value => self.shown(kind, value),
         }
     }

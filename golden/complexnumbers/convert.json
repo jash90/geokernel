@@ -1,0 +1,86 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-convert-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "v = (1, 2)",
+        "w = ToComplex(v)",
+        "P = w + 1",
+        "Q = ToPolar(A)",
+        "R = ToPoint(A)",
+        "B = (5, 6)",
+        "S = ToComplex(B)",
+        "T = ToPoint(S)",
+        "t = Text(w)",
+        "u = Text(P)",
+        "xt = Text(Q)",
+        "yt = Text(R)",
+        "zt = Text(S)",
+        "a = Text(T)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 1.0 },
+        { "action": "move", "label": "v", "x": 3.0, "y": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "w": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "R": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "S": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "t": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "u": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "xt": { "type": "text", "defined": true, "text": "(2.24; 63.43°)" },
+          "yt": { "type": "text", "defined": true, "text": "(1, 2)" },
+          "zt": { "type": "text", "defined": true, "text": "5 + 6ί" },
+          "a": { "type": "text", "defined": true, "text": "(5, 6)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "w": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "S": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "t": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "u": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "xt": { "type": "text", "defined": true, "text": "(1.41; 135°)" },
+          "yt": { "type": "text", "defined": true, "text": "(-1, 1)" },
+          "zt": { "type": "text", "defined": true, "text": "5 + 6ί" },
+          "a": { "type": "text", "defined": true, "text": "(5, 6)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": -2.0 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": -2.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "S": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "t": { "type": "text", "defined": true, "text": "3 - 2ί" },
+          "u": { "type": "text", "defined": true, "text": "4 - 2ί" },
+          "xt": { "type": "text", "defined": true, "text": "(1.41; 135°)" },
+          "yt": { "type": "text", "defined": true, "text": "(-1, 1)" },
+          "zt": { "type": "text", "defined": true, "text": "5 + 6ί" },
+          "a": { "type": "text", "defined": true, "text": "(5, 6)" }
+        }
+      ]
+    }
+  ]
+}

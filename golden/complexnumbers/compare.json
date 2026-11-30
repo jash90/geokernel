@@ -1,0 +1,86 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-compare-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "B = (3, 4)",
+        "C = 1 + 2i",
+        "x1 = A == B",
+        "y1 = A != B",
+        "z3 = A == C",
+        "w1 = A != C",
+        "k1 = A == 1",
+        "m1 = A != 1",
+        "n1 = B == (3, 4)",
+        "o1 = IsDefined(A)",
+        "t = Text(x1)",
+        "u = Text(y1)",
+        "v = Text(w1)",
+        "w = Text(k1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": 4.0 },
+        { "action": "move", "label": "C", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "x1": { "type": "boolean", "defined": true, "value": false },
+          "y1": { "type": "boolean", "defined": true, "value": true },
+          "z3": { "type": "boolean", "defined": true, "value": true },
+          "w1": { "type": "boolean", "defined": true, "value": false },
+          "k1": { "type": "boolean", "defined": true, "value": false },
+          "m1": { "type": "boolean", "defined": true, "value": true },
+          "n1": { "type": "boolean", "defined": true, "value": true },
+          "o1": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "false" },
+          "u": { "type": "text", "defined": true, "text": "true" },
+          "v": { "type": "text", "defined": true, "text": "false" },
+          "w": { "type": "text", "defined": true, "text": "false" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "x1": { "type": "boolean", "defined": true, "value": true },
+          "y1": { "type": "boolean", "defined": true, "value": false },
+          "z3": { "type": "boolean", "defined": true, "value": false },
+          "w1": { "type": "boolean", "defined": true, "value": true },
+          "k1": { "type": "boolean", "defined": true, "value": false },
+          "m1": { "type": "boolean", "defined": true, "value": true },
+          "n1": { "type": "boolean", "defined": true, "value": true },
+          "o1": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "false" },
+          "v": { "type": "text", "defined": true, "text": "true" },
+          "w": { "type": "text", "defined": true, "text": "false" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "x1": { "type": "boolean", "defined": true, "value": true },
+          "y1": { "type": "boolean", "defined": true, "value": false },
+          "z3": { "type": "boolean", "defined": true, "value": false },
+          "w1": { "type": "boolean", "defined": true, "value": true },
+          "k1": { "type": "boolean", "defined": true, "value": false },
+          "m1": { "type": "boolean", "defined": true, "value": true },
+          "n1": { "type": "boolean", "defined": true, "value": true },
+          "o1": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "true" },
+          "u": { "type": "text", "defined": true, "text": "false" },
+          "v": { "type": "text", "defined": true, "text": "true" },
+          "w": { "type": "text", "defined": true, "text": "false" }
+        }
+      ]
+    }
+  ]
+}

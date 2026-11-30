@@ -1,0 +1,41 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-delete-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "B = A + 1",
+        "t = Text(B)",
+        "C = (1, 2)",
+        "D = C + A"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "delete", "label": "t" },
+        { "action": "delete", "label": "A" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+        },
+        {
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        }
+      ]
+    }
+  ]
+}

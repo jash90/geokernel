@@ -20,7 +20,7 @@ use crate::expr::eval::{Ctx, Val};
 use crate::expr::parse::Parser;
 use crate::expr::{types, Elem, Node, Ty, NONE};
 use crate::kernel::text::{TextPosition, TextPresentation};
-use crate::kernel::{Construction, Def, Kind, Value};
+use crate::kernel::{Construction, Def, Id, Kind, Value};
 
 /// Bound the result of concatenation, replacement or the expansion of a list.
 const MAX_TEXT_BYTES: usize = 1 << 20;
@@ -239,6 +239,21 @@ pub(in crate::expr) fn result_type(
         Split => Ty::List(Elem::Text),
         _ => Text,
     })
+}
+
+/// The value of a point or a vector that prints in a coordinate style
+/// other than the Cartesian one: `1 + 2ί` or `(2.24; 63.43°)`.
+pub(crate) fn coordinate_value(c: &Construction, id: Id) -> Option<String> {
+    use crate::algo::point::CoordMode;
+    let style = c
+        .coordinate_mode(id)
+        .filter(|style| *style != CoordMode::Cartesian)?;
+    match c.value(id) {
+        Value::Point { x, y } | Value::Vector { x, y } if x.is_finite() && y.is_finite() => {
+            Some(format::styled_coordinates(x, y, style, false))
+        }
+        _ => None,
+    }
 }
 
 impl<const M: bool> Ctx<'_, M> {

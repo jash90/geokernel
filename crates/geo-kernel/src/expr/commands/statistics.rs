@@ -805,6 +805,31 @@ impl<const M: bool> Ctx<'_, M> {
         }
         Val::V(x, y)
     }
+
+    /// `Product` of points, vectors and complex numbers: the complex
+    /// product of their coordinates (`PointNDFold`); any other element
+    /// makes it undefined.
+    pub(crate) fn product_coordinates(&self, l: u32, n: u32) -> Val {
+        use crate::expr::complex::Complex;
+        let undefined = Val::V(f64::NAN, f64::NAN);
+        let Some(lists) = self.lists else {
+            return undefined;
+        };
+        let Some((start, size)) = self.truncated(l, n).filter(|&(_, size)| size > 0) else {
+            return undefined;
+        };
+        if !lists.charge(u64::from(size)) {
+            return undefined;
+        }
+        let mut product = Complex::ONE;
+        for k in 0..size {
+            match slot_val(&lists.read(self.c, start + k)) {
+                Val::V(a, b) | Val::C(a, b) => product = product.multiply(Complex::new(a, b)),
+                _ => return undefined,
+            }
+        }
+        Val::V(product.re, product.im)
+    }
 }
 
 #[cfg(test)]

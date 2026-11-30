@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-redefinecartesian-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = (5, 6)",
+        "t = Text(A)",
+        "B = A + 1",
+        "u = Text(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "A = 1 + 2i" },
+        { "action": "redefine", "line": "B = A / A" },
+        { "action": "undo" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "t": { "type": "text", "defined": true, "text": "(5, 6)" },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 7.0 },
+          "u": { "type": "text", "defined": true, "text": "(6, 7)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "(1, 2)" },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "text", "defined": true, "text": "(2, 3)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "(1, 2)" },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "u": { "type": "text", "defined": true, "text": "(1, 0)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "(1, 2)" },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "u": { "type": "text", "defined": true, "text": "(2, 3)" }
+        }
+      ]
+    }
+  ]
+}

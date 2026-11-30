@@ -34,6 +34,7 @@ python3 tools/ggb-harness/cases/make_expr.py    # rewrite cases/expr.json
 python3 tools/ggb-harness/cases/make_logic.py   # rewrite cases/logic.json
 python3 tools/ggb-harness/cases/make_lists.py   # rewrite cases/lists.json
 python3 tools/ggb-harness/cases/make_equations.py  # rewrite cases/equations.json
+python3 tools/ggb-harness/cases/make_complexnumbers.py  # rewrite cases/complexnumbers.json
 python3 -I tools/extract-t-pairs/extract_t_pairs.py \
     --source "$GEOGEBRA_SRC" --out golden/t-pairs   # re-extract the upstream pairs
 tools/ggb-harness/harness.sh tpairs   # replay them in GeoGebra, rewrite golden/t-pairs/verified.jsonl

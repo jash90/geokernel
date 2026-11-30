@@ -1,0 +1,199 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-reject-001",
+      "group": "complexnumbers",
+      "script": [
+        "l = {1, 2}",
+        "A = (1, 2)",
+        "v = (3, 4)",
+        "W = 1 + 2i",
+        "n1 = A ⊗ v",
+        "m1 = W ⊗ A"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reject", "line": "b = l^i", "error": "illegal exponent" },
+        { "action": "reject", "line": "d = l * A", "error": "illegal multiplication" },
+        { "action": "reject", "line": "f = l * v", "error": "illegal multiplication" },
+        { "action": "reject", "line": "h = l / v", "error": "illegal division" },
+        { "action": "reject", "line": "k = l ^ A", "error": "illegal exponent" },
+        { "action": "reject", "line": "m = A < 2", "error": "only numbers can be ordered" },
+        { "action": "reject", "line": "n = sgn(W)", "error": "this function needs a number" },
+        { "action": "reject", "line": "p = l * i", "error": "illegal multiplication" },
+        { "action": "reject", "line": "q = {1, 2} ^ i", "error": "illegal exponent" },
+        { "action": "reject", "line": "r = W && true", "error": "a logical operator needs two booleans" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n1": { "type": "number", "defined": true, "value": -2.0 },
+          "m1": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

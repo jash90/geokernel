@@ -1630,7 +1630,7 @@ impl<const M: bool> Ctx<'_, M> {
     /// complex arithmetic (`Function.evalComplex`).
     fn apply_full(&self, f: Id, a: u32) -> Ex {
         let Some(e) = self.application_entry(f) else {
-            if let Some(value) = self.sample_application(f, || self.full_number(a)) {
+            if let Some(value) = self.sample_application(f, || self.argument_number(a)) {
                 return Ex::plain(Val::N(value));
             }
             return Ex::plain(
@@ -1656,7 +1656,7 @@ impl<const M: bool> Ctx<'_, M> {
             if let Val::C(x, y) = argument {
                 return self.complex_application(e, x, y);
             }
-            Env::Value(argument.num())
+            Env::Value(self.coordinate_number(argument))
         };
         let inner = Ctx {
             meter: self.meter,
@@ -1666,6 +1666,19 @@ impl<const M: bool> Ctx<'_, M> {
             inner.full(e.root)
         } else {
             Ex::plain(Val::N(inner.fast(e.root)))
+        }
+    }
+
+    /// The number a function reads from its argument `a`: a point or a
+    /// vector gives its first coordinate (`evaluateDouble`).
+    fn argument_number(&self, a: u32) -> f64 {
+        self.coordinate_number(self.full(a).val)
+    }
+
+    fn coordinate_number(&self, argument: Val) -> f64 {
+        match argument {
+            Val::V(x, _) => x,
+            argument => argument.num(),
         }
     }
 
@@ -2500,6 +2513,11 @@ impl<const M: bool> Ctx<'_, M> {
         if !lists.charge(u64::from(len)) {
             return None;
         }
+        // a complex number added to the numbers of a list gives complex
+        // numbers; the elements of a list of complex numbers are plain
+        // coordinates here (`MyList.apply`)
+        let complex_scalar =
+            (!la && matches!(left, Some(Val::C(..)))) || (!lb && matches!(right, Some(Val::C(..))));
         for k in 0..len {
             let x = left.unwrap_or_else(|| {
                 ra.map_or(Val::N(f64::NAN), |(s, _)| {
@@ -2511,7 +2529,7 @@ impl<const M: bool> Ctx<'_, M> {
                     slot_val(&lists.read(self.c, s + k))
                 })
             });
-            lists.set(start + k, combine(op, x, y));
+            lists.set(start + k, combine(op, x, y, complex_scalar));
         }
         Some((start, len))
     }
@@ -3078,8 +3096,9 @@ pub(super) fn slot_val(s: &Slot) -> Val {
 
 /// One element of `MyList.apply` of a two-operand operation. The result
 /// is a plain point in the coordinate style `COORD_CARTESIAN`: the list
-/// algorithms copy the values into new points.
-pub(super) fn combine(op: Bin, x: Val, y: Val) -> Slot {
+/// algorithms copy the values into new points. Only a complex number that
+/// is not an element (`complex_scalar`) makes a number into one.
+pub(super) fn combine(op: Bin, x: Val, y: Val, complex_scalar: bool) -> Slot {
     let number = |v: Val| match v {
         Val::B(b, _) => Val::N(bool_number(b)),
         v => v,
@@ -3101,9 +3120,9 @@ pub(super) fn combine(op: Bin, x: Val, y: Val) -> Slot {
     // A number that a complex number is added to gives a complex number;
     // every other result is a plain point in the style `COORD_CARTESIAN`,
     // as the list algorithms copy their values into new points.
-    let complex = matches!(r, Val::C(..))
-        && (matches!((x, y), (Val::N(_), Val::C(..)) | (Val::C(..), Val::N(_)))
-            && matches!(op, Bin::Add));
+    let complex = complex_scalar
+        && matches!(r, Val::C(..))
+        && matches!((x, y), (Val::N(_), Val::C(..)) | (Val::C(..), Val::N(_)));
     match r {
         Val::N(v) => Slot::number(v),
         Val::V(a, b) => Slot::coords(Kind::Point, a, b),
@@ -3415,6 +3434,13 @@ fn coordinate_round(x: f64) -> f64 {
 /// is a complex quotient whatever their style.
 fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
     use Val::{N, V};
+    if op == Bin::VectorProduct {
+        // `handleVectorProduct`: the coordinates of any two points, vectors
+        // or complex numbers
+        if let (Some((a, b, _)), Some((c, d, _))) = (l.coordinates(), r.coordinates()) {
+            return N(a * d - b * c);
+        }
+    }
     // the result is a complex number when an operand is one (`getToStringMode`)
     let complex = matches!(l, Val::C(..)) || matches!(r, Val::C(..));
     if let (Some((a, b, _)), Some((c, d, _))) = (l.coordinates(), r.coordinates()) {

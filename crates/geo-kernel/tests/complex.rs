@@ -917,3 +917,185 @@ fn polar_pairs_keep_their_style() {
     assert_eq!(text(&c, "t"), "(5; 53\u{b0})");
     assert_eq!(text(&c, "u"), "(6.4; 51.24\u{b0})");
 }
+
+#[test]
+fn a_function_of_a_point_argument_reads_its_first_coordinate() {
+    let c = build(
+        "f(x) = x^2\na = f((3, 4))\nb = f((3; 4))\nA = (3, 4)\nv = (3, 4)\ne = f(A)\n\
+         k = f(v)\nh(x) = sqrt(x)\no = h(A)\nq = f((-3, 4))\nr = f(3)",
+    );
+    for label in ["a", "b", "e", "k", "q", "r"] {
+        assert_number(&c, label, 9.0);
+    }
+    assert_number(&c, "o", 1.732_050_807_568_877_2);
+    let c =
+        build("g: x > 1\nc = g((3, 4))\nd = g((0, 4))\nA = (3, 4)\nm = g(A)\nv = (0, 4)\nn = g(v)");
+    for (label, value) in [("c", true), ("d", false), ("m", true), ("n", false)] {
+        assert_eq!(c.value(c.id(label).unwrap()), Value::Bool(value), "{label}");
+    }
+}
+
+#[test]
+fn product_of_a_list_of_coordinates() {
+    let c = build(
+        "l = {1 + i, 2 - i, i}\nP = Product(l)\nQ = Product({1 + i, 2 - i})\n\
+         R = Product({(1, 2), (3, 4)})\nN = Product({1 + i, 2})\nO = Product({(1, 2), 3})\n\
+         p8 = Product({(1, 2), (3, 4)}, 1)\ne = Product({})\nW = Sum({1 + i, 2})",
+    );
+    assert_point(&c, "P", (-1.0, 3.0));
+    assert_point(&c, "Q", (3.0, 1.0));
+    assert_point(&c, "R", (-5.0, 10.0));
+    assert_point(&c, "p8", (1.0, 2.0));
+    assert_eq!(c.kind(c.id("p8").unwrap()), Kind::Vector);
+    for label in ["N", "O", "W"] {
+        assert_eq!(c.kind(c.id(label).unwrap()), Kind::Point, "{label}");
+        undefined(&c, label);
+    }
+    assert_eq!(c.kind(c.id("e").unwrap()), Kind::Number);
+    undefined(&c, "e");
+}
+
+#[test]
+fn list_arithmetic_prints_pairs() {
+    let c = build(
+        "l = {1 + i, 2 - i, i}\nm = l + 1\nn = 1 - l\no = {1, 2} + 2 i\np = {1, 2} + sqrt(-1 + 0i)\n\
+         t = Text(l)\nu = Text(m)\nw = Text(n)\nxt = Text(o)\nyt = Text(p)",
+    );
+    for (label, want) in [
+        ("t", "{1 + \u{3af}, 2 - \u{3af}, \u{3af}}"),
+        ("u", "{(2, 1), (3, -1), (1, 1)}"),
+        ("w", "{(0, -1), (-1, 1), (1, -1)}"),
+        ("xt", "{1 + 2\u{3af}, 2 + 2\u{3af}}"),
+        ("yt", "{1 + \u{3af}, 2 + \u{3af}}"),
+    ] {
+        assert_eq!(text(&c, label), want, "{label}");
+    }
+}
+
+#[test]
+fn the_vector_product_of_any_two_coordinates() {
+    let c = build(
+        "A = (1, 2)\nv = (3, 4)\nW = 1 + 2i\na = A \u{2297} v\nb = W \u{2297} A\nc = v \u{2297} W",
+    );
+    assert_number(&c, "a", -2.0);
+    assert_number(&c, "b", 3.0);
+    assert_number(&c, "c", 5.0);
+}
+
+#[test]
+fn a_complex_vector_prints_in_its_style() {
+    let c = build("v = (1, 2)\nw = ToComplex(v)\nt = Text(w)\nu = Text(ToPolar(v))");
+    assert_eq!(c.kind(c.id("w").unwrap()), Kind::Vector);
+    assert_eq!(text(&c, "t"), "1 + 2\u{3af}");
+    assert_eq!(text(&c, "u"), "(2.24; 63.43\u{b0})");
+}
+
+#[test]
+fn recorded_texts_of_complex_literals() {
+    // The strings of the `complexnumbers-literals-001` recording.
+    let c = build(
+        "t1 = Text(1 + 2i)\nt2 = Text(i)\nt3 = Text(-i)\nt4 = Text(2i)\nt5 = Text(1 + 0i)\n\
+         t6 = Text(0 + 0i)\nt7 = Text(1 + 2.5i)\nt8 = Text(-0.5 - 0.25i)\nt9 = Text(1000000i)\n\
+         t10 = Text(123456789 + 987654321i)\nt11 = Text(2 + 4\u{3af})\nt12 = Text(1/3 + 2/3 i)\n\
+         t13 = Text(100000 + 200000i)\nt14 = Text(1E20 + 2E20 i)\nt15 = Text(0.001 + 0.002i)\n\
+         t16 = Text(sqrt(2) + sqrt(3) i)\nt17 = Text(sqrt(2) + 2 sqrt(3) i)\nt18 = Text(1 + i)\n\
+         t19 = Text(1 - i)\nt20 = Text(2 - 3i)\nt21 = Text(3 + i)\nt22 = Text(2 + 2i)\n\
+         t23 = Text((1 + i)^2)\nt24 = Text(sqrt(-1 + 0i))\nt25 = Text(sqrt(-4))\n\
+         t26 = Text((-1)^(1/2))\nt27 = Text(exp(i pi))\nt28 = Text(exp(i pi / 3))\n\
+         t29 = Text(1 / i)\nt30 = Text(conjugate(1 + i))",
+    );
+    for (label, want) in [
+        ("t1", "1 + 2\u{3af}"),
+        ("t2", "\u{3af}"),
+        ("t3", "-\u{3af}"),
+        ("t4", "2\u{3af}"),
+        ("t5", "1 + 0\u{3af}"),
+        ("t6", "0\u{3af}"),
+        ("t7", "1 + 2.5\u{3af}"),
+        ("t8", "-0.5 - 0.25\u{3af}"),
+        ("t9", "1000000\u{3af}"),
+        ("t10", "123456789 + 987654321\u{3af}"),
+        ("t11", "2 + 4\u{3af}"),
+        ("t12", "0.33 + 0.67\u{3af}"),
+        ("t13", "100000 + 200000\u{3af}"),
+        (
+            "t14",
+            "1 \u{22c5} 10\u{b2}\u{2070} + 2 \u{22c5} 10\u{b2}\u{2070}\u{3af}",
+        ),
+        ("t15", "0 + 0\u{3af}"),
+        ("t16", "1.41 + 1.73\u{3af}"),
+        ("t17", "1.41 + 3.46\u{3af}"),
+        ("t18", "1 + \u{3af}"),
+        ("t19", "1 - \u{3af}"),
+        ("t20", "2 - 3\u{3af}"),
+        ("t21", "3 + \u{3af}"),
+        ("t22", "2 + 2\u{3af}"),
+        ("t23", "2\u{3af}"),
+        ("t24", "\u{3af}"),
+        ("t27", "-1 + 0\u{3af}"),
+        ("t28", "0.5 + 0.87\u{3af}"),
+        ("t29", "-\u{3af}"),
+        ("t30", "1 - \u{3af}"),
+    ] {
+        assert_eq!(text(&c, label), want, "{label}");
+    }
+    for label in ["t25", "t26"] {
+        assert!(c.text(c.id(label).unwrap()).is_none(), "{label}");
+    }
+}
+
+#[test]
+fn recorded_values_of_the_arithmetic_and_function_recordings() {
+    // The points of the `complexnumbers-arithmetic-001` and
+    // `complexnumbers-functions-001` recordings.
+    let c = build(
+        "A = 1 + 2i\nB = 3 - 4i\nC = A + B\nD = A - B\nE = A * B\nF = A / B\nG = A + 1\nH = 1 - A\n\
+         I = A * 2\nJ = 2 * A\nK = -A\nL = A^2\nM = A^3\nN = A^(-1)\nO = A^(1/2)\nT = A / 2\n\
+         U = 2 / A\nV = A + 0 i\nW = 0 + 0i\nX = A / 0\nY = 0 / A",
+    );
+    assert_point(&c, "C", (4.0, -2.0));
+    assert_point(&c, "D", (-2.0, 6.0));
+    assert_point(&c, "E", (11.0, 2.0));
+    assert_point(&c, "F", (-0.2, 0.4));
+    assert_point(&c, "G", (2.0, 2.0));
+    assert_point(&c, "H", (0.0, -2.0));
+    assert_point(&c, "I", (2.0, 4.0));
+    assert_point(&c, "J", (2.0, 4.0));
+    assert_point(&c, "K", (-1.0, -2.0));
+    assert_point(&c, "L", (-3.0, 4.0));
+    assert_point(&c, "M", (-11.0, -2.0));
+    assert_point(&c, "N", (0.2, -0.4));
+    assert_point(&c, "O", (1.272_019_649_514_069, 0.786_151_377_757_423_3));
+    assert_point(&c, "T", (0.5, 1.0));
+    assert_point(&c, "U", (0.4, -0.8));
+    assert_point(&c, "V", (1.0, 2.0));
+    assert_point(&c, "W", (0.0, 0.0));
+    undefined(&c, "X");
+    assert_point(&c, "Y", (0.0, 0.0));
+    let c = build(
+        "A = 3 + 4i\nb = real(A)\nc = imaginary(A)\nD = conjugate(A)\ne1 = arg(A)\nf = alt(A)\n\
+         g = abs(A)\nh = x(A)\nk = y(A)\nM = floor(A)\nP = sqrt(A)\nQ = exp(A)\nR = ln(A)\n\
+         T = sin(A)\nU = cos(A)\nW = tan(A)\nBs = arcsin(A)\ne2 = sqrt(-4)",
+    );
+    assert_number(&c, "b", 3.0);
+    assert_number(&c, "c", 4.0);
+    assert_point(&c, "D", (3.0, -4.0));
+    assert_number(&c, "e1", 0.927_295_218_001_612_2);
+    assert_number(&c, "f", 0.0);
+    assert_number(&c, "g", 5.0);
+    assert_number(&c, "h", 3.0);
+    assert_number(&c, "k", 4.0);
+    assert_point(&c, "M", (3.0, 4.0));
+    assert_point(&c, "P", (2.0, 1.0));
+    assert_point(&c, "Q", (-13.128_783_081_462_158, -15.200_784_463_067_954));
+    assert_point(&c, "R", (1.609_437_912_434_100_3, 0.927_295_218_001_612_2));
+    assert_point(&c, "T", (3.853_738_037_919_377, -27.016_813_258_003_932));
+    assert_point(&c, "U", (-27.034_945_603_074_224, -3.851_153_334_811_777));
+    assert_point(
+        &c,
+        "W",
+        (-0.000_187_346_204_629_478_42, 0.999_355_987_381_473_2),
+    );
+    assert_point(&c, "Bs", (0.633_983_865_639_177_3, 2.305_509_031_243_468_5));
+    undefined(&c, "e2");
+}

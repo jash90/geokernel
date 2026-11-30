@@ -1803,6 +1803,11 @@ form = "number,list"
 cases = ["textnumbers-surdupstream-001"]
 
 [[form]]
+command = "SurdText"
+form = "point"
+cases = ["georestsmall-surdpoint-001", "georestsmall-surdcomplex-001", "complexnumbers-surdtext-001"]
+
+[[form]]
 command = "TableText"
 form = "list"
 cases = ["textnumbers-tableshapes-001"]

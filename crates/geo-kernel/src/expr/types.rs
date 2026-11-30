@@ -665,7 +665,9 @@ fn type_node(
                     v,
                 )
             } else {
-                if !matches!(state.tys[a], Ty::Num(_) | Ty::Bool) {
+                // a point or a vector is evaluated to its first coordinate
+                // (`evaluateDouble`), so `f((3, 4))` is `f(3)`
+                if !matches!(state.tys[a], Ty::Num(_) | Ty::Bool | Ty::Vec) {
                     return Err("a function takes a number".into());
                 }
                 // A direct line call samples its cached coefficients once.
@@ -863,6 +865,17 @@ fn type_node(
             {
                 return Err("the index must be a number".into());
             }
+            // `Sum` and `Product` of a list holding a point, a vector or a
+            // complex number next to another element give an undefined
+            // point (`PointNDFold` refuses the other element)
+            let elem = if matches!(op, ListOp::Sum | ListOp::Product)
+                && elem == Elem::Any
+                && list_has_coordinates(c, nodes, &state.tys, l)
+            {
+                Elem::Vec
+            } else {
+                elem
+            };
             // a list of numbers and booleans has mixed elements
             let numbers = matches!(elem, Elem::Num | Elem::Bool | Elem::Empty | Elem::Any);
             let ty = commands::list_type(op, elem, numbers, nodes, &state.tys[..i], l, n)?;
@@ -1093,6 +1106,25 @@ fn normalize_points_fit(c: &Construction, nodes: &[Node], types: &[Ty], list: u3
             })
         }),
         _ => true,
+    }
+}
+
+/// Whether a list of mixed elements holds a point, a vector or a complex
+/// number: a literal by the types of its items, an object by its elements.
+fn list_has_coordinates(c: &Construction, nodes: &[Node], tys: &[Ty], l: u32) -> bool {
+    match nodes[l as usize] {
+        Node::List(first, len) => {
+            (first..first + len).any(|k| matches!(tys[k as usize], Ty::Vec | Ty::Complex))
+        }
+        Node::Obj(id) => c.elements(id).is_some_and(|list| {
+            list.iter().any(|element| {
+                matches!(
+                    element,
+                    super::Element::Value(Kind::Point | Kind::Vector, _)
+                )
+            })
+        }),
+        _ => false,
     }
 }
 
@@ -1339,9 +1371,10 @@ fn line_list(c: &Construction, nodes: &[Node], i: u32) -> Option<bool> {
 /// the reference, which the kernel does not support. The result is a
 /// number, or a list of numbers.
 fn vector_product_type(a: Ty, b: Ty) -> Result<Ty, String> {
+    // any two values with coordinates (`handleVectorProduct`)
     let vectors = |t: Ty| match t {
-        Ty::Vec => Some(false),
-        Ty::List(Elem::Vec | Elem::Empty) => Some(true),
+        Ty::Vec | Ty::Complex => Some(false),
+        Ty::List(Elem::Vec | Elem::Complex | Elem::Empty) => Some(true),
         _ => None,
     };
     match (vectors(a), vectors(b)) {

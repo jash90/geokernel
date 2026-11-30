@@ -2788,6 +2788,7 @@ pub(crate) fn accepts_text_argument(c: &Construction, source: &str) -> bool {
 }
 
 pub(crate) use cas::displayed as symbolic_value;
+pub(crate) use commands::text::coordinate_value;
 pub(crate) use commands::text::refuse_empty_simplify;
 
 pub(crate) fn text_value(c: &Construction, id: Id) -> Option<&str> {
@@ -2963,7 +2964,7 @@ pub(crate) fn polar_entry(c: &Construction, e: &Entry) -> bool {
     fn is(c: &Construction, e: &Entry, i: u32) -> bool {
         match e.nodes[i as usize] {
             Node::Polar(..) => true,
-            Node::Bin(op, a, b) if matches!(op, Bin::Add | Bin::Sub | Bin::Mul | Bin::Div) => {
+            Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div, a, b) => {
                 is(c, e, a) || is(c, e, b)
             }
             Node::Obj(id) => c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Polar),
@@ -3395,8 +3396,9 @@ fn define_with_coordinates(
     // whatever the label is.
     let vector_label = match parsed.nodes[parsed.root as usize] {
         Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..) => Some(vector),
+        // a complex number folds to a point (`setForcePoint`)
         Node::Call(CallOp::Fold | CallOp::SumFold, first, _) => {
-            Some(folds_to_vector(c, &parsed, first))
+            Some(parsed.tys[first as usize] != Ty::Complex && folds_to_vector(c, &parsed, first))
         }
         _ => vector_label,
     };

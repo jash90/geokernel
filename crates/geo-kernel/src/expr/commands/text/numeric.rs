@@ -347,7 +347,7 @@ fn surd_brackets_needed(text: &str) -> bool {
     if text.starts_with("\\frac{") && text.ends_with('}') {
         return false;
     }
-    if text.rfind('+').map_or(true, |at| at < 1) && text.rfind('-').map_or(true, |at| at < 1) {
+    if text.rfind('+').is_none_or(|at| at < 1) && text.rfind('-').is_none_or(|at| at < 1) {
         return false;
     }
     text.contains('+') || text.contains('-')

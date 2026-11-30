@@ -1,0 +1,62 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-redefine-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "B = A + 1",
+        "t = Text(A)",
+        "u = Text(B)",
+        "v = FormulaText(A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "A = (5, 6)" },
+        { "action": "redefine", "line": "A = 3 + 4i" },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "u": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "v": { "type": "text", "defined": true, "text": "1 + 2i" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "t": { "type": "text", "defined": true, "text": "5 + 6ί" },
+          "u": { "type": "text", "defined": true, "text": "6 + 6ί" },
+          "v": { "type": "text", "defined": true, "text": "5 + 6i" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "3 + 4ί" },
+          "u": { "type": "text", "defined": true, "text": "4 + 4ί" },
+          "v": { "type": "text", "defined": true, "text": "3 + 4i" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "t": { "type": "text", "defined": true, "text": "5 + 6ί" },
+          "u": { "type": "text", "defined": true, "text": "6 + 6ί" },
+          "v": { "type": "text", "defined": true, "text": "5 + 6i" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "3 + 4ί" },
+          "u": { "type": "text", "defined": true, "text": "4 + 4ί" },
+          "v": { "type": "text", "defined": true, "text": "3 + 4i" }
+        }
+      ]
+    }
+  ]
+}

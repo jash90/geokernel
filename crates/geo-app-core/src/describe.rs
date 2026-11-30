@@ -116,6 +116,11 @@ pub fn object_text(c: &Construction, id: Id) -> String {
             return equation;
         }
     }
+    // a point or a vector in the complex or the polar coordinate style
+    // prints in it, as in the reference's algebra view
+    if let Some(value) = c.coordinate_value(id) {
+        return value;
+    }
     match c.value(id) {
         Value::ImplicitCurve => c.formatted_equation(id).unwrap_or_default(),
         Value::Conic { .. } => match c.conic(id) {
@@ -388,6 +393,18 @@ mod tests {
         );
         assert_eq!(value_text(&Value::Vector { x: 1.0, y: -0.0 }), "(1, 0)");
         assert_eq!(value_text(&Value::Undefined), "niezdefiniowany");
+    }
+
+    #[test]
+    fn a_complex_or_polar_point_shows_its_style() {
+        let c = geo_kernel::script::load(
+            "A = 1 + 2i\nB = (1; 30\u{b0})\nC = (1, 2)\nv = (1, 2)\nw = ToComplex(v)",
+        )
+        .unwrap();
+        assert_eq!(object_text(&c, c.id("A").unwrap()), "1 + 2\u{3af}");
+        assert_eq!(object_text(&c, c.id("B").unwrap()), "(1; 30\u{b0})");
+        assert_eq!(object_text(&c, c.id("C").unwrap()), "(1, 2)");
+        assert_eq!(object_text(&c, c.id("w").unwrap()), "1 + 2\u{3af}");
     }
 }
 

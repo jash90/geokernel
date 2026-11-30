@@ -1,0 +1,66 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-ilabel-001",
+      "group": "complexnumbers",
+      "script": [
+        "i = 7",
+        "k = 2 + 3i",
+        "H = 2 + 3ί",
+        "M = i * ί",
+        "n = i^2",
+        "o = 2i",
+        "p = i i",
+        "q = -i + i",
+        "t = Text(H)",
+        "u = Text(M)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "i", "value": -3.0 },
+        { "action": "set_number", "label": "i", "value": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "i": { "type": "number", "defined": true, "value": 7.0 },
+          "k": { "type": "number", "defined": true, "value": 23.0 },
+          "H": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 7.0 },
+          "n": { "type": "number", "defined": true, "value": 49.0 },
+          "o": { "type": "number", "defined": true, "value": 14.0 },
+          "p": { "type": "number", "defined": true, "value": 49.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 3ί" },
+          "u": { "type": "text", "defined": true, "text": "7ί" }
+        },
+        {
+          "i": { "type": "number", "defined": true, "value": -3.0 },
+          "k": { "type": "number", "defined": true, "value": -7.0 },
+          "H": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": -0.0, "y": -3.0 },
+          "n": { "type": "number", "defined": true, "value": 9.0 },
+          "o": { "type": "number", "defined": true, "value": -6.0 },
+          "p": { "type": "number", "defined": true, "value": 9.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 3ί" },
+          "u": { "type": "text", "defined": true, "text": "-3ί" }
+        },
+        {
+          "i": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 8.0 },
+          "H": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "o": { "type": "number", "defined": true, "value": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 4.0 },
+          "q": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 3ί" },
+          "u": { "type": "text", "defined": true, "text": "2ί" }
+        }
+      ]
+    }
+  ]
+}

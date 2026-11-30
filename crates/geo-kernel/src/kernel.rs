@@ -6106,6 +6106,13 @@ impl Construction {
         expr::text_value(self, id)
     }
 
+    /// The value of a point or a vector that prints in a coordinate style
+    /// other than the Cartesian one: `1 + 2ί` or `(2.24; 63.43°)`. `None`
+    /// for any other object and for the Cartesian style.
+    pub fn coordinate_value(&self, id: Id) -> Option<String> {
+        expr::coordinate_value(self, id)
+    }
+
     /// Compares two objects for the Relation tool without adding an object.
     pub fn compare_objects(&self, a: Id, b: Id) -> Option<Vec<algo::predicate::RelationReport>> {
         if [a, b].iter().any(|id| id.index() >= self.len()) {

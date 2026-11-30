@@ -399,40 +399,10 @@ reason = "values agree but `GeoFunction` of kind function has no the reference-s
 mismatches = ["p4"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:443"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:445"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:446"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:447"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:448"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:453"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
+reason = "Undefined does not match `6ί` (expected a value, kernel is undefined)"
+mismatches = ["z_{1}"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:481"
@@ -4275,18 +4245,6 @@ reason = "values agree but `GeoFunction` of kind function has no the reference-s
 mismatches = ["f"]
 
 [[gap]]
-id = "commands/CommandsTest.java:444"
-category = "error-behaviour"
-reason = "the kernel refuses the input: unknown object `i`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:445"
-category = "unsupported-form"
-reason = "the kernel refuses the input: a function takes a number"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:446"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `x > 1`"
@@ -4314,12 +4272,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:4469"
 category = "unsupported-form"
 reason = "the kernel treats the inline operand `(1,1)` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:447"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `g`"
 mismatches = ["step"]
 
 [[gap]]
@@ -4392,12 +4344,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:4573"
 category = "app-command"
 reason = "the kernel refuses the input: unknown command `ToolImage`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4584"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ToPolar`"
 mismatches = ["step"]
 
 [[gap]]

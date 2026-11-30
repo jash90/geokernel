@@ -624,6 +624,9 @@ pub(super) fn list_type(
         ListOp::Product if n != NONE && matches!(tys[n as usize], Ty::List(_)) => {
             of_numbers(numbers)?
         }
+        // `Product` of points, vectors or complex numbers multiplies them as
+        // complex numbers and gives a point or a vector (`PointNDFold`)
+        ListOp::Product if !numbers && matches!(elem, Elem::Vec | Elem::Complex) => Ty::Vec,
         ListOp::Product => of_numbers(numbers)?,
         // an element of a list of complex numbers is one, a point whatever
         // the label
@@ -741,6 +744,7 @@ pub(super) fn list_value<const M: bool>(
 ) -> Option<Val> {
     Some(match op {
         ListOp::Product if n != NONE && ctx.is_list(n) => Val::N(ctx.product_frequencies(l, n)),
+        ListOp::Product if ctx.e.tys[i as usize] == Ty::Vec => ctx.product_coordinates(l, n),
         ListOp::Product => Val::N(ctx.stats(op, l, n)),
         // a list: built by `list`
         ListOp::Reverse
