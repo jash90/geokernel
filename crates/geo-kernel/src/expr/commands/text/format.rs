@@ -8,6 +8,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+mod expand;
 mod expression;
 mod object;
 
@@ -22,10 +23,12 @@ pub(in crate::expr::commands) fn function_has_value<const M: bool>(
     ctx: &Ctx<'_, M>,
     id: Id,
 ) -> Option<bool> {
-    let Def::Expr(def) = ctx.c.def(id) else {
+    // a copy of a list element shows the value of what it copies; a
+    // function a calculus command made that of the tree of its record
+    let id = expr::copied_object(ctx.c, id).unwrap_or(id);
+    let Some(entry) = expr::function_object_entry(ctx.c, id) else {
         return Some(true);
     };
-    let entry = expr::entry(ctx.c, def);
     let meter = ctx
         .meter
         .is_none()
@@ -233,6 +236,9 @@ fn escape_percent(value: String) -> String {
 struct Format {
     latex: bool,
     simplify_coefficients: bool,
+    /// The tree is an expanded one (`expand::expanded`): a call that stayed
+    /// is of a function that keeps its tree secret.
+    expanded: bool,
 }
 
 pub(super) fn object_value<const M: bool>(ctx: &Ctx<'_, M>, id: Id, latex: bool) -> Option<String> {
@@ -269,6 +275,7 @@ impl Format {
         Self {
             latex,
             simplify_coefficients: false,
+            expanded: false,
         }
     }
 

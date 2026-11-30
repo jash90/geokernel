@@ -92,10 +92,7 @@ pub(super) fn application_complex_type(
     c: &Construction,
     f: Id,
 ) -> Result<(Ty, u32, u64, u64), String> {
-    let Def::Expr(d) = c.def(f) else {
-        return Err("a function takes a number".into());
-    };
-    let e = super::entry(c, d);
+    let e = super::function_object_entry(c, f).ok_or("a function takes a number")?;
     let (tys, depth, cost, vars) = check_in(c, &e.nodes, e.root, true, Ty::Complex)?;
     let r = e.root as usize;
     Ok((tys[r], depth[r], cost[r], vars[r]))

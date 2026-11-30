@@ -996,6 +996,10 @@ pub(crate) struct Entry {
     depth: u32,
     cost: u64,
     pub(crate) vars: u64,
+    /// Whether a dependent can outlive this tree: the record of a calculus
+    /// function changes with its source, and a line with its definition
+    /// (see `eval::Ctx::enter`).
+    pub(crate) grows: bool,
     /// The operands the symbolic prover replaced with segments, by node
     /// index, with the endpoints of each (see [`replace_distance_operands`]).
     segment_operands: Vec<(u32, [Id; 2])>,
@@ -1179,9 +1183,12 @@ impl Entry {
         let inverts = p.nodes.iter().any(|node| match *node {
             Node::Inverse(_) | Node::Cas(..) => true,
             Node::Apply(f, _) | Node::Apply2(f, ..) => {
-                // A redefined line can acquire a different equation body.
-                // Meter its expansion even if the parsed body was small.
+                // A redefined line can acquire a different equation body,
+                // and the record of a calculus function changes with its
+                // source. Meter their expansion even if the parsed tree
+                // was small.
                 function && c.kind(f) == Kind::Line
+                    || function_tree_grows(c, f)
                     || matches!(c.def(f), Def::Expr(d) if entry(c, d).inverts)
             }
             _ => false,
@@ -1226,6 +1233,7 @@ impl Entry {
             depth: p.depth,
             cost: p.cost,
             vars: p.vars,
+            grows: false,
             segment_operands: Vec::new(),
         };
         e.graph_rewrites = cas::graph::initial(c, &e);
@@ -1941,7 +1949,10 @@ fn reparse(
     })
 }
 
-/// Depth, cost and variable count of a function object's tree.
+/// Depth, cost and variable count of a function object's tree. A function
+/// a calculus command made answers with the tree of its record, which
+/// changes whenever its source does; a dependent parsed now is bounded
+/// again at run time (see `eval::Ctx::budget`).
 pub(crate) fn function_metrics(c: &Construction, f: Id) -> (u32, u64, u64) {
     if c.kind(f) == Kind::Line {
         return equation::line_function_entry(c, f)
@@ -1953,6 +1964,10 @@ pub(crate) fn function_metrics(c: &Construction, f: Id) -> (u32, u64, u64) {
             let e = entry(c, d);
             (e.depth, e.cost, e.vars)
         }
+        Def::Calculus(d) if d.has_record() => c
+            .calculus_record(f)
+            .and_then(|record| record.tree.as_ref())
+            .map_or((1, 1, 0), |e| (e.depth, e.cost, e.vars)),
         _ => (1, 1, 0),
     }
 }
@@ -1964,12 +1979,25 @@ fn copied_function_metrics(c: &Construction, copy: Id) -> (u32, u64, u64) {
     let mut pending = vec![copy];
     let mut most = (1, 1, 0);
     while let Some(id) = pending.pop() {
-        if let (Def::Expr(d), Kind::Function) = (c.def(id), c.kind(id)) {
-            let e = entry(c, d);
-            if !e.copies_element() {
-                most = (most.0.max(e.depth), most.1.max(e.cost), most.2.max(e.vars));
+        match (c.def(id), c.kind(id)) {
+            (Def::Expr(d), Kind::Function) => {
+                let e = entry(c, d);
+                if !e.copies_element() {
+                    most = (most.0.max(e.depth), most.1.max(e.cost), most.2.max(e.vars));
+                    continue;
+                }
+            }
+            // a function a calculus command made brings the tree of its record
+            (Def::Calculus(d), Kind::Function) if d.has_record() => {
+                if let Some(e) = c
+                    .calculus_record(id)
+                    .and_then(|record| record.tree.as_ref())
+                {
+                    most = (most.0.max(e.depth), most.1.max(e.cost), most.2.max(e.vars));
+                }
                 continue;
             }
+            _ => {}
         }
         let inputs = c.read_ids(&c.def(id));
         pending.extend(
@@ -2641,15 +2669,51 @@ pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
     element_slot(c, id)?.object_id()
 }
 
-/// The expression entry a defined function object reads: its own, or that
-/// of the function it copies from a list. `None` for a function without a
-/// tree, such as the image of one under the transformations of a list.
+/// The expression entry a defined function object reads: its own, that of
+/// the function it copies from a list, or the tree a calculus command
+/// keeps in its record (`Construction::calculus_record`). `None` for a
+/// function without a tree, such as a freehand function or the image of
+/// one under the transformations of a list.
 pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> {
     let id = copied_object(c, id).unwrap_or(id);
     match c.def(id) {
         Def::Expr(d) => Some(entry(c, d)).filter(|e| !e.copies_element()),
+        Def::Calculus(d) if d.has_record() => c.calculus_record(id)?.tree.as_ref(),
         _ => None,
     }
+}
+
+/// Whether the tree of the function object `id` can change after a
+/// dependent was parsed: a function a calculus command made, directly or
+/// through a copy of a list element. Such a tree is not bounded by the
+/// parser's check of the dependent, so the dependent's evaluation is
+/// metered (`Entry::inverts`).
+fn function_tree_grows(c: &Construction, id: Id) -> bool {
+    let grows = |id: Id| match c.def(id) {
+        Def::Calculus(d) => d.has_record(),
+        Def::Expr(d) => entry(c, d).copies_element(),
+        _ => false,
+    };
+    if !matches!(c.def(id), Def::Expr(d) if entry(c, d).copies_element()) {
+        return grows(id);
+    }
+    // a copy: whatever function its list can hold
+    let mut seen = std::collections::HashSet::new();
+    let mut pending = vec![id];
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        if grows(id) {
+            return true;
+        }
+        pending.extend(
+            c.read_ids(&c.def(id))
+                .into_iter()
+                .filter(|&p| matches!(c.kind(p), Kind::Function | Kind::List)),
+        );
+    }
+    false
 }
 
 fn defined_slot(c: &Construction, id: Id) -> Option<&Slot> {
@@ -2783,7 +2847,13 @@ pub(crate) fn function_signature(c: &Construction, id: Id) -> Option<FunctionSig
         });
     }
     let Def::Expr(d) = c.def(id) else {
-        return None;
+        // a function a calculus command made is always a numeric graph of x
+        return matches!(c.def(id), Def::Calculus(d) if d.has_record()).then_some(
+            FunctionSignature {
+                boolean: false,
+                of_y: false,
+            },
+        );
     };
     let e = entry(c, d);
     e.function.then(|| FunctionSignature {

@@ -241,6 +241,23 @@ impl<const M: bool> Ctx<'_, M> {
                         return self.cas_slots(entries.into_iter().map(Slot::number));
                     }
                 }
+                if let Node::FunctionObject(id) = self.node(a) {
+                    // A secret expression has no coefficients and the
+                    // freehand function no constants (`AlgoCoefficients`).
+                    let source = super::copied_object(self.c, id).unwrap_or(id);
+                    if let crate::Def::Calculus(d) = self.c.def(source) {
+                        if d.keeps_tree_secret() {
+                            return None;
+                        }
+                        if matches!(
+                            d,
+                            crate::algo::calculus::CalculusDef::Freehand { .. }
+                                | crate::algo::calculus::CalculusDef::EmptyData
+                        ) {
+                            return self.cas_slots(std::iter::empty::<Slot>());
+                        }
+                    }
+                }
                 let coefficients =
                     if let Some(mut values) = polynomial_argument(self.c, self.e, a, work) {
                         values.reverse();

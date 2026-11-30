@@ -1,0 +1,960 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "appliedcalculus-apply-001",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^3 - 3x",
+        "g = Derivative(f)",
+        "q = g(3)",
+        "r = g(1 + 2)",
+        "P = (2, g(2))",
+        "h(x) = g(x) + 1",
+        "k(x) = g(x + 1)",
+        "l = {g(1), g(2), g(3)}",
+        "m = Sequence(g(j), j, 1, 5)",
+        "s = Sum(g(j), j, 1, 5)",
+        "c = Curve(t, g(t), t, 0, 4)",
+        "O = (0, 0)",
+        "cir = Circle(O, g(1))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 24.0 },
+          "r": { "type": "number", "defined": true, "value": 24.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 9.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 190.0],
+              [-4.0, 46.0],
+              [-2.0, 10.0],
+              [-1.0, 1.0],
+              [-0.5, -1.25],
+              [0.0, -2.0],
+              [0.5, -1.25],
+              [1.0, 1.0],
+              [2.0, 10.0],
+              [4.0, 46.0],
+              [8.0, 190.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 144.0],
+              [-4.0, 24.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -2.25],
+              [0.0, 0.0],
+              [0.5, 3.75],
+              [1.0, 9.0],
+              [2.0, 24.0],
+              [4.0, 72.0],
+              [8.0, 240.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 9.0 },
+              { "type": "number", "defined": true, "value": 24.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 9.0 },
+              { "type": "number", "defined": true, "value": 24.0 },
+              { "type": "number", "defined": true, "value": 45.0 },
+              { "type": "number", "defined": true, "value": 72.0 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 150.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "cir": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-002",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^2 sin(x)",
+        "g = NDerivative(f)",
+        "q = g(3)",
+        "r = g(1 + 2)",
+        "P = (2, g(2))",
+        "h(x) = g(x) + 1",
+        "k(x) = g(x + 1)",
+        "l = {g(1), g(2), g(3)}",
+        "m = Sequence(g(j), j, 1, 5)",
+        "s = Sum(g(j), j, 1, 5)",
+        "c = Curve(t, g(t), t, 0, 4)",
+        "O = (0, 0)",
+        "cir = Circle(O, g(1))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -63.318927783896434],
+              [-4.0, 12.108839924926851],
+              [-2.0, -3.637189707302727],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.11985638465105075],
+              [0.0, 0.0],
+              [0.5, 0.11985638465105075],
+              [1.0, 0.8414709848078965],
+              [2.0, 3.637189707302727],
+              [4.0, -12.108839924926851],
+              [8.0, 63.318927783896434]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.517729782222842],
+              [-4.0, -16.512717896281217],
+              [-2.0, 1.9726023611141572],
+              [-1.0, 2.2232442754839328],
+              [-0.5, 0.6988211790767962],
+              [0.0, 0.0],
+              [0.5, 0.6988211790767962],
+              [1.0, 2.2232442754839328],
+              [2.0, 1.9726023611141572],
+              [4.0, -16.512717896281217],
+              [8.0, 6.517729782222842]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": -8.063212421044806 },
+          "r": { "type": "number", "defined": true, "value": -8.063212421044806 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 1.9726023611141572 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.517729782222842],
+              [-4.0, -15.512717896281217],
+              [-2.0, 2.9726023611141574],
+              [-1.0, 3.2232442754839328],
+              [-0.5, 1.6988211790767962],
+              [0.0, 1.0],
+              [0.5, 1.6988211790767962],
+              [1.0, 3.2232442754839328],
+              [2.0, 2.9726023611141574],
+              [4.0, -15.512717896281217],
+              [8.0, 7.517729782222842]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 46.13902284488498],
+              [-4.0, -8.063212421044806],
+              [-2.0, 2.2232442754839328],
+              [-1.0, 0.0],
+              [-0.5, 0.6988211790767962],
+              [0.0, 2.2232442754839328],
+              [0.5, 3.151643663564495],
+              [1.0, 1.9726023611141572],
+              [2.0, -8.063212421044806],
+              [4.0, -2.4976881100507287],
+              [8.0, -66.38341847830722]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.2232442754839328 },
+              { "type": "number", "defined": true, "value": 1.9726023611141572 },
+              { "type": "number", "defined": true, "value": -8.063212421044806 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.2232442754839328 },
+              { "type": "number", "defined": true, "value": 1.9726023611141572 },
+              { "type": "number", "defined": true, "value": -8.063212421044806 },
+              { "type": "number", "defined": true, "value": -16.512717896281217 },
+              { "type": "number", "defined": true, "value": -2.4976881100507287 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": -22.87777179077866 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "cir": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.2232442754839328 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-003",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = 6x^2 - 6",
+        "g = Integral(f)",
+        "q = g(3)",
+        "r = g(1 + 2)",
+        "P = (2, g(2))",
+        "h(x) = g(x) + 1",
+        "k(x) = g(x + 1)",
+        "l = {g(1), g(2), g(3)}",
+        "m = Sequence(g(j), j, 1, 5)",
+        "s = Sum(g(j), j, 1, 5)",
+        "c = Curve(t, g(t), t, 0, 4)",
+        "O = (0, 0)",
+        "cir = Circle(O, g(1))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 378.0],
+              [-4.0, 90.0],
+              [-2.0, 18.0],
+              [-1.0, 0.0],
+              [-0.5, -4.5],
+              [0.0, -6.0],
+              [0.5, -4.5],
+              [1.0, 0.0],
+              [2.0, 18.0],
+              [4.0, 90.0],
+              [8.0, 378.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -976.0],
+              [-4.0, -104.0],
+              [-2.0, -4.0],
+              [-1.0, 4.0],
+              [-0.5, 2.75],
+              [0.0, 0.0],
+              [0.5, -2.75],
+              [1.0, -4.0],
+              [2.0, 4.0],
+              [4.0, 104.0],
+              [8.0, 976.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 36.0 },
+          "r": { "type": "number", "defined": true, "value": 36.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -975.0],
+              [-4.0, -103.0],
+              [-2.0, -3.0],
+              [-1.0, 5.0],
+              [-0.5, 3.75],
+              [0.0, 1.0],
+              [0.5, -1.75],
+              [1.0, -3.0],
+              [2.0, 5.0],
+              [4.0, 105.0],
+              [8.0, 977.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -644.0],
+              [-4.0, -36.0],
+              [-2.0, 4.0],
+              [-1.0, 0.0],
+              [-0.5, -2.75],
+              [0.0, -4.0],
+              [0.5, -2.25],
+              [1.0, 4.0],
+              [2.0, 36.0],
+              [4.0, 220.0],
+              [8.0, 1404.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 36.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": -4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 36.0 },
+              { "type": "number", "defined": true, "value": 104.0 },
+              { "type": "number", "defined": true, "value": 220.0 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 360.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "cir": { "type": "circle", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-004",
+      "group": "appliedcalculus",
+      "script": [
+        "g = Polynomial({(0, 1), (1, 3), (2, 7)})",
+        "q = g(3)",
+        "r = g(1 + 2)",
+        "P = (2, g(2))",
+        "h(x) = g(x) + 1",
+        "k(x) = g(x + 1)",
+        "l = {g(1), g(2), g(3)}",
+        "m = Sequence(g(j), j, 1, 5)",
+        "s = Sum(g(j), j, 1, 5)",
+        "c = Curve(t, g(t), t, 0, 4)",
+        "O = (0, 0)",
+        "cir = Circle(O, g(1))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 57.0],
+              [-4.0, 13.0],
+              [-2.0, 3.0],
+              [-1.0, 1.0],
+              [-0.5, 0.75],
+              [0.0, 1.0],
+              [0.5, 1.75],
+              [1.0, 3.0],
+              [2.0, 7.0],
+              [4.0, 21.0],
+              [8.0, 73.0]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 13.0 },
+          "r": { "type": "number", "defined": true, "value": 13.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 58.0],
+              [-4.0, 14.0],
+              [-2.0, 4.0],
+              [-1.0, 2.0],
+              [-0.5, 1.75],
+              [0.0, 2.0],
+              [0.5, 2.75],
+              [1.0, 4.0],
+              [2.0, 8.0],
+              [4.0, 22.0],
+              [8.0, 74.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 43.0],
+              [-4.0, 7.0],
+              [-2.0, 1.0],
+              [-1.0, 1.0],
+              [-0.5, 1.75],
+              [0.0, 3.0],
+              [0.5, 4.75],
+              [1.0, 7.0],
+              [2.0, 13.0],
+              [4.0, 31.0],
+              [8.0, 91.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "number", "defined": true, "value": 13.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "number", "defined": true, "value": 13.0 },
+              { "type": "number", "defined": true, "value": 21.0 },
+              { "type": "number", "defined": true, "value": 31.0 }
+            ]
+          },
+          "s": { "type": "number", "defined": true, "value": 75.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 4.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "cir": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-005",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^3 - 3x",
+        "g = Derivative(f)",
+        "h(x) = g(x) g(x)",
+        "k(x) = g(g(x))",
+        "n = Product(g(j), j, 1, 3)",
+        "p = Zip(g(j), j, {1, 2, 3})",
+        "u = Sort({g(3), g(1), g(2)})",
+        "v = Max({g(1), g(2)})"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 35721.0],
+              [-4.0, 2025.0],
+              [-2.0, 81.0],
+              [-1.0, 0.0],
+              [-0.5, 5.0625],
+              [0.0, 9.0],
+              [0.5, 5.0625],
+              [1.0, 0.0],
+              [2.0, 81.0],
+              [4.0, 2025.0],
+              [8.0, 35721.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 107160.0],
+              [-4.0, 6072.0],
+              [-2.0, 240.0],
+              [-1.0, -3.0],
+              [-0.5, 12.1875],
+              [0.0, 24.0],
+              [0.5, 12.1875],
+              [1.0, -3.0],
+              [2.0, 240.0],
+              [4.0, 6072.0],
+              [8.0, 107160.0]
+            ]
+          },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 9.0 },
+              { "type": "number", "defined": true, "value": 24.0 }
+            ]
+          },
+          "u": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": 9.0 },
+              { "type": "number", "defined": true, "value": 24.0 }
+            ]
+          },
+          "v": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-006",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = sin(x)",
+        "a = 0",
+        "b = 1",
+        "c = 4",
+        "g = NIntegral(f, a, b, c)",
+        "q = g(1)",
+        "h(x) = g(x) + 1",
+        "P = (2, g(2))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "c", "value": 2.0 },
+        { "action": "set_number", "label": "c", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.1224174381096272],
+              [1.0, 1.4596976941318602],
+              [2.0, 2.4161468365471426],
+              [4.0, 2.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 1.4596976941318602 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.1224174381096272],
+              [1.0, 2.4596976941318602],
+              [2.0, 3.4161468365471426],
+              [4.0, 3.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.4161468365471426 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.1224174381096272],
+              [1.0, 1.4596976941318602],
+              [2.0, 2.4161468365471426],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 1.4596976941318602 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.1224174381096272],
+              [1.0, 2.4596976941318602],
+              [2.0, 3.4161468365471426],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.4161468365471426 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.1224174381096272],
+              [1.0, 1.4596976941318602],
+              [2.0, 2.4161468365471426],
+              [4.0, 2.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 1.4596976941318602 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.1224174381096272],
+              [1.0, 2.4596976941318602],
+              [2.0, 3.4161468365471426],
+              [4.0, 3.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.4161468365471426 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-007",
+      "group": "appliedcalculus",
+      "script": [
+        "g = Function({0, 4, 1, 2, 3, 4, 5})",
+        "q = g(2)",
+        "h(x) = g(x) + 1",
+        "k(x) = g(x + 1)",
+        "P = (3, g(3))",
+        "l = Sequence(g(j), j, 1, 5)",
+        "c = Curve(t, g(t), t, 0, 4)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, null]
+            ]
+          },
+          "q": { "type": "number", "defined": true, "value": 3.0 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.5],
+              [1.0, 3.0],
+              [2.0, 4.0],
+              [4.0, 6.0],
+              [8.0, null]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, 1.0],
+              [-0.5, 1.5],
+              [0.0, 2.0],
+              [0.5, 2.5],
+              [1.0, 3.0],
+              [2.0, 4.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": false }
+            ]
+          },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 4.0 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-apply-008",
+      "group": "appliedcalculus",
+      "script": [
+        "g = Function()",
+        "q = g(3)",
+        "h(x) = g(x) + 1",
+        "P = (1, g(1))",
+        "b = IsDefined(g)",
+        "l = {g, g}",
+        "r = Integral(g, 0, 1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "q": { "type": "number", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": false },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, null],
+                  [-4.0, null],
+                  [-2.0, null],
+                  [-1.0, null],
+                  [-0.5, null],
+                  [0.0, null],
+                  [0.5, null],
+                  [1.0, null],
+                  [2.0, null],
+                  [4.0, null],
+                  [8.0, null]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, null],
+                  [-4.0, null],
+                  [-2.0, null],
+                  [-1.0, null],
+                  [-0.5, null],
+                  [0.0, null],
+                  [0.5, null],
+                  [1.0, null],
+                  [2.0, null],
+                  [4.0, null],
+                  [8.0, null]
+                ]
+              }
+            ]
+          },
+          "r": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

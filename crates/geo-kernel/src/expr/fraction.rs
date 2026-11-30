@@ -106,13 +106,49 @@ fn split_fraction(
     expand: bool,
     definitions: &mut Option<Definitions<'_>>,
 ) -> (Option<u32>, Option<u32>) {
+    split_fraction_memo(b, i, expand, definitions, None)
+}
+
+/// The parts of every node one resolution has split so far, by index: the
+/// arena is a DAG, and a coefficient subtree that several trees share is
+/// split once however many reference it.
+type FractionMemo = std::collections::HashMap<u32, (Option<u32>, Option<u32>)>;
+
+fn split_fraction_memo(
+    b: &mut Builder,
+    i: u32,
+    expand: bool,
+    definitions: &mut Option<Definitions<'_>>,
+    mut memo: Option<&mut FractionMemo>,
+) -> (Option<u32>, Option<u32>) {
+    if let Some(&(num, den)) = memo.as_deref().and_then(|memo| memo.get(&i)) {
+        return (num, den);
+    }
+    let parts = split_fraction_once(b, i, expand, definitions, memo.as_deref_mut());
+    if let Some(memo) = memo {
+        memo.insert(i, parts);
+    }
+    parts
+}
+
+fn split_fraction_once(
+    b: &mut Builder,
+    i: u32,
+    expand: bool,
+    definitions: &mut Option<Definitions<'_>>,
+    mut memo: Option<&mut FractionMemo>,
+) -> (Option<u32>, Option<u32>) {
     // `getFraction`: a decimal literal on its own becomes its fraction
     if expand {
         if let Some((num, den)) = literal_fraction(b, i) {
             return (Some(num), Some(den));
         }
     }
-    let mut side = |b: &mut Builder, i: u32| -> (u32, Option<u32>) {
+    let side = |b: &mut Builder,
+                i: u32,
+                definitions: &mut Option<Definitions<'_>>,
+                memo: Option<&mut FractionMemo>|
+     -> (u32, Option<u32>) {
         // checkFraction recurses into a subtree that is itself a node or
         // into the definition of a number object, splits a decimal literal
         // and leaves any other node itself
@@ -126,7 +162,7 @@ fn split_fraction(
                 .and_then(|definitions| definitions.definition(b, id))
             {
                 Some(Definition::Tree(root)) => {
-                    let (num, den) = split_fraction(b, root, expand, definitions);
+                    let (num, den) = split_fraction_memo(b, root, expand, definitions, memo);
                     if let Some(definitions) = definitions.as_mut() {
                         definitions.depth -= 1;
                     }
@@ -143,7 +179,7 @@ fn split_fraction(
             | Node::VarY
             | Node::Local(..) => (i, None),
             _ => {
-                let (num, den) = split_fraction(b, i, expand, definitions);
+                let (num, den) = split_fraction_memo(b, i, expand, definitions, memo);
                 (num.unwrap_or(i), den)
             }
         }
@@ -158,8 +194,8 @@ fn split_fraction(
     let Node::Bin(op, left, right) = b.node(i) else {
         return (Some(i), None);
     };
-    let (num_l, den_l) = side(b, left);
-    let (num_r, den_r) = side(b, right);
+    let (num_l, den_l) = side(b, left, definitions, memo.as_deref_mut());
+    let (num_r, den_r) = side(b, right, definitions, memo);
     match op {
         Bin::Mul => {
             let num = b.push(Node::Bin(Bin::Mul, num_l, num_r));
@@ -209,6 +245,141 @@ fn split_fraction(
         }
         _ => (Some(i), None),
     }
+}
+
+/// A coefficient of a polynomial the calculus commands print as GeoGebra
+/// does: the reduced fraction `numerator / denominator`, a multiple of π
+/// over it, or the number itself.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Coefficient {
+    Number,
+    Fraction(f64, f64),
+    PiOver(f64, f64),
+}
+
+/// `SymbolicPolyFunction.getCoeff` with fractions kept, of the
+/// coefficients `roots` of one polynomial: `ExpressionNode.asFraction` is
+/// `Fractions.getResolution` allowing π and decimals, which answers a
+/// fraction only when the numerator and the denominator it splits the
+/// coefficient into are whole. The root `leaf` is read as the leaf the
+/// expansion wrapped its coefficient in, where only a decimal literal of
+/// its own splits. The numbers themselves are read once for all the parts.
+pub(crate) fn coefficient_fractions(
+    c: &Construction,
+    b: &mut Builder,
+    roots: &[u32],
+    leaf: &Option<usize>,
+) -> Vec<Coefficient> {
+    let mut decimals = std::collections::HashMap::new();
+    let mut parts = Vec::with_capacity(roots.len());
+    let mut definitions = Some(Definitions {
+        c,
+        depth: 0,
+        nodes: 0,
+    });
+    let mut memo = FractionMemo::new();
+    for (k, &root) in roots.iter().enumerate() {
+        let decimal = decimal_below(b, root, &mut decimals);
+        let part = if decimal {
+            (None, None)
+        } else if *leaf == Some(k) {
+            // `getFraction` of a leaf: only a decimal literal splits
+            literal_fraction(b, root)
+                .map_or((Some(root), None), |(num, den)| (Some(num), Some(den)))
+        } else {
+            split_fraction_memo(b, root, true, &mut definitions, Some(&mut memo))
+        };
+        parts.push(part);
+    }
+    let values = b.number_values(
+        c,
+        parts
+            .iter()
+            .flat_map(|(num, den)| [*num, *den].into_iter().flatten()),
+    );
+    let mut values = values.into_iter();
+    let mut next = || values.next().flatten();
+    parts
+        .iter()
+        .map(|(num, den)| {
+            let Some(lt) = num.map(|_| next()).flatten() else {
+                return Coefficient::Number;
+            };
+            let den = den.map(|_| next()).flatten();
+            resolution(lt, den)
+        })
+        .collect()
+}
+
+/// Whether a decimal literal that is no fraction (`Fractions.isDecimal`)
+/// is at or below `i` (`expr.any`), answered once per node of the DAG.
+fn decimal_below(b: &Builder, i: u32, decimals: &mut std::collections::HashMap<u32, bool>) -> bool {
+    if let Some(&known) = decimals.get(&i) {
+        return known;
+    }
+    // the nodes not yet answered below `i`, in arena order, where the
+    // children of a node come first
+    let mut order = Vec::new();
+    let mut stack = vec![i];
+    while let Some(j) = stack.pop() {
+        if decimals.contains_key(&j) {
+            continue;
+        }
+        decimals.insert(j, false);
+        order.push(j);
+        stack.extend(super::children(&b.node(j)));
+    }
+    order.sort_unstable();
+    for j in order {
+        let node = b.node(j);
+        let mut known = is_decimal(b.lit(j));
+        for child in super::children(&node) {
+            known |= decimals[&child];
+        }
+        decimals.insert(j, known);
+    }
+    decimals[&i]
+}
+
+/// The rest of `Fractions.getResolution` once the parts `lt / rt` are
+/// known (`None` standing for the implicit denominator): a whole quotient
+/// in lowest terms, a multiple of π when the numerator is one, else the
+/// number.
+fn resolution(lt: f64, den: Option<f64>) -> Coefficient {
+    let mut pi = false;
+    let mut lt = lt;
+    let pi_div = lt / std::f64::consts::PI;
+    let left_integer;
+    if super::math::is_integer(pi_div) && !super::math::is_zero(pi_div) && pi_div.abs() < 1000.0 {
+        // we just divided by π, some tolerance needed
+        lt = pi_div;
+        pi = true;
+        left_integer = super::math::is_integer(lt);
+    } else {
+        // if no π is involved, all the computations must have been with integers only
+        left_integer = lt == super::math::java_round(lt) as f64;
+    }
+    let Some(rt) = den else {
+        // `fraction[1] == null`: a multiple of π counts its denominator as 1
+        return if pi {
+            Coefficient::PiOver(lt, 1.0)
+        } else {
+            Coefficient::Number
+        };
+    };
+    let exact = |v: f64| v == super::math::java_round(v) as f64;
+    if exact(rt) && left_integer && !super::math::is_zero(rt) && lt.abs() < 1e15 && rt.abs() < 1e15
+    {
+        let g = (java_gcd(super::math::java_round(lt), super::math::java_round(rt)).unsigned_abs()
+            as f64)
+            * rt.signum();
+        return if pi {
+            Coefficient::PiOver(lt / g, rt / g)
+        } else {
+            Coefficient::Fraction(lt / g, rt / g)
+        };
+    }
+    Coefficient::Number
 }
 
 /// A number object's definition as `checkFraction` splits it.

@@ -1,0 +1,1262 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "appliedcalculus-roots-001",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^3 - 3x",
+        "g = Derivative(f)",
+        "R = Root(g, -2, 0)",
+        "l = Roots(g)",
+        "t = Tangent(1, g)",
+        "A = (1, 2)",
+        "u = Tangent(A, g)",
+        "Q = Intersect(g, xAxis)",
+        "B = (1, 1)",
+        "C = ClosestPoint(g, B)",
+        "d = Distance(B, g)",
+        "w = TurningPoint(g)",
+        "n = Degree(g)",
+        "o = Coefficients(g)",
+        "cv = Curvature((1, 0), g)",
+        "int = Integral(g, 0, 3)",
+        "j = IntegralBetween(g, 0, 3)",
+        "k = NIntegral(g, 0, 3)",
+        "tra = TrapezoidalSum(g, 0, 3, 4)",
+        "left = LeftSum(g, 0, 3, 4)",
+        "rect = RectangleSum(g, 0, 3, 4, 0.5)",
+        "len = Length(g, 0, 3)",
+        "dg = Derivative(g)",
+        "nd = NDerivative(g)",
+        "p = Integral(g)",
+        "q = NIntegral(g)",
+        "iv = Invert(g)",
+        "ext = Extremum(g)",
+        "N = Min(g, -2, 0)",
+        "X = Max(g, 0, 2)",
+        "up = UpperSum(g, 0, 3, 4)",
+        "low = LowerSum(g, 0, 3, 4)",
+        "as = Asymptote(g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "l_{1}": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "l_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "t": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "line", "defined": true, "a": -6.0, "b": 1.0, "c": 6.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "Q_{1}": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "Q_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.1515306093102697, "y": 0.9780682325354433 },
+          "d": { "type": "number", "defined": true, "value": 0.15310952936398503 },
+          "w": { "type": "point", "defined": false },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": -3.0 }
+            ]
+          },
+          "cv": { "type": "number", "defined": true, "value": 0.026659295238706596 },
+          "int": { "type": "number", "defined": true, "value": 18.0 },
+          "j": { "type": "number", "defined": true, "value": 18.0 },
+          "k": { "type": "number", "defined": true, "value": 18.0 },
+          "tra": { "type": "number", "defined": true, "value": 18.84375 },
+          "left": { "type": "number", "defined": true, "value": 8.71875 },
+          "rect": { "type": "number", "defined": true, "value": 17.578125 },
+          "len": { "type": "number", "defined": true, "value": 27.340325370423542 },
+          "dg": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -48.0],
+              [-4.0, -24.0],
+              [-2.0, -12.0],
+              [-1.0, -6.0],
+              [-0.5, -3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 6.0],
+              [2.0, 12.0],
+              [4.0, 24.0],
+              [8.0, 48.0]
+            ]
+          },
+          "nd": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -48.0],
+              [-4.0, -24.0],
+              [-2.0, -12.0],
+              [-1.0, -6.0],
+              [-0.5, -3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 6.0],
+              [2.0, 12.0],
+              [4.0, 24.0],
+              [8.0, 48.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "iv": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, 0.5773502691896257],
+              [-1.0, 0.816496580927726],
+              [-0.5, 0.9128709291752769],
+              [0.0, 1.0],
+              [0.5, 1.0801234497346435],
+              [1.0, 1.1547005383792515],
+              [2.0, 1.2909944487358056],
+              [4.0, 1.5275252316519468],
+              [8.0, 1.9148542155126762]
+            ]
+          },
+          "ext": { "type": "point", "defined": true, "x": 0.0, "y": -3.0 },
+          "N": { "type": "point", "defined": true, "x": -2.035767130236259E-8, "y": -2.9999999999999987 },
+          "X": { "type": "point", "defined": true, "x": 1.9999999416445915, "y": 8.999999299735109 },
+          "up": { "type": "number", "defined": true, "value": 28.96874741595562 },
+          "low": { "type": "number", "defined": true, "value": 8.71875 },
+          "as": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-roots-002",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^2 sin(x)",
+        "g = NDerivative(f)",
+        "R = Root(g, -2, 0)",
+        "l = Roots(g)",
+        "t = Tangent(1, g)",
+        "A = (1, 2)",
+        "u = Tangent(A, g)",
+        "Q = Intersect(g, xAxis)",
+        "B = (1, 1)",
+        "C = ClosestPoint(g, B)",
+        "d = Distance(B, g)",
+        "w = TurningPoint(g)",
+        "n = Degree(g)",
+        "o = Coefficients(g)",
+        "cv = Curvature((1, 0), g)",
+        "int = Integral(g, 0, 3)",
+        "j = IntegralBetween(g, 0, 3)",
+        "k = NIntegral(g, 0, 3)",
+        "tra = TrapezoidalSum(g, 0, 3, 4)",
+        "left = LeftSum(g, 0, 3, 4)",
+        "rect = RectangleSum(g, 0, 3, 4, 0.5)",
+        "len = Length(g, 0, 3)",
+        "dg = Derivative(g)",
+        "nd = NDerivative(g)",
+        "p = Integral(g)",
+        "q = NIntegral(g)",
+        "iv = Invert(g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -63.318927783896434],
+              [-4.0, 12.108839924926851],
+              [-2.0, -3.637189707302727],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.11985638465105075],
+              [0.0, 0.0],
+              [0.5, 0.11985638465105075],
+              [1.0, 0.8414709848078965],
+              [2.0, 3.637189707302727],
+              [4.0, -12.108839924926851],
+              [8.0, 63.318927783896434]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.517729782222842],
+              [-4.0, -16.512717896281217],
+              [-2.0, 1.9726023611141572],
+              [-1.0, 2.2232442754839328],
+              [-0.5, 0.6988211790767962],
+              [0.0, 0.0],
+              [0.5, 0.6988211790767962],
+              [1.0, 2.2232442754839328],
+              [2.0, 1.9726023611141572],
+              [4.0, -16.512717896281217],
+              [8.0, 6.517729782222842]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "l_{1}": { "type": "point", "defined": true, "x": -2.2889297281092906, "y": 0.0 },
+          "l_{2}": { "type": "point", "defined": true, "x": 2.2889297281092906, "y": 0.0 },
+          "l_{3}": { "type": "point", "defined": true, "x": 5.086985292390935, "y": 0.0 },
+          "l_{4}": { "type": "point", "defined": true, "x": 8.096163563804835, "y": 0.0 },
+          "l_{5}": { "type": "point", "defined": true, "x": 11.172705883358462, "y": 0.0 },
+          "t": { "type": "line", "defined": true, "a": -3.002680208280456, "b": 1.0, "c": 0.779435932796523 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "line", "defined": true, "a": -3.002680208280456, "b": 1.0, "c": 0.779435932796523 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": -0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.647854663217849, "y": 1.1166039672071884 },
+          "d": { "type": "number", "defined": true, "value": 0.3709485454694082 },
+          "w": { "type": "point", "defined": false },
+          "n": { "type": "number", "defined": false },
+          "o": { "type": "list", "defined": false },
+          "cv": { "type": "number", "defined": true, "value": -0.07404982453219286 },
+          "int": { "type": "number", "defined": true, "value": 1.2700800725585286 },
+          "j": { "type": "number", "defined": true, "value": 1.2700800725585286 },
+          "k": { "type": "number", "defined": true, "value": 1.2700800725585286 },
+          "tra": { "type": "number", "defined": true, "value": 0.656453252085297 },
+          "left": { "type": "number", "defined": true, "value": 3.6801579099770994 },
+          "rect": { "type": "number", "defined": true, "value": 1.5808310555210863 },
+          "len": { "type": "number", "defined": true, "value": 15.011121289346896 },
+          "dg": { "type": "function", "defined": false },
+          "nd": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.9962123725253],
+              [-4.0, -0.13693700049320423],
+              [-2.0, 5.147769546028503],
+              [-1.0, -3.002680208280456],
+              [-0.5, -2.5941598163381006],
+              [0.0, 0.0],
+              [0.5, 2.5941598163381006],
+              [1.0, 3.002680208280456],
+              [2.0, -5.147769546028503],
+              [4.0, 0.13693700049320423],
+              [8.0, -65.9962123725253]
+            ]
+          },
+          "p": { "type": "function", "defined": false },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "iv": { "type": "function", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-roots-003",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = 6x^2 - 6",
+        "g = Integral(f)",
+        "R = Root(g, -2, 0)",
+        "l = Roots(g)",
+        "t = Tangent(1, g)",
+        "A = (1, 2)",
+        "u = Tangent(A, g)",
+        "Q = Intersect(g, xAxis)",
+        "B = (1, 1)",
+        "C = ClosestPoint(g, B)",
+        "d = Distance(B, g)",
+        "w = TurningPoint(g)",
+        "n = Degree(g)",
+        "o = Coefficients(g)",
+        "cv = Curvature((1, 0), g)",
+        "int = Integral(g, 0, 3)",
+        "j = IntegralBetween(g, 0, 3)",
+        "k = NIntegral(g, 0, 3)",
+        "tra = TrapezoidalSum(g, 0, 3, 4)",
+        "left = LeftSum(g, 0, 3, 4)",
+        "rect = RectangleSum(g, 0, 3, 4, 0.5)",
+        "len = Length(g, 0, 3)",
+        "dg = Derivative(g)",
+        "nd = NDerivative(g)",
+        "p = Integral(g)",
+        "q = NIntegral(g)",
+        "iv = Invert(g)",
+        "ext = Extremum(g)",
+        "as = Asymptote(g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 378.0],
+              [-4.0, 90.0],
+              [-2.0, 18.0],
+              [-1.0, 0.0],
+              [-0.5, -4.5],
+              [0.0, -6.0],
+              [0.5, -4.5],
+              [1.0, 0.0],
+              [2.0, 18.0],
+              [4.0, 90.0],
+              [8.0, 378.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -976.0],
+              [-4.0, -104.0],
+              [-2.0, -4.0],
+              [-1.0, 4.0],
+              [-0.5, 2.75],
+              [0.0, 0.0],
+              [0.5, -2.75],
+              [1.0, -4.0],
+              [2.0, 4.0],
+              [4.0, 104.0],
+              [8.0, 976.0]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": -1.7320508075688774, "y": 0.0 },
+          "l_{1}": { "type": "point", "defined": true, "x": -1.7320508076602397, "y": 0.0 },
+          "l_{2}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "l_{3}": { "type": "point", "defined": true, "x": 1.7320508076602397, "y": 0.0 },
+          "t": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "line", "defined": true, "a": -0.0, "b": 1.0, "c": 4.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "Q_{1}": { "type": "point", "defined": true, "x": -1.7320508075688772, "y": 1.7763568394002505E-15 },
+          "Q_{2}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q_{3}": { "type": "point", "defined": true, "x": 1.7320508075688772, "y": -1.7763568394002505E-15 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.805673257380695, "y": 0.9405965515662782 },
+          "d": { "type": "number", "defined": true, "value": 0.8078602399822865 },
+          "w": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": -6.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "cv": { "type": "number", "defined": true, "value": 12.0 },
+          "int": { "type": "number", "defined": true, "value": 13.5 },
+          "j": { "type": "number", "defined": true, "value": 13.5 },
+          "k": { "type": "number", "defined": true, "value": 13.5 },
+          "tra": { "type": "number", "defined": true, "value": 16.03125 },
+          "left": { "type": "number", "defined": true, "value": 2.53125 },
+          "rect": { "type": "number", "defined": true, "value": 12.234375 },
+          "len": { "type": "number", "defined": true, "value": 44.33485830357415 },
+          "dg": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 378.0],
+              [-4.0, 90.0],
+              [-2.0, 18.0],
+              [-1.0, 0.0],
+              [-0.5, -4.5],
+              [0.0, -6.0],
+              [0.5, -4.5],
+              [1.0, 0.0],
+              [2.0, 18.0],
+              [4.0, 90.0],
+              [8.0, 378.0]
+            ]
+          },
+          "nd": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 378.0],
+              [-4.0, 90.0],
+              [-2.0, 18.0],
+              [-1.0, 0.0],
+              [-0.5, -4.5],
+              [0.0, -6.0],
+              [0.5, -4.5],
+              [1.0, 0.0],
+              [2.0, 18.0],
+              [4.0, 90.0],
+              [8.0, 378.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1856.0],
+              [-4.0, 80.0],
+              [-2.0, -4.0],
+              [-1.0, -2.5],
+              [-0.5, -0.71875],
+              [0.0, 0.0],
+              [0.5, -0.71875],
+              [1.0, -2.5],
+              [2.0, -4.0],
+              [4.0, 80.0],
+              [8.0, 1856.0]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1856.0],
+              [-4.0, 80.0],
+              [-2.0, -4.0],
+              [-1.0, -2.5],
+              [-0.5, -0.71875],
+              [0.0, 0.0],
+              [0.5, -0.71875],
+              [1.0, -2.5],
+              [2.0, -4.0],
+              [4.0, 80.0],
+              [8.0, 1856.0]
+            ]
+          },
+          "iv": { "type": "function", "defined": false },
+          "ext_{1}": { "type": "point", "defined": true, "x": -1.0, "y": 4.0 },
+          "ext_{2}": { "type": "point", "defined": true, "x": 1.0, "y": -4.0 },
+          "as": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-roots-004",
+      "group": "appliedcalculus",
+      "script": [
+        "g = Polynomial({(0, 1), (1, 3), (2, 7)})",
+        "R = Root(g, -2, 0)",
+        "l = Roots(g)",
+        "t = Tangent(1, g)",
+        "A = (1, 2)",
+        "u = Tangent(A, g)",
+        "Q = Intersect(g, xAxis)",
+        "B = (1, 1)",
+        "C = ClosestPoint(g, B)",
+        "d = Distance(B, g)",
+        "w = TurningPoint(g)",
+        "n = Degree(g)",
+        "o = Coefficients(g)",
+        "cv = Curvature((1, 0), g)",
+        "int = Integral(g, 0, 3)",
+        "j = IntegralBetween(g, 0, 3)",
+        "k = NIntegral(g, 0, 3)",
+        "tra = TrapezoidalSum(g, 0, 3, 4)",
+        "left = LeftSum(g, 0, 3, 4)",
+        "rect = RectangleSum(g, 0, 3, 4, 0.5)",
+        "len = Length(g, 0, 3)",
+        "dg = Derivative(g)",
+        "nd = NDerivative(g)",
+        "p = Integral(g)",
+        "q = NIntegral(g)",
+        "iv = Invert(g)",
+        "ext = Extremum(g)",
+        "N = Min(g, -2, 0)",
+        "X = Max(g, 0, 2)",
+        "up = UpperSum(g, 0, 3, 4)",
+        "low = LowerSum(g, 0, 3, 4)",
+        "as = Asymptote(g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 57.0],
+              [-4.0, 13.0],
+              [-2.0, 3.0],
+              [-1.0, 1.0],
+              [-0.5, 0.75],
+              [0.0, 1.0],
+              [0.5, 1.75],
+              [1.0, 3.0],
+              [2.0, 7.0],
+              [4.0, 21.0],
+              [8.0, 73.0]
+            ]
+          },
+          "R": { "type": "point", "defined": false },
+          "l": { "type": "point", "defined": false },
+          "t": { "type": "line", "defined": true, "a": -3.0, "b": 1.0, "c": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "u": { "type": "line", "defined": true, "a": -3.0, "b": 1.0, "c": 0.0 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "Q": { "type": "point", "defined": false },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.31718264650677164, "y": 1.4177874777518114 },
+          "d": { "type": "number", "defined": true, "value": 0.8004910460446867 },
+          "w": { "type": "point", "defined": false },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "cv": { "type": "number", "defined": true, "value": 0.06324555320336757 },
+          "int": { "type": "number", "defined": true, "value": 16.5 },
+          "j": { "type": "number", "defined": true, "value": 16.5 },
+          "k": { "type": "number", "defined": true, "value": 16.5 },
+          "tra": { "type": "number", "defined": true, "value": 16.78125 },
+          "left": { "type": "number", "defined": true, "value": 12.28125 },
+          "rect": { "type": "number", "defined": true, "value": 16.359375 },
+          "len": { "type": "number", "defined": true, "value": 12.461502073685638 },
+          "dg": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -15.0],
+              [-4.0, -7.0],
+              [-2.0, -3.0],
+              [-1.0, -1.0],
+              [-0.5, 0.0],
+              [0.0, 1.0],
+              [0.5, 2.0],
+              [1.0, 3.0],
+              [2.0, 5.0],
+              [4.0, 9.0],
+              [8.0, 17.0]
+            ]
+          },
+          "nd": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -15.0],
+              [-4.0, -7.0],
+              [-2.0, -3.0],
+              [-1.0, -1.0],
+              [-0.5, 0.0],
+              [0.0, 1.0],
+              [0.5, 2.0],
+              [1.0, 3.0],
+              [2.0, 5.0],
+              [4.0, 9.0],
+              [8.0, 17.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -146.66666666666666],
+              [-4.0, -17.333333333333332],
+              [-2.0, -2.6666666666666665],
+              [-1.0, -0.8333333333333333],
+              [-0.5, -0.41666666666666663],
+              [0.0, 0.0],
+              [0.5, 0.6666666666666666],
+              [1.0, 1.8333333333333333],
+              [2.0, 6.666666666666666],
+              [4.0, 33.33333333333333],
+              [8.0, 210.66666666666666]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -146.66666666666666],
+              [-4.0, -17.333333333333332],
+              [-2.0, -2.6666666666666665],
+              [-1.0, -0.8333333333333333],
+              [-0.5, -0.41666666666666663],
+              [0.0, 0.0],
+              [0.5, 0.6666666666666666],
+              [1.0, 1.8333333333333333],
+              [2.0, 6.666666666666666],
+              [4.0, 33.33333333333333],
+              [8.0, 210.66666666666666]
+            ]
+          },
+          "iv": { "type": "function", "defined": false },
+          "ext": { "type": "point", "defined": true, "x": -0.5, "y": 0.75 },
+          "N": { "type": "point", "defined": true, "x": -0.5000000000000002, "y": 0.75 },
+          "X": { "type": "point", "defined": true, "x": 1.9999999416445915, "y": 6.999999708222961 },
+          "up": { "type": "number", "defined": true, "value": 21.281248921419955 },
+          "low": { "type": "number", "defined": true, "value": 12.28125 },
+          "as": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-roots-005",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^3 - 3x",
+        "g = Derivative(f)",
+        "w(x) = x",
+        "P = Intersect(g, w)",
+        "Q = Intersect(g, y = x)",
+        "k = OsculatingCircle((1, 0), g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "w": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -8.0],
+              [-4.0, -4.0],
+              [-2.0, -2.0],
+              [-1.0, -1.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, 2.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "P_{1}": { "type": "point", "defined": true, "x": -0.8471270883830366, "y": -0.8471270883830364 },
+          "P_{2}": { "type": "point", "defined": true, "x": 1.18046042171637, "y": 1.1804604217163694 },
+          "Q_{1}": { "type": "point", "defined": true, "x": -0.8471270883830366, "y": -0.8471270883830364 },
+          "Q_{2}": { "type": "point", "defined": true, "x": 1.18046042171637, "y": 1.1804604217163694 },
+          "k": { "type": "circle", "defined": true, "cx": -36.0, "cy": 6.166666666666667, "r": 37.510368936839015 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-roots-006",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = sin(2x)",
+        "g = NIntegral(f)",
+        "R = Root(g, 0, 4)",
+        "l = Roots(g)",
+        "t = Tangent(1, g)",
+        "Q = Intersect(g, xAxis)",
+        "B = (1, 1)",
+        "C = ClosestPoint(g, B)",
+        "n = Degree(g)",
+        "o = Coefficients(g)",
+        "cv = Curvature((1, 0), g)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.2879033166650653],
+              [-4.0, -0.9893582466233818],
+              [-2.0, 0.7568024953079282],
+              [-1.0, -0.9092974268256817],
+              [-0.5, -0.8414709848078965],
+              [0.0, 0.0],
+              [0.5, 0.8414709848078965],
+              [1.0, 0.9092974268256817],
+              [2.0, -0.7568024953079282],
+              [4.0, 0.9893582466233818],
+              [8.0, -0.2879033166650653]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.47882974016169233],
+              [-4.0, 0.07275001690430677],
+              [-2.0, 0.32682181043180597],
+              [-1.0, 0.2080734182735712],
+              [-0.5, -0.2701511529340699],
+              [0.0, -0.5],
+              [0.5, -0.2701511529340699],
+              [1.0, 0.2080734182735712],
+              [2.0, 0.32682181043180597],
+              [4.0, 0.07275001690430677],
+              [8.0, 0.47882974016169233]
+            ]
+          },
+          "R": { "type": "point", "defined": true, "x": 0.7853981633974483, "y": 0.0 },
+          "l_{1}": { "type": "point", "defined": true, "x": -3.9269908175692776, "y": 0.0 },
+          "l_{2}": { "type": "point", "defined": true, "x": -2.3561944900183542, "y": 0.0 },
+          "l_{3}": { "type": "point", "defined": true, "x": -0.785398164416004, "y": 0.0 },
+          "l_{4}": { "type": "point", "defined": true, "x": 0.785398164416004, "y": 0.0 },
+          "l_{5}": { "type": "point", "defined": true, "x": 2.3561944900183542, "y": 0.0 },
+          "l_{6}": { "type": "point", "defined": true, "x": 3.9269908175692776, "y": 0.0 },
+          "l_{7}": { "type": "point", "defined": true, "x": 5.497787143792622, "y": 0.0 },
+          "l_{8}": { "type": "point", "defined": true, "x": 7.068583469426922, "y": 0.0 },
+          "l_{9}": { "type": "point", "defined": true, "x": 8.639379797974744, "y": 0.0 },
+          "l_{10}": { "type": "point", "defined": true, "x": 10.210176123613982, "y": 0.0 },
+          "t": { "type": "line", "defined": true, "a": -0.9092974268256817, "b": 1.0, "c": 0.7012240085521105 },
+          "xAxis": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": -0.7853981634077266, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 1.297613293121796, "y": 0.4272091495410914 },
+          "n": { "type": "number", "defined": false },
+          "o": { "type": "list", "defined": false },
+          "cv": { "type": "number", "defined": true, "value": -0.33707947685256795 }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-roots-007",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = sin(x)",
+        "a = 0",
+        "b = 1",
+        "c = 4",
+        "g = NIntegral(f, a, b, c)",
+        "int = Integral(g, 0, 2)",
+        "d = NDerivative(g)",
+        "l = Length(g, 0.5, 2)",
+        "h(x) = g(x) + 1",
+        "P = (2, g(2))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "c", "value": 2.0 },
+        { "action": "set_number", "label": "b", "value": 2.0 },
+        { "action": "set_number", "label": "a", "value": 1.0 },
+        { "action": "set_number", "label": "c", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.1224174381096272],
+              [1.0, 1.4596976941318602],
+              [2.0, 2.4161468365471426],
+              [4.0, 2.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "int": { "type": "number", "defined": true, "value": 3.090702573174318 },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, null]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 1.9888077576536904 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.1224174381096272],
+              [1.0, 2.4596976941318602],
+              [2.0, 3.4161468365471426],
+              [4.0, 3.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.4161468365471426 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.1224174381096272],
+              [1.0, 1.4596976941318602],
+              [2.0, 2.4161468365471426],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "int": { "type": "number", "defined": true, "value": 3.090702573174318 },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 1.9888077576536904 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.1224174381096272],
+              [1.0, 2.4596976941318602],
+              [2.0, 3.4161468365471426],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.4161468365471426 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.0],
+              [0.5, 2.1224174381096272],
+              [1.0, 2.4596976941318602],
+              [2.0, 3.4161468365471426],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "int": { "type": "number", "defined": true, "value": 5.090702573174319 },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "l": { "type": "number", "defined": true, "value": 1.9888077576536904 },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 3.0],
+              [0.5, 3.1224174381096272],
+              [1.0, 3.4596976941318602],
+              [2.0, 4.416146836547142],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 3.4161468365471426 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 2.0],
+              [2.0, 2.9564491424152823],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "int": { "type": "number", "defined": false },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "l": { "type": "number", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 3.0],
+              [2.0, 3.9564491424152823],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.9564491424152823 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 2.0],
+              [2.0, 2.9564491424152823],
+              [4.0, 3.1939459267317516],
+              [8.0, null]
+            ]
+          },
+          "int": { "type": "number", "defined": false },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, null]
+            ]
+          },
+          "l": { "type": "number", "defined": false },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 3.0],
+              [2.0, 3.9564491424152823],
+              [4.0, 4.193945926731752],
+              [8.0, null]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 2.9564491424152823 }
+        }
+      ]
+    }
+  ]
+}
