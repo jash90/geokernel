@@ -39,6 +39,7 @@
 use super::{Group, Parents, POINT};
 use crate::expr::derivative::decimal_to_fraction;
 use crate::expr::equation::Builder;
+use crate::expr::fraction::Coefficient;
 use crate::expr::{self, Bin, Element, Entry, IfMode, Node, Parsed, Raw, Un, NONE};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
@@ -1665,6 +1666,7 @@ fn includes_non_continuous_integral(c: &Construction, nodes: &[Node], root: u32)
 /// power, built like `SymbolicPolyFunction.getFunction`.
 fn polynomial_antiderivative(c: &Construction, entry: &Entry) -> Option<Parsed> {
     let mut b = Builder::function(entry);
+    b.keep_fractions();
     let poly = b.expand(c, entry.root).ok()?;
     let roots = poly.coefficient_roots(&mut b);
     // buildIntegral: the coefficient of x^k becomes that of x^(k+1), the
@@ -1673,11 +1675,11 @@ fn polynomial_antiderivative(c: &Construction, entry: &Entry) -> Option<Parsed> 
     for (k, root) in roots.into_iter().enumerate() {
         let shifted_root = root.map(|root| {
             let divisor = b.push(Node::Num((k + 1) as f64));
-            b.divide(root, divisor)
+            b.quotient(root, divisor)
         });
         shifted.push(shifted_root);
     }
-    poly_function_tree(c, &mut b, &shifted)
+    poly_function_tree(c, &mut b, &shifted, None)
 }
 
 /// The solution of `y' = p(x)` for a polynomial source `p`: the
@@ -1691,13 +1693,14 @@ fn polynomial_ode_solution(
     through: Option<(f64, f64)>,
 ) -> Option<Parsed> {
     let mut b = Builder::function(entry);
+    b.keep_fractions();
     let poly = b.expand(c, entry.root).ok()?;
     let roots = poly.coefficient_roots(&mut b);
     let mut shifted: Vec<Option<u32>> = vec![None];
     for (k, root) in roots.into_iter().enumerate() {
         shifted.push(root.map(|root| {
             let divisor = b.push(Node::Num((k + 1) as f64));
-            b.divide(root, divisor)
+            b.quotient(root, divisor)
         }));
     }
     // the coefficients of the antiderivative, the constant term left out
@@ -1723,7 +1726,7 @@ fn polynomial_ode_solution(
         }
         shifted[0] = Some(b.push(Node::Num(constant)));
     }
-    poly_function_tree(c, &mut b, &shifted)
+    poly_function_tree(c, &mut b, &shifted, None)
 }
 
 /// The n-th derivative tree of a polynomial source (`getDerivative` of a
@@ -1731,6 +1734,7 @@ fn polynomial_ode_solution(
 /// coefficient by its power and drops the constant.
 fn polynomial_derivative(c: &Construction, entry: &Entry, order: u32) -> Option<Parsed> {
     let mut b = Builder::function(entry);
+    b.keep_fractions();
     let poly = b.expand(c, entry.root).ok()?;
     let mut roots = poly.coefficient_roots(&mut b);
     for _ in 0..order {
@@ -1742,12 +1746,20 @@ fn polynomial_derivative(c: &Construction, entry: &Entry, order: u32) -> Option<
         for (k, root) in roots.iter_mut().enumerate() {
             *root = root.map(|root| {
                 let factor = b.push(Node::Num((k + 1) as f64));
-                b.multiply(root, factor)
+                b.scale(root, factor)
             });
         }
     }
-    poly_function_tree(c, &mut b, &roots)
+    // `buildDerivative` passes the coefficient of x to the constant term
+    // unchanged, as the leaf the expansion wrapped it in: only a decimal
+    // literal of its own is still read as a fraction
+    poly_function_tree(c, &mut b, &roots, (order == 1).then_some(0))
 }
+
+/// The deepest coefficient tree that is still read as a fraction: a deeper
+/// one belongs to a large expansion, whose fractions nest a level per
+/// product and would exhaust the stack of the recursive evaluation.
+const MAX_FRACTION_DEPTH: u32 = 128;
 
 /// `PolyFunction.getFunction`: the expanded polynomial as one expression
 /// tree, `x^d cd + x^(d-1) cd-1 + ... + c1 x + c0`, the zero coefficients
@@ -1755,14 +1767,23 @@ fn polynomial_derivative(c: &Construction, entry: &Entry, order: u32) -> Option<
 /// for the linear and constant ones). A coefficient root of `None` is the
 /// zero coefficient.
 ///
-/// The terms keep the coefficients as their evaluated numbers, not their
-/// trees: the polynomial powers share coefficient subtrees, and a result
+/// A coefficient is written as GeoGebra's symbolic polynomial keeps it
+/// (`SymbolicPolyFunction.getCoeff`): the fraction it resolves to, else
+/// its evaluated number; the coefficient `leaf` is read as the leaf the
+/// expansion wrapped it in (see [`polynomial_derivative`]). The terms hold
+/// no coefficient tree of the
+/// source: the polynomial powers share coefficient subtrees, and a result
 /// tree that kept them would evaluate each shared subtree once per
 /// reference, unbounded work for a power like `(a x + b)^300` on every
 /// evaluation of the result. The values are recomputed whenever the source
 /// function's own objects change, which the definition's parents keep, so
 /// only the symbolic form of the definition differs from upstream's.
-fn poly_function_tree(c: &Construction, b: &mut Builder, roots: &[Option<u32>]) -> Option<Parsed> {
+fn poly_function_tree(
+    c: &Construction,
+    b: &mut Builder,
+    roots: &[Option<u32>],
+    leaf: Option<usize>,
+) -> Option<Parsed> {
     // the values of the coefficients decide the drops, evaluated like
     // GeoGebra's `coeffs` array is
     let mut values = Vec::with_capacity(roots.len());
@@ -1775,6 +1796,26 @@ fn poly_function_tree(c: &Construction, b: &mut Builder, roots: &[Option<u32>]) 
             None => 0.0,
         });
     }
+    // a coefficient tree deeper than the bound belongs to a large
+    // expansion, where the fractions nest a level per product: it prints
+    // as its number
+    let (indices, inputs): (Vec<usize>, Vec<u32>) = roots
+        .iter()
+        .enumerate()
+        .filter_map(|(k, root)| root.map(|root| (k, root)))
+        .filter(|(_, root)| b.depth(*root) <= MAX_FRACTION_DEPTH)
+        .unzip();
+    let mut forms = vec![Coefficient::Number; roots.len()];
+    if !inputs.is_empty() {
+        let leaf = leaf.and_then(|k| indices.iter().position(|&i| i == k));
+        for (k, form) in indices
+            .iter()
+            .copied()
+            .zip(expr::fraction::coefficient_fractions(c, b, &inputs, &leaf))
+        {
+            forms[k] = form;
+        }
+    }
     let mut valid = values.len().min(1);
     for (i, &v) in values.iter().enumerate() {
         if v != 0.0 {
@@ -1783,43 +1824,73 @@ fn poly_function_tree(c: &Construction, b: &mut Builder, roots: &[Option<u32>]) 
     }
     let degree = valid - 1;
     let var = |b: &mut Builder| b.push(Node::Var);
-    // `PolyFunction.getFunction`: the coefficient in front of its power
-    let term = |b: &mut Builder, k: usize, coeff: f64| -> u32 {
-        let c = b.push(Node::Num(coeff));
-        match k {
-            0 => c,
-            1 => {
-                let v = var(b);
-                b.multiply(c, v)
-            }
+    // `PolyFunction.getFunction`: the coefficient in front of its power,
+    // `ExpressionNode.multiply` leaving a coefficient of exactly 1 unwritten
+    let term = |b: &mut Builder, k: usize, coeff: u32| -> u32 {
+        let power = match k {
+            0 => return coeff,
+            1 => var(b),
             _ => {
                 let v = var(b);
-                let power = b.push(Node::Num(k as f64));
-                let xk = b.push(Node::Bin(Bin::Pow, v, power));
-                b.multiply(c, xk)
+                let exponent = b.push(Node::Num(k as f64));
+                b.push(Node::Bin(Bin::Pow, v, exponent))
             }
+        };
+        if matches!(b.node(coeff), Node::Num(1.0)) {
+            power
+        } else {
+            b.push(Node::Bin(Bin::Mul, coeff, power))
         }
     };
+    let nodes: Vec<u32> = (0..roots.len())
+        .map(|k| coefficient_node(b, forms[k], values[k]))
+        .collect();
     let mut root = match roots[degree] {
         // the leading coefficient: the zero polynomial is the constant 0
-        Some(_) => term(b, degree, values[degree]),
+        Some(_) => term(b, degree, nodes[degree]),
         None => b.push(Node::Num(0.0)),
     };
     for k in (2..degree).rev() {
         if values[k] != 0.0 {
-            let t = term(b, k, values[k]);
+            let t = term(b, k, nodes[k]);
             root = b.push(Node::Bin(Bin::Add, root, t));
         }
     }
     if degree > 1 && !is_zero(values[1]) {
-        let t = term(b, 1, values[1]);
+        let t = term(b, 1, nodes[1]);
         root = b.push(Node::Bin(Bin::Add, root, t));
     }
     if degree > 0 && !is_zero(values[0]) {
-        let t = term(b, 0, values[0]);
-        root = b.push(Node::Bin(Bin::Add, root, t));
+        root = b.push(Node::Bin(Bin::Add, root, nodes[0]));
     }
     b.finish(c, root).ok()
+}
+
+/// The coefficient of a term as GeoGebra's `getCoeff` hands it to
+/// `getFunction`: `lt / rt` in lowest terms (`ExpressionNode.divide(double)`
+/// keeping the numerator alone over 1), a multiple of π over it
+/// (`multiplyPi`), or the number.
+fn coefficient_node(b: &mut Builder, form: Coefficient, value: f64) -> u32 {
+    let (numerator, denominator) = match form {
+        Coefficient::Number => return b.push(Node::Num(value)),
+        Coefficient::Fraction(lt, rt) => (b.push(Node::Num(lt)), rt),
+        Coefficient::PiOver(lt, rt) => {
+            let pi = b.push(Node::Num(std::f64::consts::PI));
+            let numerator = if lt == 1.0 {
+                pi
+            } else {
+                let factor = b.push(Node::Num(lt));
+                b.push(Node::Bin(Bin::Mul, factor, pi))
+            };
+            (numerator, rt)
+        }
+    };
+    if denominator == 1.0 {
+        numerator
+    } else {
+        let d = b.push(Node::Num(denominator));
+        b.push(Node::Bin(Bin::Div, numerator, d))
+    }
 }
 
 // ------------------------------------------------------ the no-CAS integral rules
@@ -2647,52 +2718,55 @@ fn differentiate_binary(
         Bin::Add => {
             let l = du(b);
             let r = dv(b);
-            b.push(Node::Bin(Bin::Add, l, r))
+            rule_plus(b, l, r)
         }
         Bin::Sub => {
             let l = du(b);
             let r = dv(b);
-            b.push(Node::Bin(Bin::Sub, l, r))
+            rule_subtract(b, l, r)
         }
         Bin::Mul => {
-            // a constant factor comes out
+            // a constant factor stays as it is, in front of the other
+            // factor's derivative
             if is_number(b, v) {
                 let d = du(b);
-                b.push(Node::Bin(Bin::Mul, d, v))
+                rule_multiply(b, v, d)
             } else if is_number(b, u) {
                 let d = dv(b);
-                b.push(Node::Bin(Bin::Mul, d, u))
+                rule_multiply(b, u, d)
             } else {
-                // u v' + v u'
-                let dvv = dv(b);
-                let left = b.push(Node::Bin(Bin::Mul, u, dvv));
-                let duu = du(b);
-                let right = b.push(Node::Bin(Bin::Mul, v, duu));
-                b.push(Node::Bin(Bin::Add, left, right))
+                // v' u + u' v
+                let d_v = dv(b);
+                let left = rule_multiply(b, d_v, u);
+                let d_u = du(b);
+                let right = rule_multiply(b, d_u, v);
+                rule_plus(b, left, right)
             }
         }
         Bin::Div => {
             if is_number(b, v) {
                 let d = du(b);
-                b.push(Node::Bin(Bin::Div, d, v))
+                rule_divide_simplify(b, d, v)
             } else if let Node::Bin(Bin::Pow, rl, rr) = b.node(v) {
                 if !b.contains_var(rr) {
                     // u / rl^rr: (u' rl - rl' u rr) / rl^(rr + 1)
                     let d_u = du(b);
-                    let left = b.push(Node::Bin(Bin::Mul, d_u, rl));
+                    let left = rule_multiply(b, rl, d_u);
                     let d_rl = differentiate_node(c, b, rl, depth + 1);
-                    let t = b.push(Node::Bin(Bin::Mul, d_rl, u));
-                    let right = b.push(Node::Bin(Bin::Mul, t, rr));
-                    let num = b.push(Node::Bin(Bin::Sub, left, right));
-                    let one = b.push(Node::Num(1.0));
-                    let e = b.push(Node::Bin(Bin::Add, rr, one));
-                    let den = b.push(Node::Bin(Bin::Pow, rl, e));
-                    return b.push(Node::Bin(Bin::Div, num, den));
+                    let t = rule_multiply(b, u, d_rl);
+                    let right = rule_multiply(b, rr, t);
+                    let num = rule_subtract(b, left, right);
+                    // `rr.wrap().plus(1)` (`plus(double)` keeps the sum)
+                    let e = rule_plus_number(b, rr, 1.0);
+                    let den = rule_power(b, rl, e);
+                    rule_divide(b, num, den)
+                } else {
+                    // (u' v - v' u) / v²
+                    let (d_u, d_v) = (du(b), dv(b));
+                    quotient(b, d_u, d_v, u, v)
                 }
-                // (u' v - v' u) / v^2
-                let (d_u, d_v) = (du(b), dv(b));
-                quotient(b, d_u, d_v, u, v)
             } else {
+                // (u' v - v' u) / v²
                 let (d_u, d_v) = (du(b), dv(b));
                 quotient(b, d_u, d_v, u, v)
             }
@@ -2747,13 +2821,105 @@ fn differentiate_binary(
     }
 }
 
-/// The quotient rule `(u' v - v' u) / v^2` of `Derivative.get`.
+/// The quotient rule `(u' v - v' u) / v^2` of `Derivative.get`:
+/// `wrap(left').multiply(right).subtract(wrap(right').multiply(left)).divide(wrap(right).square())`.
 fn quotient(b: &mut Builder, d_u: u32, d_v: u32, u: u32, v: u32) -> u32 {
-    let left = b.push(Node::Bin(Bin::Mul, d_u, v));
-    let right = b.push(Node::Bin(Bin::Mul, d_v, u));
-    let num = b.push(Node::Bin(Bin::Sub, left, right));
+    let left = rule_multiply(b, v, d_u);
+    let right = rule_multiply(b, u, d_v);
+    let num = rule_subtract(b, left, right);
     let den = u_squared(b, v);
-    b.push(Node::Bin(Bin::Div, num, den))
+    rule_divide(b, num, den)
+}
+
+/// `isConstantDouble`: the plain number `v` exactly (`ev.unwrap()` is a
+/// `MyDouble`).
+fn is_constant_double(b: &Builder, i: u32, v: f64) -> bool {
+    matches!(b.node(i), Node::Num(x) if x == v)
+}
+
+/// `ExpressionNode.multiply(ExpressionValue)` of the derivative rules: a
+/// factor of exactly 0 makes 0, a node of exactly 1 becomes the factor, a
+/// factor of exactly 1 or a node of exactly 0 keeps the node, and
+/// otherwise the factor goes in front of the node.
+fn rule_multiply(b: &mut Builder, factor: u32, node: u32) -> u32 {
+    if is_constant_double(b, factor, 0.0) {
+        return b.push(Node::Num(0.0));
+    }
+    if is_constant_double(b, node, 1.0) {
+        return factor;
+    }
+    if is_constant_double(b, factor, 1.0) || is_constant_double(b, node, 0.0) {
+        return node;
+    }
+    let left = if is_constant_double(b, factor, -1.0) {
+        b.push(Node::MinusOne)
+    } else {
+        factor
+    };
+    b.push(Node::Bin(Bin::Mul, left, node))
+}
+
+/// `ExpressionNode.plus(ExpressionValue)`: a summand of exactly 0 is
+/// dropped and a node of exactly 0 becomes the summand.
+fn rule_plus(b: &mut Builder, node: u32, other: u32) -> u32 {
+    if is_constant_double(b, other, 0.0) {
+        return node;
+    }
+    if is_constant_double(b, node, 0.0) {
+        return other;
+    }
+    b.push(Node::Bin(Bin::Add, node, other))
+}
+
+/// `ExpressionNode.subtract(ExpressionValue)`: a subtrahend of exactly 0
+/// is dropped, a node of exactly 0 gives the reversed sign of the
+/// subtrahend (`reverseSign`), else the difference.
+fn rule_subtract(b: &mut Builder, node: u32, other: u32) -> u32 {
+    if is_constant_double(b, other, 0.0) {
+        return node;
+    }
+    if is_constant_double(b, node, 0.0) {
+        let minus_one = b.push(Node::MinusOne);
+        return b.push(Node::Bin(Bin::Mul, minus_one, other));
+    }
+    b.push(Node::Bin(Bin::Sub, node, other))
+}
+
+/// `ExpressionNode.plus(double)`: adding 0 keeps the node.
+fn rule_plus_number(b: &mut Builder, node: u32, summand: f64) -> u32 {
+    if summand == 0.0 {
+        node
+    } else {
+        let d = b.push(Node::Num(summand));
+        b.push(Node::Bin(Bin::Add, node, d))
+    }
+}
+
+/// `ExpressionNode.divide(ExpressionValue)`: always a quotient.
+fn rule_divide(b: &mut Builder, node: u32, divisor: u32) -> u32 {
+    b.push(Node::Bin(Bin::Div, node, divisor))
+}
+
+/// `ExpressionNode.divideSimplify`: a node of exactly 0 and a divisor of
+/// exactly 1 stay as they are.
+fn rule_divide_simplify(b: &mut Builder, node: u32, divisor: u32) -> u32 {
+    if is_constant_double(b, node, 0.0) || is_constant_double(b, divisor, 1.0) {
+        node
+    } else {
+        b.push(Node::Bin(Bin::Div, node, divisor))
+    }
+}
+
+/// `ExpressionNode.power(ExpressionValue)`: an exponent of exactly 0
+/// gives 1, one of exactly 1 the base.
+fn rule_power(b: &mut Builder, base: u32, exponent: u32) -> u32 {
+    if is_constant_double(b, exponent, 0.0) {
+        b.push(Node::Num(1.0))
+    } else if is_constant_double(b, exponent, 1.0) {
+        base
+    } else {
+        b.push(Node::Bin(Bin::Pow, base, exponent))
+    }
 }
 
 /// `Derivative.derivativePower`: the derivative of `u^v`.
@@ -2770,13 +2936,14 @@ fn derivative_power(c: &Construction, b: &mut Builder, u: u32, v: u32, depth: u3
                     return t;
                 }
             }
-            // u^(v-1) u' v
+            // u^(v-1) u' v: `wrap(left).power(wrap(right).subtract(1)).multiply(u').multiply(v)`
             let one = b.push(Node::Num(1.0));
-            let em1 = b.push(Node::Bin(Bin::Sub, v, one));
-            let power = b.push(Node::Bin(Bin::Pow, u, em1));
+            let em1 = rule_subtract(b, v, one);
+            let power = rule_power(b, u, em1);
             let d = differentiate_node(c, b, u, depth + 1);
-            let product = b.push(Node::Bin(Bin::Mul, power, d));
-            return b.push(Node::Bin(Bin::Mul, product, v));
+            let product = rule_multiply(b, d, power);
+            let scaled = rule_multiply(b, v, product);
+            return scaled;
         }
     }
     // u^v (v' ln u + v u'/u)
@@ -2802,10 +2969,11 @@ fn derivative_constant_power(
     depth: u32,
 ) -> Option<u32> {
     if is_equal(exponent, 2.0, STANDARD_PRECISION) {
-        // (u u') v
+        // `wrap(left).multiply(u').multiply(v)`: u' u v
         let d = differentiate_node(c, b, u, depth + 1);
-        let product = b.push(Node::Bin(Bin::Mul, u, d));
-        return Some(b.push(Node::Bin(Bin::Mul, product, v)));
+        let product = rule_multiply(b, d, u);
+        let scaled = rule_multiply(b, v, product);
+        return Some(scaled);
     }
     if exponent != exponent.round() || !exponent.is_finite() {
         // a non-integer power a/b: u^((a-b)/b) a / b u'
@@ -2816,12 +2984,14 @@ fn derivative_constant_power(
         let p = b.push(Node::Num(a - bottom));
         let q = b.push(Node::Num(bottom));
         let new_power = b.push(Node::Bin(Bin::Div, p, q));
-        let power = b.push(Node::Bin(Bin::Pow, u, new_power));
+        // `wrap(left).power(newPower).multiply(a).divide(b).multiply(u')`
+        let power = rule_power(b, u, new_power);
         let an = b.push(Node::Num(a));
-        let m = b.push(Node::Bin(Bin::Mul, power, an));
-        let d = b.push(Node::Bin(Bin::Div, m, q));
+        let m = rule_multiply(b, an, power);
+        let d = rule_divide(b, m, q);
         let du = differentiate_node(c, b, u, depth + 1);
-        return Some(b.push(Node::Bin(Bin::Mul, d, du)));
+        let product = rule_multiply(b, du, d);
+        return Some(product);
     }
     None
 }

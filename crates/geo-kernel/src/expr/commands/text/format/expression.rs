@@ -197,7 +197,14 @@ impl Format {
                     "π".into()
                 }
             }
-            Node::Num(x) if x == std::f64::consts::E => "ℯ".into(),
+            Node::Num(x) if x == std::f64::consts::E => {
+                // `MySpecialDouble` of Euler's number: `getEulerNumber`
+                if self.latex {
+                    r"\textit{e}".into()
+                } else {
+                    "ℯ".into()
+                }
+            }
             Node::Num(x) => self.number(x),
             Node::MinusOne => "-1".into(),
             // `GeoVec2D.toString` of the imaginary unit: the template's
@@ -1039,7 +1046,14 @@ impl Format {
             Bin::Mul if matches!(ctx.node(b), Node::Degree) => {
                 (80, format!("{}{}", term(a, 80)?, term(b, 0)?))
             }
-            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => (60, format!("-{}", term(b, 60)?)),
+            Bin::Mul if matches!(ctx.node(a), Node::MinusOne) => {
+                // with the simplifications on, `handleSpecialMultiplier` reads
+                // the printed `-1` and appends the right side at the order of
+                // the product; without them `-x` brackets a product or a
+                // quotient (`-(x * a)`)
+                let level = u8::from(!(substitute && self.simplify_coefficients)) * 10 + 50;
+                (60, format!("-{}", term(b, level)?))
+            }
             Bin::Div if self.latex => (80, format!(r"\frac{{{}}}{{{}}}", term(a, 0)?, term(b, 0)?)),
             Bin::Pow | Bin::RootPow => {
                 // `sin(x)^2` prints as `sin²(x)`
@@ -1095,6 +1109,18 @@ impl Format {
                     }
                 }
                 let left = term(a, 50)?;
+                // `handleSpecialMultiplier` reads the printed factor: a
+                // product or a difference that prints as `1` or `-1` is one too
+                // (`append` with the product's order: a product or a quotient
+                // on the right keeps no brackets, `-(1 - x)^(11 - 1)`)
+                if substitute && self.simplify_coefficients && matches!(ctx.node(a), Node::Bin(..))
+                {
+                    match left.as_str() {
+                        "1" => return term(b, 50),
+                        "-1" => return Some(format!("-{}", term(b, 50)?)),
+                        _ => (),
+                    }
+                }
                 // a product or a quotient on the right needs no brackets
                 // (`requiresBrackets`), a negative one does: `2(-b)`
                 let right = term(b, 50)?;
@@ -1478,7 +1504,10 @@ fn product_separator<const M: bool>(
         (false, Some(f)) => {
             (last.is_some_and(|c| digit(c) || c == ')') && (digit(f) || f == 'E')) || digit(f)
         }
-        (true, Some(f)) => digit(f) || (last == Some('}') && right.starts_with(r"\frac")),
+        (true, Some(f)) => {
+            // digit-fraction, e.g. `3 \cdot \frac{5}{2}`
+            digit(f) || (last.is_some_and(|c| digit(c) || c == '}') && right.starts_with(r"\frac"))
+        }
         _ => false,
     };
     if sign {

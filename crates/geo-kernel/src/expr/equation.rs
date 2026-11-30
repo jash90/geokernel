@@ -91,6 +91,42 @@ const MAX_PRODUCT_TERMS: usize = 1_000_000;
 /// value of a subtree by its node index, shared by every tree that reads it.
 type NumberMemo = std::collections::HashMap<u32, Option<f64>>;
 
+/// What a node of a builder's arena is while fractions are kept: not looked
+/// at yet, reading an object, no number for another reason (the variable,
+/// an operation that evaluates no number), or the constant
+/// [`Kept::Value`].
+#[derive(Clone, Copy, PartialEq)]
+enum Kept {
+    Unknown,
+    Object,
+    Other,
+    Value(f64),
+}
+
+impl Kept {
+    fn value(self) -> Option<f64> {
+        match self {
+            Kept::Value(v) => Some(v),
+            _ => None,
+        }
+    }
+}
+
+/// What is known of the nodes of an arena that keeps fractions: the kind
+/// of every node reached so far and the depth of every node, so that a
+/// shared subtree is looked at once however many trees reference it.
+#[derive(Default)]
+struct KeptArena {
+    kinds: Vec<Kept>,
+    depths: Vec<u32>,
+}
+
+/// The deepest coefficient tree whose symbolic form is kept. A deeper one
+/// belongs to a large expansion: its constants fold from there on, as they
+/// do without fractions, because the evaluator reads the trees
+/// recursively and a merged sum nests a level per summand.
+const MAX_KEPT_DEPTH: u32 = 256;
+
 /// How deep the memoized evaluation of the coefficient trees of one
 /// polynomial may recurse: unlike a parsed expression (bounded by
 /// [`parse::MAX_NESTING`]), the builder's arena is a DAG whose deepest path
@@ -139,6 +175,8 @@ pub(crate) fn define(c: &mut Construction, name: &str, text: &str) -> Result<Id,
         expansion_work: None,
         expansion_spent: false,
         max_degree: u32::MAX,
+        keep_fractions: false,
+        kept: None,
     };
 
     let poly = match build_normal(c, &mut builder, lhs.root, rhs_root) {
@@ -375,12 +413,32 @@ pub(crate) struct Builder {
     expansion_spent: bool,
     max_degree: u32,
     coefficient_locals: Option<[f64; 9]>,
+    /// Whether the coefficient trees keep the form GeoGebra's symbolic
+    /// polynomial gives them (`keepFraction`): constants do not fold into
+    /// one number, so a coefficient can still be read as a fraction (see
+    /// `algo::calculus::poly_function_tree`).
+    keep_fractions: bool,
+    /// What is known of the nodes while fractions are kept
+    /// ([`KeptArena`]): the arena is a DAG, and `isConstant` of a shared
+    /// subtree would otherwise walk it once per reference.
+    kept: Option<KeptArena>,
 }
 
 impl Builder {
     pub(crate) fn push(&mut self, node: Node) -> u32 {
         self.nodes.push(node);
         self.lits.push(Lit::default());
+        if let Some(kept) = &mut self.kept {
+            let depth = 1 + children(&node)
+                .map(|child| kept.depths[child as usize])
+                .max()
+                .unwrap_or(0);
+            kept.kinds.push(Kept::Unknown);
+            kept.depths.push(depth);
+            if depth > MAX_KEPT_DEPTH {
+                self.keep_fractions = false;
+            }
+        }
         (self.nodes.len() - 1) as u32
     }
 
@@ -401,7 +459,24 @@ impl Builder {
                 node
             }));
         self.lits.extend_from_slice(&entry.lits);
+        self.kept_depths_from(offset as usize);
         offset + entry.root
+    }
+
+    /// The depth of the nodes from `first` on, whose children all come
+    /// before them in the arena.
+    fn kept_depths_from(&mut self, first: usize) {
+        if let Some(kept) = &mut self.kept {
+            kept.kinds.resize(self.nodes.len(), Kept::Unknown);
+            kept.depths.resize(first, 0);
+            for j in first..self.nodes.len() {
+                let depth = 1 + children(&self.nodes[j])
+                    .map(|child| kept.depths[child as usize])
+                    .max()
+                    .unwrap_or(0);
+                kept.depths.push(depth);
+            }
+        }
     }
 
     /// A builder over the whole tree of the function `e`, which the
@@ -419,6 +494,8 @@ impl Builder {
             expansion_spent: false,
             max_degree: u32::MAX,
             coefficient_locals: None,
+            keep_fractions: false,
+            kept: None,
         }
     }
 
@@ -437,6 +514,8 @@ impl Builder {
             expansion_spent: false,
             max_degree: u32::MAX,
             coefficient_locals: None,
+            keep_fractions: false,
+            kept: None,
         }
     }
 
@@ -799,10 +878,138 @@ impl Builder {
         })
     }
 
+    /// [`keep_fractions`](Self::keep_fractions) on: from now on the
+    /// coefficients follow `Term` with `keepFraction`, until a tree grows
+    /// past [`MAX_KEPT_DEPTH`].
+    pub(crate) fn keep_fractions(&mut self) {
+        self.keep_fractions = true;
+        self.kept.get_or_insert_with(KeptArena::default);
+        self.kept_depths_from(0);
+    }
+
+    /// The depth of the subtree at `i` while fractions are kept.
+    pub(crate) fn depth(&mut self, i: u32) -> u32 {
+        self.kept_depths_from(self.kept.as_ref().map_or(0, |kept| kept.depths.len()));
+        self.kept.as_ref().map_or(0, |kept| kept.depths[i as usize])
+    }
+
+    /// What the subtree at `i` is (`isConstant`, `evaluateDouble` and
+    /// whether it reads an object), answered once per node. Every node not
+    /// yet answered below `i` is collected and then resolved in arena
+    /// order, where its children come first.
+    fn kept(&mut self, i: u32) -> Kept {
+        let known = self.kept.as_ref().is_some_and(|kept| {
+            kept.kinds.len() > i as usize && !matches!(kept.kinds[i as usize], Kept::Unknown)
+        });
+        if !known {
+            let Some(mut kinds) = self
+                .kept
+                .as_mut()
+                .map(|kept| std::mem::take(&mut kept.kinds))
+            else {
+                return match self.constant_value(i) {
+                    Some(_) => Kept::Value(0.0),
+                    None if self.contains_object(i) => Kept::Object,
+                    None => Kept::Other,
+                };
+            };
+            kinds.resize(self.nodes.len(), Kept::Unknown);
+            if matches!(kinds[i as usize], Kept::Unknown) {
+                let mut order = Vec::new();
+                let mut stack = vec![i];
+                while let Some(j) = stack.pop() {
+                    if !matches!(kinds[j as usize], Kept::Unknown) {
+                        continue;
+                    }
+                    kinds[j as usize] = Kept::Other;
+                    order.push(j);
+                    stack.extend(children(&self.nodes[j as usize]));
+                }
+                order.sort_unstable();
+                for j in order {
+                    kinds[j as usize] = self.kept_kind(j as u32, &kinds);
+                }
+            }
+            if let Some(kept) = self.kept.as_mut() {
+                kept.kinds = kinds;
+            }
+        }
+        self.kept
+            .as_ref()
+            .map_or(Kept::Other, |kept| kept.kinds[i as usize])
+    }
+
+    /// The kind of the node `j`, whose children's kinds are known.
+    fn kept_kind(&self, j: u32, kinds: &[Kept]) -> Kept {
+        let kind = |child: u32| kinds[child as usize];
+        match self.nodes[j as usize] {
+            Node::Obj(_) | Node::Apply(..) | Node::Cmd(..) | Node::If(..) => return Kept::Object,
+            Node::Local(index, _) if self.coefficient_local(index).is_some() => {
+                return Kept::Object
+            }
+            _ => {}
+        }
+        let value = (|| match self.nodes[j as usize] {
+            Node::Num(v) => Some(v),
+            Node::MinusOne => Some(-1.0),
+            Node::Degree => Some(math::PI_180),
+            Node::Un(op, a) => Some(eval::scalar(op, kind(a).value()?, false)),
+            Node::Bin(op, a, b) => {
+                let (x, y) = (kind(a).value()?, kind(b).value()?);
+                match op {
+                    Bin::Add => Some(x + y),
+                    Bin::Sub => Some(x - y),
+                    Bin::Mul => Some(x * y),
+                    Bin::Div => Some(x / y),
+                    Bin::Pow | Bin::RootPow => Some(math::my_pow(x, y)),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })();
+        match value {
+            Some(v) => Kept::Value(v),
+            None if children(&self.nodes[j as usize]).any(|child| kind(child) == Kept::Object) => {
+                Kept::Object
+            }
+            None => Kept::Other,
+        }
+    }
+
+    /// Whether a coefficient reads an object, and its value when it does
+    /// not (`simplify`), whichever way the arena keeps its constants: with
+    /// the kept nodes known, their kinds answer without a walk.
+    fn coefficient(&mut self, i: u32) -> (bool, Option<f64>) {
+        if self.kept.is_some() {
+            match self.kept(i) {
+                Kept::Value(v) => (false, Some(v)),
+                Kept::Object => (true, None),
+                _ => (false, None),
+            }
+        } else {
+            let reads = self.contains_object(i);
+            (reads, (!reads).then(|| self.constant_value(i)).flatten())
+        }
+    }
+
+    /// The value of a constant subtree: from the kept nodes when the arena
+    /// has them (a sum of a long expansion nests deeper than
+    /// [`constant_value`](Self::constant_value) looks), else as it is.
+    fn constant(&mut self, i: u32) -> Option<f64> {
+        if self.kept.is_some() {
+            self.kept(i).value()
+        } else {
+            self.constant_value(i)
+        }
+    }
+
     /// `Term.add` of two coefficients: constants fold into one number,
     /// and the tree is otherwise the operation.
     pub(crate) fn add(&mut self, a: u32, b: u32) -> u32 {
-        match (self.constant_value(a), self.constant_value(b)) {
+        if self.keep_fractions {
+            return self.term_add(a, b);
+        }
+        match (self.constant(a), self.constant(b)) {
             (Some(x), Some(y)) => self.push(Node::Num(x + y)),
             _ => self.push(Node::Bin(Bin::Add, a, b)),
         }
@@ -810,7 +1017,10 @@ impl Builder {
 
     /// `Term.multiply` of two coefficients, with its constant reductions.
     pub(crate) fn multiply(&mut self, a: u32, b: u32) -> u32 {
-        match (self.constant_value(a), self.constant_value(b)) {
+        if self.keep_fractions {
+            return self.term_multiply(a, b);
+        }
+        match (self.constant(a), self.constant(b)) {
             (Some(x), Some(y)) => self.push(Node::Num(x * y)),
             (Some(0.0), _) => self.push(Node::Num(0.0)),
             (Some(1.0), _) => b,
@@ -820,11 +1030,112 @@ impl Builder {
 
     /// `Term.divide` of two coefficients, with its constant reductions.
     pub(crate) fn divide(&mut self, a: u32, b: u32) -> u32 {
-        match (self.constant_value(a), self.constant_value(b)) {
+        if self.keep_fractions {
+            return self.term_divide(a, b);
+        }
+        match (self.constant(a), self.constant(b)) {
             (Some(x), Some(y)) => self.push(Node::Num(x / y)),
             (Some(0.0), _) => self.push(Node::Num(0.0)),
             (_, Some(1.0)) => a,
             _ => self.push(Node::Bin(Bin::Div, a, b)),
+        }
+    }
+
+    /// `Term.multiply` while fractions are kept: a factor 0 or 1 reduces,
+    /// a constant goes in front of a node, and a constant times a product
+    /// or a quotient is taken into its first factor; two constants stay a
+    /// product.
+    fn term_multiply(&mut self, a: u32, b: u32) -> u32 {
+        match self.kept(a).value() {
+            Some(0.0) => self.push(Node::Num(0.0)),
+            Some(1.0) => b,
+            Some(_) => {
+                if let Node::Bin(op @ (Bin::Mul | Bin::Div), left, right) = self.node(b) {
+                    if self.kept(left).value().is_some() {
+                        let head = self.term_multiply(a, left);
+                        return if op == Bin::Mul {
+                            self.term_multiply(head, right)
+                        } else {
+                            self.term_divide(head, right)
+                        };
+                    }
+                }
+                self.push(Node::Bin(Bin::Mul, a, b))
+            }
+            None if self.kept(b).value().is_some() => self.term_multiply(b, a),
+            None => self.push(Node::Bin(Bin::Mul, a, b)),
+        }
+    }
+
+    /// `Term.divide` while fractions are kept: a zero numerator reduces,
+    /// a divisor of 1 keeps the numerator, and a quotient divided again is
+    /// multiplied by its divisor's right side; two constants stay a
+    /// quotient.
+    fn term_divide(&mut self, a: u32, b: u32) -> u32 {
+        match self.kept(a).value() {
+            Some(0.0) => self.push(Node::Num(0.0)),
+            Some(_) => {
+                if let Node::Bin(Bin::Div, left, right) = self.node(b) {
+                    let quotient = self.term_divide(a, left);
+                    return self.term_multiply(quotient, right);
+                }
+                self.push(Node::Bin(Bin::Div, a, b))
+            }
+            None if self.kept(b).value() == Some(1.0) => a,
+            None => self.push(Node::Bin(Bin::Div, a, b)),
+        }
+    }
+
+    /// `Term.add` while fractions are kept: a zero summand drops, the
+    /// constant goes in front, and a constant plus a sum or a difference
+    /// is added to its first summand; two constants stay a sum.
+    fn term_add(&mut self, a: u32, b: u32) -> u32 {
+        match self.kept(a).value() {
+            Some(0.0) => b,
+            Some(_) => {
+                if let Node::Bin(op @ (Bin::Add | Bin::Sub), left, right) = self.node(b) {
+                    if self.kept(left).value().is_some() {
+                        let head = self.term_add(a, left);
+                        return if op == Bin::Add {
+                            self.term_add(head, right)
+                        } else {
+                            let minus_one = self.push(Node::Num(-1.0));
+                            let negated = self.term_multiply(minus_one, right);
+                            self.term_add(head, negated)
+                        };
+                    }
+                }
+                self.push(Node::Bin(Bin::Add, a, b))
+            }
+            None if self.kept(b).value().is_some() => self.term_add(b, a),
+            None => self.push(Node::Bin(Bin::Add, a, b)),
+        }
+    }
+
+    /// `ExpressionNode.multiply` of `SymbolicPolyFunction.buildDerivative`:
+    /// the coefficient `a` times the power `factor` it is differentiated
+    /// by. A coefficient of exactly 1 becomes that factor, a factor of 1
+    /// keeps the coefficient, and a coefficient of exactly 0 stays.
+    pub(crate) fn scale(&mut self, a: u32, factor: u32) -> u32 {
+        if !self.keep_fractions {
+            return self.multiply(a, factor);
+        }
+        match (self.node(a), self.node(factor)) {
+            (Node::Num(v), _) if v == 1.0 => factor,
+            (Node::Num(v), _) if v == 0.0 => a,
+            (_, Node::Num(f)) if f == 1.0 => a,
+            _ => self.push(Node::Bin(Bin::Mul, factor, a)),
+        }
+    }
+
+    /// `ExpressionNode.divide` of `SymbolicPolyFunction.buildIntegral`:
+    /// the coefficient `a` over the power `divisor` it is integrated by,
+    /// always a quotient.
+    pub(crate) fn quotient(&mut self, a: u32, divisor: u32) -> u32 {
+        if self.keep_fractions {
+            self.push(Node::Bin(Bin::Div, a, divisor))
+        } else {
+            self.divide(a, divisor)
         }
     }
 
@@ -1022,7 +1333,12 @@ impl Poly {
         let mut negated = self.clone();
         negated.apply_coefficients(b, |b, coeff| {
             let minus_one = b.push(Node::Num(-1.0));
-            b.multiply(minus_one, coeff)
+            // `Polynomial.multiply(-1.0d)` scales every coefficient
+            if b.keep_fractions {
+                b.multiply(coeff, minus_one)
+            } else {
+                b.multiply(minus_one, coeff)
+            }
         })?;
         Ok(negated)
     }
@@ -1124,8 +1440,8 @@ impl Poly {
             }
             // `simplify` drops a term only of a constant coefficient 0; a
             // coefficient that reads an object stays, whatever its value
-            let constant_zero = !b.contains_object(term.coeff)
-                && b.constant_value(term.coeff).is_none_or(|v| v == 0.0);
+            let (reads_object, value) = b.coefficient(term.coeff);
+            let constant_zero = !reads_object && value.is_none_or(|v| v == 0.0);
             if !constant_zero {
                 kept.push(term);
             }

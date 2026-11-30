@@ -1,0 +1,933 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "appliedcalculus-texts-001",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^3 - 3x",
+        "g = Derivative(f)",
+        "t = Text(g)",
+        "u = FormulaText(g)",
+        "v = LaTeX(g)",
+        "val = Text(g, true)",
+        "o = Coefficients(g)",
+        "w = \"q = \" + g(3)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "3x² - 3" },
+          "u": { "type": "text", "defined": true, "text": "3 \\; x^{2} - 3" },
+          "v": { "type": "text", "defined": true, "text": "3 \\; x^{2} - 3" },
+          "val": { "type": "text", "defined": true, "text": "3x² - 3" },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 0.0 },
+              { "type": "number", "defined": true, "value": -3.0 }
+            ]
+          },
+          "w": { "type": "text", "defined": true, "text": "q = 24" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-002",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^2 sin(x)",
+        "g = NDerivative(f)",
+        "t = Text(g)",
+        "u = FormulaText(g)",
+        "v = LaTeX(g)",
+        "val = Text(g, true)",
+        "o = Coefficients(g)",
+        "w = \"q = \" + g(3)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -63.318927783896434],
+              [-4.0, 12.108839924926851],
+              [-2.0, -3.637189707302727],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.11985638465105075],
+              [0.0, 0.0],
+              [0.5, 0.11985638465105075],
+              [1.0, 0.8414709848078965],
+              [2.0, 3.637189707302727],
+              [4.0, -12.108839924926851],
+              [8.0, 63.318927783896434]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.517729782222842],
+              [-4.0, -16.512717896281217],
+              [-2.0, 1.9726023611141572],
+              [-1.0, 2.2232442754839328],
+              [-0.5, 0.6988211790767962],
+              [0.0, 0.0],
+              [0.5, 0.6988211790767962],
+              [1.0, 2.2232442754839328],
+              [2.0, 1.9726023611141572],
+              [4.0, -16.512717896281217],
+              [8.0, 6.517729782222842]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "u": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right)" },
+          "v": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right)" },
+          "val": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "o": { "type": "list", "defined": false },
+          "w": { "type": "text", "defined": true, "text": "q = -8.06" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-003",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = sin(2x)",
+        "g = NIntegral(f)",
+        "t = Text(g)",
+        "u = FormulaText(g)",
+        "v = LaTeX(g)",
+        "val = Text(g, true)",
+        "o = Coefficients(g)",
+        "w = \"q = \" + g(1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.2879033166650653],
+              [-4.0, -0.9893582466233818],
+              [-2.0, 0.7568024953079282],
+              [-1.0, -0.9092974268256817],
+              [-0.5, -0.8414709848078965],
+              [0.0, 0.0],
+              [0.5, 0.8414709848078965],
+              [1.0, 0.9092974268256817],
+              [2.0, -0.7568024953079282],
+              [4.0, 0.9893582466233818],
+              [8.0, -0.2879033166650653]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.47882974016169233],
+              [-4.0, 0.07275001690430677],
+              [-2.0, 0.32682181043180597],
+              [-1.0, 0.2080734182735712],
+              [-0.5, -0.2701511529340699],
+              [0.0, -0.5],
+              [0.5, -0.2701511529340699],
+              [1.0, 0.2080734182735712],
+              [2.0, 0.32682181043180597],
+              [4.0, 0.07275001690430677],
+              [8.0, 0.47882974016169233]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "NIntegral(f)" },
+          "u": { "type": "text", "defined": true, "text": "\\int f\\,\\mathrm{d}x" },
+          "v": { "type": "text", "defined": true, "text": "\\int f\\,\\mathrm{d}x" },
+          "val": { "type": "text", "defined": true, "text": "NIntegral(f)" },
+          "o": { "type": "list", "defined": false },
+          "w": { "type": "text", "defined": true, "text": "q = 0.21" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-004",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = sin(x)",
+        "a = 0",
+        "b = 1",
+        "c = 4",
+        "g = NIntegral(f, a, b, c)",
+        "t = Text(g)",
+        "u = FormulaText(g)",
+        "v = LaTeX(g)",
+        "val = Text(g, true)",
+        "o = Coefficients(g)",
+        "w = \"q = \" + g(1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.1224174381096272],
+              [1.0, 1.4596976941318602],
+              [2.0, 2.4161468365471426],
+              [4.0, 2.653643620863612],
+              [8.0, null]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "NIntegral(f, a, b, c)" },
+          "u": { "type": "text", "defined": true, "text": "\\int\\limits_{a}^{b}f\\,\\mathrm{d}x" },
+          "v": { "type": "text", "defined": true, "text": "\\int\\limits_{a}^{b}f\\,\\mathrm{d}x" },
+          "val": { "type": "text", "defined": true, "text": "NIntegral(f, a, b, c)" },
+          "o": { "type": "list", "defined": false },
+          "w": { "type": "text", "defined": true, "text": "q = 1.46" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-005",
+      "group": "appliedcalculus",
+      "script": [
+        "g = Function({0, 4, 1, 2, 3, 4, 5})",
+        "t = Text(g)",
+        "u = FormulaText(g)",
+        "v = LaTeX(g)",
+        "val = Text(g, true)",
+        "o = Coefficients(g)",
+        "w = \"q = \" + g(2)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, null]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "freehand(x)" },
+          "u": { "type": "text", "defined": true, "text": "freehand(x)" },
+          "v": { "type": "text", "defined": true, "text": "freehand(x)" },
+          "val": { "type": "text", "defined": true, "text": "freehand(x)" },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "w": { "type": "text", "defined": true, "text": "q = 3" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-006",
+      "group": "appliedcalculus",
+      "script": [
+        "g = Function()",
+        "t = Text(g)",
+        "u = FormulaText(g)",
+        "v = LaTeX(g)",
+        "val = Text(g, true)",
+        "o = Coefficients(g)",
+        "w = \"q = \" + g(2)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "DataFunction[x]" },
+          "u": { "type": "text", "defined": true, "text": "DataFunction\\left[x \\right]" },
+          "v": { "type": "text", "defined": true, "text": "DataFunction\\left[x \\right]" },
+          "val": { "type": "text", "defined": true, "text": "DataFunction[x]" },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "w": { "type": "text", "defined": true, "text": "q = ?" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-007",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^3 - 3x",
+        "g = Derivative(f)",
+        "h(x) = g(x) + 1",
+        "k(x) = 2 g(x)",
+        "m(x) = g(x + 1)",
+        "t1 = Text(h)",
+        "t2 = Text(h, true)",
+        "t3 = Text(h, false)",
+        "t4 = FormulaText(h)",
+        "t5 = LaTeX(h)",
+        "t6 = Text(k)",
+        "t7 = FormulaText(k)",
+        "t8 = Text(m)",
+        "t9 = LaTeX(m)",
+        "t10 = Text(g(3) + 1)",
+        "t11 = FormulaText(g(3) + 1)",
+        "t13 = Text(Function(g, 0, 3))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -488.0],
+              [-4.0, -52.0],
+              [-2.0, -2.0],
+              [-1.0, 2.0],
+              [-0.5, 1.375],
+              [0.0, 0.0],
+              [0.5, -1.375],
+              [1.0, -2.0],
+              [2.0, 2.0],
+              [4.0, 52.0],
+              [8.0, 488.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 190.0],
+              [-4.0, 46.0],
+              [-2.0, 10.0],
+              [-1.0, 1.0],
+              [-0.5, -1.25],
+              [0.0, -2.0],
+              [0.5, -1.25],
+              [1.0, 1.0],
+              [2.0, 10.0],
+              [4.0, 46.0],
+              [8.0, 190.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 378.0],
+              [-4.0, 90.0],
+              [-2.0, 18.0],
+              [-1.0, 0.0],
+              [-0.5, -4.5],
+              [0.0, -6.0],
+              [0.5, -4.5],
+              [1.0, 0.0],
+              [2.0, 18.0],
+              [4.0, 90.0],
+              [8.0, 378.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 144.0],
+              [-4.0, 24.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -2.25],
+              [0.0, 0.0],
+              [0.5, 3.75],
+              [1.0, 9.0],
+              [2.0, 24.0],
+              [4.0, 72.0],
+              [8.0, 240.0]
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "3x² - 3 + 1" },
+          "t2": { "type": "text", "defined": true, "text": "3x² - 3 + 1" },
+          "t3": { "type": "text", "defined": true, "text": "g(x) + 1" },
+          "t4": { "type": "text", "defined": true, "text": "3 \\; x^{2} - 3 + 1" },
+          "t5": { "type": "text", "defined": true, "text": "3 \\; x^{2} - 3 + 1" },
+          "t6": { "type": "text", "defined": true, "text": "2 (3x² - 3)" },
+          "t7": { "type": "text", "defined": true, "text": "2 \\; \\left(3 \\; x^{2} - 3 \\right)" },
+          "t8": { "type": "text", "defined": true, "text": "3(x + 1)² - 3" },
+          "t9": { "type": "text", "defined": true, "text": "3 \\; \\left(x + 1 \\right)^{2} - 3" },
+          "t10": { "type": "text", "defined": true, "text": "25" },
+          "t11": { "type": "text", "defined": true, "text": "25" },
+          "t13": { "type": "text", "defined": true, "text": "If(0 ≤ x ≤ 3, 3x² - 3)" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-008",
+      "group": "appliedcalculus",
+      "script": [
+        "f(x) = x^2 sin(x)",
+        "g = NDerivative(f)",
+        "h(x) = g(x) + 1",
+        "k(x) = 2 g(x)",
+        "m(x) = g(x + 1)",
+        "t1 = Text(h)",
+        "t2 = Text(h, true)",
+        "t3 = Text(h, false)",
+        "t4 = FormulaText(h)",
+        "t5 = LaTeX(h)",
+        "t6 = Text(k)",
+        "t7 = FormulaText(k)",
+        "t8 = Text(m)",
+        "t9 = LaTeX(m)",
+        "t10 = Text(g(3) + 1)",
+        "t11 = FormulaText(g(3) + 1)",
+        "t13 = Text(Function(g, 0, 3))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -63.318927783896434],
+              [-4.0, 12.108839924926851],
+              [-2.0, -3.637189707302727],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.11985638465105075],
+              [0.0, 0.0],
+              [0.5, 0.11985638465105075],
+              [1.0, 0.8414709848078965],
+              [2.0, 3.637189707302727],
+              [4.0, -12.108839924926851],
+              [8.0, 63.318927783896434]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 6.517729782222842],
+              [-4.0, -16.512717896281217],
+              [-2.0, 1.9726023611141572],
+              [-1.0, 2.2232442754839328],
+              [-0.5, 0.6988211790767962],
+              [0.0, 0.0],
+              [0.5, 0.6988211790767962],
+              [1.0, 2.2232442754839328],
+              [2.0, 1.9726023611141572],
+              [4.0, -16.512717896281217],
+              [8.0, 6.517729782222842]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.517729782222842],
+              [-4.0, -15.512717896281217],
+              [-2.0, 2.9726023611141574],
+              [-1.0, 3.2232442754839328],
+              [-0.5, 1.6988211790767962],
+              [0.0, 1.0],
+              [0.5, 1.6988211790767962],
+              [1.0, 3.2232442754839328],
+              [2.0, 2.9726023611141574],
+              [4.0, -15.512717896281217],
+              [8.0, 7.517729782222842]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 13.035459564445684],
+              [-4.0, -33.02543579256243],
+              [-2.0, 3.9452047222283144],
+              [-1.0, 4.4464885509678655],
+              [-0.5, 1.3976423581535924],
+              [0.0, 0.0],
+              [0.5, 1.3976423581535924],
+              [1.0, 4.4464885509678655],
+              [2.0, 3.9452047222283144],
+              [4.0, -33.02543579256243],
+              [8.0, 13.035459564445684]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 46.13902284488498],
+              [-4.0, -8.063212421044806],
+              [-2.0, 2.2232442754839328],
+              [-1.0, 0.0],
+              [-0.5, 0.6988211790767962],
+              [0.0, 2.2232442754839328],
+              [0.5, 3.151643663564495],
+              [1.0, 1.9726023611141572],
+              [2.0, -8.063212421044806],
+              [4.0, -2.4976881100507287],
+              [8.0, -66.38341847830722]
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "NDerivative(f) + 1" },
+          "t2": { "type": "text", "defined": true, "text": "NDerivative(f) + 1" },
+          "t3": { "type": "text", "defined": true, "text": "g(x) + 1" },
+          "t4": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right) + 1" },
+          "t5": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right) + 1" },
+          "t6": { "type": "text", "defined": true, "text": "2 (NDerivative(f))" },
+          "t7": { "type": "text", "defined": true, "text": "2 \\; \\left(NDerivative\\left(f \\right) \\right)" },
+          "t8": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "t9": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right)" },
+          "t10": { "type": "text", "defined": true, "text": "-7.06" },
+          "t11": { "type": "text", "defined": true, "text": "-7.06" },
+          "t13": { "type": "text", "defined": true, "text": "If(0 ≤ x ≤ 3, NDerivative(f))" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-009",
+      "group": "appliedcalculus",
+      "script": [
+        "g(x) = 3x^2 - 3",
+        "h(x) = g(x) + 1",
+        "k(x) = 2 g(x)",
+        "m(x) = g(x + 1)",
+        "t1 = Text(h)",
+        "t2 = Text(h, true)",
+        "t3 = Text(h, false)",
+        "t4 = FormulaText(h)",
+        "t5 = LaTeX(h)",
+        "t6 = Text(k)",
+        "t7 = FormulaText(k)",
+        "t8 = Text(m)",
+        "t9 = LaTeX(m)",
+        "t10 = Text(g(3) + 1)",
+        "t11 = FormulaText(g(3) + 1)",
+        "t13 = Text(Function(g, 0, 3))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 189.0],
+              [-4.0, 45.0],
+              [-2.0, 9.0],
+              [-1.0, 0.0],
+              [-0.5, -2.25],
+              [0.0, -3.0],
+              [0.5, -2.25],
+              [1.0, 0.0],
+              [2.0, 9.0],
+              [4.0, 45.0],
+              [8.0, 189.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 190.0],
+              [-4.0, 46.0],
+              [-2.0, 10.0],
+              [-1.0, 1.0],
+              [-0.5, -1.25],
+              [0.0, -2.0],
+              [0.5, -1.25],
+              [1.0, 1.0],
+              [2.0, 10.0],
+              [4.0, 46.0],
+              [8.0, 190.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 378.0],
+              [-4.0, 90.0],
+              [-2.0, 18.0],
+              [-1.0, 0.0],
+              [-0.5, -4.5],
+              [0.0, -6.0],
+              [0.5, -4.5],
+              [1.0, 0.0],
+              [2.0, 18.0],
+              [4.0, 90.0],
+              [8.0, 378.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 144.0],
+              [-4.0, 24.0],
+              [-2.0, 0.0],
+              [-1.0, -3.0],
+              [-0.5, -2.25],
+              [0.0, 0.0],
+              [0.5, 3.75],
+              [1.0, 9.0],
+              [2.0, 24.0],
+              [4.0, 72.0],
+              [8.0, 240.0]
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "3x² - 3 + 1" },
+          "t2": { "type": "text", "defined": true, "text": "3x² - 3 + 1" },
+          "t3": { "type": "text", "defined": true, "text": "g(x) + 1" },
+          "t4": { "type": "text", "defined": true, "text": "3 \\; x^{2} - 3 + 1" },
+          "t5": { "type": "text", "defined": true, "text": "3 \\; x^{2} - 3 + 1" },
+          "t6": { "type": "text", "defined": true, "text": "2 (3x² - 3)" },
+          "t7": { "type": "text", "defined": true, "text": "2 \\; \\left(3 \\; x^{2} - 3 \\right)" },
+          "t8": { "type": "text", "defined": true, "text": "3(x + 1)² - 3" },
+          "t9": { "type": "text", "defined": true, "text": "3 \\; \\left(x + 1 \\right)^{2} - 3" },
+          "t10": { "type": "text", "defined": true, "text": "25" },
+          "t11": { "type": "text", "defined": true, "text": "25" },
+          "t13": { "type": "text", "defined": true, "text": "If(0 ≤ x ≤ 3, 3x² - 3)" }
+        }
+      ]
+    },
+    {
+      "id": "appliedcalculus-texts-010",
+      "group": "appliedcalculus",
+      "script": [
+        "a = 2",
+        "f(x) = a x^3 - x",
+        "g = Derivative(f)",
+        "h(x) = g(x) + 1",
+        "t1 = Text(g)",
+        "t2 = Text(g, true)",
+        "t3 = Text(h)",
+        "t4 = Text(h, true)",
+        "t5 = FormulaText(h)",
+        "t6 = LaTeX(h)",
+        "t7 = Text(g(3))",
+        "t8 = Text(h(3))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -1.0 },
+        { "action": "set_number", "label": "a", "value": 0.5 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1016.0],
+              [-4.0, -124.0],
+              [-2.0, -14.0],
+              [-1.0, -1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, -0.25],
+              [1.0, 1.0],
+              [2.0, 14.0],
+              [4.0, 124.0],
+              [8.0, 1016.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 383.0],
+              [-4.0, 95.0],
+              [-2.0, 23.0],
+              [-1.0, 5.0],
+              [-0.5, 0.5],
+              [0.0, -1.0],
+              [0.5, 0.5],
+              [1.0, 5.0],
+              [2.0, 23.0],
+              [4.0, 95.0],
+              [8.0, 383.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 384.0],
+              [-4.0, 96.0],
+              [-2.0, 24.0],
+              [-1.0, 6.0],
+              [-0.5, 1.5],
+              [0.0, 0.0],
+              [0.5, 1.5],
+              [1.0, 6.0],
+              [2.0, 24.0],
+              [4.0, 96.0],
+              [8.0, 384.0]
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "6x² - 1" },
+          "t2": { "type": "text", "defined": true, "text": "6x² - 1" },
+          "t3": { "type": "text", "defined": true, "text": "6x² - 1 + 1" },
+          "t4": { "type": "text", "defined": true, "text": "6x² - 1 + 1" },
+          "t5": { "type": "text", "defined": true, "text": "6 \\; x^{2} - 1 + 1" },
+          "t6": { "type": "text", "defined": true, "text": "6 \\; x^{2} - 1 + 1" },
+          "t7": { "type": "text", "defined": true, "text": "53" },
+          "t8": { "type": "text", "defined": true, "text": "54" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 520.0],
+              [-4.0, 68.0],
+              [-2.0, 10.0],
+              [-1.0, 2.0],
+              [-0.5, 0.625],
+              [0.0, -0.0],
+              [0.5, -0.625],
+              [1.0, -2.0],
+              [2.0, -10.0],
+              [4.0, -68.0],
+              [8.0, -520.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -193.0],
+              [-4.0, -49.0],
+              [-2.0, -13.0],
+              [-1.0, -4.0],
+              [-0.5, -1.75],
+              [0.0, -1.0],
+              [0.5, -1.75],
+              [1.0, -4.0],
+              [2.0, -13.0],
+              [4.0, -49.0],
+              [8.0, -193.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -192.0],
+              [-4.0, -48.0],
+              [-2.0, -12.0],
+              [-1.0, -3.0],
+              [-0.5, -0.75],
+              [0.0, 0.0],
+              [0.5, -0.75],
+              [1.0, -3.0],
+              [2.0, -12.0],
+              [4.0, -48.0],
+              [8.0, -192.0]
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "-3x² - 1" },
+          "t2": { "type": "text", "defined": true, "text": "-3x² - 1" },
+          "t3": { "type": "text", "defined": true, "text": "-3x² - 1 + 1" },
+          "t4": { "type": "text", "defined": true, "text": "-3x² - 1 + 1" },
+          "t5": { "type": "text", "defined": true, "text": "-3 \\; x^{2} - 1 + 1" },
+          "t6": { "type": "text", "defined": true, "text": "-3 \\; x^{2} - 1 + 1" },
+          "t7": { "type": "text", "defined": true, "text": "-28" },
+          "t8": { "type": "text", "defined": true, "text": "-27" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -248.0],
+              [-4.0, -28.0],
+              [-2.0, -2.0],
+              [-1.0, 0.5],
+              [-0.5, 0.4375],
+              [0.0, 0.0],
+              [0.5, -0.4375],
+              [1.0, -0.5],
+              [2.0, 2.0],
+              [4.0, 28.0],
+              [8.0, 248.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 95.0],
+              [-4.0, 23.0],
+              [-2.0, 5.0],
+              [-1.0, 0.5],
+              [-0.5, -0.625],
+              [0.0, -1.0],
+              [0.5, -0.625],
+              [1.0, 0.5],
+              [2.0, 5.0],
+              [4.0, 23.0],
+              [8.0, 95.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 96.0],
+              [-4.0, 24.0],
+              [-2.0, 6.0],
+              [-1.0, 1.5],
+              [-0.5, 0.375],
+              [0.0, 0.0],
+              [0.5, 0.375],
+              [1.0, 1.5],
+              [2.0, 6.0],
+              [4.0, 24.0],
+              [8.0, 96.0]
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "1.5x² - 1" },
+          "t2": { "type": "text", "defined": true, "text": "1.5x² - 1" },
+          "t3": { "type": "text", "defined": true, "text": "1.5x² - 1 + 1" },
+          "t4": { "type": "text", "defined": true, "text": "1.5x² - 1 + 1" },
+          "t5": { "type": "text", "defined": true, "text": "1.5 \\; x^{2} - 1 + 1" },
+          "t6": { "type": "text", "defined": true, "text": "1.5 \\; x^{2} - 1 + 1" },
+          "t7": { "type": "text", "defined": true, "text": "12.5" },
+          "t8": { "type": "text", "defined": true, "text": "13.5" }
+        }
+      ]
+    }
+  ]
+}
