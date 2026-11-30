@@ -607,9 +607,9 @@ const MOVING_COMMANDS: [&str; 3] = ["Locus", "Maximize", "Minimize"];
 /// The lines of a known gap that its mismatches speak against: those that
 /// make a disagreeing object, and those that make an object they read unless
 /// the recording compares that object and it agrees. A line that moves an
-/// object (see [`MOVING_COMMANDS`]) speaks against all it reads. A refused line speaks
-/// against everything it reads: the case stops there, uncompared. Every line
-/// is returned when a mismatch names no line (an extra output, a CAS cell).
+/// object (see [`MOVING_COMMANDS`]) speaks against all it reads. Every line
+/// is returned when a mismatch names no line: an extra output, a CAS cell, or
+/// a refused script line, where the replay stops before it compares anything.
 fn disagreeing_lines<'a>(case: &'a Case, gap: &gaps::KnownGap) -> Vec<&'a String> {
     let lines: Vec<&String> = case_lines(case, Lines::All).collect();
     let own: Vec<Option<String>> = lines.iter().map(|line| assigned_label(line)).collect();
@@ -625,19 +625,10 @@ fn disagreeing_lines<'a>(case: &'a Case, gap: &gaps::KnownGap) -> Vec<&'a String
     let mut wanted: Vec<(&str, bool)> = Vec::new();
     for mismatch in &gap.mismatches {
         let what = mismatch.split_once(':').map_or("", |(_, what)| what);
-        if let Some(at) = what.strip_prefix("script line ") {
-            let at = at.parse::<usize>().ok().and_then(|at| at.checked_sub(1));
-            let Some(line) = at.filter(|&at| at < case.script.len()) else {
-                return lines;
-            };
-            found.insert(line);
-            wanted.extend(reads[line].iter().map(|&label| (label, true)));
-        } else {
-            let Some(&label) = labels.get(what) else {
-                return lines;
-            };
-            wanted.push((label, false));
-        }
+        let Some(&label) = labels.get(what) else {
+            return lines;
+        };
+        wanted.push((label, false));
     }
     let mut seen: BTreeSet<(&str, bool)> = wanted.iter().copied().collect();
     while let Some((label, all)) = wanted.pop() {
@@ -839,11 +830,8 @@ fn a_gap_speaks_against_the_lines_its_mismatches_depend_on() {
         against(&["0:l"]),
         ["a = 1", "b = Floor(a)", "c = Ceil(b)", "l = Minimize(c, a)"]
     );
-    // a refused line ends the replay, so its inputs are not compared either
-    assert_eq!(
-        against(&["0:script line 3"]),
-        ["a = 1", "b = Floor(a)", "c = Ceil(b)"]
-    );
+    // a refused line ends the replay before anything is compared
+    assert_eq!(against(&["0:script line 3"]), all);
     // an object no line names, and a mismatch that is no object
     assert_eq!(against(&["0:q"]), all);
     assert_eq!(against(&["0:output"]), all);

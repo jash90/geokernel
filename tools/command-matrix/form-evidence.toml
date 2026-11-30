@@ -6033,8 +6033,3 @@ cases = ["angle-lines-002", "axes-lines-001", "envelope-circle-001", "envelope-c
 command = "Parabola"
 form = "point,line"
 cases = ["angle-conic-002", "axes-conics-001", "conicforms-pole-002", "conicpaths-locus-002", "conicpaths-parabola-001"]
-
-[[form]]
-command = "Polygon"
-form = "point,point,..."
-cases = ["algebralogic-logic-019", "angle-polygon-001", "angle-polygon-003", "canvas-reviewselection-001", "cas-rejected-004"]
