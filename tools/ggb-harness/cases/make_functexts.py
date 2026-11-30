@@ -722,4 +722,15 @@ case("derivatives", [
     {"action": "set_number", "label": "b", "value": 2},
 ])
 
+# A function of one variable, and a line, take the first of the arguments.
+case("firstargument", [
+    "a = 3", "f(x) = x^2", "A = (0, 1)", "B = (1, 3)", "g = Line(A, B)", "h: y = -x + 2",
+    "n1 = f(a, 4)", "n2 = f(a, 4, 5)", "n3 = g(a, 4)", "n4 = h(a, 4, 5)", "n5 = g(a)",
+    "u(x) = f(x, 1) + g(x, 2)", "n6 = u(a, 7)",
+], [
+    {"action": "set_number", "label": "a", "value": -2},
+    {"action": "move", "label": "B", "x": 1, "y": -1},
+    {"action": "move", "label": "B", "x": 0, "y": 3},
+])
+
 cases.write()

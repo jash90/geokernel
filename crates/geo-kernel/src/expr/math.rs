@@ -18,7 +18,7 @@
 
 use super::special::log_gamma as ln_gamma;
 use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
-use std::f64::consts::{E, FRAC_PI_2, PI};
+use std::f64::consts::{E, EULER_GAMMA, FRAC_PI_2, PI};
 use std::fmt::Write;
 
 /// `Kernel.PI_180`: one degree in radians.
@@ -577,7 +577,7 @@ pub(crate) fn digamma(x: f64) -> f64 {
         return x;
     }
     if x > 0.0 && x <= 1e-5 {
-        return -std::f64::consts::EULER_GAMMA - 1.0 / x;
+        return -EULER_GAMMA - 1.0 / x;
     }
     if x >= 49.0 {
         let inv = 1.0 / (x * x);
@@ -634,8 +634,6 @@ pub(crate) fn polygamma(order: f64, x: f64) -> f64 {
     }
 }
 
-/// `MyDouble.EULER_GAMMA`.
-const EULER_GAMMA: f64 = 0.577_215_664_901_532_9;
 /// `MyMath2.MAXIT`.
 const MAXIT: u32 = 100;
 
