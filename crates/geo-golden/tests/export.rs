@@ -254,12 +254,15 @@ fn corpus() -> Vec<Case> {
                 | Step::SliderAnimation { .. }
                 | Step::Append { .. }
                 | Step::AnchorText { .. }
+                | Step::Animation { .. }
                 | Step::Reload => {
                     panic!("{name}: unexpected step")
                 }
-                Step::Animate { frames } => {
+                Step::Animate { frames, fps } => {
+                    let fps =
+                        fps.unwrap_or(geo_kernel::kernel::animation::MAX_ANIMATION_FRAME_RATE);
                     for _ in 0..*frames {
-                        wb.animate(geo_kernel::kernel::animation::MAX_ANIMATION_FRAME_RATE);
+                        wb.animate(fps);
                     }
                 }
             }
@@ -1017,6 +1020,7 @@ fn without_saved_canvas_styles(wb: &Workbench, view: Option<FileView>) -> String
             && !line.starts_with("$checkboxStyle(")
             && !line.starts_with("$inputBoxStyle(")
             && !line.starts_with("$drawingStyle(")
+            && !line.starts_with("$sliderAnimation(")
     }) {
         writeln!(script, "{line}").unwrap();
     }

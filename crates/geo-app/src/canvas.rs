@@ -1203,6 +1203,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
     app.view = Some((rect.core(), cam.transform(w, h)));
+    // The work of an animation frame, its step and the drawing of the view:
+    // the pacing of the next frame reads it (`animate_sliders`).
+    if let Some(start) = app.animation_frame_start.take() {
+        app.animation_work = Some(start.elapsed());
+    }
 }
 
 fn camera_bounds(
@@ -1291,27 +1296,38 @@ fn zoom_click(app: &mut App, cam: &mut Camera, factor: f64, at: (f64, f64), w: f
 /// Plays the animated sliders: a frame every thirtieth of a second, with
 /// the frame rate the time since the last frame gives
 /// (`AnimationManager.sliderStep`; the first frame runs at the highest rate).
+/// The timer paces itself with the work of the frames that changed
+/// something (`adaptFrameRate`): only 80% of the time goes into them.
 fn animate_sliders(app: &mut App, ui: &Ui) {
-    use geo_kernel::kernel::animation::MAX_ANIMATION_FRAME_RATE;
+    use geo_kernel::kernel::animation::{adapt_frame_rate, frame_delay, MAX_ANIMATION_FRAME_RATE};
     if !app.wb.is_animating() {
         app.animation_time = None;
         return;
     }
     let now = ui.input(|i| i.time);
-    let delay = 1.0 / MAX_ANIMATION_FRAME_RATE;
+    let frame_rate = app.animation_frame_rate.unwrap_or(MAX_ANIMATION_FRAME_RATE);
+    let delay = frame_delay(frame_rate);
     let rate = match app.animation_time {
-        Some(last) if now - last < delay => {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_secs_f64(delay - (now - last)));
+        Some(last) if now - last < delay.as_secs_f64() => {
+            let rest = delay.saturating_sub(std::time::Duration::from_secs_f64(now - last));
+            ui.ctx().request_repaint_after(rest);
             return;
         }
         Some(last) => 1.0 / (now - last),
         None => MAX_ANIMATION_FRAME_RATE,
     };
-    app.wb.animate(rate);
+    app.animation_frame_start = Some(std::time::Instant::now());
+    let changed = app.wb.animate(rate);
     app.animation_time = Some(now);
-    ui.ctx()
-        .request_repaint_after(std::time::Duration::from_secs_f64(delay));
+    let frame_rate = if changed {
+        app.animation_work.map_or(frame_rate, |work| {
+            adapt_frame_rate(frame_rate, work.as_secs_f64() * 1000.0)
+        })
+    } else {
+        frame_rate
+    };
+    app.animation_frame_rate = Some(frame_rate);
+    ui.ctx().request_repaint_after(frame_delay(frame_rate));
 }
 
 fn sample_loci(app: &mut App, ui: &Ui, t: ViewTransform) {

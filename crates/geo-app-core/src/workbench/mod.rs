@@ -1529,9 +1529,11 @@ impl Workbench {
         self.construction.is_animating()
     }
 
-    /// Whether something can be played or paused: a slider has an animation.
+    /// Whether the reference draws its play button: an object with a
+    /// constant speed plays (`needToShowAnimationButton`). One whose speed
+    /// is a number object or an expression has no button.
     pub fn has_animation(&self) -> bool {
-        self.construction.has_animations()
+        self.construction.needs_animation_button()
     }
 
     /// Plays or pauses the animation, as the reference's play button does
@@ -1578,6 +1580,8 @@ impl Workbench {
     }
 }
 
+#[cfg(test)]
+mod animation_tests;
 mod editor;
 mod file;
 mod properties;

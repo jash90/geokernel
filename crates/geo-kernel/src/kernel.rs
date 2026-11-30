@@ -1188,11 +1188,27 @@ pub struct Construction {
     /// end points). Kept outside [`Value`] so that it stays 48 bytes; absent
     /// while the coefficients are those of the end points.
     segment_carriers: std::collections::BTreeMap<Id, (f64, f64, f64)>,
-    /// The animations of the sliders, see [`Construction::animate`].
+    /// The animations of the sliders and of the points on paths, see
+    /// [`Construction::animate`].
     animations: std::collections::BTreeMap<Id, animation::Animation>,
     /// Whether the animation timer runs (`AnimationManager.isRunning`); a
     /// playing slider moves only while it does.
     animation_running: bool,
+    /// The counter of animation starts (see
+    /// [`Construction::set_animation_playing`]): the animation started last
+    /// steps first.
+    animation_serial: u64,
+    /// Whether a file is being saved (`Kernel.isSaving`): no frame runs
+    /// meanwhile.
+    saving: bool,
+    /// The sliders that jump to random values (`GeoNumeric.setRandom`).
+    random_sliders: std::collections::BTreeSet<Id>,
+    /// The numbers random sliders jump to.
+    random: animation::JavaRandom,
+    /// Where the animation of a point made by `Point(path)` goes on from:
+    /// GeoGebra's `GeoPoint.animationValue`, the normalized path parameter
+    /// (0 to 1) of its last `setCoords`.
+    path_animation_values: std::collections::BTreeMap<Id, f64>,
     /// Objects commands asked to hide (see
     /// [`Construction::take_hidden_requests`]).
     hidden_requests: Vec<Id>,
@@ -2522,9 +2538,14 @@ impl Construction {
         self.segment_carriers.split_off(&Id(at.len));
         self.strokes.split_off(&Id(at.len));
         self.animations.split_off(&Id(at.len));
+        for animation in self.animations.values_mut() {
+            animation.drop_speed_object_from(at.len);
+        }
         if !self.animations.values().any(|a| a.playing) {
             self.animation_running = false;
         }
+        self.random_sliders.split_off(&Id(at.len));
+        self.path_animation_values.split_off(&Id(at.len));
         self.hidden_requests.retain(|id| id.0 < at.len);
         self.slider_styles.split_off(&Id(at.len));
         self.slider_default_slots.split_off(&Id(at.len));
@@ -3679,6 +3700,11 @@ impl Construction {
             }
             Def::Path(d) if d.has_state() => {
                 let state = saved_path.unwrap_or_else(|| d.create(self));
+                // `GeoPoint.setCoords`: the animation of the point goes on
+                // from the parameter it was placed at
+                if let Def::Path(PathDef::On { path }) = def {
+                    self.remember_path_animation_value(id, path, &state);
+                }
                 self.paths.push((id.0, state));
                 PathDef::value(&state)
             }
@@ -4142,6 +4168,9 @@ impl Construction {
         if new.same(&self.paths[slot].1) {
             return Ok(0);
         }
+        if let PathDef::On { path } = d {
+            self.remember_path_animation_value(id, path, &new);
+        }
         self.cell_inputs.remove(&id);
         self.paths[slot].1 = new;
         self.values[id.0] = PathDef::value(&new);
@@ -4223,6 +4252,11 @@ impl Construction {
             }
             let v = self.clamp_slider(id, v);
             (Def::Number(v), v)
+        } else if let Def::Angle(_) = new_def {
+            // `GeoAngle.setValue` ends in `GeoNumeric.setValue`: an angle
+            // with an interval stays in it
+            let v = self.clamp_slider(id, v);
+            (Def::Angle(v), v)
         } else {
             (new_def, v)
         };
@@ -5959,6 +5993,9 @@ impl Construction {
         }
         if state.same(&self.paths[slot].1) {
             return Ok(0);
+        }
+        if let Def::Path(PathDef::On { path }) = def {
+            self.remember_path_animation_value(id, path, &state);
         }
         self.paths[slot].1 = state;
         self.values[id.0] = PathDef::value(&state);

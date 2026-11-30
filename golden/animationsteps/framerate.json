@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "animationsteps-framerate-001",
+      "group": "animationsteps",
+      "script": [
+        "a = Slider(0, 10)",
+        "b = 2 a"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "animation", "label": "a", "type": 1, "playing": true },
+        { "action": "animate", "fps": 6.0, "frames": 10.0 },
+        { "action": "animate", "fps": 15.0, "frames": 10.0 },
+        { "action": "animate", "frames": 10.0 },
+        { "action": "animate", "fps": 6.0, "frames": 10.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.67 },
+          "b": { "type": "number", "defined": true, "value": 3.34 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.33 },
+          "b": { "type": "number", "defined": true, "value": 4.66 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.67 },
+          "b": { "type": "number", "defined": true, "value": 5.34 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.33 },
+          "b": { "type": "number", "defined": true, "value": 8.66 }
+        }
+      ]
+    }
+  ]
+}

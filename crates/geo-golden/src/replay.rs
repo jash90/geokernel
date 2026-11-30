@@ -256,7 +256,9 @@ fn replay_document(case: &Case) -> CaseOutcome {
                         format!("cannot set outlying intersections of `{label}`: {error:?}")
                     })
             }
-            Step::Animate { .. } => Err("unexpected animation in a deletion case".into()),
+            Step::Animation { .. } | Step::Animate { .. } => {
+                Err("unexpected animation in a deletion case".into())
+            }
         };
         if let Err(error) = result {
             out.mismatches
@@ -282,6 +284,54 @@ fn replay_document(case: &Case) -> CaseOutcome {
         replay_spreadsheet(&mut document, &mut out, actions);
     }
     out
+}
+
+/// The animation properties of one object, in the order the harness sets
+/// them: the type, the speed, the increment, the random flag, the seed,
+/// then whether it plays, which also starts the timer (the Animation On
+/// menu item).
+fn animate_properties(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, String> {
+    let Step::Animation {
+        label,
+        mode,
+        speed,
+        step,
+        random,
+        seed,
+        playing,
+    } = step
+    else {
+        unreachable!("only the `animation` step reaches here");
+    };
+    let id = c
+        .id(label)
+        .ok_or_else(|| format!("unknown object `{label}`"))?;
+    // The reference sets the type and the playing flag without complaint
+    // on an object that cannot animate: it then simply does not move.
+    if let Some(mode) = mode {
+        c.set_animation_mode(id, *mode);
+    }
+    if let Some(speed) = speed {
+        c.set_animation_speed(id, speed)
+            .map_err(|error| format!("speed of `{label}`: {error}"))?;
+    }
+    if let Some(step) = step {
+        c.set_animation_step(id, step)
+            .map_err(|error| format!("increment of `{label}`: {error}"))?;
+    }
+    if let Some(random) = random {
+        if !c.set_slider_random(id, *random) {
+            return Err(format!("`{label}` is not a free number"));
+        }
+    }
+    if let Some(seed) = seed {
+        c.set_random_seed(*seed);
+    }
+    if let Some(playing) = playing {
+        c.set_animation_playing(id, *playing);
+        c.set_animation_running(true);
+    }
+    Ok(None)
 }
 
 fn check_slider_animation(
@@ -791,9 +841,11 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
                 .map(|recomputed| (recomputed > 0).then_some(id))
                 .map_err(|e| format!("outlying intersections of `{label}`: {e}"))
         }
-        Step::Animate { frames } => {
+        Step::Animation { .. } => animate_properties(c, step),
+        Step::Animate { frames, fps } => {
+            let fps = fps.unwrap_or(geo_kernel::kernel::animation::MAX_ANIMATION_FRAME_RATE);
             for _ in 0..*frames {
-                c.animate(geo_kernel::kernel::animation::MAX_ANIMATION_FRAME_RATE);
+                c.animate(fps);
             }
             Ok(None)
         }

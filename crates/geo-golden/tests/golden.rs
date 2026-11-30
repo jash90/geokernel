@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 8160;
+const MIN_GOLDEN_CASES: usize = 8192;
 
 #[test]
 fn fit_lines_match_raw_geogebra_coefficients() {
@@ -159,6 +159,19 @@ fn line_operators_match_geogebra() {
         .filter(|(id, _)| id.starts_with("lineops-"))
         .collect();
     let report = report::evaluate(&cases, &gaps);
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+/// Every animated object makes the steps of the reference at a fixed frame
+/// rate: the four types, speeds read from objects, random sliders with a
+/// seed, points on paths, angles, the order of the objects, a locus and
+/// degenerate intervals (`cases/animationsteps.json`).
+#[test]
+fn animation_steps_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("animationsteps-"));
+    assert_eq!(cases.len(), 32);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
 

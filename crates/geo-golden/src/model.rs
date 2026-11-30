@@ -198,9 +198,27 @@ pub enum Step {
     Redefine {
         line: String,
     },
-    /// Animation frames of the playing sliders at the highest frame rate.
+    /// Animation frames of the playing objects at the highest frame rate,
+    /// or at `fps` (6 to 30) frames per second.
     Animate {
         frames: u32,
+        fps: Option<f64>,
+    },
+    /// Animation properties of one object, as its properties dialog and the
+    /// reader of a saved file set them; every property is optional.
+    Animation {
+        label: String,
+        /// The saved code of the type.
+        mode: Option<u8>,
+        /// The speed: a number, a number object or an expression.
+        speed: Option<String>,
+        /// The increment; an undefined number makes it automatic.
+        step: Option<String>,
+        /// Whether a slider jumps to random values.
+        random: Option<bool>,
+        /// The seed of those values.
+        seed: Option<i32>,
+        playing: Option<bool>,
     },
 }
 
@@ -228,7 +246,15 @@ struct RawStep {
     error: Option<String>,
     reference_parse_error: Option<bool>,
     frames: Option<f64>,
+    fps: Option<f64>,
     options: Option<AnimationOptions>,
+    #[serde(rename = "type")]
+    animation_type: Option<f64>,
+    speed: Option<String>,
+    step: Option<String>,
+    random: Option<bool>,
+    seed: Option<f64>,
+    playing: Option<bool>,
 }
 
 impl<'de> Deserialize<'de> for Step {
@@ -247,6 +273,21 @@ impl<'de> Deserialize<'de> for Step {
         }
         if raw.action != "reject" && raw.error.is_some() {
             return Err(D::Error::custom("only step `reject` takes `error`"));
+        }
+        if raw.action != "animate" && raw.fps.is_some() {
+            return Err(D::Error::custom("only step `animate` takes `fps`"));
+        }
+        if raw.action != "animation"
+            && (raw.animation_type.is_some()
+                || raw.speed.is_some()
+                || raw.step.is_some()
+                || raw.random.is_some()
+                || raw.seed.is_some()
+                || raw.playing.is_some())
+        {
+            return Err(D::Error::custom(
+                "only step `animation` takes `type`, `speed`, `step`, `random`, `seed` and `playing`",
+            ));
         }
         if raw.action != "set_number" && raw.infinity.is_some() {
             return Err(D::Error::custom("only `set_number` takes `infinity`"));
@@ -403,8 +444,55 @@ impl<'de> Deserialize<'de> for Step {
                 if frames.fract() != 0.0 || !(1.0..=10_000.0).contains(&frames) {
                     return Err(D::Error::custom("step `animate` needs 1 to 10000 frames"));
                 }
+                let fps = match raw.fps {
+                    None => None,
+                    Some(fps) if (6.0..=30.0).contains(&fps) => Some(fps),
+                    Some(_) => {
+                        return Err(D::Error::custom(
+                            "step `animate` needs a frame rate from 6 to 30",
+                        ));
+                    }
+                };
                 Ok(Step::Animate {
                     frames: frames as u32,
+                    fps,
+                })
+            }
+            "animation" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom(
+                        "step `animation` takes only `label`, `type`, `speed`, `step`, \
+                         `random`, `seed` and `playing`",
+                    ));
+                }
+                let whole = |value: f64, name: &str| -> Result<i64, D::Error> {
+                    if value.fract() != 0.0 {
+                        return Err(D::Error::custom(format!(
+                            "step `animation` needs a whole `{name}`"
+                        )));
+                    }
+                    Ok(value as i64)
+                };
+                let mode = match raw.animation_type {
+                    None => None,
+                    Some(code) => Some(u8::try_from(whole(code, "type")?).map_err(|_| {
+                        D::Error::custom("step `animation` needs a type code from 0 to 255")
+                    })?),
+                };
+                let seed = match raw.seed {
+                    None => None,
+                    Some(seed) => Some(i32::try_from(whole(seed, "seed")?).map_err(|_| {
+                        D::Error::custom("step `animation` needs a seed that fits an int")
+                    })?),
+                };
+                Ok(Step::Animation {
+                    label: raw.label.ok_or_else(|| need("label"))?,
+                    mode,
+                    speed: raw.speed,
+                    step: raw.step,
+                    random: raw.random,
+                    seed,
+                    playing: raw.playing,
                 })
             }
             other => Err(D::Error::custom(format!("unknown action `{other}`"))),

@@ -117,6 +117,10 @@ pub struct PathState {
     temp_ty: i32,
     region: RegionState,
     function_bounds: Option<[f64; 2]>,
+    /// The parameter right after the last `pointChanged` of a `setCoords`:
+    /// where GeoGebra's `GeoPoint.animationValue` starts from. Derived
+    /// state, not part of [`Self::same`].
+    placed_t: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -172,6 +176,7 @@ impl PathState {
             temp_ty: -1,
             region: RegionState::Boundary,
             function_bounds: None,
+            placed_t: f64::NAN,
         }
     }
 
@@ -365,7 +370,14 @@ impl PathState {
         self.temp_t = self.t;
         self.temp_ty = self.ty;
         path.point_changed(self);
+        self.placed_t = self.t;
         self.finish_projection();
+    }
+
+    /// The parameter the last `setCoords` projected the point to, before
+    /// an undefined projection gave the previous one back.
+    pub(crate) fn animation_parameter(&self) -> f64 {
+        self.placed_t
     }
 
     fn finish_projection(&mut self) {
@@ -450,7 +462,7 @@ pub(crate) fn inverse_inf_function(z: f64) -> f64 {
 }
 
 /// `PathNormalizer.toParentPathParameter`.
-fn to_parent(parameter: f64, min: f64, max: f64) -> f64 {
+pub(crate) fn to_parent(parameter: f64, min: f64, max: f64) -> f64 {
     let mut tn = parameter;
     // for points as paths (min = max = 0)
     if min == max {
@@ -471,7 +483,7 @@ fn to_parent(parameter: f64, min: f64, max: f64) -> f64 {
 }
 
 /// `PathNormalizer.toNormalizedPathParameter`.
-fn to_normalized(p: f64, min: f64, max: f64) -> f64 {
+pub(crate) fn to_normalized(p: f64, min: f64, max: f64) -> f64 {
     let mut t = p;
     if min == max {
         return 0.0;

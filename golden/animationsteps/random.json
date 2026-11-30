@@ -1,0 +1,180 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "animationsteps-random-001",
+      "group": "animationsteps",
+      "script": [
+        "a = Slider(0, 10, 1)",
+        "b = 3 a"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "animation", "label": "a", "random": true, "seed": 1, "playing": true },
+        { "action": "animate", "frames": 30.0 },
+        { "action": "animate", "frames": 1.0 },
+        { "action": "animate", "frames": 29.0 },
+        { "action": "animate", "frames": 1.0 },
+        { "action": "animate", "frames": 60.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "b": { "type": "number", "defined": true, "value": 24.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "b": { "type": "number", "defined": true, "value": 24.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "number", "defined": true, "value": 12.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 9.0 }
+        }
+      ]
+    },
+    {
+      "id": "animationsteps-random-002",
+      "group": "animationsteps",
+      "script": [
+        "a = Slider(0, 10, 1)",
+        "b = Slider(0, 10, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "animation", "label": "a", "random": true, "seed": 3, "playing": true },
+        { "action": "animation", "label": "b", "random": true, "playing": true },
+        { "action": "animate", "frames": 31.0 },
+        { "action": "animation", "label": "a", "playing": false },
+        { "action": "animation", "label": "a", "playing": true },
+        { "action": "animate", "frames": 30.0 },
+        { "action": "animate", "frames": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "animationsteps-random-003",
+      "group": "animationsteps",
+      "script": [
+        "a = Slider(0, 10)",
+        "b = 3 a"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "animation", "label": "a", "random": true, "seed": 5, "playing": true },
+        { "action": "animate", "frames": 31.0 },
+        { "action": "animate", "frames": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.02 },
+          "b": { "type": "number", "defined": true, "value": 6.0600000000000005 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.34 },
+          "b": { "type": "number", "defined": true, "value": 1.02 }
+        }
+      ]
+    },
+    {
+      "id": "animationsteps-random-004",
+      "group": "animationsteps",
+      "script": [
+        "a = Slider(0, 10, 2)",
+        "b = Slider(0, 10, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "animation", "label": "a", "random": true, "seed": 7, "playing": true },
+        { "action": "animation", "label": "b", "speed": "2", "random": true, "playing": true },
+        { "action": "animate", "frames": 16.0 },
+        { "action": "animate", "frames": 15.0 },
+        { "action": "animate", "frames": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 8.0 }
+        }
+      ]
+    }
+  ]
+}
