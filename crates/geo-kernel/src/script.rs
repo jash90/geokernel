@@ -900,8 +900,11 @@ fn evaluate_arguments(
 /// The error of a command whose operands were evaluated, with the labels
 /// of the anonymous objects replaced by the operands as written.
 fn name_operands(error: &str, operands: &[(String, String)]) -> String {
+    // the last one first: `arg1` is a prefix of `arg10`
     operands
         .iter()
+        .rev()
+        .filter(|(label, _)| label.starts_with('\0'))
         .fold(error.to_owned(), |error, (label, source)| {
             error.replace(label.as_str(), source)
         })
@@ -1945,8 +1948,14 @@ pub(crate) fn relation_or_region_argument(c: &mut Construction, arg: &str) -> Re
     if crate::expr::equation::split_equation(&call).is_ok() {
         return crate::expr::equation::define(c, &label, &call);
     }
-    define_after_label(c, &label, &call)?
-        .ok_or_else(|| format!("cannot evaluate command input `{arg}`"))
+    let before = c.checkpoint();
+    define_expression_or_command(c, &label, &call).or_else(|error| {
+        c.discard_since(before);
+        // as in `define_from_arguments`; what the command makes besides its
+        // output has no label either
+        let evaluated = saved_argument(c, &call, 0).map_err(|_| error)?;
+        Ok(c.id(&evaluated).expect("the argument was just evaluated"))
+    })
 }
 
 /// A formatting command accepts a geometry command as its first argument.
