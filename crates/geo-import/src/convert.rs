@@ -1906,7 +1906,24 @@ impl Converter {
             step_source: expression(&animation.step, step),
         };
         match property.apply(&mut self.kernel) {
-            Ok(()) => self.out.script.push(property.to_string()),
+            Ok(()) => {
+                let refused = matches!(
+                    &property,
+                    Property::SliderAnimation {
+                        speed_source: Some(_),
+                        ..
+                    }
+                ) && self
+                    .kernel
+                    .animation(id)
+                    .is_some_and(|a| a.speed_object.is_none() && !a.speed.is_nan());
+                if refused {
+                    self.out.notes.push(format!(
+                        "animation of `{label}`: its saved speed is not a number"
+                    ));
+                }
+                self.out.script.push(property.to_string());
+            }
             Err(reason) => self
                 .out
                 .notes

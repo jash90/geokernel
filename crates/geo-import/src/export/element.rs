@@ -495,7 +495,11 @@ impl<'a> Writer<'a> {
                 number(a.step)
             };
             let mut attrs = vec![("step", step.as_str())];
-            if let Some(speed) = speed_object.as_deref() {
+            let saved_speed = number(a.speed);
+            if let Some(speed) = speed_object
+                .as_deref()
+                .or((a.speed != 1.0).then_some(saved_speed.as_str()))
+            {
                 attrs.push(("speed", speed));
             }
             attrs.extend([("type", mode.as_str()), ("playing", flag(a.playing))]);

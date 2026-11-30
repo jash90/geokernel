@@ -259,14 +259,15 @@ impl Property {
                 }
                 let mode = AnimationMode::from_code(i64::from(*mode));
                 c.restore_animation(id, Animation::saved(*step, *speed, mode, true), *running);
-                // The reader of a saved file evaluates the expressions of
-                // the speed and the increment (`processAnimationSpeedList`).
+                // The reader of a saved file evaluates the expressions of the
+                // speed and the increment (`processAnimationSpeedList`); one
+                // that is no number (any more) leaves the default.
                 if let Some(source) = speed_source.as_deref() {
-                    c.set_animation_speed(id, source)?;
+                    let _ = c.set_animation_speed(id, source);
                 }
                 if let Some(source) = step_source.as_deref().filter(|_| step.is_none()) {
                     if matches!(c.def(id), crate::Def::Number(_) | crate::Def::Angle(_)) {
-                        c.set_animation_step(id, source)?;
+                        let _ = c.set_animation_step(id, source);
                     }
                 }
                 Ok(())

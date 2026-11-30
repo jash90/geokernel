@@ -2538,6 +2538,9 @@ impl Construction {
         self.segment_carriers.split_off(&Id(at.len));
         self.strokes.split_off(&Id(at.len));
         self.animations.split_off(&Id(at.len));
+        for animation in self.animations.values_mut() {
+            animation.drop_speed_object_from(at.len);
+        }
         if !self.animations.values().any(|a| a.playing) {
             self.animation_running = false;
         }

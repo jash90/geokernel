@@ -69,3 +69,108 @@ fn a_saved_animation_restarts_on_load_and_is_saved_again() {
         "{text}"
     );
 }
+
+fn file(extra: &str) -> Workbench {
+    let xml = format!(
+        "<geogebra><kernel><startAnimation val=\"true\"/></kernel><construction>\
+         <element type=\"numeric\" label=\"b\"><value val=\"2\"/></element>\
+         <element type=\"numeric\" label=\"a\"><value val=\"3\"/>\
+         <slider min=\"0\" max=\"10\" width=\"200\" x=\"40\" y=\"40\" horizontal=\"true\"/>\
+         <animation step=\"1\" speed=\"b + 1\" type=\"1\" playing=\"true\"/></element>\
+         <element type=\"point\" label=\"M\"><coords x=\"1\" y=\"0\" z=\"1\"/></element>\
+         <element type=\"point\" label=\"A\"><coords x=\"2\" y=\"0\" z=\"1\"/></element>\
+         <command name=\"Circle\"><input a0=\"M\" a1=\"A\"/><output a0=\"c\"/></command>\
+         <command name=\"Point\"><input a0=\"c\"/><output a0=\"P\"/></command>\
+         <element type=\"point\" label=\"P\"><coords x=\"0\" y=\"0\" z=\"1\"/>\
+         <animation step=\"1\" {extra} type=\"1\" playing=\"true\"/></element>\
+         </construction></geogebra>"
+    );
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "animation.ggb").unwrap();
+    wb
+}
+
+fn at(wb: &Workbench, label: &str) -> (f64, f64) {
+    let c = wb.construction();
+    match c.value(c.id(label).unwrap()) {
+        Value::Point { x, y } => (x, y),
+        v => panic!("{v:?}"),
+    }
+}
+
+/// A drag of a point that animates is in the journal: undo takes it back.
+#[test]
+fn undo_takes_back_the_drag_of_an_animated_point() {
+    let mut wb = file("");
+    for _ in 0..30 {
+        wb.animate(30.0);
+    }
+    let id = wb.construction().id("P").unwrap();
+    wb.set_animation_running(false);
+    wb.move_point(id, 1.0, 1.0);
+    let dragged = at(&wb, "P");
+    assert!((dragged.1 - 1.0).abs() < 1e-9, "{dragged:?}");
+    assert!(wb.undo());
+    let undone = at(&wb, "P");
+    assert!((undone.1 - 1.0).abs() > 1e-3, "{undone:?}");
+    assert!(wb.redo());
+    let redone = at(&wb, "P");
+    assert!((redone.1 - 1.0).abs() < 1e-9, "{redone:?}");
+}
+
+/// The object a speed is read from keeps its meaning after a rebuild; one
+/// that is deleted leaves a constant speed.
+#[test]
+fn a_speed_object_survives_rebuilds_and_its_deletion() {
+    let mut wb = file("");
+    let speed = |wb: &Workbench| {
+        let c = wb.construction();
+        let a = c.id("a").unwrap();
+        (c.animation_speed(a), c.animation_speed_source(a))
+    };
+    let read = |value: f64| (Some(value), Some("b + 1".to_owned()));
+    assert_eq!(speed(&wb), read(3.0));
+    wb.run_line("Q = (5, 5)").unwrap();
+    assert!(wb.undo());
+    assert_eq!(speed(&wb), read(3.0));
+    // the numbering of the objects changes
+    let m = wb.construction().id("M").unwrap();
+    assert!(wb.delete(m));
+    assert_eq!(speed(&wb), read(3.0));
+    assert!(wb.undo());
+    let b = wb.construction().id("b").unwrap();
+    assert!(wb.set_number(b, 4.0));
+    assert_eq!(speed(&wb), read(5.0));
+    assert!(wb.delete(b));
+    assert_eq!(speed(&wb).1, None);
+    assert!(wb.is_animating());
+    assert!(wb.animate(30.0) || wb.animate(30.0));
+    wb.run_line("Q = (5, 5)").unwrap();
+    assert!(wb.undo());
+    assert!(wb.is_animating());
+    assert!(wb.undo());
+    assert_eq!(speed(&wb), read(5.0));
+}
+
+/// A speed that is no number object plays at the default, with a note.
+#[test]
+fn a_refused_speed_plays_at_the_default() {
+    let wb = file("speed=\"nothing(here\"");
+    let c = wb.construction();
+    let p = c.id("P").unwrap();
+    assert_eq!(c.animation_speed(p), Some(1.0));
+    assert!(wb.is_animating());
+}
+
+/// A constant speed of a point is saved.
+#[test]
+fn the_speed_of_an_animated_point_is_saved() {
+    let wb = file("speed=\"2\"");
+    let bytes = wb.export_ggb(None).unwrap();
+    let saved = geo_import::archive::extract_xml(&bytes).unwrap();
+    let saved: &str = &saved;
+    assert!(
+        saved.contains("<animation step=\"1\" speed=\"2\" type=\"1\" playing=\"true\"/>"),
+        "{saved}"
+    );
+}

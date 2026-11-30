@@ -88,8 +88,8 @@ pub struct Animation {
     position: f64,
     /// `1` or `-1`.
     direction: f64,
-    /// The value the last frame set, `NaN` after a value set by hand: a
-    /// frame's value is not journaled.
+    /// The value the last frame set (the path parameter of a point), `NaN`
+    /// after a value set by hand: a frame's value is not journaled.
     frame_value: f64,
     /// When the animation was started last: the animation started last
     /// steps first.
@@ -152,6 +152,14 @@ const AUTO_STEP_MUL_ANGLE: f64 = 0.0025;
 const DEFAULT_SLIDER_INCREMENT: f64 = 0.1;
 
 impl Animation {
+    /// A rollback to `len` objects: a speed object that goes leaves the
+    /// value it had.
+    pub(super) fn drop_speed_object_from(&mut self, len: usize) {
+        if self.speed_object.is_some_and(|object| object.0 >= len) {
+            self.speed_object = None;
+        }
+    }
+
     /// A saved animation: the increment is automatic without a step.
     pub fn saved(step: Option<f64>, speed: f64, mode: AnimationMode, playing: bool) -> Self {
         Self {
@@ -311,13 +319,6 @@ impl Construction {
     pub fn carry_animations_from(&mut self, old: &Construction) {
         // the numbers a random slider draws go on as they did
         self.random = old.random;
-        for (&old_id, &value) in &old.path_animation_values {
-            if let Some(id) = self.id(old.label(old_id)) {
-                if self.is_point_on_path(id) {
-                    self.path_animation_values.insert(id, value);
-                }
-            }
-        }
         let mut carried = std::collections::BTreeSet::new();
         for (&old_id, animation) in &old.animations {
             let Some(id) = self.id(old.label(old_id)) else {
@@ -334,15 +335,19 @@ impl Construction {
             {
                 continue;
             }
+            // only what a frame set: a value set by hand and a point dragged
+            // are in the journal, which undo and redo follow
             match self.def(id) {
-                // only a value a frame set: one set by hand is in the journal,
-                // which undo and redo follow
                 Def::Path(PathDef::On { .. }) => {
                     if let (Some(state), Some(Def::Path(d))) =
                         (old.path_state(old_id), self.defs.get(id.0).copied())
                     {
-                        // frames moved the point beyond what the journal holds
-                        let _ = self.restore_path_state(id, d.update(self, &state));
+                        if state.parameter() == animation.frame_value {
+                            let _ = self.restore_path_state(id, d.update(self, &state));
+                            if let Some(&value) = old.path_animation_values.get(&old_id) {
+                                self.path_animation_values.insert(id, value);
+                            }
+                        }
                     }
                 }
                 _ => {
@@ -353,7 +358,15 @@ impl Construction {
                     }
                 }
             }
-            self.animations.insert(id, *animation);
+            // the speed object of the old construction is another object
+            // here, and one that had gone is back
+            let mut animation = *animation;
+            animation.speed_object = animation
+                .speed_object
+                .and_then(|object| self.id(old.label(object)))
+                .filter(|&object| self.kind(object).is_number())
+                .or(self.animations[&id].speed_object);
+            self.animations.insert(id, animation);
             carried.insert(id);
         }
         // An object the old construction did not animate was started by its
@@ -983,6 +996,7 @@ impl Construction {
             state.update_coords();
             self.paths[slot].1 = state;
             self.values[id.0] = PathDef::value(&state);
+            a.frame_value = state.parameter();
         }
         self.path_animation_values.insert(id, position);
         self.animations.insert(id, a);
