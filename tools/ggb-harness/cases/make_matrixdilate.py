@@ -191,4 +191,116 @@ case("dilatecarrier", [
     "n = Length(Dilate({r64}, 2))",
 ], [])
 
+# Lists whose elements are transformed geometry (`transformList`): a polygon,
+# a Cartesian curve or a function graph is an image of the named object that
+# the list reads again whenever it is sampled. Its factor, its centre, the
+# vertices and an undefined factor; `Element`, `First`, `Last`, `Take` and
+# `Reverse` of such a list copy the image.
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "S = (1, 1)", "n = 2", "w = Dilate({p}, n, S)",
+    "d = Element(w, 1)", "ar = Area(d)", "v = Vertex(d, 2)", "P = Point(d)", "Z = Centroid(d)",
+    "I = Intersect(d, xAxis)",
+], [setn("n", 0), setn("n", -1), mv("S", 2, 3), mv("B", 0, 3), setn("n", 2)])
+case("dilateleaves", [
+    "a = 1", "k = Curve(t, t^2 + a, t, 0, 1)", "S = (1, 1)", "n = 2", "w = Dilate({k}, n, S)",
+    "d = Element(w, 1)", "P = Point(d, 0.25)", "L = Length(d, 0, 1)",
+], [setn("n", 0), setn("n", -1), mv("S", -1, 3), setn("a", 2), setn("n", 2)])
+case("dilateleaves", [
+    "f(x) = x^2", "S = (1, 1)", "n = 2", "w = Dilate({f}, n, S)",
+    "d = Element(w, 1)", "h(x) = d(x) + 1", "r = d(0.5)",
+], [setn("n", -2), setn("n", 0), mv("S", -1, 3), setn("n", 0.5), setn("n", 1)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "k = Curve(t, t^2, t, 0, 1)", "f(x) = x^2", "l = {{p}, {k, f}}", "w = Dilate(l, 2)",
+], [mv("B", 0, 3)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "k = Curve(t, t^2, t, 0, 1)", "f(x) = x^2", "S = (1, 1)", "n = 2",
+    "l = {p, k, f, A, 1}", "w = Dilate(l, n, S)",
+], [setn("n", 0), setn("n", -1), mv("S", 2, 3), mv("B", 0, 3), setn("n", 2)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "i = 1", "Q = (1/i, 1)", "l = {p, Q, 2}", "w = Dilate(l, 2)",
+], [setn("i", 0), setn("i", 1)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "E = (2, 2)", "q = Polygon(A, E, C)", "l = {p}", "w = Dilate(l, 2, A)",
+], [{"action": "redefine", "line": "l = {q}"}, mv("E", 3, 1),
+    {"action": "redefine", "line": "l = {p, q}"}, mv("B", 1, 1)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "k = Curve(t, t^2, t, 0, 1)", "u = 2", "n = If(u > 0, u, ?)", "l = {p, k}", "w = Dilate(l, n)",
+], [setn("u", 0), setn("u", 4), setn("u", 2)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "n = 2", "l = {p}", "w = Dilate(l, n)", "i = 1", "d = Element(w, i)",
+    "ar = Area(d)", "v = Vertex(d, 2)",
+], [setn("i", 2), mv("B", 1, 3), setn("i", 1), setn("n", 3)])
+case("dilateleaves", [
+    "a = 1", "k = Curve(t, a t, t, 0, 1)", "j = Curve(t, t + 1, t, -1, 1)",
+    "l = {k, j}", "n = 2", "w = Dilate(l, n)", "i = 1", "d = Element(w, i)",
+    "P = Point(d, 0.25)", "L = Length(d, 0, 1)",
+], [setn("i", 2), setn("n", 3), setn("i", 3), setn("i", 0), setn("i", -1), setn("i", 2.6), setn("i", 1)])
+case("dilateleaves", [
+    "k = Curve(t, t^2, t, 0, 1)", "f(x) = x^2", "l = {k, f}", "n = 2", "w = Dilate(l, n)",
+    "h = First(w)", "i = Last(w)", "j = Take(w, 2, 2)", "r = Reverse(w)",
+    "d = Element(h, 1)", "e = Element(i, 1)", "g = Element(j, 1)", "m = Element(r, 2)",
+    "P = Point(d, 0.25)", "s = e(3)", "t = g(3)", "L = Length(m, 0, 1)", "q = Length(w)",
+], [setn("n", 3), setn("n", 1)])
+case("dilateleaves", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "k = Curve(t, t^2, t, 0, 1)", "n = 2", "l = {p, k}", "w = Dilate(l, n)", "d = Element(w, 1)",
+    "ar = Area(d)",
+], [setn("n", 3), {"action": "reload_ggb"}, {"action": "reload"},
+    {"action": "add", "line": "e = Element(w, 2)"}, {"action": "undo"}, mv("B", 1, 1)])
+
+# `Element` of a plain list copies the curve, the function or the polygon
+# it selects (`AlgoListElement`), and the copy follows the list.
+case("listelements", [
+    "a = 1", "k = Curve(t, a t, t, 0, 1)", "f(x) = x^2", "l = {k, f}",
+    "d = Element(l, 1)", "e = Element(l, 2)", "g = First(l)", "h = Last(l)", "j = Take(l, 2, 2)",
+    "P = Point(d, 0.25)", "L = Length(d, 0, 1)", "r = e(3)",
+], [setn("a", 2)])
+case("listelements", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)", "l = {p}",
+    "d = Element(l, 1)", "h = First(l)", "g = Element(h, 1)", "ar = Area(d)", "v = Vertex(d, 2)",
+    "q = Area(g)",
+], [mv("B", 0, 3)])
+
+# `ApplyMatrix` on a list with a polygon leaf, and on a mixed list; the
+# element copies of its images.
+case("applylist", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "n = 2", "m = {{n, 0}, {0, 3}}", "w = ApplyMatrix(m, {p})",
+    "d = Element(w, 1)", "ar = Area(d)", "v = Vertex(d, 2)",
+], [setn("n", 0), setn("n", -1), mv("B", 1, 1), setn("n", 2)])
+case("applylist", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)",
+    "k = Curve(t, t^2, t, 0, 1)", "f(x) = x^2", "n = 2", "m = {{n, 0}, {0, 3}}",
+    "l = {p, k, f, A, 1}", "w = ApplyMatrix(m, l)",
+    "d = Element(w, 1)", "e = Element(w, 2)", "g = Element(w, 3)",
+    "ar = Area(d)", "P = Point(e, 0.25)", "Q = Point(g, 0.25)", "L = Length(g, 0, 1)",
+], [setn("n", 0), setn("n", -1), mv("B", 0, 3), setn("n", 2)])
+case("applylist", [
+    "A = (0, 0)", "B = (2, 0)", "C = (0, 2)", "p = Polygon(A, B, C)", "k = Curve(t, t^2, t, 0, 1)",
+    "n = 2", "m = {{1, 0}, {0, 1}}", "v = Dilate({p}, n)", "w = ApplyMatrix(m, v)",
+    "u = Dilate(w, n, A)", "d = Element(u, 1)", "ar = Area(d)",
+    "mm = {{n, 0}, {0, 1}}", "cv = Dilate({k}, n, (1, 1))", "cw = ApplyMatrix(mm, cv)",
+    "cd = Element(cw, 1)", "cl = Length(cd, 0, 1)",
+], [setn("n", 3), mv("B", 1, 1), setn("n", 0.5)])
+
+# A list that became undefined keeps its elements, undefined: the
+# transformation keeps the shape (`GeoList.setUndefined`).
+case("dilatelist", [
+    "A = (1, 2)", "B = (3, 5)", "t = 2", "L = If(t > 1, {A, B}, ?)",
+    "M = Dilate(L, 2)", "N = ApplyMatrix({{2, 0}, {0, 2}}, L)",
+], [setn("t", 1), setn("t", 2)])
+# A list of curves that grows and shrinks.
+case("dilatelist", [
+    "t = 2", "k = Curve(t, t^2, t, 0, 1)", "j = Curve(t, t + 1, t, -1, 1)",
+    "L = If(t > 1, {k, j, k}, {k, j})", "M = Dilate(L, 2)",
+    "d = Element(M, 3)", "e = Element(M, 1)", "Le = Length(e, 0, 1)", "n = Length(M)",
+], [setn("t", 1), setn("t", 2)])
+
 cases.write()

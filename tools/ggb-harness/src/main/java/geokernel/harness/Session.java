@@ -1007,7 +1007,7 @@ final class Session {
             expected = List.of("number", "point", "vector").contains(actual) ? actual : "number";
         }
         if (expression && !equationLine && !planeInequality) {
-            expected = expressionType(label, actual, line);
+            expected = expressionType(label, actual, definition);
         }
         if (!expected.equals(actual)) {
             throw new IllegalStateException("expected a " + expected + " from '" + line
@@ -1483,9 +1483,10 @@ final class Session {
      * The schema type an arithmetic expression must produce: a number, a
      * function (it reads `x`), a boolean, or a point or vector, which
      * GeoGebra decides by the label (`AlgebraProcessor.isVectorLabel`) and
-     * not by the operands.
+     * not by the operands. A list selection takes the class of the element
+     * it copies.
      */
-    private static String expressionType(String label, String actual, String line) {
+    private static String expressionType(String label, String actual, String definition) {
         switch (actual) {
             case "number":
             case "angle":
@@ -1499,7 +1500,43 @@ final class Session {
             case "vector":
                 return StringUtil.isLowerCase(label.charAt(0)) ? "vector" : "point";
             default:
-                throw new IllegalStateException("an expression made a " + actual + ": " + line);
+                if (selectsListElement(definition)) {
+                    return actual;
+                }
+                throw new IllegalStateException(
+                        "an expression made a " + actual + ": " + definition);
+        }
+    }
+
+    /**
+     * Whether the definition is an element access `l(n)` or one call of a
+     * command that returns elements of a list. Such an object is a copy of
+     * the element it selects and has its class (`AlgoListElement`), so a
+     * curve, a polygon or another geometry can come out of it.
+     */
+    private static boolean selectsListElement(String definition) {
+        Matcher m = COMMAND.matcher(definition);
+        if (!m.matches()) {
+            return false;
+        }
+        switch (m.group(1)) {
+            case "Element":
+            case "First":
+            case "Last":
+            case "Take":
+            case "Reverse":
+            case "Sort":
+            case "Append":
+            case "Join":
+            case "Flatten":
+            case "RemoveUndefined":
+            case "Unique":
+            case "Insert":
+            case "Zip":
+                return true;
+            default:
+                // `l(n)`: a lower-case name is a list or a function
+                return Character.isLowerCase(m.group(1).charAt(0));
         }
     }
 
@@ -1776,6 +1813,10 @@ final class Session {
             return null;
         }
         GeoElement source = transformedSource(definition);
+        if (source == null) {
+            // a list literal: the image is a list (`transformList`)
+            return "list";
+        }
         String cmd = transformCommand(definition);
         // Shear and Stretch of a circle give a general conic (an ellipse
         // usually), which is recorded like one
@@ -1894,12 +1935,16 @@ final class Session {
         return args;
     }
 
-    /** The object a transformation command transforms: its first argument. */
+    /** The object a transformation command transforms: its first argument;
+     * null when that is a list literal. */
     private GeoElement transformedSource(String definition) {
-        String inner = definition.substring(definition.indexOf('(') + 1);
-        String first = inner.split("[,)]")[0].trim();
+        List<String> args = arguments(definition);
+        String first = args.isEmpty() ? "" : args.get(0).trim();
         GeoElement source = objects.get(first);
         if (source == null) {
+            if (first.startsWith("{")) {
+                return null;
+            }
             throw new IllegalArgumentException("unknown transformed object: " + definition);
         }
         return source;
@@ -1919,7 +1964,11 @@ final class Session {
             return 1;
         }
         boolean inverse = isInverse(definition);
-        String source = schemaType(transformedSource(definition));
+        GeoElement transformed = transformedSource(definition);
+        if (transformed == null) {
+            return 1;
+        }
+        String source = schemaType(transformed);
         if ("segment".equals(source)) {
             return inverse ? 1 : 3;
         }

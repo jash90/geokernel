@@ -226,7 +226,7 @@ cases = ["expr-syntax-013", "expr-twonum-002", "expr-twonum-007"]
 [[form]]
 command = "Element"
 form = "list,number"
-cases = ["lists-index-003", "lists-index-004", "lists-index-013", "keptvalues-cartesian-006", "keptvalues-cartesian-009"]
+cases = ["lists-index-003", "lists-index-004", "lists-index-013", "keptvalues-cartesian-006", "keptvalues-cartesian-009", "matrixdilate-listelements-001", "matrixdilate-listelements-002", "matrixdilate-dilateleaves-003", "matrixdilate-dilateleaves-004", "matrixdilate-dilateleaves-005", "matrixdilate-dilateleaves-011", "matrixdilate-dilateleaves-012", "matrixdilate-dilateleaves-013", "matrixdilate-dilateleaves-014", "matrixdilate-applylist-007", "matrixdilate-applylist-008", "matrixdilate-applylist-009"]
 
 [[form]]
 command = "Element"
@@ -241,7 +241,7 @@ cases = ["lists-textelem-013", "lists-textelem-016", "lists-textelem-018"]
 [[form]]
 command = "First"
 form = "list"
-cases = ["lists-order-003", "lists-order-006"]
+cases = ["lists-order-003", "lists-order-006", "matrixdilate-listelements-001", "matrixdilate-listelements-002", "matrixdilate-dilateleaves-013"]
 
 [[form]]
 command = "First"
@@ -486,7 +486,7 @@ difference = "list-commands: `Last(function)`"
 [[form]]
 command = "Last"
 form = "list"
-cases = ["lists-wrapped-001"]
+cases = ["lists-wrapped-001", "matrixdilate-dilateleaves-013"]
 
 [[form]]
 command = "Last"
@@ -659,7 +659,7 @@ cases = ["lists-setops-012", "lists-setops-013", "lists-setops-014"]
 [[form]]
 command = "Reverse"
 form = "list"
-cases = ["lists-join-015", "lists-objects-036", "lists-order-001"]
+cases = ["lists-join-015", "lists-objects-036", "lists-order-001", "matrixdilate-dilateleaves-013"]
 
 [[form]]
 command = "Reverse"
@@ -749,7 +749,7 @@ cases = ["lists-objects-030", "lists-stats-018", "lists-sum-005"]
 [[form]]
 command = "Take"
 form = "list,number,number"
-cases = ["lists-take-002", "lists-take-004", "lists-take-007"]
+cases = ["lists-take-002", "lists-take-004", "lists-take-007", "matrixdilate-dilateleaves-013"]
 
 [[form]]
 command = "Tangent"
@@ -1279,11 +1279,6 @@ cases = ["matrixdilate-dilatefunction-001"]
 command = "Dilate"
 form = "function,number,point"
 cases = ["matrixdilate-dilatefunction-001", "matrixdilate-dilatefunction-002", "matrixdilate-dilatefunction-003"]
-
-[[form]]
-command = "Dilate"
-form = "list,number,point"
-cases = ["matrixdilate-dilatelist-001", "matrixdilate-dilatelist-003", "matrixdilate-dilatereview-003"]
 
 [[form]]
 command = "Mod"
@@ -3574,10 +3569,34 @@ cases = [
   "vectorforms-pointforms-002",
 ]
 
-# Dilate(list,number) is open because polygon and Cartesian curve leaves
-# have gaps in matrixdilate-dilateleaves. The agreeing cases include
-# matrixdilate-dilatelist-001, -002, -004, -005, -006 and
-# optimizerreview-transform-001, -003, -005, -006, and optimizerreview-nestedreplacement-001.
+[[form]]
+command = "Dilate"
+form = "list,number"
+cases = [
+  "matrixdilate-dilatelist-001",
+  "matrixdilate-dilatelist-002",
+  "matrixdilate-dilatelist-004",
+  "matrixdilate-dilatelist-005",
+  "matrixdilate-dilatelist-008",
+  "matrixdilate-dilateleaves-006",
+  "matrixdilate-dilateleaves-008",
+  "matrixdilate-dilateleaves-010",
+  "matrixdilate-dilateleaves-011",
+  "matrixdilate-dilateleaves-012",
+  "matrixdilate-dilateleaves-013",
+  "matrixdilate-dilateleaves-014",
+  "optimizerreview-transform-001",
+  "optimizerreview-transform-003",
+  "optimizerreview-transform-005",
+  "optimizerreview-transform-006",
+  "optimizerreview-nestedreplacement-001",
+  "optimizerreview-undefinedtransform-001",
+]
+
+[[form]]
+command = "Dilate"
+form = "list,number,point"
+cases = ["matrixdilate-dilatelist-001", "matrixdilate-dilatelist-003", "matrixdilate-dilatereview-003", "matrixdilate-dilateleaves-003", "matrixdilate-dilateleaves-004", "matrixdilate-dilateleaves-005", "matrixdilate-dilateleaves-007", "matrixdilate-dilateleaves-009", "matrixdilate-applylist-009"]
 
 [[form]]
 command = "ApplyMatrix"
@@ -3589,6 +3608,9 @@ cases = [
   "matrixdilate-applylist-004",
   "matrixdilate-applylist-005",
   "matrixdilate-applylist-006",
+  "matrixdilate-applylist-007",
+  "matrixdilate-applylist-008",
+  "matrixdilate-applylist-009",
   "optimizerreview-transform-002",
   "optimizerreview-transform-004",
   "optimizerreview-transform-007",
