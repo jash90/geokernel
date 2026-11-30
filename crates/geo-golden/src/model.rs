@@ -5,7 +5,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct File {
     pub schema: u32,
@@ -14,7 +14,7 @@ pub struct File {
     pub cases: Vec<Case>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Case {
     pub id: String,
@@ -34,7 +34,7 @@ pub struct Case {
     schema: u32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpreadsheetStep {
     pub action: SpreadsheetAction,
@@ -49,7 +49,7 @@ pub struct SpreadsheetStep {
     pub analysis: Option<SpreadsheetAnalysisSnapshot>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpreadsheetAnalysisSnapshot {
     pub group_type: String,
@@ -57,7 +57,7 @@ pub struct SpreadsheetAnalysisSnapshot {
     pub rows: Vec<SpreadsheetStatistic>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpreadsheetStatistic {
     pub id: String,
@@ -78,7 +78,7 @@ impl SpreadsheetStatistic {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpreadsheetViewSnapshot {
     pub show_grid: bool,
@@ -101,7 +101,7 @@ pub enum SpreadsheetAction {
     Redo,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CasCell {
     pub input: String,
@@ -109,7 +109,7 @@ pub struct CasCell {
     pub latex: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CasViewStep {
     pub action: CasAction,
@@ -137,7 +137,7 @@ pub enum CasAction {
     Visibility,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CasViewRow {
     pub input: String,

@@ -124,9 +124,29 @@ form = "polygon"
 cases = ["polygon-derived-001", "polygon-derived-002", "polygon-derived-003"]
 
 [[form]]
+command = "Circle"
+form = "point,number"
+cases = ["algebralogic-logic-009", "algebralogic-logic-010", "algebralogic-logic-013"]
+
+[[form]]
+command = "Circle"
+form = "point,point"
+cases = ["algebralogic-sides-004", "angle-conic-001", "arcs-conicpoints-005"]
+
+[[form]]
+command = "Circle"
+form = "point,point,point"
+cases = ["conic-center-007", "conic-center-008", "conic-diameter-006"]
+
+[[form]]
 command = "CircleSector"
 form = "point,point,point"
 cases = ["arcs-chain-002", "arcs-circular-003", "arcs-circular-004"]
+
+[[form]]
+command = "CircumcircleArc"
+form = "point,point,point"
+cases = ["arcs-circum-001", "arcs-circum-002", "arcs-circum-005"]
 
 [[form]]
 command = "Classes"
@@ -707,6 +727,11 @@ form = "number,number,number"
 cases = ["lists-seq-003", "lists-seq-014", "lists-seq-015"]
 
 [[form]]
+command = "Sequence"
+form = "number"
+cases = ["georestsmall-matrixcurve-002", "georestsmall-matrixfunction-002", "keptvalues-conditional-004"]
+
+[[form]]
 command = "Shear"
 form = "any,line,number"
 cases = ["transform-shear-001", "transform-shear-002", "transform-shear-003", "transform-shear-004", "transform-shear-005", "transform-shear-007", "transform-shear-008", "transform-shear-009", "transform-shear-010", "transform-shear-011"]
@@ -1163,6 +1188,16 @@ command = "PolyLine"
 form = "point,point,...,boolean"
 cases = ["geomclosure-polylineflag-001"]
 difference = "geometry-command-arguments: `PolyLine(point, point, ..., boolean)`"
+
+[[form]]
+command = "PolyLine"
+form = "list"
+cases = ["canvas-reviewrectangle-001", "geomclosure-shapelist-001", "geomextras-polylinelist-001"]
+
+[[form]]
+command = "PolyLine"
+form = "point,point,..."
+cases = ["corners-geometry-001", "export-geometry-001", "geomforms-closest-008"]
 
 [[form]]
 command = "RigidPolygon"
@@ -2564,6 +2599,16 @@ command = "Function"
 form = "function,any,number,number"
 cases = ["funcanalysis-forms-010"]
 difference = "numerical-function-analysis: `Function(function, any, number, number)`"
+
+[[form]]
+command = "Function"
+form = "list"
+cases = ["appliedcalculus-apply-007", "appliedcalculus-keptcalls-002", "appliedcalculus-texts-005"]
+
+[[form]]
+command = "Function"
+form = "function,number,number"
+cases = ["appliedcalculus-nocas-004", "appliedcalculus-texts-007", "appliedcalculus-texts-008"]
 
 [[form]]
 command = "CurveCartesian"
@@ -4522,6 +4567,16 @@ cases = [
 ]
 
 [[form]]
+command = "Polygon"
+form = "list"
+cases = ["canvas-reviewstretch-001", "geomclosure-shapelist-001", "geomextras-polygonlist-001"]
+
+[[form]]
+command = "Polygon"
+form = "point,point,..."
+cases = ["algebralogic-logic-019", "angle-polygon-001", "angle-polygon-003"]
+
+[[form]]
 command = "SecondAxis"
 form = "conic"
 cases = [
@@ -4653,6 +4708,11 @@ form = "vector"
 cases = ["infinity-inputs-034", "keptvalues-defined-001", "keptvalues-vectorlength-001", "keptvalues-vectorlength-002", "keptvalues-vectorlength-003"]
 
 [[form]]
+command = "Length"
+form = "list"
+cases = ["appliedcalculus-copies-004", "canvas-reviewlimits-001", "export-paths-001"]
+
+[[form]]
 command = "LowerSum"
 form = "function,number,number,number"
 cases = ["calculus-sums-001", "infinity-outputs-039", "keptvalues-areasums-001", "keptvalues-areasums-002"]
@@ -4726,9 +4786,19 @@ form = "point,line"
 cases = ["vector-rawscale-008", "geometry-ixll-019"]
 
 [[form]]
+command = "Line"
+form = "point,point"
+cases = ["algebralogic-relation-002", "algebralogic-relation-005", "algebralogic-sides-003"]
+
+[[form]]
 command = "OrthogonalVector"
 form = "line"
 cases = ["vector-rawscale-009"]
+
+[[form]]
+command = "OrthogonalVector"
+form = "point"
+cases = ["vectorforms-coordinates-001", "vectorforms-coordinates-002", "vectorforms-coordinates-003"]
 
 [[form]]
 command = "Ray"
@@ -4744,6 +4814,11 @@ cases = ["vector-rawscale-008", "vector-rawscale-009"]
 command = "UnitVector"
 form = "line"
 cases = ["vector-rawscale-009", "vector-rawscale-001"]
+
+[[form]]
+command = "UnitVector"
+form = "point"
+cases = ["vectorforms-coordinates-001", "vectorforms-coordinates-002", "vectorforms-coordinates-003"]
 
 [[form]]
 command = "Expand"
@@ -5353,6 +5428,11 @@ cases = ["spreadsheet-fillcells-001", "spreadsheet-matrix-001", "spreadsheet-inl
 command = "FillCells"
 form = "range,locus"
 cases = ["spreadsheet-locus-001"]
+
+[[form]]
+command = "FillCells"
+form = "range,object"
+cases = ["spreadsheet-files-001", "spreadsheet-fillcells-001", "spreadsheet-inlinefillrange-001"]
 
 [[form]]
 command = "Cell"
@@ -6008,6 +6088,11 @@ cases = ["conics-tangent-001", "conics-tangent-004", "conics-tangent-007", "coni
 command = "Intersect"
 form = "line,conic,number"
 cases = ["conics-intersection-001", "conics-intersection-002", "conics-intersection-003", "conics-intersection-004", "conics-intersection-005"]
+
+[[form]]
+command = "Intersect"
+form = "conic,conic,number"
+cases = ["intersectconics-index-001", "intersectconics-index-002", "intersections-conics-002"]
 
 [[form]]
 command = "LineBisector"

@@ -68,8 +68,10 @@ lines that make a disagreeing object, and those that make an object they read
 unless the recording compares that object and it agrees. A line
 that moves an object and evaluates what depends on it (`Locus`, `Maximize`,
 `Minimize`) speaks against everything it reads. A mismatch that names no
-object speaks against the whole case, and so does a refused script line: the
-replay stops there before it compares anything.
+object speaks against the whole case. The replay stops at a refused script
+line before it compares anything, so the test replays the case without that
+line and the lines that read what it makes: they alone are spoken against when
+everything else agrees, and the whole case is when it does not.
 
 Here a call reaches a form the way upstream's command
 processors would take it: a circle or a conic part reaches a `conic` token, a

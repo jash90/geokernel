@@ -19,6 +19,7 @@
 
 use geo_golden::forms::{self, CommandForms, Evidence};
 use geo_golden::model::{Case, ExpectedData, Step};
+use geo_golden::replay::replay;
 use geo_golden::table::Table;
 use geo_golden::{gaps, model, repo_root};
 use geo_kernel::Kind;
@@ -604,14 +605,81 @@ fn labels_read<'a>(line: &str, labels: &BTreeSet<&'a str>) -> BTreeSet<&'a str> 
 /// moved places, where no recording compares it.
 const MOVING_COMMANDS: [&str; 3] = ["Locus", "Maximize", "Minimize"];
 
+/// The script lines to leave out of a case whose line `refused` the kernel
+/// refuses, when all that is left agrees at every snapshot: that line and
+/// those that read what it makes, and what later refused lines make. `None`
+/// when the rest disagrees, or a step needs what is left out.
+fn agrees_without(case: &Case, mut refused: usize) -> Option<Vec<usize>> {
+    let own: Vec<Option<String>> = case.script.iter().map(assigned_label).collect();
+    let labels: BTreeSet<&str> = case
+        .snapshots
+        .iter()
+        .flat_map(|snapshot| snapshot.keys().map(String::as_str))
+        .chain(own.iter().flatten().map(String::as_str))
+        .collect();
+    let reads: Vec<BTreeSet<&str>> = case
+        .script
+        .iter()
+        .map(|line| labels_read(line, &labels))
+        .collect();
+    let mut dropped = BTreeSet::new();
+    loop {
+        dropped.insert(refused);
+        for (i, read) in reads.iter().enumerate() {
+            let reads_dropped = dropped.iter().any(|&d: &usize| {
+                let made = own[d].as_deref();
+                d < i && made.is_some_and(|made| read.iter().any(|read| makes(made, read)))
+            });
+            if reads_dropped {
+                dropped.insert(i);
+            }
+        }
+        let made = |label: &str| {
+            let mut made = dropped.iter().filter_map(|&d| own[d].as_deref());
+            made.any(|own| makes(own, label))
+        };
+        let mut rest = case.clone();
+        let mut line = 0..;
+        rest.script
+            .retain(|_| !dropped.contains(&line.next().unwrap()));
+        for snapshot in &mut rest.snapshots {
+            snapshot.retain(|label, _| !made(label));
+        }
+        if rest.script.is_empty() {
+            return None;
+        }
+        let mismatches = replay(&rest).mismatches;
+        let Some(first) = mismatches.first() else {
+            return Some(dropped.into_iter().collect());
+        };
+        // another refused line, in the numbering of the shortened script
+        let n: usize = first.label.strip_prefix("script line ")?.parse().ok()?;
+        refused = (0..case.script.len())
+            .filter(|i| !dropped.contains(i))
+            .nth(n - 1)?;
+    }
+}
+
 /// The lines of a known gap that its mismatches speak against: those that
 /// make a disagreeing object, and those that make an object they read unless
 /// the recording compares that object and it agrees. A line that moves an
-/// object (see [`MOVING_COMMANDS`]) speaks against all it reads. Every line
-/// is returned when a mismatch names no line: an extra output, a CAS cell, or
-/// a refused script line, where the replay stops before it compares anything.
+/// object (see [`MOVING_COMMANDS`]) speaks against all it reads. A refused
+/// script line, where the replay stops before it compares anything, speaks
+/// against itself and the lines that read what it makes when the rest of the
+/// case agrees without them (see [`agrees_without`]). Every line is returned
+/// when a mismatch names no line: an extra output or a CAS cell.
 fn disagreeing_lines<'a>(case: &'a Case, gap: &gaps::KnownGap) -> Vec<&'a String> {
     let lines: Vec<&String> = case_lines(case, Lines::All).collect();
+    let refused = gap.mismatches.first().and_then(|first| {
+        let n = first.strip_prefix("0:script line ")?;
+        (gap.mismatches.len() == 1).then(|| n.parse::<usize>().ok())?
+    });
+    if let Some(refused) = refused {
+        return match agrees_without(case, refused - 1) {
+            Some(dropped) => dropped.into_iter().map(|i| &case.script[i]).collect(),
+            None => lines,
+        };
+    }
     let own: Vec<Option<String>> = lines.iter().map(|line| assigned_label(line)).collect();
     let labels: BTreeSet<&str> = case
         .snapshots
@@ -681,13 +749,25 @@ fn no_done_form_is_called_by_a_known_gap() {
     let cases = harness_cases();
     let plain_gaps = gaps::load().unwrap_or_else(|e| panic!("{e}"));
     let giac_gaps = gaps::load_giac().unwrap_or_else(|e| panic!("{e}"));
+    let against = |gaps: &'_ gaps::Gaps| -> BTreeMap<String, Vec<String>> {
+        let lines = |id: &String| {
+            let against = disagreeing_lines(cases.get(id)?, &gaps[id]);
+            Some((id.clone(), against.into_iter().cloned().collect()))
+        };
+        gaps.keys().filter_map(lines).collect()
+    };
+    let (plain_against, giac_against) = (against(&plain_gaps), against(&giac_gaps));
     let mut errors = Vec::new();
     for e in evidence() {
         let Some(cf) = f.get(&e.command) else {
             continue; // reported by every_evidence_row_is_backed
         };
         // A form that is done only with Giac is held to the gaps with Giac.
-        let gaps = if e.giac { &giac_gaps } else { &plain_gaps };
+        let (gaps, against) = if e.giac {
+            (&giac_gaps, &giac_against)
+        } else {
+            (&plain_gaps, &plain_against)
+        };
         let which = lines_of(&e);
         let calling: Vec<&str> = gaps
             .keys()
@@ -697,9 +777,9 @@ fn no_done_form_is_called_by_a_known_gap() {
                         return cas_row_uses_form(case, &e.command, &e.form);
                     }
                     let kinds = kinds_of(case);
-                    let against = disagreeing_lines(case, &gaps[*id]);
+                    let against = &against[*id];
                     case_lines(case, which).any(|line| {
-                        against.contains(&line)
+                        against.contains(line)
                             && forms::script_may_use_form(
                                 std::slice::from_ref(line),
                                 &kinds,
@@ -830,9 +910,42 @@ fn a_gap_speaks_against_the_lines_its_mismatches_depend_on() {
         against(&["0:l"]),
         ["a = 1", "b = Floor(a)", "c = Ceil(b)", "l = Minimize(c, a)"]
     );
-    // a refused line ends the replay before anything is compared
-    assert_eq!(against(&["0:script line 3"]), all);
     // an object no line names, and a mismatch that is no object
     assert_eq!(against(&["0:q"]), all);
     assert_eq!(against(&["0:output"]), all);
+}
+
+/// A refused line speaks against itself and what reads it when the rest of
+/// the case agrees, and against the whole case when it does not.
+#[test]
+fn a_refused_line_speaks_against_what_reads_it() {
+    let against = |script: &str, b: f64| -> Vec<String> {
+        let text = format!(
+            r#"{{"schema":4,"generator":"format-sample","upstream_commit":null,
+              "cases":[{{"id":"x","group":"g","script":{script},
+              "steps":[{{"action":"initial"}}],
+              "snapshots":[
+                {{"a":{{"type":"number","defined":true,"value":1.0}},
+                 "b":{{"type":"number","defined":true,"value":{b:?}}},
+                 "c":{{"type":"number","defined":true,"value":1.0}},
+                 "d":{{"type":"number","defined":true,"value":1.0}}}}]}}]}}"#
+        );
+        let file = model::parse_file(&text, "sample").unwrap_or_else(|e| panic!("{e}"));
+        let case = &file.cases[0];
+        let refused = replay(case).mismatches;
+        let gap = gaps::KnownGap {
+            reason: "sample".to_owned(),
+            mismatches: [format!("0:{}", refused[0].label)].into(),
+            kernel: None,
+        };
+        let mut lines: Vec<String> = disagreeing_lines(case, &gap).into_iter().cloned().collect();
+        lines.sort();
+        lines
+    };
+    let script = r#"["a = 1", "c = NoCommand(a)", "b = Max(a, 0)", "d = Max(c, 0)"]"#;
+    assert_eq!(against(script, 1.0), ["c = NoCommand(a)", "d = Max(c, 0)"]);
+    assert_eq!(against(script, 2.0).len(), 4);
+    // a second refused line
+    let script = r#"["a = 1", "c = NoCommand(a)", "b = Max(a, 0)", "d = NoOther(a)"]"#;
+    assert_eq!(against(script, 1.0), ["c = NoCommand(a)", "d = NoOther(a)"]);
 }
