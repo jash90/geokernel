@@ -786,6 +786,12 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) locals: Option<&'a Local<'a>>,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
+    /// The depth left for the trees of the functions this evaluation
+    /// expands ([`Ctx::enter`]). The parser bounds an expanded tree by
+    /// [`super::MAX_DEPTH`] when it is parsed; the record of a calculus
+    /// function and the body of a line can grow after that, so the bound
+    /// is checked again wherever the evaluator descends into such a tree.
+    pub(super) budget: u32,
 }
 
 impl<'a, const M: bool> Ctx<'a, M> {
@@ -798,7 +804,18 @@ impl<'a, const M: bool> Ctx<'a, M> {
             meter: None,
             locals: None,
             text_latex_override: None,
+            // the levels of this tree itself are already on the stack
+            budget: super::MAX_DEPTH.saturating_sub(e.own),
         }
+    }
+
+    /// The depth budget of an evaluation inside the tree `e` of an applied
+    /// function: the tree's whole depth is added to the recursion, also
+    /// when its variable leads back into the caller's argument. `None`
+    /// when that would make the recursion deeper than [`super::MAX_DEPTH`];
+    /// the caller answers `NaN` then.
+    fn enter(&self, e: &Entry) -> Option<u32> {
+        self.budget.checked_sub(e.depth)
     }
 
     pub(super) fn text_latex(&self) -> bool {
@@ -1616,9 +1633,15 @@ impl<const M: bool> Ctx<'_, M> {
         };
         // the function's nodes are charged to the evaluation with lists
         // this one is part of, if any
-        let env = Env::Arg(self, a);
+        let Some(budget) = self.enter(e) else {
+            return f64::NAN;
+        };
+        // the argument is evaluated with the callee's depth paid for
+        let caller = Ctx { budget, ..*self };
+        let env = Env::Arg(&caller, a);
         Ctx {
             meter: self.meter,
+            budget,
             ..Ctx::new(self.c, e, &env)
         }
         .fast(e.root)
@@ -1641,26 +1664,32 @@ impl<const M: bool> Ctx<'_, M> {
                 },
             );
         };
-        let env = if self.e.function {
+        let Some(budget) = self.enter(e) else {
+            return Ex::plain(Val::N(f64::NAN));
+        };
+        // the argument is evaluated with the callee's depth paid for
+        let caller = Ctx { budget, ..*self };
+        let env: &Env<'_, M> = if self.e.function {
             // inside a function the argument is substituted (`x` reads it);
             // a complex one is read once here to learn its parts
             if self.is_complex(a) {
                 let Val::C(x, y) = self.full(a).val else {
                     return Ex::plain(Val::N(f64::NAN));
                 };
-                return self.complex_application(e, x, y);
+                return self.complex_application(e, budget, x, y);
             }
-            Env::Arg(self, a)
+            &Env::Arg(&caller, a)
         } else {
             let argument = self.full(a).val;
             if let Val::C(x, y) = argument {
-                return self.complex_application(e, x, y);
+                return self.complex_application(e, budget, x, y);
             }
-            Env::Value(self.coordinate_number(a, argument))
+            &Env::Value(self.coordinate_number(a, argument))
         };
         let inner = Ctx {
             meter: self.meter,
-            ..Ctx::new(self.c, e, &env)
+            budget,
+            ..Ctx::new(self.c, e, env)
         };
         if self.e.function || e.root_ty() == Ty::Bool {
             inner.full(e.root)
@@ -1689,10 +1718,11 @@ impl<const M: bool> Ctx<'_, M> {
     /// `Function.evalComplex`: the body of the function `e` evaluated in
     /// the complex arithmetic with its variable the complex number
     /// `x + iy`.
-    fn complex_application(self, e: &Entry, x: f64, y: f64) -> Ex {
+    fn complex_application(self, e: &Entry, budget: u32, x: f64, y: f64) -> Ex {
         let env: Env<'_, M> = Env::Complex(x, y);
         let inner = Ctx {
             meter: self.meter,
+            budget,
             ..Ctx::new(self.c, e, &env)
         };
         inner.full(e.root)

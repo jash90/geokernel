@@ -511,6 +511,15 @@ pub(crate) fn point_at_infinity(x: f64, y: f64, z: f64) -> bool {
     z.abs() <= tol && z.abs() <= x.abs() * tol && z.abs() <= y.abs() * tol
 }
 
+/// The value of a record-backed calculus object once its record is stored:
+/// a function whose tree the bound on the records left empty is undefined.
+fn capped(d: &CalculusDef, record: &CalcRecord, value: Value) -> Value {
+    match (value, d.keeps_tree(), record.tree.is_none()) {
+        (Value::Function, true, true) => Value::Undefined,
+        (value, ..) => value,
+    }
+}
+
 /// How an object is defined.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1286,6 +1295,9 @@ pub struct Construction {
     /// The calculus records: the tree or list elements of the calculus
     /// objects that keep one (`algo::calculus`), by owner index.
     calculus: Vec<(usize, CalcRecord)>,
+    /// The nodes all calculus records keep, bounded by
+    /// `algo::calculus::MAX_RECORD_NODES`.
+    calculus_nodes: usize,
     /// The graphics window used to sample loci. A headless construction
     /// uses the reference window.
     locus_view: Option<[f64; 6]>,
@@ -2703,7 +2715,9 @@ impl Construction {
             .last()
             .is_some_and(|&(owner, _)| owner >= at.len)
         {
-            self.calculus.pop();
+            if let Some((_, record)) = self.calculus.pop() {
+                self.calculus_nodes -= record.size();
+            }
         }
         while self
             .sliders
@@ -3714,6 +3728,8 @@ impl Construction {
             }
             Def::Calculus(d) if d.has_record() => {
                 let (value, record) = algo::calculus::initialize(self, &d);
+                let record = self.fit_calculus_record(None, record);
+                let value = capped(&d, &record, value);
                 self.calculus.push((id.0, record));
                 value
             }
@@ -5580,9 +5596,26 @@ impl Construction {
             return false;
         };
         let (value, record) = algo::calculus::refresh(self, d);
-        self.values[i] = value;
+        let record = self.fit_calculus_record(Some(slot), record);
+        self.values[i] = capped(d, &record, value);
         self.calculus[slot].1 = record;
         true
+    }
+
+    /// Keeps the records of the construction within
+    /// `algo::calculus::MAX_RECORD_NODES`: a record that would cross the
+    /// bound together with the records of the other objects is left empty,
+    /// which makes its object undefined until an update lets it fit.
+    /// `slot` is the record's slot, `None` for a new object.
+    fn fit_calculus_record(&mut self, slot: Option<usize>, record: CalcRecord) -> CalcRecord {
+        let old = slot.map_or(0, |slot| self.calculus[slot].1.size());
+        let size = record.size();
+        let others = self.calculus_nodes - old;
+        if others.saturating_add(size) > algo::calculus::MAX_RECORD_NODES {
+            return algo::calculus::empty_record();
+        }
+        self.calculus_nodes = others + size;
+        record
     }
 
     /// Recomputes the equation object `i` from its coefficients; tells

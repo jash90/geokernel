@@ -191,6 +191,45 @@ impl CalculusDef {
         )
     }
 
+    /// Whether GeoGebra keeps the tree of this record-backed function
+    /// secret (`setSecret` in `AlgoDerivative`, `AlgoIntegral` and
+    /// `AlgoIntegralNumericInterval`): its texts show the command in
+    /// place of the expression, and `Coefficients` leaves it undefined.
+    pub(crate) fn keeps_tree_secret(&self) -> bool {
+        matches!(
+            self,
+            CalculusDef::Derivative { numeric: true, .. }
+                | CalculusDef::IndefiniteIntegral { numeric: true, .. }
+                | CalculusDef::NumericInterval { .. }
+        )
+    }
+
+    /// The labels of the objects the command names, in its argument order:
+    /// the definition a secret function shows in place of its expression.
+    pub(crate) fn argument_labels(&self) -> Vec<Id> {
+        match *self {
+            CalculusDef::Derivative {
+                function, order, ..
+            } => {
+                let mut labels = vec![gid(function)];
+                labels.extend(order.map(gid));
+                labels
+            }
+            CalculusDef::IndefiniteIntegral { function, .. } => vec![gid(function)],
+            CalculusDef::NumericInterval {
+                function, a, b, c, ..
+            } => vec![gid(function), gid(a), gid(b), gid(c)],
+            _ => Vec::new(),
+        }
+    }
+
+    /// Whether the record-backed object keeps a tree that the bound on
+    /// all records can leave empty; a freehand or empty data function
+    /// keeps none and is defined without.
+    pub(crate) fn keeps_tree(&self) -> bool {
+        self.has_record() && !matches!(self, CalculusDef::Freehand { .. } | CalculusDef::EmptyData)
+    }
+
     /// The value of the object `owner` at `x`, for a record-backed
     /// function.
     pub(crate) fn record_value(
@@ -213,11 +252,33 @@ impl CalculusDef {
     }
 }
 
+/// The nodes the calculus records of one construction keep together. A
+/// record is bounded by [`MAX_RULE_NODES`], but a chain of derivatives of
+/// derivatives grows every link and keeps each tree, so the sum is bounded
+/// too: a record that would cross it is undefined while that holds.
+pub(crate) const MAX_RECORD_NODES: usize = MAX_RULE_NODES;
+
+/// An empty record: the object is undefined.
+pub(crate) fn empty_record() -> CalcRecord {
+    CalcRecord {
+        tree: None,
+        tree2: None,
+    }
+}
+
 pub(crate) struct CalcRecord {
     pub(crate) tree: Option<Entry>,
     /// The second coordinate tree of a curve derivative (`None` for every
     /// other record-backed object).
     pub(crate) tree2: Option<Entry>,
+}
+
+impl CalcRecord {
+    /// The nodes of its trees, which the construction keeps.
+    pub(crate) fn size(&self) -> usize {
+        let tree = |e: &Entry| e.nodes.len();
+        self.tree.as_ref().map_or(0, tree) + self.tree2.as_ref().map_or(0, tree)
+    }
 }
 
 /// Initializes the record of a record-backed calculus object and its
@@ -1722,19 +1783,20 @@ fn poly_function_tree(c: &Construction, b: &mut Builder, roots: &[Option<u32>]) 
     }
     let degree = valid - 1;
     let var = |b: &mut Builder| b.push(Node::Var);
+    // `PolyFunction.getFunction`: the coefficient in front of its power
     let term = |b: &mut Builder, k: usize, coeff: f64| -> u32 {
         let c = b.push(Node::Num(coeff));
         match k {
             0 => c,
             1 => {
                 let v = var(b);
-                b.multiply(v, c)
+                b.multiply(c, v)
             }
             _ => {
                 let v = var(b);
                 let power = b.push(Node::Num(k as f64));
                 let xk = b.push(Node::Bin(Bin::Pow, v, power));
-                b.multiply(xk, c)
+                b.multiply(c, xk)
             }
         }
     };
