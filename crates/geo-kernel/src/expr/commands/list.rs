@@ -627,6 +627,10 @@ pub(super) fn list_type(
         ListOp::Product => of_numbers(numbers)?,
         ListOp::Element(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
         ListOp::Element(Some(Kind::Number)) => Ty::Num(0),
+        // a curve, a function, a polygon or a polyline copied from a list
+        // (`AlgoListElement` keeps the class of the element)
+        ListOp::Element(Some(kind)) if crate::expr::list::is_element_object(kind) => Ty::Object,
+        ListOp::Element(None) if elem == Elem::Object => Ty::Object,
         ListOp::ElementRow => Ty::List(Elem::Any),
         // Keep the numeric fallback for an unclassified heterogeneous list.
         ListOp::Element(None) if elem == Elem::Any => Ty::Num(0),

@@ -22,6 +22,8 @@ pub(crate) mod matrix;
 
 use super::transform::TransformDef;
 use super::vector::matrix::Matrix;
+use crate::algo::transform::{dilation_preimage, zero_dilation};
+use crate::expr::list::{Image, ImageTransform};
 use matrix::Plan;
 
 /// Bounds of the reference function-to-curve conversion. Only legacy saved
@@ -280,6 +282,26 @@ impl<'a> Cartesian<'a> {
         Self::with_depth(c, id, 12)
     }
 
+    /// The copy a curve object made of a list element, as it was when the
+    /// object was last defined: `AlgoListElement` only flags its element
+    /// when it no longer fits, and `AlgoLengthCurve` goes on measuring the
+    /// expressions of that copy.
+    pub(super) fn stale_element(c: &'a Construction, id: Id) -> Option<Self> {
+        if !matches!(c.def(id), crate::Def::Expr(_)) {
+            return None;
+        }
+        let slot = crate::expr::stale_element_slot(c, id)?;
+        let Value::Curve { start, end } = slot.value else {
+            return None;
+        };
+        match slot.image() {
+            Some(image) => Self::image(c, image, start, end),
+            None => slot
+                .object_id()
+                .and_then(|source| Self::with_depth(c, source, 12)),
+        }
+    }
+
     pub(super) fn retained_spline(
         c: &Construction,
         id: Id,
@@ -332,11 +354,15 @@ impl<'a> Cartesian<'a> {
                 factor,
                 center,
                 ..
-            }) => CurveSource::Dilated {
-                original: Box::new(Self::with_depth(c, src, depth.checked_sub(1)?)?),
-                ratio: c.number(factor).unwrap_or(f64::NAN),
-                center: center.map_or((0.0, 0.0), |id| c.point(id).unwrap_or((f64::NAN, f64::NAN))),
-            },
+            }) => {
+                return Some(Self::dilated(
+                    Self::with_depth(c, src, depth.checked_sub(1)?)?,
+                    c.number(factor).unwrap_or(f64::NAN),
+                    center.map_or((0.0, 0.0), |id| c.point(id).unwrap_or((f64::NAN, f64::NAN))),
+                    start,
+                    end,
+                ));
+            }
             Def::Vector(VectorDef::ApplyMatrix {
                 matrix,
                 src,
@@ -354,6 +380,19 @@ impl<'a> Cartesian<'a> {
                 let source = Self::graph(c, src);
                 let matrix = Matrix::read_numbers(c.elements(matrix)?)?;
                 return Some(Self::matrix(source, matrix, start, end));
+            }
+            // `Element(list, n)`: the copy of the list's curve (`AlgoListElement`),
+            // the image it holds or the named curve it refers to
+            Def::Expr(_) => {
+                return match crate::expr::element_slot(c, id) {
+                    Some(slot) => match slot.image() {
+                        Some(image) => Self::image(c, image, start, end),
+                        None => slot
+                            .object_id()
+                            .and_then(|source| Self::with_depth(c, source, depth.checked_sub(1)?)),
+                    },
+                    None => None,
+                };
             }
             _ => return None,
         };
@@ -373,6 +412,42 @@ impl<'a> Cartesian<'a> {
             function,
             derivative,
         })
+    }
+
+    /// The image of a curve or of a function graph under the transformations
+    /// of the lists it is an element of (`GeoCurveCartesian.dilate` and
+    /// `matrixTransform` on the output of `set`), the innermost first,
+    /// with the parameter range of the image.
+    fn image(c: &'a Construction, image: &Image, start: f64, end: f64) -> Option<Self> {
+        let mut cartesian = match image.kind {
+            Kind::Curve => Self::with_depth(c, image.source, 12)?,
+            Kind::Function => Self::graph(c, image.source),
+            _ => return None,
+        };
+        for transform in &image.transforms {
+            cartesian = match *transform {
+                ImageTransform::Matrix(matrix) => Self::matrix(cartesian, matrix, start, end),
+                ImageTransform::Dilate { ratio, center } => {
+                    Self::dilated(cartesian, ratio, center, start, end)
+                }
+            };
+        }
+        Some(cartesian)
+    }
+
+    /// `Dilate`: the source maps its coordinates and keeps its parameter
+    /// range (`GeoCurveCartesian.dilate`).
+    fn dilated(source: Self, ratio: f64, center: (f64, f64), start: f64, end: f64) -> Self {
+        Self {
+            source: CurveSource::Dilated {
+                original: Box::new(source),
+                ratio,
+                center,
+            },
+            start,
+            end,
+            work_at_start: crate::expr::work_done(),
+        }
     }
 
     /// The image of `source` under a 2 by 2 or a 3 by 3 matrix, built like
@@ -726,22 +801,44 @@ impl<'a> Cartesian<'a> {
     }
 }
 
+/// A sample of the image of a curve or of a function graph under the
+/// transformations of its list, in the parameter range of the image.
+pub(crate) fn sample_image(
+    c: &Construction,
+    image: &Image,
+    start: f64,
+    end: f64,
+    parameter: f64,
+) -> Option<(f64, f64)> {
+    Some(Cartesian::image(c, image, start, end)?.value(parameter))
+}
+
 impl Construction {
-    /// The image of a curve or of a function graph under a matrix that was
-    /// read as numbers, sampled at `parameter`: the image a list leaf holds.
-    pub(crate) fn matrix_curve_sample(
-        &self,
-        source: Id,
-        kind: Kind,
-        matrix: Matrix,
-        parameter: f64,
-    ) -> Option<(f64, f64)> {
-        let source = match kind {
-            Kind::Curve => Cartesian::with_depth(self, source, 12)?,
-            Kind::Function => Cartesian::graph(self, source),
-            _ => return None,
-        };
-        Some(Cartesian::matrix(source, matrix, 0.0, 0.0).value(parameter))
+    /// `GeoFunction.value` of the image of a function under the dilations of
+    /// its lists (`GeoFunction.dilate`): the argument undoes each dilation
+    /// from the outermost one, then every dilation maps the value. A
+    /// dilation of factor zero leaves the function undefined.
+    pub(crate) fn image_function_sample(&self, image: &Image, x: f64) -> Option<f64> {
+        let mut argument = x;
+        for transform in image.transforms.iter().rev() {
+            let ImageTransform::Dilate { ratio, center } = *transform else {
+                return None;
+            };
+            if zero_dilation(ratio) {
+                return None;
+            }
+            argument = dilation_preimage(argument, ratio, center.0);
+        }
+        let mut value = crate::expr::function_value(self, image.source, argument)?;
+        if !crate::expr::function_signature(self, image.source)?.boolean {
+            for transform in &image.transforms {
+                let ImageTransform::Dilate { ratio, center } = *transform else {
+                    return None;
+                };
+                value = value * ratio + (-center.1 * ratio + center.1);
+            }
+        }
+        Some(value)
     }
 }
 

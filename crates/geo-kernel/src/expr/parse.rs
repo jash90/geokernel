@@ -1802,9 +1802,12 @@ impl Parser<'_> {
             ) else {
                 return Ok(None);
             };
+            // A list of points, of functions, a mixed list, or a list of
+            // geometric objects (`AlgoListElement` copies the element of
+            // any class).
             if !matches!(
                 parsed.tys[(list - start as u32) as usize],
-                Ty::List(Elem::Vec | Elem::Any)
+                Ty::List(Elem::Vec | Elem::Any | Elem::Object | Elem::Function)
             ) {
                 return Ok(None);
             }

@@ -22,9 +22,10 @@ mod conic_interval;
 pub(super) mod function_roots;
 
 use crate::algo::intersect::Hint;
+use crate::algo::transform::zero_dilation;
 use crate::algo::vector::{matrix, VectorDef};
 use crate::expr::eval::{combine, number_of, slot_val, Ctx, Lists, Val};
-use crate::expr::list::Slot;
+use crate::expr::list::{Image, ImageTransform, Slot};
 use crate::expr::parse::{list_form, Parser};
 use crate::expr::{self, Bin, Elem, Entry, IfMode, ListOp, Node, Raw, Ty, Un, NONE};
 use crate::kernel::{Construction, Def, Id, Kind, Value};
@@ -391,12 +392,14 @@ pub(super) fn list_fn<const M: bool>(
                 matrix::Matrix::read_numbers(list),
             ))
         })?;
-        let source = ctx.list(n)?;
+        let source = ctx.list(n).or_else(|| ctx.kept_run(n))?;
         return map_list(ctx, node, source, |slot| {
             match slot.kind {
-                // a curve or a graph takes the image expressions of the
-                // direct form, a graph as a curve
-                Kind::Curve | Kind::Function => Some(matrix_image(ctx.c, slot, numbers)),
+                // a curve, a graph, a polygon or a polyline takes the image
+                // expressions of the direct form, a graph as a curve
+                Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine => {
+                    Some(matrix_image(ctx.c, slot, numbers))
+                }
                 _ => match m?.apply(slot.value)? {
                     point @ (Value::Point { .. }
                     | Value::HomogeneousPoint { .. }
@@ -449,6 +452,28 @@ pub(super) fn list_fn<const M: bool>(
     Some((out, rows))
 }
 
+/// The image a leaf of a transformed list holds: itself when it is one
+/// (`outGeo.set` copies the image of the source list), else the image of
+/// its named object under nothing.
+fn leaf_image(slot: &Slot) -> Option<Box<Image>> {
+    if let Some(image) = slot.image() {
+        return Some(Box::new(image.clone()));
+    }
+    Some(Box::new(Image {
+        source: slot.object_id()?,
+        kind: slot.kind,
+        transforms: Box::new([]),
+    }))
+}
+
+/// `transformList` for a polygon or polyline leaf: the image of the polygon
+/// (`GeoPolygon.dilate` and `matrixTransform` move its points).
+fn poly_image(c: &Construction, slot: &Slot, transform: ImageTransform) -> Option<Slot> {
+    let image = leaf_image(slot)?.then(transform);
+    let value = crate::algo::polygon::image_value(c, slot.kind, &image);
+    Some(Slot::of_image(image, slot.kind, value))
+}
+
 pub(in crate::expr) fn dilate_slot(
     c: &Construction,
     slot: &Slot,
@@ -456,47 +481,96 @@ pub(in crate::expr) fn dilate_slot(
     sx: f64,
     sy: f64,
 ) -> Option<Slot> {
-    if matches!(slot.kind, Kind::Circle | Kind::Conic) {
-        let mut data = slot.conic(c)?;
-        data.dilate(r, (sx, sy));
-        let value = crate::algo::general_conic::value(slot.kind, &data);
-        return Some(Slot::with_conic(data, slot.kind, value));
-    }
-    Some(
-        match crate::algo::transform::dilate_element(slot.value, r, sx, sy)? {
-            point @ (Value::Point { .. }
-            | Value::HomogeneousPoint { .. }
-            | Value::NormalizedPointAtInfinity { .. }) => Slot::point(point),
-            Value::Vector { x, y } => Slot::coords(Kind::Vector, x, y),
-            value @ Value::Segment { x1, y1, x2, y2 }
-                if [x1, y1, x2, y2].into_iter().all(f64::is_finite) =>
-            {
-                Slot::with_value(slot.kind, value)
+    let dilation = ImageTransform::Dilate {
+        ratio: r,
+        center: (sx, sy),
+    };
+    match slot.kind {
+        Kind::Circle | Kind::Conic => {
+            let mut data = slot.conic(c)?;
+            data.dilate(r, (sx, sy));
+            let value = crate::algo::general_conic::value(slot.kind, &data);
+            Some(Slot::with_conic(data, slot.kind, value))
+        }
+        Kind::Polygon | Kind::PolyLine => poly_image(c, slot, dilation),
+        // `GeoCurveCartesian.dilate` maps the coordinates of the copy and
+        // keeps the parameter range of the source
+        Kind::Curve => Some(match slot.value {
+            Value::Curve { .. } => {
+                let image = leaf_image(slot)?.then(dilation);
+                Slot::of_image(image, Kind::Curve, slot.value)
             }
-            value @ (Value::Line { .. } | Value::Ray { .. }) => Slot::with_value(slot.kind, value),
-            _ => return None,
-        },
-    )
+            _ => Slot::undefined(Kind::Curve),
+        }),
+        // `GeoFunction.dilate` leaves the copy undefined at a factor of zero
+        Kind::Function => {
+            let image = leaf_image(slot)?.then(dilation);
+            Some(
+                if c.value(image.source) == Value::Function && !zero_dilation(r) {
+                    Slot::of_image(image, Kind::Function, Value::Function)
+                } else {
+                    Slot::undefined(Kind::Function)
+                },
+            )
+        }
+        _ => Some(
+            match crate::algo::transform::dilate_element(slot.value, r, sx, sy)? {
+                point @ (Value::Point { .. }
+                | Value::HomogeneousPoint { .. }
+                | Value::NormalizedPointAtInfinity { .. }) => Slot::point(point),
+                Value::Vector { x, y } => Slot::coords(Kind::Vector, x, y),
+                value @ Value::Segment { x1, y1, x2, y2 }
+                    if [x1, y1, x2, y2].into_iter().all(f64::is_finite) =>
+                {
+                    Slot::with_value(slot.kind, value)
+                }
+                value @ (Value::Line { .. } | Value::Ray { .. }) => {
+                    Slot::with_value(slot.kind, value)
+                }
+                _ => return None,
+            },
+        ),
+    }
 }
 
-/// `transformList` for a curve or a graph: the image expressions of the
-/// direct form, with the parameter range of the curve or of the view for a
-/// graph. A matrix that is not square of size 2 or 3 leaves it undefined.
+/// `transformList` for a curve, a graph, a polygon or a polyline: the image
+/// expressions of the direct form under the matrix as it was read, a graph
+/// as a curve over the view. A matrix that is not square of size 2 or 3
+/// leaves the image undefined.
 fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) -> Slot {
     let image = || {
         let matrix = numbers?;
-        let source = slot.object_id()?;
-        let value = match slot.kind {
-            Kind::Curve => slot.value,
+        let transform = ImageTransform::Matrix(matrix);
+        match slot.kind {
+            Kind::Polygon | Kind::PolyLine => poly_image(c, slot, transform),
             Kind::Function if slot.value == Value::Function => {
-                crate::algo::curve::function_graph_range(c, source)?
+                let image = leaf_image(slot)?;
+                // `AlgoApplyMatrix.getResultTemplate`: a GeoCurveCartesian
+                let range = crate::algo::curve::function_graph_range(c, image.source)?;
+                matches!(range, Value::Curve { .. })
+                    .then(|| Slot::of_image(image.then(transform), Kind::Curve, range))
             }
-            _ => return None,
-        };
-        matches!(value, Value::Curve { .. })
-            .then(|| Slot::curve_image(source, slot.kind, matrix, value))
+            Kind::Curve => match slot.value {
+                Value::Curve { .. } => Some(Slot::of_image(
+                    leaf_image(slot)?.then(transform),
+                    Kind::Curve,
+                    slot.value,
+                )),
+                _ => None,
+            },
+            _ => None,
+        }
     };
-    image().unwrap_or_else(|| Slot::undefined(Kind::Curve))
+    image().unwrap_or_else(|| Slot::undefined(leaf_kind(slot)))
+}
+
+/// The kind an undefined image leaf keeps: its own for a polygon or a
+/// polyline, a curve otherwise.
+fn leaf_kind(slot: &Slot) -> Kind {
+    match slot.kind {
+        Kind::Polygon | Kind::PolyLine => slot.kind,
+        _ => Kind::Curve,
+    }
 }
 
 /// Transform leaves in depth-first order. A scalar is copied, while the
@@ -515,9 +589,21 @@ pub(in crate::expr) fn map_list<const M: bool>(
             || dilate
                 && matches!(
                     kind,
-                    Kind::Segment | Kind::Line | Kind::Ray | Kind::Circle | Kind::Conic
+                    Kind::Segment
+                        | Kind::Line
+                        | Kind::Ray
+                        | Kind::Circle
+                        | Kind::Conic
+                        | Kind::Polygon
+                        | Kind::PolyLine
+                        | Kind::Curve
+                        | Kind::Function
                 )
-            || matrix && matches!(kind, Kind::Curve | Kind::Function)
+            || matrix
+                && matches!(
+                    kind,
+                    Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine
+                )
     };
     let transformed = |slot: Slot| match transform(&slot) {
         Some(slot) => slot,
