@@ -30,13 +30,12 @@
 
 use super::conic_nd::{ConicData, ConicType};
 use super::polygon::{count_arg, Count};
-use super::{Group, Parents, CARRIERS, POINT};
+use super::{Group, Parents, CARRIERS, NUMBER_OR_ANGLE, POINT};
 use crate::expr::{Element, List};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::script::object;
 use crate::tol::STANDARD_PRECISION;
 
-const NUMBER: &[Kind] = &[Kind::Number];
 /// The paths `ClosestPoint` accepts.
 pub(crate) const CLOSEST_PATH: &[Kind] = &[
     Kind::Line,
@@ -795,8 +794,8 @@ impl Group for PointDef {
                         found: c.kind(point),
                     });
                 }
-                c.expect(x, NUMBER)?;
-                c.expect(y, NUMBER)
+                c.expect(x, NUMBER_OR_ANGLE)?;
+                c.expect(y, NUMBER_OR_ANGLE)
             }
             PointDef::LineIntersection { first, second } => {
                 c.expect(first, CARRIERS)?;
@@ -813,7 +812,7 @@ impl Group for PointDef {
                     c.expect(id_of(raw), POINT)?;
                 }
                 for &raw in &ids[3..] {
-                    c.expect(id_of(raw), NUMBER)?;
+                    c.expect(id_of(raw), NUMBER_OR_ANGLE)?;
                 }
                 Ok(())
             }
@@ -994,7 +993,7 @@ impl Group for PointDef {
                 let mut ids = [0u32; 6];
                 for (i, (slot, arg)) in ids.iter_mut().zip(args).enumerate() {
                     let id = object(c, arg)?;
-                    let expected = if i < 3 { POINT } else { NUMBER };
+                    let expected = if i < 3 { POINT } else { NUMBER_OR_ANGLE };
                     c.expect(id, expected).map_err(|e| e.to_string())?;
                     *slot =
                         u32::try_from(id.index()).map_err(|_| Error::UnknownObject.to_string())?;

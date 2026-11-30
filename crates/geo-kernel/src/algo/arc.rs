@@ -56,7 +56,6 @@ type Hom = (f64, f64, f64);
 /// `Kernel.PI_2`.
 const PI_2: f64 = 2.0 * PI;
 
-const NUMBER: &[Kind] = &[Kind::Number];
 /// What `Arc` and `Sector` between two parameters accept as the conic: a
 /// circle or a general conic.
 const CONIC: &[Kind] = &[Kind::Circle, Kind::Conic];
@@ -1320,8 +1319,8 @@ impl Group for ArcDef {
             }
             ArcDef::ConicParameters { conic, s, t, .. } => {
                 c.expect(conic, CONIC)?;
-                c.expect(s, NUMBER)?;
-                c.expect(t, NUMBER)
+                c.expect(s, NUMBER_OR_ANGLE)?;
+                c.expect(t, NUMBER_OR_ANGLE)
             }
             // the transformation's own checks, with the source read here
             ArcDef::Transform { src, def, .. } => {
@@ -1433,14 +1432,12 @@ impl Group for ArcDef {
             },
             "semicircle" => ArcDef::Semicircle { a: x, b: y },
             // `CmdArcSector`: two numbers or two points after the conic
-            _ if c.kind(y) == Kind::Number && c.kind(z) == Kind::Number => {
-                ArcDef::ConicParameters {
-                    conic: x,
-                    s: y,
-                    t: z,
-                    sector,
-                }
-            }
+            _ if c.kind(y).is_number() && c.kind(z).is_number() => ArcDef::ConicParameters {
+                conic: x,
+                s: y,
+                t: z,
+                sector,
+            },
             _ => ArcDef::ConicPoints {
                 conic: x,
                 p: y,
