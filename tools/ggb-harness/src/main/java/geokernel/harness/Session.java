@@ -142,7 +142,15 @@ final class Session {
     private static final Pattern POINT =
             Pattern.compile("^\\(-?\\d+(\\.\\d+)?, -?\\d+(\\.\\d+)?\\)$");
     private static final Pattern CALL = Pattern.compile(
-            "(?<![A-Za-z0-9_])([A-Z][A-Za-z0-9]*|mean|mad|stdevp?)\\s*\\(");
+            "(?<![A-Za-z0-9_])([A-Z][A-Za-z0-9]*|mean|mad|stdevp?|mod|div|gcd|lcm|max|min)\\s*\\(");
+    /**
+     * Capitalized names of the parser's function table, and `nCr` and `nPr`
+     * in any case (the command of that name makes the same operation).
+     * Unlike a command, an operation of constants is an independent number
+     * (`Dirac(0)`).
+     */
+    private static final Set<String> OPERATIONS =
+            Set.of("Dirac", "Heaviside", "LambertW", "NRoot", "atan2d", "arctan2d");
     private static final Pattern COMMAND = Pattern.compile("^([A-Za-z]+)\\[?\\(.*\\)$");
     /** The variable `x` of a function: not part of a longer name, not a call. */
     private static final Pattern VARIABLE_X = Pattern.compile("(?<![A-Za-z0-9_])x(?![A-Za-z0-9_(])");
@@ -1505,6 +1513,11 @@ final class Session {
         Matcher m = CALL.matcher(definition);
         while (m.find()) {
             if (objects.containsKey(m.group(1))) {
+                continue;
+            }
+            String name = m.group(1);
+            if (OPERATIONS.contains(name) || name.equalsIgnoreCase("nCr") || name.equalsIgnoreCase("nPr")) {
+                // An operation of the parser's function table, not a command.
                 continue;
             }
             if (m.group(1).equals("Dot") || m.group(1).equals("Cross")) {

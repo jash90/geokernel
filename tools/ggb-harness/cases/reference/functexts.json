@@ -1,6 +1,6 @@
 {
   "cases": [
-    {"id": "functexts-spellings-001", "group": "functexts", "script": ["a = 0.3", "b = 0.5", "n1 = asind(a)", "n2 = acosd(b)", "n3 = atand(a + b)", "n4 = arcsind(a)", "n5 = arccosd(b)", "n6 = arctand(a + b)", "n7 = atan2d(a, b)", "n8 = NRoot(a, b)", "n9 = ncr(b, a)", "n10 = npr(b, a)"], "steps": [{"action": "initial"}]},
-    {"id": "functexts-lowercase-001", "group": "functexts", "script": ["a = 3", "b = 5", "n1 = mod(a, b)", "n2 = div(a, a)", "n3 = gcd(a, b)", "n4 = lcm(a, b)", "n5 = max(a, b)", "n6 = min(a, b)"], "steps": [{"action": "initial"}]}
+    {"id": "functexts-zeta-001", "group": "functexts", "script": ["a = 0.5", "n1 = zeta(2)", "n2 = zeta(-1)", "n3 = zeta(0)", "n4 = zeta(1)", "n5 = zeta(-2)", "n6 = zeta(a)", "n7 = zeta(1.5)", "n8 = zeta(20)", "n9 = zeta(60)", "u1(x) = zeta(x)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 2.5}]},
+    {"id": "functexts-lambertw-001", "group": "functexts", "script": ["a = 0.5", "n1 = LambertW(1)", "n2 = LambertW(a)", "n3 = LambertW(-1)", "n4 = LambertW(-1, -1)", "n5 = LambertW(-1, 1)", "n6 = LambertW(-1, 0)", "n7 = LambertW(0)", "n8 = LambertW(-2)", "n9 = LambertW(10)", "n10 = LambertW(1, 1/0)", "n11 = LambertW(1, 0/0)", "u1(x) = LambertW(x)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 1.5}]}
   ]
 }

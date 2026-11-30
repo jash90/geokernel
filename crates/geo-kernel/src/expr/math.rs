@@ -17,8 +17,8 @@
 //! differ (`Math.pow`, `Math.round`) the Java behaviour is written out here.
 
 use super::special::log_gamma as ln_gamma;
-use crate::tol::STANDARD_PRECISION;
-use std::f64::consts::{E, PI};
+use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
+use std::f64::consts::{E, EULER_GAMMA, FRAC_PI_2, PI};
 use std::fmt::Write;
 
 /// `Kernel.PI_180`: one degree in radians.
@@ -553,17 +553,31 @@ pub(crate) fn factorial(x: f64) -> f64 {
     (1..=n).fold(1.0, |p, k| p * f64::from(k))
 }
 
+/// How far below zero `digamma` and `trigamma` recurse. The reference
+/// recurses once per step: it gives a value at -5000.5 and overflows the
+/// stack at -9000.5.
+const MAX_RECURSION: f64 = 1e4;
+
+/// The recursion steps of `digamma` and `trigamma` at `x`.
+pub(crate) fn recursion_steps(x: f64) -> u64 {
+    if (-MAX_RECURSION..49.0).contains(&x) {
+        (49.0 - x).ceil() as u64
+    } else {
+        0
+    }
+}
+
 /// `MyMath2.psi` (`Gamma.digamma` of GeoGebra's commons-math build): the
 /// digamma function, by recursion up to 49 and an asymptotic series past
 /// it. The recursion folds from 49 downwards, as evaluating the recursive
-/// formula does; far below zero, where GeoGebra would not stop either, the
-/// result is `NaN`.
+/// formula does; far below zero, where GeoGebra runs out of stack, the result
+/// is `NaN`.
 pub(crate) fn digamma(x: f64) -> f64 {
     if x.is_nan() || x.is_infinite() {
         return x;
     }
     if x > 0.0 && x <= 1e-5 {
-        return -std::f64::consts::EULER_GAMMA - 1.0 / x;
+        return -EULER_GAMMA - 1.0 / x;
     }
     if x >= 49.0 {
         let inv = 1.0 / (x * x);
@@ -571,7 +585,7 @@ pub(crate) fn digamma(x: f64) -> f64 {
             - 0.5 / x
             - inv * (0.083_333_333_333_333_33 + inv * (0.008_333_333_333_333_333 - inv / 252.0));
     }
-    if x < -1e6 {
+    if x < -MAX_RECURSION {
         return f64::NAN;
     }
     let steps = (49.0 - x).ceil() as u32;
@@ -582,10 +596,279 @@ pub(crate) fn digamma(x: f64) -> f64 {
     value
 }
 
+/// `Gamma.trigamma` of GeoGebra's commons-math build, which
+/// `MyMath2.polyGamma` calls for the order 1: by recursion up to 49 and an
+/// asymptotic series past it, folded as `digamma` folds; `NaN` far below
+/// zero, where GeoGebra runs out of stack.
+pub(crate) fn trigamma(x: f64) -> f64 {
+    if x.is_nan() || x.is_infinite() {
+        return x;
+    }
+    if x > 0.0 && x <= 1e-5 {
+        return 1.0 / (x * x);
+    }
+    if x >= 49.0 {
+        let inv = 1.0 / (x * x);
+        return 1.0 / x + inv / 2.0 + inv / x * (1.0 / 6.0 - inv * (1.0 / 30.0 + inv / 42.0));
+    }
+    if x < -MAX_RECURSION {
+        return f64::NAN;
+    }
+    let steps = (49.0 - x).ceil() as u32;
+    let mut value = trigamma((x + f64::from(steps)).max(49.0));
+    for step in (0..steps).rev() {
+        let term = x + f64::from(step);
+        value += 1.0 / (term * term);
+    }
+    value
+}
+
+/// `MyMath2.polyGamma`: the order is cut to an `int` (`NaN` to 0), which
+/// selects `digamma` for 0 and `trigamma` for 1; any other order is `NaN`.
+pub(crate) fn polygamma(order: f64, x: f64) -> f64 {
+    let order = if order.is_nan() { 0 } else { order as i32 };
+    match order {
+        0 => digamma(x),
+        1 => trigamma(x),
+        _ => f64::NAN,
+    }
+}
+
+/// `MyMath2.MAXIT`.
+const MAXIT: u32 = 100;
+
+/// `MyMath2.cisi`: the cosine integral (the real part) and the sine
+/// integral (the imaginary part) of `a`. Above 2 a continued fraction of
+/// `MAXIT` steps, as the reference evaluates it through a complex number
+/// of commons-math (`Complex`: `NaN` when a part is `NaN`, when a
+/// denominator is zero, or when a factor is infinite), otherwise a series
+/// of at most `MAXIT` terms. `None` where the series does not converge.
+fn cisi(a: f64) -> Option<(f64, f64)> {
+    let t = a.abs();
+    if t == 0.0 {
+        return Some((f64::NEG_INFINITY, 0.0));
+    }
+    let signum = if a.is_nan() {
+        f64::NAN
+    } else if a > 0.0 {
+        1.0
+    } else {
+        -1.0
+    };
+    if t > 2.0 {
+        // the complex arithmetic of commons-math for finite values
+        let nan = |r: f64, i: f64| (r.is_nan() || i.is_nan()).then_some(f64::NAN);
+        let mul = |(r, i): (f64, f64), (s, j): (f64, f64)| {
+            if let Some(n) = nan(r, i).or(nan(s, j)) {
+                return (n, n);
+            }
+            if r.is_infinite() || i.is_infinite() || s.is_infinite() || j.is_infinite() {
+                return (f64::INFINITY, f64::INFINITY);
+            }
+            (r * s - i * j, r * j + i * s)
+        };
+        let div = |(r, i): (f64, f64), (c, d): (f64, f64)| {
+            if let Some(n) = nan(r, i).or(nan(c, d)) {
+                return (n, n);
+            }
+            if c == 0.0 && d == 0.0 {
+                return (f64::NAN, f64::NAN);
+            }
+            if (c.is_infinite() || d.is_infinite()) && r.is_finite() && i.is_finite() {
+                return (0.0, 0.0);
+            }
+            if c.abs() < d.abs() {
+                let q = c / d;
+                let denominator = c * q + d;
+                ((r * q + i) / denominator, (i * q - r) / denominator)
+            } else {
+                let q = d / c;
+                let denominator = d * q + c;
+                ((i * q + r) / denominator, (i - r * q) / denominator)
+            }
+        };
+        let add = |(r, i): (f64, f64), (s, j): (f64, f64)| {
+            if let Some(n) = nan(r, i).or(nan(s, j)) {
+                return (n, n);
+            }
+            (r + s, i + j)
+        };
+        let one = (1.0, 0.0);
+        let two = (2.0, 0.0);
+        let mut b = (1.0, t);
+        let mut c = (1000.0, 0.0);
+        let mut d = div(one, b);
+        let mut h = div(one, b);
+        for i in 2..=MAXIT {
+            let factor = -f64::from((i - 1) * (i - 1));
+            b = add(b, two);
+            d = div(one, add(b, mul(d, (factor, 0.0))));
+            c = add(b, mul(div(one, c), (factor, 0.0)));
+            let del = mul(c, d);
+            h = mul(h, del);
+            if (del.0 - 1.0).abs() + del.1.abs() < MIN_PRECISION {
+                break;
+            }
+        }
+        let h = mul(h, (libm::cos(t), -libm::sin(t)));
+        return Some((-h.0, signum * (FRAC_PI_2 + h.1)));
+    }
+    let (mut sum, mut sums, mut sumc) = (0.0, 0.0, 0.0);
+    if t < STANDARD_PRECISION.sqrt() {
+        sumc = 0.0;
+        sums = t;
+    } else {
+        let (mut sign, mut fact) = (1.0, 1.0);
+        let mut odd = true;
+        let mut converged = false;
+        for k in 1..=MAXIT {
+            fact *= t / f64::from(k);
+            let term = fact / f64::from(k);
+            sum += sign * term;
+            let err = term / sum.abs();
+            if odd {
+                sign = -sign;
+                sums = sum;
+                sum = sumc;
+            } else {
+                sumc = sum;
+                sum = sums;
+            }
+            if err < STANDARD_PRECISION {
+                converged = true;
+                break;
+            }
+            odd = !odd;
+        }
+        if !converged {
+            return None;
+        }
+    }
+    Some((sumc + t.ln() + EULER_GAMMA, signum * sums))
+}
+
+/// `MyMath2.ci`: the cosine integral, `NaN` below zero (where `cisi` has
+/// the wrong branch).
+pub(crate) fn ci(a: f64) -> f64 {
+    if a < 0.0 {
+        return f64::NAN;
+    }
+    cisi(a).map_or(f64::NAN, |(real, _)| real)
+}
+
+/// `MyMath2.si`: the sine integral.
+pub(crate) fn si(a: f64) -> f64 {
+    cisi(a).map_or(f64::NAN, |(_, imaginary)| imaginary)
+}
+
+/// `MyMath2.ei`: the exponential integral by a series of `MAXIT - 1`
+/// terms, as the reference computes it.
+pub(crate) fn ei(a: f64) -> f64 {
+    let mut ret = EULER_GAMMA + a.abs().ln() + a;
+    let mut add = a;
+    for i in 2..MAXIT {
+        add = add * a * f64::from(i - 1) / f64::from(i) / f64::from(i);
+        ret += add;
+    }
+    ret
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::expr::special::gamma;
+    use crate::expr::special::{erf, gamma, gamma_incomplete};
+
+    #[test]
+    fn special_functions_agree_with_the_reference() {
+        // The values GeoGebra recorded for the functexts cases (within
+        // 1e-12 relative, well inside the golden tolerance).
+        let close = |actual: f64, expected: f64| {
+            assert!(
+                (actual - expected).abs() <= 1e-12 * expected.abs().max(1.0),
+                "{actual} vs {expected}"
+            );
+        };
+        close(erf(0.5), 0.520_499_877_813_046_6);
+        close(erf(5.0), 0.999_999_999_998_462_6);
+        close(erf(-1.0), -0.842_700_792_949_715_1);
+        close(erf(2.0), 0.995_322_265_018_952_7);
+        assert_eq!(erf(0.0), 0.0);
+        assert_eq!(erf(45.0), 1.0);
+        assert_eq!(erf(-45.0), -1.0);
+        assert_eq!(erf(f64::INFINITY), 1.0);
+        assert!(erf(f64::NAN).is_nan());
+
+        close(digamma(0.5), -1.963_510_028_796_937);
+        close(digamma(1.0), -0.577_215_667_792_067_9);
+        close(digamma(-2.5), 1.103_156_637_869_729_7);
+        close(digamma(-0.5), 0.036_489_971_203_063_076);
+        close(digamma(49.0), 3.881_581_507_272_050_8);
+        close(digamma(48.5), 3.871_219_091_249_826_3);
+        assert_eq!(digamma(0.0), f64::NEG_INFINITY);
+        assert_eq!(digamma(-1.0), f64::NEG_INFINITY);
+
+        close(trigamma(2.0), 0.644_934_066_848_156_2);
+        close(trigamma(48.5), 0.020_832_579_927_248_247);
+        close(trigamma(-0.5), 8.934_802_200_544_613);
+        // the library's series, not the exact π² / 6
+        close(trigamma(1.0), 1.644_934_066_848_156_2);
+
+        // `MyMath2.polyGamma`: the order is cut to an int
+        close(polygamma(0.0, 2.0), 0.422_784_332_207_932_1);
+        close(polygamma(1.5, 2.0), 0.644_934_066_848_156_2);
+        close(polygamma(f64::NAN, 2.0), 0.422_784_332_207_932_1);
+        assert!(polygamma(-1.0, 2.0).is_nan());
+        assert!(polygamma(3.0, 2.0).is_nan());
+        assert!(polygamma(f64::INFINITY, 2.0).is_nan());
+        assert_eq!(polygamma(1.0, f64::INFINITY), f64::INFINITY);
+
+        close(si(0.5), 0.493_107_418_044_177_3);
+        assert_eq!(si(0.0), 0.0);
+        close(si(-1.0), -0.946_083_070_354_880_7);
+        close(si(5.0), 1.549_960_630_962_347);
+        close(si(2.0), 1.605_412_976_781_242_8);
+        close(ci(0.5), -0.177_784_078_779_743_9);
+        assert_eq!(ci(0.0), f64::NEG_INFINITY);
+        assert!(ci(-1.0).is_nan());
+        close(ci(5.0), -0.190_018_907_724_495_84);
+        close(ci(2.0), 0.422_980_828_581_350_8);
+        close(ei(0.5), 0.454_219_904_863_173_6);
+        assert_eq!(ei(0.0), f64::NEG_INFINITY);
+        close(ei(-1.0), -0.219_383_934_395_520_29);
+        close(ei(-5.0), -0.001_148_295_591_275_419_8);
+        close(ei(5.0), 40.185_275_355_803_164);
+        close(ei(50.0), 1.058_563_689_548_782_5e20);
+    }
+
+    #[test]
+    fn incomplete_functions_agree_with_the_reference() {
+        use crate::expr::special::{beta, beta_incomplete, regularized_gamma_p};
+        let close = |actual: f64, expected: f64| {
+            assert!(
+                (actual - expected).abs() <= 1e-12 * expected.abs().max(1.0),
+                "{actual} vs {expected}"
+            );
+        };
+        close(beta(2.0, 3.0), 0.083_333_333_333_333_33);
+        close(beta(-1.1, -3.1), -88.365_313_467_085_31);
+        assert!(beta(-2.0, 3.0).is_nan());
+        close(
+            beta_incomplete(false, 2.0, 3.0, 0.5),
+            0.057_291_666_666_666_664,
+        );
+        close(beta_incomplete(true, 2.0, 3.0, 0.5), 0.687_5);
+        assert!(beta_incomplete(false, 2.0, 3.0, 2.0).is_nan());
+        close(gamma_incomplete(2.0, 3.0), 0.800_851_726_528_544_2);
+        assert_eq!(gamma_incomplete(2.0, 0.0), 0.0);
+        close(
+            regularized_gamma_p(0.5, 1.0).unwrap(),
+            0.842_700_792_949_715,
+        );
+        assert!(regularized_gamma_p(-1.0, 1.0).unwrap().is_nan());
+        // the Lanczos approximation, not the exact 24
+        close(gamma(5.0), 24.0);
+        close(erf(1.0), 0.842_700_792_949_715);
+    }
 
     #[test]
     fn binomial_counts_subsets() {

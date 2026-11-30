@@ -228,6 +228,22 @@ impl Format {
                 return self.finish(chain, COMPARISON, outer);
             }
             Node::Bin(op, a, b) => return self.binary(ctx, op, a, b, substitute, outer),
+            // `BETA_INCOMPLETE` and `BETA_INCOMPLETE_REGULARIZED`
+            Node::BetaIncomplete {
+                regularized,
+                a,
+                b,
+                x,
+            } => {
+                let (p, q, r) = (term(a, 0)?, term(b, 0)?, term(x, 0)?);
+                let function = match (self.latex, regularized) {
+                    (false, true) => self.command("betaRegularized", &[p, q, r]),
+                    (false, false) => self.command("beta", &[p, q, r]),
+                    (true, true) => format!(r"\operatorname{{I}} \left( {p}, {q}, {r} \right)"),
+                    (true, false) => format!(r"\Beta \left( {p}, {q}, {r} \right)"),
+                };
+                return self.finish(function, 70, outer);
+            }
             // `notString`: `¬` before a leaf, brackets around anything else
             Node::Un(Un::Not, a) => {
                 let inner = term(a, 0)?;
@@ -956,7 +972,8 @@ impl Format {
                 return Some(root);
             }
         }
-        // the built-in functions of two arguments (`twoVar`, `LOGB`, `ROUND2`)
+        // the built-in functions of two arguments (`twoVar`, `LOGB`, `ROUND2`,
+        // `POLYGAMMA`, `GAMMA_INCOMPLETE`, `GAMMA_INCOMPLETE_REGULARIZED`, `BETA`)
         if is_function_op(op) {
             let (x, y) = (term(a, 0)?, term(b, 0)?);
             let function = if !self.latex {
@@ -964,6 +981,12 @@ impl Format {
             } else {
                 match op {
                     Bin::LogB => format!(r"\log_{{{x}}}\left({y} \right)"),
+                    Bin::Polygamma => format!(r"\psi_{{{x}}}\left({y} \right)"),
+                    Bin::GammaIncomplete => format!(r" \gamma \left( {x}, {y} \right)"),
+                    Bin::GammaRegularized => {
+                        format!(r"\operatorname{{P}} \left( {x}, {y} \right)")
+                    }
+                    Bin::Beta => format!(r"\Beta \left( {x}, {y} \right)"),
                     _ => format!(
                         r"\operatorname{{{}}} \left( {x}, {y} \right)",
                         binary_name(op)
@@ -1210,6 +1233,11 @@ impl Format {
         let arg = self.expression(ctx, a, substitute, 0)?;
         let name = unary_name(op);
         Some(match (self.latex, op) {
+            // `tpl.appendWithBrackets` puts no space before the bracket
+            (true, Un::Erf) => format!(r"\operatorname{{erf}}\left({arg} \right)"),
+            (true, Un::Psi) => format!(r"\psi\left({arg} \right)"),
+            (true, Un::Dirac) => format!(r" Dirac \left( {arg} \right)"),
+            (true, Un::Heaviside) => format!(r" Heaviside \left( {arg} \right)"),
             (true, Un::Sqrt) => format!(r"\sqrt{{{arg}}}"),
             (true, Un::Cbrt) => format!(r"\sqrt[3]{{{arg}}}"),
             (true, Un::Abs) => format!(r"\left|{arg}\right|"),
@@ -1254,7 +1282,10 @@ impl Format {
             (true, Un::X) => format!(r" x \left( {arg} \right)"),
             (true, Un::Y) => format!(r" y \left( {arg}\right)"),
             (false, _) => self.command(name, &[arg]),
-            (true, _) => format!(r"\operatorname{{{name}}} \left( {arg} \right)"),
+            (true, _) => format!(
+                r"\operatorname{{{}}} \left( {arg} \right)",
+                unary_latex_name(op)
+            ),
         })
     }
 
@@ -1502,11 +1533,22 @@ const VECTOR_PRODUCT: u8 = 41;
 const SUBTRAHEND: u8 = 45;
 
 /// The built-in functions of two arguments, which `Operation` lists with
-/// the functions (`ARCTAN2`, `LOGB`, `ROUND2`, `NCR`, `NPR`).
+/// the functions (`ARCTAN2`, `ARCTAN2D`, `LOGB`, `ROUND2`, `NCR`, `NPR`,
+/// `POLYGAMMA`, `GAMMA_INCOMPLETE`, `GAMMA_INCOMPLETE_REGULARIZED`,
+/// `BETA`).
 fn is_function_op(op: Bin) -> bool {
     matches!(
         op,
-        Bin::Atan2 | Bin::LogB | Bin::Round2 | Bin::Ncr | Bin::Npr
+        Bin::Atan2
+            | Bin::Atan2D
+            | Bin::LogB
+            | Bin::Round2
+            | Bin::Ncr
+            | Bin::Npr
+            | Bin::Polygamma
+            | Bin::GammaIncomplete
+            | Bin::GammaRegularized
+            | Bin::Beta
     )
 }
 
@@ -1516,7 +1558,7 @@ fn is_function_op(op: Bin) -> bool {
 fn is_leaf(node: Node) -> bool {
     match node {
         Node::Bin(op, ..) => op.is_command() && !is_function_op(op) || op == Bin::FoldCount,
-        Node::Un(..) | Node::Apply(..) | Node::Apply2(..) => false,
+        Node::Un(..) | Node::Apply(..) | Node::Apply2(..) | Node::BetaIncomplete { .. } => false,
         Node::If(mode, ..) => matches!(
             mode,
             crate::expr::IfMode::Algo | crate::expr::IfMode::AlgoNext
@@ -1533,7 +1575,7 @@ fn follows_power(node: Node) -> bool {
     match node {
         Node::Un(op, _) => op != Un::Not,
         Node::Bin(op, ..) => is_function_op(op) || op == Bin::RootPow,
-        Node::Apply(..) | Node::Apply2(..) | Node::If(..) => true,
+        Node::Apply(..) | Node::Apply2(..) | Node::If(..) | Node::BetaIncomplete { .. } => true,
         _ => false,
     }
 }
@@ -1608,19 +1650,42 @@ fn unary_name(op: Un) -> &'static str {
         Un::Log10 => "lg",
         Un::Log2 => "ld",
         Un::Gamma => "gamma",
+        Un::Erf => "erf",
+        Un::Psi => "psi",
+        Un::Dirac => "Dirac",
+        Un::Heaviside => "Heaviside",
+        Un::Si => "sinIntegral",
+        Un::Ci => "cosIntegral",
+        Un::Ei => "expIntegral",
         Un::X => "x",
         Un::Y => "y",
         Un::Not => "¬",
     }
 }
 
+/// The name `ExpressionSerializer` gives a built-in function of one
+/// argument in LaTeX.
+fn unary_latex_name(op: Un) -> &'static str {
+    match op {
+        Un::Si => "Si",
+        Un::Ci => "Ci",
+        Un::Ei => "Ei",
+        _ => unary_name(op),
+    }
+}
+
 fn binary_name(op: Bin) -> &'static str {
     match op {
         Bin::Atan2 => "atan2",
+        Bin::Atan2D => "atan2d",
         Bin::LogB => "log",
         Bin::Round2 => "round",
         Bin::Ncr => "nCr",
         Bin::Npr => "nPr",
+        Bin::Polygamma => "polygamma",
+        Bin::GammaIncomplete => "gamma",
+        Bin::GammaRegularized => "gammaRegularized",
+        Bin::Beta => "beta",
         Bin::Mod => "Mod",
         Bin::IntDiv => "Div",
         Bin::Gcd => "GCD",

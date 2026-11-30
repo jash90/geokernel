@@ -36,36 +36,50 @@ pub(super) const NAMES: &[&str] = &[
     "FromBase",
 ];
 
-/// The command of two numbers named `name`: a built-in name, like the
-/// functions of two arguments (see `names`).
-pub(super) fn binary_command(name: &str) -> Option<Bin> {
-    Some(match name {
-        "Mod" => Bin::Mod,
-        "Div" => Bin::IntDiv,
-        "GCD" => Bin::Gcd,
-        "LCM" => Bin::Lcm,
-        "CommonDenominator" => Bin::CommonDenominator,
-        "Max" => Bin::Max,
-        "Min" => Bin::Min,
-        "nCr" => Bin::Ncr,
-        "nPr" => Bin::Npr,
-        _ => return None,
-    })
+/// The commands of two numbers and the operations `nCr` and `nPr`, by the
+/// name `Operation` and the command table spell them with.
+const TWO_NUMBER_COMMANDS: &[(&str, Bin)] = &[
+    ("Mod", Bin::Mod),
+    ("Div", Bin::IntDiv),
+    ("GCD", Bin::Gcd),
+    ("LCM", Bin::Lcm),
+    ("CommonDenominator", Bin::CommonDenominator),
+    ("Max", Bin::Max),
+    ("Min", Bin::Min),
+    ("nCr", Bin::Ncr),
+    ("nPr", Bin::Npr),
+];
+
+/// The canonical spelling of a command of two numbers written in any case
+/// (`mod`, `MOD`, `ncr`, `NCR`): the reference reads a command by its
+/// lowercased name (`Localization.getReverseCommand`,
+/// `Commands.lookupInternal`) and `nCr` and `nPr` are commands of the
+/// operation they name (`BasicCommandProcessorFactory`). `None` for any
+/// other name.
+pub(in crate::expr) fn two_number_command(name: &str) -> Option<&'static str> {
+    TWO_NUMBER_COMMANDS
+        .iter()
+        .find(|(spell, _)| spell.eq_ignore_ascii_case(name))
+        .map(|(spell, _)| *spell)
 }
 
-/// Whether this is one of the commands of two numbers.
+/// The command of two numbers named `name`, in any case: a built-in name,
+/// like the functions of two arguments (see `names`).
+pub(super) fn binary_command(name: &str) -> Option<Bin> {
+    TWO_NUMBER_COMMANDS
+        .iter()
+        .find(|(spell, _)| spell.eq_ignore_ascii_case(name))
+        .map(|(_, op)| *op)
+}
+
+/// Whether this is one of the commands of two numbers. `nCr` and `nPr`
+/// are operations (`Operation.NCR`, `NPR`): `CmdCAStoOperation` makes them
+/// of the command of the same name, so they take `x`, and a call of
+/// constants is independent, as with every other function.
 pub(super) fn is_binary_command(op: Bin) -> bool {
     matches!(
         op,
-        Bin::Mod
-            | Bin::IntDiv
-            | Bin::Gcd
-            | Bin::Lcm
-            | Bin::CommonDenominator
-            | Bin::Max
-            | Bin::Min
-            | Bin::Ncr
-            | Bin::Npr
+        Bin::Mod | Bin::IntDiv | Bin::Gcd | Bin::Lcm | Bin::CommonDenominator | Bin::Max | Bin::Min
     )
 }
 
@@ -87,7 +101,9 @@ pub(super) fn binary(op: Bin, a: f64, b: f64) -> f64 {
 
 /// `Min(list)` and `Max(list)`; of anything else they are the commands of
 /// two numbers.
-pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
+pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
+    // a command of two numbers in any other case reads as its own name
+    let text = two_number_command(name).unwrap_or(name);
     if matches!(text, "ToBase" | "FromBase") {
         let [value, radix] = p.arguments()?[..] else {
             return Err(format!("`{text}` takes two arguments"));

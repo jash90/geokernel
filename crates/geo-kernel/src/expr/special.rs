@@ -2,14 +2,16 @@
 // links it: the `org.apache:math-cross-platform:3.6.3` build pinned by
 // gradle/libs.versions.toml at GeoGebra commit
 // 112919f2d450ec7430a5cd3b65dba226fdc43b74. The classes are
-// `special.Gamma`, `special.Beta`, `util.ContinuedFraction`,
+// `special.Gamma`, `special.Beta`, `special.Erf`, `util.ContinuedFraction`,
 // `distribution.GammaDistribution`, `distribution.TDistribution`,
 // `distribution.AbstractRealDistribution` and `analysis.solvers.BrentSolver`.
 // That build calls `java.lang.Math`, not `FastMath`.
 
 //! Special functions and continuous distributions of GeoGebra's math
 //! library. `None` stands for an exception the library throws, which the
-//! reference turns into an undefined result.
+//! reference turns into an undefined result. `MyMath2` and `MyDouble` of
+//! GeoGebra (EUPL 1.2) call these routines for `erf`, `psi`, `polygamma`,
+//! `beta`, `gamma(a, x)` and `gammaRegularized`.
 
 use std::f64::consts::{E, PI};
 
@@ -215,8 +217,14 @@ pub(crate) fn gamma_incomplete(a: f64, x: f64) -> f64 {
     regularized_gamma_p(a, x).map_or(f64::NAN, |p| p * gamma(a))
 }
 
-/// `Gamma.regularizedGammaP`.
+/// `Gamma.regularizedGammaP(a, x)`, with the default accuracy and
+/// iteration bound.
 pub(crate) fn regularized_gamma_p(a: f64, x: f64) -> Option<f64> {
+    regularized_gamma_p_with(a, x, EPSILON, MAX_ITERATIONS)
+}
+
+/// `Gamma.regularizedGammaP(a, x, epsilon, maxIterations)`.
+fn regularized_gamma_p_with(a: f64, x: f64, epsilon: f64, max: u32) -> Option<f64> {
     if a.is_nan() || x.is_nan() || a <= 0.0 || x < 0.0 {
         return Some(f64::NAN);
     }
@@ -224,14 +232,14 @@ pub(crate) fn regularized_gamma_p(a: f64, x: f64) -> Option<f64> {
         return Some(0.0);
     }
     if x >= a + 1.0 {
-        return Some(1.0 - regularized_gamma_q(a, x)?);
+        return Some(1.0 - regularized_gamma_q_with(a, x, epsilon, max)?);
     }
     // The series.
     let mut n = 0.0;
     let mut an = 1.0 / a;
     let mut sum = an;
     let end = carrier_deadline();
-    while (an / sum).abs() > EPSILON && n < f64::from(MAX_ITERATIONS) && sum < f64::INFINITY {
+    while (an / sum).abs() > epsilon && n < f64::from(max) && sum < f64::INFINITY {
         if !charge_carrier_units(end, SERIES_STEP) {
             return None;
         }
@@ -239,7 +247,7 @@ pub(crate) fn regularized_gamma_p(a: f64, x: f64) -> Option<f64> {
         an *= x / (a + n);
         sum += an;
     }
-    if n >= f64::from(MAX_ITERATIONS) {
+    if n >= f64::from(max) {
         None
     } else if sum.is_infinite() {
         Some(1.0)
@@ -248,8 +256,8 @@ pub(crate) fn regularized_gamma_p(a: f64, x: f64) -> Option<f64> {
     }
 }
 
-/// `Gamma.regularizedGammaQ`.
-pub(crate) fn regularized_gamma_q(a: f64, x: f64) -> Option<f64> {
+/// `Gamma.regularizedGammaQ(a, x)`.
+fn regularized_gamma_q_with(a: f64, x: f64, epsilon: f64, max: u32) -> Option<f64> {
     if a.is_nan() || x.is_nan() || a <= 0.0 || x < 0.0 {
         return Some(f64::NAN);
     }
@@ -257,9 +265,15 @@ pub(crate) fn regularized_gamma_q(a: f64, x: f64) -> Option<f64> {
         return Some(1.0);
     }
     if x < a + 1.0 {
-        return Some(1.0 - regularized_gamma_p(a, x)?);
+        return Some(1.0 - regularized_gamma_p_with(a, x, epsilon, max)?);
     }
-    let fraction = continued_fraction(|n, x| ((2.0 * n) + 1.0) - a + x, |n, _| n * (a - n), x)?;
+    let fraction = continued_fraction(
+        |n, x| ((2.0 * n) + 1.0) - a + x,
+        |n, _| n * (a - n),
+        x,
+        epsilon,
+        max,
+    )?;
     Some(libm::exp(-x + (a * libm::log(x)) - log_gamma(a)) * (1.0 / fraction))
 }
 
@@ -269,6 +283,8 @@ fn continued_fraction(
     a: impl Fn(f64, f64) -> f64,
     b: impl Fn(f64, f64) -> f64,
     x: f64,
+    epsilon: f64,
+    max: u32,
 ) -> Option<f64> {
     const SMALL: f64 = 1e-50;
     // `Precision.equals(v, 0, SMALL)`.
@@ -279,7 +295,7 @@ fn continued_fraction(
     let mut h = h_prev;
     let mut n = 1;
     let end = carrier_deadline();
-    while n < MAX_ITERATIONS {
+    while n < max {
         if !charge_carrier_units(end, FRACTION_STEP) {
             return None;
         }
@@ -291,7 +307,7 @@ fn continued_fraction(
         if !h.is_finite() {
             return None;
         }
-        if (delta - 1.0).abs() < EPSILON {
+        if (delta - 1.0).abs() < epsilon {
             break;
         }
         d_prev = d;
@@ -299,7 +315,25 @@ fn continued_fraction(
         h_prev = h;
         n += 1;
     }
-    (n < MAX_ITERATIONS).then_some(h)
+    (n < max).then_some(h)
+}
+
+/// `Erf.erf(x)` of commons-math, as `MyDouble.erf` calls it through
+/// `MyMath2.erf(0, 1, x)`: the regularized gamma function of `x²` to the
+/// accuracy 1e-15 in at most 10000 steps, `NaN` where the library would
+/// not converge and `-1`, `1` or `NaN` by the catch of `MyMath2.erf`.
+pub(crate) fn erf(x: f64) -> f64 {
+    if x.abs() > 40.0 {
+        return if x > 0.0 { 1.0 } else { -1.0 };
+    }
+    let ret = regularized_gamma_p_with(0.5, x * x, 1.0e-15, 10_000);
+    match ret {
+        Some(ret) if x < 0.0 => -ret,
+        Some(ret) => ret,
+        None if x < -20.0 => -1.0,
+        None if x > 20.0 => 1.0,
+        None => f64::NAN,
+    }
 }
 
 /// `GammaDistribution(shape, scale)`.
@@ -419,6 +453,8 @@ pub(crate) fn regularized_beta(x: f64, a: f64, b: f64) -> Option<f64> {
             }
         },
         x,
+        EPSILON,
+        MAX_ITERATIONS,
     )?;
     Some(
         libm::exp((a * libm::log(x)) + (b * libm::log1p(-x)) - libm::log(a) - log_beta(a, b))
@@ -629,6 +665,19 @@ impl TDistribution {
             mean,
             variance.sqrt(),
         )
+    }
+}
+
+/// `MyMath2.betaIncomplete` (`regularized` false) and
+/// `betaIncompleteRegularized`: the regularized incomplete beta function,
+/// times `beta(a, b)` for the incomplete one; `NaN` where the library
+/// throws.
+pub(crate) fn beta_incomplete(regularized: bool, a: f64, b: f64, x: f64) -> f64 {
+    let value = beta_incomplete_regularized(a, b, x);
+    if regularized {
+        value
+    } else {
+        value * beta(a, b)
     }
 }
 

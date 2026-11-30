@@ -1314,6 +1314,26 @@ impl<const M: bool> Ctx<'_, M> {
                 Ex::plain(V(r * phi.cos(), r * phi.sin()))
             }
             Node::Un(op, a) => self.unary(op, a),
+            // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
+            Node::BetaIncomplete {
+                regularized,
+                a,
+                b,
+                x,
+            } => {
+                self.charge(FUNCTION);
+                let value = match (
+                    self.operand(a).val,
+                    self.operand(b).val,
+                    self.operand(x).val,
+                ) {
+                    (Val::N(p), Val::N(q), Val::N(t)) => {
+                        super::special::beta_incomplete(regularized, p, q, t)
+                    }
+                    _ => f64::NAN,
+                };
+                Ex::plain(Val::N(value))
+            }
             Node::Bin(op @ (Bin::Pow | Bin::RootPow), a, b) => self.power(op, a, b),
             Node::Bin(Bin::Round2, a, b) => self.round2(a, b),
             // only a tree with lists has a list operand
@@ -1326,6 +1346,9 @@ impl<const M: bool> Ctx<'_, M> {
             }
             Node::Bin(op, a, b) => {
                 let (l, r) = (self.operand(a), self.operand(b));
+                if let (Bin::Polygamma, N(x)) = (op, r.val) {
+                    self.charge(math::recursion_steps(x));
+                }
                 match (l.val, r.val) {
                     (N(_), N(_)) if matches!(op, Bin::Add | Bin::Sub | Bin::Mul | Bin::Div) => {
                         arithmetic(op, &l, &r)
@@ -1833,6 +1856,9 @@ impl<const M: bool> Ctx<'_, M> {
                 }));
             }
         };
+        if op == Un::Psi {
+            self.charge(math::recursion_steps(x));
+        }
         let deg = self.is_angle(a);
         let (special, dec) = operand.left();
         let v = match op {
@@ -2204,7 +2230,7 @@ impl<const M: bool> Ctx<'_, M> {
                 | Node::Apply2(..)
                 | Node::Local(..)
                 | Node::Cmd(..) => true,
-                Node::Bin(op, ..) if op.is_command() && !matches!(op, Bin::Ncr | Bin::Npr) => true,
+                Node::Bin(op, ..) if op.is_command() => true,
                 // A list command creates a dependent result even with literal inputs.
                 node if super::is_list_node(&node) => true,
                 node => super::children(&node).any(|child| self.dependent_list_item(child)),
@@ -2888,6 +2914,28 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
         Un::Log10 => math::log10(x),
         Un::Log2 => math::log2(x),
         Un::Gamma => super::special::gamma(x),
+        // `MyDouble.erf`, `psi`, `sineIntegral`, `cosineIntegral` and
+        // `expIntegral`: `MyMath2`
+        Un::Erf => super::special::erf(x),
+        Un::Psi => math::digamma(x),
+        Un::Si => math::si(x),
+        Un::Ci => math::ci(x),
+        Un::Ei => math::ei(x),
+        // `MyDouble.dirac` and `heaviside`
+        Un::Dirac => {
+            if x == 0.0 {
+                f64::INFINITY
+            } else {
+                0.0
+            }
+        }
+        Un::Heaviside => {
+            if x < 0.0 {
+                0.0
+            } else {
+                1.0
+            }
+        }
         Un::X | Un::Y | Un::Not => f64::NAN,
     }
 }
@@ -3045,11 +3093,20 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         (Bin::VectorProduct, V(a, b), V(c, d)) => N(a * d - b * c),
         (Bin::Div, N(a), N(b)) => N(a / b),
         (Bin::Div, V(a, b), N(n)) => V(a / n, b / n),
-        (Bin::Atan2, N(y), N(x)) => N(y.atan2(x)),
+        (Bin::Atan2 | Bin::Atan2D, N(y), N(x)) => N(y.atan2(x)),
         // `MyDouble.log(base)`
         (Bin::LogB, N(base), N(x)) => N(x.ln() / base.ln()),
         (Bin::Round2, N(x), N(digits)) => N(math::round(x, digits, left_angle)),
+        // `MyDouble.polygamma`, `gammaIncomplete`, `gammaIncompleteRegularized`
+        // and `beta`: `MyMath2`
+        (Bin::Polygamma, N(order), N(x)) => N(math::polygamma(order, x)),
+        (Bin::GammaIncomplete, N(a), N(x)) => N(super::special::gamma_incomplete(a, x)),
+        (Bin::GammaRegularized, N(a), N(x)) => {
+            N(super::special::regularized_gamma_p(a, x).unwrap_or(f64::NAN))
+        }
+        (Bin::Beta, N(a), N(b)) => N(super::special::beta(a, b)),
         (Bin::FoldCount, N(from), N(to)) => N(math::fold_count(from, to)),
+        (Bin::Ncr | Bin::Npr, N(a), N(b)) => N(commands::binary(op, a, b)),
         (op, N(a), N(b)) if op.is_command() => N(commands::binary(op, a, b)),
         _ => N(f64::NAN),
     }

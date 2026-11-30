@@ -747,16 +747,10 @@ reason = "string `0.44`, the reference prints `4 / 9`"
 mismatches = ["c"]
 
 [[gap]]
-id = "arithmetic/FractionTest.java:47"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `erf`"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/FractionTest.java:48"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `erf`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "string `1.5`, the reference prints `3 / 2`"
+mismatches = ["b"]
 
 [[gap]]
 id = "arithmetic/FractionTest.java:63"
@@ -791,14 +785,14 @@ mismatches = ["fm"]
 [[gap]]
 id = "cas/AlgoDerivativeTest.java:42"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
+reason = "Function does not match `Dirac(x)` (at x = 0: expected None, got Some(inf))"
+mismatches = ["f"]
 
 [[gap]]
 id = "cas/AlgoDerivativeTest.java:43"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Heaviside`"
-mismatches = ["step"]
+reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `Heaviside(x)`"
+mismatches = ["g"]
 
 [[gap]]
 id = "commands/CmdCopyFreeObjectTest.java:27"
@@ -4827,75 +4821,9 @@ reason = "the kernel refuses the input: unknown object `f`; the method's step `c
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4961"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4962"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4963"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4964"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4965"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4966"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Dirac`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:497"
 category = "unsupported-form"
 reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4971"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Heaviside`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4972"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Heaviside`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4973"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Heaviside`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4974"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Heaviside`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4975"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Heaviside`"
 mismatches = ["step"]
 
 [[gap]]
@@ -5250,12 +5178,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:794"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `Bernoulli`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:799"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `beta`"
 mismatches = ["step"]
 
 [[gap]]

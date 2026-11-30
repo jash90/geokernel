@@ -3199,13 +3199,14 @@ failure = "`⊗` needs two vectors"
 # functexts (cases/reference)
 
 [[gap]]
-id = "functexts-spellings-001"
-reason = "The kernel reads the inverse functions in degrees as `sin^-1`, `cos^-1` and `tan^-1` only, not as `asind`, `acosd`, `atand`, `arcsind`, `arccosd` and `arctand`, and it does not read `atan2d`, `NRoot`, `ncr` and `npr`; the line is refused and none of the others is read. See DIFFERENCES.md."
-mismatches = ["0:script line 3"]
-failure = "unknown command `asind`"
+id = "functexts-zeta-001"
+reason = "The reference computes `zeta` with the vendored `org.geogebra.common.util.mathIT.Riemann` (GPL-3.0), whose numerical method this kernel does not port; the line is refused and nothing behind it is read. See DIFFERENCES.md."
+mismatches = ["0:script line 2"]
+failure = "unknown command `zeta`"
 
 [[gap]]
-id = "functexts-lowercase-001"
-reason = "GeoGebra reads the commands of two numbers in any case (`mod`, `div`, `gcd`, `lcm`, `max`, `min`); the kernel reads `Mod`, `Div`, `GCD`, `LCM`, `Max` and `Min` only, so the line is refused and none of the others is read. See DIFFERENCES.md."
-mismatches = ["0:script line 3"]
-failure = "unknown command `mod`"
+id = "functexts-lambertw-001"
+reason = "The reference computes `LambertW` with a port of the GNU Scientific Library (GPL-3.0), whose numerical method this kernel does not port; the line is refused and nothing behind it is read. See DIFFERENCES.md."
+mismatches = ["0:script line 2"]
+failure = "unknown command `LambertW`"
+

@@ -2269,6 +2269,8 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
         }
         Node::Un(op, arg) => differentiate_unary(c, b, op, arg, depth),
         Node::Bin(op, a, d) => differentiate_binary(c, b, op, a, d, depth),
+        // no rule for the incomplete beta functions (`Derivative`)
+        Node::BetaIncomplete { .. } => b.push(Node::Num(f64::NAN)),
         Node::Apply(f, arg) => {
             // `Operation.FUNCTION`: the derivative of the applied
             // function, at the argument, times the argument's derivative.
@@ -2506,8 +2508,55 @@ fn differentiate_unary(c: &Construction, b: &mut Builder, op: Un, u: u32, depth:
                 b.push(Node::Num(0.0))
             }
         }
-        // factorial and gamma need the polygamma function the kernel does
-        // not have; everything else is outside these rules
+        // `psi(u + 1) u! u'` and `psi(u) gamma(u) u'`
+        Un::Factorial | Un::Gamma => {
+            let argument = if op == Un::Factorial {
+                let one = one(b);
+                b.push(Node::Bin(Bin::Add, u, one))
+            } else {
+                u
+            };
+            let psi = b.push(Node::Un(Un::Psi, argument));
+            let function = b.push(Node::Un(op, u));
+            let product = b.push(Node::Bin(Bin::Mul, psi, function));
+            let d = du(b);
+            b.push(Node::Bin(Bin::Mul, product, d))
+        }
+        // `u' polygamma(1, u)`
+        Un::Psi => {
+            let order = b.push(Node::Num(1.0));
+            let polygamma = b.push(Node::Bin(Bin::Polygamma, order, u));
+            let d = du(b);
+            b.push(Node::Bin(Bin::Mul, d, polygamma))
+        }
+        // `u' sin(u) / u`, `u' cos(u) / u` and `u' exp(u) / u`
+        Un::Si | Un::Ci | Un::Ei => {
+            let inner = match op {
+                Un::Si => Un::Sin,
+                Un::Ci => Un::Cos,
+                _ => Un::Exp,
+            };
+            let function = b.push(Node::Un(inner, u));
+            let quotient = b.push(Node::Bin(Bin::Div, function, u));
+            let d = du(b);
+            b.push(Node::Bin(Bin::Mul, d, quotient))
+        }
+        // `(u' 2) / (exp(u²) sqrt(π))`
+        Un::Erf => {
+            let sq = u_squared(b, u);
+            let exponential = b.push(Node::Un(Un::Exp, sq));
+            let pi = b.push(Node::Num(std::f64::consts::PI));
+            let root = b.push(Node::Un(Un::Sqrt, pi));
+            let denominator = b.push(Node::Bin(Bin::Mul, exponential, root));
+            let d = du(b);
+            let two = b.push(Node::Num(2.0));
+            let numerator = b.push(Node::Bin(Bin::Mul, d, two));
+            b.push(Node::Bin(Bin::Div, numerator, denominator))
+        }
+        // the derivative tree is `Dirac(u, fv)`: the delta of `u`, not
+        // times `u'`
+        Un::Dirac | Un::Heaviside => b.push(Node::Un(Un::Dirac, u)),
+        // everything else is outside these rules
         _ => nan(b),
     }
 }
@@ -2619,6 +2668,17 @@ fn differentiate_binary(
             let lu = b.push(Node::Un(Un::Ln, u));
             let t = b.push(Node::Bin(Bin::Div, lv, lu));
             differentiate_node(c, b, t, depth + 1)
+        }
+        // `u' polygamma(n + 1, u)` for an order `n` that reads no variable
+        Bin::Polygamma => {
+            if let Some(n) = b.number_value(c, u).filter(|_| !b.contains_var(u)) {
+                let order = b.push(Node::Num(n + 1.0));
+                let polygamma = b.push(Node::Bin(Bin::Polygamma, order, v));
+                let d = dv(b);
+                b.push(Node::Bin(Bin::Mul, d, polygamma))
+            } else {
+                nan(b)
+            }
         }
         // comparisons and the boolean operations derive to 0
         Bin::Less | Bin::Greater | Bin::LessEqual | Bin::GreaterEqual => b.push(Node::Num(0.0)),

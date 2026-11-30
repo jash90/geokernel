@@ -278,6 +278,15 @@ pub(crate) enum Node {
     Vector(u32),
     Un(Un, u32),
     Bin(Bin, u32, u32),
+    /// `beta(a, b, x)`, the incomplete beta function, which is the
+    /// regularized one times `beta(a, b)`; or the regularized incomplete
+    /// beta function (`betaRegularized`, `ibeta`) itself.
+    BetaIncomplete {
+        regularized: bool,
+        a: u32,
+        b: u32,
+        x: u32,
+    },
     Algebra(AlgebraOp, u32, u32),
     Cas(cas::Op, u32, u32),
     CasVariable(u8),
@@ -587,8 +596,8 @@ pub(crate) enum Un {
     Asin,
     Acos,
     Atan,
-    /// `asind`, `acosd`, `atand`: the inverse functions that give an
-    /// angle (`sin^-1 x`).
+    /// `asind` (also `arcsind`, `sin^-1 x`): the inverse function that
+    /// gives an angle.
     AsinD,
     AcosD,
     AtanD,
@@ -608,6 +617,20 @@ pub(crate) enum Un {
     Log10,
     Log2,
     Gamma,
+    /// `erf(x)`: the error function.
+    Erf,
+    /// `psi(x)`: the digamma function.
+    Psi,
+    /// `Dirac(x)`: infinity at zero and zero elsewhere.
+    Dirac,
+    /// `Heaviside(x)`: zero below zero and one from zero on.
+    Heaviside,
+    /// `sinIntegral(x)`: the sine integral (`Operation.SI`).
+    Si,
+    /// `cosIntegral(x)`: the cosine integral (`Operation.CI`).
+    Ci,
+    /// `expIntegral(x)`: the exponential integral (`Operation.EI`).
+    Ei,
     X,
     Y,
     /// `¬a` or `!a`.
@@ -634,6 +657,8 @@ pub(crate) enum Bin {
     Pow,
     RootPow,
     Atan2,
+    /// `atan2d(y, x)`: the angle of `(x, y)`, in degrees (`ARCTAN2D`).
+    Atan2D,
     /// `log(b, x)`: the base comes first.
     LogB,
     Round2,
@@ -652,6 +677,16 @@ pub(crate) enum Bin {
     Ncr,
     /// `nPr(n, r)`, the number of permutations (`AlgoNpR.nPr`).
     Npr,
+    /// `polygamma(m, x)`: the digamma function for the order 0 and the
+    /// trigamma function for the order 1.
+    Polygamma,
+    /// `gamma(a, x)`: the lower incomplete gamma function.
+    GammaIncomplete,
+    /// `gammaRegularized(a, x)`: the regularized lower incomplete gamma
+    /// function.
+    GammaRegularized,
+    /// `beta(a, b)`: the beta function.
+    Beta,
     /// `<`, `>`, `<=`, `>=`: numbers compared with the tolerance 1e-8.
     Less,
     Greater,
@@ -1294,6 +1329,11 @@ pub(crate) fn is_function_name(name: &str) -> bool {
     names::is_builtin(name)
 }
 
+/// The canonical spelling of a command of two numbers written in any case.
+pub(crate) fn two_number_command(name: &str) -> Option<&'static str> {
+    commands::two_number_command(name)
+}
+
 /// The children of a node.
 pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
     let mut fixed = [NONE; 6];
@@ -1316,6 +1356,7 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         | Node::Range(a, b, c)
         | Node::Dilate(a, b, c)
         | Node::Extremum(_, a, b, c) => fixed[..3].copy_from_slice(&[a, b, c]),
+        Node::BetaIncomplete { a, b, x, .. } => fixed[..3].copy_from_slice(&[a, b, x]),
         Node::Base { value, radix, .. } => fixed[..2].copy_from_slice(&[value, radix]),
         Node::Filter {
             list, condition, ..
@@ -1383,6 +1424,11 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
             shift(a);
             shift(b);
             shift(c);
+        }
+        Node::BetaIncomplete { a, b, x, .. } => {
+            shift(a);
+            shift(b);
+            shift(x);
         }
         Node::Base { value, radix, .. } => {
             shift(value);
@@ -2976,10 +3022,11 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_argument(c, text).ok()?;
     let arithmetic = |node: &Node| match node {
         Node::Num(_) | Node::MinusOne | Node::Degree | Node::Un(..) => true,
-        // GeoGebra computes the two-number commands other than `nCr` and
-        // `nPr` with an algorithm, so their result is dependent even over
-        // constants (as `dependent_list_item` decides).
-        Node::Bin(op, ..) => !op.is_command() || matches!(op, Bin::Ncr | Bin::Npr),
+        // GeoGebra computes the two-number commands with an algorithm, so
+        // their result is dependent even over constants (as
+        // `dependent_list_item` decides).
+        Node::Bin(op, ..) => !op.is_command(),
+        Node::BetaIncomplete { .. } => true,
         _ => false,
     };
     if parsed.uses_var

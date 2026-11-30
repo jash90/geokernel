@@ -10,12 +10,14 @@ use super::{commands, Bin, Un};
 
 /// Whether `name` is a built-in function of any number of arguments.
 pub(crate) fn builtin_name(name: &str) -> bool {
-    unary_builtin(name).is_some() || binary_builtin(name).is_some()
+    unary_builtin(name).is_some() || binary_builtin(name).is_some() || ternary(name).is_some()
 }
 
-/// Built-in functions and the coordinate functions `x` and `y`.
+/// Built-in functions, the coordinate functions `x` and `y`, and the two
+/// spellings of `nroot`, the operation `Operation.NROOT` that `commands`
+/// reads.
 pub(crate) fn is_builtin(name: &str) -> bool {
-    builtin_name(name) || name == "x" || name == "y"
+    builtin_name(name) || name == "x" || name == "y" || matches!(name, "nroot" | "NRoot")
 }
 
 /// One-argument functions of `ParserFunctionsFactory`.
@@ -34,8 +36,12 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "sech" => Un::Sech,
         "coth" | "cotanh" => Un::Coth,
         "asin" | "arcsin" => Un::Asin,
+        // the inverse functions that give an angle (`sin^-1`)
+        "asind" | "arcsind" => Un::AsinD,
         "acos" | "arccos" => Un::Acos,
+        "acosd" | "arccosd" => Un::AcosD,
         "atan" | "arctan" => Un::Atan,
+        "atand" | "arctand" => Un::AtanD,
         "asinh" | "arsinh" | "arcsinh" => Un::Asinh,
         "acosh" | "arcosh" | "arccosh" => Un::Acosh,
         "atanh" | "artanh" | "arctanh" => Un::Atanh,
@@ -51,6 +57,13 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "log" | "lg" | "log10" => Un::Log10,
         "ld" | "log2" => Un::Log2,
         "gamma" => Un::Gamma,
+        "erf" => Un::Erf,
+        "psi" => Un::Psi,
+        "Dirac" => Un::Dirac,
+        "Heaviside" => Un::Heaviside,
+        "cosIntegral" => Un::Ci,
+        "sinIntegral" => Un::Si,
+        "expIntegral" => Un::Ei,
         _ => return None,
     })
 }
@@ -60,9 +73,26 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
 pub(crate) fn binary_builtin(name: &str) -> Option<Bin> {
     Some(match name {
         "atan2" | "arctan2" => Bin::Atan2,
+        // `atan2` that gives an angle
+        "atan2d" | "arctan2d" => Bin::Atan2D,
         "log" | "ln" => Bin::LogB,
         "round" => Bin::Round2,
+        "polygamma" => Bin::Polygamma,
+        "gamma" => Bin::GammaIncomplete,
+        "gammaRegularized" => Bin::GammaRegularized,
+        "beta" => Bin::Beta,
         // commands of two numbers, computed in place
         _ => return commands::binary_command(name),
     })
+}
+
+/// The three-argument functions of `ParserFunctionsFactory`: whether the
+/// name is the regularized incomplete beta function (`betaRegularized`,
+/// `ibeta`) or the incomplete one (`beta`); `None` for any other name.
+pub(crate) fn ternary(name: &str) -> Option<bool> {
+    match name {
+        "beta" => Some(false),
+        "betaRegularized" | "ibeta" => Some(true),
+        _ => None,
+    }
 }
