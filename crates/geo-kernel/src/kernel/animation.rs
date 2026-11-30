@@ -476,7 +476,7 @@ impl Construction {
     /// with the increment and the speed the `Slider` command or a file gave.
     /// A new number has an automatic increment; a free angle has the fixed
     /// increment of the default angle, one degree.
-    fn fresh_animation(&mut self, id: Id) -> Animation {
+    pub(super) fn fresh_animation(&mut self, id: Id) -> Animation {
         let angle = self.free_scalar(id) == Some(true);
         let mode = if self.is_point_on_path(id) {
             // `GeoPoint` is increasing by default
@@ -610,6 +610,16 @@ impl Construction {
         if matches!(crate::script::ungroup(source), "?" | "NaN") {
             return Ok(Speed::Constant(f64::NAN));
         }
+        // A refused expression leaves no object behind.
+        let start = self.checkpoint();
+        let result = self.speed_object_of(owner, source);
+        if result.is_err() {
+            self.discard_since(start);
+        }
+        result.map(Speed::Object)
+    }
+
+    fn speed_object_of(&mut self, owner: Id, source: &str) -> Result<Id, String> {
         let object = match self.resolve_label(source) {
             Some(id) if self.kind(id).is_number() => id,
             Some(_) => return Err(format!("`{source}` is not a number")),
@@ -641,7 +651,7 @@ impl Construction {
                 parents.extend(reads);
             }
         }
-        Ok(Speed::Object(object))
+        Ok(object)
     }
 
     /// Sets the increment of the slider `id` from the text a file holds
@@ -1175,6 +1185,15 @@ mod tests {
         let id = c.id("a").unwrap();
         assert!(c.set_animation_speed(id, "b").is_err());
         assert!(c.set_animation_speed(id, "a").is_err());
+        // a refused expression leaves nothing that reads the slider
+        let objects = c.len();
+        assert!(c.set_animation_speed(id, "a + 1").is_err());
+        assert!(c.set_animation_speed(id, "a + missing").is_err());
+        assert_eq!(c.len(), objects);
+        c.set_number(id, 3.0).unwrap();
+        assert_eq!(number(&c, "b"), 4.0);
+        assert!(c.set_animation_speed(id, "2 + 1").is_ok());
+        assert_eq!(c.animation_speed(id), Some(3.0));
     }
 
     #[test]

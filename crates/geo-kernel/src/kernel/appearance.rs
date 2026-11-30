@@ -223,6 +223,12 @@ impl Construction {
                     .filter(|animation| animation.speed == playback.speed)
                 {
                     animation.speed_object = old.speed_object;
+                } else if playback.speed == 1.0 && !self.animations.contains_key(&id) {
+                    // The dialog shows 1 until the object first animates;
+                    // it starts with the speed of its command.
+                    let fresh = self.fresh_animation(id);
+                    animation.speed = fresh.speed;
+                    animation.speed_object = fresh.speed_object;
                 }
                 self.restore_animation(id, animation, playback.playing);
                 if !self.has_animations() {

@@ -1536,17 +1536,6 @@ impl Workbench {
         self.construction.needs_animation_button()
     }
 
-    /// Sets the speed of the animation of `id` from a number, a number
-    /// object or an expression that every frame reads again. The timer is
-    /// not touched.
-    pub fn set_animation_speed(&mut self, id: Id, source: &str) -> Result<(), String> {
-        let result = self.construction.set_animation_speed(id, source);
-        if result.is_ok() {
-            self.version += 1;
-        }
-        result
-    }
-
     /// Plays or pauses the animation, as the reference's play button does
     /// (`AnimationManager.startAnimation` and `stopAnimation`). Pausing
     /// keeps every slider where it is; playing goes on from there.

@@ -148,11 +148,10 @@ fn a_point_on_a_path_plays_and_pauses_with_the_button() {
 /// that is a number object or an expression.
 #[test]
 fn no_play_button_shows_while_the_speed_is_a_number_object() {
-    let wb = Workbench::from_script("a = Slider(0, 10)\nb = Slider(0, 2)").unwrap();
+    let wb = Workbench::from_script("b = Slider(0, 2)\na = Slider(0, 10, 0.1, b)").unwrap();
     let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
     h.frame(DT, vec![]);
     let [a, b] = ["a", "b"].map(|label| h.app.wb.construction().id(label).unwrap());
-    h.app.wb.set_animation_speed(a, "b").unwrap();
     animate(&mut h.app.wb, "a");
     assert!(h.app.wb.is_animating());
     assert!(!h.app.wb.has_animation());
@@ -170,16 +169,19 @@ fn no_play_button_shows_while_the_speed_is_a_number_object() {
     for _ in 0..3 {
         h.frame(DT, vec![]);
     }
-    assert_eq!(slider_value(&h), 0.07);
+    assert_eq!(slider_value(&h), 0.1);
     assert!(h.app.wb.set_number(b, 2.0));
     for _ in 0..3 {
         h.frame(DT, vec![]);
     }
-    assert_eq!(slider_value(&h), 0.26);
+    assert_eq!(slider_value(&h), 0.3);
     // the edit that started the animation keeps the speed object
     assert_eq!(h.app.wb.construction().animation_speed_object(a), Some(b));
     // a constant speed brings the button back
-    h.app.wb.set_animation_speed(a, "1").unwrap();
+    h.app
+        .wb
+        .edit_property(&["a".to_owned()], Field::AnimationSpeed, "3", None)
+        .unwrap();
     assert!(h.app.wb.has_animation());
 }
 
