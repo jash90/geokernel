@@ -1132,6 +1132,11 @@ pub(super) fn root_element(c: &Construction, e: &Entry, lists: &Lists, out: &mut
         out.extend(e.items.iter().cloned());
         return Raw::Num(f64::NAN);
     };
+    // a copy of a copy takes over what that one holds
+    let slot = match slot.object_id().and_then(|id| super::element_slot(c, id)) {
+        Some(copied) => copied.clone(),
+        None => slot,
+    };
     out.push(slot);
     slot_element_raw(&out[0])
 }
@@ -1255,13 +1260,9 @@ pub(super) fn system_locals(ctx: &Ctx<'_, true>, root: u32, depth: u32, values: 
 /// The tree of the function object `f`, when it is defined and has one: an
 /// object that copies a list element is sampled instead.
 pub(super) fn function_entry(c: &Construction, f: Id) -> Option<&Entry> {
-    match (c.def(f), c.value(f)) {
-        (Def::Expr(d), Value::Function) => {
-            let e = super::entry(c, d);
-            (!e.copies_element()).then_some(e)
-        }
-        _ => None,
-    }
+    (c.value(f) == Value::Function)
+        .then(|| super::function_object_entry(c, f))
+        .flatten()
 }
 
 impl<const M: bool> Ctx<'_, M> {

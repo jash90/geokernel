@@ -118,10 +118,7 @@ fn read_at<const DEFINITIONS: bool>(
         if !matches!(value, Value::Function | Value::FunctionNVar) {
             return None;
         }
-        let Def::Expr(def) = c.def(id) else {
-            return None;
-        };
-        let input = entry(c, def);
+        let input = crate::expr::function_object_entry(c, id)?;
         read_at::<DEFINITIONS>(c, input, input.root, arguments, work, depth + 1)
     };
 
@@ -268,10 +265,7 @@ pub(super) fn is_factored(
                 continue;
             }
             Node::FunctionObject(id) => {
-                let Def::Expr(def) = c.def(id) else {
-                    return None;
-                };
-                let source = entry(c, def);
+                let source = crate::expr::function_object_entry(c, id)?;
                 if let Some(form) = cached_function(source) {
                     if matches!(
                         source.nodes[source.root as usize],

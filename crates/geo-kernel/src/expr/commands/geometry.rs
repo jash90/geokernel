@@ -455,17 +455,25 @@ pub(super) fn list_fn<const M: bool>(
 /// The image a leaf of a transformed list holds: itself when it is one
 /// (`outGeo.set` copies the image of the source list), else the image of
 /// its named object under nothing.
-fn leaf_image(slot: &Slot) -> Option<Image> {
+fn leaf_image(c: &Construction, slot: &Slot) -> Option<Image> {
     if let Some(image) = slot.image() {
         return Some(image.clone());
     }
-    Some(Image::of(slot.object_id()?, slot.kind))
+    let source = slot.object_id()?;
+    Some(match expr::element_slot(c, source) {
+        // a copy of a list element stands for what it holds
+        Some(copied) => match copied.image() {
+            Some(image) => image.clone(),
+            None => Image::of(copied.object_id()?, slot.kind),
+        },
+        None => Image::of(source, slot.kind),
+    })
 }
 
 /// `transformList` for a polygon or polyline leaf: the image of the polygon
 /// (`GeoPolygon.dilate` and `matrixTransform` move its points).
 fn poly_image(c: &Construction, slot: &Slot, transform: ImageTransform) -> Option<Slot> {
-    let image = leaf_image(slot)?.then(transform)?;
+    let image = leaf_image(c, slot)?.then(transform)?;
     let value = crate::algo::polygon::image_value(c, slot.kind, &image);
     Some(Slot::of_image(image, slot.kind, value))
 }
@@ -494,7 +502,8 @@ pub(in crate::expr) fn dilate_slot(
         // `GeoCurveCartesian.dilate` maps the coordinates of the copy and
         // keeps the parameter range of the source
         Kind::Curve => Some(match slot.value {
-            Value::Curve { .. } => match leaf_image(slot).and_then(|image| image.then(dilation)) {
+            Value::Curve { .. } => match leaf_image(c, slot).and_then(|image| image.then(dilation))
+            {
                 Some(image) => Slot::of_image(image, Kind::Curve, slot.value),
                 None => Slot::undefined(Kind::Curve),
             },
@@ -502,7 +511,7 @@ pub(in crate::expr) fn dilate_slot(
         }),
         // `GeoFunction.dilate` leaves the copy undefined at a factor of zero
         Kind::Function => Some(
-            match leaf_image(slot).and_then(|image| image.then(dilation)) {
+            match leaf_image(c, slot).and_then(|image| image.then(dilation)) {
                 Some(image) if c.value(image.source) == Value::Function && !zero_dilation(r) => {
                     Slot::of_image(image, Kind::Function, Value::Function)
                 }
@@ -540,7 +549,7 @@ fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) 
         match slot.kind {
             Kind::Polygon | Kind::PolyLine => poly_image(c, slot, transform),
             Kind::Function if slot.value == Value::Function => {
-                let image = leaf_image(slot).and_then(|image| image.then(transform))?;
+                let image = leaf_image(c, slot).and_then(|image| image.then(transform))?;
                 // `AlgoApplyMatrix.getResultTemplate`: a GeoCurveCartesian
                 let range = crate::algo::curve::function_graph_range(c, image.source)?;
                 matches!(range, Value::Curve { .. })
@@ -548,7 +557,7 @@ fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) 
             }
             Kind::Curve => match slot.value {
                 Value::Curve { .. } => Some(Slot::of_image(
-                    leaf_image(slot)?.then(transform)?,
+                    leaf_image(c, slot)?.then(transform)?,
                     Kind::Curve,
                     slot.value,
                 )),

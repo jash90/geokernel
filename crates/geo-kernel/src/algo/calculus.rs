@@ -1117,10 +1117,9 @@ fn freehand_integration(c: &Construction, list_id: Id, lower: f64, upper: f64) -
 /// The entry of the source function `f`, `None` when it is no defined
 /// expression function.
 fn source_entry(c: &Construction, f: Id) -> Option<&Entry> {
-    match (c.def(f), c.value(f)) {
-        (Def::Expr(d), Value::Function) => Some(expr::source_entry(c, d)),
-        _ => None,
-    }
+    (c.value(f) == Value::Function)
+        .then(|| expr::function_object_entry(c, f))
+        .flatten()
 }
 
 /// The adaptive Gauss quadrature every numeric integral runs

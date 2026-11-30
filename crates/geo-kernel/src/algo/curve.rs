@@ -277,9 +277,12 @@ fn dilated(value: f64, ratio: f64, center: f64) -> f64 {
     }
 }
 
+/// The longest chain of curve objects a curve is read through.
+const MAX_CURVE_DEPTH: u8 = 12;
+
 impl<'a> Cartesian<'a> {
     pub(super) fn new(c: &'a Construction, id: Id) -> Option<Self> {
-        Self::with_depth(c, id, 12)
+        Self::with_depth(c, id, MAX_CURVE_DEPTH)
     }
 
     /// The copy a curve object made of a list element, as it was when the
@@ -295,10 +298,10 @@ impl<'a> Cartesian<'a> {
             return None;
         };
         match slot.image() {
-            Some(image) => Self::image(c, image, start, end),
+            Some(image) => Self::image(c, image, start, end, MAX_CURVE_DEPTH),
             None => slot
                 .object_id()
-                .and_then(|source| Self::with_depth(c, source, 12)),
+                .and_then(|source| Self::with_depth(c, source, MAX_CURVE_DEPTH)),
         }
     }
 
@@ -386,7 +389,7 @@ impl<'a> Cartesian<'a> {
             Def::Expr(_) => {
                 return match crate::expr::element_slot(c, id) {
                     Some(slot) => match slot.image() {
-                        Some(image) => Self::image(c, image, start, end),
+                        Some(image) => Self::image(c, image, start, end, depth.checked_sub(1)?),
                         None => slot
                             .object_id()
                             .and_then(|source| Self::with_depth(c, source, depth.checked_sub(1)?)),
@@ -417,10 +420,11 @@ impl<'a> Cartesian<'a> {
     /// The image of a curve or of a function graph under the transformations
     /// of the lists it is an element of (`GeoCurveCartesian.dilate` and
     /// `matrixTransform` on the output of `set`), the innermost first,
-    /// with the parameter range of the image.
-    fn image(c: &'a Construction, image: &Image, start: f64, end: f64) -> Option<Self> {
+    /// with the parameter range of the image. `depth` bounds the chain of
+    /// objects the image reads its source through.
+    fn image(c: &'a Construction, image: &Image, start: f64, end: f64, depth: u8) -> Option<Self> {
         let mut cartesian = match image.kind {
-            Kind::Curve => Self::with_depth(c, image.source, 12)?,
+            Kind::Curve => Self::with_depth(c, image.source, depth)?,
             Kind::Function => Self::graph(c, image.source),
             _ => return None,
         };
@@ -810,7 +814,7 @@ pub(crate) fn sample_image(
     end: f64,
     parameter: f64,
 ) -> Option<(f64, f64)> {
-    Some(Cartesian::image(c, image, start, end)?.value(parameter))
+    Some(Cartesian::image(c, image, start, end, MAX_CURVE_DEPTH)?.value(parameter))
 }
 
 impl Construction {
@@ -830,7 +834,7 @@ impl Construction {
             argument = dilation_preimage(argument, ratio, center.0);
         }
         let mut value = crate::expr::function_value(self, image.source, argument)?;
-        if !crate::expr::function_signature(self, image.source)?.boolean {
+        if !crate::expr::function_signature(self, image.source).is_some_and(|f| f.boolean) {
             for transform in image.transforms() {
                 let ImageTransform::Dilate { ratio, center } = *transform else {
                     return None;

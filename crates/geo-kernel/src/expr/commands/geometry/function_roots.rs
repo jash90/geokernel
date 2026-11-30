@@ -9,7 +9,7 @@
 
 use crate::expr::eval::{Ctx, Env};
 use crate::expr::{self, math, Bin, IntersectionWork, Node, Un, MAX_EVALUATION_WORK};
-use crate::kernel::{Construction, Def, Id, Value};
+use crate::kernel::{Construction, Id, Value};
 
 type Polynomial = [f64; 5];
 
@@ -102,12 +102,12 @@ fn function_context<'a, const M: bool>(
     env: &'a Env<'a, M>,
     meter: Option<&'a expr::eval::Lists>,
 ) -> Option<Ctx<'a, M>> {
-    let (Def::Expr(def), Value::Function) = (c.def(id), c.value(id)) else {
+    if c.value(id) != Value::Function {
         return None;
-    };
+    }
     Some(Ctx {
         meter,
-        ..Ctx::new(c, expr::entry(c, def), env)
+        ..Ctx::new(c, expr::function_object_entry(c, id)?, env)
     })
 }
 

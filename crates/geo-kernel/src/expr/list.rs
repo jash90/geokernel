@@ -1565,4 +1565,108 @@ mod image_tests {
         c.move_point(c.id("B").unwrap(), 1.0, 1.0).unwrap();
         assert_eq!(value(&c, "ar"), Value::Number(1.0));
     }
+
+    /// A copy of a copy takes over what that one holds, so a long chain is
+    /// read in one step; only the transformations of a chain are bounded.
+    #[test]
+    fn a_chain_of_element_copies_is_read_in_one_step() {
+        let chain = |base: &str, list: &str, links: usize, use_: &str| {
+            let mut source = format!("o = 1\n{base}\n");
+            for k in 1..=links {
+                let list = list.replace('%', &format!("d{}", k - 1));
+                source.push_str(&format!("l{k} = {list}\nd{k} = Element(l{k}, 1)\n"));
+            }
+            source.push_str(&use_.replace('%', &format!("d{links}")));
+            let c = script::load(&source).unwrap();
+            c.value(c.id("res").unwrap())
+        };
+        let polygon = format!("{TRIANGLE}d0 = Polygon(A, B, C)");
+        for (base, use_, expected) in [
+            (
+                "d0 = Curve(t, t^2, t, 0, 1)",
+                "res = Point(%, 0.5)",
+                Value::Point { x: 0.5, y: 0.25 },
+            ),
+            ("d0(x) = x^2", "res = %(2)", Value::Number(4.0)),
+            (polygon.as_str(), "res = Area(%)", Value::Number(2.0)),
+        ] {
+            assert_eq!(chain(base, "{%}", 1500, use_), expected, "{base}");
+            assert_eq!(chain(base, "Dilate({%}, 1)", 64, use_), expected, "{base}");
+            let past = chain(base, "Dilate({%}, 1)", 1500, use_);
+            assert_eq!(past, Value::Undefined, "{base}");
+        }
+        // direct images between the copies end within the depth of a curve
+        let mut source = "o = 1\nd0 = Curve(t, t^2, t, 0, 1)\n".to_string();
+        for k in 1..=300 {
+            let last = k - 1;
+            source.push_str(&format!(
+                "c{k} = Dilate(d{last}, o)\nl{k} = Dilate({{c{k}}}, 1)\nd{k} = Element(l{k}, 1)\n"
+            ));
+        }
+        source.push_str("res = Point(d300, 0.5)\nmid = Point(d5, 0.5)");
+        let c = script::load(&source).unwrap();
+        assert_eq!(c.value(c.id("res").unwrap()), Value::Undefined);
+        assert_eq!(
+            c.value(c.id("mid").unwrap()),
+            Value::Point { x: 0.5, y: 0.25 }
+        );
+    }
+
+    /// The copy of a function is read wherever the function is: its roots,
+    /// its derivative, its text, and the type of its values.
+    #[test]
+    fn a_copied_function_is_read_as_its_source() {
+        for commands in [
+            "n = Root(d, -3, 0)",
+            "n = Extremum(d)",
+            "n = Tangent(1, d)",
+            "n = Length(d, 0, 1)",
+            "n = Degree(d)",
+            "n = Integral(d, 0, 1)",
+            "n = Curvature((1, 0), d)",
+            "g = Derivative(d)\nn = Extremum(d)",
+            "h(x) = d(x) + d(2)\nn = h(3)",
+        ] {
+            let direct = script::load(&format!("d(x) = x^2 - 1\n{commands}")).unwrap();
+            let copy = script::load(&format!(
+                "f(x) = x^2 - 1\nl = {{f}}\nd = Element(l, 1)\n{commands}"
+            ))
+            .unwrap();
+            let value = |c: &Construction| c.value(c.id("n").unwrap());
+            assert!(value(&direct).is_defined(), "{commands}");
+            assert_eq!(value(&copy), value(&direct), "{commands}");
+        }
+        let c = script::load(
+            "f(x) = x > 2\nl = {f}\nd = Element(l, 1)\nb = d(3)\n\
+             g(x) = x^2 - 1\nm = {g}\ne = Element(m, 1)\ns = \"\" + e\n\
+             k = Dilate(m, 2)\nu = Element(k, 1)\nzero = u(2)",
+        )
+        .unwrap();
+        assert_eq!(c.value(c.id("b").unwrap()), Value::Bool(true));
+        assert_eq!(c.text(c.id("s").unwrap()), Some("x² - 1"));
+        assert_eq!(c.value(c.id("zero").unwrap()), Value::Number(0.0));
+        // an image of a function without an expression tree is sampled
+        let c = script::load(
+            "f(x) = x^2\ng = Derivative(f)\nl = Dilate({g}, 2)\nd = Element(l, 1)\nq = d(3)",
+        )
+        .unwrap();
+        assert_eq!(c.value(c.id("q").unwrap()), Value::Number(6.0));
+    }
+
+    /// Functions that apply the copies of one another are bounded as if
+    /// they applied the functions themselves.
+    #[test]
+    fn applied_copies_count_the_functions_of_their_list() {
+        let mut source = "f0(x) = x + 1\nl0 = {f0}\ne0 = Element(l0, 1)\n".to_string();
+        for k in 1..60 {
+            let last = k - 1;
+            source.push_str(&format!(
+                "f{k}(x) = e{last}(x) + e{last}(x)\nl{k} = {{f{k}}}\ne{k} = Element(l{k}, 1)\n"
+            ));
+        }
+        let Err(error) = script::load(&source) else {
+            panic!("the cost of the copies is not bounded");
+        };
+        assert_eq!(error.message, "the expression is too large to evaluate");
+    }
 }
