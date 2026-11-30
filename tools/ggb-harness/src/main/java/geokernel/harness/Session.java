@@ -39,7 +39,6 @@ import org.geogebra.common.jre.headless.Utf8Control;
 import org.geogebra.common.kernel.RelationNumerical;
 import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.Kernel;
-import org.geogebra.common.kernel.AnimationManager;
 import org.geogebra.common.kernel.advanced.AlgoLeftRightSide;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircle;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircumcircle;
@@ -83,6 +82,8 @@ import org.geogebra.common.kernel.statistics.GeoPieChart;
 import org.geogebra.common.kernel.geos.GeoNumeric;
 import org.geogebra.common.kernel.statistics.Regression;
 import org.geogebra.common.kernel.statistics.Statistic;
+import org.geogebra.common.kernel.arithmetic.NumberValue;
+import org.geogebra.common.kernel.geos.Animatable;
 import org.geogebra.common.kernel.geos.GeoPoint;
 import org.geogebra.common.kernel.geos.GeoPolyLine;
 import org.geogebra.common.kernel.geos.GeoPolygon;
@@ -1341,23 +1342,85 @@ final class Session {
     }
 
     /**
-     * Runs animation frames at the highest frame rate, as the animation
-     * manager's timer does on its first frame: every animating number makes
-     * one step, the newest first, then everything that depends on the changed
-     * ones is updated once.
+     * The animating objects in the order the animation manager lists them:
+     * one that starts animating is appended and one that stops is dropped
+     * (`AnimationManager.addAnimatedGeo` and `removeAnimatedGeo`).
      */
-    void animate(int frames) {
-        for (int frame = 0; frame < frames; frame++) {
-            List<GeoNumeric> animated = new ArrayList<>();
-            for (GeoElement geo : kernel.getConstruction().getGeoSetConstructionOrder()) {
-                if (geo instanceof GeoNumeric n && n.isAnimating()) {
-                    animated.add(n);
-                }
+    private final ArrayList<GeoElement> animatedOrder = new ArrayList<>();
+
+    /**
+     * Brings {@link #animatedOrder} in line with the objects that animate
+     * now. An object a command started animating is appended in construction
+     * order, as the manager did when the command ran.
+     */
+    private void syncAnimatedOrder() {
+        animatedOrder.removeIf(geo -> !((Animatable) geo).isAnimating());
+        for (GeoElement geo : kernel.getConstruction().getGeoSetConstructionOrder()) {
+            if (geo instanceof Animatable && ((Animatable) geo).isAnimating()
+                    && !animatedOrder.contains(geo)) {
+                animatedOrder.add(geo);
             }
+        }
+    }
+
+    private static double number(Object value) {
+        if (value instanceof Long) {
+            return ((Long) value).doubleValue();
+        }
+        if (value instanceof Double) {
+            return (Double) value;
+        }
+        throw new IllegalArgumentException("not a number: " + value);
+    }
+
+    /**
+     * Sets animation properties of an object, as its properties dialog and
+     * the reader of a saved file do. Every field is optional.
+     */
+    void setAnimation(String label, Map<?, ?> step) {
+        GeoElement geo = lookup(label);
+        if (step.containsKey("type")) {
+            geo.setAnimationType((int) number(step.get("type")));
+        }
+        if (step.containsKey("speed")) {
+            // the reader of a saved speed expression (`processAnimationSpeedList`)
+            geo.setAnimationSpeedObject(processor.evaluateToNumeric((String) step.get("speed"), null));
+        }
+        if (step.containsKey("step")) {
+            NumberValue num = processor.evaluateToNumeric((String) step.get("step"), null);
+            if (geo instanceof GeoNumeric n && num != null) {
+                n.setAutoStep(Double.isNaN(num.getDouble()));
+            }
+            geo.setAnimationStep(num);
+        }
+        if (step.containsKey("random")) {
+            ((GeoNumeric) geo).setRandom(Boolean.TRUE.equals(step.get("random")));
+        }
+        if (step.containsKey("seed")) {
+            app.randomNumberGenerator.setRandomSeed((int) number(step.get("seed")));
+        }
+        if (step.containsKey("playing")) {
+            geo.setAnimating(Boolean.TRUE.equals(step.get("playing")));
+            // the Animation On menu item starts the timer
+            if (Boolean.TRUE.equals(step.get("playing"))) {
+                kernel.getAnimationManager().startAnimation();
+            }
+        }
+        syncAnimatedOrder();
+    }
+
+    /**
+     * Runs animation frames at `frameRate` frames per second (the highest
+     * rate, as the animation manager's timer uses on its first frame, by
+     * default): every animating object makes one step, the last started
+     * first, then everything that depends on the changed ones is updated once.
+     */
+    void animate(int frames, double frameRate) {
+        for (int frame = 0; frame < frames; frame++) {
+            syncAnimatedOrder();
             ArrayList<GeoElementND> changed = new ArrayList<>();
-            for (int i = animated.size() - 1; i >= 0; i--) {
-                GeoElementND step = animated.get(i).doAnimationStep(
-                        AnimationManager.MAX_ANIMATION_FRAME_RATE, null);
+            for (int i = animatedOrder.size() - 1; i >= 0; i--) {
+                GeoElementND step = ((Animatable) animatedOrder.get(i)).doAnimationStep(frameRate, null);
                 if (step != null) {
                     changed.add(step);
                 }

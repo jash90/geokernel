@@ -35,6 +35,7 @@ python3 tools/ggb-harness/cases/make_logic.py   # rewrite cases/logic.json
 python3 tools/ggb-harness/cases/make_lists.py   # rewrite cases/lists.json
 python3 tools/ggb-harness/cases/make_equations.py  # rewrite cases/equations.json
 python3 tools/ggb-harness/cases/make_complexnumbers.py  # rewrite cases/complexnumbers.json
+python3 tools/ggb-harness/cases/make_animationsteps.py  # rewrite cases/animationsteps.json
 python3 -I tools/extract-t-pairs/extract_t_pairs.py \
     --source "$GEOGEBRA_SRC" --out golden/t-pairs   # re-extract the upstream pairs
 tools/ggb-harness/harness.sh tpairs   # replay them in GeoGebra, rewrite golden/t-pairs/verified.jsonl
@@ -295,6 +296,19 @@ For every case `GoldenGenerator`:
    value) and `updateCascade()`. Use `infinity: 1` or `infinity: -1` in place
    of `value` to set an infinity. The `delete` step calls the object's removal
    operation and records the surviving labels.
+
+An `animate` step runs `frames` animation frames of every animating object
+at 30 frames per second, or at `fps` (6 to 30), as `AnimationManager.sliderStep`
+does: each object makes one `doAnimationStep`, the one started animating last
+first, then everything that depends on the changed ones is updated once. The
+frames store no undo point. An `animation` step sets the properties of one
+object as its properties dialog and the reader of a saved file do, each one
+optional: `type` (the saved code of the animation type), `speed` (a number, a
+number object or an expression, read again on every frame), `step` (an
+increment; an undefined number makes it automatic), `random` (a slider that
+jumps to random values), `seed` (the seed of those numbers, a `java.util.Random`)
+and `playing` (which also starts the timer, as the Animation On menu item does).
+`cases/make_animationsteps.py` records both in the `animationsteps` group.
 
 Snapshot encoding:
 

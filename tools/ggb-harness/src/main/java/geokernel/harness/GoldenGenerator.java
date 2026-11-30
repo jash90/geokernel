@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.geogebra.common.kernel.AnimationManager;
 import org.geogebra.common.main.MyParseError;
 import java.util.Set;
 import java.util.TreeMap;
@@ -266,8 +267,30 @@ public final class GoldenGenerator {
                     if (frames != number(step.get("frames")) || frames < 1 || frames > 10000) {
                         throw new IllegalArgumentException("bad frame count in " + step);
                     }
-                    session.animate(frames);
+                    // The frame rate the animation manager passes to a step,
+                    // at most 30 and at least 6 frames per second.
+                    double fps = AnimationManager.MAX_ANIMATION_FRAME_RATE;
+                    if (step.containsKey("fps")) {
+                        fps = number(step.get("fps"));
+                        if (fps < AnimationManager.MIN_ANIMATION_FRAME_RATE
+                                || fps > AnimationManager.MAX_ANIMATION_FRAME_RATE) {
+                            throw new IllegalArgumentException("bad frame rate in " + step);
+                        }
+                        outStep.put("fps", fps);
+                    }
+                    session.animate(frames, fps);
                     outStep.put("frames", (double) frames);
+                    break;
+                }
+                case "animation": {
+                    String label = (String) step.get("label");
+                    outStep.put("label", label);
+                    for (String field : List.of("type", "speed", "step", "random", "seed", "playing")) {
+                        if (step.containsKey(field)) {
+                            outStep.put(field, step.get(field));
+                        }
+                    }
+                    session.setAnimation(label, step);
                     break;
                 }
                 case "reject": {

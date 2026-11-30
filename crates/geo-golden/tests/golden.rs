@@ -162,6 +162,19 @@ fn line_operators_match_geogebra() {
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
 
+/// Every animated object makes the steps of the reference at a fixed frame
+/// rate: the four types, speeds read from objects, random sliders with a
+/// seed, points on paths, angles, the order of the objects, a locus and
+/// degenerate intervals (`cases/animationsteps.json`).
+#[test]
+fn animation_steps_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("animationsteps-"));
+    assert_eq!(cases.len(), 31);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
 #[test]
 fn function_texts_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
