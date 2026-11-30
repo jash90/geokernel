@@ -465,7 +465,7 @@ fn leaf_image(slot: &Slot) -> Option<Image> {
 /// `transformList` for a polygon or polyline leaf: the image of the polygon
 /// (`GeoPolygon.dilate` and `matrixTransform` move its points).
 fn poly_image(c: &Construction, slot: &Slot, transform: ImageTransform) -> Option<Slot> {
-    let image = leaf_image(slot)?.then(transform);
+    let image = leaf_image(slot)?.then(transform)?;
     let value = crate::algo::polygon::image_value(c, slot.kind, &image);
     Some(Slot::of_image(image, slot.kind, value))
 }
@@ -488,27 +488,27 @@ pub(in crate::expr) fn dilate_slot(
             let value = crate::algo::general_conic::value(slot.kind, &data);
             Some(Slot::with_conic(data, slot.kind, value))
         }
-        Kind::Polygon | Kind::PolyLine => poly_image(c, slot, dilation),
+        Kind::Polygon | Kind::PolyLine => {
+            poly_image(c, slot, dilation).or_else(|| Some(Slot::undefined(slot.kind)))
+        }
         // `GeoCurveCartesian.dilate` maps the coordinates of the copy and
         // keeps the parameter range of the source
         Kind::Curve => Some(match slot.value {
-            Value::Curve { .. } => {
-                let image = leaf_image(slot)?.then(dilation);
-                Slot::of_image(image, Kind::Curve, slot.value)
-            }
+            Value::Curve { .. } => match leaf_image(slot).and_then(|image| image.then(dilation)) {
+                Some(image) => Slot::of_image(image, Kind::Curve, slot.value),
+                None => Slot::undefined(Kind::Curve),
+            },
             _ => Slot::undefined(Kind::Curve),
         }),
         // `GeoFunction.dilate` leaves the copy undefined at a factor of zero
-        Kind::Function => {
-            let image = leaf_image(slot)?.then(dilation);
-            Some(
-                if c.value(image.source) == Value::Function && !zero_dilation(r) {
+        Kind::Function => Some(
+            match leaf_image(slot).and_then(|image| image.then(dilation)) {
+                Some(image) if c.value(image.source) == Value::Function && !zero_dilation(r) => {
                     Slot::of_image(image, Kind::Function, Value::Function)
-                } else {
-                    Slot::undefined(Kind::Function)
-                },
-            )
-        }
+                }
+                _ => Slot::undefined(Kind::Function),
+            },
+        ),
         _ => Some(
             match crate::algo::transform::dilate_element(slot.value, r, sx, sy)? {
                 point @ (Value::Point { .. }
@@ -540,15 +540,15 @@ fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) 
         match slot.kind {
             Kind::Polygon | Kind::PolyLine => poly_image(c, slot, transform),
             Kind::Function if slot.value == Value::Function => {
-                let image = leaf_image(slot)?;
+                let image = leaf_image(slot).and_then(|image| image.then(transform))?;
                 // `AlgoApplyMatrix.getResultTemplate`: a GeoCurveCartesian
                 let range = crate::algo::curve::function_graph_range(c, image.source)?;
                 matches!(range, Value::Curve { .. })
-                    .then(|| Slot::of_image(image.then(transform), Kind::Curve, range))
+                    .then(|| Slot::of_image(image, Kind::Curve, range))
             }
             Kind::Curve => match slot.value {
                 Value::Curve { .. } => Some(Slot::of_image(
-                    leaf_image(slot)?.then(transform),
+                    leaf_image(slot)?.then(transform)?,
                     Kind::Curve,
                     slot.value,
                 )),

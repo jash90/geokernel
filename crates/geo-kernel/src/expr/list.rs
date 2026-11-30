@@ -75,7 +75,19 @@ enum Chain {
     Many(Box<[ImageTransform]>),
 }
 
+/// The most transformations one image chains. Sampling walks the chain
+/// recursively, so its length bounds the depth of that recursion.
+pub(crate) const MAX_IMAGE_TRANSFORMS: usize = 64;
+
 impl Chain {
+    fn len(&self) -> usize {
+        match self {
+            Self::Empty => 0,
+            Self::One(_) => 1,
+            Self::Many(transforms) => transforms.len(),
+        }
+    }
+
     fn push(self, transform: ImageTransform) -> Self {
         match self {
             Self::Empty => Self::One(transform),
@@ -146,10 +158,13 @@ impl Image {
     }
 
     /// The image with `transform` applied to it (`outGeo.set` followed by
-    /// the transformation of the output).
-    pub(crate) fn then(mut self, transform: ImageTransform) -> Self {
-        self.transforms = self.transforms.push(transform);
-        self
+    /// the transformation of the output); `None` past
+    /// [`MAX_IMAGE_TRANSFORMS`] links, which leaves the image undefined.
+    pub(crate) fn then(mut self, transform: ImageTransform) -> Option<Self> {
+        (self.transforms.len() < MAX_IMAGE_TRANSFORMS).then(|| {
+            self.transforms = self.transforms.push(transform);
+            self
+        })
     }
 
     /// The transformations, the innermost first.
@@ -1424,6 +1439,41 @@ mod image_tests {
         .unwrap();
         assert_eq!(listed(&c, "w", 0), [(0.0, 0.0), (4.0, 0.0), (0.0, 6.0)]);
         assert_eq!(listed(&c, "u", 0), [(0.0, 0.0), (8.0, 0.0), (0.0, 12.0)]);
+    }
+
+    /// A chain of transformations longer than `MAX_IMAGE_TRANSFORMS` leaves
+    /// the image undefined, instead of sampling through an unbounded
+    /// recursion; the lists before the bound follow their source.
+    #[test]
+    fn a_chain_of_list_transformations_is_bounded() {
+        let mut source = format!("{TRIANGLE}l0 = {{p}}\n");
+        for k in 1..=70 {
+            source.push_str(&format!("l{k} = Dilate(l{}, 2)\n", k - 1));
+        }
+        let mut c = script::load(&source).unwrap();
+        let defined = |c: &Construction, k: usize| {
+            let list = c.elements(c.id(&format!("l{k}")).unwrap()).unwrap();
+            matches!(
+                list.get(0),
+                Some(Element::Value(Kind::Polygon, Value::Polygon { .. }))
+            )
+        };
+        for k in [1, 64] {
+            assert!(defined(&c, k), "l{k}");
+        }
+        for k in [65, 70] {
+            assert!(!defined(&c, k), "l{k}");
+        }
+        // the last chained image follows the polygon, as the first does
+        c.move_point(c.id("B").unwrap(), 1.0, 1.0).unwrap();
+        assert_eq!(
+            listed(&c, "l64", 0),
+            [
+                (0.0, 0.0),
+                (2.0f64.powi(64), 2.0f64.powi(64)),
+                (0.0, 2.0f64.powi(65))
+            ]
+        );
     }
 
     /// `GeoList.setUndefined` keeps the elements of a list, undefined: a
