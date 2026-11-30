@@ -6,8 +6,9 @@
 //! evaluates a call in place and keeps no expanded tree, so the text
 //! builds one when a function is printed.
 
-use crate::expr::{children, map_children, types, Entry, Lit, Node, Parsed, MAX_DEPTH};
-use crate::kernel::{Construction, Def, Id};
+use crate::algo::calculus::CalculusDef;
+use crate::expr::{children, map_children, types, Bin, Entry, Lit, Node, Parsed, MAX_DEPTH};
+use crate::kernel::{Construction, Def, Id, Kind, Value};
 
 /// The largest expanded tree that is printed; a larger one shows the
 /// definition instead. Nested calls double the tree at every level.
@@ -19,12 +20,23 @@ pub(super) fn is_secret(c: &Construction, f: Id) -> bool {
     matches!(c.def(f), Def::Calculus(d) if d.keeps_tree_secret())
 }
 
+/// Whether the function `f` is a freehand function, whose call shows its
+/// operation.
+pub(super) fn is_freehand(c: &Construction, f: Id) -> bool {
+    matches!(c.def(f), Def::Calculus(CalculusDef::Freehand { .. }))
+}
+
 /// Whether the text of the function's tree differs from its definition:
 /// it calls a function that has a tree of its own, or one that keeps it
-/// secret.
+/// secret, or a line or a freehand function.
 pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
     e.nodes.iter().any(|node| match *node {
-        Node::Apply(f, _) => is_secret(c, f) || crate::expr::function_object_entry(c, f).is_some(),
+        Node::Apply(f, _) => {
+            is_secret(c, f)
+                || c.kind(f) == Kind::Line
+                || is_freehand(c, f)
+                || crate::expr::function_object_entry(c, f).is_some()
+        }
         _ => false,
     })
 }
@@ -91,7 +103,10 @@ impl Copier<'_> {
             };
             return match callee {
                 Some(callee) => self.copy(callee, callee.root, Some(argument), depth + 1),
-                None => self.push(Node::Apply(f, argument), lit()),
+                None => match self.c.value(f) {
+                    Value::Line { a, b, c } if b != 0.0 => self.line(a, b, c, argument),
+                    _ => self.push(Node::Apply(f, argument), lit()),
+                },
             };
         }
         // the items of a list, a call or a text command are contiguous
@@ -125,6 +140,20 @@ impl Copier<'_> {
             copied[old.iter().position(|&old| old == child).expect("a child")]
         });
         self.push(copy, lit())
+    }
+
+    /// The line `ax + by + c = 0` as a function of `argument`
+    /// (`GeoLine.createLinearFunction`).
+    fn line(&mut self, a: f64, b: f64, c: f64, argument: u32) -> Option<u32> {
+        // adding zero turns a negative zero into zero
+        let slope = self.push(Node::Num(-a / b + 0.0), Lit::default())?;
+        let linear = self.push(Node::Bin(Bin::Mul, slope, argument), Lit::default())?;
+        let constant = -c / b;
+        if constant == 0.0 {
+            return Some(linear);
+        }
+        let constant = self.push(Node::Num(constant), Lit::default())?;
+        self.push(Node::Bin(Bin::Add, linear, constant), Lit::default())
     }
 
     /// Copies `len` items from `first` on, one after the other; where the

@@ -323,4 +323,18 @@ case("complex", ["f(x) = x^3 + x", "g = Derivative(f)", "A = g(1 + i)", "W = 2 -
                  "k(x) = g(x) + 1", "D = k(W)", "e = g((2, 3))", "t = Text(A)", "U = g(W) + 1"],
      [mv("W", 0.5, 2)])
 
+# A function may call one that has no tree of its own: a line, a freehand
+# function, a function with no data.
+topic("keptcalls")
+case("keptcalls", ["f(x) = x^2", "a = Line((0, 0), (1, 2))", "h(x) = f(x) + a(x)", "t = Text(h)",
+                   "u = FormulaText(h)", "v = LaTeX(h)", "q = h(3)"], [])
+case("keptcalls", ["f(x) = x^2", "g = Function({0, 4, 1, 2, 3})", "h(x) = f(x) + g(x)",
+                   "t = Text(h)", "u = FormulaText(h)", "q = h(1)"], [])
+case("keptcalls", ["f(x) = x^2", "A = (0, -3)", "B = (2, -1)", "a = Line(A, B)", "b = Line((0, 2), (1, 1))",
+                   "e: 2x + 3y = 6",
+                   "h(x) = f(x) + a(x)", "k(x) = f(x) - b(x)",
+                   "p(x) = f(x) + e(x)",
+                   "t = Text(h)", "u = Text(k)", "v = FormulaText(k)", "r = Text(p)"],
+     [mv("B", 2, 4)])
+
 cases.write()

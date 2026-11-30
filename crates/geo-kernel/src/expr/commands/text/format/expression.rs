@@ -286,7 +286,13 @@ impl Format {
                 }
             }
             Node::Un(op, a) => self.unary(ctx, op, a, substitute)?,
-            Node::Apply(id, _) if self.expanded => self.kept_call(ctx, id, outer)?,
+            Node::Apply(id, _) if self.expanded && super::expand::is_secret(ctx.c, id) => {
+                self.kept_call(ctx, id, outer)?
+            }
+            // the operation of a function without a tree (`FREEHAND`)
+            Node::Apply(id, a) if self.expanded && super::expand::is_freehand(ctx.c, id) => {
+                format!("freehand({})", term(a, 0)?)
+            }
             Node::Apply(id, a) => {
                 self.command(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
             }

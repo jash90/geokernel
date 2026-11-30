@@ -1970,3 +1970,20 @@ fn typed_chains_the_parser_accepts_evaluate() {
         );
     }
 }
+
+#[test]
+fn the_text_of_a_function_that_calls_lines_and_freehand_functions_prints() {
+    let c = load(
+        "f(x) = x^2\na = Line((0, 0), (1, 2))\nv = Line((1, 0), (1, 2))\ng = Function({0, 4, 1, 2, 3})\n\
+         e = Function()\nh(x) = f(x) + a(x)\nk(x) = f(x) + g(x)\nm(x) = f(x) + v(x)\n\
+         s = Text(h)\nt = Text(k)\nu = Text(m)\nw = FormulaText(k)\n\
+         n(x) = f(x) + e(x)\no = Text(n)",
+    )
+    .unwrap();
+    assert_eq!(text(&c, "s"), "x² + 2x");
+    assert_eq!(text(&c, "t"), "x² + freehand(x)");
+    // a vertical line is no function
+    assert_eq!(text(&c, "u"), "x² + v(x)");
+    assert_eq!(text(&c, "o"), "x² + e(x)");
+    assert_eq!(text(&c, "w"), "x^{2} + freehand(x)");
+}
