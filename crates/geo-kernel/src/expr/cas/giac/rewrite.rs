@@ -114,9 +114,10 @@ pub(in crate::expr) fn function(
         _ => None,
     };
     let parameter = source
-        .and_then(|id| match c.def(id) {
-            Def::Expr(d) => crate::expr::entry(c, d).curve_parameter.as_deref(),
-            _ => None,
+        .and_then(|id| {
+            crate::expr::function_object_entry(c, id)?
+                .curve_parameter
+                .as_deref()
         })
         .or(e.curve_parameter.as_deref())
         .unwrap_or("x");
@@ -372,8 +373,8 @@ fn coordinate(
     });
     let root = b.push(Node::Cas(op, operand, crate::expr::NONE));
     let mut entry = crate::expr::function_entry(c, b.finish(c, root)?);
-    if let Def::Expr(d) = c.def(source) {
-        entry.curve_parameter = crate::expr::entry(c, d).curve_parameter.clone();
+    if let Some(definition) = crate::expr::function_object_entry(c, source) {
+        entry.curve_parameter = definition.curve_parameter.clone();
     }
     crate::expr::add_entry(
         c,
