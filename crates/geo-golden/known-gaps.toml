@@ -2568,35 +2568,10 @@ reason = "intended difference, recorded in DIFFERENCES.md: GeoGebra keeps a defi
 mismatches = ["0:s"]
 
 [[gap]]
-id = "locusequation-classic-001"
-reason = "The kernel's curve is the reference's up to the overall sign. The reference takes the sign from its CAS's elimination of the Botana system (`locusEqu`), whose polynomial and variable lists come in hash-set order: the recorded inputs of `locusequation-midpoint-001` step 2 and `locusequation-classic-005` both have the curve variables v9 and v10, yet every coefficient sign is opposite, so no fixed variable order decides it. The kernel keeps its own normalization, a positive coefficient on the largest power of x (then of y)."
-mismatches = ["3:c"]
-
-[[gap]]
-id = "locusequation-classic-002"
-reason = "The kernel's curve is the reference's up to the overall sign. The reference takes the sign from its CAS's elimination of the Botana system (`locusEqu`), whose polynomial and variable lists come in hash-set order: the recorded inputs of `locusequation-midpoint-001` step 2 and `locusequation-classic-005` both have the curve variables v9 and v10, yet every coefficient sign is opposite, so no fixed variable order decides it. The kernel keeps its own normalization, a positive coefficient on the largest power of x (then of y)."
-mismatches = ["0:c", "1:c"]
-
-[[gap]]
-id = "locusequation-classic-005"
-reason = "The kernel's curve is the reference's up to the overall sign. The reference takes the sign from its CAS's elimination of the Botana system (`locusEqu`), whose polynomial and variable lists come in hash-set order: the recorded inputs of `locusequation-midpoint-001` step 2 and `locusequation-classic-005` both have the curve variables v9 and v10, yet every coefficient sign is opposite, so no fixed variable order decides it. The kernel keeps its own normalization, a positive coefficient on the largest power of x (then of y)."
-mismatches = ["0:c", "1:c"]
-
-[[gap]]
-id = "locusequation-classic-006"
-reason = "The kernel's curve is the reference's up to the overall sign. The reference takes the sign from its CAS's elimination of the Botana system (`locusEqu`), whose polynomial and variable lists come in hash-set order: the recorded inputs of `locusequation-midpoint-001` step 2 and `locusequation-classic-005` both have the curve variables v9 and v10, yet every coefficient sign is opposite, so no fixed variable order decides it. The kernel keeps its own normalization, a positive coefficient on the largest power of x (then of y)."
-mismatches = ["0:c", "1:c"]
-
-[[gap]]
 id = "locusequation-classic-008"
 reason = "The traced point is an intersection of a line and a circle that are both drawn through the mover. The reference excludes the mover from that intersection with an extra equation (its recorded system has t*|MP|^2 = 1), but only for the indexed `Intersect(a, b, n)`; the locus-equation translator omits that equation, leaving the curve undefined."
 mismatches = ["0:c", "1:c"]
 undefined = true
-
-[[gap]]
-id = "envelope-classic-001"
-reason = "The kernel's curve is the reference's up to the overall sign. The reference takes the sign from its CAS's elimination of the Botana system (`locusEqu`), whose polynomial and variable lists come in hash-set order: the recorded inputs of `locusequation-midpoint-001` step 2 and `locusequation-classic-005` both have the curve variables v9 and v10, yet every coefficient sign is opposite, so no fixed variable order decides it. The kernel keeps its own normalization, a positive coefficient on the largest power of x (then of y)."
-mismatches = ["2:c"]
 
 [[gap]]
 id = "prove-expression-012"
@@ -2649,7 +2624,7 @@ mismatches = ["3:p_2"]
 
 [[gap]]
 id = "prove-peer-001"
-reason = "The reference's peer choice depends on identity-hash iteration order. This recording returns false and {false}; the kernel reports true on components."
+reason = "intended difference, recorded in DIFFERENCES.md: the reference's peer choice depends on identity-hash iteration order. This recording returns false and {false}; the kernel reports true on components."
 mismatches = ["0:p_{3}", "0:q_{3}"]
 
 [[gap]]
