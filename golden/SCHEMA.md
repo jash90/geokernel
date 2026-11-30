@@ -494,6 +494,9 @@ What the importer reads, and where GeoGebra writes it (`MyXMLHandler`,
 An `implicit` object records the polynomial coefficient matrix in ascending
 powers of x (rows) and y (columns), its equation text, and whether the input
 form is selected.
+For `LocusEquation` and `Envelope` the replay accepts the equation with every
+sign changed: it is the same curve, and the reference's sign depends on
+hash-set order.
 
 ## Spreadsheet actions
 
