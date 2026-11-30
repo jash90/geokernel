@@ -67,6 +67,7 @@ use super::polygon_clip::{ClipDef, ClipOutput};
 use super::transform::{parse_transform_for, source_of, Map};
 use super::vector::{matrix::Matrix, VectorDef};
 use super::{Group, Parents, NUMBER, POINT};
+use crate::expr::list::{Image, ImageTransform};
 use crate::expr::{Element, IntersectionWork, List};
 use crate::kernel::{Construction, Def, Error, Id, IdList, Kind, Value};
 use crate::script::{object, split_call};
@@ -468,6 +469,18 @@ impl<'a> Shape<'a> {
                 };
                 Shape::Shifted(Box::new(Shape::prepare(c, src, work, depth + 1)?), by)
             }
+            // `Element(list, n)`: the element the object copies
+            // (`AlgoListElement`), an image or a named polygon or polyline
+            Def::Expr(def) if matches!(def.kind(), Kind::Polygon | Kind::PolyLine) => {
+                return match crate::expr::element_slot(c, id).and_then(|slot| {
+                    slot.image()
+                        .and_then(|image| image_shape(c, image, work, depth))
+                        .or_else(|| Shape::prepare(c, slot.object_id()?, work, depth + 1))
+                }) {
+                    Some(shape) => Some(shape),
+                    None => Some(Shape::Empty),
+                };
+            }
             _ => Shape::Empty,
         })
     }
@@ -559,6 +572,67 @@ fn polyline_length(vertices: impl Iterator<Item = Option<(f64, f64)>>) -> Value 
         previous = current;
     }
     Value::PolyLine { length }
+}
+
+/// The shape of the image of a polygon or polyline under the transformations
+/// of its list (`GeoPolygon.dilate` and `matrixTransform` on the output of
+/// `set`): the shape of its source, moved by each transformation from the
+/// innermost one.
+fn image_shape<'a>(
+    c: &'a Construction,
+    image: &Image,
+    work: &mut Option<&mut usize>,
+    depth: usize,
+) -> Option<Shape<'a>> {
+    let mut shape = Shape::prepare(c, image.source, work, depth + 1)?;
+    for transform in image.transforms() {
+        shape = match *transform {
+            ImageTransform::Dilate { ratio, center } => Shape::Moved(
+                Box::new(shape),
+                Some(Map::Dilate {
+                    r: ratio,
+                    sx: center.0,
+                    sy: center.1,
+                }),
+            ),
+            ImageTransform::Matrix(matrix) => Shape::Applied(Box::new(shape), Some(matrix)),
+        };
+    }
+    Some(shape)
+}
+
+/// What the image of a polygon or polyline shows: its area or its length.
+/// A polygon copies the defined state of its source before it is
+/// transformed, and `calcArea` then measures its points.
+pub(crate) fn image_value(c: &Construction, kind: Kind, image: &Image) -> Value {
+    let Some(shape) = image_shape(c, image, &mut None, 0) else {
+        return Value::Undefined;
+    };
+    if kind == Kind::Polygon && !c.value(image.source).is_defined() {
+        return Value::Undefined;
+    }
+    let vertices = Vertices { c, shape, next: 0 };
+    match kind {
+        // `setArea` leaves the polygon undefined at an area that is not finite
+        Kind::Polygon => area_of(vertices)
+            .filter(|area| area.is_finite())
+            .map_or(Value::Undefined, |area| Value::Polygon { area }),
+        Kind::PolyLine => match polyline_length(vertices) {
+            value @ Value::PolyLine { length } if length.is_finite() => value,
+            _ => Value::Undefined,
+        },
+        _ => Value::Undefined,
+    }
+}
+
+/// The vertices of the image of a polygon or polyline under the
+/// transformations of its list.
+pub(crate) fn image_shape_vertices<'a>(c: &'a Construction, image: &Image) -> Option<Vertices<'a>> {
+    Some(Vertices {
+        c,
+        shape: image_shape(c, image, &mut None, 0)?,
+        next: 0,
+    })
 }
 
 /// The vertices of a polygon or polyline, in order (see
@@ -670,6 +744,20 @@ pub(crate) fn inputs(c: &Construction, poly: Id) -> Vec<Id> {
             src,
             ..
         }) => inputs(c, src),
+        // a copied list element reads the vertices of its source, through
+        // the image it holds or the object it refers to
+        Def::Expr(_) if matches!(c.kind(poly), Kind::Polygon | Kind::PolyLine) => {
+            match crate::expr::element_slot(c, poly) {
+                Some(slot) => match slot.image() {
+                    Some(image) => inputs(c, image.source),
+                    None => slot
+                        .object_id()
+                        .map(|source| inputs(c, source))
+                        .unwrap_or_default(),
+                },
+                None => Vec::new(),
+            }
+        }
         _ => Vec::new(),
     }
 }
@@ -1071,12 +1159,33 @@ fn centroid(c: &Construction, p: Id) -> Option<Value> {
     let ids = match (c.def(p), Shape::of(c, p)) {
         (_, Shape::Regular(r)) => return point(r.center),
         (_, Shape::Points(ids)) => ids,
-        _ => return None,
+        // the image of a polygon or a copied list element: its vertices as
+        // they are now
+        _ => {
+            let vertices: Vec<_> = c.vertices(p).collect();
+            return polygon_centroid(
+                area,
+                (0..vertices.len())
+                    .map(|i| Some((vertices[i]?, vertices[(i + 1) % vertices.len()]?))),
+            );
+        }
     };
     let n = ids.len();
+    polygon_centroid(
+        area,
+        (0..n).map(|i| Some((c.point(ids[i])?, c.point(ids[(i + 1) % n])?))),
+    )
+}
+
+/// `AlgoCentroidPolygon.calcCentroid` for consecutive pairs of vertices
+/// `(p, q)` of a polygon of signed `area`.
+fn polygon_centroid(
+    area: f64,
+    edges: impl Iterator<Item = Option<((f64, f64), (f64, f64))>>,
+) -> Option<Value> {
     let (mut xsum, mut ysum) = (0.0, 0.0);
-    for i in 0..n {
-        let (p, q) = (c.point(ids[i])?, c.point(ids[(i + 1) % n])?);
+    for edge in edges {
+        let (p, q) = edge?;
         let factor = p.0 * q.1 - q.0 * p.1;
         xsum += (p.0 + q.0) * factor;
         ysum += (p.1 + q.1) * factor;

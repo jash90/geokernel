@@ -213,7 +213,7 @@ fn system_value(c: &Construction, id: Id, t: f64, state: &[f64], meter: &eval::L
 
 pub(crate) mod lex;
 pub(crate) use lex::{is_name_char, plain_number};
-mod list;
+pub(crate) mod list;
 pub(in crate::expr) use commands::text::TextOp;
 pub(crate) use list::{same_slots, Slot};
 pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS};
@@ -804,6 +804,9 @@ pub(crate) enum Raw {
     Homogeneous([f64; 3]),
     /// A defined list of this many elements, kept in the entry.
     List(u32),
+    /// A defined curve of this parameter range, whose copied element the
+    /// entry keeps (see [`element_slot`]).
+    Curve(f64, f64),
 }
 
 impl Raw {
@@ -819,6 +822,9 @@ impl Raw {
                 a.map(f64::to_bits) == b.map(f64::to_bits)
             }
             (Raw::List(a), Raw::List(b)) => a == b,
+            (Raw::Curve(a, b), Raw::Curve(c, d)) => {
+                a.to_bits() == c.to_bits() && b.to_bits() == d.to_bits()
+            }
             _ => false,
         }
     }
@@ -1008,7 +1014,7 @@ impl Clone for Stuck {
 /// Transpose also keeps its prior flag when clearing an empty result.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ListRecords {
-    shapes: std::collections::HashMap<u32, std::sync::Arc<[Kind]>>,
+    shapes: std::collections::HashMap<u32, std::sync::Arc<[list::ListShape]>>,
     elements: usize,
     invalid_transposes: std::collections::HashSet<u32>,
     revision: u64,
@@ -1092,7 +1098,16 @@ fn body_root(nodes: &[Node], root: u32) -> u32 {
 }
 
 impl Entry {
-    fn kept_list_shape(&self, node: u32) -> Option<std::sync::Arc<[Kind]>> {
+    /// Whether the object copies a list element (`AlgoListElement`): the
+    /// root selects a curve, a function, a polygon or a polyline.
+    pub(crate) fn copies_element(&self) -> bool {
+        match self.nodes[self.root as usize] {
+            Node::ListOp(ListOp::Element(Some(kind)), ..) => list::is_element_object(kind),
+            _ => false,
+        }
+    }
+
+    fn kept_list_shape(&self, node: u32) -> Option<std::sync::Arc<[list::ListShape]>> {
         self.list_history
             .records()
             .shapes
@@ -1877,12 +1892,37 @@ pub(crate) fn function_metrics(c: &Construction, f: Id) -> (u32, u64, u64) {
             .map_or((1, 1, 1), |e| (e.depth, e.cost, e.vars));
     }
     match c.def(f) {
+        Def::Expr(d) if entry(c, d).copies_element() => copied_function_metrics(c, f),
         Def::Expr(d) => {
             let e = entry(c, d);
             (e.depth, e.cost, e.vars)
         }
         _ => (1, 1, 0),
     }
+}
+
+/// The metrics of a copy of a list element: the largest of every function
+/// its list can hold, however its index moves.
+fn copied_function_metrics(c: &Construction, copy: Id) -> (u32, u64, u64) {
+    let mut seen = std::collections::HashSet::from([copy]);
+    let mut pending = vec![copy];
+    let mut most = (1, 1, 0);
+    while let Some(id) = pending.pop() {
+        if let (Def::Expr(d), Kind::Function) = (c.def(id), c.kind(id)) {
+            let e = entry(c, d);
+            if !e.copies_element() {
+                most = (most.0.max(e.depth), most.1.max(e.cost), most.2.max(e.vars));
+                continue;
+            }
+        }
+        let inputs = c.read_ids(&c.def(id));
+        pending.extend(
+            inputs
+                .into_iter()
+                .filter(|&p| matches!(c.kind(p), Kind::Function | Kind::List) && seen.insert(p)),
+        );
+    }
+    (most.0.saturating_add(1), most.1.saturating_add(1), most.2)
 }
 
 pub(crate) fn undefined_literal(c: &Construction, d: ExprDef) -> bool {
@@ -2034,6 +2074,8 @@ fn evaluate_lists(
                 Raw::Num(f64::NAN)
             }
         }
+    } else if e.copies_element() {
+        eval::root_element(c, e, lists, out)
     } else {
         let (raw, dec) = eval::root(c, e, Some(lists));
         return Outcome { raw, dec };
@@ -2379,11 +2421,15 @@ fn update_lists(c: &mut Construction, d: ExprDef) -> ((Value, bool), bool) {
     let changed = store(c, d, out);
     // Selectors and dependent list aliases forward their input update even
     // when the elements stay equal. Transforms can act on retained outputs.
+    // A copied element keeps its data outside its value: it always forwards.
     let e = entry(c, d);
     let list_updated = d.kind == Kind::List
         && (e.has_if_algorithm || matches!(e.nodes[e.root as usize], Node::Obj(_)));
     (
-        (v, changed || items_changed || list_updated),
+        (
+            v,
+            changed || items_changed || list_updated || e.copies_element(),
+        ),
         invalid_transform_list,
     )
 }
@@ -2513,12 +2559,49 @@ pub(crate) fn current(c: &Construction, d: ExprDef) -> Value {
     value(d, raw)
 }
 
-fn kept_list_shape(c: &Construction, id: Id) -> Option<std::sync::Arc<[Kind]>> {
+fn kept_list_shape(c: &Construction, id: Id) -> Option<std::sync::Arc<[list::ListShape]>> {
     let Def::Expr(d) = c.def(id) else {
         return None;
     };
     let e = entry(c, d);
     e.kept_list_shape(e.root)
+}
+
+/// The list element an object copies (`AlgoListElement`): the slot of its
+/// last evaluation, when the object is defined.
+pub(crate) fn element_slot(c: &Construction, id: Id) -> Option<&Slot> {
+    defined_slot(c, id).filter(|_| c.value(id).is_defined())
+}
+
+/// The list element an object copied last, also while the object is
+/// undefined: `AlgoListElement` flags its element without clearing it.
+pub(crate) fn stale_element_slot(c: &Construction, id: Id) -> Option<&Slot> {
+    defined_slot(c, id)
+}
+
+/// The named object a defined copy of a list element shows unchanged; no
+/// copy itself, as a copy of a copy takes over its slot.
+pub(crate) fn copied_object(c: &Construction, id: Id) -> Option<Id> {
+    element_slot(c, id)?.object_id()
+}
+
+/// The expression entry a defined function object reads: its own, or that
+/// of the function it copies from a list. `None` for a function without a
+/// tree, such as the image of one under the transformations of a list.
+pub(crate) fn function_object_entry(c: &Construction, id: Id) -> Option<&Entry> {
+    let id = copied_object(c, id).unwrap_or(id);
+    match c.def(id) {
+        Def::Expr(d) => Some(entry(c, d)).filter(|e| !e.copies_element()),
+        _ => None,
+    }
+}
+
+fn defined_slot(c: &Construction, id: Id) -> Option<&Slot> {
+    let Def::Expr(d) = c.def(id) else {
+        return None;
+    };
+    let e = entry(c, d);
+    e.copies_element().then(|| e.items.first()).flatten()
 }
 
 /// The elements of the list object `id`, when it is a defined list.
@@ -2589,7 +2672,18 @@ pub fn with_evaluation_budget<T>(units: u64, evaluate: impl FnOnce() -> T) -> T 
 /// `f` is not a defined function.
 pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
     match (c.def(f), c.value(f)) {
-        (Def::Expr(d), Value::Function) => Some(eval::sample(c, entry(c, d), x)),
+        (Def::Expr(d), Value::Function) => {
+            let e = entry(c, d);
+            if e.copies_element() {
+                // `AlgoListElement`: the copy is sampled like its element
+                if let Some(source) = copied_object(c, f) {
+                    return function_value(c, source, x);
+                }
+                let slot = element_slot(c, f)?;
+                return List::new(std::slice::from_ref(slot), 1).function_sample_at(c, 0, x);
+            }
+            Some(eval::sample(c, e, x))
+        }
         (Def::Calculus(d), Value::Function) => {
             let record = c.calculus_record(f)?;
             d.record_value(c, record, f, x)
@@ -2600,12 +2694,14 @@ pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
 }
 
 /// Whether the function object `f` has no expression tree and answers by
-/// sampling: a chart function or a freehand function of a list.
+/// sampling: a chart function, a freehand function of a list, or a copy of
+/// a list element.
 pub(crate) fn is_sampled_function(c: &Construction, f: Id) -> bool {
+    let f = copied_object(c, f).unwrap_or(f);
     matches!(
         c.def(f),
         Def::Chart(_) | Def::Calculus(crate::algo::calculus::CalculusDef::Freehand { .. })
-    )
+    ) || matches!(c.def(f), Def::Expr(d) if entry(c, d).copies_element())
 }
 
 /// The attributes that must agree before comparing two univariate functions.
@@ -2616,6 +2712,14 @@ pub(crate) struct FunctionSignature {
 }
 
 pub(crate) fn function_signature(c: &Construction, id: Id) -> Option<FunctionSignature> {
+    // a copy of a list element has the attributes of what it copies
+    let id = match element_slot(c, id) {
+        Some(slot) => slot
+            .object_id()
+            .or_else(|| slot.image().map(|image| image.source))
+            .unwrap_or(id),
+        None => id,
+    };
     if c.kind(id) == Kind::Function && matches!(c.def(id), Def::Chart(_)) {
         return Some(FunctionSignature {
             boolean: false,
@@ -2847,6 +2951,12 @@ pub(crate) fn value(d: ExprDef, raw: Raw) -> Value {
         // comparison of an undefined number is false
         (Kind::Boolean, Raw::Num(v)) if !v.is_nan() => Value::Bool(v == 1.0),
         (Kind::List, Raw::List(len)) => Value::List { len },
+        // a list element the object copies: what the element shows
+        (Kind::Curve, Raw::Curve(start, end)) if start.is_finite() && end.is_finite() => {
+            Value::Curve { start, end }
+        }
+        (Kind::Polygon, Raw::Num(area)) if area.is_finite() => Value::Polygon { area },
+        (Kind::PolyLine, Raw::Num(length)) if length.is_finite() => Value::PolyLine { length },
         _ => Value::Undefined,
     }
 }
@@ -3238,16 +3348,29 @@ fn define_with_coordinates(
         }
         _ => vector_label,
     };
-    let kind = match parsed.tys[parsed.root as usize] {
-        Ty::Num(1) => Kind::Angle,
-        Ty::Num(_) => Kind::Number,
-        Ty::Vec if vector_label.unwrap_or_else(|| argument_is_vector(c, &parsed)) => Kind::Vector,
-        Ty::Vec => Kind::Point,
-        Ty::Bool => Kind::Boolean,
-        Ty::List(_) => Kind::List,
-        Ty::Object => return Err("this object cannot be assigned as an expression".into()),
-        Ty::Text => Kind::Text,
-        Ty::Function => return Err("a function needs an argument".into()),
+    // `Element(list, n)` of a curve, a function, a polygon or a polyline
+    // copies that element and has its class.
+    let element = match parsed.nodes[parsed.root as usize] {
+        Node::ListOp(ListOp::Element(Some(kind)), ..) if list::is_element_object(kind) => {
+            Some(kind)
+        }
+        _ => None,
+    };
+    let kind = match (parsed.tys[parsed.root as usize], element) {
+        (Ty::Num(1), _) => Kind::Angle,
+        (Ty::Num(_), _) => Kind::Number,
+        (Ty::Vec, _) if vector_label.unwrap_or_else(|| argument_is_vector(c, &parsed)) => {
+            Kind::Vector
+        }
+        (Ty::Vec, _) => Kind::Point,
+        (Ty::Bool, _) => Kind::Boolean,
+        (Ty::List(_), _) => Kind::List,
+        (Ty::Object, Some(kind)) => kind,
+        (Ty::Object, None) => {
+            return Err("this object cannot be assigned as an expression".into());
+        }
+        (Ty::Text, _) => Kind::Text,
+        (Ty::Function, _) => return Err("a function needs an argument".into()),
     };
     let literal_list = matches!(parsed.nodes[parsed.root as usize], Node::List(..))
         && rhs.starts_with('{')
@@ -3658,7 +3781,9 @@ fn add_parsed(
             } else {
                 Def::FreePoint { x, y }
             }),
-            Raw::List(_) | Raw::Num(_) | Raw::Vec(..) | Raw::Homogeneous(_) => None,
+            Raw::List(_) | Raw::Num(_) | Raw::Vec(..) | Raw::Homogeneous(_) | Raw::Curve(..) => {
+                None
+            }
         };
         if let Some(def) = free {
             let number = matches!(kind, Kind::Number | Kind::Angle) && matches!(raw, Raw::Num(_));

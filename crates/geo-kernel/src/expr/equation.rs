@@ -548,8 +548,8 @@ impl Builder {
     /// variable replaced by `arg`: `h(x) = 2x` in `f: h(x) = y` gives the
     /// line `y = 2x`.
     fn inline_function(&mut self, c: &Construction, f: Id, arg: u32) -> Result<u32, NotPolynomial> {
-        let body = match (c.def(f), c.value(f)) {
-            (Def::Expr(d), Value::Function) => super::entry(c, d),
+        let body = match (super::function_object_entry(c, f), c.value(f)) {
+            (Some(body), Value::Function) => body,
             _ => return Err(NotPolynomial::ImplicitCurve),
         };
         let root = body.root;

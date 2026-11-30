@@ -540,6 +540,8 @@ impl<'a> Printer<'a> {
     }
 
     fn object_value(&self, id: crate::Id, out: &mut String) -> Option<()> {
+        // a copy of a list element prints as the object it copies
+        let id = crate::expr::copied_object(self.c, id).unwrap_or(id);
         match self.c.def(id) {
             Def::Equation(_) | Def::ImplicitCurve(_) => {
                 let left = crate::expr::equation::side_entry(self.c, id, true)?;
@@ -565,8 +567,10 @@ impl<'a> Printer<'a> {
                     || self.parameter.is_some() && self.c.kind(id) == Kind::FunctionNVar =>
             {
                 // `FunctionExpander`: a function prints as its expression.
+                // The image of one under the transformations of a list has none.
                 let entry = crate::expr::entry(self.c, def);
-                if entry.function_of_y
+                if entry.copies_element()
+                    || entry.function_of_y
                     || entry.curve_parameter.is_some() && self.parameter.is_none()
                 {
                     return None;
@@ -678,10 +682,7 @@ impl<'a> Printer<'a> {
     }
 
     fn row_call(&self, id: crate::Id, args: Vec<String>, out: &mut String) -> Option<()> {
-        let Def::Expr(def) = self.c.def(id) else {
-            return None;
-        };
-        let definition = crate::expr::entry(self.c, def);
+        let definition = crate::expr::function_object_entry(self.c, id)?;
         let arity = match (self.c.value(id), definition.nodes[definition.root as usize]) {
             (Value::Function, _) => 1,
             (Value::FunctionNVar, Node::SystemFunction(arity, _)) => usize::from(arity),
@@ -1793,6 +1794,24 @@ mod tests {
         let (start, len) = to_slots(&ctx, &post_process(result), false).unwrap();
         let slots = lists.into_arena();
         check(crate::expr::List::from_run(&slots, start, len));
+    }
+
+    /// A copy of a function in a list prints as the function; the image of
+    /// one under a transformation of the list has no tree to print.
+    #[test]
+    fn a_copied_function_prints_as_its_source() {
+        let c = crate::script::load(
+            "f(x) = x^2 - 1\nl = {f}\ne = Element(l, 1)\nm = Dilate(l, 2)\nd = Element(m, 1)",
+        )
+        .unwrap();
+        let printed = |label: &str| {
+            let printer = Printer::new(&c, vec!["x".into()], false);
+            let mut out = String::new();
+            printer.object(c.id(label).unwrap(), &mut out).map(|()| out)
+        };
+        assert!(printed("f").is_some());
+        assert_eq!(printed("e"), printed("f"));
+        assert_eq!(printed("d"), None);
     }
 
     #[test]

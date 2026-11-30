@@ -5523,6 +5523,10 @@ impl Construction {
     /// samples, or the elements of its coefficient list. `None` for any
     /// other object.
     pub(crate) fn calculus_record(&self, id: Id) -> Option<&CalcRecord> {
+        let id = match self.defs.get(id.0) {
+            Some(Def::Expr(_)) => expr::copied_object(self, id)?,
+            _ => id,
+        };
         self.calculus_slot(id.0).map(|slot| &self.calculus[slot].1)
     }
 
@@ -5898,7 +5902,17 @@ impl Construction {
         let end = expr::carrier_deadline();
         loop {
             let Some(Def::Conditional { args, .. }) = self.defs.get(id.0) else {
-                return Some(Some(id));
+                // a copy of a list element stands for the object it shows
+                match self.defs.get(id.0) {
+                    Some(Def::Expr(_)) => match expr::copied_object(self, id) {
+                        Some(source) if source.0 < id.0 && expr::charge_carrier(end) => {
+                            id = source;
+                            continue;
+                        }
+                        _ => return Some(Some(id)),
+                    },
+                    _ => return Some(Some(id)),
+                }
             };
             if !self.values[id.0].is_defined() {
                 return Some(None);

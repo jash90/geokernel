@@ -179,9 +179,7 @@ pub fn compare_list(
                 compare_implicit(w, matrix, user, &equation)
             }
             Element::Value(kind @ (Kind::Polygon | Kind::PolyLine), value) => {
-                let vertices = got
-                    .object(k)
-                    .map_or_else(Vec::new, |id| c.vertices(id).collect());
+                let vertices = got.vertices_at(c, k).unwrap_or_default();
                 compare_object(w, kind, &value, &vertices)
             }
             Element::Value(kind, value) => compare(w, kind, &value),

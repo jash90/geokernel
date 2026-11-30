@@ -30,7 +30,10 @@ impl Construction {
         let format = Format::new(true);
         match self.def(id) {
             Def::Expr(def) if matches!(def.kind(), Kind::Function | Kind::FunctionNVar) => {
-                let entry = expr::entry(self, def);
+                let entry = match def.kind() {
+                    Kind::Function => expr::function_object_entry(self, id)?,
+                    _ => expr::entry(self, def),
+                };
                 let meter = Lists::new(Vec::new());
                 let body = format.entry_value::<true>(self, entry, Some(&meter), false)?;
                 let variables = if def.kind() == Kind::FunctionNVar {
@@ -93,6 +96,10 @@ impl Format {
         }
         if let Some(eq) = self.equation::<M>(ctx.c, id, ctx.meter) {
             return Some(eq);
+        }
+        // a copy of a list element shows what it copies
+        if let Some(source) = expr::copied_object(ctx.c, id) {
+            return self.object_value(ctx, source);
         }
         match ctx.c.def(id) {
             Def::Expr(def) if def.kind() == Kind::Function => {

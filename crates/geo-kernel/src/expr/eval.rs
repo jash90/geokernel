@@ -67,7 +67,7 @@
 
 use super::commands;
 use super::decimal::Dec;
-use super::list::{copy_tree, List, Slot};
+use super::list::{copy_tree, List, ListShape, Slot};
 use super::math::{self, PI_180};
 use super::{Bin, CallOp, Elem, Entry, IfMode, ListOp, Node, Raw, Ty, Un};
 use crate::algo::intersect::Hint;
@@ -1106,8 +1106,50 @@ pub(super) fn root_element_kind(c: &Construction, e: &Entry) -> Result<Option<Ki
     }
     Ok(kind.filter(|kind| {
         !lists.over()
-            && (matches!(kind, Kind::Point | Kind::Vector) || nested && *kind == Kind::Number)
+            && (matches!(kind, Kind::Point | Kind::Vector)
+                || nested && *kind == Kind::Number
+                || super::list::is_element_object(*kind))
     }))
+}
+
+/// Evaluates an entry that copies a list element (`AlgoListElement`): the
+/// selected slot goes to `out`, and the raw result is what it shows, the
+/// parameter range of a curve and the area of a polygon. An element of
+/// another class than the one the object was made for leaves it undefined
+/// but keeps the copy it had: `AlgoListElement` only flags its element, and
+/// `AlgoLengthCurve` still measures the expressions of that copy.
+pub(super) fn root_element(c: &Construction, e: &Entry, lists: &Lists, out: &mut Vec<Slot>) -> Raw {
+    let ctx = Ctx::<true> {
+        lists: Some(lists),
+        meter: Some(lists),
+        ..Ctx::new(c, e, &Env::None)
+    };
+    out.clear();
+    let Node::ListOp(op @ ListOp::Element(_), list, index) = e.nodes[e.root as usize] else {
+        return Raw::Num(f64::NAN);
+    };
+    let Some(slot) = ctx.pick(op, list, index) else {
+        out.extend(e.items.iter().cloned());
+        return Raw::Num(f64::NAN);
+    };
+    // a copy of a copy takes over what that one holds
+    let slot = match slot.object_id().and_then(|id| super::element_slot(c, id)) {
+        Some(copied) => copied.clone(),
+        None => slot,
+    };
+    out.push(slot);
+    slot_element_raw(&out[0])
+}
+
+/// What a list element shows when an object copies it.
+fn slot_element_raw(slot: &Slot) -> Raw {
+    match (slot.kind, slot.value) {
+        (Kind::Curve, Value::Curve { start, end }) => Raw::Curve(start, end),
+        (Kind::Function, Value::Function) => Raw::Num(0.0),
+        (Kind::Polygon, Value::Polygon { area }) => Raw::Num(area),
+        (Kind::PolyLine, Value::PolyLine { length }) => Raw::Num(length),
+        _ => Raw::Num(f64::NAN),
+    }
 }
 
 /// Evaluates an entry whose result is a list: its elements go to `out`,
@@ -1215,12 +1257,12 @@ pub(super) fn system_locals(ctx: &Ctx<'_, true>, root: u32, depth: u32, values: 
     }
 }
 
-/// The tree of the function object `f`, when it is defined.
+/// The tree of the function object `f`, when it is defined and has one: an
+/// object that copies a list element is sampled instead.
 pub(super) fn function_entry(c: &Construction, f: Id) -> Option<&Entry> {
-    match (c.def(f), c.value(f)) {
-        (Def::Expr(d), Value::Function) => Some(super::entry(c, d)),
-        _ => None,
-    }
+    (c.value(f) == Value::Function)
+        .then(|| super::function_object_entry(c, f))
+        .flatten()
 }
 
 impl<const M: bool> Ctx<'_, M> {
@@ -1937,20 +1979,26 @@ impl<const M: bool> Ctx<'_, M> {
             return;
         };
         let mut history = self.e.list_history.records();
-        let old = history.shapes.get(&node).map_or(0, |shape| shape.len());
-        let total = history.elements - old + len as usize;
-        if total <= MAX_ELEMENTS as usize && lists.charge(2 * u64::from(len)) {
-            let kinds = (start..start + len).map(|j| lists.read(self.c, j).kind);
-            if !history
-                .shapes
-                .get(&node)
-                .is_some_and(|s| s.iter().copied().eq(kinds.clone()))
+        let old = history
+            .shapes
+            .get(&node)
+            .map_or(0, |shape| super::list::ListShape::len(shape));
+        if lists.charge(2 * u64::from(len)) {
+            // the shape keeps every nested element too, within the same bound
+            let budget = (MAX_ELEMENTS as usize).saturating_sub(history.elements - old);
+            if let Some(shape) =
+                super::list::shape_of(|i| Some(lists.read(self.c, i)), start, len, budget)
             {
-                history.shapes.insert(node, kinds.collect());
-                history.revision = history.revision.wrapping_add(1);
+                let kept = super::list::ListShape::len(&shape);
+                if history.shapes.get(&node) != Some(&shape) {
+                    history.shapes.insert(node, shape);
+                    history.revision = history.revision.wrapping_add(1);
+                }
+                history.elements = history.elements - old + kept;
+                return;
             }
-            history.elements = total;
-        } else if history.shapes.remove(&node).is_some() {
+        }
+        if history.shapes.remove(&node).is_some() {
             history.elements -= old;
             history.revision = history.revision.wrapping_add(1);
         }
@@ -2055,7 +2103,8 @@ impl<const M: bool> Ctx<'_, M> {
             Node::If(..) => self.list_if(i),
             Node::Dilate(src, factor, center) => {
                 let (r, sx, sy) = self.dilation(factor, center);
-                let source = self.list(src)?;
+                // an undefined list keeps its elements, undefined (`GeoList.setUndefined`)
+                let source = self.list(src).or_else(|| self.kept_run(src))?;
                 with_command_budget(self.meter, || {
                     commands::map_list(self, i, source, |slot| {
                         commands::dilate_slot(self.c, slot, r, sx, sy)
@@ -2268,6 +2317,12 @@ impl<const M: bool> Ctx<'_, M> {
         if let Some(run) = self.list(i) {
             return Some(run);
         }
+        self.kept_run(i)
+    }
+
+    /// The elements of an undefined list as the reference keeps them: the
+    /// shape it had, every leaf undefined (`GeoList.setUndefined`).
+    pub(super) fn kept_run(&self, i: u32) -> Option<(u32, u32)> {
         let kept = match self.node(i) {
             Node::Obj(id) => super::kept_list_shape(self.c, id),
             _ => self.e.kept_list_shape(i),
@@ -2286,16 +2341,24 @@ impl<const M: bool> Ctx<'_, M> {
         self.undefined_list_elements(&shape)
     }
 
-    fn undefined_list_elements(&self, kept: &[Kind]) -> Option<(u32, u32)> {
+    /// Builds the kept shape in the scratch buffer: an undefined leaf for
+    /// every element, and a defined list around the run of a nested one.
+    fn undefined_list_elements(&self, kept: &[ListShape]) -> Option<(u32, u32)> {
         let lists = self.lists?;
-        if !lists.charge(kept.len() as u64) {
-            return None;
-        }
         let len = kept.len() as u32;
         let start = lists.reserve(len)?;
-        for (j, &kind) in (start..start + len).zip(kept.iter()) {
-            lists.set(j, Slot::undefined(kind));
+        for (j, shape) in (start..start + len).zip(kept) {
+            let slot = match shape {
+                ListShape::Leaf(kind) => Slot::undefined(*kind),
+                ListShape::List(inner) => {
+                    lists.charge(1).then_some(())?;
+                    let (run, n) = self.undefined_list_elements(inner)?;
+                    Slot::list(run, n)
+                }
+            };
+            lists.set(j, slot);
         }
+        lists.charge(u64::from(len)).then_some(())?;
         Some((start, len))
     }
 
@@ -3120,7 +3183,7 @@ fn object(c: &Construction, id: Id) -> Val {
         (Kind::Number | Kind::Vector, Def::Expr(d), _) => match super::raw(c, d) {
             Raw::Num(v) => Val::N(v),
             Raw::Vec(x, y) => Val::V(x, y),
-            Raw::List(_) | Raw::Homogeneous(_) => Val::N(nan),
+            Raw::List(_) | Raw::Homogeneous(_) | Raw::Curve(..) => Val::N(nan),
         },
         (Kind::Angle, Def::Expr(d), Value::Undefined)
             if d.angle_style == super::AngleStyle::Unbounded =>

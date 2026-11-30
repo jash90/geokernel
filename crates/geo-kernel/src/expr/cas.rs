@@ -283,8 +283,9 @@ fn argument_tree<'a>(c: &'a Construction, e: &'a Entry, root: u32) -> Option<(&'
     if !c.value(id).is_defined() {
         return None;
     }
+    let id = super::copied_object(c, id).unwrap_or(id);
     let entry = match c.def(id) {
-        crate::Def::Expr(d) => super::entry(c, d),
+        crate::Def::Expr(_) => super::function_object_entry(c, id)?,
         crate::Def::Calculus(_) => c.calculus_record(id)?.tree.as_ref()?,
         _ => return None,
     };

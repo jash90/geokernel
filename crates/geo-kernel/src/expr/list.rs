@@ -5,6 +5,12 @@
 //! names the run of slots, further on in the same buffer, that holds its
 //! elements. The object's [`Value::List`] only carries the length. The
 //! slots can own text, and [`List`] reads the elements from the buffer.
+//!
+//! A slot that is an image ([`Image`]) names the object a transformation
+//! of the list mapped (`Dilate`, `ApplyMatrix`) and the chain of maps it
+//! applied; the image is read from the object whenever it is sampled. An
+//! expression object whose root selects a curve, a function, a polygon or
+//! a polyline copies that slot into its own entry (`AlgoListElement`).
 
 use crate::algo::conic_nd::ConicData;
 use crate::algo::vector::matrix::Matrix;
@@ -36,21 +42,145 @@ impl PartialEq for SlotConic {
     }
 }
 
-/// The image of a named curve or function graph that an `ApplyMatrix` on a
-/// list built, with the matrix as it read it.
-#[derive(Debug, PartialEq)]
-pub(crate) struct CurveImage {
+/// The map a transformation of a list applied to one of its leaves
+/// (`AlgoTransformation.transformList`), with the values the command read.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum ImageTransform {
+    /// `ApplyMatrix`: the matrix as `MyList.getCellAsDouble` read it.
+    Matrix(Matrix),
+    /// `Dilate`: the factor and the centre of the dilation.
+    Dilate { ratio: f64, center: (f64, f64) },
+}
+
+/// The image of a named curve, function, polygon or polyline under the
+/// transformations of the lists it is an element of, the innermost first.
+/// Nothing is copied: the image is read from the object whenever it is
+/// sampled, so it follows the object, and a chain costs one evaluation
+/// per link.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Image {
     pub(crate) source: Id,
+    /// The kind of the source object. A function graph is read as the
+    /// curve `(t, f(t))` wherever the image is a curve.
     pub(crate) kind: Kind,
-    pub(crate) matrix: Matrix,
+    transforms: Chain,
+}
+
+/// The transformations of an image: none, one, or more. The first two
+/// need no allocation.
+#[derive(Clone, Debug, PartialEq)]
+enum Chain {
+    Empty,
+    One(ImageTransform),
+    Many(Box<[ImageTransform]>),
+}
+
+/// The most transformations one image chains. Sampling walks the chain
+/// recursively, so its length bounds the depth of that recursion.
+pub(crate) const MAX_IMAGE_TRANSFORMS: usize = 64;
+
+impl Chain {
+    fn len(&self) -> usize {
+        match self {
+            Self::Empty => 0,
+            Self::One(_) => 1,
+            Self::Many(transforms) => transforms.len(),
+        }
+    }
+
+    fn push(self, transform: ImageTransform) -> Self {
+        match self {
+            Self::Empty => Self::One(transform),
+            Self::One(first) => Self::Many(Box::new([first, transform])),
+            Self::Many(transforms) => {
+                let mut transforms = transforms.to_vec();
+                transforms.push(transform);
+                Self::Many(transforms.into_boxed_slice())
+            }
+        }
+    }
+
+    fn iter(&self) -> Transforms<'_> {
+        match self {
+            Self::Empty => Transforms {
+                head: None,
+                rest: &[],
+            },
+            Self::One(transform) => Transforms {
+                head: Some(transform),
+                rest: &[],
+            },
+            Self::Many(transforms) => Transforms {
+                head: None,
+                rest: transforms.as_ref(),
+            },
+        }
+    }
+}
+
+/// The transformations of an image, the innermost first.
+pub(crate) struct Transforms<'a> {
+    head: Option<&'a ImageTransform>,
+    rest: &'a [ImageTransform],
+}
+
+impl<'a> Iterator for Transforms<'a> {
+    type Item = &'a ImageTransform;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some(head) = self.head.take() {
+            return Some(head);
+        }
+        let (first, rest) = self.rest.split_first()?;
+        self.rest = rest;
+        Some(first)
+    }
+}
+
+impl DoubleEndedIterator for Transforms<'_> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        if let Some((last, rest)) = self.rest.split_last() {
+            self.rest = rest;
+            return Some(last);
+        }
+        self.head.take()
+    }
+}
+
+impl Image {
+    /// The image of `source` under nothing: what a leaf names.
+    pub(crate) fn of(source: Id, kind: Kind) -> Self {
+        Self {
+            source,
+            kind,
+            transforms: Chain::Empty,
+        }
+    }
+
+    /// The image with `transform` applied to it (`outGeo.set` followed by
+    /// the transformation of the output); `None` past
+    /// [`MAX_IMAGE_TRANSFORMS`] links, which leaves the image undefined.
+    pub(crate) fn then(mut self, transform: ImageTransform) -> Option<Self> {
+        (self.transforms.len() < MAX_IMAGE_TRANSFORMS).then(|| {
+            self.transforms = self.transforms.push(transform);
+            self
+        })
+    }
+
+    /// The transformations, the innermost first.
+    pub(crate) fn transforms(&self) -> Transforms<'_> {
+        self.transforms.iter()
+    }
 }
 
 #[derive(Debug, PartialEq)]
 enum SlotExtra {
     Conic(Box<SlotConic>),
-    CurveImage(Box<CurveImage>),
+    Image(Image),
     Text(String),
-    ListShape(Arc<[Kind]>),
+    /// The kept shape of an undefined list: the kind of every element, a
+    /// nested list by the kinds of its own elements.
+    ListShape(Arc<[ListShape]>),
     InfiniteCircle,
     Polynomial(crate::cas::Poly),
     Symbolic(String),
@@ -63,6 +193,55 @@ enum SlotExtra {
     GiacImplicit(Vec<Vec<f64>>, String),
     #[cfg(feature = "giac")]
     GiacConic(Box<SlotConic>, String),
+}
+
+/// One element of the kept shape of an undefined list.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum ListShape {
+    Leaf(Kind),
+    List(Arc<[ListShape]>),
+}
+
+/// The shape of a run of slots: the kind of each element, a nested list by
+/// the shape of its run, read with `read`. `None` past `budget` elements,
+/// nested ones included.
+pub(crate) fn shape_of(
+    mut read: impl FnMut(u32) -> Option<Slot>,
+    start: u32,
+    len: u32,
+    mut budget: usize,
+) -> Option<Arc<[ListShape]>> {
+    fn build(
+        read: &mut impl FnMut(u32) -> Option<Slot>,
+        start: u32,
+        len: u32,
+        left: &mut usize,
+    ) -> Option<Arc<[ListShape]>> {
+        let mut shape = Vec::with_capacity(len as usize);
+        for i in start..start + len {
+            *left = left.checked_sub(1)?;
+            let slot = read(i)?;
+            shape.push(match slot.run() {
+                Some((s, n)) => ListShape::List(build(read, s, n, left)?),
+                None => ListShape::Leaf(slot.kind),
+            });
+        }
+        Some(shape.into())
+    }
+    build(&mut read, start, len, &mut budget)
+}
+
+impl ListShape {
+    /// The number of elements of the shape, nested lists included.
+    pub(crate) fn len(shape: &[Self]) -> usize {
+        shape
+            .iter()
+            .map(|s| match s {
+                Self::Leaf(_) => 1,
+                Self::List(inner) => 1 + Self::len(inner),
+            })
+            .sum()
+    }
 }
 
 impl Slot {
@@ -88,14 +267,14 @@ impl Slot {
         }
     }
 
-    pub(super) fn undefined_list(shape: Arc<[Kind]>) -> Slot {
+    pub(super) fn undefined_list(shape: Arc<[ListShape]>) -> Slot {
         Slot {
             extra: Some(Arc::new(SlotExtra::ListShape(shape))),
             ..Self::undefined(Kind::List)
         }
     }
 
-    pub(super) fn list_shape(&self) -> Option<&[Kind]> {
+    pub(super) fn list_shape(&self) -> Option<&[ListShape]> {
         match self.extra.as_deref()? {
             SlotExtra::ListShape(shape) => Some(shape),
             _ => None,
@@ -172,24 +351,29 @@ impl Slot {
         }
     }
 
-    /// An image of a curve or of a function graph under a matrix, a curve
-    /// with the parameter range `value`.
-    pub(super) fn curve_image(source: Id, kind: Kind, matrix: Matrix, value: Value) -> Self {
+    /// An image of a named curve, function, polygon or polyline under the
+    /// transformations of its lists. `value` is what the image shows: the
+    /// parameter range of a curve, the area of a polygon.
+    pub(super) fn of_image(image: Image, kind: Kind, value: Value) -> Self {
         Self {
             value,
-            extra: Some(Arc::new(SlotExtra::CurveImage(Box::new(CurveImage {
-                source,
-                kind,
-                matrix,
-            })))),
-            ..Self::undefined(Kind::Curve)
+            extra: Some(Arc::new(SlotExtra::Image(image))),
+            ..Self::undefined(kind)
+        }
+    }
+
+    /// The image this slot holds, when it is one.
+    pub(crate) fn image(&self) -> Option<&Image> {
+        match self.extra.as_deref()? {
+            SlotExtra::Image(image) => Some(image),
+            _ => None,
         }
     }
 
     /// Whether the slot shows a named object, or an image whose source is
     /// one: either can change data held outside its value.
     fn tracks_object(&self) -> bool {
-        self.object != NO_OBJECT || matches!(self.extra.as_deref(), Some(SlotExtra::CurveImage(_)))
+        self.object != NO_OBJECT || matches!(self.extra.as_deref(), Some(SlotExtra::Image(_)))
     }
 
     pub(super) fn conic(&self, c: &Construction) -> Option<ConicData> {
@@ -358,13 +542,21 @@ impl Slot {
         if self.tracks_object()
             && (self.value != other.value
                 || self.kind == Kind::Line && !self.value.is_defined()
+                || self.image().is_some()
                 || matches!(
                     self.kind,
-                    Kind::Conic | Kind::Curve | Kind::Function | Kind::FunctionNVar
+                    Kind::Conic
+                        | Kind::Curve
+                        | Kind::Function
+                        | Kind::FunctionNVar
+                        | Kind::Polygon
+                        | Kind::PolyLine
                 ))
         {
             // An undefined line retains coefficients used by equality. Functions,
-            // curves, and conics can change data held outside their value.
+            // curves, and conics can change data held outside their value, and
+            // so can the vertices of a polygon; so does an image, whose data is
+            // read from its source.
             return false;
         }
         if matches!(self.value, Value::Circle { .. } | Value::Ray { .. })
@@ -425,6 +617,16 @@ pub(super) fn object_kind(kind: Kind) -> bool {
             | Kind::Ray
             | Kind::Sector
             | Kind::Segment
+    )
+}
+
+/// The kinds a list element of which an object copies (`AlgoListElement`
+/// makes its element a copy of the selected one): a curve, a function, a
+/// polygon or a polyline.
+pub(crate) fn is_element_object(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine
     )
 }
 
@@ -801,7 +1003,7 @@ impl<'a> List<'a> {
             .flatten()
     }
 
-    /// Samples a named function or an inline polynomial held by the list.
+    /// Samples a function stored at this list position.
     pub fn function_sample_at(&self, c: &Construction, k: usize, x: f64) -> Option<f64> {
         if k >= self.len() {
             return None;
@@ -811,6 +1013,7 @@ impl<'a> List<'a> {
             Some(SlotExtra::Polynomial(p)) => Some(p.value([x, f64::NAN, f64::NAN])),
             #[cfg(feature = "giac")]
             Some(SlotExtra::Giac(f)) => Some(f.value(x)),
+            Some(SlotExtra::Image(image)) => c.image_function_sample(image, x),
             _ => c.function_value(self.function_at(k)?, x),
         }
     }
@@ -821,17 +1024,35 @@ impl<'a> List<'a> {
         slot.conic(c)
     }
 
-    /// Samples a Cartesian curve stored at this list position.
+    /// Samples a curve stored at this list position: a named curve, or the
+    /// image of a curve or of a function graph under the transformations of
+    /// its list.
     pub fn curve_sample_at(&self, c: &Construction, k: usize, t: f64) -> Option<(f64, f64)> {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
-        if let Some(SlotExtra::CurveImage(image)) = slot.extra.as_deref() {
-            return c.matrix_curve_sample(image.source, image.kind, image.matrix, t);
+        if let Some(image) = slot.image() {
+            let Value::Curve { start, end } = slot.value else {
+                return None;
+            };
+            return crate::algo::curve::sample_image(c, image, start, end, t);
         }
         #[cfg(feature = "giac")]
         if let Some(SlotExtra::GiacCurve(coords)) = slot.extra.as_deref() {
             return Some((coords[0].value(t), coords[1].value(t)));
         }
         c.curve_sample(slot.object_id()?, t)
+    }
+
+    /// The vertices of the polygon or polyline at this list position: those
+    /// of its object, or of its image under the transformations of its list.
+    pub fn vertices_at(&self, c: &Construction, k: usize) -> Option<Vec<Option<(f64, f64)>>> {
+        let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
+        match (slot.image(), slot.object_id()) {
+            (Some(image), _) => {
+                Some(crate::algo::polygon::image_shape_vertices(c, image)?.collect())
+            }
+            (None, Some(id)) => Some(c.vertices(id).collect()),
+            (None, None) => None,
+        }
     }
 
     /// The coefficients and equation form of an implicit curve element.
@@ -1032,5 +1253,420 @@ fn canvas_list_checks_eligibility_beyond_the_drawn_prefix() {
             .canvas_members(&mut remaining, |_| {
                 panic!("{label} is not drawable");
             });
+    }
+}
+
+#[cfg(test)]
+mod image_tests {
+    use super::Element;
+    use crate::kernel::{Construction, Kind, Value};
+    use crate::script;
+
+    const TRIANGLE: &str = "A = (0, 0)\nB = (2, 0)\nC = (0, 2)\np = Polygon(A, B, C)\n";
+
+    fn vertices(list: crate::expr::List<'_>, c: &Construction, k: usize) -> Vec<(f64, f64)> {
+        list.vertices_at(c, k)
+            .unwrap()
+            .into_iter()
+            .map(|v| v.unwrap())
+            .collect()
+    }
+
+    fn listed(c: &Construction, label: &str, k: usize) -> Vec<(f64, f64)> {
+        vertices(c.elements(c.id(label).unwrap()).unwrap(), c, k)
+    }
+
+    /// `transformList` of a polygon: the leaf is the image of the named
+    /// polygon, read again whenever the polygon moves, with the area of its
+    /// points. A factor of zero collapses it and a negative one reflects it.
+    #[test]
+    fn a_dilated_polygon_leaf_is_an_image_of_the_polygon() {
+        let mut c = script::load(&format!(
+            "{TRIANGLE}S = (1, 1)\nn = 2\nw = Dilate({{p}}, n, S)\nd = Element(w, 1)\nar = Area(d)"
+        ))
+        .unwrap();
+        let (w, d, ar) = (c.id("w").unwrap(), c.id("d").unwrap(), c.id("ar").unwrap());
+        assert!(matches!(
+            c.elements(w).unwrap().get(0),
+            Some(Element::Value(Kind::Polygon, _))
+        ));
+        // S + n (P - S) for every vertex P
+        assert_eq!(listed(&c, "w", 0), [(-1.0, -1.0), (3.0, -1.0), (-1.0, 3.0)]);
+        assert_eq!(
+            (c.kind(d), c.value(ar)),
+            (Kind::Polygon, Value::Number(8.0))
+        );
+        // the image follows the vertices of the polygon
+        c.move_point(c.id("B").unwrap(), 0.0, 3.0).unwrap();
+        assert_eq!(listed(&c, "w", 0), [(-1.0, -1.0), (-1.0, 5.0), (-1.0, 3.0)]);
+        for (factor, expected) in [
+            (0.0, vec![(1.0, 1.0), (1.0, 1.0), (1.0, 1.0)]),
+            (-1.0, vec![(2.0, 2.0), (2.0, -1.0), (2.0, 0.0)]),
+            (0.5, vec![(0.5, 0.5), (0.5, 2.0), (0.5, 1.5)]),
+        ] {
+            c.set_number(c.id("n").unwrap(), factor).unwrap();
+            assert_eq!(listed(&c, "w", 0), expected, "{factor}");
+            let area = c.value(d);
+            assert!(
+                matches!(
+                    c.elements(w).unwrap().get(0),
+                    Some(Element::Value(Kind::Polygon, value)) if value == area
+                ),
+                "{factor}"
+            );
+        }
+        // the centre moves the image
+        c.move_point(c.id("S").unwrap(), 4.0, 0.0).unwrap();
+        assert_eq!(listed(&c, "w", 0), [(2.0, 0.0), (2.0, 1.5), (2.0, 1.0)]);
+    }
+
+    /// An undefined factor leaves the polygon leaf and its copy undefined,
+    /// and they come back; the curve leaf keeps its range.
+    #[test]
+    fn an_undefined_factor_leaves_the_polygon_leaf_undefined() {
+        let mut c = script::load(&format!(
+            "{TRIANGLE}k = Curve(t, t^2, t, 0, 1)\nu = 2\nn = If(u > 0, u, ?)\n\
+             w = Dilate({{p, k}}, n)\nd = Element(w, 1)\nar = Area(d)"
+        ))
+        .unwrap();
+        let (w, d, ar) = (c.id("w").unwrap(), c.id("d").unwrap(), c.id("ar").unwrap());
+        assert_eq!(c.value(ar), Value::Number(8.0));
+        c.set_number(c.id("u").unwrap(), 0.0).unwrap();
+        let list = c.elements(w).unwrap();
+        assert!(matches!(
+            list.get(0),
+            Some(Element::Value(Kind::Polygon, Value::Undefined))
+        ));
+        assert_eq!(
+            (c.value(d), c.value(ar)),
+            (Value::Undefined, Value::Undefined)
+        );
+        assert!(matches!(
+            list.get(1),
+            Some(Element::Value(Kind::Curve, Value::Curve { .. }))
+        ));
+        c.set_number(c.id("u").unwrap(), 1.0).unwrap();
+        assert_eq!(c.value(ar), Value::Number(2.0));
+        assert_eq!(listed(&c, "w", 0), [(0.0, 0.0), (2.0, 0.0), (0.0, 2.0)]);
+    }
+
+    /// A curve leaf keeps the parameter range of its curve and maps its
+    /// coordinates; a function leaf stays a function and is undefined at a
+    /// factor of zero, as the direct forms are.
+    #[test]
+    fn dilated_curve_and_function_leaves_sample_like_the_direct_forms() {
+        let c = script::load(
+            "k = Curve(t, t^2, t, 0, 1)\nf(x) = x^2\nS = (1, 1)\nn = 2\n\
+             w = Dilate({k, f}, n, S)\nd = Dilate(k, n, S)\ng = Dilate(f, n, S)",
+        )
+        .unwrap();
+        let (list, direct) = (c.elements(c.id("w").unwrap()).unwrap(), c.id("d").unwrap());
+        assert!(matches!(
+            list.get(0),
+            Some(Element::Value(
+                Kind::Curve,
+                Value::Curve {
+                    start: 0.0,
+                    end: 1.0
+                }
+            ))
+        ));
+        for t in [0.0, 0.25, 0.5, 1.0] {
+            assert_eq!(
+                list.curve_sample_at(&c, 0, t),
+                c.curve_sample(direct, t),
+                "{t}"
+            );
+        }
+        assert!(matches!(
+            list.get(1),
+            Some(Element::Value(Kind::Function, Value::Function))
+        ));
+        for x in [-8.0, -0.5, 0.0, 0.5, 2.0, 8.0] {
+            assert_eq!(
+                list.function_sample_at(&c, 1, x),
+                c.function_value(c.id("g").unwrap(), x),
+                "{x}"
+            );
+        }
+        let mut c = script::load(
+            "k = Curve(t, t^2, t, 0, 1)\nf(x) = x^2\nn = 2\nw = Dilate({k, f}, n)\n\
+             u = ApplyMatrix({{2, 0}, {0, 3}}, w)",
+        )
+        .unwrap();
+        // the matrix is applied to the image of the dilation
+        assert_eq!(
+            c.elements(c.id("u").unwrap())
+                .unwrap()
+                .curve_sample_at(&c, 0, 0.5),
+            Some((2.0, 1.5))
+        );
+        c.set_number(c.id("n").unwrap(), 0.0).unwrap();
+        let w = c.elements(c.id("w").unwrap()).unwrap();
+        assert!(matches!(
+            w.get(1),
+            Some(Element::Value(Kind::Function, Value::Undefined))
+        ));
+        assert_eq!(w.curve_sample_at(&c, 0, 0.5), Some((0.0, 0.0)));
+        assert_eq!(
+            c.elements(c.id("u").unwrap())
+                .unwrap()
+                .curve_sample_at(&c, 0, 0.5),
+            Some((0.0, 0.0))
+        );
+    }
+
+    /// A polygon leaf under a matrix, and the transformations of a list
+    /// chained: `Dilate` of an `ApplyMatrix` list and the other way round.
+    #[test]
+    fn matrix_images_of_polygons_chain_with_dilations() {
+        let mut c = script::load(&format!(
+            "{TRIANGLE}n = 2\nm = {{{{1, 0}}, {{0, 2}}}}\nv = Dilate({{p}}, n)\n\
+             w = ApplyMatrix(m, v)\nu = Dilate(w, n, A)\nd = Element(u, 1)"
+        ))
+        .unwrap();
+        assert_eq!(listed(&c, "u", 0), [(0.0, 0.0), (8.0, 0.0), (0.0, 16.0)]);
+        c.move_point(c.id("B").unwrap(), 1.0, 1.0).unwrap();
+        let moved = [(0.0, 0.0), (4.0, 8.0), (0.0, 16.0)];
+        assert_eq!(listed(&c, "u", 0), moved);
+        let copy: Vec<_> = c.vertices(c.id("d").unwrap()).map(|v| v.unwrap()).collect();
+        assert_eq!(copy, moved);
+        c.set_number(c.id("n").unwrap(), 0.5).unwrap();
+        assert_eq!(listed(&c, "u", 0), [(0.0, 0.0), (0.25, 0.5), (0.0, 1.0)]);
+        let c = script::load(&format!(
+            "{TRIANGLE}m = {{{{2, 0}}, {{0, 3}}}}\nw = ApplyMatrix(m, {{p}})\nu = Dilate(w, 2, A)"
+        ))
+        .unwrap();
+        assert_eq!(listed(&c, "w", 0), [(0.0, 0.0), (4.0, 0.0), (0.0, 6.0)]);
+        assert_eq!(listed(&c, "u", 0), [(0.0, 0.0), (8.0, 0.0), (0.0, 12.0)]);
+    }
+
+    /// A chain of transformations longer than `MAX_IMAGE_TRANSFORMS` leaves
+    /// the image undefined, instead of sampling through an unbounded
+    /// recursion; the lists before the bound follow their source.
+    #[test]
+    fn a_chain_of_list_transformations_is_bounded() {
+        let mut source = format!("{TRIANGLE}l0 = {{p}}\n");
+        for k in 1..=70 {
+            source.push_str(&format!("l{k} = Dilate(l{}, 2)\n", k - 1));
+        }
+        let mut c = script::load(&source).unwrap();
+        let defined = |c: &Construction, k: usize| {
+            let list = c.elements(c.id(&format!("l{k}")).unwrap()).unwrap();
+            matches!(
+                list.get(0),
+                Some(Element::Value(Kind::Polygon, Value::Polygon { .. }))
+            )
+        };
+        for k in [1, 64] {
+            assert!(defined(&c, k), "l{k}");
+        }
+        for k in [65, 70] {
+            assert!(!defined(&c, k), "l{k}");
+        }
+        // the last chained image follows the polygon, as the first does
+        c.move_point(c.id("B").unwrap(), 1.0, 1.0).unwrap();
+        assert_eq!(
+            listed(&c, "l64", 0),
+            [
+                (0.0, 0.0),
+                (2.0f64.powi(64), 2.0f64.powi(64)),
+                (0.0, 2.0f64.powi(65))
+            ]
+        );
+    }
+
+    /// `GeoList.setUndefined` keeps the elements of a list, undefined: a
+    /// transformation of it keeps its shape, nested lists included, and
+    /// the elements come back.
+    #[test]
+    fn an_undefined_source_list_keeps_its_shape_under_a_transformation() {
+        let mut c = script::load(
+            "A = (1, 2)\nB = (3, 5)\nt = 2\nL = If(t > 1, {{A}, {B}}, ?)\n\
+             M = Dilate(L, 2)\nN = ApplyMatrix({{2, 0}, {0, 2}}, L)",
+        )
+        .unwrap();
+        let shape = |c: &Construction, label: &str| -> Vec<String> {
+            c.elements(c.id(label).unwrap())
+                .unwrap()
+                .iter()
+                .map(|e| match e {
+                    Element::List(inner) => {
+                        format!("[{:?}]", inner.iter().collect::<Vec<_>>())
+                    }
+                    other => format!("{other:?}"),
+                })
+                .collect()
+        };
+        assert_eq!(
+            shape(&c, "M"),
+            [
+                "[[Value(Point, Point { x: 2.0, y: 4.0 })]]",
+                "[[Value(Point, Point { x: 6.0, y: 10.0 })]]"
+            ]
+        );
+        c.set_number(c.id("t").unwrap(), 1.0).unwrap();
+        assert_eq!(c.value(c.id("L").unwrap()), Value::Undefined);
+        for label in ["M", "N"] {
+            assert_eq!(
+                shape(&c, label),
+                ["[[Value(Point, Undefined)]]"; 2],
+                "{label}"
+            );
+        }
+        c.set_number(c.id("t").unwrap(), 2.0).unwrap();
+        let m = c.elements(c.id("M").unwrap()).unwrap();
+        let Some(Element::List(first)) = m.get(0) else {
+            panic!("a nested list");
+        };
+        assert!(matches!(
+            first.get(0),
+            Some(Element::Value(Kind::Point, Value::Point { x: 2.0, y: 4.0 }))
+        ));
+    }
+
+    /// `AlgoListElement` copies the selected element: a curve, a function or
+    /// a polygon, of the class it had when it was made. The copy follows
+    /// the list, and an element of another class leaves it undefined.
+    #[test]
+    fn element_copies_follow_the_list() {
+        let mut c = script::load(
+            "a = 1\nk = Curve(t, t^2 + a, t, 0, 1)\nf(x) = x^2\nl = {k, f}\n\
+             d = Element(l, 1)\ne = Element(l, 2)\nP = Point(d, 0.25)\nr = e(2)\n\
+             n = 2\nw = Dilate(l, n)\nu = Element(w, 1)\nQ = Point(u, 0.25)\n\
+             h = Last(w)\ns = Element(h, 1)\nt = s(3)",
+        )
+        .unwrap();
+        let value = |c: &Construction, label: &str| c.value(c.id(label).unwrap());
+        assert_eq!(c.kind(c.id("d").unwrap()), Kind::Curve);
+        assert_eq!(c.kind(c.id("e").unwrap()), Kind::Function);
+        assert_eq!(value(&c, "P"), Value::Point { x: 0.25, y: 1.0625 });
+        assert_eq!(value(&c, "r"), Value::Number(4.0));
+        assert_eq!(value(&c, "Q"), Value::Point { x: 0.5, y: 2.125 });
+        assert_eq!(value(&c, "t"), Value::Number(4.5));
+        c.set_number(c.id("a").unwrap(), 3.0).unwrap();
+        assert_eq!(value(&c, "P"), Value::Point { x: 0.25, y: 3.0625 });
+        c.set_number(c.id("n").unwrap(), 3.0).unwrap();
+        assert_eq!(value(&c, "Q"), Value::Point { x: 0.75, y: 9.1875 });
+        let mut c = script::load(&format!(
+            "{TRIANGLE}l = {{p}}\ni = 1\nd = Element(l, i)\nar = Area(d)\n\
+             k = Curve(t, t, t, 0, 1)\nw = Dilate({{p, k}}, 2)\nu = Element(w, i)\nau = Area(u)"
+        ))
+        .unwrap();
+        assert_eq!(c.kind(c.id("d").unwrap()), Kind::Polygon);
+        assert_eq!(value(&c, "au"), Value::Number(8.0));
+        c.set_number(c.id("i").unwrap(), 2.0).unwrap();
+        assert_eq!(value(&c, "d"), Value::Undefined);
+        assert_eq!(value(&c, "ar"), Value::Undefined);
+        // the polygon copy keeps its class: the curve at index 2 does not fit it
+        assert_eq!(value(&c, "u"), Value::Undefined);
+        c.set_number(c.id("i").unwrap(), 1.0).unwrap();
+        assert_eq!(value(&c, "au"), Value::Number(8.0));
+        c.move_point(c.id("B").unwrap(), 1.0, 1.0).unwrap();
+        assert_eq!(value(&c, "ar"), Value::Number(1.0));
+    }
+
+    /// A copy of a copy takes over what that one holds, so a long chain is
+    /// read in one step; only the transformations of a chain are bounded.
+    #[test]
+    fn a_chain_of_element_copies_is_read_in_one_step() {
+        let chain = |base: &str, list: &str, links: usize, use_: &str| {
+            let mut source = format!("o = 1\n{base}\n");
+            for k in 1..=links {
+                let list = list.replace('%', &format!("d{}", k - 1));
+                source.push_str(&format!("l{k} = {list}\nd{k} = Element(l{k}, 1)\n"));
+            }
+            source.push_str(&use_.replace('%', &format!("d{links}")));
+            let c = script::load(&source).unwrap();
+            c.value(c.id("res").unwrap())
+        };
+        let polygon = format!("{TRIANGLE}d0 = Polygon(A, B, C)");
+        for (base, use_, expected) in [
+            (
+                "d0 = Curve(t, t^2, t, 0, 1)",
+                "res = Point(%, 0.5)",
+                Value::Point { x: 0.5, y: 0.25 },
+            ),
+            ("d0(x) = x^2", "res = %(2)", Value::Number(4.0)),
+            (polygon.as_str(), "res = Area(%)", Value::Number(2.0)),
+        ] {
+            assert_eq!(chain(base, "{%}", 1500, use_), expected, "{base}");
+            assert_eq!(chain(base, "Dilate({%}, 1)", 64, use_), expected, "{base}");
+            let past = chain(base, "Dilate({%}, 1)", 1500, use_);
+            assert_eq!(past, Value::Undefined, "{base}");
+        }
+        // direct images between the copies end within the depth of a curve
+        let mut source = "o = 1\nd0 = Curve(t, t^2, t, 0, 1)\n".to_string();
+        for k in 1..=300 {
+            let last = k - 1;
+            source.push_str(&format!(
+                "c{k} = Dilate(d{last}, o)\nl{k} = Dilate({{c{k}}}, 1)\nd{k} = Element(l{k}, 1)\n"
+            ));
+        }
+        source.push_str("res = Point(d300, 0.5)\nmid = Point(d5, 0.5)");
+        let c = script::load(&source).unwrap();
+        assert_eq!(c.value(c.id("res").unwrap()), Value::Undefined);
+        assert_eq!(
+            c.value(c.id("mid").unwrap()),
+            Value::Point { x: 0.5, y: 0.25 }
+        );
+    }
+
+    /// The copy of a function is read wherever the function is: its roots,
+    /// its derivative, its text, and the type of its values.
+    #[test]
+    fn a_copied_function_is_read_as_its_source() {
+        for commands in [
+            "n = Root(d, -3, 0)",
+            "n = Extremum(d)",
+            "n = Tangent(1, d)",
+            "n = Length(d, 0, 1)",
+            "n = Degree(d)",
+            "n = Integral(d, 0, 1)",
+            "n = Curvature((1, 0), d)",
+            "g = Derivative(d)\nn = Extremum(d)",
+            "h(x) = d(x) + d(2)\nn = h(3)",
+        ] {
+            let direct = script::load(&format!("d(x) = x^2 - 1\n{commands}")).unwrap();
+            let copy = script::load(&format!(
+                "f(x) = x^2 - 1\nl = {{f}}\nd = Element(l, 1)\n{commands}"
+            ))
+            .unwrap();
+            let value = |c: &Construction| c.value(c.id("n").unwrap());
+            assert!(value(&direct).is_defined(), "{commands}");
+            assert_eq!(value(&copy), value(&direct), "{commands}");
+        }
+        let c = script::load(
+            "f(x) = x > 2\nl = {f}\nd = Element(l, 1)\nb = d(3)\n\
+             g(x) = x^2 - 1\nm = {g}\ne = Element(m, 1)\ns = \"\" + e\n\
+             k = Dilate(m, 2)\nu = Element(k, 1)\nzero = u(2)",
+        )
+        .unwrap();
+        assert_eq!(c.value(c.id("b").unwrap()), Value::Bool(true));
+        assert_eq!(c.text(c.id("s").unwrap()), Some("x² - 1"));
+        assert_eq!(c.value(c.id("zero").unwrap()), Value::Number(0.0));
+        // an image of a function without an expression tree is sampled
+        let c = script::load(
+            "f(x) = x^2\ng = Derivative(f)\nl = Dilate({g}, 2)\nd = Element(l, 1)\nq = d(3)",
+        )
+        .unwrap();
+        assert_eq!(c.value(c.id("q").unwrap()), Value::Number(6.0));
+    }
+
+    /// Functions that apply the copies of one another are bounded as if
+    /// they applied the functions themselves.
+    #[test]
+    fn applied_copies_count_the_functions_of_their_list() {
+        let mut source = "f0(x) = x + 1\nl0 = {f0}\ne0 = Element(l0, 1)\n".to_string();
+        for k in 1..60 {
+            let last = k - 1;
+            source.push_str(&format!(
+                "f{k}(x) = e{last}(x) + e{last}(x)\nl{k} = {{f{k}}}\ne{k} = Element(l{k}, 1)\n"
+            ));
+        }
+        let Err(error) = script::load(&source) else {
+            panic!("the cost of the copies is not bounded");
+        };
+        assert_eq!(error.message, "the expression is too large to evaluate");
     }
 }

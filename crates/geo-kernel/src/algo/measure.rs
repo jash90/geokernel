@@ -586,7 +586,11 @@ impl Group for MeasureDef {
                 let id = Id(function as usize);
                 let (a, b) = (start.value(c), end.value(c));
                 if c.kind(id) == Kind::Curve {
-                    number(super::curve::Cartesian::new(c, id)?.length(a, b))
+                    // `AlgoLengthCurve` measures the copy of an element that
+                    // became undefined as it last was
+                    let curve = super::curve::Cartesian::new(c, id)
+                        .or_else(|| super::curve::Cartesian::stale_element(c, id))?;
+                    number(curve.length(a, b))
                 } else {
                     number(super::curve::length(c, id, a, b)?)
                 }
@@ -598,7 +602,8 @@ impl Group for MeasureDef {
             } => {
                 let (a, b) = (c.point(start)?, c.point(end)?);
                 if c.kind(function) == Kind::Curve {
-                    let curve = super::curve::Cartesian::new(c, function)?;
+                    let curve = super::curve::Cartesian::new(c, function)
+                        .or_else(|| super::curve::Cartesian::stale_element(c, function))?;
                     number(curve.length(curve.closest(a), curve.closest(b)))
                 } else {
                     number(super::curve::length(c, function, a.0, b.0)?)

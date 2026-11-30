@@ -10,11 +10,10 @@
 //! gradients directly from the stored nodes, without expanding a derivative
 //! tree. The budget includes operand evaluation and nested function calls.
 
-use super::entry;
 use super::eval::{scalar, Ctx, Env, Lists, Val};
 use super::math;
 use super::{children, Bin, Entry, IfMode, Node, Ty, Un, NONE};
-use crate::kernel::{Construction, Def, Id, Value};
+use crate::kernel::{Construction, Id, Value};
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::{LN_10, LN_2};
 
@@ -40,12 +39,9 @@ impl<'a> FunctionDerivative<'a> {
     }
 
     fn from_expression(construction: &'a Construction, id: Id) -> Option<Self> {
-        let Def::Expr(def) = construction.def(id) else {
-            return None;
-        };
         Some(Self {
             construction,
-            function: entry(construction, def),
+            function: super::function_object_entry(construction, id)?,
             budget: Lists::new(Vec::new()),
         })
     }
