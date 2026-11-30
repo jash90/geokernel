@@ -435,13 +435,17 @@ impl<'a> Writer<'a> {
             .get(label)
             .copied()
             .or(saved.and_then(|style| style.animation.as_deref()));
+        // a speed that is a number object or an expression is saved as that
+        let speed_object = c.animation_speed_source(id);
         if bounded {
             let [step, speed] = c.slider_animation_options(id);
             let style_step = c.slider_style(id).step.map(number);
             match animation {
                 Some(animation) => self.animation(&SliderAnimation {
                     step: step.map(str::to_owned).or_else(|| animation.step.clone()),
-                    speed: speed.map(str::to_owned).or_else(|| animation.speed.clone()),
+                    speed: speed_object
+                        .or_else(|| speed.map(str::to_owned))
+                        .or_else(|| animation.speed.clone()),
                     playing: c.animation(id).map_or(animation.playing, |a| a.playing),
                     mode: animation.mode,
                 })?,
@@ -459,7 +463,10 @@ impl<'a> Writer<'a> {
                     if let Some(step) = step.or((!a.auto_step).then_some(saved_step.as_str())) {
                         attrs.push(("step", step));
                     }
-                    if let Some(speed) = speed.or((a.speed != 1.0).then_some(saved_speed.as_str()))
+                    if let Some(speed) = speed_object
+                        .as_deref()
+                        .or(speed)
+                        .or((a.speed != 1.0).then_some(saved_speed.as_str()))
                     {
                         attrs.push(("speed", speed));
                     }
@@ -469,13 +476,23 @@ impl<'a> Writer<'a> {
                 None => self.xml.tag(
                     "animation",
                     &[
-                        ("speed", speed.unwrap_or("1")),
+                        ("speed", speed_object.as_deref().or(speed).unwrap_or("1")),
                         ("type", "0"),
                         ("playing", "false"),
                         ("step", step.or(style_step.as_deref()).unwrap_or("0.1")),
                     ],
                 )?,
             }
+        } else if let Some(a) = c.animation(id).filter(|_| c.is_point_on_path(id)) {
+            // A point on a path the construction animates: the tag the
+            // reference writes for a point that moves along its path.
+            let mode = a.mode.code().to_string();
+            let mut attrs = vec![("step", "1")];
+            if let Some(speed) = speed_object.as_deref() {
+                attrs.push(("speed", speed));
+            }
+            attrs.extend([("type", mode.as_str()), ("playing", flag(a.playing))]);
+            self.xml.tag("animation", &attrs)?;
         } else if let Some(animation) = animation {
             self.animation(animation)?;
         }
@@ -790,9 +807,16 @@ impl<'a> Writer<'a> {
                 self.xml
                     .coords("coords", [y1 - y2, x2 - x1, x1 * y2 - y1 * x2])?;
             }
-            Value::Number(n) => self
-                .xml
-                .val("value", &number(c.free_angle_raw(id).unwrap_or(n)))?,
+            Value::Number(n) => {
+                let value = number(c.free_angle_raw(id).unwrap_or(n));
+                // a slider that jumps to random values saves that with its value
+                if c.is_random_slider(id) {
+                    self.xml
+                        .tag("value", &[("val", value.as_str()), ("random", "true")])?;
+                } else {
+                    self.xml.val("value", &value)?;
+                }
+            }
             Value::Bool(b) => self.xml.val("value", flag(b))?,
             Value::Undefined
                 if matches!(

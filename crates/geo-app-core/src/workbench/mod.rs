@@ -1596,5 +1596,7 @@ mod file;
 mod properties;
 mod rows;
 #[cfg(test)]
+mod animation_tests;
+#[cfg(test)]
 mod tests;
 mod vector_polygon;

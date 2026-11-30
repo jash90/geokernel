@@ -540,6 +540,18 @@ impl Construction {
         self.animations.get(&id)?.speed_object
     }
 
+    /// What a saved file holds for the speed of `id` when it is a number
+    /// object: the label, or the expression of an object without one.
+    pub fn animation_speed_source(&self, id: Id) -> Option<String> {
+        let object = self.animation_speed_object(id)?;
+        let label = self.label(object);
+        Some(if label.starts_with('\0') {
+            self.construction_source(object).unwrap_or(label).to_owned()
+        } else {
+            label.to_owned()
+        })
+    }
+
     /// The speed of the animation of `id` as every step reads it
     /// (`getAnimationSpeed`): cut to `-100` to `100`, an undefined one is 0.
     pub fn animation_speed(&self, id: Id) -> Option<f64> {

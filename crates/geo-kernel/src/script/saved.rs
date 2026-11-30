@@ -82,14 +82,25 @@ pub enum Property {
         label: String,
         scripts: Vec<ControlScript>,
     },
-    /// The animation of a slider a file saved as playing; `running` when
-    /// the file also started the timer (`<startAnimation>`).
+    /// The animation of a slider or of a point on a path that a file saved
+    /// as playing; `running` when the file also started the timer
+    /// (`<startAnimation>`).
     SliderAnimation {
         label: String,
         step: Option<f64>,
         speed: f64,
         mode: u8,
         running: bool,
+        /// The speed as an expression or a number object, read again on
+        /// every frame; `None` while `speed` is the constant.
+        speed_source: Option<String>,
+        /// The increment as an expression; `None` while `step` holds it.
+        step_source: Option<String>,
+    },
+    /// Whether a slider jumps to random values (`GeoNumeric.setRandom`).
+    SliderRandom {
+        label: String,
+        random: bool,
     },
 }
 
@@ -110,7 +121,8 @@ impl Property {
             | Self::InputBoxStyle { label, .. }
             | Self::CheckboxStyle { label, .. }
             | Self::ObjectScripts { label, .. }
-            | Self::SliderAnimation { label, .. } => Some(label),
+            | Self::SliderAnimation { label, .. }
+            | Self::SliderRandom { label, .. } => Some(label),
             Self::ImageAsset { .. }
             | Self::NumberRounding(_)
             | Self::ResetCircleRecords
@@ -232,6 +244,8 @@ impl Property {
                 speed,
                 mode,
                 running,
+                speed_source,
+                step_source,
             } => {
                 use crate::kernel::animation::{Animation, AnimationMode};
                 let id = object(c, label)?;
@@ -245,7 +259,23 @@ impl Property {
                 }
                 let mode = AnimationMode::from_code(i64::from(*mode));
                 c.restore_animation(id, Animation::saved(*step, *speed, mode, true), *running);
+                // The reader of a saved file evaluates the expressions of
+                // the speed and the increment (`processAnimationSpeedList`).
+                if let Some(source) = speed_source.as_deref() {
+                    c.set_animation_speed(id, source)?;
+                }
+                if let Some(source) = step_source.as_deref().filter(|_| step.is_none()) {
+                    if matches!(c.def(id), crate::Def::Number(_) | crate::Def::Angle(_)) {
+                        c.set_animation_step(id, source)?;
+                    }
+                }
                 Ok(())
+            }
+            Self::SliderRandom { label, random } => {
+                let id = object(c, label)?;
+                c.set_slider_random(id, *random)
+                    .then_some(())
+                    .ok_or_else(|| "a random slider needs a free number".into())
             }
         }
     }
@@ -405,12 +435,31 @@ impl fmt::Display for Property {
                 speed,
                 mode,
                 running,
-            } => write!(
-                f,
-                "$sliderAnimation({}, {}, {speed:?}, {mode}, {running})",
-                encode_text(label),
-                step.map_or_else(|| "_".into(), |s| format!("{s:?}"))
-            ),
+                speed_source,
+                step_source,
+            } => {
+                write!(
+                    f,
+                    "$sliderAnimation({}, {}, {speed:?}, {mode}, {running}",
+                    encode_text(label),
+                    step.map_or_else(|| "_".into(), |s| format!("{s:?}"))
+                )?;
+                if speed_source.is_some() || step_source.is_some() {
+                    let expression = |source: &Option<String>| {
+                        source
+                            .as_deref()
+                            .map_or_else(|| "_".into(), encode_text)
+                    };
+                    write!(f, ", {}", expression(speed_source))?;
+                    if let Some(step) = step_source {
+                        write!(f, ", {}", encode_text(step))?;
+                    }
+                }
+                f.write_str(")")
+            }
+            Self::SliderRandom { label, random } => {
+                write!(f, "$sliderRandom({}, {random})", encode_text(label))
+            }
             Self::SliderIncrement { label, step } => write!(
                 f,
                 "$sliderIncrement({}, {})",
@@ -510,6 +559,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     }
     if !line.starts_with("$sliderBounds(")
         && !line.starts_with("$sliderAnimation(")
+        && !line.starts_with("$sliderRandom(")
         && !line.starts_with("$numberRounding(")
         && !line.starts_with("$sliderLabel(")
         && !line.starts_with("$sliderStyle(")
@@ -694,7 +744,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     },
                 })
             }
-            ("$sliderAnimation", [label, step, speed, mode, running]) => {
+            ("$sliderAnimation", [label, step, speed, mode, running, sources @ ..]) => {
                 let number = |field: &str| -> Result<f64, String> {
                     field
                         .parse::<f64>()
@@ -702,14 +752,33 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                         .filter(|v| v.is_finite())
                         .ok_or_else(|| "invalid animation number".into())
                 };
+                let expression = |field: &str| -> Result<Option<String>, String> {
+                    if field == "_" {
+                        Ok(None)
+                    } else {
+                        decode_text(field).map(Some)
+                    }
+                };
+                let (speed_source, step_source) = match sources {
+                    [] => (None, None),
+                    [speed] => (expression(speed)?, None),
+                    [speed, step] => (expression(speed)?, expression(step)?),
+                    _ => return Err("$sliderAnimation takes 5 to 7 arguments".into()),
+                };
                 Ok(Property::SliderAnimation {
                     label: decode_text(label)?,
                     step: (*step != "_").then(|| number(step)).transpose()?,
                     speed: number(speed)?,
                     mode: mode.parse().map_err(|_| "invalid animation mode")?,
                     running: running.parse().map_err(|_| "invalid animation state")?,
+                    speed_source,
+                    step_source,
                 })
             }
+            ("$sliderRandom", [label, random]) => Ok(Property::SliderRandom {
+                label: decode_text(label)?,
+                random: random.parse().map_err(|_| "invalid random slider flag")?,
+            }),
             ("$objectScripts", [label, scripts @ ..]) => Ok(Property::ObjectScripts {
                 label: decode_text(label)?,
                 scripts: decode_scripts(scripts)?,

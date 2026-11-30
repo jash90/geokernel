@@ -84,6 +84,9 @@ pub struct Element {
     pub(crate) polygon_region: Option<(usize, usize, f64, f64)>,
     /// `<value val=>` as written.
     pub value: Option<String>,
+    /// `<value random="true">`: the number jumps to random values while it
+    /// animates.
+    pub random: bool,
     /// Number of retained tags seen when the angle value was read, reduced
     /// to the number of preceding style tags after grouping.
     pub(crate) angle_value_position: usize,
@@ -1333,6 +1336,7 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 "value" if element.is_some() => {
                     let el = element.as_mut().expect("checked above");
                     el.value = attr(e, "val")?;
+                    el.random = attr(e, "random")?.is_some_and(|v| v == "true");
                     if el.kind == "angle" {
                         el.angle_value_position = el
                             .object_style

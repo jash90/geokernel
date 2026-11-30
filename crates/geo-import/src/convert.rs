@@ -201,6 +201,7 @@ pub(crate) fn convert_with_assets(
         if !c.early_bounds.contains(&el.label) {
             c.restore_slider(el);
         }
+        c.restore_random(el);
         c.restore_animation(el, doc.settings.start_animation);
         c.retain_scripts(el);
     }
@@ -1846,41 +1847,63 @@ impl Converter {
         }
     }
 
-    /// A slider saved as playing plays again, and moves when the file
-    /// started the timer. A step or speed that is no plain number is not
-    /// kept for the animation.
+    /// `<value random="true">`: the slider jumps to random values.
+    fn restore_random(&mut self, el: &Element) {
+        if !el.random {
+            return;
+        }
+        let property = Property::SliderRandom {
+            label: el.label.clone(),
+            random: true,
+        };
+        if let Err(reason) = property.apply(&mut self.kernel) {
+            self.out.notes.push(format!(
+                "random slider `{}`: {}",
+                quote(&el.label),
+                quote(&reason)
+            ));
+        } else {
+            self.out.script.push(property.to_string());
+        }
+    }
+
+    /// A slider or a point on a path saved as playing plays again, and
+    /// moves when the file started the timer. A step or speed that is no
+    /// plain number stays the expression it is, which the kernel evaluates
+    /// and every frame reads again, as the reference reader does.
     fn restore_animation(&mut self, el: &Element, running: bool) {
         let Some(animation) = el.slider_animation.as_ref().filter(|a| a.playing) else {
             return;
         };
-        if el.slider.is_none() || self.kernel.id(&el.label).is_none() {
+        let Some(id) = self.kernel.id(&el.label) else {
+            return;
+        };
+        if el.slider.is_none() && !self.kernel.is_point_on_path(id) {
             return;
         }
-        let plain = |source: &Option<String>| -> Result<Option<f64>, ()> {
+        let plain = |source: &Option<String>| -> Option<f64> {
             source
                 .as_deref()
-                .map(|s| {
-                    s.trim()
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|v| v.is_finite())
-                        .ok_or(())
-                })
-                .transpose()
+                .and_then(|s| s.trim().parse::<f64>().ok())
+                .filter(|v| v.is_finite())
+        };
+        // what is no plain number is an expression
+        let expression = |source: &Option<String>, plain: Option<f64>| -> Option<String> {
+            match source.as_deref().map(str::trim) {
+                Some(source) if plain.is_none() => Some(source.to_owned()),
+                _ => None,
+            }
         };
         let label = quote(&el.label);
-        let (Ok(step), Ok(speed)) = (plain(&animation.step), plain(&animation.speed)) else {
-            self.out.notes.push(format!(
-                "slider `{label}` does not play: its saved step or speed is an expression, kept for the file only"
-            ));
-            return;
-        };
+        let (step, speed) = (plain(&animation.step), plain(&animation.speed));
         let property = Property::SliderAnimation {
             label: el.label.clone(),
             step,
             speed: speed.unwrap_or(1.0),
             mode: animation.mode,
             running,
+            speed_source: expression(&animation.speed, speed),
+            step_source: expression(&animation.step, step),
         };
         match property.apply(&mut self.kernel) {
             Ok(()) => self.out.script.push(property.to_string()),
