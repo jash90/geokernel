@@ -3844,9 +3844,7 @@ fn add_parsed(
             | Raw::Vec(..)
             | Raw::Complex(..)
             | Raw::Homogeneous(_)
-            | Raw::Curve(..) => {
-                None
-            }
+            | Raw::Curve(..) => None,
         };
         if let Some(def) = free {
             let number = matches!(kind, Kind::Number | Kind::Angle) && matches!(raw, Raw::Num(_));

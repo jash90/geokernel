@@ -3,6 +3,9 @@
 //! GeoGebra gives for the same lines. The strings are the ones the
 //! `complexnumbers` recordings hold.
 
+// The expected coordinates are recorded values, some a digit off a constant.
+#![allow(clippy::approx_constant)]
+
 use geo_kernel::algo::point::CoordMode;
 use geo_kernel::{script, Construction, Kind, Value};
 
@@ -53,7 +56,7 @@ fn the_imaginary_unit_makes_a_complex_point() {
     let c = build("w = 2 + 3i\nu = 2 + 3\u{3af}\nv = i\np = (1 + i) (2 - i)\na = -i\nb = 3i\nq = 2 i\nd = 1 - i");
     for label in ["w", "u", "v", "p", "a", "b", "q", "d"] {
         assert_eq!(c.kind(c.id(label).unwrap()), Kind::Point, "{label}");
-        assert_eq!(c.def(c.id(label).unwrap()).is_free(), true, "{label}");
+        assert!(c.def(c.id(label).unwrap()).is_free(), "{label}");
         assert_eq!(
             c.coordinate_mode(c.id(label).unwrap()),
             Some(CoordMode::Complex),

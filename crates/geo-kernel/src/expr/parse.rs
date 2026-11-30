@@ -1817,9 +1817,7 @@ impl Parser<'_> {
             // any class).
             if !matches!(
                 parsed.tys[(list - start as u32) as usize],
-                Ty::List(
-                    Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function
-                )
+                Ty::List(Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function)
             ) {
                 return Ok(None);
             }
