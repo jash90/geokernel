@@ -203,11 +203,10 @@ impl Construction {
                 }
             }
         }
-        match position {
-            Some(position) => self.set_animation_position(id, position),
-            // A reversed interval leaves the number undefined without
-            // touching the animation (`GeoNumeric.setUndefined`).
-            None => {}
+        // A reversed interval leaves `position` empty: the number is then
+        // undefined and the animation is not touched (`GeoNumeric.setUndefined`).
+        if let Some(position) = position {
+            self.set_animation_position(id, position);
         }
         if min.zip(max).is_some_and(|(min, max)| min > max) {
             self.values[id.index()] = Value::Undefined;
