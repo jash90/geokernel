@@ -1266,8 +1266,6 @@ impl Parser<'_> {
         Some(self.push(Node::ListOp(op, arg, NONE)))
     }
 
-    /// A name: a constant, the variable `x`, an object, a built-in function
-    /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     /// A call. A command that is not of the first form it is read as reads
     /// its arguments again for the next, so a call that contains another
     /// keeps what it read: nested commands would multiply otherwise.
@@ -1367,6 +1365,8 @@ impl Parser<'_> {
         false
     }
 
+    /// A name: a constant, the variable `x`, an object, a built-in function
+    /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     fn name(&mut self, text: &str, call: bool) -> Result<u32, String> {
         if self.point_increment && call {
             let op = match text {
