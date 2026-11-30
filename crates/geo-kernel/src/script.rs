@@ -496,7 +496,7 @@ fn convert_source(c: &mut Construction, arg: &str) -> Result<Id, String> {
         return Ok(id);
     }
     let label = format!("\u{0}conv{}", c.len());
-    for kind in [Kind::Point, Kind::Number] {
+    for kind in [Kind::Point, Kind::Vector, Kind::Number] {
         if crate::expr::argument_object(c, arg, &label, kind) {
             return Ok(c.id(&label).unwrap());
         }
@@ -2119,7 +2119,6 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
     }
     let is_kind = |arg, kind| c.id(arg).is_some_and(|id| c.kind(id) == kind);
     let inputs: &[(usize, Kind)] = match (func, args.as_slice()) {
-        ("Line", [_, _]) => &[(0, Kind::Point), (1, Kind::Point)],
         ("Point", [_]) if inline_source.is_some() => &[],
         ("Tangent", [f, _]) if is_kind(f, Kind::ImplicitCurve) => &[(1, Kind::Point)],
         ("Tangent", [_, f]) if is_kind(f, Kind::ImplicitCurve) => &[(0, Kind::Point)],
