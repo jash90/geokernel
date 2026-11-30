@@ -93,7 +93,7 @@ mod eval;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
 mod inverse;
-pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units};
+pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units, deadline_from};
 pub(crate) use eval::{reserve_work, shared_work_refusals, with_work_deadline, work_deadline};
 #[doc(hidden)]
 pub use eval::{work_done, MAX_ELEMENTS, MAX_EVALUATION_WORK, MAX_OVERRUN};
@@ -3120,12 +3120,18 @@ pub(crate) fn argument_object(c: &mut Construction, text: &str, label: &str, kin
     let Ok(parsed) = parse::parse_argument(c, text) else {
         return false;
     };
+    // A vector expression is a vector: where a point is asked it is
+    // refused, as the command that asked refuses a vector, and the other
+    // way round.
+    let vector = argument_is_vector(c, &parsed);
     let kind = match (kind, parsed.tys[parsed.root as usize]) {
         (Kind::Number, Ty::Num(1)) => Kind::Angle,
         (Kind::Number, Ty::Num(_))
         | (Kind::List, Ty::List(_))
         | (Kind::Boolean, Ty::Bool)
-        | (Kind::Point, Ty::Vec | Ty::Complex) => kind,
+        | (Kind::Point, Ty::Complex) => kind,
+        (Kind::Vector, Ty::Vec) if vector => kind,
+        (Kind::Point, Ty::Vec) if !vector => kind,
         _ => return false,
     };
     !parsed.uses_var && add(c, label, parsed, kind).is_ok()

@@ -1,0 +1,487 @@
+"""Expression arguments: the operands GeoGebra evaluates before a geometry
+command checks them (`CommandProcessor.resArgs`): point sums and multiples,
+complex numbers, pairs of sliders, polar pairs, nested commands, list
+elements, conditions and number expressions, in the 2D geometry,
+transformation and measure commands; with drags, value moves, redefinitions,
+undo, deletion, a file round trip, and the lines the reference refuses.
+"""
+
+from caselib import Cases, mv, setn
+
+cases = Cases("expressionargs")
+
+TRIANGLE = ["A = (1, 2)", "B = (4, 1)", "C = (2, 5)"]
+
+# == points
+
+cases.topic("points")
+
+# The lines that were refused: sums and multiples of a point, a complex
+# number.
+cases.case("points", TRIANGLE + [
+    "s = Segment(A + A, (2, 2))",
+    "s2 = Segment(2A, A)",
+    "M = Midpoint(1 + i, 3 + i)",
+    "p = Polygon(0 + 0i, i, A)",
+    "d = Distance(i, A)",
+], [mv("A", 3, -1), mv("A", 0, 5), mv("A", -2, 1)])
+
+# Lines through sums; a midpoint of multiples; a distance between sums.
+cases.case("points", TRIANGLE + [
+    "g = Line(A + B, B + C)",
+    "h = PerpendicularBisector(2A, 2B)",
+    "b = LineBisector(A + B, A + C)",
+    "n = PerpendicularLine(Midpoint(A, B), g)",
+    "M = Midpoint(2A, 2B)",
+    "N = Midpoint(A + C, B + C)",
+    "d = Distance(A + A, B + B)",
+    "r = Ray(A + A, B)",
+    "v = Vector(A, 2A)",
+], [mv("A", 3, -1), mv("B", -2, 4), mv("C", 5, 5)])
+
+# Complex numbers as points, also inside a nested command.
+cases.case("points", TRIANGLE + [
+    "M = Midpoint(1 + i, 3 + i)",
+    "N = Midpoint(2 + 3i, -i)",
+    "P = Center(Circle(2 + i, 5 + i))",
+    "s = Segment(i, 2 + 3i)",
+    "d = Distance(i, A)",
+    "k = Circle(1 + i, 2)",
+    "Q = Center(Circle(A + i, i))",
+], [mv("A", 3, -1), mv("B", 0, 0)])
+
+# == numbers of sliders
+
+cases.topic("sliders")
+
+# A pair of numbers, as a point.
+cases.case("sliders", ["a = 2", "b = 3"] + TRIANGLE + [
+    "s = Segment((a, b), B)",
+    "M = Midpoint((a, b), A)",
+    "d = Distance((a, b), A)",
+    "g = Line(A, (a, b))",
+    "k = Circle((a, b), 2)",
+], [setn("a", 1), setn("b", -2), setn("a", 5), mv("A", 0, 0)])
+
+# Number expressions for a radius and a path parameter.
+cases.case("sliders", ["a = 2", "b = 3"] + TRIANGLE + [
+    "g = Line(A, B)",
+    "k = Circle(A, a + b)",
+    "k2 = Circle(A, 2 a)",
+    "k3 = Circle(A, a b)",
+    "k4 = Circle(A, If(a > 1, 2, 3))",
+    "n = Radius(Circle(A, a / b))",
+    "P = Point(g, a / b)",
+    "Q = Point(k, a / 4)",
+], [setn("a", 4), setn("b", 1), setn("a", 0.5), mv("A", -1, 3)])
+
+# A polar pair of a slider.
+cases.topic("sliders")
+cases.case("sliders", ["a = 2"] + TRIANGLE + [
+    "M = Midpoint((a; 90°), B)",
+    "s = Segment((a; 180°), A)",
+    "d = Distance((a; 270°), A)",
+    "k = Circle((a; 90°), 1)",
+], [setn("a", 5), setn("a", 0.5), mv("A", -1, 3)])
+
+# == number expressions
+
+cases.topic("numbers")
+
+# Transformations and measures that read a number.
+cases.case("numbers", ["a = 2", "b = 3", "v = (1, 2)"] + TRIANGLE + [
+    "g = Line(A, B)",
+    "k = Circle(A, 3)",
+    "q = Dilate(A, a / b, Midpoint(A, B))",
+    "h = Shear(B, g, a)",
+    "t = Stretch(B, g, b)",
+    "u = Stretch(A, 2 v)",
+    "T = Translate(A, a v)",
+    "w = Trilinear(A, B, C, a, b, a + b)",
+    "X = TriangleCenter(A, B, C, a)",
+    "k2 = Circle(A, x(B))",
+    "k3 = Circle(A, Distance(A, B))",
+    "k4 = Circle(A, Element({2, 3}, 1))",
+    "k5 = Circle(A, If(a > 1, 2, 3))",
+    "R = Rotate(A, 90°, Midpoint(A, B))",
+    "e = Ellipse(A, B, a + 1)",
+    "r = Arc(k, a, a + b)",
+    "sec1 = Sector(k, a, a + b)",
+    "p = Intersect(g, k, 1 + 1)",
+    "q2 = Intersect(g, k, a)",
+], [setn("a", 1), setn("b", 4), mv("A", 0, 0), mv("B", 5, 3)])
+
+# An angle is a number to the commands that take a `GeoNumberValue`.
+cases.topic("numbers")
+cases.case("numbers", TRIANGLE + [
+    "g = Line(A, B)",
+    "k = Circle(A, 90°)",
+    "P = Point(g, 90°)",
+    "h = Shear(B, g, 60°)",
+    "t = Stretch(B, g, 45°)",
+    "q = Dilate(A, 30°, B)",
+    "w = Trilinear(A, B, C, 30°, 1, 1)",
+    "r = Arc(k, 0°, 90°)",
+    "R = Rotate(B, 45°, A)",
+], [mv("A", 0, 0), mv("B", 5, 3)])
+
+# == nested commands
+
+cases.topic("nested")
+
+# A command inside an argument.
+cases.case("nested", TRIANGLE + [
+    "g = Line(A, B)",
+    "l = Line(Midpoint(A, B), C)",
+    "P = Center(Circle(A, B))",
+    "d = Distance(A, Midpoint(B, C))",
+    "n = PerpendicularLine(Midpoint(A, B), g)",
+    "Q = ClosestPoint(Line(A, C), 2B)",
+    "M = Midpoint(Midpoint(A, B), C)",
+    "m = Slope(Line(Midpoint(A, C), B))",
+    "q = Polar(2C, Circle(A, 2))",
+    "h = Length(Segment(A, Midpoint(B, C)))",
+    "a = Area(TriangleCenter(A, B, C, 1) + (1, 1), B, C)",
+], [mv("A", 3, -1), mv("B", -2, 4), mv("C", 5, 5)])
+
+# Commands with several outputs.
+cases.topic("nested")
+cases.case("nested", TRIANGLE + [
+    "k = Circle(A, 3)",
+    "t = Tangent(2C, k)",
+    "h = AngularBisector(Line(A, B), Line(A, C))",
+    "Q = Intersect(Line(A, B), Circle(C, 4))",
+    "F = Focus(Ellipse(A, B, C))",
+    "w = Axes(Circle(A, 2))",
+], [mv("A", 0, 0), mv("C", 5, 5)])
+
+# A point on a path and in a region, a locus of a nested point.
+cases.topic("nested")
+cases.case("nested", TRIANGLE + [
+    "k = Circle(Midpoint(A, B), 3)",
+    "g = Line(A, C)",
+    "P = Point(k)",
+    "L = Locus(Midpoint(A, P), P)",
+    "Q = PointIn(Circle(C, 2))",
+    "R = ClosestPoint(Circle(C, 2), 2A)",
+    "S = ClosestPoint(Line(A, B), Midpoint(B, C))",
+    "n = PathParameter(Point(g, 0.5))",
+], [mv("P", 4, 2), mv("A", 0, 0)])
+
+# == lists and conditions
+
+cases.topic("lists")
+
+cases.case("lists", ["a = 2", "v = (1, 2)"] + TRIANGLE + [
+    "l = {A, B, C}",
+    "s = Segment(Element(l, 1), Element(l, 2))",
+    "M = Midpoint(Element(l, 1), Element(l, 3))",
+    "Q = Point(Element(l, 1), v)",
+    "d = Distance(Element(l, 1), Element(l, 2))",
+    "N = Midpoint(If(a > 1, A, B), C)",
+    "k = Circle(Element(l, 2), 2)",
+    "tg = Tangent(Element(l, 1), k)",
+    "p = Polygon(Element(l, 1), Element(l, 2), Element(l, 3))",
+], [setn("a", 0), mv("A", 3, -1), mv("B", -2, 4), setn("a", 3)])
+
+cases.topic("lists")
+cases.case("lists", TRIANGLE + [
+    "l = {A, B, C}",
+    "v = (1, 2)",
+    "m = {2, 3}",
+    "k = Circle(A, Element(m, 1))",
+    "P = Point(Element(l, 1), v)",
+    "L = First(l, 2)",
+    "S = Segment(Element(L, 1), Element(Reverse(l), 1))",
+    "w = Length(Segment(Element(l, 1), Element(l, 2)))",
+    "n = Area(Polygon(Element(l, 1), Element(l, 2), Element(l, 3)))",
+    "c = Circumference(Circle(Element(l, 1), 2))",
+    "G = Centroid(Polygon(Element(l, 1), Element(l, 2), Element(l, 3)))",
+    "u = UnitVector(Vector(Element(l, 1), Element(l, 2)))",
+    "q = PolyLine(Element(l, 1), Element(l, 2), Element(l, 3))",
+], [mv("A", 3, -1), mv("B", -2, 4)])
+
+# == predicates
+
+cases.topic("predicates")
+
+cases.case("predicates", TRIANGLE + ["D = (6, 4)", "a = 2", "b = 3"] + [
+    "g = Line(A, B)",
+    "l = {A, B, C}",
+    "b1 = AreCollinear(A, 2A, 3A)",
+    "b2 = AreParallel(Line(A, B), g)",
+    "b3 = ArePerpendicular(Line(A, B), PerpendicularLine(A, g))",
+    "b4 = AreConcyclic(A, B, C, D)",
+    "b5 = AreEqual(2A, A + A)",
+    "b6 = AreEqual(a + b, 5)",
+    "b7 = AreConcurrent(g, Line(A, C), PerpendicularLine(A, g))",
+    "b8 = IsInRegion(2A, Circle(A, 3))",
+    "b9 = AreEqual(Midpoint(A, B), Center(Circle(A, B)))",
+    "b10 = AreCollinear(Midpoint(A, B), Midpoint(B, C), Midpoint(A, C))",
+    "b11 = AreEqual(Element(l, 1), A)",
+    "b12 = IsInRegion(Midpoint(A, B), Polygon(A, B, C))",
+], [mv("A", 3, -1), mv("D", 2, 3), setn("a", 1)])
+
+# == transformations
+
+cases.topic("transforms")
+
+cases.case("transforms", TRIANGLE + ["v = (1, 2)", "u = (3, 1)"] + [
+    "g = Line(A, B)",
+    "k = Circle(A, 3)",
+    "T = Translate(2A, u + v)",
+    "R = Rotate(2A, 45°, Midpoint(A, B))",
+    "M = Reflect(2A, g)",
+    "D = Dilate(2A, 2, Element({A, B}, 1))",
+    "H = Shear(2A, g, 1)",
+    "S = Stretch(2A, u + v)",
+    "X = ApplyMatrix({{1, 0}, {0, 2}}, 2A)",
+    "I = Reflect(A, Circle(Midpoint(A, B), 2))",
+    "m = Mirror(2A, Element({A, B}, 2))",
+    "L = Translate(g, u + v)",
+    "K = Dilate(k, 2, B)",
+    "pl = PolyLine(2A, A + A, C)",
+], [mv("A", 3, -1), mv("B", -2, 4), mv("v", 2, -1)])
+
+cases.topic("transforms")
+cases.case("transforms", ["a = 2", "b = 3", "v = (1, 2)"] + TRIANGLE + [
+    "g = Line(A, B)",
+    "k = Circle(A, 3)",
+    "T = Translate(2A, a v)",
+    "D = Dilate(2A, a + b, B)",
+    "H = Shear(2A, g, a)",
+    "S = Stretch(2A, g, b / a)",
+    "R = Rotate(2A, 90°, B)",
+    "K = Dilate(k, a / b, B)",
+    "q = Rotate(k, a, B)",
+], [setn("a", 4), setn("b", 1), mv("A", 0, 0)])
+
+# == conics
+
+cases.topic("conics")
+
+cases.case("conics", TRIANGLE + ["v = (1, 2)"] + [
+    "l = {A, B, C}",
+    "k = Circle(A + A, B)",
+    "c1 = Circle(1 + i, 3 + i)",
+    "e = Ellipse(A + v, B, 2C)",
+    "h = Hyperbola(A + v, B, 2C)",
+    "q = Parabola(2A, Line(A, B))",
+    "k2 = Incircle(A + v, B, 2C)",
+    "arc = CircularArc(2A, B, C)",
+    "cs1 = CircularSector(A + v, B, C)",
+    "sem = Semicircle(A + v, B)",
+    "ca = CircumcircularArc(A + v, B, 2C)",
+    "cs = CircumcircularSector(Element(l, 1), B, 2C)",
+    "P = Center(Circle(A + A, B))",
+    "n = Radius(Circle(A + A, B))",
+    "a2 = Area(Circle(Element(l, 1), 2))",
+    "c2 = Circumference(Circle(Element(l, 1), 2))",
+], [mv("A", 3, -1), mv("C", 5, 5)])
+
+cases.topic("conics")
+cases.case("conics", TRIANGLE + ["v = (1, 2)"] + [
+    "w = Conic(A + v, B + v, 2C, C + v, B)",
+    "n = Eccentricity(Conic(A + v, B + v, 2C, C + v, B))",
+    "e = Ellipse(A + v, B, 3)",
+    "h = Hyperbola(A + v, B, 3)",
+    "s = Semicircle(Element({A, B, C}, 1), Element({A, B, C}, 2))",
+], [])
+
+# == polygons
+
+cases.topic("polygons")
+
+cases.case("polygons", TRIANGLE + [
+    "p = Polygon(A + A, B, C)",
+    "n = Perimeter(Polygon(A + (1, 1), B, C))",
+    "a = Area(Polygon(A + (1, 1), B, C))",
+    "M = Centroid(Polygon(A + (1, 1), B, C))",
+    "pl = PolyLine(2A, A + A, C)",
+    "q = PolyLine(Element({A, B, C}, 1), Element({A, B, C}, 2), Element({A, B, C}, 3))",
+], [mv("A", 3, -1), mv("B", -2, 4)])
+
+cases.topic("polygons")
+cases.case("polygons", ["a = 5"] + TRIANGLE + [
+    "p = Polygon(A, B, a)",
+    "q = Polygon(A, B, a + 0)",
+    "w = Polygon(A, B, 5 + 0)",
+], [mv("A", 3, -1), mv("B", -2, 4)])
+
+# == vectors
+
+cases.topic("vectors")
+
+cases.case("vectors", TRIANGLE + ["v = (1, 2)", "u = (3, 1)"] + [
+    "g = Line(A, B)",
+    "w = Vector(A, 2A)",
+    "w2 = Vector(2A)",
+    "n = UnitVector(u + v)",
+    "p = PerpendicularVector(Line(A, B))",
+    "q = UnitOrthogonalVector(u + v)",
+    "l = Line(2A, u + v)",
+    "r = Ray(2A, v)",
+    "d = Direction(Line(A, C))",
+    "t = Translate(g, u + v)",
+    "s = Segment(2A, A + v)",
+    "Q = Point(A, u + v)",
+    "m = UnitVector(Vector(Element({A, B, C}, 1), Element({A, B, C}, 2)))",
+], [mv("A", 3, -1), mv("v", 2, -1), mv("B", -2, 4)])
+
+# == measures
+
+cases.topic("measures")
+
+cases.case("measures", TRIANGLE + ["u = (3, 1)"] + [
+    "g = Line(A, B)",
+    "d1 = Distance(A, Midpoint(B, C))",
+    "d2 = Distance(2A, g)",
+    "d3 = Distance(Line(A, B), Line(A, C))",
+    "d4 = Distance(Element({A, B}, 1), Element({A, B}, 2))",
+    "l1 = Length(Segment(A, Midpoint(B, C)))",
+    "l2 = Length(Vector(A, 2A))",
+    "a1 = Area(Circle(A, 2))",
+    "a2 = Area(TriangleCenter(A, B, C, 1), B, C)",
+    "a3 = Area(A + A, B, C)",
+    "p1 = Perimeter(Circle(A, 2))",
+    "c1 = Circumference(Circle(A, 2))",
+    "m = Slope(Line(2A, B))",
+    "n = Radius(Circle(Midpoint(A, B), 2))",
+    "ar = Angle(Line(A, B), Line(A, C))",
+    "a4 = Angle(2A, B, C)",
+    "a5 = Angle(Vector(A, B), u)",
+], [mv("A", 3, -1), mv("B", -2, 4), mv("C", 5, 5)])
+
+# == indexed labels and cells
+
+cases.topic("labels")
+
+cases.case("labels", TRIANGLE + [
+    "A_1 = (5, 5)",
+    "B1 = 3",
+    "l = {A, B, C}",
+    "s = Segment(A, A_1)",
+    "M = Midpoint(A, A_1)",
+    "k = Circle(A, B1)",
+    "n = Distance(A, Element(l, 1))",
+    "d = Distance(A, l(2))",
+], [mv("A_1", -3, 2), setn("B1", 5), mv("A", 0, 0)])
+
+# == lifecycle
+
+cases.topic("lifecycle")
+
+# Redefinitions to and from an expression argument: a point expression,
+# and a point on a path whose parameter is an anonymous number object.
+cases.case("lifecycle", TRIANGLE + [
+    "a = 2",
+    "g = Line(A, B)",
+    "M = (A + B) / 2",
+    "Q = Point(g, 0.25)",
+], [
+    {"action": "redefine", "line": "M = (A + A + B) / 3"},
+    mv("A", 3, -1),
+    {"action": "redefine", "line": "Q = Point(g, a / 4)"},
+    setn("a", 4),
+    {"action": "redefine", "line": "M = (0, 0)"},
+    mv("A", 5, 5),
+    {"action": "redefine", "line": "M = A + B"},
+    mv("A", 1, 2),
+    {"action": "redefine", "line": "Q = Point(g, 2 a)"},
+])
+
+# Undo takes a definition with expression arguments away, with what it made
+# for them; undo and redo of a drag.
+cases.case("lifecycle", TRIANGLE, [
+    {"action": "add", "line": "s = Segment(A + A, (2, 2))"},
+    {"action": "undo"},
+    {"action": "add", "line": "M = Midpoint(1 + i, 3 + i)"},
+    {"action": "undo"},
+    mv("A", 3, -1),
+    {"action": "undo"},
+    {"action": "redo"},
+    {"action": "add", "line": "s = Segment(A + A, (2, 2))"},
+    {"action": "add", "line": "M = Midpoint(1 + i, 3 + i)"},
+])
+
+# Deleting a slider an argument reads, an input point, and the output.
+cases.case("lifecycle", TRIANGLE + [
+    "a = 2",
+    "s = Segment(A + A, (a, a + 1))",
+    "M = Midpoint(1 + i, 3 + i)",
+    "d = Distance(A, B)",
+], [
+    mv("A", 3, -1),
+    {"action": "delete", "label": "a"},
+    mv("A", 5, 5),
+    {"action": "delete", "label": "A"},
+    mv("B", 0, 0),
+    {"action": "delete", "label": "M"},
+])
+
+# Saved to a file and opened again.
+cases.case("lifecycle", ["a = 2", "v = (1, 2)"] + TRIANGLE + [
+    "s = Segment(A + A, (a, 2))",
+    "M = Midpoint(Midpoint(A, B), C)",
+    "k = Circle(A + v, a + 1)",
+    "g = Line(2A, v)",
+    "t = Tangent(2C, k)",
+    "p = Polygon(0 + 0i, i, A)",
+    "d = Distance(i, A)",
+    "l = PerpendicularBisector(A + A, B + B)",
+    "q = Dilate(A, a / 2, Midpoint(A, B))",
+], [
+    mv("A", 3, -1),
+    {"action": "reload_ggb"},
+    setn("a", 4),
+    mv("B", -2, 4),
+    {"action": "reload_ggb"},
+])
+
+# == refused
+
+cases.topic("refused")
+
+# An argument of the wrong kind is refused as typed and creates nothing:
+# the error names the argument as written.
+cases.case("refused", TRIANGLE + [
+    "a = 2",
+    "b = 3",
+    "f(x) = x^2",
+    "v = (1, 2)",
+    "l = {A, B}",
+    "k = Circle(A, 3)",
+], [
+    {"action": "reject", "line": "M = Midpoint(A, 2)",
+     "error": "`2` is a number, expected a point"},
+    {"action": "reject", "line": "M = Midpoint(A, f)",
+     "error": "`f` is a function, expected a point"},
+    {"action": "reject", "line": "M = Midpoint(A, x(A))",
+     "error": "`x(A)` is a number, expected a point"},
+    {"action": "reject", "line": "s = Segment(v + v, A)",
+     "error": "`v + v` is a vector, expected a point"},
+    {"action": "reject", "line": "p = Polygon(A, B, l)",
+     "error": "`l` is a list, expected a point"},
+    {"action": "reject", "line": "p = Polygon(A, B, f)",
+     "error": "`f` is a function, expected a point"},
+    {"action": "reject", "line": "k2 = Circle(A, l)",
+     "error": "`l` is a list, expected a point"},
+    {"action": "reject", "line": "M = Center(f)",
+     "error": "`f` is a function, expected a circle or segment"},
+    {"action": "reject", "line": "M = Center(Midpoint(A, B))",
+     "error": "`Midpoint(A, B)` is a point, expected a circle or segment"},
+    {"action": "reject", "line": "M = Midpoint(A, Z)",
+     "error": "unknown object `Z`"},
+    {"action": "reject", "line": "m = Slope(x(A))",
+     "error": "`x(A)` is a number, expected a line or segment or ray or function"},
+    {"action": "reject", "line": "n = Length(a + b)",
+     "error": "`a + b` is a number, expected a segment or point or locus"},
+    {"action": "reject", "line": "M = Midpoint(A + A, Element(l, 1), C)",
+     "error": "`Midpoint` does not take 3 argument(s)"},
+    {"action": "reject", "line": "s = Segment(A, (1, 2, 3))",
+     "error": "cannot evaluate command input `(1, 2, 3)`"},
+    {"action": "reject", "line": "Q = Intersect(A, B)",
+     "error": "cannot intersect a point with a point"},
+])
+
+cases.write()

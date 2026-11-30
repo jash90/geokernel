@@ -496,7 +496,7 @@ fn convert_source(c: &mut Construction, arg: &str) -> Result<Id, String> {
         return Ok(id);
     }
     let label = format!("\u{0}conv{}", c.len());
-    for kind in [Kind::Point, Kind::Number] {
+    for kind in [Kind::Point, Kind::Vector, Kind::Number] {
         if crate::expr::argument_object(c, arg, &label, kind) {
             return Ok(c.id(&label).unwrap());
         }
@@ -516,6 +516,7 @@ pub(crate) fn define_after_label(
             return crate::expr::define(c, name, rhs, is_vector_label(name)).map(Some);
         }
     }
+    let work_start = crate::expr::work_done();
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     if let Some(result) = with_saved_arguments(c, rhs, |c, call| define_after_label(c, name, call))
@@ -696,6 +697,11 @@ pub(crate) fn define_after_label(
                 }
             }
             c.discard_since(retry);
+            // `CommandProcessor.resArgs`: an argument that names no object
+            // is evaluated before the command checks its kind.
+            if let Some(result) = define_from_arguments(c, name, rhs, work_start) {
+                return result;
+            }
             return Err(error);
         }
         result => result,
@@ -813,6 +819,139 @@ fn resolve_defined_arguments(c: &mut Construction, rhs: &str) -> Option<String> 
     Some(result)
 }
 
+/// `CommandProcessor.resArgs`: every operand that names no object is
+/// evaluated to an anonymous object before the command checks the kinds
+/// (`Segment(A + A, (2, 2))`, `Circle(A, a + b)`, `Polygon(A, B, n + 1)`).
+/// A definition that failed as typed gets this second chance. `None` when
+/// an operand is no expression: the caller's own error stands then. An
+/// error of the command names the operands as written.
+fn define_from_arguments(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+    work_start: u64,
+) -> Option<Result<Option<Id>, String>> {
+    let from = c.len();
+    let before = c.checkpoint();
+    let retried = with_argument_work(work_start, || {
+        let (call, operands) = match evaluate_arguments(c, rhs) {
+            Ok(Some(evaluated)) => evaluated,
+            failed => {
+                c.discard_since(before);
+                return nested_error(c, failed, rhs).map(Err);
+            }
+        };
+        match define_geometry(c, name, &call) {
+            Ok(Some(id)) => {
+                remember_outputs(c, from, rhs);
+                Some(Ok(Some(id)))
+            }
+            Ok(None) => {
+                c.discard_since(before);
+                None
+            }
+            Err(error) => {
+                c.discard_since(before);
+                // The geometry parsers do not know the command: its verdict
+                // says nothing about the operands, so the error as typed
+                // stands.
+                (!unknown_command(&error)).then_some(Err(name_operands(&error, &operands)))
+            }
+        }
+    });
+    retried.flatten()
+}
+
+/// The error of operands that could not be evaluated, when a command nested
+/// in one failed and the geometry commands parse `rhs`. Another failure says
+/// only that the operand is no expression, and another command may read it
+/// in its own way, so the error as typed stands.
+fn nested_error<T>(c: &mut Construction, failed: Result<T, String>, rhs: &str) -> Option<String> {
+    let error = failed.err()?;
+    let (nested, _) = error.strip_prefix("nested `")?.split_once('`')?;
+    if !is_identifier(nested) {
+        return None;
+    }
+    let before = c.checkpoint();
+    let typed = define_geometry(c, "\0nested", rhs);
+    c.discard_since(before);
+    typed
+        .is_err_and(|typed| !unknown_command(&typed))
+        .then_some(error)
+}
+
+/// Keeps `rhs` as the source of every labelled object made since `from`.
+fn remember_outputs(c: &mut Construction, from: usize, rhs: &str) {
+    for created in c.ids_from(from) {
+        if !c.label(created).starts_with('\0') {
+            c.remember_construction_source(created, rhs);
+        }
+    }
+}
+
+/// Runs the second chance of a definition that started when
+/// [`crate::expr::work_done`] was `work_start` under the allowance of that
+/// definition: an exhausted one leaves nothing to try.
+fn with_argument_work<T>(work_start: u64, lower: impl FnOnce() -> Option<T>) -> Option<Option<T>> {
+    let end = crate::expr::deadline_from(work_start);
+    (crate::expr::work_done() < end).then(|| crate::expr::with_work_deadline(end, lower))
+}
+
+/// The labels of evaluated operands with the operands as written.
+type Operands = Vec<(String, String)>;
+
+/// The call `Command(...)`, or `None` when every operand names an object.
+/// Only a plain command call qualifies: not an internal form (`$saved`,
+/// `$clip`) and not an expression that merely contains a call.
+fn evaluate_arguments(
+    c: &mut Construction,
+    rhs: &str,
+) -> Result<Option<(String, Operands)>, String> {
+    let (command, args) = split_call(rhs).ok_or_else(|| format!("cannot understand `{rhs}`"))?;
+    if !is_identifier(command) || command.starts_with('$') {
+        return Ok(None);
+    }
+    let mut call = String::with_capacity(rhs.len() + 8);
+    let mut operands = Vec::new();
+    call.push_str(command);
+    call.push('(');
+    for (index, arg) in args.iter().enumerate() {
+        if index > 0 {
+            call.push_str(", ");
+        }
+        if c.id(arg).is_some() {
+            call.push_str(arg);
+            continue;
+        }
+        let label = saved_argument(c, arg, 0)?;
+        operands.push((label.clone(), arg.to_string()));
+        call.push_str(&label);
+    }
+    call.push(')');
+    Ok((!operands.is_empty()).then_some((call, operands)))
+}
+
+/// The error of a command whose operands were evaluated, with the labels
+/// of the anonymous objects replaced by the operands as written.
+fn name_operands(error: &str, operands: &[(String, String)]) -> String {
+    // the last one first: `arg1` is a prefix of `arg10`
+    operands
+        .iter()
+        .rev()
+        .filter(|(label, _)| label.starts_with('\0'))
+        .fold(error.to_owned(), |error, (label, source)| {
+            error.replace(label.as_str(), source)
+        })
+}
+
+/// Whether the error is `parse_def`'s for a command no group handles.
+fn unknown_command(error: &str) -> bool {
+    error.strip_prefix("unknown command `").is_some_and(|rest| {
+        rest.strip_suffix('`')
+            .is_some_and(|name| !name.contains('`'))
+    })
+}
+
 /// Marks inline geometry for the same lowering used by saved definitions.
 fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
     let (command, args) = split_call(rhs)?;
@@ -902,6 +1041,7 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                 name == "Segment" && args.iter().any(|point| point.starts_with('('))
             });
             let inline = c.id(arg).is_none()
+                && !arg.starts_with("$arg(")
                 && (equations && crate::expr::equation::split_equation(arg).is_ok()
                     || point_arguments && arg.starts_with('(')
                     || distribution_segment
@@ -992,6 +1132,8 @@ fn with_saved_arguments(
     Some(result)
 }
 
+/// The label of the anonymous object `source` evaluates to, or of the
+/// object it names. Nothing stays behind when it cannot be evaluated.
 fn saved_argument(c: &mut Construction, source: &str, depth: usize) -> Result<String, String> {
     if depth >= 32 {
         return Err("nested command inputs are too deep".into());
@@ -999,8 +1141,17 @@ fn saved_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     if let Some(id) = c.id(source) {
         return Ok(c.label(id).to_owned());
     }
-    crate::spreadsheet::prepare(c, source, None)?;
     let start = c.checkpoint();
+    let result = lower_argument(c, source, depth);
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    result
+}
+
+fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<String, String> {
+    let start = c.checkpoint();
+    crate::spreadsheet::prepare(c, source, None)?;
     let label = format!("\0arg{}", c.len());
     let call = split_call(source);
     if let Some(("Polygon", args)) = &call {
@@ -1031,13 +1182,16 @@ fn saved_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         }
         return Err(format!("cannot evaluate command input `{source}`"));
     };
+    let mut sources = Vec::new();
     let args = args
         .into_iter()
-        .map(|arg| {
+        .map(|arg| -> Result<String, String> {
             if !optimize && crate::expr::plain_number(arg).is_some() {
                 Ok(arg.to_owned())
             } else {
-                saved_argument(c, arg, depth + 1)
+                let label = saved_argument(c, arg, depth + 1)?;
+                sources.push((label.clone(), arg.to_owned()));
+                Ok(label)
             }
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -1049,8 +1203,15 @@ fn saved_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     let first_output = c.len();
     let label = format!("\0arg{first_output}");
     let id = define_after_label(c, &label, &format!("{command}({})", args.join(", ")))
-        .map_err(|error| format!("nested `{command}`: {error}"))?;
-    if id.is_some_and(|id| c.label(id) == label) && c.len() == first_output + 1 {
+        .map_err(|error| format!("nested `{command}`: {}", name_operands(&error, &sources)))?;
+    // one output, last: what the command made before it is anonymous
+    // (`Point(g, 0.25)` makes the parameter)
+    let single = id.is_some_and(|id| {
+        c.label(id) == label
+            && id.index() + 1 == c.len()
+            && (first_output..id.index()).all(|i| c.label(Id(i)).starts_with('\0'))
+    });
+    if single {
         Ok(label)
     } else {
         c.discard_since(start);
@@ -1095,45 +1256,8 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
         let open = rhs.find('(').expect("forced forms have parentheses");
         return crate::expr::define_coordinates(c, name, &rhs[open..], form == "$vector").map(Some);
     }
-    if rhs.starts_with("Vertex") || rhs.starts_with("Corner") {
-        if let Some((func @ ("Vertex" | "Corner"), args)) = split_call(rhs) {
-            if let Some(source) = PointDef::inequality_source(c, func, &args) {
-                if crate::expr::inequality::fails(c, source) {
-                    return Err(INEQUALITY_FAILURE.into());
-                }
-                let count = crate::expr::inequality::preview_vertices(c, source)
-                    .len()
-                    .max(1);
-                let defs = PointDef::inequality_slots(c, source, count);
-                return add_outputs(c, name, defs).map(Some);
-            }
-            // A boolean expression becomes an unlabeled helper, which has
-            // no checkbox drawable.
-            let helper;
-            let mut args = args;
-            if let [source, _] = args[..] {
-                if c.id(source).is_none() {
-                    let label = format!("\0arg{}", c.len());
-                    let checkpoint = c.checkpoint();
-                    if crate::expr::argument_object(c, source, &label, Kind::Boolean) {
-                        helper = label;
-                        args[0] = &helper;
-                    } else {
-                        c.discard_since(checkpoint);
-                    }
-                }
-            }
-            let def = PointDef::parse_image_vertex(c, &args)
-                .or_else(|| PointDef::parse_segment_vertex(c, func, &args))
-                .or_else(|| PointDef::parse_drawable_corner(c, &args))
-                .or_else(|| crate::algo::point::parse_view_corner(c, &args));
-            if let Some(def) = def {
-                return c
-                    .add(name, Def::Point(def?))
-                    .map(Some)
-                    .map_err(|e| e.to_string());
-            }
-        }
+    if let Some(result) = define_vertex_corner(c, name, rhs) {
+        return result;
     }
     if let Some(result) = crate::expr::define_relation(c, name, rhs) {
         return result.map(Some);
@@ -1213,6 +1337,103 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
         }
     }
     define_expression_or_command(c, name, rhs).map(Some)
+}
+
+/// `Vertex` and `Corner` of the objects that are neither polygons nor conics.
+fn define_vertex_corner(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+) -> Option<Result<Option<Id>, String>> {
+    if !rhs.starts_with("Vertex") && !rhs.starts_with("Corner") {
+        return None;
+    }
+    let (command, mut args) = split_call(rhs)?;
+    let func @ ("Vertex" | "Corner") = command else {
+        return None;
+    };
+    if let Some(source) = PointDef::inequality_source(c, func, &args) {
+        if crate::expr::inequality::fails(c, source) {
+            return Some(Err(INEQUALITY_FAILURE.into()));
+        }
+        let count = crate::expr::inequality::preview_vertices(c, source)
+            .len()
+            .max(1);
+        let defs = PointDef::inequality_slots(c, source, count);
+        return Some(add_outputs(c, name, defs).map(Some));
+    }
+    // A boolean expression becomes an unlabeled helper, which has
+    // no checkbox drawable.
+    let helper;
+    if let [source, _] = args[..] {
+        if c.id(source).is_none() {
+            let label = format!("\0arg{}", c.len());
+            let checkpoint = c.checkpoint();
+            if crate::expr::argument_object(c, source, &label, Kind::Boolean) {
+                helper = label;
+                args[0] = &helper;
+            } else {
+                c.discard_since(checkpoint);
+            }
+        }
+    }
+    let def = PointDef::parse_image_vertex(c, &args)
+        .or_else(|| PointDef::parse_segment_vertex(c, func, &args))
+        .or_else(|| PointDef::parse_drawable_corner(c, &args))
+        .or_else(|| crate::algo::point::parse_view_corner(c, &args))?;
+    let def = match def {
+        Ok(def) => def,
+        Err(error) => return Some(Err(error)),
+    };
+    Some(
+        c.add(name, Def::Point(def))
+            .map(Some)
+            .map_err(|e| e.to_string()),
+    )
+}
+
+/// The geometry commands: what the groups in `algo` parse themselves. The
+/// other commands read scoped expressions or lazy branches (`Sum`, `If`, the
+/// list, function and CAS commands), whose operands must not be evaluated
+/// on their own, so they are not asked here.
+fn define_geometry(c: &mut Construction, name: &str, rhs: &str) -> Result<Option<Id>, String> {
+    if let Some(result) = define_vertex_corner(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = crate::algo::discrete::exec(c, name, rhs) {
+        return result.map(Some);
+    }
+    if let Some(result) = exec_polyline_flag(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = crate::algo::vector::matrix::exec(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = crate::algo::polygon::exec(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = crate::algo::general_conic::exec(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = ConicDef::exec_interval(c, name, rhs) {
+        return result;
+    }
+    if let Some((command @ "Tangent", args)) = split_call(rhs) {
+        if let Some(defs) = crate::algo::implicit::tangent::Tangent::multi(c, command, &args) {
+            return if defs.is_empty() {
+                Ok(None)
+            } else {
+                add_outputs(c, name, defs).map(Some)
+            };
+        }
+    }
+    if let Some(result) = intersect::exec_selected(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = define_vector_call(c, name, rhs) {
+        return result;
+    }
+    define(c, name, rhs).map(Some)
 }
 
 fn define_saved(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<Id, String>> {
@@ -1761,7 +1982,14 @@ pub(crate) fn relation_or_region_argument(c: &mut Construction, arg: &str) -> Re
     if crate::expr::equation::split_equation(&call).is_ok() {
         return crate::expr::equation::define(c, &label, &call);
     }
-    define_expression_or_command(c, &label, &call)
+    let before = c.checkpoint();
+    define_expression_or_command(c, &label, &call).or_else(|error| {
+        c.discard_since(before);
+        // as in `define_from_arguments`; what the command makes besides its
+        // output has no label either
+        let evaluated = saved_argument(c, &call, 0).map_err(|_| error)?;
+        Ok(c.id(&evaluated).expect("the argument was just evaluated"))
+    })
 }
 
 /// A formatting command accepts a geometry command as its first argument.
@@ -1934,7 +2162,6 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
     }
     let is_kind = |arg, kind| c.id(arg).is_some_and(|id| c.kind(id) == kind);
     let inputs: &[(usize, Kind)] = match (func, args.as_slice()) {
-        ("Line", [_, _]) => &[(0, Kind::Point), (1, Kind::Point)],
         ("Point", [_]) if inline_source.is_some() => &[],
         ("Tangent", [f, _]) if is_kind(f, Kind::ImplicitCurve) => &[(1, Kind::Point)],
         ("Tangent", [_, f]) if is_kind(f, Kind::ImplicitCurve) => &[(0, Kind::Point)],
@@ -2542,6 +2769,18 @@ pub(crate) fn parse_def(c: &Construction, rhs: &str) -> Result<Def, String> {
             if let Some(def) = intersect::parse_lines(c, first, second, args.get(2).copied()) {
                 return def;
             }
+            if !matches!(
+                (c.kind(first), c.kind(second)),
+                (Kind::Line, Kind::Circle)
+                    | (Kind::Circle, Kind::Line)
+                    | (Kind::Circle, Kind::Circle)
+            ) {
+                return Err(format!(
+                    "cannot intersect a {} with a {}",
+                    c.kind(first),
+                    c.kind(second)
+                ));
+            }
             let which = match args.get(2) {
                 None => 0,
                 Some(&"1") => 0,
@@ -2842,18 +3081,57 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
         .strip_prefix('=')
         .ok_or("expected `=` after the output labels")?
         .trim();
+    let work_start = crate::expr::work_done();
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
     if let Some(result) = with_saved_arguments(c, rhs, |c, call| exec_slots(c, &slots, call)) {
         return result;
     }
-    exec_slots(c, &slots, rhs)
+    let result = exec_slots(c, &slots, rhs);
+    if result.is_err() {
+        // as in `define_from_arguments`: the operands are evaluated first
+        let from = c.len();
+        let before = c.checkpoint();
+        let retried = with_argument_work(work_start, || {
+            let (call, operands) = match evaluate_arguments(c, rhs) {
+                Ok(Some(evaluated)) => evaluated,
+                failed => return nested_error(c, failed, rhs).map(Err),
+            };
+            Some(match exec_geometry_slots(c, &slots, &call) {
+                Ok(output) => Ok(output),
+                Err(error) if unknown_command(&error) => Ok(None),
+                Err(error) => Err(name_operands(&error, &operands)),
+            })
+        });
+        match retried.flatten() {
+            Some(Ok(Some(id))) => {
+                remember_outputs(c, from, rhs);
+                return Ok(Some(id));
+            }
+            Some(Err(error)) => {
+                c.discard_since(before);
+                return Err(error);
+            }
+            _ => c.discard_since(before),
+        }
+    }
+    result
 }
 
 fn exec_slots(c: &mut Construction, slots: &[&str], rhs: &str) -> Result<Option<Id>, String> {
     if let Some(result) = analysis::exec_slots(c, slots, rhs) {
         return result;
     }
+    exec_geometry_slots(c, slots, rhs)
+}
+
+/// The commands with several outputs that the groups in `algo` parse
+/// themselves (see [`define_geometry`]).
+fn exec_geometry_slots(
+    c: &mut Construction,
+    slots: &[&str],
+    rhs: &str,
+) -> Result<Option<Id>, String> {
     if let Some(clip) = conic_clip(c, rhs) {
         use crate::algo::polygon::PolygonDef;
         use crate::algo::polygon_clip::ClipOutput;

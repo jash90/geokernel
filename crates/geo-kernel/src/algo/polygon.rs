@@ -66,7 +66,7 @@ use super::measure::{angle_of_points, segment_length};
 use super::polygon_clip::{ClipDef, ClipOutput};
 use super::transform::{parse_transform_for, source_of, Map};
 use super::vector::{matrix::Matrix, VectorDef};
-use super::{Group, Parents, NUMBER, POINT};
+use super::{Group, Parents, NUMBER_OR_ANGLE, POINT};
 use crate::expr::list::{Image, ImageTransform};
 use crate::expr::{Element, IntersectionWork, List};
 use crate::kernel::{Construction, Def, Error, Id, IdList, Kind, Value};
@@ -107,7 +107,7 @@ impl Count {
 
     pub(crate) fn check(self, c: &Construction) -> Result<(), Error> {
         match self {
-            Count::Object(id) => c.expect(id, NUMBER),
+            Count::Object(id) => c.expect(id, NUMBER_OR_ANGLE),
             Count::Literal(v) if v.is_finite() => Ok(()),
             Count::Literal(_) => Err(Error::NotFinite),
         }
@@ -1842,7 +1842,7 @@ pub(crate) fn decimal(arg: &str) -> Option<f64> {
 /// wins) or a decimal literal.
 pub(crate) fn count_arg(c: &Construction, arg: &str) -> Result<Count, String> {
     if let Some(id) = c.id(arg) {
-        c.expect(id, NUMBER).map_err(|e| e.to_string())?;
+        c.expect(id, NUMBER_OR_ANGLE).map_err(|e| e.to_string())?;
         return Ok(Count::Object(id));
     }
     match decimal(arg) {
@@ -1906,7 +1906,7 @@ fn fixed_segment_line(c: &mut Construction, name: &str, a: &str, n: &str) -> Res
 
 pub(crate) fn is_fixed_segment_length(c: &Construction, n: &str) -> bool {
     match c.id(n) {
-        Some(id) => c.kind(id) == Kind::Number,
+        Some(id) => c.kind(id).is_number(),
         None => decimal(n).is_some(),
     }
 }
@@ -2175,7 +2175,7 @@ fn polygon_line(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, S
         let kind = |arg: &str| c.id(arg).map(|id| c.kind(id));
         let is_point = |arg: &str| kind(arg) == Some(Kind::Point);
         let is_number = |arg: &str| match kind(arg) {
-            Some(k) => k == Kind::Number,
+            Some(k) => k.is_number(),
             None => decimal(arg).is_some(),
         };
         if is_point(args[0]) && is_point(args[1]) && is_number(args[2]) {
@@ -2456,7 +2456,8 @@ mod tests {
                 "`A` is a point, expected a polygon",
             ),
             ("p = Polygon(A, B, 5000)", "at most 1000"),
-            ("p = Polygon(A, B, inf)", "unknown object `inf`"),
+            ("p = Polygon(A, B, 2^20)", "at most 1000"),
+            // `1e3` is `1 e 3`: an object `e3` that does not exist
             ("p = Polygon(A, B, 1e3)", "unknown object `1e3`"),
         ] {
             let e = run(&mut c, line).unwrap_err();
@@ -2466,12 +2467,17 @@ mod tests {
     }
 
     #[test]
-    fn a_huge_literal_is_not_finite() {
-        let mut c = load("A = (0, 0)\nB = (4, 0)\n").unwrap();
-        let line = format!("p = Polygon(A, B, {})", "9".repeat(400));
-        let e = run(&mut c, &line).unwrap_err();
-        assert!(e.contains("finite"), "{e}");
-        assert_eq!(c.len(), 2);
+    fn a_count_that_is_not_finite_makes_an_undefined_polygon() {
+        // as a number object of that value does: nothing stalls, no vertex
+        // is made (`polygon-regsmall-007`)
+        for count in ["inf", "?", &"9".repeat(400)] {
+            let mut c = load("A = (0, 0)\nB = (4, 0)\n").unwrap();
+            let id = run(&mut c, &format!("p = Polygon(A, B, {count})"))
+                .unwrap()
+                .unwrap();
+            assert!(!c.value(id).is_defined(), "{count}");
+            assert_eq!(c.len(), 4, "{count}: the polygon, its count and A, B");
+        }
     }
 
     /// The labels, edges and lists of a construction.

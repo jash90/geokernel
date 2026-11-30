@@ -1050,7 +1050,11 @@ mod tests {
             ("w = Union(p, q, q)", "`Union` does not take 3 argument(s)"),
             ("w = Union(A, B)", "`A` is a point, expected a polygon"),
             ("w = Union(p, A)", "`A` is a point, expected a polygon"),
-            ("w = Union(p, {1, 2})", "unknown object `{1, 2}`"),
+            // the list literal is evaluated first (`resArgs`), then refused
+            (
+                "w = Union(p, {1, 2})",
+                "`{1, 2}` is a list, expected a polygon",
+            ),
             // the union of a list keeps the message of the list commands
             (
                 "w = Union({1, 2}, p)",

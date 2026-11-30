@@ -1829,8 +1829,8 @@ mod tests {
             })
             .unwrap();
         let steps: Vec<_> = replay_method(method).collect();
-        assert!(steps[0].blocks_later_steps());
-        assert!(steps[1].pass.is_some());
+        // the 2D distances before it agree (the point and the inline polygon)
+        assert!(steps[0].pass.is_some() && steps[1].pass.is_some());
         let planes = &steps[2];
         assert_eq!(planes.category, Some(Category::UnsupportedForm));
         assert!(planes.disagreements[0].why.contains("3D planes"));

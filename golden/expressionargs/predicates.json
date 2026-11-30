@@ -1,0 +1,161 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-predicates-001",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "D = (6, 4)",
+        "a = 2",
+        "b = 3",
+        "g = Line(A, B)",
+        "l = {A, B, C}",
+        "b1 = AreCollinear(A, 2A, 3A)",
+        "b2 = AreParallel(Line(A, B), g)",
+        "b3 = ArePerpendicular(Line(A, B), PerpendicularLine(A, g))",
+        "b4 = AreConcyclic(A, B, C, D)",
+        "b5 = AreEqual(2A, A + A)",
+        "b6 = AreEqual(a + b, 5)",
+        "b7 = AreConcurrent(g, Line(A, C), PerpendicularLine(A, g))",
+        "b8 = IsInRegion(2A, Circle(A, 3))",
+        "b9 = AreEqual(Midpoint(A, B), Center(Circle(A, B)))",
+        "b10 = AreCollinear(Midpoint(A, B), Midpoint(B, C), Midpoint(A, C))",
+        "b11 = AreEqual(Element(l, 1), A)",
+        "b12 = IsInRegion(Midpoint(A, B), Polygon(A, B, C))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "D", "x": 2.0, "y": 3.0 },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 1.0, "b": 3.0, "c": -7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "b1": { "type": "boolean", "defined": true, "value": true },
+          "b2": { "type": "boolean", "defined": true, "value": true },
+          "b3": { "type": "boolean", "defined": true, "value": true },
+          "b4": { "type": "boolean", "defined": true, "value": false },
+          "b5": { "type": "boolean", "defined": true, "value": true },
+          "b6": { "type": "boolean", "defined": true, "value": true },
+          "b7": { "type": "boolean", "defined": true, "value": true },
+          "b8": { "type": "boolean", "defined": true, "value": true },
+          "b9": { "type": "boolean", "defined": true, "value": false },
+          "b10": { "type": "boolean", "defined": true, "value": false },
+          "b11": { "type": "boolean", "defined": true, "value": true },
+          "b12": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "D": { "type": "point", "defined": true, "x": 6.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "b1": { "type": "boolean", "defined": true, "value": true },
+          "b2": { "type": "boolean", "defined": true, "value": true },
+          "b3": { "type": "boolean", "defined": true, "value": true },
+          "b4": { "type": "boolean", "defined": true, "value": false },
+          "b5": { "type": "boolean", "defined": true, "value": true },
+          "b6": { "type": "boolean", "defined": true, "value": true },
+          "b7": { "type": "boolean", "defined": true, "value": true },
+          "b8": { "type": "boolean", "defined": true, "value": false },
+          "b9": { "type": "boolean", "defined": true, "value": false },
+          "b10": { "type": "boolean", "defined": true, "value": false },
+          "b11": { "type": "boolean", "defined": true, "value": true },
+          "b12": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "b1": { "type": "boolean", "defined": true, "value": true },
+          "b2": { "type": "boolean", "defined": true, "value": true },
+          "b3": { "type": "boolean", "defined": true, "value": true },
+          "b4": { "type": "boolean", "defined": true, "value": false },
+          "b5": { "type": "boolean", "defined": true, "value": true },
+          "b6": { "type": "boolean", "defined": true, "value": true },
+          "b7": { "type": "boolean", "defined": true, "value": true },
+          "b8": { "type": "boolean", "defined": true, "value": false },
+          "b9": { "type": "boolean", "defined": true, "value": false },
+          "b10": { "type": "boolean", "defined": true, "value": false },
+          "b11": { "type": "boolean", "defined": true, "value": true },
+          "b12": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "b1": { "type": "boolean", "defined": true, "value": true },
+          "b2": { "type": "boolean", "defined": true, "value": true },
+          "b3": { "type": "boolean", "defined": true, "value": true },
+          "b4": { "type": "boolean", "defined": true, "value": false },
+          "b5": { "type": "boolean", "defined": true, "value": true },
+          "b6": { "type": "boolean", "defined": true, "value": false },
+          "b7": { "type": "boolean", "defined": true, "value": true },
+          "b8": { "type": "boolean", "defined": true, "value": false },
+          "b9": { "type": "boolean", "defined": true, "value": false },
+          "b10": { "type": "boolean", "defined": true, "value": false },
+          "b11": { "type": "boolean", "defined": true, "value": true },
+          "b12": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

@@ -170,7 +170,7 @@ fn errors_leave_the_construction_unchanged() {
         "b = sgn(A)",
         "b = ((((1",
         "b = 1 / Line(A, A)",
-        "b = Distance(A, Midpoint(A, A))",
+        "b = Distance(A, x(A))",
         "b = sin",
         "a = a + 2",
     ] {

@@ -719,7 +719,7 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `arithmetic/ArithmeticTest.java:388` | **cascade.** With `g + f`, GeoGebra returns `?`. The kernel cannot resolve `f`. Step `arithmetic/ArithmeticTest.java:384` supplies that label in the reference and fails in kernel replay. |
 | `commands/CmdCopyFreeObjectTest.java:31` | **cascade.** With `myCopy`, GeoGebra returns `{(3 * 1)}`. The kernel cannot resolve `myCopy`. Step `commands/CmdCopyFreeObjectTest.java:29` supplies that label in the reference and fails in kernel replay. |
 | `commands/CmdCopyFreeObjectTest.java:41` | **cascade.** With `myCopy2`, GeoGebra returns `{(3 * 1) + x + y}`. The kernel cannot resolve `myCopy2`. Step `commands/CmdCopyFreeObjectTest.java:39` supplies that label in the reference and fails in kernel replay. |
-| `commands/CommandsTest.java:1433` | **cascade.** With `r`, GeoGebra returns `3x + y = -12`. The kernel cannot resolve `r`. Step `commands/CommandsTest.java:1431` supplies that label in the reference and fails in kernel replay. |
+| `commands/CommandsTest.java:1433` | **incomplete-context.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `3x + y = -12` |
 | `commands/CommandsTest.java:175` | **cascade.** With `g:Intersect(e1,e2)`, GeoGebra returns `X = (NaN, NaN, NaN) + λ (NaN, NaN, NaN)`. The kernel cannot resolve `e1`. Step `commands/CommandsTest.java:171` supplies that label in the reference and fails in kernel replay. |
 | `commands/CommandsTest.java:178` | **cascade.** With `g`, GeoGebra returns `X = (0, 0, 0) + λ (1, 1, 1)`. The kernel cannot resolve `g`. Step `commands/CommandsTest.java:175` supplies that label in the reference and fails in kernel replay. |
 | `commands/CommandsTest.java:187` | **cascade.** With `g:AngleBisector(e1,e2)`, GeoGebra returns `X = (?, ?, ?)`, `X = (?, ?, ?)`. The kernel cannot resolve `e1`. Step `commands/CommandsTest.java:183` supplies that label in the reference and fails in kernel replay. |
@@ -742,7 +742,7 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/RedefineTest.java:237` | **cascade.** With `P`, GeoGebra returns `(7, 7)`. The kernel cannot resolve `P`. Step `commands/RedefineTest.java:235` supplies that label in the reference and fails in kernel replay. |
 | `commands/RedefineTest.java:311` | **cascade.** With `A`, GeoGebra returns `(NaN, NaN)`. The kernel cannot resolve `A`. Step `commands/RedefineTest.java:309` supplies that label in the reference and fails in kernel replay. |
 | `commands/RedefineTest.java:350` | **cascade.** GeoGebra evaluates `f'(x)` to the function `2 * x`. The kernel reports unknown command `f'` because step `commands/RedefineTest.java:346` fails to create that function. |
-| `commands/TranslateTest.java:29` | **cascade.** With `f_1(x) = Translate(f, u)`, GeoGebra returns `If[0 < x - 4 < k, 2 + x - 4, 1 < x - 4 < 2, -1]`. The kernel cannot resolve `u`. Step `commands/TranslateTest.java:28` supplies that label in the reference and fails in kernel replay. |
+| `commands/TranslateTest.java:29` | **unsupported-command.** the kernel refuses the input: `Translate(f,u)` is a function, not a number, a point, a boolean or a segment |
 | `commands/TranslateTest.java:30` | **cascade.** GeoGebra evaluates `f_1(4.5)` to `2.5`. The kernel reports unknown command `f_1` because step `commands/TranslateTest.java:29` fails to create that function. |
 | `geos/GeoInputBoxLinkedGeoTest.java:888` | **cascade.** With `f`, GeoGebra returns `w + ί`. The kernel cannot resolve `f`. Step `geos/GeoInputBoxLinkedGeoTest.java:881` supplies that label in the reference and fails in kernel replay. |
 | `commands/CommandsUsingMockedCasTest.java:154`, `commands/CommandsUsingMockedCasTest.java:160`, `commands/CommandsUsingMockedCasTest.java:166`, `commands/CommandsUsingMockedCasTest.java:172` | **dummy-cas-expectation.** List { len: 3 } does not match `?` (expected undefined, kernel has a value) |
@@ -779,7 +779,6 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:140`, `commands/RedefineTest.java:345` | **incomplete-context.** values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `x^(2)` |
 | `commands/CommandsTest.java:141` | **incomplete-context.** values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `1 / x` |
 | `commands/CommandsTest.java:142` | **incomplete-context.** string `If[0 < x ≤ 2, x^(2), If[x > 2, 1 / x]]`, the reference prints `If[0 < x ≤ 2, x^(2), x > 2, 1 / x]` |
-| `commands/CommandsTest.java:1429` | **incomplete-context.** the kernel refuses the input: `Dilate` does not take 5 argument(s) |
 | `commands/CommandsTest.java:145` | **incomplete-context.** string `If[x ≤ 2, x^(2), If[x > 2, 1 / x]]`, the reference prints `If[x ≤ 2, x^(2), x > 2, 1 / x]` |
 | `commands/CommandsTest.java:146` | **incomplete-context.** string `If[0 < x ≤ 2, f(x), If[x > 2, g(x)]]`, the reference prints `If[0 < x ≤ 2, x^(2), x > 2, 1 / x]` |
 | `commands/CommandsTest.java:149` | **incomplete-context.** string `If[0 < x ≤ 2, f(x), If[2 < x < 4, g(x)]]`, the reference prints `If[0 < x ≤ 2, x^(2), 2 < x < 4, 1 / x]` |
@@ -801,7 +800,6 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:2833` | **incomplete-context.** the kernel refuses the input: `Reflect` does not take 5 argument(s) |
 | `commands/CommandsTest.java:2837`, `commands/CommandsTest.java:3938` | **incomplete-context.** the kernel refuses the input: unknown command `ToolImage` |
 | `commands/CommandsTest.java:2838` | **incomplete-context.** the kernel refuses the input: unknown object `picT` |
-| `commands/CommandsTest.java:3259` | **incomplete-context.** the kernel refuses the input: `Perimeter` does not take 6 argument(s) |
 | `commands/CommandsTest.java:3263` | **incomplete-context.** class `GeoLocus` has no schema object (unsupported-type); string `Locus[Q, P]` |
 | `commands/CommandsTest.java:3264` | **incomplete-context.** the kernel refuses the input: unexpected `[` |
 | `commands/CommandsTest.java:347` | **incomplete-context.** the kernel refuses the input: unknown object `pia` |
@@ -820,7 +818,7 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:3939` | **incomplete-context.** the kernel refuses the input: unknown command `SetImage` |
 | `commands/CommandsTest.java:431`, `commands/CommandsTest.java:433`, `commands/CommandsTest.java:434` | **incomplete-context.** the kernel refuses the input: unknown command `Zip` |
 | `commands/CommandsTest.java:4464` | **incomplete-context.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 1.4142135623730951` |
-| `commands/CommandsTest.java:4465` | **incomplete-context.** the kernel refuses the input: unknown object `42` |
+| `commands/CommandsTest.java:4465` | **incomplete-context.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = -0.39998531498835127x + 15.882861681595118` |
 | `commands/CommandsTest.java:508`, `commands/CommandsTest.java:518`, `commands/CommandsTest.java:528`, `commands/CommandsTest.java:538`, `commands/CommandsTest.java:548`, `commands/RedefineTest.java:423`, `commands/RedefineTest.java:424`, `geos/GeoInputBoxLinkedGeoTest.java:355`, `geos/GeoInputBoxLinkedGeoTest.java:362` | **incomplete-context.** the kernel refuses the input: unknown command `SetValue` |
 | `commands/CommandsTest.java:590` | **incomplete-context.** class `GeoFunctionNVar` has no schema object (unsupported-type); string `(2 * x) + (0 * y)` |
 | `commands/CommandsTest.java:591` | **incomplete-context.** class `GeoFunctionNVar` has no schema object (unsupported-type); string `(0 * x) + (3 * y)` |
@@ -960,41 +958,34 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `arithmetic/ArithmeticTest.java:384` | **unsupported-command.** the kernel refuses the input: `f(x):` is not a valid object name |
 | `commands/CmdCopyFreeObjectTest.java:29`, `commands/CmdCopyFreeObjectTest.java:39`, `commands/CommandsTest.java:1208` | **unsupported-command.** the kernel refuses the input: unknown command `CopyFreeObject` |
 | `commands/CmdImplicitSurfaceTest.java:38` | **unsupported-command.** the kernel refuses the input: unknown command `ImplicitSurface` |
-| `commands/CommandsIn2DAppTest.java:44` | **unsupported-command.** the kernel refuses the input: `OrthogonalLine` does not take 3 argument(s) |
+| `commands/CommandsIn2DAppTest.java:44` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 0` |
 | `commands/CommandsIn2DAppTest.java:45` | **unsupported-command.** the kernel refuses the input: `OrthogonalLine` does not take 4 argument(s) |
 | `commands/CommandsTest.java:1038`, `commands/CommandsTest.java:1064`, `commands/CommandsTest.java:1090` | **unsupported-command.** the kernel refuses the input: unknown command `Cube` |
-| `commands/CommandsTest.java:1165`, `commands/CommandsTest.java:1167`, `commands/CommandsTest.java:1170`, `commands/CommandsTest.java:1175`, `commands/CommandsTest.java:1176` | **unsupported-command.** the kernel refuses the input: `ClosestPoint` does not take 3 argument(s) |
-| `commands/CommandsTest.java:1173` | **unsupported-command.** the kernel refuses the input: `ClosestPoint` does not take 8 argument(s) |
+| `commands/CommandsTest.java:1167`, `commands/CommandsTest.java:1170` | **unsupported-command.** the kernel refuses the input: `ClosestPoint` does not take 3 argument(s) |
 | `commands/CommandsTest.java:1181`, `commands/CommandsTest.java:1183` | **unsupported-command.** the kernel refuses the input: unknown command `Coefficients` |
-| `commands/CommandsTest.java:1230`, `commands/CommandsTest.java:1231` | **unsupported-command.** the kernel refuses the input: `CrossRatio` does not take 8 argument(s) |
 | `commands/CommandsTest.java:1291` | **unsupported-command.** the kernel refuses the input: unknown command `ClosestPointRegion` |
 | `commands/CommandsTest.java:1296`, `commands/CommandsTest.java:1297`, `commands/CommandsTest.java:2543` | **unsupported-command.** the kernel refuses the input: unknown command `DataFunction` |
-| `commands/CommandsTest.java:1359` | **unsupported-command.** the kernel refuses the input: `ConjugateDiameter` does not take 3 argument(s) |
-| `commands/CommandsTest.java:1369` | **unsupported-command.** the kernel refuses the input: unknown command `Directrix` |
-| `commands/CommandsTest.java:1374` | **unsupported-command.** the kernel refuses the input: `Distance` does not take 7 argument(s) |
-| `commands/CommandsTest.java:1377` | **unsupported-command.** the kernel refuses the input: `Distance` does not take 8 argument(s) |
+| `commands/CommandsTest.java:1359` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 0` |
+| `commands/CommandsTest.java:1369` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 4.5` |
 | `commands/CommandsTest.java:1378`, `commands/CommandsTest.java:1379` | **unsupported-command.** the kernel refuses the input: `Distance` does not take 10 argument(s) |
 | `commands/CommandsTest.java:1380` | **unsupported-command.** the kernel refuses the input: `Distance` does not take 12 argument(s) |
 | `commands/CommandsTest.java:1531`, `commands/CommandsTest.java:1532` | **unsupported-command.** the kernel refuses the input: unknown command `Dot` |
 | `commands/CommandsTest.java:1548` | **unsupported-command.** the kernel refuses the input: unknown command `DynamicCoordinates` |
-| `commands/CommandsTest.java:1553` | **unsupported-command.** the kernel refuses the input: unknown command `Eccentricity` |
-| `commands/CommandsTest.java:1565` | **unsupported-command.** the kernel refuses the input: `Ellipse` does not take 6 argument(s) |
-| `commands/CommandsTest.java:1569` | **unsupported-command.** the kernel refuses the input: `Ellipse` does not take 5 argument(s) |
+| `commands/CommandsTest.java:1565` | **text-formatting.** values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `34.98700805481898x² + 4x y + 37.98700805481898y² - 107.96102416445694x - 62.98051208222847y = -21.77272535465181` |
+| `commands/CommandsTest.java:1569` | **text-formatting.** values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `256x² + 256y² - 1536x - 170.66666666666666y = 1763.5555555555557` |
 | `commands/CommandsTest.java:1572` | **unsupported-command.** the kernel refuses the input: `Ellipse` does not take 8 argument(s) |
 | `commands/CommandsTest.java:1580` | **unsupported-command.** the kernel refuses the input: unknown command `Ends` |
-| `commands/CommandsTest.java:1696` | **unsupported-command.** the kernel refuses the input: unknown command `SemiMajorAxisLength` |
 | `commands/CommandsTest.java:1716` | **unsupported-command.** the kernel refuses the input: unknown command `FitExp` |
 | `commands/CommandsTest.java:1723` | **unsupported-command.** the kernel refuses the input: unknown command `FitGrowth` |
 | `commands/CommandsTest.java:1753` | **unsupported-command.** the kernel refuses the input: unknown command `FitLogistic` |
 | `commands/CommandsTest.java:1789`, `commands/CommandsTest.java:1790` | **unsupported-command.** the kernel refuses the input: unknown command `FitImplicit` |
-| `commands/CommandsTest.java:1802` | **unsupported-command.** the kernel refuses the input: unknown command `Focus` |
 | `commands/CommandsTest.java:1834`, `commands/CommandsTest.java:1839`, `commands/CommandsTest.java:1844`, `commands/CommandsTest.java:1848`, `commands/CommandsTest.java:1853`, `commands/CommandsTest.java:1858`, `commands/CommandsTest.java:1862` | **unsupported-command.** the kernel refuses the input: unknown command `FrequencyTable` |
 | `commands/CommandsTest.java:1928`, `commands/CommandsTest.java:1929` | **unsupported-command.** the kernel refuses the input: unknown command `Height` |
-| `commands/CommandsTest.java:1960` | **unsupported-command.** the kernel refuses the input: `Hyperbola` does not take 6 argument(s) |
-| `commands/CommandsTest.java:1964` | **unsupported-command.** the kernel refuses the input: `Hyperbola` does not take 5 argument(s) |
+| `commands/CommandsTest.java:1960` | **text-formatting.** values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `0.7907697229588069x² + 4x y + 3.790769722958807y² - 5.37230916887642x - 11.68615458443821y = -8.474188225595094` |
+| `commands/CommandsTest.java:1964` | **text-formatting.** values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `256x² + 256y² - 1536x - 170.66666666666666y = 1763.5555555555557` |
 | `commands/CommandsTest.java:1967` | **unsupported-command.** the kernel refuses the input: `Hyperbola` does not take 8 argument(s) |
 | `commands/CommandsTest.java:2059` | **unsupported-command.** the kernel refuses the input: unknown command `IFactor` |
-| `commands/CommandsTest.java:2073` | **unsupported-command.** the kernel refuses the input: `Incircle` does not take 6 argument(s) |
+| `commands/CommandsTest.java:2073` | **text-formatting.** values agree but `GeoConic` of kind circle has no the reference-style text yet; the reference prints `(x - 2.0245848862665516)² + (y - 0.575603044305899)² = 0.006180493369736152` |
 | `commands/CommandsTest.java:2090` | **unsupported-command.** the kernel refuses the input: unknown command `Insert` |
 | `commands/CommandsTest.java:2095`, `commands/CommandsTest.java:2096` | **unsupported-command.** the kernel refuses the input: unknown command `IntegralBetween` |
 | `commands/CommandsTest.java:2214`, `commands/CommandsTest.java:2217` | **unsupported-command.** the kernel refuses the input: unknown command `IntersectConic` |
@@ -1007,41 +998,37 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:2412`, `commands/CommandsTest.java:2413`, `commands/CommandsTest.java:2415`, `commands/CommandsTest.java:2465` | **unsupported-command.** the kernel refuses the input: unknown command `IsFactored` |
 | `commands/CommandsTest.java:2483`, `commands/CommandsTest.java:2484`, `commands/CommandsTest.java:2485`, `commands/CommandsTest.java:2486`, `commands/CommandsTest.java:2488` | **unsupported-command.** the kernel refuses the input: unknown command `IsInRegion` |
 | `commands/CommandsTest.java:2570` | **unsupported-command.** the kernel refuses the input: unknown command `LeftSum` |
-| `commands/CommandsTest.java:2581` | **unsupported-command.** the kernel refuses the input: `Length` does not take 5 argument(s) |
 | `commands/CommandsTest.java:2589` | **unsupported-command.** the kernel refuses the input: `freehandFunc` is a function, expected a segment or point or locus |
 | `commands/CommandsTest.java:2603`, `commands/CommandsTest.java:2604`, `commands/CommandsTest.java:2606`, `commands/CommandsTest.java:2607` | **unsupported-command.** the kernel refuses the input: `Line` does not take 5 argument(s) |
 | `commands/CommandsTest.java:2605`, `commands/CommandsTest.java:2608` | **unsupported-command.** the kernel refuses the input: `Line` does not take 6 argument(s) |
-| `commands/CommandsTest.java:2613`, `commands/CommandsTest.java:2614` | **unsupported-command.** the kernel refuses the input: `PerpendicularBisector` does not take 4 argument(s) |
+| `commands/CommandsTest.java:2613`, `commands/CommandsTest.java:2614` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + 0.5y = -1.125` |
 | `commands/CommandsTest.java:2645` | **unsupported-command.** the kernel refuses the input: `Locus(Q, slider)` needs a point that depends on the slider `slider` |
 | `commands/CommandsTest.java:2672` | **unsupported-command.** the kernel refuses the input: unknown command `LowerSum` |
 | `commands/CommandsTest.java:2729` | **unsupported-command.** the kernel refuses the input: unknown command `MeanX` |
 | `commands/CommandsTest.java:2734` | **unsupported-command.** the kernel refuses the input: unknown command `MeanY` |
-| `commands/CommandsTest.java:2745`, `commands/CommandsTest.java:2747` | **unsupported-command.** the kernel refuses the input: `Midpoint` does not take 4 argument(s) |
-| `commands/CommandsTest.java:2777`, `commands/CommandsTest.java:2792`, `commands/CommandsTest.java:2814` | **unsupported-command.** the kernel refuses the input: `Reflect` does not take 6 argument(s) |
-| `commands/CommandsTest.java:2793`, `commands/CommandsTest.java:2822` | **unsupported-command.** the kernel refuses the input: `Reflect` does not take 7 argument(s) |
+| `commands/CommandsTest.java:2777`, `commands/CommandsTest.java:2814` | **unsupported-command.** the kernel refuses the input: `Reflect` does not take 6 argument(s) |
+| `commands/CommandsTest.java:2822` | **unsupported-command.** the kernel refuses the input: `Reflect` does not take 7 argument(s) |
 | `commands/CommandsTest.java:2795` | **unsupported-command.** the kernel refuses the input: `Reflect` does not take 14 argument(s) |
 | `commands/CommandsTest.java:2858` | **unsupported-command.** the kernel refuses the input: unknown command `Name` |
 | `commands/CommandsTest.java:2881`, `commands/CommandsTest.java:2923` | **unsupported-command.** the kernel refuses the input: unknown command `Net` |
 | `commands/CommandsTest.java:3023` | **unsupported-command.** the kernel refuses the input: `Slope` does not take 4 argument(s) |
 | `commands/CommandsTest.java:3042` | **unsupported-command.** the kernel refuses the input: `Segment` does not take 4 argument(s) |
 | `commands/CommandsTest.java:3108` | **unsupported-command.** the kernel refuses the input: unknown command `OsculatingCircle` |
-| `commands/CommandsTest.java:3114` | **unsupported-command.** the kernel refuses the input: `PerpendicularLine` does not take 3 argument(s) |
-| `commands/CommandsTest.java:3115` | **unsupported-command.** the kernel refuses the input: `PerpendicularLine` does not take 6 argument(s) |
-| `commands/CommandsTest.java:3116`, `commands/CommandsTest.java:3118`, `commands/CommandsTest.java:3125` | **unsupported-command.** the kernel refuses the input: `PerpendicularLine` does not take 4 argument(s) |
+| `commands/CommandsTest.java:3114` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + y = 1` |
+| `commands/CommandsTest.java:3115` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + y = 1` |
+| `commands/CommandsTest.java:3118`, `commands/CommandsTest.java:3125` | **unsupported-command.** the kernel refuses the input: `PerpendicularLine` does not take 4 argument(s) |
+| `commands/CommandsTest.java:3116` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x - 3y = -7` |
 | `commands/CommandsTest.java:3119` | **unsupported-command.** the kernel refuses the input: `PerpendicularLine` does not take 7 argument(s) |
 | `commands/CommandsTest.java:3122`, `commands/CommandsTest.java:3126`, `commands/CommandsTest.java:3129` | **unsupported-command.** the kernel refuses the input: `PerpendicularLine` does not take 5 argument(s) |
 | `commands/CommandsTest.java:3137`, `commands/CommandsTest.java:3138` | **unsupported-command.** the kernel refuses the input: unknown command `OrthogonalPlane` |
 | `commands/CommandsTest.java:314` | **unsupported-command.** the kernel refuses the input: cannot evaluate command input `s` |
-| `commands/CommandsTest.java:3157` | **unsupported-command.** the kernel refuses the input: `Parabola` does not take 3 argument(s) |
-| `commands/CommandsTest.java:3162` | **unsupported-command.** the kernel refuses the input: unknown command `Parameter` |
+| `commands/CommandsTest.java:3157` | **text-formatting.** values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `x² - 2x y + y² + 30x + 30y = 285` |
 | `commands/CommandsTest.java:3172`, `commands/CommandsTest.java:3173`, `commands/CommandsTest.java:3174`, `commands/CommandsTest.java:3175`, `commands/CommandsTest.java:3176`, `commands/CommandsTest.java:3177`, `commands/CommandsTest.java:3180` | **unsupported-command.** the kernel refuses the input: unknown command `ParseToFunction` |
 | `commands/CommandsTest.java:3185`, `commands/CommandsTest.java:3186`, `commands/CommandsTest.java:3189`, `commands/CommandsTest.java:3190` | **unsupported-command.** the kernel refuses the input: unknown command `ParseToNumber` |
 | `commands/CommandsTest.java:3213`, `commands/CommandsTest.java:3214`, `commands/CommandsTest.java:3215`, `commands/CommandsTest.java:3216`, `commands/CommandsTest.java:3217`, `commands/CommandsTest.java:3218`, `commands/CommandsTest.java:3219` | **unsupported-command.** the kernel refuses the input: unknown command `Plane` |
 | `commands/CommandsTest.java:3224`, `commands/CommandsTest.java:3225` | **unsupported-command.** the kernel refuses the input: unknown command `PlaneBisector` |
 | `commands/CommandsTest.java:3282`, `commands/CommandsTest.java:3283` | **unsupported-command.** the kernel refuses the input: unknown command `PerpendicularPlane` |
-| `commands/CommandsTest.java:3306` | **unsupported-command.** the kernel refuses the input: `Point` takes a path, or a path and a number |
-| `commands/CommandsTest.java:3314` | **unsupported-command.** the kernel refuses the input: `PointIn` takes one region |
-| `commands/CommandsTest.java:3324` | **unsupported-command.** the kernel refuses the input: `Polar` does not take 3 argument(s) |
+| `commands/CommandsTest.java:3324` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 1` |
 | `commands/CommandsTest.java:3332` | **unsupported-command.** the kernel refuses the input: unknown command `Polygon` |
 | `commands/CommandsTest.java:3363` | **unsupported-command.** the kernel refuses the input: unknown command `Polynomial` |
 | `commands/CommandsTest.java:3439`, `commands/CommandsTest.java:3442` | **unsupported-command.** the kernel refuses the input: the command needs a list of numbers |
@@ -1053,26 +1040,21 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:3537`, `commands/CommandsTest.java:3538` | **unsupported-command.** the kernel refuses the input: unknown command `RandomUniform` |
 | `commands/CommandsTest.java:3545`, `commands/CommandsTest.java:3546`, `commands/CommandsTest.java:3547` | **unsupported-command.** the kernel refuses the input: unknown command `RandomPointIn` |
 | `commands/CommandsTest.java:3552`, `commands/CommandsTest.java:3553`, `commands/CommandsTest.java:3554` | **unsupported-command.** the kernel refuses the input: unknown command `RandomDiscrete` |
-| `commands/CommandsTest.java:3567`, `commands/CommandsTest.java:3568` | **unsupported-command.** the kernel refuses the input: `Ray` does not take 4 argument(s) |
+| `commands/CommandsTest.java:3567` | **text-formatting.** values agree but `GeoRay` of kind ray has no the reference-style text yet; the reference prints `-0.6666666666666667x - 2y = -2.6666666666666665` |
+| `commands/CommandsTest.java:3568` | **text-formatting.** values agree but `GeoRay` of kind ray has no the reference-style text yet; the reference prints `-x + y = -2.6666666666666665` |
 | `commands/CommandsTest.java:3574`, `commands/CommandsTest.java:3575`, `commands/CommandsTest.java:3576`, `commands/CommandsTest.java:3577`, `commands/CommandsTest.java:3578`, `commands/CommandsTest.java:3579`, `commands/CommandsTest.java:3580`, `commands/CommandsTest.java:3581`, `commands/CommandsTest.java:3582`, `commands/CommandsTest.java:3583`, `commands/CommandsTest.java:3586` | **unsupported-command.** the kernel refuses the input: unknown command `RandomPolynomial` |
 | `commands/CommandsTest.java:3591` | **unsupported-command.** the kernel refuses the input: unknown command `RectangleSum` |
-| `commands/CommandsTest.java:3746` | **unsupported-command.** the kernel refuses the input: `Rotate` does not take 6 argument(s) |
-| `commands/CommandsTest.java:3747` | **unsupported-command.** the kernel refuses the input: `Rotate` does not take 8 argument(s) |
 | `commands/CommandsTest.java:3781` | **unsupported-command.** the kernel refuses the input: unknown command `RSquare` |
 | `commands/CommandsTest.java:3786`, `commands/CommandsTest.java:3787` | **unsupported-command.** the kernel refuses the input: unknown command `Sample` |
 | `commands/CommandsTest.java:3810` | **unsupported-command.** the kernel refuses the input: unknown command `SampleSDX` |
 | `commands/CommandsTest.java:3815` | **unsupported-command.** the kernel refuses the input: unknown command `SampleSDY` |
 | `commands/CommandsTest.java:3838` | **unsupported-command.** the kernel refuses the input: unknown command `SDX` |
 | `commands/CommandsTest.java:3843` | **unsupported-command.** the kernel refuses the input: unknown command `SDY` |
-| `commands/CommandsTest.java:3853` | **unsupported-command.** the kernel refuses the input: unknown command `SemiMinorAxisLength` |
 | `commands/CommandsTest.java:3870` | **unsupported-command.** the kernel refuses the input: unknown command `SelectedElement` |
 | `commands/CommandsTest.java:3875` | **unsupported-command.** the kernel refuses the input: unknown command `SelectedIndex` |
-| `commands/CommandsTest.java:3886` | **unsupported-command.** the kernel refuses the input: `Semicircle` does not take 4 argument(s) |
-| `commands/CommandsTest.java:4123` | **unsupported-command.** the kernel refuses the input: `Shear` does not take 7 argument(s) |
 | `commands/CommandsTest.java:4184`, `commands/RedefineTest.java:213` | **unsupported-command.** the kernel refuses the input: unknown command `Shuffle` |
 | `commands/CommandsTest.java:4207` | **unsupported-command.** the kernel refuses the input: `Slider` does not take 9 argument(s) |
 | `commands/CommandsTest.java:4301`, `commands/CommandsTest.java:4306` | **unsupported-command.** the kernel refuses the input: unknown command `StemPlot` |
-| `commands/CommandsTest.java:4336`, `commands/CommandsTest.java:4337` | **unsupported-command.** the kernel refuses the input: `Stretch` does not take 7 argument(s) |
 | `commands/CommandsTest.java:4347`, `commands/CommandsTest.java:4348`, `commands/CommandsTest.java:4349`, `commands/CommandsTest.java:4350`, `commands/CommandsTest.java:4352`, `commands/CommandsTest.java:4355`, `commands/CommandsTest.java:4356` | **unsupported-command.** the kernel refuses the input: unknown command `Sum` |
 | `commands/CommandsTest.java:4359` | **unsupported-command.** the kernel refuses the input: `y` is a reserved name |
 | `commands/CommandsTest.java:4364` | **unsupported-command.** the kernel refuses the input: unknown command `SumSquaredErrors` |
@@ -1082,10 +1064,8 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:4549`, `commands/CommandsTest.java:4550` | **unsupported-command.** the kernel refuses the input: unknown command `TMean2Estimate` |
 | `commands/CommandsTest.java:4555` | **unsupported-command.** the kernel refuses the input: unknown command `Top` |
 | `commands/CommandsTest.java:4599` | **unsupported-command.** the kernel refuses the input: `Translate` does not take 7 argument(s) |
-| `commands/CommandsTest.java:4600`, `commands/CommandsTest.java:4601` | **unsupported-command.** the kernel refuses the input: `Translate` does not take 4 argument(s) |
+| `commands/CommandsTest.java:4600` | **unsupported-command.** the kernel refuses the input: `Translate` does not take 4 argument(s) |
 | `commands/CommandsTest.java:4611` | **unsupported-command.** the kernel refuses the input: unknown command `TrapezoidalSum` |
-| `commands/CommandsTest.java:4624`, `commands/CommandsTest.java:4625` | **unsupported-command.** the kernel refuses the input: `TriangleCenter` does not take 7 argument(s) |
-| `commands/CommandsTest.java:4637` | **unsupported-command.** the kernel refuses the input: `Trilinear` does not take 9 argument(s) |
 | `commands/CommandsTest.java:4642`, `commands/CommandsTest.java:4643` | **unsupported-command.** the kernel refuses the input: unknown command `TTest` |
 | `commands/CommandsTest.java:4648` | **unsupported-command.** the kernel refuses the input: unknown command `TTestPaired` |
 | `commands/CommandsTest.java:4653`, `commands/CommandsTest.java:4654` | **unsupported-command.** the kernel refuses the input: unknown command `TTest2` |
@@ -1093,8 +1073,7 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:4665`, `commands/CommandsTest.java:4666` | **unsupported-command.** the kernel refuses the input: unknown command `Type` |
 | `commands/CommandsTest.java:4752` | **unsupported-command.** the kernel refuses the input: `UnitVector` does not take 3 argument(s) |
 | `commands/CommandsTest.java:4811` | **unsupported-command.** the kernel refuses the input: unknown command `UpperSum` |
-| `commands/CommandsTest.java:4824`, `commands/TranslateTest.java:28` | **unsupported-command.** The kernel rejects the two inline point operands to `Vector` with a four-argument arity error. GeoGebra returns the displacement vectors `(2, -0.1333333333333333)` and `(4, 0)`, respectively. |
-| `commands/CommandsTest.java:4835`, `commands/CommandsTest.java:4839` | **unsupported-command.** the kernel refuses the input: unknown command `Vertex` |
+| `commands/CommandsTest.java:4839` | **unsupported-command.** the kernel refuses the input: unknown command `Vertex` |
 | `commands/CommandsTest.java:4872` | **unsupported-command.** the kernel refuses the input: unknown command `Zip` |
 | `commands/CommandsTest.java:4911` | **unsupported-command.** the kernel refuses the input: unknown command `ZProportionTest` |
 | `commands/CommandsTest.java:4916`, `commands/CommandsTest.java:4917` | **unsupported-command.** the kernel refuses the input: unknown command `ZMeanTest` |
@@ -1105,26 +1084,16 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:4943`, `commands/CommandsTest.java:4944` | **unsupported-command.** the kernel refuses the input: unknown command `ZMeanEstimate` |
 | `commands/CommandsTest.java:4949`, `commands/CommandsTest.java:4950` | **unsupported-command.** the kernel refuses the input: unknown command `ZMean2Estimate` |
 | `commands/CommandsTest.java:4980` | **unsupported-command.** the kernel refuses the input: unknown command `Stadium` |
-| `commands/CommandsTest.java:638`, `commands/CommandsTest.java:639` | **unsupported-command.** the kernel refuses the input: `AffineRatio` does not take 6 argument(s) |
-| `commands/CommandsTest.java:662` | **unsupported-command.** the kernel refuses the input: `AngleBisector` does not take 6 argument(s) |
+| `commands/CommandsTest.java:662` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-0.9509826718461247x + 0.3092441718907662y = -1.7473432577468664` |
 | `commands/CommandsTest.java:669` | **unsupported-command.** the kernel refuses the input: unknown command `ANOVA` |
 | `commands/CommandsTest.java:684` | **unsupported-command.** the kernel refuses the input: unexpected `=` |
-| `commands/CommandsTest.java:698`, `commands/CommandsTest.java:699` | **unsupported-command.** the kernel refuses the input: `Area` does not take 6 argument(s) |
-| `commands/CommandsTest.java:704` | **unsupported-command.** the kernel refuses the input: `AreCollinear` does not take 6 argument(s) |
-| `commands/CommandsTest.java:714`, `commands/CommandsTest.java:715`, `commands/CommandsTest.java:716` | **unsupported-command.** the kernel refuses the input: `AreCongruent` does not take 8 argument(s) |
-| `commands/CommandsTest.java:717`, `commands/CommandsTest.java:721` | **unsupported-command.** the kernel refuses the input: `AreCongruent` does not take 20 argument(s) |
-| `commands/CommandsTest.java:729` | **unsupported-command.** the kernel refuses the input: `AreConcyclic` does not take 8 argument(s) |
-| `commands/CommandsTest.java:734` | **unsupported-command.** the kernel refuses the input: `AreEqual` does not take 4 argument(s) |
-| `commands/CommandsTest.java:757` | **unsupported-command.** the kernel refuses the input: unknown command `Axes` |
+| `commands/CommandsTest.java:757` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 0` |
 | `commands/CommandsTest.java:793`, `commands/CommandsTest.java:794` | **unsupported-command.** the kernel refuses the input: unknown command `Bernoulli` |
 | `commands/CommandsTest.java:804`, `commands/CommandsTest.java:805` | **unsupported-command.** the kernel refuses the input: unknown command `BinomialCoefficient` |
 | `commands/CommandsTest.java:815` | **unsupported-command.** the kernel refuses the input: unknown command `Bottom` |
 | `commands/CommandsTest.java:828`, `commands/CommandsTest.java:829` | **unsupported-command.** the kernel refuses the input: unknown command `Button` |
 | `commands/CommandsTest.java:864`, `commands/CommandsTest.java:865`, `commands/CommandsTest.java:866`, `commands/CommandsTest.java:867` | **unsupported-command.** the kernel refuses the input: unknown command `Checkbox` |
-| `commands/CommandsTest.java:901` | **unsupported-command.** the kernel refuses the input: `Circle` does not take 6 argument(s) |
-| `commands/CommandsTest.java:920` | **unsupported-command.** the kernel refuses the input: `CircumcircularArc` does not take 6 argument(s) |
-| `commands/CommandsTest.java:925` | **unsupported-command.** the kernel refuses the input: `CircumcircularSector` does not take 6 argument(s) |
-| `commands/CommandsTest.java:979` | **unsupported-command.** the kernel refuses the input: unknown command `ConstructionStep` |
+| `commands/CommandsTest.java:901` | **text-formatting.** values agree but `GeoConic` of kind circle has no the reference-style text yet; the reference prints `(x - 1)² + (y - 1)² = 1.2500000000000002` |
 | `commands/CommandsUsingMockedCasTest.java:136` | **unsupported-command.** the kernel refuses the input: unknown command `ImplicitDerivative` |
 | `commands/CommandsUsingMockedCasTest.java:178` | **unsupported-command.** the kernel refuses the input: unknown command `PlotSolve` |
 | `commands/CommandsUsingMockedCasTest.java:206` | **unsupported-command.** the kernel refuses the input: unknown command `CASLoaded` |
@@ -1197,42 +1166,29 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:1238` | **unsupported-form.** With `Curvature[ (1,1), circle[(2, 3),2] ]`, GeoGebra returns `0.5`. The kernel refuses the input: unexpected `[`. |
 | `commands/CommandsTest.java:135` | **unsupported-form.** With `s(1,2)*x=1`, GeoGebra returns `((1 + 2) * x) = 1`. The kernel refuses the input: `s(1,2)*x` is not a valid object name. |
 | `commands/CommandsTest.java:1376` | **unsupported-form.** With `Distance[x+y+z=1, x+y+z=2]`, GeoGebra returns `0.5773502691896257`. GeoGebra takes two inline 3D plane equations as arguments. The 2D kernel has no plane kind and tries to resolve the first equation as the label of an existing object. |
-| `commands/CommandsTest.java:1430` | **unsupported-form.** With `Dilate[ (4,5), 2 ]`, GeoGebra returns `(8, 10)`. The kernel treats the inline operand `(4` as an object label. |
-| `commands/CommandsTest.java:1431` | **unsupported-form.** With `r=Dilate(y=-3x-6,2)`, GeoGebra returns `3x + y = -12`. The kernel treats the inline operand `y=-3x-6` as an object label. |
+| `commands/CommandsTest.java:1431` | **incomplete-context.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `3x + y = -12` |
 | `commands/CommandsTest.java:171` | **unsupported-form.** With `e1:x=z`, GeoGebra returns `x = z`. The kernel refuses the input: unexpected `=`. |
 | `commands/CommandsTest.java:172` | **unsupported-form.** With `e2:y=z`, GeoGebra returns `y = z`. The kernel refuses the input: unexpected `=`. |
 | `commands/CommandsTest.java:1784` | **unsupported-form.** With `Coefficients(FitPoly[ Function({0,4,0,1,4,9,16}), 1 ])`, GeoGebra returns `{4, -2}`. The kernel refuses the input: `FitPoly( Function({0,4,0,1,4,9,16}),1 )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:2147` | **unsupported-form.** With `{Intersect(x^2+y^2=25, x y=12)}`, GeoGebra returns `{(-4, -3), (-3, -4), (3, 4), (4, 3)}`. The kernel treats the inline operand `x^2+y^2=25` as an object label. |
 | `commands/CommandsTest.java:2223` | **unsupported-form.** The 2D kernel interprets the coordinate `z` as an unknown object in `IntersectPath[x+y+z=1,x+y-z=1]`. GeoGebra intersects the two inline planes and returns the 3D line `X = (1, 0, 0) + λ (-2, 2, 0)`. |
 | `commands/CommandsTest.java:2224` | **unsupported-form.** The 2D kernel interprets the coordinate `z` as an unknown object in `IntersectPath[x^2+y^2+z^2=4,x+y-z=1]`. GeoGebra intersects the inline sphere and plane and returns a 3D circle centered at `(1/3, 1/3, -1/3)`. |
-| `commands/CommandsTest.java:2571` | **unsupported-form.** With `IsDefined[ LeftSum[ If(x^(2)>9, 1+0 x), -5, 5, 1 ] ]`, GeoGebra returns `false`. The kernel refuses the input: `LeftSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:2576` | **unsupported-form.** With `Length[ Curve(3t,4t,t,0,10), 2, 3 ]`, GeoGebra returns `5`. The kernel refuses the input: `Length( Curve(3t,4t,t,0,10),2,3 )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:2577` | **unsupported-form.** With `Length[ Curve(3t,4t,t,0,10), (3,5),(6,9) ]`, GeoGebra returns `5`. The kernel refuses the input: `Length( Curve(3t,4t,t,0,10),(3,5),(6,9) )`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:2578` | **unsupported-form.** With `Length[ 3/4x, 0, 4 ]`, GeoGebra returns `5`. The kernel treats the inline operand `3/4x` as an object label. |
-| `commands/CommandsTest.java:2579` | **unsupported-form.** With `Length[ x^2, 1, 4 ]`, GeoGebra returns `15.33969`. The kernel treats the inline operand `x^2` as an object label. |
-| `commands/CommandsTest.java:2580` | **unsupported-form.** With `Length[ sqrt(x), 1, 4 ]`, GeoGebra returns `3.16784`. The kernel refuses the input: `Length( sqrt(x),1,4 )`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:2582` | **unsupported-form.** With `Length[ Segment((1,0),(0,0))]`, GeoGebra returns `1`. The kernel refuses the input: `Length( Segment((1,0),(0,0)))`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:2583` | **unsupported-form.** With `Length[ Segment((3,4,12),(0,0))]`, GeoGebra returns `13`. The kernel refuses the input: `Length( Segment((3,4,12),(0,0)))`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:2584` | **unsupported-form.** With `Length[ CircleArc((0,0),(1/pi,0),(0,1))]`, GeoGebra returns `0.5`. The kernel refuses the input: `Length( CircleArc((0,0),(1/pi,0),(0,1)))`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:2634` | **unsupported-form.** With `Locus[ x+y, Point[x^2+y^2=1] ]`, GeoGebra returns `Locus[x + y, Point[x^(2) + y^(2) = 1]]`. The kernel's locus command expects a dependent point and a named mover. It tries to resolve `x+y` as a label. GeoGebra accepts a two-variable expression and an inline point on the circle. |
-| `commands/CommandsTest.java:2635` | **unsupported-form.** With `Locus[ SlopeField[ x/y ], Point[x^2+y^2=1] ]`, GeoGebra returns `Locus[SlopeField[x / y], Point[x^(2) + y^(2) = 1]]`. The kernel treats the inline operand `SlopeField( x/y )` as an object label. |
-| `commands/CommandsTest.java:2673` | **unsupported-form.** With `IsDefined[ LowerSum[ If(x^(2)>9, 1+0 x), -5, 5, 1 ] ]`, GeoGebra returns `false`. The kernel refuses the input: `LowerSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported. |
+| `commands/CommandsTest.java:2634` | **unsupported-type.** class `GeoLocus` has no schema object (unsupported-type); string `Locus[x + y, Point[x^(2) + y^(2) = 1]]` |
+| `commands/CommandsTest.java:2635` | **unsupported-type.** class `GeoLocus` has no schema object (unsupported-type); string `Locus[SlopeField[x / y], Point[x^(2) + y^(2) = 1]]` |
 | `commands/CommandsTest.java:2723` | **unsupported-form.** With `mean[ {3,4,5} ]`, GeoGebra returns `4`. The kernel refuses the input: unexpected `[`. |
 | `commands/CommandsTest.java:2724` | **unsupported-form.** With `mean[ {15,36,39}, {5,12,13} ]`, GeoGebra returns `33.8`. The kernel refuses the input: unexpected `[`. |
-| `commands/CommandsTest.java:2748` | **unsupported-form.** With `Midpoint[(x-1)^2+(y-1)^2=pi]`, GeoGebra returns `(1, 1)`. The kernel treats the inline operand `(x-1)^2+(y-1)^2=pi` as an object label. |
 | `commands/CommandsTest.java:2810` | **unsupported-form.** With `IsDefined[Reflect[(1,0,1) + (cos(t), 2*sin(t), 0), (0,0,0) + (2*cos(t), 2*sin(t), 0)]]`, GeoGebra returns `false`. The kernel refuses the input: `Reflect((1,0,1) + (cos(t),2*sin(t),0),(0,0,0) + (2*cos(t),2*sin(t),0))`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:2816` | **unsupported-form.** With `IsDefined[Reflect[(0,0,1), (0,0) + (2*cos(t), 2*sin(t))]]`, GeoGebra returns `false`. The kernel refuses the input: `Reflect((0,0,1),(0,0) + (2*cos(t),2*sin(t)))`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:2818` | **unsupported-form.** With `IsDefined[Reflect[ImplicitCurve[x^2 + y^2 - 1], (0,0,1) + (2*cos(t), 2*sin(t), 0)]]`, GeoGebra returns `false`. The kernel refuses the input: `Reflect(ImplicitCurve(x^2 + y^2 - 1),(0,0,1) + (2*cos(t),2*sin(t),0))`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:2834` | **unsupported-form.** With `Reflect[x+y,e]`, GeoGebra returns `(0u + 1 (u + v), v, 1u + 0 (u + v))`. The kernel treats the inline operand `x+y` as an object label. |
-| `commands/CommandsTest.java:2836` | **unsupported-form.** With `Reflect[x^3+y^3=0,e]`, GeoGebra returns `?`. The kernel treats the inline operand `x^3+y^3=0` as an object label. |
+| `commands/CommandsTest.java:2834` | **incomplete-context.** the kernel refuses the input: `x+y` is a function, which `Reflect` does not transform |
+| `commands/CommandsTest.java:2836` | **incomplete-context.** the kernel refuses the input: `x^3+y^3=0` is a implicit, which `Reflect` does not transform |
 | `commands/CommandsTest.java:2953` | **unsupported-form.** With `G1(x)=NIntegral(If(x==0,0,sin(x^2)/x^2), 0, 0, 10)`, GeoGebra returns `NIntegral[If[x ≟ 0, 0, sin(x^(2)) / x^(2)], 0, 0, 10]`. The kernel refuses the input: `NIntegral(If(x==0,0,sin(x^2)/x^2),0,0,10)`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:3132` | **unsupported-form.** With `PerpendicularLine[x=1,y=1]`, GeoGebra returns `X = (1, 1, 0) + λ (0, 0, 1)`. The kernel treats the inline operand `x=1` as an object label. |
-| `commands/CommandsTest.java:3144` | **unsupported-form.** With `PerpendicularVector[ Segment((0,0),(3,4)) ]`, GeoGebra returns `(-4, 3)`. The kernel refuses the input: `PerpendicularVector( Segment((0,0),(3,4)) )`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:3258` | **unsupported-form.** With `Perimeter[ x^2+y^2=1 ]`, GeoGebra returns `6.283185307179586`. The kernel treats the inline operand `x^2+y^2=1` as an object label. |
-| `commands/CommandsTest.java:3308` | **unsupported-form.** With `Point[ 0x < 1]`, GeoGebra returns `(0, 0)`. The kernel treats the inline operand `0x < 1` as an object label. |
-| `commands/CommandsTest.java:3309` | **unsupported-form.** With `Point[ 0x > 1]`, GeoGebra returns `(NaN, NaN)`. The kernel treats the inline operand `0x > 1` as an object label. |
-| `commands/CommandsTest.java:3325` | **unsupported-form.** With `Polar[ x+y=17, x^2+y^2=1 ]`, GeoGebra returns `(0.058823529411764705, 0.058823529411764705)`. The kernel treats the inline operand `x+y=17` as an object label. |
-| `commands/CommandsTest.java:3592` | **unsupported-form.** With `IsDefined[ RectangleSum[ If(x^(2)>9, 1+0 x), -5, 5, 1, 0.1 ] ]`, GeoGebra returns `false`. The kernel refuses the input: `RectangleSum( If(x^(2)>9,1+0 x),-5,5,1,0.1 )`: a command inside a command is not supported. |
+| `commands/CommandsTest.java:3132` | **unsupported-command.** the kernel refuses the input: `x=1` is a line, expected a point |
+| `commands/CommandsTest.java:3308` | **unsupported-command.** the kernel refuses the input: `Point` needs a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or curve, and `0x < 1` is a function |
+| `commands/CommandsTest.java:3309` | **unsupported-command.** the kernel refuses the input: `Point` needs a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or curve, and `0x > 1` is a function |
 | `commands/CommandsTest.java:3662` | **unsupported-form.** With `Reflect[sin(x)+sin(y), x+y+z=0]`, GeoGebra returns `((0.33333333333333337 * u) + (-0.6666666666666666 * v) + (-0.6666666666666666 * (sin(u) + sin(v))), (-0.6666666666666666 * u) + (0.33333333333333337 * v) + (-0.6666666666666666 * (sin(u) + sin(v))), (-0.6666666666666666 * u) + (-0.6666666666666666 * v) + (0.33333333333333337 * (sin(u) + sin(v))))`. The kernel treats the inline operand `sin(x)+sin(y)` as an object label. |
 | `commands/CommandsTest.java:3710` | **unsupported-form.** With `{Root(If(-.1<x<2,x^3-x))}`, GeoGebra returns `{(NaN, NaN), (0, 0), (1, 0)}`. The kernel refuses the input: `Root(If(-.1<x<2,x^3-x))`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:3798` | **unsupported-form.** With `stdev[ {1,2,3,4,5} ]`, GeoGebra returns `1.5811388300841898`. The kernel refuses the input: unexpected `[`. |
@@ -1251,19 +1207,13 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:424` | **unsupported-form.** With `x+x-1=y+y+2=z-6+z`, GeoGebra returns `X = (-1.16667, -2.66667, 1.33333) + λ (4, 4, 4)`. The kernel refuses the input: `x+x-1` is not a valid object name. |
 | `commands/CommandsTest.java:4466` | **unsupported-form.** With `Tangent[ Point[Curve[sin(t),cos(t),t,0,3], 0.05], Curve[sin(t),cos(t),t,0,3] ]`, GeoGebra returns `y = -0.1511352180582951x + 1.011356442673664`. The kernel treats the inline operand `Point(Curve(sin(t),cos(t),t,0,3),0.05)` as an object label. |
 | `commands/CommandsTest.java:4469` | **unsupported-form.** With `Tangent[ (1,1), x^2+y^2=1 ]`, GeoGebra returns `y = 1`, `x = 1`. The kernel treats the inline operand `(1,1)` as an object label. |
-| `commands/CommandsTest.java:4470` | **unsupported-form.** With `Tangent[ (1,1), sin(x) ]`, GeoGebra returns `y = 0.5403023058681398x + 0.30116867893975674`. The kernel treats the inline operand `(1,1)` as an object label. |
+| `commands/CommandsTest.java:4470` | **incomplete-context.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 0.5403023058681398x + 0.30116867893975674` |
 | `commands/CommandsTest.java:4476` | **unsupported-form.** With `Tangent[ (0, 1), Curve(cos(z), sin(z), z, 0, π)]`, GeoGebra returns `y = 1`. The kernel treats the inline operand `(0,1)` as an object label. |
-| `commands/CommandsTest.java:4612` | **unsupported-form.** With `IsDefined[ TrapezoidalSum[ If(x^(2)>9, 1+0 x), -5, 5, 1 ] ]`, GeoGebra returns `false`. The kernel refuses the input: `TrapezoidalSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:4739` | **unsupported-form.** With `UnitPerpendicularVector[ Segment((0,0),(3,4)) ]`, GeoGebra returns `(-0.8, 0.6)`. The kernel refuses the input: `UnitPerpendicularVector( Segment((0,0),(3,4)) )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:4742` | **unsupported-form.** With `UnitPerpendicularVector[ 2x+2y+z=1 ]*3`, GeoGebra returns `(2, 2, 1)`. The kernel treats the inline operand `2x+2y+z=1` as an object label. |
-| `commands/CommandsTest.java:4748` | **unsupported-form.** With `UnitVector[ Segment((0,0),(3,4)) ]`, GeoGebra returns `(0.6, 0.8)`. The kernel refuses the input: `UnitVector( Segment((0,0),(3,4)) )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:4751` | **unsupported-form.** With `UnitVector[ Vector((2,2,1)) ]*3`, GeoGebra returns `(2, 2, 1)`. The kernel refuses the input: `UnitVector( Vector((2,2,1)) )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:4753` | **unsupported-form.** With `UnitVector[ Line((0,0,0),(2,2,1)) ]*3`, GeoGebra returns `(2, 2, 1)`. The kernel refuses the input: `UnitVector( Line((0,0,0),(2,2,1)) )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:4769` | **unsupported-command.** With `join=Union[Polygon[(1,1,0),(1,0,0),(0,1,0)],Polygon[(0,0,0),(1,0,0),(0,1,0)]]`, GeoGebra returns `1`, `(1, 0, 0)`, `(0, 0, 0)`, `(0, 1, 0)`, `(1, 1, 0)`, `1`, `1`, `1`, `1`. The kernel refuses the input: the nested `Polygon((1,1,0),(1,0,0),(0,1,0))` has 3D points; expected points or two points and a vertex count. |
-| `commands/CommandsTest.java:4812` | **unsupported-form.** With `IsDefined[ UpperSum[ If(x^(2)>9, 1+0 x), -5, 5, 1 ] ]`, GeoGebra returns `false`. The kernel refuses the input: `UpperSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:4836` | **unsupported-form.** With `Unique({Vertex[ x>y && x>0 && x^2+y^2 < 2 && 4x>y^3 && 4y> x^3]})`, GeoGebra returns `{(0, 0), (1, 1), (1.30208, 0.55189)}`. The kernel refuses the input: `Vertex(...)` inside the list: a command inside a command is not supported. |
-| `commands/CommandsTest.java:4840` | **unsupported-form.** With `Vertex[ Polygon[(0,0),(1,0),(0,1)],2 ]`, GeoGebra returns `(1, 0)`. The kernel treats the inline operand `Polygon((0,0),(1,0),(0,1))` as an object label. |
-| `commands/CommandsTest.java:4841` | **unsupported-form.** With `Vertex[ Segment[(1,0),(0,1)], 1]`, GeoGebra returns `(1, 0)`. The kernel treats the inline operand `Segment((1,0),(0,1))` as an object label. |
 | `commands/CommandsTest.java:4877` | **unsupported-form.** With `a:x=y`, GeoGebra returns `x = y`. The kernel refuses the input: unexpected `=`. |
 | `commands/CommandsTest.java:4878` | **unsupported-form.** With `RemoveUndefined(Zip(Object(xx), xx, {"y","a","x"}))`, GeoGebra returns `{x - y = 0}`. The kernel refuses the input: `RemoveUndefined(Zip(Object(xx),xx,{"y","a","x"}))`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:497` | **unsupported-form.** With `f:y=sin(x)`, GeoGebra returns `sin(x)`. The kernel refuses the input: unexpected `=`. |
@@ -1272,7 +1222,6 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:621` | **unsupported-form.** With `Sequence(Segment(Point({0, n}), Point({1, n+0})), n, 0, 9, 1)`, GeoGebra returns `{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}`. The kernel refuses the input: `Segment(Point({0,n}),Point({1,n+0}))`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:674` | **unsupported-form.** With `Append[ {1,2,3,4,5}, Polygon[(1,1),(2,1/2),4] ]`, GeoGebra returns `{1, 2, 3, 4, 5, 1.25}`. The kernel refuses the input: `Append( {1,2,3,4,5},Polygon((1,1),(2,1/2),4) )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:675` | **unsupported-form.** With `Append[ Polygon[(1,1),(2,1/2),4], {1,2,3,4,5} ]`, GeoGebra returns `{1.25, 1, 2, 3, 4, 5}`. The kernel refuses the input: `Append( Polygon((1,1),(2,1/2),4),{1,2,3,4,5} )`: a command inside a command is not supported. |
-| `commands/CommandsTest.java:680` | **unsupported-form.** With `ApplyMatrix[ {{1,2},{3,4}}, Polygon[(1,1),(2,1/2),4] ]`, GeoGebra returns `2.5`. The kernel refuses the input: `ApplyMatrix( {{1,2},{3,4}},Polygon((1,1),(2,1/2),4) )`: a command inside a command is not supported. |
 | `commands/CommandsTest.java:681` | **unsupported-form.** With `ApplyMatrix[ {{2,0,0},{0,3,0},{0,0,4}}, Sphere((0,0,1),1) ]`, GeoGebra returns `0.25x² + 0.1111111111111111y² + 0.0625z² - 0.5z = 0`. The kernel refuses the input: `ApplyMatrix( {{2,0,0},{0,3,0},{0,0,4}},Sphere((0,0,1),1) )`: a command inside a command is not supported. |
 | `commands/RedefineTest.java:197` | **unsupported-form.** With `a=random()`, GeoGebra returns `0.7275636800328681`. The kernel refuses the input: unknown command `random`. |
 | `commands/RedefineTest.java:330` | **unsupported-form.** With `c:y^2 = (x^2-a^2)/x^2`, GeoGebra returns `y^(2) = (x^(2) - 2^(2)) / x^(2)`. The kernel refuses the input: unexpected `=`. |

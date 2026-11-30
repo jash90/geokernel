@@ -820,9 +820,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsIn2DAppTest.java:44"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `OrthogonalLine` does not take 3 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 0`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsIn2DAppTest.java:45"
@@ -909,12 +909,6 @@ reason = "values agree but `GeoFunction` of kind function has no the reference-s
 mismatches = ["s"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1165"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `ClosestPoint` does not take 3 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1166"
 category = "app-command"
 reason = "the kernel refuses the input: unknown command `ZoomIn`"
@@ -934,24 +928,6 @@ mismatches = ["t"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1170"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `ClosestPoint` does not take 3 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1173"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `ClosestPoint` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1175"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `ClosestPoint` does not take 3 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1176"
 category = "unsupported-command"
 reason = "the kernel refuses the input: `ClosestPoint` does not take 3 argument(s)"
 mismatches = ["step"]
@@ -1003,18 +979,6 @@ id = "commands/CommandsTest.java:123"
 category = "text-formatting"
 reason = "values agree but `GeoList` of kind list has no the reference-style text yet; the reference prints `{2, 3}`"
 mismatches = ["l6"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1230"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `CrossRatio` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1231"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `CrossRatio` does not take 8 argument(s)"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1237"
@@ -1138,32 +1102,20 @@ mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1359"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `ConjugateDiameter` does not take 3 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 0`"
+mismatches = ["g"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1369"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Directrix`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1374"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Distance` does not take 7 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 4.5`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1376"
 category = "unsupported-form"
 reason = "the kernel has no 3D planes for Distance and treats `x+y+z=1` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1377"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Distance` does not take 8 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
@@ -1209,28 +1161,16 @@ reason = "string `If[0 < x ≤ 2, x^(2), If[x > 2, 1 / x]]`, the reference print
 mismatches = ["h"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1429"
-category = "incomplete-context"
-reason = "the kernel refuses the input: `Dilate` does not take 5 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1430"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `(4` as an object label"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1431"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `y=-3x-6` as an object label"
-mismatches = ["step"]
+category = "incomplete-context"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `3x + y = -12`"
+mismatches = ["r"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1433"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `r`; the method's step `commands/CommandsTest.java:1431` was expected to create the missing label"
-mismatches = ["step"]
+category = "incomplete-context"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `3x + y = -12`"
+mismatches = ["r"]
 
 [[gap]]
 id = "commands/CommandsTest.java:145"
@@ -1287,22 +1227,16 @@ reason = "the kernel refuses the input: unknown command `DynamicCoordinates`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1553"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Eccentricity`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1565"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Ellipse` does not take 6 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `34.98700805481898x² + 4x y + 37.98700805481898y² - 107.96102416445694x - 62.98051208222847y = -21.77272535465181`"
+mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1569"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Ellipse` does not take 5 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `256x² + 256y² - 1536x - 170.66666666666666y = 1763.5555555555557`"
+mismatches = ["d"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1572"
@@ -1449,12 +1383,6 @@ reason = "values agree but `GeoLine` of kind line has no the reference-style tex
 mismatches = ["f"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1696"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `SemiMajorAxisLength`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:171"
 category = "unsupported-form"
 reason = "the kernel refuses the input: unexpected `=`"
@@ -1572,12 +1500,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:1790"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `FitImplicit`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1802"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Focus`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1720,15 +1642,15 @@ mismatches = ["graph1"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1960"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Hyperbola` does not take 6 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `0.7907697229588069x² + 4x y + 3.790769722958807y² - 5.37230916887642x - 11.68615458443821y = -8.474188225595094`"
+mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1964"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Hyperbola` does not take 5 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `256x² + 256y² - 1536x - 170.66666666666666y = 1763.5555555555557`"
+mismatches = ["d"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1967"
@@ -1744,9 +1666,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2073"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Incircle` does not take 6 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind circle has no the reference-style text yet; the reference prints `(x - 2.0245848862665516)² + (y - 0.575603044305899)² = 0.006180493369736152`"
+mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2090"
@@ -2067,12 +1989,6 @@ reason = "the kernel refuses the input: unknown command `LeftSum`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2571"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `LeftSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2576"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `Length( Curve(3t,4t,t,0,10),2,3 )`: a command inside a command is not supported"
@@ -2085,45 +2001,9 @@ reason = "the kernel refuses the input: `Length( Curve(3t,4t,t,0,10),(3,5),(6,9)
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2578"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `3/4x` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2579"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x^2` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2580"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `Length( sqrt(x),1,4 )`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2581"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Length` does not take 5 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2582"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `Length( Segment((1,0),(0,0)))`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2583"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `Length( Segment((3,4,12),(0,0)))`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2584"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `Length( CircleArc((0,0),(1/pi,0),(0,1)))`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -2188,27 +2068,27 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2613"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `PerpendicularBisector` does not take 4 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + 0.5y = -1.125`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2614"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `PerpendicularBisector` does not take 4 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + 0.5y = -1.125`"
+mismatches = ["g"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2634"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x+y` as an object label"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoLocus` has no schema object (unsupported-type); string `Locus[x + y, Point[x^(2) + y^(2) = 1]]`"
+mismatches = ["numericalIntegral1"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2635"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `SlopeField( x/y )` as an object label"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoLocus` has no schema object (unsupported-type); string `Locus[SlopeField[x / y], Point[x^(2) + y^(2) = 1]]`"
+mismatches = ["numericalIntegral2"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2641"
@@ -2226,12 +2106,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:2672"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `LowerSum`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2673"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `LowerSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -2277,24 +2151,6 @@ reason = "the kernel refuses the input: unknown command `MeanY`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2745"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Midpoint` does not take 4 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2747"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Midpoint` does not take 4 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2748"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `(x-1)^2+(y-1)^2=pi` as an object label"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2770"
 category = "unsupported-type"
 reason = "class `GeoLocus` has no schema object (unsupported-type); string `MinimumSpanningTree[{(1, 1), (2, 2), (3, 3), (4, 1 / 4), (5, 1 / 5)}]`"
@@ -2304,18 +2160,6 @@ mismatches = ["graph1"]
 id = "commands/CommandsTest.java:2777"
 category = "unsupported-command"
 reason = "the kernel refuses the input: `Reflect` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2792"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Reflect` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2793"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Reflect` does not take 7 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
@@ -2386,8 +2230,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2834"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x+y` as an object label"
+category = "incomplete-context"
+reason = "the kernel refuses the input: `x+y` is a function, which `Reflect` does not transform"
 mismatches = ["step"]
 
 [[gap]]
@@ -2398,8 +2242,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2836"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x^3+y^3=0` as an object label"
+category = "incomplete-context"
+reason = "the kernel refuses the input: `x^3+y^3=0` is a implicit, which `Reflect` does not transform"
 mismatches = ["step"]
 
 [[gap]]
@@ -2572,21 +2416,21 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3114"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `PerpendicularLine` does not take 3 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + y = 1`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3115"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `PerpendicularLine` does not take 6 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x + y = 1`"
+mismatches = ["g"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3116"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `PerpendicularLine` does not take 4 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-x - 3y = -7`"
+mismatches = ["h"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3118"
@@ -2632,8 +2476,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3132"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x=1` as an object label"
+category = "unsupported-command"
+reason = "the kernel refuses the input: `x=1` is a line, expected a point"
 mismatches = ["step"]
 
 [[gap]]
@@ -2655,12 +2499,6 @@ reason = "the kernel refuses the input: cannot evaluate command input `s`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3144"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `PerpendicularVector( Segment((0,0),(3,4)) )`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3147"
 category = "error-behaviour"
 reason = "the kernel refuses the input: unknown object `z`"
@@ -2674,15 +2512,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3157"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Parabola` does not take 3 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3162"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Parameter`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `x² - 2x y + y² + 30x + 30y = 285`"
+mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3167"
@@ -2853,18 +2685,6 @@ reason = "the kernel refuses the input: unknown command `PlaySound`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3258"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x^2+y^2=1` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3259"
-category = "incomplete-context"
-reason = "the kernel refuses the input: `Perimeter` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3263"
 category = "incomplete-context"
 reason = "class `GeoLocus` has no schema object (unsupported-type); string `Locus[Q, P]`"
@@ -2889,40 +2709,22 @@ reason = "the kernel refuses the input: unknown command `PerpendicularPlane`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3306"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Point` takes a path, or a path and a number"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3308"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `0x < 1` as an object label"
+category = "unsupported-command"
+reason = "the kernel refuses the input: `Point` needs a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or curve, and `0x < 1` is a function"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3309"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `0x > 1` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3314"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `PointIn` takes one region"
+reason = "the kernel refuses the input: `Point` needs a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or curve, and `0x > 1` is a function"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3324"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Polar` does not take 3 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3325"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `x+y=17` as an object label"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 1`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3332"
@@ -3160,15 +2962,15 @@ mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3567"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Ray` does not take 4 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoRay` of kind ray has no the reference-style text yet; the reference prints `-0.6666666666666667x - 2y = -2.6666666666666665`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3568"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Ray` does not take 4 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoRay` of kind ray has no the reference-style text yet; the reference prints `-x + y = -2.6666666666666665`"
+mismatches = ["g"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3574"
@@ -3246,12 +3048,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:3591"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `RectangleSum`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3592"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `RectangleSum( If(x^(2)>9,1+0 x),-5,5,1,0.1 )`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -3357,18 +3153,6 @@ reason = "values agree but `GeoFunction` of kind function has no the reference-s
 mismatches = ["flat"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3746"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Rotate` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3747"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Rotate` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3771"
 category = "app-command"
 reason = "the kernel refuses the input: unknown command `RunClickScript`"
@@ -3453,12 +3237,6 @@ reason = "values agree but `GeoLine` of kind line has no the reference-style tex
 mismatches = ["f"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3853"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `SemiMinorAxisLength`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3870"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `SelectedElement`"
@@ -3480,12 +3258,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:3881"
 category = "app-command"
 reason = "the kernel refuses the input: unknown command `SelectObjects`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3886"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Semicircle` does not take 4 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
@@ -3885,12 +3657,6 @@ reason = "the kernel refuses the input: `Length(Unique(Sequence( random(),t,1,10
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4123"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Shear` does not take 7 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4148"
 category = "app-command"
 reason = "the kernel refuses the input: unknown command `ShowLabel`"
@@ -4125,18 +3891,6 @@ reason = "the kernel refuses the input: unknown command `Zip`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4336"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Stretch` does not take 7 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4337"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Stretch` does not take 7 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:434"
 category = "incomplete-context"
 reason = "the kernel refuses the input: unknown command `Zip`"
@@ -4259,8 +4013,8 @@ mismatches = ["f", "g"]
 [[gap]]
 id = "commands/CommandsTest.java:4465"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `42`"
-mismatches = ["step"]
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = -0.39998531498835127x + 15.882861681595118`"
+mismatches = ["h"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4466"
@@ -4276,9 +4030,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4470"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `(1,1)` as an object label"
-mismatches = ["step"]
+category = "incomplete-context"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 0.5403023058681398x + 0.30116867893975674`"
+mismatches = ["l"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4476"
@@ -4359,21 +4113,9 @@ reason = "the kernel refuses the input: `Translate` does not take 4 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4601"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Translate` does not take 4 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4611"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `TrapezoidalSum`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4612"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `TrapezoidalSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -4381,24 +4123,6 @@ id = "commands/CommandsTest.java:4617"
 category = "unsupported-type"
 reason = "class `GeoLocus` has no schema object (unsupported-type); string `TravelingSalesman[{(1, 1), (2, 2), (3, 3), (4, 1 / 4), (5, 1 / 5)}]`"
 mismatches = ["graph1"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4624"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `TriangleCenter` does not take 7 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4625"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `TriangleCenter` does not take 7 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4637"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Trilinear` does not take 9 argument(s)"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4642"
@@ -4509,21 +4233,9 @@ reason = "the kernel refuses the input: unknown command `TurtleDown`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4739"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `UnitPerpendicularVector( Segment((0,0),(3,4)) )`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4742"
 category = "unsupported-form"
 reason = "the kernel treats the inline operand `2x+2y+z=1` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4748"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `UnitVector( Segment((0,0),(3,4)) )`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -4569,24 +4281,6 @@ reason = "the kernel refuses the input: unknown command `UpperSum`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4812"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `UpperSum( If(x^(2)>9,1+0 x),-5,5,1 )`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4824"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Vector` does not take 4 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4835"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Vertex`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4836"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `Vertex(...)` inside the list: a command inside a command is not supported"
@@ -4596,18 +4290,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:4839"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `Vertex`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4840"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `Polygon((0,0),(1,0),(0,1))` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4841"
-category = "unsupported-form"
-reason = "the kernel treats the inline operand `Segment((1,0),(0,1))` as an object label"
 mismatches = ["step"]
 
 [[gap]]
@@ -4941,18 +4623,6 @@ reason = "the kernel refuses the input: unknown object `f`; the method's step `c
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:638"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AffineRatio` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:639"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AffineRatio` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:658"
 category = "text-formatting"
 reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `0.9238795325112867x + 0.3826834323650897y = 8.670402750791315`"
@@ -4960,9 +4630,9 @@ mismatches = ["anbisA_{1}", "anbisA_{2}"]
 
 [[gap]]
 id = "commands/CommandsTest.java:662"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AngleBisector` does not take 6 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `-0.9509826718461247x + 0.3092441718907662y = -1.7473432577468664`"
+mismatches = ["anbisB"]
 
 [[gap]]
 id = "commands/CommandsTest.java:669"
@@ -4980,12 +4650,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:675"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `Append( Polygon((1,1),(2,1/2),4),{1,2,3,4,5} )`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:680"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `ApplyMatrix( {{1,2},{3,4}},Polygon((1,1),(2,1/2),4) )`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -5013,69 +4677,9 @@ reason = "string `7.054542994541887`, the reference prints `7.054542994541888`"
 mismatches = ["eq4"]
 
 [[gap]]
-id = "commands/CommandsTest.java:698"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Area` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:699"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Area` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:70"
 category = "incomplete-context"
 reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:704"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreCollinear` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:714"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreCongruent` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:715"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreCongruent` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:716"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreCongruent` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:717"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreCongruent` does not take 20 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:721"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreCongruent` does not take 20 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:729"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreConcyclic` does not take 8 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:734"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `AreEqual` does not take 4 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
@@ -5086,9 +4690,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:757"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Axes`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 0`"
+mismatches = ["f", "g"]
 
 [[gap]]
 id = "commands/CommandsTest.java:763"
@@ -5200,9 +4804,9 @@ mismatches = ["e"]
 
 [[gap]]
 id = "commands/CommandsTest.java:901"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Circle` does not take 6 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoConic` of kind circle has no the reference-style text yet; the reference prints `(x - 1)² + (y - 1)² = 1.2500000000000002`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:907"
@@ -5214,18 +4818,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:910"
 category = "incomplete-context"
 reason = "the kernel refuses the input: `Circle` does not take 4 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:920"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `CircumcircularArc` does not take 6 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:925"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `CircumcircularSector` does not take 6 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
@@ -5245,12 +4837,6 @@ id = "commands/CommandsTest.java:97"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `-7`"
 mismatches = ["g"]
-
-[[gap]]
-id = "commands/CommandsTest.java:979"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ConstructionStep`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:984"
@@ -5817,15 +5403,9 @@ reason = "values agree but `GeoFunction` of kind function has no GeoGebra-style 
 mismatches = ["f"]
 
 [[gap]]
-id = "commands/TranslateTest.java:28"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Vector` does not take 4 argument(s)"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/TranslateTest.java:29"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `u`; the method's step `commands/TranslateTest.java:28` was expected to create the missing label"
+category = "unsupported-command"
+reason = "the kernel refuses the input: `Translate(f,u)` is a function, not a number, a point, a boolean or a segment"
 mismatches = ["step"]
 
 [[gap]]

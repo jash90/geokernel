@@ -44,7 +44,7 @@
 
 use super::conic_nd::{ConicData, ConicType};
 use super::transform::{center_of, shear_axis, Map, TransformOf};
-use super::{Group, Parents, NUMBER, NUMBER_OR_ANGLE, POINT};
+use super::{Group, Parents, NUMBER_OR_ANGLE, POINT};
 use crate::expr::{Element, ExprDef, List};
 use crate::kernel::{Construction, Error, Id, IdList, Kind, Value};
 use crate::script::object;
@@ -612,7 +612,7 @@ impl Group for GeneralConicDef {
             GeneralConicDef::FociLength { f1, f2, length } => {
                 c.expect(f1, POINT)?;
                 c.expect(f2, POINT)?;
-                c.expect(length, NUMBER)
+                c.expect(length, NUMBER_OR_ANGLE)
             }
             GeneralConicDef::Parabola { focus, directrix } => {
                 c.expect(focus, POINT)?;
@@ -722,7 +722,7 @@ fn parse_foci(c: &Construction, func: &str, args: &[&str]) -> Result<GeneralConi
             through: third,
             hyperbola: func == "Hyperbola",
         }),
-        Kind::Number => Ok(GeneralConicDef::FociLength {
+        other if other.is_number() => Ok(GeneralConicDef::FociLength {
             f1,
             f2,
             length: third,
@@ -988,11 +988,9 @@ mod tests {
 
     #[test]
     fn foci_and_a_point_make_an_ellipse_and_a_hyperbola() {
-        let c = load(
-            "F = (-3, 0)\nG = (3, 0)\nP = (0, 4)\ne = Ellipse(F, G, P)\nh = Hyperbola(F, G, (4, 0))\n",
-        );
-        // a point literal is not an object: the hyperbola needs a named point
-        assert!(c.is_err());
+        // the point on the conic may be written inline (`resArgs`)
+        let inline =
+            load("F = (-3, 0)\nG = (3, 0)\nP = (0, 4)\nh = Hyperbola(F, G, (4, 0))\n").unwrap();
         let c = load(
             "F = (-3, 0)\nG = (3, 0)\nP = (0, 4)\nQ = (4, 3)\ne = Ellipse(F, G, P)\nh = Hyperbola(F, G, Q)\n",
         )
@@ -1009,6 +1007,14 @@ mod tests {
         // a point on the focal axis outside the foci: a double line
         let c = load("F = (-3, 0)\nG = (3, 0)\nQ = (4, 0)\nh = Hyperbola(F, G, Q)\n").unwrap();
         assert_eq!(conic(&c, "h").ty, ConicType::DoubleLine);
+        let (inline, named) = (conic(&inline, "h"), conic(&c, "h"));
+        assert_eq!(inline.ty, named.ty);
+        for (x, y) in inline.matrix.iter().zip(named.matrix) {
+            assert!(
+                (x - y).abs() <= 1e-9 * x.abs().max(y.abs()).max(1.0),
+                "{x} vs {y}"
+            );
+        }
     }
 
     #[test]

@@ -1,0 +1,402 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "expressionargs-lists-001",
+      "group": "expressionargs",
+      "script": [
+        "a = 2",
+        "v = (1, 2)",
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "l = {A, B, C}",
+        "s = Segment(Element(l, 1), Element(l, 2))",
+        "M = Midpoint(Element(l, 1), Element(l, 3))",
+        "Q = Point(Element(l, 1), v)",
+        "d = Distance(Element(l, 1), Element(l, 2))",
+        "N = Midpoint(If(a > 1, A, B), C)",
+        "k = Circle(Element(l, 2), 2)",
+        "tg = Tangent(Element(l, 1), k)",
+        "p = Polygon(Element(l, 1), Element(l, 2), Element(l, 3))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 0.0 },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "B", "x": -2.0, "y": 4.0 },
+        { "action": "set_number", "label": "a", "value": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 1.5, "y": 3.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 3.1622776601683795 },
+          "N": { "type": "point", "defined": true, "x": 1.5, "y": 3.5 },
+          "k": { "type": "circle", "defined": true, "cx": 4.0, "cy": 1.0, "r": 2.0 },
+          "tg_{1}": { "type": "line", "defined": true, "a": 2.069693845669907, "b": 1.3101020514433643, "c": -4.689897948556636 },
+          "tg_{2}": { "type": "line", "defined": true, "a": -0.8696938456699064, "b": 2.2898979485566358, "c": -3.710102051443365 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 1.0],
+              [2.0, 5.0]
+            ],
+            "area": 5.0,
+            "signed_area": 5.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 4.0, "y1": 1.0, "x2": 2.0, "y2": 5.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 1.5, "y": 3.5 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 3.1622776601683795 },
+          "N": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 4.0, "cy": 1.0, "r": 2.0 },
+          "tg_{1}": { "type": "line", "defined": true, "a": 2.069693845669907, "b": 1.3101020514433643, "c": -4.689897948556636 },
+          "tg_{2}": { "type": "line", "defined": true, "a": -0.8696938456699064, "b": 2.2898979485566358, "c": -3.710102051443365 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 1.0],
+              [2.0, 5.0]
+            ],
+            "area": 5.0,
+            "signed_area": 5.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 4.0, "y1": 1.0, "x2": 2.0, "y2": 5.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 1.0, "y2": 2.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "s": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": 4.0, "y2": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "N": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 4.0, "cy": 1.0, "r": 2.0 },
+          "tg_{1}": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 1.0 },
+          "tg_{2}": { "type": "line", "defined": true, "a": -0.8, "b": -0.6000000000000001, "c": 1.8 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [3.0, -1.0],
+              [4.0, 1.0],
+              [2.0, 5.0]
+            ],
+            "area": 4.0,
+            "signed_area": 4.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": 4.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 4.0, "y1": 1.0, "x2": 2.0, "y2": 5.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 3.0, "y2": -1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "s": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": -2.0, "y2": 4.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 7.0710678118654755 },
+          "N": { "type": "point", "defined": true, "x": 0.0, "y": 4.5 },
+          "k": { "type": "circle", "defined": true, "cx": -2.0, "cy": 4.0, "r": 2.0 },
+          "tg_{1}": { "type": "line", "defined": true, "a": -5.956465996625054, "b": -3.2435340033749465, "c": 14.625863986500216 },
+          "tg_{2}": { "type": "line", "defined": true, "a": -3.243534003374946, "b": -5.956465996625054, "c": 3.774136013499784 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [3.0, -1.0],
+              [-2.0, 4.0],
+              [2.0, 5.0]
+            ],
+            "area": 12.5,
+            "signed_area": -12.5
+          },
+          "f": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": -2.0, "y2": 4.0 },
+          "g": { "type": "segment", "defined": true, "x1": -2.0, "y1": 4.0, "x2": 2.0, "y2": 5.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 3.0, "y2": -1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "s": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": -2.0, "y2": 4.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 7.0710678118654755 },
+          "N": { "type": "point", "defined": true, "x": 2.5, "y": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": -2.0, "cy": 4.0, "r": 2.0 },
+          "tg_{1}": { "type": "line", "defined": true, "a": -5.956465996625054, "b": -3.2435340033749465, "c": 14.625863986500216 },
+          "tg_{2}": { "type": "line", "defined": true, "a": -3.243534003374946, "b": -5.956465996625054, "c": 3.774136013499784 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [3.0, -1.0],
+              [-2.0, 4.0],
+              [2.0, 5.0]
+            ],
+            "area": 12.5,
+            "signed_area": -12.5
+          },
+          "f": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": -2.0, "y2": 4.0 },
+          "g": { "type": "segment", "defined": true, "x1": -2.0, "y1": 4.0, "x2": 2.0, "y2": 5.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 5.0, "x2": 3.0, "y2": -1.0 }
+        }
+      ]
+    },
+    {
+      "id": "expressionargs-lists-002",
+      "group": "expressionargs",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 1)",
+        "C = (2, 5)",
+        "l = {A, B, C}",
+        "v = (1, 2)",
+        "m = {2, 3}",
+        "k = Circle(A, Element(m, 1))",
+        "P = Point(Element(l, 1), v)",
+        "L = First(l, 2)",
+        "S = Segment(Element(L, 1), Element(Reverse(l), 1))",
+        "w = Length(Segment(Element(l, 1), Element(l, 2)))",
+        "n = Area(Polygon(Element(l, 1), Element(l, 2), Element(l, 3)))",
+        "c = Circumference(Circle(Element(l, 1), 2))",
+        "G = Centroid(Polygon(Element(l, 1), Element(l, 2), Element(l, 3)))",
+        "u = UnitVector(Vector(Element(l, 1), Element(l, 2)))",
+        "q = PolyLine(Element(l, 1), Element(l, 2), Element(l, 3))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -1.0 },
+        { "action": "move", "label": "B", "x": -2.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+            ]
+          },
+          "S": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 2.0, "y2": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 3.1622776601683795 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "c": { "type": "number", "defined": true, "value": 12.566370614359172 },
+          "G": { "type": "point", "defined": true, "x": 2.3333333333333335, "y": 2.6666666666666665 },
+          "u": { "type": "vector", "defined": true, "x": 0.9486832980505138, "y": -0.31622776601683794 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 1.0],
+              [2.0, 5.0]
+            ],
+            "length": 7.63441361516796
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": -1.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 1.0 }
+            ]
+          },
+          "S": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": 2.0, "y2": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "c": { "type": "number", "defined": true, "value": 12.566370614359172 },
+          "G": { "type": "point", "defined": true, "x": 3.0, "y": 1.6666666666666667 },
+          "u": { "type": "vector", "defined": true, "x": 0.4472135954999579, "y": 0.8944271909999159 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [3.0, -1.0],
+              [4.0, 1.0],
+              [2.0, 5.0]
+            ],
+            "length": 6.708203932499369
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 5.0 }
+            ]
+          },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": -1.0, "r": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 4.0 }
+            ]
+          },
+          "S": { "type": "segment", "defined": true, "x1": 3.0, "y1": -1.0, "x2": 2.0, "y2": 5.0 },
+          "w": { "type": "number", "defined": true, "value": 7.0710678118654755 },
+          "n": { "type": "number", "defined": true, "value": 12.5 },
+          "c": { "type": "number", "defined": true, "value": 12.566370614359172 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 2.6666666666666665 },
+          "u": { "type": "vector", "defined": true, "x": -0.7071067811865475, "y": 0.7071067811865475 },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [3.0, -1.0],
+              [-2.0, 4.0],
+              [2.0, 5.0]
+            ],
+            "length": 11.194173437483137
+          }
+        }
+      ]
+    }
+  ]
+}

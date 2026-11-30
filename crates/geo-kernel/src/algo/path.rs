@@ -50,7 +50,7 @@
 use super::arc::ArcData;
 use super::conic_nd::{my_length, ConicData, ConicType};
 use super::polygon::Count;
-use super::{join, Group, Parents, POINT};
+use super::{join, Group, Parents, NUMBER_OR_ANGLE, POINT};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::script::object;
 use crate::tol::STANDARD_PRECISION;
@@ -74,7 +74,6 @@ pub(crate) const PATH: &[Kind] = &[
     Kind::Sector,
     Kind::Curve,
 ];
-const NUMBER: &[Kind] = &[Kind::Number];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PathDef {
@@ -1467,7 +1466,7 @@ impl Group for PathDef {
                 .or_else(|_| c.expect(path, PATH)),
             PathDef::OnParam { path, param } => {
                 c.expect(path, PATH)?;
-                c.expect(param, NUMBER)
+                c.expect(param, NUMBER_OR_ANGLE)
             }
             PathDef::Parameter { point } => c.expect(point, POINT),
         }
@@ -1503,7 +1502,7 @@ impl Group for PathDef {
             ("Point", [p, t]) => (|| {
                 let path = path(p)?;
                 let param = object(c, t)?;
-                if c.kind(param) != Kind::Number {
+                if !c.kind(param).is_number() {
                     return Err(format!("`Point({p}, {t})` needs a number as the parameter"));
                 }
                 Ok(PathDef::OnParam { path, param })

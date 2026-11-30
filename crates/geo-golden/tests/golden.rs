@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 8132;
+const MIN_GOLDEN_CASES: usize = 8160;
 
 #[test]
 fn fit_lines_match_raw_geogebra_coefficients() {
@@ -467,7 +467,7 @@ fn trilinear_rejects_an_axis_before_packing_its_id() {
         ),
         (
             "P = Trilinear(A, B, C, a, yAxis, a)",
-            "`yAxis` is a line, expected a number",
+            "`yAxis` is a line, expected a number or angle",
         ),
     ] {
         assert_eq!(script::exec(&mut c, line).unwrap_err(), expected);

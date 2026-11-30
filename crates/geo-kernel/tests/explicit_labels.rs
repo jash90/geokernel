@@ -162,3 +162,30 @@ fn damaged_lines_fail_cleanly() {
     }
     println!("{created} of 20000 damaged lines created objects");
 }
+
+#[test]
+fn an_evaluated_operand_keeps_the_source_of_every_output() {
+    let c = load(&format!("{BASE}t = Tangent(C + P, k)\n")).unwrap();
+    for label in ["t_{1}", "t_{2}"] {
+        let id = c.id(label).unwrap();
+        assert_eq!(
+            c.construction_source(id),
+            Some("Tangent(C + P, k)"),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn the_error_of_a_nested_command_is_the_error_of_the_line() {
+    for line in [
+        "M = Midpoint(Midpoint(x(A), A), A)",
+        "{M} = Segment(A, Midpoint(x(A), A))",
+    ] {
+        let mut c = load(BASE).unwrap();
+        let before = c.len();
+        let error = geo_kernel::script::exec(&mut c, line).unwrap_err();
+        assert!(error.starts_with("nested `Midpoint`: "), "{line}: {error}");
+        assert_eq!(c.len(), before, "{line}");
+    }
+}

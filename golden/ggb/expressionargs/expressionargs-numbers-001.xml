@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="a" exp="2"/>
+<element type="numeric" label="a">
+	<value val="2"/>
+	<show object="false" label="true"/>
+</element>
+<expression label="b" exp="3"/>
+<element type="numeric" label="b">
+	<value val="3"/>
+	<show object="false" label="true"/>
+</element>
+<expression label="v" exp="(1, 2)" type="vector"/>
+<element type="vector" label="v">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<coordStyle style="cartesian"/>
+	<coords x="1" y="2" z="0"/>
+</element>
+<expression label="A" exp="(1, 2)" type="point"/>
+<element type="point" label="A">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="1" y="2" z="1"/>
+</element>
+<expression label="B" exp="(4, 1)" type="point"/>
+<element type="point" label="B">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="4" y="1" z="1"/>
+</element>
+<expression label="C" exp="(2, 5)" type="point"/>
+<element type="point" label="C">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="2" y="5" z="1"/>
+</element>
+<command name="Line">
+	<input a0="A" a1="B"/>
+	<output a0="g"/>
+</command>
+<element type="line" label="g">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<coords x="1" y="3" z="-7"/>
+</element>
+<command name="Circle">
+	<input a0="A" a1="3"/>
+	<output a0="k"/>
+</command>
+<element type="conic" label="k">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-4" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Dilate">
+	<input a0="A" a1="a / b" a2="Midpoint[A, B]"/>
+	<output a0="q"/>
+</command>
+<element type="point" label="q">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="1.5" y="1.8333333333333333" z="1"/>
+</element>
+<command name="Shear">
+	<input a0="B" a1="g" a2="a"/>
+	<output a0="h"/>
+</command>
+<element type="point" label="h">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="4" y="1" z="1"/>
+</element>
+<command name="Stretch">
+	<input a0="B" a1="g" a2="b"/>
+	<output a0="t"/>
+</command>
+<element type="point" label="t">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="4" y="1" z="1"/>
+</element>
+<command name="Stretch">
+	<input a0="A" a1="Vector[(2 * v)]"/>
+	<output a0="u"/>
+</command>
+<element type="point" label="u">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="4.47213595499958" y="8.94427190999916" z="1"/>
+</element>
+<command name="Translate">
+	<input a0="A" a1="Vector[(a * v)]"/>
+	<output a0="T"/>
+</command>
+<element type="point" label="T">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="3" y="6" z="1"/>
+</element>
+<command name="Trilinear">
+	<input a0="A" a1="B" a2="C" a3="a" a4="b" a5="a + b"/>
+	<output a0="w"/>
+</command>
+<element type="point" label="w">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="2.292893218813452" y="3.1081941875543877" z="0.9999999999999999"/>
+</element>
+<command name="TriangleCenter">
+	<input a0="A" a1="B" a2="C" a3="a"/>
+	<output a0="X"/>
+</command>
+<element type="point" label="X">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="2.333333333333333" y="2.6666666666666665" z="1"/>
+</element>
+<command name="Circle">
+	<input a0="A" a1="x(B)"/>
+	<output a0="k2"/>
+</command>
+<element type="conic" label="k2">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-11" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Circle">
+	<input a0="A" a1="Distance[A, B]"/>
+	<output a0="k3"/>
+</command>
+<element type="conic" label="k3">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-5.000000000000002" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Circle">
+	<input a0="A" a1="Element[{2, 3}, 1]"/>
+	<output a0="k4"/>
+</command>
+<element type="conic" label="k4">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="1" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Circle">
+	<input a0="A" a1="If[a &gt; 1, 2, 3]"/>
+	<output a0="k5"/>
+</command>
+<element type="conic" label="k5">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="1" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Rotate">
+	<input a0="A" a1="90°" a2="Midpoint[A, B]"/>
+	<output a0="R"/>
+</command>
+<element type="point" label="R">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="2" y="0" z="1"/>
+</element>
+<command name="Ellipse">
+	<input a0="A" a1="B" a2="a + 1"/>
+	<output a0="e"/>
+</command>
+<element type="conic" label="e">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+	<eigenvectors x0="0.9486832980505138" y0="-0.31622776601683794" z0="1" x1="0.31622776601683794" y1="0.9486832980505138" z1="1"/>
+	<matrix A0="108" A1="140" A2="144" A3="12" A4="-288" A5="-240"/>
+</element>
+<command name="Arc">
+	<input a0="k" a1="a" a2="a + b"/>
+	<output a0="r"/>
+</command>
+<element type="conicpart" label="r">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<outlyingIntersections val="false"/>
+	<keepTypeOnTransform val="true"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-4" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Sector">
+	<input a0="k" a1="a" a2="a + b"/>
+	<output a0="sec1"/>
+</command>
+<element type="conicpart" label="sec1">
+	<show object="true" label="false"/>
+	<objColor r="153" g="51" b="0" alpha="0.10000000149011612"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+	<outlyingIntersections val="false"/>
+	<keepTypeOnTransform val="true"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-4" A3="0" A4="-1" A5="-2"/>
+</element>
+<command name="Intersect">
+	<input a0="k" a1="g" a2="1 + 1"/>
+	<output a0="p"/>
+</command>
+<element type="point" label="p">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="3.846049894151542" y="1.0513167019494862" z="1"/>
+</element>
+<command name="Intersect">
+	<input a0="k" a1="g" a2="a"/>
+	<output a0="q2"/>
+</command>
+<element type="point" label="q2">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="3.846049894151542" y="1.0513167019494862" z="1"/>
+</element>
+</construction>
+</geogebra>
