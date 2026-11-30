@@ -245,6 +245,64 @@ fn undo_after_frames_keeps_the_animation_playing() {
     assert!(!wb.construction().animation_running());
 }
 
+/// A condition to show an object follows the slider in every frame in which
+/// it changes.
+#[test]
+fn a_visibility_condition_follows_an_animated_slider() {
+    let mut wb = Workbench::from_script("a = Slider(0, 10)\nP = (1, 1)").unwrap();
+    let p = wb.construction().id("P").unwrap();
+    wb.edit_property(&["P".to_owned()], Field::Condition, "a > 5", None)
+        .unwrap();
+    animate(&mut wb, "a");
+    assert!(!wb.is_visible(p));
+    for _ in 0..150 {
+        wb.animate(30.0);
+    }
+    assert!(!wb.is_visible(p));
+    for _ in 0..2 {
+        wb.animate(30.0);
+    }
+    assert!(wb.is_visible(p));
+}
+
+/// The dynamic colour of an object reads the slider in every frame.
+#[test]
+fn a_dynamic_color_follows_an_animated_slider() {
+    let mut wb = Workbench::from_script("a = Slider(0, 1)\nP = (1, 1)").unwrap();
+    let p = wb.construction().id("P").unwrap();
+    wb.edit_property(&["P".to_owned()], Field::DynamicRed, "2 a", None)
+        .unwrap();
+    animate(&mut wb, "a");
+    let red = |wb: &Workbench| wb.palette().color(p).r;
+    assert_eq!(red(&wb), 0);
+    for _ in 0..150 {
+        wb.animate(30.0);
+    }
+    assert_eq!(red(&wb), 255);
+}
+
+/// A locus on an animated slider is drawn again in every frame.
+#[test]
+fn a_locus_on_an_animated_slider_is_drawn_in_every_frame() {
+    let wb = Workbench::from_script(
+        "a = Slider(0, 3)\nA = (a, 0)\nB = (0, a)\nM = Midpoint(A, B)\nloc = Locus(M, a)",
+    )
+    .unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
+    h.frame(DT, vec![]);
+    animate(&mut h.app.wb, "a");
+    let frames = h.frames();
+    let shapes = h.frame_stats().shapes.shapes;
+    assert!(shapes > 0);
+    for _ in 0..37 {
+        h.frame(DT, vec![]);
+    }
+    assert_eq!(h.frames(), frames + 37);
+    assert!(slider_value(&h) > 0.3);
+    // the locus is among the shapes of the last frame too
+    assert!(h.frame_stats().shapes.shapes >= shapes);
+}
+
 #[test]
 fn the_frame_rate_follows_the_work_of_the_frames() {
     let wb = Workbench::from_script("f(x) = x\ng = SlowPlot(f)").unwrap();
