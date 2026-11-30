@@ -306,7 +306,11 @@ impl Field {
             ConicEquation => matches!(kind, K::Circle | K::Conic),
             Animating | SliderTrackColor | SliderKnob | SliderMin | SliderMax | SliderWidth
             | SliderHorizontal | SliderFixed | SliderStep | AnimationSpeed | AnimationMode => {
+                // the animation fields belong to every object that can animate
+                // (a point on a path too), the slider ones to a slider
                 slider
+                    || (matches!(self, Animating | AnimationSpeed | AnimationMode)
+                        && c.is_animatable(id))
             }
         }
     }

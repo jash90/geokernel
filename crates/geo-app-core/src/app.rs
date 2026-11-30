@@ -139,6 +139,15 @@ pub struct App {
     pub locus_sample_time: Option<f64>,
     /// Time of the last slider animation frame, `None` while nothing plays.
     pub animation_time: Option<f64>,
+    /// The frame rate the animation timer paces itself at, from 6 to 30:
+    /// only 80% of the time goes into the frames that changed something
+    /// (`AnimationManager.adaptFrameRate`).
+    pub animation_frame_rate: Option<f64>,
+    /// When the animation frame being drawn started.
+    pub animation_frame_start: Option<std::time::Instant>,
+    /// The work of the last animation frame, its step and the drawing of
+    /// the view.
+    pub animation_work: Option<std::time::Duration>,
     pub view_request: Option<ViewRequest>,
     pub drag: Option<Drag>,
     /// The pointer automaton of the graphics view.
@@ -271,6 +280,9 @@ impl App {
             camera: None,
             locus_sample_time: None,
             animation_time: None,
+            animation_frame_rate: None,
+            animation_frame_start: None,
+            animation_work: None,
             view_request: Some(ViewRequest::Initial),
             drag: None,
             gesture: Gesture::new(&Metrics::desktop()),

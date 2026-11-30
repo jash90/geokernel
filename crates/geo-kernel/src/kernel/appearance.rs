@@ -214,11 +214,18 @@ impl Construction {
                 use super::animation::{Animation, AnimationMode};
                 let step = self.slider_style(id).step;
                 let mode = AnimationMode::from_code(i64::from(playback.mode));
-                self.restore_animation(
-                    id,
-                    Animation::saved(step, playback.speed, mode, playback.playing),
-                    playback.playing,
-                );
+                let mut animation =
+                    Animation::saved(step, playback.speed, mode, playback.playing);
+                // A speed object is not a value of the dialog: it stays
+                // while the speed shown is the one the animation reads.
+                if let Some(old) = self
+                    .animations
+                    .get(&id)
+                    .filter(|animation| animation.speed == playback.speed)
+                {
+                    animation.speed_object = old.speed_object;
+                }
+                self.restore_animation(id, animation, playback.playing);
                 if !self.has_animations() {
                     self.set_animation_running(false);
                 }

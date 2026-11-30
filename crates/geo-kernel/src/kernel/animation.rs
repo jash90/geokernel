@@ -348,12 +348,14 @@ impl Construction {
         }
         // An object the old construction did not animate was started by its
         // command during the rebuild (a redone SlowPlot): its timer keeps
-        // running even when the carried sliders were paused.
+        // running even when the carried sliders were paused. With nothing
+        // playing the timer is off, as it stops with the last object.
         let started = self
             .animations
             .iter()
             .any(|(id, a)| a.playing && !carried.contains(id));
-        self.animation_running = old.animation_running || (self.animation_running && started);
+        self.animation_running =
+            (old.animation_running && self.has_animations()) || (self.animation_running && started);
     }
 
     /// Whether an object plays, the timer running or paused (the reference
@@ -460,6 +462,8 @@ impl Construction {
             AnimationMode::Oscillating
         };
         let mut animation = Animation::playing(PI / 180.0, mode);
+        // setting a property does not start the animation
+        animation.playing = false;
         animation.auto_step = !angle;
         let [step, speed] = self
             .slider_animation_options(id)
@@ -553,6 +557,15 @@ impl Construction {
         } else {
             speed.clamp(-MAX_ANIMATION_SPEED, MAX_ANIMATION_SPEED)
         }
+    }
+
+    /// Reads the speed of an animation for a step: the value of its speed
+    /// object at this moment is the one the properties show.
+    fn read_speed(&self, animation: &mut Animation) -> f64 {
+        if let Some(object) = animation.speed_object {
+            animation.speed = number_at(self, object);
+        }
+        Self::speed_of(self, animation)
     }
 
     fn speed_source(&mut self, owner: Id, source: &str) -> Result<Speed, String> {
@@ -768,7 +781,7 @@ impl Construction {
             Value::Number(v) => v,
             _ => f64::NAN,
         };
-        let speed = Self::speed_of(self, &a);
+        let speed = self.read_speed(&mut a);
         let width = max - min;
 
         if self.random_sliders.contains(&id) {
@@ -900,7 +913,7 @@ impl Construction {
             return false;
         };
         let old = self.paths[slot].1.parameter();
-        let speed = Self::speed_of(self, &a);
+        let speed = self.read_speed(&mut a);
         // the path parameter from 0 to 1, one way in ten seconds
         let step = speed * a.direction / (STANDARD_ANIMATION_TIME * frame_rate);
         let mut position = self

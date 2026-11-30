@@ -1,19 +1,56 @@
-//! The play button of the drawing: it shows while a slider animates, pauses
-//! the animation and plays it again.
+//! The animation of sliders and points in the drawing: the play button, the
+//! pacing of the frames, a drag while a point plays and undo after frames.
 
 use crate::headless::{press, Headless, Profile};
 use crate::workbench::Workbench;
-use eframe::egui::{Event, PointerButton};
+use eframe::egui::{Event, PointerButton, Pos2};
+use geo_app_core::properties::Field;
 use geo_app_core::text::{self, Label};
+use geo_kernel::{Id, Value};
+use std::time::Duration;
 
 const DT: f64 = 1.0 / 30.0;
 
 fn slider_value(h: &Headless) -> f64 {
+    number(h, "a")
+}
+
+fn number(h: &Headless, label: &str) -> f64 {
     let c = h.app.wb.construction();
-    match c.value(c.id("a").unwrap()) {
+    match c.value(c.id(label).unwrap()) {
         geo_kernel::Value::Number(v) => v,
         v => panic!("{v:?}"),
     }
+}
+
+fn point(h: &Headless, label: &str) -> (f64, f64) {
+    let c = h.app.wb.construction();
+    match c.value(c.id(label).unwrap()) {
+        Value::Point { x, y } => (x, y),
+        v => panic!("{v:?}"),
+    }
+}
+
+/// The window position of the world point `(x, y)`.
+fn screen(h: &Headless, x: f64, y: f64) -> Pos2 {
+    let (rect, transform) = h.app.view.expect("a frame ran");
+    let (sx, sy) = transform.world_to_screen(x, y);
+    Pos2::new(rect.min.x + sx as f32, rect.min.y + sy as f32)
+}
+
+fn drag(h: &mut Headless, from: Pos2, to: Pos2) {
+    h.frame(
+        DT,
+        vec![
+            Event::PointerMoved(from),
+            press(from, PointerButton::Primary, true),
+        ],
+    );
+    for i in 1..=10 {
+        let at = from + (to - from) * (i as f32 / 10.0);
+        h.frame(DT, vec![Event::PointerMoved(at)]);
+    }
+    h.frame(DT, vec![press(to, PointerButton::Primary, false)]);
 }
 
 fn click_button(h: &mut Headless, label: &str) {
@@ -31,6 +68,20 @@ fn click_button(h: &mut Headless, label: &str) {
         ],
     );
     h.frame(DT, vec![press(at, PointerButton::Primary, false)]);
+}
+
+/// The properties dialog's Animation On checkbox: a journaled edit, so undo
+/// reverts it.
+fn animate(wb: &mut Workbench, label: &str) -> Id {
+    let id = wb.construction().id(label).unwrap();
+    wb.edit_property(
+        &[label.to_owned()],
+        Field::Animating,
+        "true",
+        None,
+    )
+    .unwrap();
+    id
 }
 
 #[test]
@@ -67,4 +118,147 @@ fn no_play_button_shows_without_an_animation() {
         .widgets()
         .iter()
         .any(|w| names.contains(&w.label.as_str())));
+}
+
+#[test]
+fn a_point_on_a_path_plays_and_pauses_with_the_button() {
+    let script = "M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nP = Point(c)\nq = PathParameter(P)";
+    let wb = Workbench::from_script(script).unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
+    h.frame(DT, vec![]);
+    animate(&mut h.app.wb, "P");
+    assert!(h.app.wb.is_animating() && h.app.wb.has_animation());
+    for _ in 0..75 {
+        h.frame(DT, vec![]);
+    }
+    // a quarter of the way round the circle, from the point (0, 0)
+    let (x, y) = point(&h, "P");
+    assert!((x - 1.0).abs() < 1e-9 && (y + 1.0).abs() < 1e-9, "{x} {y}");
+    click_button(&mut h, text::label(Label::PauseAnimation));
+    assert!(!h.app.wb.is_animating());
+    let paused = point(&h, "P");
+    for _ in 0..10 {
+        h.frame(DT, vec![]);
+    }
+    assert_eq!(point(&h, "P"), paused);
+    click_button(&mut h, text::label(Label::PlayAnimation));
+    assert!(h.app.wb.is_animating());
+    for _ in 0..10 {
+        h.frame(DT, vec![]);
+    }
+    assert_ne!(point(&h, "P"), paused);
+}
+
+/// The reference draws no button while every animated object has a speed
+/// that is a number object or an expression.
+#[test]
+fn no_play_button_shows_while_the_speed_is_a_number_object() {
+    let wb = Workbench::from_script("a = Slider(0, 10)\nb = Slider(0, 2)").unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
+    h.frame(DT, vec![]);
+    let [a, b] = ["a", "b"].map(|label| h.app.wb.construction().id(label).unwrap());
+    h.app.wb.set_animation_speed(a, "b").unwrap();
+    animate(&mut h.app.wb, "a");
+    assert!(h.app.wb.is_animating());
+    assert!(!h.app.wb.has_animation());
+    let names = [Label::PlayAnimation, Label::PauseAnimation].map(text::label);
+    assert!(!h
+        .widgets()
+        .iter()
+        .any(|w| names.contains(&w.label.as_str())));
+    for _ in 0..3 {
+        h.frame(DT, vec![]);
+    }
+    assert_eq!(slider_value(&h), 0.0);
+    // the speed is read on every frame
+    assert!(h.app.wb.set_number(b, 1.0));
+    for _ in 0..3 {
+        h.frame(DT, vec![]);
+    }
+    assert_eq!(slider_value(&h), 0.07);
+    assert!(h.app.wb.set_number(b, 2.0));
+    for _ in 0..3 {
+        h.frame(DT, vec![]);
+    }
+    assert_eq!(slider_value(&h), 0.26);
+    // the edit that started the animation keeps the speed object
+    assert_eq!(h.app.wb.construction().animation_speed_object(a), Some(b));
+    // a constant speed brings the button back
+    h.app.wb.set_animation_speed(a, "1").unwrap();
+    assert!(h.app.wb.has_animation());
+}
+
+/// Dragging a point does not stop the animation in the reference: the point
+/// goes on from where the drag put it.
+#[test]
+fn dragging_a_point_moves_where_its_animation_goes_on_from() {
+    let script = "M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nP = Point(c)\nq = PathParameter(P)";
+    let wb = Workbench::from_script(script).unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
+    h.frame(DT, vec![]);
+    animate(&mut h.app.wb, "P");
+    for _ in 0..10 {
+        h.frame(DT, vec![]);
+    }
+    click_button(&mut h, text::label(Label::PauseAnimation));
+    let (x, y) = point(&h, "P");
+    let (from, to) = (screen(&h, x, y), screen(&h, 1.0, 2.0));
+    drag(&mut h, from, to);
+    let (x, y) = point(&h, "P");
+    assert!((x - 1.0).abs() < 1e-9 && (y - 1.0).abs() < 1e-9, "{x} {y}");
+    assert!((number(&h, "q") - 0.75).abs() < 1e-9);
+    click_button(&mut h, text::label(Label::PlayAnimation));
+    for _ in 0..10 {
+        h.frame(DT, vec![]);
+    }
+    assert!((number(&h, "q") - 0.7833333333333333).abs() < 1e-9);
+}
+
+#[test]
+fn undo_after_frames_keeps_the_animation_playing() {
+    let mut wb = Workbench::from_script("a = Slider(0, 10)\nb = 2 a").unwrap();
+    animate(&mut wb, "a");
+    for _ in 0..20 {
+        wb.animate(30.0);
+    }
+    let a = wb.construction().id("a").unwrap();
+    assert_eq!(wb.construction().value(a), Value::Number(0.67));
+    wb.run_line("c = 3").unwrap();
+    // The frames are not journaled: undo reverts the line, the slider keeps
+    // where its frames put it and still plays.
+    assert!(wb.undo());
+    assert!(wb.is_animating());
+    assert_eq!(wb.construction().value(a), Value::Number(0.67));
+    assert!(wb.construction().id("c").is_none());
+    assert_eq!(wb.undo_depth(), (1, 1));
+    for _ in 0..5 {
+        wb.animate(30.0);
+    }
+    assert_eq!(wb.construction().value(a), Value::Number(0.83));
+    assert!(wb.redo());
+    assert!(wb.construction().id("c").is_some());
+    assert!(wb.is_animating());
+    // undoing the Animation On edit stops the animation
+    assert!(wb.undo());
+    assert!(wb.undo());
+    assert!(!wb.is_animating());
+    assert!(!wb.construction().animation_running());
+}
+
+#[test]
+fn the_frame_rate_follows_the_work_of_the_frames() {
+    let wb = Workbench::from_script("f(x) = x\ng = SlowPlot(f)").unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
+    h.frame(DT, vec![]);
+    assert_eq!(h.app.animation_frame_rate, Some(30.0));
+    // a frame of 100 ms of work allows 8 frames a second
+    h.app.animation_work = Some(Duration::from_millis(100));
+    h.frame(DT, vec![]);
+    assert_eq!(h.app.animation_frame_rate, Some(8.0));
+    // the timer waits that long between frames
+    let repaint = h.frame(DT, vec![]);
+    assert!(matches!(repaint, crate::headless::Repaint::After(ms) if ms > 33.0));
+    // a frame of little work brings the rate back to the top
+    h.frame(0.2, vec![]);
+    assert_eq!(h.app.animation_frame_rate, Some(30.0));
 }
