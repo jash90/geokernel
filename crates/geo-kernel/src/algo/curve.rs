@@ -424,7 +424,7 @@ impl<'a> Cartesian<'a> {
             Kind::Function => Self::graph(c, image.source),
             _ => return None,
         };
-        for transform in &image.transforms {
+        for transform in image.transforms() {
             cartesian = match *transform {
                 ImageTransform::Matrix(matrix) => Self::matrix(cartesian, matrix, start, end),
                 ImageTransform::Dilate { ratio, center } => {
@@ -820,7 +820,7 @@ impl Construction {
     /// dilation of factor zero leaves the function undefined.
     pub(crate) fn image_function_sample(&self, image: &Image, x: f64) -> Option<f64> {
         let mut argument = x;
-        for transform in image.transforms.iter().rev() {
+        for transform in image.transforms().rev() {
             let ImageTransform::Dilate { ratio, center } = *transform else {
                 return None;
             };
@@ -831,7 +831,7 @@ impl Construction {
         }
         let mut value = crate::expr::function_value(self, image.source, argument)?;
         if !crate::expr::function_signature(self, image.source)?.boolean {
-            for transform in &image.transforms {
+            for transform in image.transforms() {
                 let ImageTransform::Dilate { ratio, center } = *transform else {
                     return None;
                 };

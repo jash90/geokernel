@@ -5,6 +5,12 @@
 //! names the run of slots, further on in the same buffer, that holds its
 //! elements. The object's [`Value::List`] only carries the length. The
 //! slots can own text, and [`List`] reads the elements from the buffer.
+//!
+//! A slot that is an image ([`Image`]) names the object a transformation
+//! of the list mapped (`Dilate`, `ApplyMatrix`) and the chain of maps it
+//! applied; the image is read from the object whenever it is sampled. An
+//! expression object whose root selects a curve, a function, a polygon or
+//! a polyline copies that slot into its own entry (`AlgoListElement`).
 
 use crate::algo::conic_nd::ConicData;
 use crate::algo::vector::matrix::Matrix;
@@ -57,27 +63,105 @@ pub(crate) struct Image {
     /// The kind of the source object. A function graph is read as the
     /// curve `(t, f(t))` wherever the image is a curve.
     pub(crate) kind: Kind,
-    pub(crate) transforms: Box<[ImageTransform]>,
+    transforms: Chain,
+}
+
+/// The transformations of an image: none, one, or more. The first two
+/// need no allocation.
+#[derive(Clone, Debug, PartialEq)]
+enum Chain {
+    Empty,
+    One(ImageTransform),
+    Many(Box<[ImageTransform]>),
+}
+
+impl Chain {
+    fn push(self, transform: ImageTransform) -> Self {
+        match self {
+            Self::Empty => Self::One(transform),
+            Self::One(first) => Self::Many(Box::new([first, transform])),
+            Self::Many(transforms) => {
+                let mut transforms = transforms.to_vec();
+                transforms.push(transform);
+                Self::Many(transforms.into_boxed_slice())
+            }
+        }
+    }
+
+    fn iter(&self) -> Transforms<'_> {
+        match self {
+            Self::Empty => Transforms {
+                head: None,
+                rest: &[],
+            },
+            Self::One(transform) => Transforms {
+                head: Some(transform),
+                rest: &[],
+            },
+            Self::Many(transforms) => Transforms {
+                head: None,
+                rest: transforms.as_ref(),
+            },
+        }
+    }
+}
+
+/// The transformations of an image, the innermost first.
+pub(crate) struct Transforms<'a> {
+    head: Option<&'a ImageTransform>,
+    rest: &'a [ImageTransform],
+}
+
+impl<'a> Iterator for Transforms<'a> {
+    type Item = &'a ImageTransform;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some(head) = self.head.take() {
+            return Some(head);
+        }
+        let (first, rest) = self.rest.split_first()?;
+        self.rest = rest;
+        Some(first)
+    }
+}
+
+impl DoubleEndedIterator for Transforms<'_> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        if let Some((last, rest)) = self.rest.split_last() {
+            self.rest = rest;
+            return Some(last);
+        }
+        self.head.take()
+    }
 }
 
 impl Image {
+    /// The image of `source` under nothing: what a leaf names.
+    pub(crate) fn of(source: Id, kind: Kind) -> Self {
+        Self {
+            source,
+            kind,
+            transforms: Chain::Empty,
+        }
+    }
+
     /// The image with `transform` applied to it (`outGeo.set` followed by
     /// the transformation of the output).
-    pub(crate) fn then(&self, transform: ImageTransform) -> Box<Self> {
-        let mut transforms = self.transforms.to_vec();
-        transforms.push(transform);
-        Box::new(Self {
-            source: self.source,
-            kind: self.kind,
-            transforms: transforms.into_boxed_slice(),
-        })
+    pub(crate) fn then(mut self, transform: ImageTransform) -> Self {
+        self.transforms = self.transforms.push(transform);
+        self
+    }
+
+    /// The transformations, the innermost first.
+    pub(crate) fn transforms(&self) -> Transforms<'_> {
+        self.transforms.iter()
     }
 }
 
 #[derive(Debug, PartialEq)]
 enum SlotExtra {
     Conic(Box<SlotConic>),
-    Image(Box<Image>),
+    Image(Image),
     Text(String),
     /// The kept shape of an undefined list: the kind of every element, a
     /// nested list by the kinds of its own elements.
@@ -255,7 +339,7 @@ impl Slot {
     /// An image of a named curve, function, polygon or polyline under the
     /// transformations of its lists. `value` is what the image shows: the
     /// parameter range of a curve, the area of a polygon.
-    pub(super) fn of_image(image: Box<Image>, kind: Kind, value: Value) -> Self {
+    pub(super) fn of_image(image: Image, kind: Kind, value: Value) -> Self {
         Self {
             value,
             extra: Some(Arc::new(SlotExtra::Image(image))),

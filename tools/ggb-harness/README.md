@@ -283,7 +283,10 @@ For every case `GoldenGenerator`:
    that GeoGebra samples it in the window of the headless application
    (`Session.LOCUS_VIEW`: x from -4.3 to 11.700000000000001, y from -5.7 to
    6.3, 50 pixels per unit, no second graphics view and no 3D view, not
-   continuous), as the points depend on it;
+   continuous), as the points depend on it. A list selection (`Element`,
+   `First`, `Last`, `Take`, `Reverse`, `l(n)`) takes the class of the
+   element it copies, so it may make a curve, a function or a polygon; a
+   transformation of a list literal (`Dilate({p}, 2)`) makes a list;
 3. records a snapshot, then applies each step and records a snapshot after it.
    `move` calls `GeoPoint.setCoords(x, y, 1)` (for a free vector
    `GeoVector.setCoords(x, y, 0)`) and `updateCascade()`;

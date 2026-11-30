@@ -455,15 +455,11 @@ pub(super) fn list_fn<const M: bool>(
 /// The image a leaf of a transformed list holds: itself when it is one
 /// (`outGeo.set` copies the image of the source list), else the image of
 /// its named object under nothing.
-fn leaf_image(slot: &Slot) -> Option<Box<Image>> {
+fn leaf_image(slot: &Slot) -> Option<Image> {
     if let Some(image) = slot.image() {
-        return Some(Box::new(image.clone()));
+        return Some(image.clone());
     }
-    Some(Box::new(Image {
-        source: slot.object_id()?,
-        kind: slot.kind,
-        transforms: Box::new([]),
-    }))
+    Some(Image::of(slot.object_id()?, slot.kind))
 }
 
 /// `transformList` for a polygon or polyline leaf: the image of the polygon

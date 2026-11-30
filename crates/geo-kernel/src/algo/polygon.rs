@@ -585,7 +585,7 @@ fn image_shape<'a>(
     depth: usize,
 ) -> Option<Shape<'a>> {
     let mut shape = Shape::prepare(c, image.source, work, depth + 1)?;
-    for transform in &image.transforms {
+    for transform in image.transforms() {
         shape = match *transform {
             ImageTransform::Dilate { ratio, center } => Shape::Moved(
                 Box::new(shape),
