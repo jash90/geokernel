@@ -866,13 +866,16 @@ fn with_argument_work<T>(work_start: u64, lower: impl FnOnce() -> Option<T>) -> 
     (crate::expr::work_done() < end).then(|| crate::expr::with_work_deadline(end, lower))
 }
 
+/// The labels of evaluated operands with the operands as written.
+type Operands = Vec<(String, String)>;
+
 /// The call `Command(...)`, or `None` when every operand names an object.
 /// Only a plain command call qualifies: not an internal form (`$saved`,
 /// `$clip`) and not an expression that merely contains a call.
 fn evaluate_arguments(
     c: &mut Construction,
     rhs: &str,
-) -> Result<Option<(String, Vec<(String, String)>)>, String> {
+) -> Result<Option<(String, Operands)>, String> {
     let (command, args) = split_call(rhs).ok_or_else(|| format!("cannot understand `{rhs}`"))?;
     if !is_identifier(command) || command.starts_with('$') {
         return Ok(None);
