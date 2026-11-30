@@ -32,7 +32,9 @@ use super::types::check;
 use super::{Bin, Elem, ListOp, Lit, Node, Ty, Un, NONE};
 use crate::algo::{intersect, predicate, vector};
 use crate::kernel::{Construction, Id, Kind};
+use std::collections::HashMap;
 use std::f64::consts::{E, PI};
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 /// Brackets, bars and calls nested deeper than this are rejected, so that
@@ -232,6 +234,7 @@ fn parse_in_with_work(
         bare: Vec::new(),
         brackets: Vec::new(),
         nesting: 0,
+        calls: HashMap::new(),
         parents: Vec::new(),
         inputs: Vec::new(),
         uses_var: false,
@@ -321,6 +324,9 @@ pub(super) struct Parser<'a> {
     /// Whether each node was written in brackets (`hasBrackets`).
     brackets: Vec<bool>,
     nesting: u32,
+    /// The nested calls read so far, by their position (see
+    /// [`Parser::call`]).
+    calls: HashMap<usize, Vec<ReadCall>>,
     parents: Vec<Id>,
     inputs: Vec<Id>,
     pub(super) uses_var: bool,
@@ -345,6 +351,45 @@ pub(super) struct Parser<'a> {
     list_probe_deadline: u64,
     cell_work: CellBudget,
 }
+
+/// All a call reads besides its tokens and the construction.
+#[derive(PartialEq)]
+struct CallContext {
+    locals: Vec<(String, Elem)>,
+    cas_variables: usize,
+    /// The numbers of parents and inputs, and their hash.
+    read: (usize, usize, u64),
+    nesting: u32,
+    line_operand: u32,
+    equation: bool,
+    uses_var: bool,
+    uses_y: bool,
+    watching_cells: bool,
+}
+
+/// A nested call that was read: where, and what it left behind.
+struct ReadCall {
+    context: CallContext,
+    result: Result<CallTree, String>,
+}
+
+struct CallTree {
+    root: u32,
+    nodes: Vec<Node>,
+    lits: Vec<Lit>,
+    bare: Vec<bool>,
+    brackets: Vec<bool>,
+    end: usize,
+    /// What it added to the parents and the inputs.
+    parents: Vec<Id>,
+    inputs: Vec<Id>,
+    uses_var: bool,
+    uses_y: bool,
+    watching_cells: bool,
+}
+
+/// See [`Parser::saved`].
+type Saved = (usize, usize, usize, bool, bool, Option<usize>, usize);
 
 impl Parser<'_> {
     fn peek(&self) -> Option<&Tok> {
@@ -969,6 +1014,7 @@ impl Parser<'_> {
     fn element(&mut self) -> Result<u32, String> {
         self.nesting += 1;
         if self.nesting > MAX_NESTING {
+            self.nesting -= 1;
             return Err("the expression is nested too deeply".into());
         }
         let e = self.element_inner();
@@ -1069,6 +1115,7 @@ impl Parser<'_> {
                 let end = self.cell_address()?;
                 self.cell_range(&text, &end, Elem::Empty)
             }
+            Tok::Name { text, call: true } => self.call(&text),
             Tok::Name { text, call } => self.name(&text, call),
             _ => Err(format!(
                 "unexpected `{}`",
@@ -1217,6 +1264,105 @@ impl Parser<'_> {
         self.read(id, true);
         let arg = self.push(Node::Obj(id));
         Some(self.push(Node::ListOp(op, arg, NONE)))
+    }
+
+    /// A call. A command that is not of the first form it is read as reads
+    /// its arguments again for the next, so a call that contains another
+    /// keeps what it read: nested commands would multiply otherwise.
+    fn call(&mut self, text: &str) -> Result<u32, String> {
+        let start = self.pos;
+        if self.share_cell_work || !self.contains_call() {
+            return self.name(text, true);
+        }
+        let context = CallContext {
+            locals: self.locals.clone(),
+            cas_variables: self.cas_variables.len(),
+            read: self.read_so_far(),
+            nesting: self.nesting,
+            line_operand: self.line_operand,
+            equation: self.equation,
+            uses_var: self.uses_var,
+            uses_y: self.uses_y,
+            watching_cells: self.watching_cells,
+        };
+        let base = self.nodes.len();
+        let kept = self
+            .calls
+            .get(&start)
+            .and_then(|calls| calls.iter().find(|kept| kept.context == context));
+        if let Some(kept) = kept {
+            let tree = kept.result.as_ref().map_err(String::clone)?;
+            self.nodes.extend(tree.nodes.iter().map(|node| {
+                let mut node = *node;
+                super::map_children(&mut node, |child| child + base as u32);
+                node
+            }));
+            self.lits.extend_from_slice(&tree.lits);
+            self.bare.extend_from_slice(&tree.bare);
+            self.brackets.extend_from_slice(&tree.brackets);
+            self.parents.extend_from_slice(&tree.parents);
+            self.inputs.extend_from_slice(&tree.inputs);
+            self.pos = tree.end;
+            self.uses_var = tree.uses_var;
+            self.uses_y = tree.uses_y;
+            self.watching_cells = tree.watching_cells;
+            return Ok(tree.root + base as u32);
+        }
+        let visits = self.cell_work.visits;
+        let remaining = self.cell_work.remaining;
+        let result = self.name(text, true);
+        // the cells a call visits are charged each time it is read
+        if (visits, remaining) == (self.cell_work.visits, self.cell_work.remaining) {
+            let result = result.clone().map(|root| CallTree {
+                root: root - base as u32,
+                nodes: self.nodes[base..]
+                    .iter()
+                    .map(|node| {
+                        let mut node = *node;
+                        super::map_children(&mut node, |child| child - base as u32);
+                        node
+                    })
+                    .collect(),
+                lits: self.lits[base..].to_vec(),
+                bare: self.bare[base..].to_vec(),
+                brackets: self.brackets[base..].to_vec(),
+                end: self.pos,
+                parents: self.parents[context.read.0..].to_vec(),
+                inputs: self.inputs[context.read.1..].to_vec(),
+                uses_var: self.uses_var,
+                uses_y: self.uses_y,
+                watching_cells: self.watching_cells,
+            });
+            let calls = self.calls.entry(start).or_default();
+            calls.push(ReadCall { context, result });
+        }
+        result
+    }
+
+    fn read_so_far(&self) -> (usize, usize, u64) {
+        let mut hasher = std::hash::DefaultHasher::new();
+        (&self.parents, &self.inputs).hash(&mut hasher);
+        (self.parents.len(), self.inputs.len(), hasher.finish())
+    }
+
+    /// Whether the brackets that open at the next token contain a call.
+    fn contains_call(&self) -> bool {
+        let mut depth = 0usize;
+        for token in self.toks.get(self.pos..).unwrap_or_default() {
+            match token.tok {
+                Tok::LParen => depth += 1,
+                Tok::RParen => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        return false;
+                    }
+                }
+                Tok::Name { call: true, .. } => return true,
+                _ if depth == 0 => return false,
+                _ => {}
+            }
+        }
+        false
     }
 
     /// A name: a constant, the variable `x`, an object, a built-in function
@@ -1677,7 +1823,7 @@ impl Parser<'_> {
     /// The state a command that read its arguments leaves behind (see
     /// [`Parser::reset`]), so that a command that takes no part of them
     /// can hand them to the script parser untouched.
-    pub(super) fn saved(&self) -> (usize, usize, usize, bool, bool, Option<usize>) {
+    pub(super) fn saved(&self) -> Saved {
         (
             self.pos,
             self.parents.len(),
@@ -1685,17 +1831,23 @@ impl Parser<'_> {
             self.uses_var,
             self.watching_cells,
             self.cell_work.remaining,
+            self.nodes.len(),
         )
     }
 
     /// Puts the parser back to a [`Parser::saved`] state.
-    pub(super) fn reset(&mut self, saved: (usize, usize, usize, bool, bool, Option<usize>)) {
+    pub(super) fn reset(&mut self, saved: Saved) {
         self.pos = saved.0;
         self.parents.truncate(saved.1);
         self.inputs.truncate(saved.2);
         self.uses_var = saved.3;
         self.watching_cells = saved.4;
         self.cell_work.reset(saved.5);
+        // what was read again must not slow the checks of what follows
+        self.nodes.truncate(saved.6);
+        self.lits.truncate(saved.6);
+        self.bare.truncate(saved.6);
+        self.brackets.truncate(saved.6);
     }
 
     /// Whether the subtree at `i` is a list.
