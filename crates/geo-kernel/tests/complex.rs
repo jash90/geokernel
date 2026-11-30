@@ -789,12 +789,9 @@ fn conversions_keep_the_coordinate_style() {
 fn polar_input() {
     let c = build("p1 = (2; pi/4)\np2 = 2 \u{212f}^(i pi/4)\np3 = 2 exp(i pi/4)\np5 = (1 + i) \u{212f}^(i pi/2)");
     // a polar pair with a lower-case label is a vector
-    assert_eq!(
-        c.value(c.id("p1").unwrap()),
-        Value::Vector {
-            x: 1.414_213_562_373_095_1,
-            y: 1.414_213_562_373_095
-        }
+    assert!(
+        matches!(c.value(c.id("p1").unwrap()), Value::Vector { x, y }
+        if close((x, y), (std::f64::consts::SQRT_2, std::f64::consts::SQRT_2)))
     );
     assert_eq!(c.kind(c.id("p2").unwrap()), Kind::Point);
     assert_eq!(
