@@ -1020,6 +1020,7 @@ fn without_saved_canvas_styles(wb: &Workbench, view: Option<FileView>) -> String
             && !line.starts_with("$checkboxStyle(")
             && !line.starts_with("$inputBoxStyle(")
             && !line.starts_with("$drawingStyle(")
+            && !line.starts_with("$sliderAnimation(")
     }) {
         writeln!(script, "{line}").unwrap();
     }
