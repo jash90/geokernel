@@ -312,6 +312,8 @@ fn the_frame_rate_follows_the_work_of_the_frames() {
     let repaint = h.frame(DT, vec![]);
     assert!(matches!(repaint, crate::headless::Repaint::After(ms) if ms > 33.0));
     // a frame of little work brings the rate back to the top
+    // (the frames of this test took as long as the machine needed)
+    h.app.animation_work = Some(Duration::from_millis(1));
     h.frame(0.2, vec![]);
     assert_eq!(h.app.animation_frame_rate, Some(30.0));
 }
