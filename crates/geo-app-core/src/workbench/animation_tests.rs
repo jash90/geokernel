@@ -60,6 +60,12 @@ fn a_saved_animation_restarts_on_load_and_is_saved_again() {
     // labels and the expression in their encoded form: `_61` is `a`).
     let text = wb.snapshot_text();
     assert!(text.contains("$sliderRandom(_61, true)"), "{text}");
-    assert!(text.contains("$sliderAnimation(_61, 1.0, 1.0, 1, true, _62202b2031)"), "{text}");
-    assert!(text.contains("$sliderAnimation(_50, 1.0, 1.0, 0, true)"), "{text}");
+    assert!(
+        text.contains("$sliderAnimation(_61, 1.0, 1.0, 1, true, _62202b2031)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("$sliderAnimation(_50, 1.0, 1.0, 0, true)"),
+        "{text}"
+    );
 }

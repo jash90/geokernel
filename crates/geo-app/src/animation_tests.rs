@@ -74,13 +74,8 @@ fn click_button(h: &mut Headless, label: &str) {
 /// reverts it.
 fn animate(wb: &mut Workbench, label: &str) -> Id {
     let id = wb.construction().id(label).unwrap();
-    wb.edit_property(
-        &[label.to_owned()],
-        Field::Animating,
-        "true",
-        None,
-    )
-    .unwrap();
+    wb.edit_property(&[label.to_owned()], Field::Animating, "true", None)
+        .unwrap();
     id
 }
 

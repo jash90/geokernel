@@ -170,7 +170,7 @@ fn line_operators_match_geogebra() {
 fn animation_steps_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("animationsteps-"));
-    assert_eq!(cases.len(), 31);
+    assert_eq!(cases.len(), 32);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }

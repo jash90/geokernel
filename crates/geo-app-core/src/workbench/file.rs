@@ -533,7 +533,10 @@ impl Workbench {
                         label,
                         export::SliderAnimation {
                             step: (!animation.auto_step).then(|| animation.step.to_string()),
-                            speed: Some(c.animation_speed_source(id).unwrap_or_else(|| animation.speed.to_string())),
+                            speed: Some(
+                                c.animation_speed_source(id)
+                                    .unwrap_or_else(|| animation.speed.to_string()),
+                            ),
                             mode: animation.mode.code(),
                             playing: animation.playing,
                         },

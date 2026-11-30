@@ -173,8 +173,16 @@ pub struct JavaRandom {
 }
 
 impl Default for JavaRandom {
+    /// `new Random()`: a new construction draws other numbers than the one
+    /// before, as a kernel of the reference does.
     fn default() -> Self {
-        Self::new(0)
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static CONSTRUCTIONS: AtomicU64 = AtomicU64::new(0);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos() as u64);
+        let count = CONSTRUCTIONS.fetch_add(0x9E37_79B9, Ordering::Relaxed);
+        Self::new(nanos.wrapping_add(count) as u32 as i32)
     }
 }
 
@@ -301,6 +309,8 @@ impl Construction {
     /// path from the parameter it is at. The reference rebuilds from a file
     /// that holds the value and the playing flag.
     pub fn carry_animations_from(&mut self, old: &Construction) {
+        // the numbers a random slider draws go on as they did
+        self.random = old.random;
         for (&old_id, &value) in &old.path_animation_values {
             if let Some(id) = self.id(old.label(old_id)) {
                 if self.is_point_on_path(id) {
@@ -623,23 +633,28 @@ impl Construction {
 
     /// Sets the increment of the slider `id` from the text a file holds
     /// (`processAnimationStepList`): an undefined one makes the increment
-    /// automatic.
+    /// automatic, for an angle too, whose increment is a degree by default.
     pub fn set_animation_step(&mut self, id: Id, source: &str) -> Result<(), String> {
         if !self.has_slider_bounds(id) {
             return Err(format!("`{}` is not a slider", self.label(id)));
         }
-        match self.numeric_value(source) {
-            None => Err(format!("`{source}` is not a number")),
-            Some(step) if step.is_nan() => {
-                self.set_slider_increment(id, None);
-                Ok(())
-            }
-            Some(step) if step.is_finite() && step > 0.0 => {
-                self.set_slider_increment(id, Some(step));
-                Ok(())
-            }
-            Some(_) => Err("invalid animation step".into()),
+        let step = match self.numeric_value(source) {
+            None => return Err(format!("`{source}` is not a number")),
+            Some(step) if step.is_nan() => None,
+            Some(step) if step.is_finite() && step > 0.0 => Some(step),
+            Some(_) => return Err("invalid animation step".into()),
+        };
+        self.set_slider_increment(id, step);
+        // the animation an object gets when it starts follows the increment
+        let Some(mut animation) = self.animation_or_fresh(id) else {
+            return Ok(());
+        };
+        animation.auto_step = step.is_none();
+        if let Some(step) = step {
+            animation.step = step;
         }
+        self.animations.insert(id, animation);
+        Ok(())
     }
 
     /// Whether the slider `id` jumps to random values while it animates
@@ -689,12 +704,7 @@ impl Construction {
 
     /// `GeoPoint.setCoords`: the animation of the point `id` on `path` goes
     /// on from the normalized parameter (0 to 1) its state was placed at.
-    pub(super) fn remember_path_animation_value(
-        &mut self,
-        id: Id,
-        path: Id,
-        state: &PathState,
-    ) {
+    pub(super) fn remember_path_animation_value(&mut self, id: Id, path: Id, state: &PathState) {
         let geometry = algo::path::geom(self, path);
         let (min, max) = geometry.range();
         let value = algo::path::to_normalized(state.animation_parameter(), min, max);
@@ -841,11 +851,7 @@ impl Construction {
                         self.animations.insert(id, a);
                         return false;
                     }
-                    return self.set_animated_number(
-                        id,
-                        a,
-                        self.styled_angle(id, angle, max),
-                    );
+                    return self.set_animated_number(id, a, self.styled_angle(id, angle, max));
                 } else if a.position < min {
                     a.playing = false;
                     a.position = f64::NAN;
@@ -884,7 +890,8 @@ impl Construction {
     /// angle keeps every value.
     fn styled_angle(&self, id: Id, angle: bool, value: f64) -> f64 {
         if angle {
-            self.angle_style(id).map_or(value, |style| style.value(value))
+            self.angle_style(id)
+                .map_or(value, |style| style.value(value))
         } else {
             value
         }
@@ -1251,7 +1258,11 @@ mod tests {
         for _ in 0..75 {
             assert!(c.animate(30.0));
         }
-        assert!((number(&c, "q") - 0.25).abs() < 1e-12, "{}", number(&c, "q"));
+        assert!(
+            (number(&c, "q") - 0.25).abs() < 1e-12,
+            "{}",
+            number(&c, "q")
+        );
         match c.value(p) {
             Value::Point { x, y } => {
                 assert!((x - 1.0).abs() < 1e-12 && (y + 1.0).abs() < 1e-12);
@@ -1269,9 +1280,10 @@ mod tests {
 
     #[test]
     fn a_point_on_a_path_keeps_its_position_while_it_is_paused() {
-        let mut c =
-            script::load("M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nP = Point(c)\nq = PathParameter(P)")
-                .unwrap();
+        let mut c = script::load(
+            "M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nP = Point(c)\nq = PathParameter(P)",
+        )
+        .unwrap();
         let p = c.id("P").unwrap();
         play(&mut c, "P", 0);
         for _ in 0..300 {

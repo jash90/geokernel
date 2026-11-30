@@ -446,9 +446,7 @@ impl fmt::Display for Property {
                 )?;
                 if speed_source.is_some() || step_source.is_some() {
                     let expression = |source: &Option<String>| {
-                        source
-                            .as_deref()
-                            .map_or_else(|| "_".into(), encode_text)
+                        source.as_deref().map_or_else(|| "_".into(), encode_text)
                     };
                     write!(f, ", {}", expression(speed_source))?;
                     if let Some(step) = step_source {

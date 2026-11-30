@@ -150,6 +150,58 @@
           "s": { "type": "angle", "defined": true, "value": 4.224532925199433 }
         }
       ]
+    },
+    {
+      "id": "animationsteps-angles-004",
+      "group": "animationsteps",
+      "script": [
+        "r = 45°",
+        "s = r + 10°"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_slider_bounds", "label": "r", "min": 0.0, "max": 3.490658503988659 },
+        { "action": "animation", "label": "r", "step": "0 / 0", "playing": true },
+        { "action": "animate", "frames": 10.0 },
+        { "action": "set_slider_bounds", "label": "r", "min": 0.0, "max": 12.566370614359172 },
+        { "action": "animation", "label": "r", "type": 1, "playing": true },
+        { "action": "animate", "frames": 10.0 },
+        { "action": "animate", "frames": 120.0 }
+      ],
+      "snapshots": [
+        {
+          "r": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "s": { "type": "angle", "defined": true, "value": 0.9599310885968813 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "s": { "type": "angle", "defined": true, "value": 0.9599310885968813 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "s": { "type": "angle", "defined": true, "value": 0.9599310885968813 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 0.8988445647770797 },
+          "s": { "type": "angle", "defined": true, "value": 1.0733774899765127 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 0.8988445647770797 },
+          "s": { "type": "angle", "defined": true, "value": 1.0733774899765127 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 0.8988445647770797 },
+          "s": { "type": "angle", "defined": true, "value": 1.0733774899765127 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 1.3264502315156905 },
+          "s": { "type": "angle", "defined": true, "value": 1.5009831567151235 }
+        },
+        {
+          "r": { "type": "angle", "defined": true, "value": 6.3529984772593595 },
+          "s": { "type": "angle", "defined": true, "value": 6.527531402458792 }
+        }
+      ]
     }
   ]
 }

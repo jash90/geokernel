@@ -1591,12 +1591,12 @@ impl Workbench {
     }
 }
 
+#[cfg(test)]
+mod animation_tests;
 mod editor;
 mod file;
 mod properties;
 mod rows;
-#[cfg(test)]
-mod animation_tests;
 #[cfg(test)]
 mod tests;
 mod vector_polygon;

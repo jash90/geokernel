@@ -1305,9 +1305,7 @@ fn animate_sliders(app: &mut App, ui: &Ui) {
         return;
     }
     let now = ui.input(|i| i.time);
-    let frame_rate = app
-        .animation_frame_rate
-        .unwrap_or(MAX_ANIMATION_FRAME_RATE);
+    let frame_rate = app.animation_frame_rate.unwrap_or(MAX_ANIMATION_FRAME_RATE);
     let delay = frame_delay(frame_rate);
     let rate = match app.animation_time {
         Some(last) if now - last < delay.as_secs_f64() => {
@@ -1329,8 +1327,7 @@ fn animate_sliders(app: &mut App, ui: &Ui) {
         frame_rate
     };
     app.animation_frame_rate = Some(frame_rate);
-    ui.ctx()
-        .request_repaint_after(frame_delay(frame_rate));
+    ui.ctx().request_repaint_after(frame_delay(frame_rate));
 }
 
 fn sample_loci(app: &mut App, ui: &Ui, t: ViewTransform) {

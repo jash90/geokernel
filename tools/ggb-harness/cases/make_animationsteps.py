@@ -209,6 +209,13 @@ cases.case("angles", ["r = 45°", "s = r + 10°"], [
     frames(5),
 ])
 
+# An undefined increment makes it automatic for an angle too: 2, 5 or 10
+# times a power of ten above a quarter of a percent of the width in degrees.
+cases.case("angles", ["r = 45°", "s = r + 10°"], [
+    bounds("r", 0, TURN * 200 / 360), anim("r", step="0 / 0", playing=True), frames(10),
+    bounds("r", 0, TURN * 2), anim("r", type=1, playing=True), frames(10), frames(120),
+])
+
 # == the order of several animated objects
 
 cases.topic("order")
