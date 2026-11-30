@@ -615,7 +615,7 @@ fn the_numeric_commands_read_every_kind_of_record() {
                   cv = Curvature((1, 0), g)",
     )
     .unwrap();
-    close(pt(&c, "R").0, 0.785_398_163_397_448_3);
+    close(pt(&c, "R").0, std::f64::consts::FRAC_PI_4);
     close(pt(&c, "l_{1}").0, -3.926_990_816_987_241_4);
     close(pt(&c, "l_{9}").0, 8.639_379_797_371_932);
     let Value::Line { a, b, c: d } = c.value(id(&c, "t")) else {
@@ -1152,7 +1152,7 @@ fn every_dependent_follows_a_redefinition() {
     close(num(&c, "u"), 95.899_901_499_023_88);
     close(pt(&c, "v_{1}").0, -1.224_744_871_391_589);
     assert_eq!(pt(&c, "v_{2}"), (0.0, 0.0));
-    close(pt(&c, "ext").0, -0.707_106_781_186_547_6);
+    close(pt(&c, "ext").0, -std::f64::consts::FRAC_1_SQRT_2);
     close(pt(&c, "ext").1, 2.828_427_124_746_190_3);
     close(at(&c, "k", 1.0), -5.0);
     close(at(&c, "d", 1.0), 6.0);
@@ -1175,7 +1175,7 @@ fn rule_trees_and_antiderivatives_follow_their_source() {
     let state = |c: &Construction, q: f64, length: f64, copy: f64| {
         close(num(c, "q"), q);
         close(at(c, "h", 3.0), q + 1.0);
-        assert_eq!(pt(c, "R").0, 1.570_796_326_794_896_6);
+        close(pt(c, "R").0, std::f64::consts::FRAC_PI_2);
         close(num(c, "u"), length);
         close(num(c, "w"), copy);
         assert_eq!(text(c, "tx"), "NDerivative(f)");

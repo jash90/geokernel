@@ -469,8 +469,8 @@ impl Builder {
         if let Some(kept) = &mut self.kept {
             kept.kinds.resize(self.nodes.len(), Kept::Unknown);
             kept.depths.resize(first, 0);
-            for j in first..self.nodes.len() {
-                let depth = 1 + children(&self.nodes[j])
+            for node in self.nodes.iter().skip(first) {
+                let depth = 1 + children(node)
                     .map(|child| kept.depths[child as usize])
                     .max()
                     .unwrap_or(0);
@@ -927,7 +927,7 @@ impl Builder {
                 }
                 order.sort_unstable();
                 for j in order {
-                    kinds[j as usize] = self.kept_kind(j as u32, &kinds);
+                    kinds[j as usize] = self.kept_kind(j, &kinds);
                 }
             }
             if let Some(kept) = self.kept.as_mut() {
@@ -1121,9 +1121,9 @@ impl Builder {
             return self.multiply(a, factor);
         }
         match (self.node(a), self.node(factor)) {
-            (Node::Num(v), _) if v == 1.0 => factor,
-            (Node::Num(v), _) if v == 0.0 => a,
-            (_, Node::Num(f)) if f == 1.0 => a,
+            (Node::Num(1.0), _) => factor,
+            (Node::Num(0.0), _) => a,
+            (_, Node::Num(1.0)) => a,
             _ => self.push(Node::Bin(Bin::Mul, factor, a)),
         }
     }

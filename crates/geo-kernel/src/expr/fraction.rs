@@ -195,7 +195,7 @@ fn split_fraction_once(
         return (Some(i), None);
     };
     let (num_l, den_l) = side(b, left, definitions, memo.as_deref_mut());
-    let (num_r, den_r) = side(b, right, definitions, memo.as_deref_mut());
+    let (num_r, den_r) = side(b, right, definitions, memo);
     match op {
         Bin::Mul => {
             let num = b.push(Node::Bin(Bin::Mul, num_l, num_r));
