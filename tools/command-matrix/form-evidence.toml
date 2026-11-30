@@ -5963,3 +5963,73 @@ cases = ["geomclip-difference-001", "geomclip-difference-003", "geomclip-differe
 command = "Difference"
 form = "polygon,polygon,boolean"
 cases = ["geomclip-difference-002", "geomclip-difference-004", "geomclip-difference-006", "geomclip-difference-008"]
+
+[[form]]
+command = "AreParallel"
+form = "line,line"
+cases = ["predicates-equal-028", "predicates-parallel-001", "predicates-parallel-002", "predicates-parallel-003", "predicates-parallel-004"]
+
+[[form]]
+command = "ArePerpendicular"
+form = "line,line"
+cases = ["predicates-perpendicular-001", "predicates-perpendicular-002", "predicates-perpendicular-003", "predicates-perpendicular-004", "predicates-perpendicular-005"]
+
+[[form]]
+command = "Conic"
+form = "point,point,point,point,point"
+cases = ["conicpaths-degenerate-001", "conicpaths-degenerate-002", "conicpaths-degenerate-003", "conicpaths-degenerate-004", "conicpaths-degenerate-006"]
+
+[[form]]
+command = "Ellipse"
+form = "point,point,point"
+cases = ["angle-conic-001", "arcs-conicparams-006", "arcs-conicparams-007", "canvas-listconicmembers-001", "conicpaths-ellipse-001"]
+
+[[form]]
+command = "First"
+form = "list,number"
+cases = ["complexnumbers-lists-001", "conicforms-list-003", "discrete-delaunay-006", "discrete-hull-006", "discrete-path-002"]
+
+[[form]]
+command = "Hyperbola"
+form = "point,point,point"
+cases = ["angle-conic-001", "conicpaths-hyperbola-001", "conicpaths-hyperbola-002", "conicpaths-hyperbola-003", "conicpaths-hyperbola-004"]
+
+[[form]]
+command = "Intersect"
+form = "line,line"
+cases = ["arcs-undefined-003", "arcs-undefined-005", "arcs-undefined-006", "axes-lines-001", "conicforms-center-002"]
+
+[[form]]
+command = "Intersect"
+form = "line,conic"
+cases = ["conics-tangent-001", "conics-tangent-004", "conics-tangent-007", "conics-tangent-011", "intersections-slotreview-002"]
+
+[[form]]
+command = "Intersect"
+form = "line,conic,number"
+cases = ["conics-intersection-001", "conics-intersection-002", "conics-intersection-003", "conics-intersection-004", "conics-intersection-005"]
+
+[[form]]
+command = "LineBisector"
+form = "point,point"
+cases = ["envelope-parabola-001", "export-geometry-001", "intersect-groups-001", "intersect-startpoint-005", "lines-bisector-001"]
+
+[[form]]
+command = "Midpoint"
+form = "point,point"
+cases = ["arcs-chain-001", "canvas-parts-001", "canvas-reviewlocus-001", "canvas-reviewselection-001", "conic-midseg-001"]
+
+[[form]]
+command = "NDerivative"
+form = "curve"
+cases = ["calculus-curvederivative-001", "calculus-curvederivative-018", "calculus-curvederivative-022", "funcrest-splinelong-001", "funcrest-splinelong-004"]
+
+[[form]]
+command = "OrthogonalLine"
+form = "point,line"
+cases = ["angle-lines-002", "axes-lines-001", "envelope-circle-001", "envelope-classic-002", "envelope-classic-003"]
+
+[[form]]
+command = "Parabola"
+form = "point,line"
+cases = ["angle-conic-002", "axes-conics-001", "conicforms-pole-002", "conicpaths-locus-002", "conicpaths-parabola-001"]

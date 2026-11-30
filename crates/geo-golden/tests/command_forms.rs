@@ -6,9 +6,9 @@
 //!   cases that exist, are not known gaps and call the command in that form,
 //!   a row of `DIFFERENCES.md` that names the form (`` `Mod(function,
 //!   function)` `` in its first cell) and gives it a disposition, or both;
-//! * no case of `known-gaps.toml` may call a form that has an evidence row,
-//!   so a form counts as done only when every recorded case calling it
-//!   agrees;
+//! * no case of `known-gaps.toml` may call a form that has an evidence row on
+//!   a line its mismatches speak against, so a form counts as done only when
+//!   every recorded line calling it agrees;
 //! * `forms_total`, `forms_done` and the `done` status of the matrix agree
 //!   with those two files (CI has no upstream checkout, so this is what keeps
 //!   the matrix from going stale there).
@@ -558,9 +558,116 @@ fn print_form_candidates() {
     }
 }
 
-/// A form counts as done only when every recorded case that may call it
+/// The label a line gives its object; `None` for a command that gives none.
+fn assigned_label(line: &String) -> Option<String> {
+    model::script_labels(std::slice::from_ref(line)).pop_first()
+}
+
+/// Whether the line labelled `own` makes `label`: itself, or an output
+/// `p_{n}` of the line labelled `p`, `p_1` or `p_{1}`.
+fn makes(own: &str, label: &str) -> bool {
+    let prefix = |l: &str| l.split('_').next().unwrap_or(l).to_owned();
+    own == label || (label.contains("_{") && prefix(own) == prefix(label))
+}
+
+/// The labels of `labels` a line may read. A name that is no label may be a
+/// product of them (`ab`), so it reads every label it contains.
+fn labels_read<'a>(line: &str, labels: &BTreeSet<&'a str>) -> BTreeSet<&'a str> {
+    let mut read = BTreeSet::new();
+    let mut rest = line;
+    while let Some(start) = rest.find(char::is_alphabetic) {
+        rest = &rest[start..];
+        let mut depth = 0usize;
+        let end = rest
+            .char_indices()
+            .find(|&(_, ch)| {
+                match ch {
+                    '{' => depth += 1,
+                    '}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                depth == 0 && !(ch.is_alphanumeric() || matches!(ch, '_' | '}' | '\''))
+            })
+            .map_or(rest.len(), |(end, _)| end);
+        let name = &rest[..end];
+        rest = &rest[end..];
+        if let Some(&label) = labels.get(name) {
+            read.insert(label);
+        } else if !rest.trim_start().starts_with('(') {
+            read.extend(labels.iter().filter(|label| name.contains(**label)));
+        }
+    }
+    read
+}
+
+/// The commands that move an object and evaluate what depends on it at the
+/// moved places, where no recording compares it.
+const MOVING_COMMANDS: [&str; 3] = ["Locus", "Maximize", "Minimize"];
+
+/// The lines of a known gap that its mismatches speak against: those that
+/// make a disagreeing object, and those that make an object they read unless
+/// the recording compares that object and it agrees. A line that moves an
+/// object (see [`MOVING_COMMANDS`]) speaks against all it reads. Every line
+/// is returned when a mismatch names no line: an extra output, a CAS cell, or
+/// a refused script line, where the replay stops before it compares anything.
+fn disagreeing_lines<'a>(case: &'a Case, gap: &gaps::KnownGap) -> Vec<&'a String> {
+    let lines: Vec<&String> = case_lines(case, Lines::All).collect();
+    let own: Vec<Option<String>> = lines.iter().map(|line| assigned_label(line)).collect();
+    let labels: BTreeSet<&str> = case
+        .snapshots
+        .iter()
+        .flat_map(|snapshot| snapshot.keys().map(String::as_str))
+        .chain(own.iter().flatten().map(String::as_str))
+        .collect();
+    let reads: Vec<BTreeSet<&str>> = lines.iter().map(|l| labels_read(l, &labels)).collect();
+    let mut found: BTreeSet<usize> = BTreeSet::new();
+    // A label, and whether all it reads counts too.
+    let mut wanted: Vec<(&str, bool)> = Vec::new();
+    for mismatch in &gap.mismatches {
+        let what = mismatch.split_once(':').map_or("", |(_, what)| what);
+        let Some(&label) = labels.get(what) else {
+            return lines;
+        };
+        wanted.push((label, false));
+    }
+    let mut seen: BTreeSet<(&str, bool)> = wanted.iter().copied().collect();
+    while let Some((label, all)) = wanted.pop() {
+        if !own.iter().flatten().any(|own| makes(own, label)) {
+            return lines;
+        }
+        for (i, own) in own.iter().enumerate() {
+            let writes = match own {
+                Some(own) => makes(own, label),
+                // A command without a label may change what it names.
+                None => reads[i].contains(label),
+            };
+            if !writes {
+                continue;
+            }
+            found.insert(i);
+            let all = all
+                || forms::calls(lines[i])
+                    .iter()
+                    .any(|(name, _)| MOVING_COMMANDS.contains(&name.as_str()));
+            for &read in &reads[i] {
+                let agrees = !all
+                    && case.snapshots.iter().any(|s| s.contains_key(read))
+                    && !gap
+                        .mismatches
+                        .iter()
+                        .any(|m| m.split_once(':').is_some_and(|(_, what)| what == read));
+                if !agrees && seen.insert((read, all)) {
+                    wanted.push((read, all));
+                }
+            }
+        }
+    }
+    found.into_iter().map(|i| lines[i]).collect()
+}
+
+/// A form counts as done only when every recorded line that may call it
 /// agrees: no case of `known-gaps.toml` may call a form of
-/// `form-evidence.toml`. A call reaches a form as
+/// `form-evidence.toml` on one of its [`disagreeing_lines`]. A call reaches a form as
 /// [`forms::script_may_use_form`] reads it, so a circle reaches a `conic`
 /// form and a nested call of unknown kind any form its arity fits, unless the call shows
 /// another form of the command exactly.
@@ -590,15 +697,17 @@ fn no_done_form_is_called_by_a_known_gap() {
                         return cas_row_uses_form(case, &e.command, &e.form);
                     }
                     let kinds = kinds_of(case);
+                    let against = disagreeing_lines(case, &gaps[*id]);
                     case_lines(case, which).any(|line| {
-                        forms::script_may_use_form(
-                            std::slice::from_ref(line),
-                            &kinds,
-                            &names,
-                            &e.command,
-                            &cf.forms,
-                            &e.form,
-                        )
+                        against.contains(&line)
+                            && forms::script_may_use_form(
+                                std::slice::from_ref(line),
+                                &kinds,
+                                &names,
+                                &e.command,
+                                &cf.forms,
+                                &e.form,
+                            )
                     })
                 })
             })
@@ -679,4 +788,51 @@ fn cas_matrix_evidence_rejects_flat_lists() {
         "Eigenvalues",
         "matrix"
     ));
+}
+
+#[test]
+fn a_gap_speaks_against_the_lines_its_mismatches_depend_on() {
+    let text = r#"{"schema":4,"generator":"format-sample","upstream_commit":null,
+      "cases":[{"id":"x","group":"g",
+      "script":["a = 1", "b = Floor(a)", "c = Ceil(b)", "d = Round(a)",
+                "p = Pair(c)", "l = Minimize(c, a)"],
+      "steps":[{"action":"initial"}],
+      "snapshots":[
+        {"a":{"type":"number","defined":true,"value":1.0},
+         "b":{"type":"number","defined":true,"value":1.0},
+         "c":{"type":"number","defined":true,"value":1.0},
+         "d":{"type":"number","defined":true,"value":1.0},
+         "p_{1}":{"type":"number","defined":true,"value":1.0},
+         "p_{2}":{"type":"number","defined":true,"value":1.0},
+         "l":{"type":"number","defined":true,"value":1.0}}]}]}"#;
+    let file = model::parse_file(text, "sample").unwrap_or_else(|e| panic!("{e}"));
+    let case = &file.cases[0];
+    let against = |mismatches: &[&str]| -> Vec<&str> {
+        let gap = gaps::KnownGap {
+            reason: "sample".to_owned(),
+            mismatches: mismatches.iter().map(|m| (*m).to_owned()).collect(),
+            kernel: None,
+        };
+        disagreeing_lines(case, &gap)
+            .into_iter()
+            .map(String::as_str)
+            .collect()
+    };
+    let all: Vec<&str> = case.script.iter().map(String::as_str).collect();
+    // the input agrees, so only the line itself
+    assert_eq!(against(&["0:c"]), ["c = Ceil(b)"]);
+    // a disagreeing input counts as well
+    assert_eq!(against(&["0:c", "0:b"]), ["b = Floor(a)", "c = Ceil(b)"]);
+    // an output of a command with several outputs
+    assert_eq!(against(&["0:p_{2}"]), ["p = Pair(c)"]);
+    // what a command evaluates at moved places is not compared
+    assert_eq!(
+        against(&["0:l"]),
+        ["a = 1", "b = Floor(a)", "c = Ceil(b)", "l = Minimize(c, a)"]
+    );
+    // a refused line ends the replay before anything is compared
+    assert_eq!(against(&["0:script line 3"]), all);
+    // an object no line names, and a mismatch that is no object
+    assert_eq!(against(&["0:q"]), all);
+    assert_eq!(against(&["0:output"]), all);
 }

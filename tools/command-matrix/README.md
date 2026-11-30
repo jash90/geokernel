@@ -61,9 +61,17 @@ a disposition, with the exception of transformation forms whose cases cover
 all supported core geometry kinds. Cases can document supported inputs
 alongside a disposition.
 
-A form is done only when every recorded case that may call it agrees: the
-same test fails when any case of `crates/geo-golden/known-gaps.toml` may call
-a form that has a row. Here a call reaches a form the way upstream's command
+A form is done only when every recorded line that may call it agrees: the
+same test fails when a case of `crates/geo-golden/known-gaps.toml` may call a
+form that has a row on a line its mismatches speak against. Those are the
+lines that make a disagreeing object, and those that make an object they read
+unless the recording compares that object and it agrees. A line
+that moves an object and evaluates what depends on it (`Locus`, `Maximize`,
+`Minimize`) speaks against everything it reads. A mismatch that names no
+object speaks against the whole case, and so does a refused script line: the
+replay stops there before it compares anything.
+
+Here a call reaches a form the way upstream's command
 processors would take it: a circle or a conic part reaches a `conic` token, a
 segment or a ray a `line` token, an angle a `number` token, and an argument
 whose kind cannot be told without the kernel (a nested call, a free
