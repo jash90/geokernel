@@ -64,6 +64,12 @@ pub(crate) fn unary_builtin(name: &str) -> Option<Un> {
         "cosIntegral" => Un::Ci,
         "sinIntegral" => Un::Si,
         "expIntegral" => Un::Ei,
+        // the functions of a complex number
+        "real" => Un::Real,
+        "imaginary" => Un::Imaginary,
+        "conjugate" => Un::Conjugate,
+        "arg" => Un::Arg,
+        "alt" => Un::Alt,
         _ => return None,
     })
 }

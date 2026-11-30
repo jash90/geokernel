@@ -66,6 +66,7 @@
 //! the next evaluation, so a recompute allocates nothing once it has grown.
 
 use super::commands;
+use super::complex;
 use super::decimal::Dec;
 use super::list::{copy_tree, List, ListShape, Slot};
 use super::math::{self, PI_180};
@@ -604,6 +605,10 @@ pub(super) struct Local<'a> {
 pub(super) enum Val {
     N(f64),
     V(f64, f64),
+    /// A complex number: a `GeoVec2D` in the coordinate style
+    /// `COORD_COMPLEX`, which the operations of `GeoVec2D` treat as a
+    /// complex number (`Ty::Complex`).
+    C(f64, f64),
     /// A `MyBoolean`: its value and whether it is defined. A comparison
     /// of an infinite or undefined number is false and undefined; the flag
     /// only travels through the logical operators.
@@ -614,8 +619,17 @@ impl Val {
     pub(super) fn num(self) -> f64 {
         match self {
             Val::N(v) => v,
-            Val::V(..) => f64::NAN,
+            Val::V(..) | Val::C(..) => f64::NAN,
             Val::B(b, _) => bool_number(b),
+        }
+    }
+
+    /// The coordinates of a point, a vector or a complex number.
+    pub(super) fn coordinates(self) -> Option<(f64, f64, bool)> {
+        match self {
+            Val::V(x, y) => Some((x, y, false)),
+            Val::C(x, y) => Some((x, y, true)),
+            _ => None,
         }
     }
 }
@@ -749,6 +763,9 @@ pub(super) enum Env<'a, const M: bool> {
     None,
     Value(f64),
     Pair(f64, f64),
+    /// A complex number: a function applied to one (`Function.evalComplex`)
+    /// evaluates its whole body in the complex arithmetic.
+    Complex(f64, f64),
     /// A subtree of the caller: the argument of an expanded function.
     Arg(&'a Ctx<'a, M>, u32),
 }
@@ -827,6 +844,7 @@ pub(super) fn root(c: &Construction, e: &Entry, lists: Option<&Lists>) -> (Raw, 
     match x.val {
         Val::N(v) => (Raw::Num(v), x.dec),
         Val::V(x, y) => (Raw::Vec(x, y), None),
+        Val::C(x, y) => (Raw::Complex(x, y), None),
         Val::B(false, false)
             if matches!(
                 e.nodes[e.root as usize],
@@ -1286,7 +1304,11 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     fn is_vec(&self, i: u32) -> bool {
-        self.e.tys[i as usize] == Ty::Vec
+        matches!(self.e.tys[i as usize], Ty::Vec | Ty::Complex)
+    }
+
+    fn is_complex(&self, i: u32) -> bool {
+        self.e.tys[i as usize] == Ty::Complex
     }
 
     fn is_angle(&self, i: u32) -> bool {
@@ -1309,6 +1331,8 @@ impl<const M: bool> Ctx<'_, M> {
                 }
             }
             Node::MinusOne => Ex::plain(N(-1.0)),
+            // `Kernel.getImaginaryUnit`: the complex number (0, 1)
+            Node::Imaginary => Ex::plain(Val::C(0.0, 1.0)),
             Node::Bool(b) => Ex::plain(Val::B(b, true)),
             Node::Un(Un::Not, a) => Ex::plain(self.not(a)),
             Node::Bin(op, a, b) if op.is_comparison() || op.is_logic() => {
@@ -1331,6 +1355,7 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Var => match *self.env {
                 Env::None => Ex::plain(N(f64::NAN)),
                 Env::Value(x) | Env::Pair(x, _) => Ex::plain(N(x)),
+                Env::Complex(x, y) => Ex::plain(Val::C(x, y)),
                 // `AlgoDependentFunction.substituteFunction` puts a copy of
                 // the argument in place of `x`: it keeps its decimal
                 Env::Arg(caller, a) => caller.full(a),
@@ -1601,9 +1626,11 @@ impl<const M: bool> Ctx<'_, M> {
 
     /// `f(a)` in the full evaluation: inside a function the expanded tree
     /// keeps its decimals; elsewhere `f` is sampled at the value of `a`.
+    /// A complex argument evaluates the whole body of the function in the
+    /// complex arithmetic (`Function.evalComplex`).
     fn apply_full(&self, f: Id, a: u32) -> Ex {
         let Some(e) = self.application_entry(f) else {
-            if let Some(value) = self.sample_application(f, || self.full_number(a)) {
+            if let Some(value) = self.sample_application(f, || self.argument_number(a)) {
                 return Ex::plain(Val::N(value));
             }
             return Ex::plain(
@@ -1615,9 +1642,21 @@ impl<const M: bool> Ctx<'_, M> {
             );
         };
         let env = if self.e.function {
+            // inside a function the argument is substituted (`x` reads it);
+            // a complex one is read once here to learn its parts
+            if self.is_complex(a) {
+                let Val::C(x, y) = self.full(a).val else {
+                    return Ex::plain(Val::N(f64::NAN));
+                };
+                return self.complex_application(e, x, y);
+            }
             Env::Arg(self, a)
         } else {
-            Env::Value(self.full_number(a))
+            let argument = self.full(a).val;
+            if let Val::C(x, y) = argument {
+                return self.complex_application(e, x, y);
+            }
+            Env::Value(self.coordinate_number(a, argument))
         };
         let inner = Ctx {
             meter: self.meter,
@@ -1628,6 +1667,35 @@ impl<const M: bool> Ctx<'_, M> {
         } else {
             Ex::plain(Val::N(inner.fast(e.root)))
         }
+    }
+
+    /// The number a function reads from its argument `a`: a point or a
+    /// vector gives its first coordinate.
+    fn argument_number(&self, a: u32) -> f64 {
+        self.coordinate_number(a, self.full(a).val)
+    }
+
+    /// The number a function reads from the value `argument` of its argument
+    /// `a`. A typed polar pair `(r; φ)` gives `r`: `getPointAsDouble` of a
+    /// `MyVecNode` reads the pair as written.
+    fn coordinate_number(&self, a: u32, argument: Val) -> f64 {
+        match (self.node(a), argument) {
+            (Node::Polar(r, _), _) => self.fast(r),
+            (_, Val::V(x, _)) => x,
+            (_, argument) => argument.num(),
+        }
+    }
+
+    /// `Function.evalComplex`: the body of the function `e` evaluated in
+    /// the complex arithmetic with its variable the complex number
+    /// `x + iy`.
+    fn complex_application(self, e: &Entry, x: f64, y: f64) -> Ex {
+        let env: Env<'_, M> = Env::Complex(x, y);
+        let inner = Ctx {
+            meter: self.meter,
+            ..Ctx::new(self.c, e, &env)
+        };
+        inner.full(e.root)
     }
 
     pub(super) fn application_entry(&self, f: Id) -> Option<&Entry> {
@@ -1681,7 +1749,7 @@ impl<const M: bool> Ctx<'_, M> {
 
     pub(super) fn variable(&self) -> f64 {
         match *self.env {
-            Env::None => f64::NAN,
+            Env::None | Env::Complex(..) => f64::NAN,
             Env::Value(x) | Env::Pair(x, _) => x,
             Env::Arg(ctx, a) => ctx.fast(a),
         }
@@ -1753,7 +1821,7 @@ impl<const M: bool> Ctx<'_, M> {
             }
             Node::Un(Un::Sqrt, a) => self.fast(a).sqrt(),
             Node::Var => match *self.env {
-                Env::None => f64::NAN,
+                Env::None | Env::Complex(..) => f64::NAN,
                 Env::Value(x) | Env::Pair(x, _) => x,
                 Env::Arg(caller, a) => caller.fast(a),
             },
@@ -1818,9 +1886,19 @@ impl<const M: bool> Ctx<'_, M> {
                 }
                 Ex::kept(special, math::my_pow(base, e))
             }
-            // `v^2` is the scalar product of `v` with itself
-            (Val::V(x, y), Val::N(e)) => {
-                Ex::plain(Val::N(if e == 2.0 { x * x + y * y } else { f64::NAN }))
+            // `v^2` is the scalar product of `v` with itself; a complex
+            // `v`, and any `v` under `nroot`, takes the complex power
+            (Val::V(x, y), Val::N(e)) => Ex::plain(if op == Bin::RootPow {
+                complex_power_number(x, y, e)
+            } else {
+                Val::N(if e == 2.0 { x * x + y * y } else { f64::NAN })
+            }),
+            (Val::C(x, y), Val::N(e)) => Ex::plain(complex_power_number(x, y, e)),
+            // `handlePower`: the power of two vectors, or of a number and
+            // one, is a complex power whatever their style
+            (base @ (Val::V(..) | Val::C(..)), exponent @ (Val::C(..) | Val::V(..)))
+            | (base @ Val::N(_), exponent @ (Val::C(..) | Val::V(..))) => {
+                Ex::plain(complex_power(base, exponent))
             }
             _ => Ex::plain(Val::N(f64::NAN)),
         }
@@ -1859,7 +1937,9 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     /// The one-argument operations of `Operation` on a number, and `x()`,
-    /// `y()` and `abs()` of a point or vector.
+    /// `y()` and `abs()` of a point or vector. A point or a vector is a
+    /// complex number for the operations that take one (`GeoVec2D`), and
+    /// so is the operand of every complex function whatever its style.
     /// The result keeps the class of the operand's `getNumber()` copy;
     /// `floor`, `ceil` and `round` of a `MySpecialDouble` are exact
     /// (`setPrecise`, `doRound`).
@@ -1869,33 +1949,58 @@ impl<const M: bool> Ctx<'_, M> {
         let x = match operand.val {
             Val::N(x) => x,
             Val::B(..) => f64::NAN,
-            Val::V(x, y) => {
-                return Ex::plain(Val::N(match op {
-                    Un::X | Un::Y => {
-                        let coord = if op == Un::X { x } else { y };
-                        match self.node(a) {
-                            Node::Obj(id) if coord.is_nan() => match self.c.stored_value(id) {
-                                // A finite XML triple can have one Cartesian component
-                                // overflow. Divide only the requested coordinate.
-                                Value::HomogeneousPoint { x, y, z }
-                                    if [x, y, z].into_iter().all(f64::is_finite)
-                                        && !crate::kernel::point_at_infinity(x, y, z) =>
-                                {
-                                    if op == Un::X {
-                                        x / z
-                                    } else {
-                                        y / z
+            Val::V(x, y) | Val::C(x, y) => {
+                let complex = matches!(operand.val, Val::C(..));
+                let number = |op: Un| {
+                    Val::N(match op {
+                        Un::X | Un::Y | Un::Real | Un::Imaginary => {
+                            let coord = if matches!(op, Un::X | Un::Real) { x } else { y };
+                            match self.node(a) {
+                                Node::Obj(id) if coord.is_nan() => match self.c.stored_value(id) {
+                                    // A finite XML triple can have one Cartesian component
+                                    // overflow. Divide only the requested coordinate.
+                                    Value::HomogeneousPoint { x, y, z }
+                                        if [x, y, z].into_iter().all(f64::is_finite)
+                                            && !crate::kernel::point_at_infinity(x, y, z) =>
+                                    {
+                                        if matches!(op, Un::X | Un::Real) {
+                                            x / z
+                                        } else {
+                                            y / z
+                                        }
                                     }
-                                }
+                                    _ => coord,
+                                },
                                 _ => coord,
-                            },
-                            _ => coord,
+                            }
+                        }
+                        Un::Length => length(x, y),
+                        // `GeoVec2D.complexAbs`
+                        Un::Abs => complex_abs(x, y),
+                        // `Operation.ARG`: `Math.atan2(y, x)`; `ALT`: 0
+                        Un::Arg => y.atan2(x),
+                        Un::Alt => 0.0,
+                        _ => f64::NAN,
+                    })
+                };
+                return Ex::plain(match op {
+                    Un::X | Un::Y | Un::Real | Un::Imaginary | Un::Length | Un::Abs => number(op),
+                    Un::Arg | Un::Alt => number(op),
+                    Un::Floor | Un::Ceil | Un::Round => {
+                        // both coordinates, and the style of the operand
+                        let (x, y) = match op {
+                            Un::Floor => (x.floor(), y.floor()),
+                            Un::Ceil => (x.ceil(), y.ceil()),
+                            _ => (coordinate_round(x), coordinate_round(y)),
+                        };
+                        if complex {
+                            Val::C(x, y)
+                        } else {
+                            Val::V(x, y)
                         }
                     }
-                    Un::Length => length(x, y),
-                    Un::Abs => complex_abs(x, y),
-                    _ => f64::NAN,
-                }));
+                    _ => complex_unary(op, x, y),
+                });
             }
         };
         if op == Un::Psi {
@@ -2173,6 +2278,7 @@ impl<const M: bool> Ctx<'_, M> {
                                 x,
                                 y,
                             ),
+                            Val::C(x, y) => Slot::complex(x, y),
                             Val::B(b, _) => Slot::boolean(b),
                             Val::N(v) => Slot::number(v),
                         },
@@ -2203,7 +2309,11 @@ impl<const M: bool> Ctx<'_, M> {
         }
         if let Node::Obj(id) = self.node(i) {
             if self.c.kind(id) == Kind::Point {
-                return Slot::point(self.c.stored_value(id)).with_object(id);
+                let complex =
+                    self.c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex);
+                return Slot::point(self.c.stored_value(id))
+                    .with_object(id)
+                    .with_complex(complex);
             }
             if matches!(self.c.kind(id), Kind::Angle | Kind::Vector) {
                 return Slot::object(self.c, id);
@@ -2258,6 +2368,17 @@ impl<const M: bool> Ctx<'_, M> {
                     Slot::undefined(kind)
                 } else {
                     Slot::coords(kind, x, y)
+                }
+            }
+            // a complex number is a point in the style `COORD_COMPLEX`
+            Val::C(x, y) => {
+                if literal_item
+                    && (x.is_infinite() || y.is_infinite())
+                    && self.dependent_list_item(i)
+                {
+                    Slot::complex(f64::NAN, f64::NAN)
+                } else {
+                    Slot::complex(x, y)
                 }
             }
             Val::B(false, false)
@@ -2396,6 +2517,11 @@ impl<const M: bool> Ctx<'_, M> {
         if !lists.charge(u64::from(len)) {
             return None;
         }
+        // a complex number added to the numbers of a list gives complex
+        // numbers; the elements of a list of complex numbers are plain
+        // coordinates here (`MyList.apply`)
+        let complex_scalar =
+            (!la && matches!(left, Some(Val::C(..)))) || (!lb && matches!(right, Some(Val::C(..))));
         for k in 0..len {
             let x = left.unwrap_or_else(|| {
                 ra.map_or(Val::N(f64::NAN), |(s, _)| {
@@ -2407,7 +2533,7 @@ impl<const M: bool> Ctx<'_, M> {
                     slot_val(&lists.read(self.c, s + k))
                 })
             });
-            lists.set(start + k, combine(op, x, y));
+            lists.set(start + k, combine(op, x, y, complex_scalar));
         }
         Some((start, len))
     }
@@ -2432,7 +2558,7 @@ impl<const M: bool> Ctx<'_, M> {
         let coordinate = |slot: Slot| match slot_val(&slot) {
             N(v) => v,
             Val::B(b, _) => bool_number(b),
-            V(..) => f64::NAN,
+            V(..) | Val::C(..) => f64::NAN,
         };
         let mark = lists.len();
         let xy = self.list(list).and_then(|(s, n)| {
@@ -2467,12 +2593,50 @@ impl<const M: bool> Ctx<'_, M> {
                 Val::B(b, _) if op == Un::Not => Slot::boolean(!b),
                 Val::B(b, _) => Slot::number(scalar(op, bool_number(b), false)),
                 Val::N(x) => Slot::number(scalar(op, x, false)),
-                Val::V(x, y) => Slot::number(match op {
-                    Un::X => x,
-                    Un::Y => y,
-                    Un::Abs => complex_abs(x, y),
-                    _ => f64::NAN,
-                }),
+                // the element is a `GeoVec2D`: a complex number for the
+                // operations that take one, whatever its style; the result
+                // list holds plain points
+                Val::V(x, y) | Val::C(x, y) => match op {
+                    Un::X | Un::Real => Slot::number(x),
+                    Un::Y | Un::Imaginary => Slot::number(y),
+                    Un::Abs => Slot::number(complex_abs(x, y)),
+                    Un::Arg => Slot::number(y.atan2(x)),
+                    Un::Alt => Slot::number(0.0),
+                    Un::Floor | Un::Ceil | Un::Round => {
+                        let (x, y) = match op {
+                            Un::Floor => (x.floor(), y.floor()),
+                            Un::Ceil => (x.ceil(), y.ceil()),
+                            _ => (coordinate_round(x), coordinate_round(y)),
+                        };
+                        Slot::coords(Kind::Point, x, y)
+                    }
+                    Un::Sin
+                    | Un::Cos
+                    | Un::Tan
+                    | Un::Csc
+                    | Un::Sec
+                    | Un::Cot
+                    | Un::Sinh
+                    | Un::Cosh
+                    | Un::Tanh
+                    | Un::Csch
+                    | Un::Sech
+                    | Un::Coth
+                    | Un::Asin
+                    | Un::AsinD
+                    | Un::Acos
+                    | Un::AcosD
+                    | Un::Atan
+                    | Un::Exp
+                    | Un::Ln
+                    | Un::Sqrt
+                    | Un::Cbrt
+                    | Un::Conjugate => match complex_unary(op, x, y) {
+                        Val::C(x, y) => Slot::coords(Kind::Point, x, y),
+                        other => Slot::number(other.num()),
+                    },
+                    _ => Slot::number(f64::NAN),
+                },
             };
             lists.set(start + k, slot);
         }
@@ -2909,20 +3073,36 @@ fn number_value_slot(slot: &Slot) -> Slot {
     }
 }
 
-/// An element as an operand.
+/// An element as an operand. A complex element keeps its style
+/// (`GeoPoint.getVector`).
 pub(super) fn slot_val(s: &Slot) -> Val {
     match (s.kind, s.shown()) {
         (_, Value::Number(v)) => Val::N(v),
-        (_, Value::Point { x, y } | Value::Vector { x, y }) => Val::V(x, y),
+        (_, Value::Point { x, y } | Value::Vector { x, y }) => {
+            if s.complex {
+                Val::C(x, y)
+            } else {
+                Val::V(x, y)
+            }
+        }
         (_, Value::Bool(b)) => Val::B(b, true),
-        (Kind::Point | Kind::Vector, _) => Val::V(f64::NAN, f64::NAN),
+        (Kind::Point | Kind::Vector, _) => {
+            if s.complex {
+                Val::C(f64::NAN, f64::NAN)
+            } else {
+                Val::V(f64::NAN, f64::NAN)
+            }
+        }
         (Kind::Boolean, _) => Val::B(false, true),
         _ => Val::N(f64::NAN),
     }
 }
 
-/// One element of `MyList.apply` of a two-operand operation.
-pub(super) fn combine(op: Bin, x: Val, y: Val) -> Slot {
+/// One element of `MyList.apply` of a two-operand operation. The result
+/// is a plain point in the coordinate style `COORD_CARTESIAN`: the list
+/// algorithms copy the values into new points. Only a complex number that
+/// is not an element (`complex_scalar`) makes a number into one.
+pub(super) fn combine(op: Bin, x: Val, y: Val, complex_scalar: bool) -> Slot {
     let number = |v: Val| match v {
         Val::B(b, _) => Val::N(bool_number(b)),
         v => v,
@@ -2933,11 +3113,25 @@ pub(super) fn combine(op: Bin, x: Val, y: Val) -> Slot {
         (Bin::Pow | Bin::RootPow, Val::V(a, b), Val::N(e)) => {
             Val::N(if e == 2.0 { a * a + b * b } else { f64::NAN })
         }
+        (Bin::Pow | Bin::RootPow, Val::C(a, b), Val::N(e)) => complex_power_number(a, b, e),
+        (
+            Bin::Pow | Bin::RootPow,
+            base @ (Val::V(..) | Val::C(..) | Val::N(_)),
+            exponent @ Val::C(..),
+        ) => complex_power(base, exponent),
         _ => binary(op, x, y, false),
     };
+    // A number that a complex number is added to gives a complex number;
+    // every other result is a plain point in the style `COORD_CARTESIAN`,
+    // as the list algorithms copy their values into new points.
+    let complex = complex_scalar
+        && matches!(r, Val::C(..))
+        && matches!((x, y), (Val::N(_), Val::C(..)) | (Val::C(..), Val::N(_)));
     match r {
         Val::N(v) => Slot::number(v),
         Val::V(a, b) => Slot::coords(Kind::Point, a, b),
+        Val::C(a, b) if complex => Slot::complex(a, b),
+        Val::C(a, b) => Slot::coords(Kind::Point, a, b),
         Val::B(b, _) => Slot::boolean(b),
     }
 }
@@ -2976,6 +3170,22 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
         Un::Ln => x.ln(),
         Un::Log10 => math::log10(x),
         Un::Log2 => math::log2(x),
+        // `Operation.REAL`, `IMAGINARY` and `CONJUGATE` of a number
+        Un::Real | Un::Conjugate => x,
+        Un::Imaginary => 0.0,
+        // `Operation.ARG` of a number: 0, or π below zero; `ALT`: 0
+        Un::Arg => {
+            if x.is_finite() {
+                if x < 0.0 {
+                    std::f64::consts::PI
+                } else {
+                    0.0
+                }
+            } else {
+                f64::NAN
+            }
+        }
+        Un::Alt => 0.0,
         Un::Gamma => super::special::gamma(x),
         // `MyDouble.erf`, `psi`, `sineIntegral`, `cosineIntegral` and
         // `expIntegral`: `MyMath2`
@@ -3003,6 +3213,75 @@ pub(super) fn scalar(op: Un, x: f64, deg: bool) -> f64 {
     }
 }
 
+/// The complex functions of `Operation` on the complex number `x + iy`
+/// (`GeoVec2D.complex*`), whose result is a complex number; anything else
+/// is an illegal argument, which the type check refuses.
+fn complex_unary(op: Un, x: f64, y: f64) -> Val {
+    use complex::Complex;
+    let z = Complex::new(x, y);
+    let result = match op {
+        Un::Sin => z.sin(),
+        Un::Cos => z.cos(),
+        Un::Tan => z.tan(),
+        Un::Csc => z.csc(),
+        Un::Sec => z.sec(),
+        Un::Cot => z.cot(),
+        Un::Sinh => z.sinh(),
+        Un::Cosh => z.cosh(),
+        Un::Tanh => z.tanh(),
+        Un::Csch => z.csch(),
+        Un::Sech => z.sech(),
+        Un::Coth => z.coth(),
+        // the degree variants give the same complex value
+        Un::Asin | Un::AsinD => z.asin(),
+        Un::Acos | Un::AcosD => z.acos(),
+        Un::Atan => z.atan(),
+        Un::Exp => z.exp(),
+        Un::Ln => z.log(),
+        Un::Sqrt => z.sqrt(),
+        // `GeoVec2D.complexCbrt`: `pow(new Complex(1 / 3d, 0))`
+        Un::Cbrt => z.pow(Complex::new(1.0 / 3.0, 0.0)),
+        Un::Conjugate => z.conjugate(),
+        _ => return Val::N(f64::NAN),
+    };
+    from_complex(result)
+}
+
+/// `GeoVec2D.complexPower(GeoVec2D, NumberValue, GeoVec2D)`: a positive
+/// whole exponent below 6 multiplies in place, the zero number to a
+/// positive power stays zero, everything else is `Complex.pow(double)`.
+fn complex_power_number(x: f64, y: f64, power: f64) -> Val {
+    if x == 0.0 && y == 0.0 && power > 0.0 {
+        return Val::C(0.0, 0.0);
+    }
+    if power == math::java_round(power) as f64 && power < 6.0 && power > 0.0 {
+        let (mut cx, mut cy) = (x, y);
+        for _ in 1..power as i32 {
+            let next = cx * x - cy * y;
+            cy = cy * x + cx * y;
+            cx = next;
+        }
+        return Val::C(cx, cy);
+    }
+    from_complex(complex::Complex::new(x, y).pow_real(power))
+}
+
+/// `GeoVec2D.complexPower` of a base that is a point or a vector and an
+/// exponent that is a complex number, or of a number and a complex one:
+/// the number `e` to a complex power is `Complex.exp`.
+fn complex_power(base: Val, exponent: Val) -> Val {
+    let Some((u, v, _)) = exponent.coordinates() else {
+        return Val::N(f64::NAN);
+    };
+    let exponent = complex::Complex::new(u, v);
+    match base {
+        Val::N(a) if math::is_euler(a) => from_complex(exponent.exp()),
+        Val::N(a) => from_complex(complex::Complex::new(a, 0.0).pow(exponent)),
+        Val::V(x, y) | Val::C(x, y) => from_complex(complex::Complex::new(x, y).pow(exponent)),
+        _ => Val::N(f64::NAN),
+    }
+}
+
 /// `Operation.LESS` and the other comparisons, `EQUAL_BOOLEAN`,
 /// `NOT_EQUAL`, `AND`, `OR`, `XOR` and `IMPLICATION`. Comparisons are on
 /// doubles with `Kernel.STANDARD_PRECISION`, never on exact decimals:
@@ -3013,7 +3292,7 @@ fn logic(op: Bin, l: Val, r: Val) -> Val {
     let number = |v: Val| match v {
         N(x) => Some(x),
         B(b, _) => Some(bool_number(b)),
-        V(..) => None,
+        V(..) | Val::C(..) => None,
     };
     match op {
         Bin::And | Bin::Or | Bin::Xor | Bin::Implies => match (l, r) {
@@ -3032,9 +3311,11 @@ fn logic(op: Bin, l: Val, r: Val) -> Val {
         // and vectors by `GeoVec2D.isEqual`, anything else is not equal;
         // always defined
         Bin::Equal | Bin::NotEqual => {
-            let equal = match (number(l), number(r), l, r) {
+            let equal = match (number(l), number(r), l.coordinates(), r.coordinates()) {
                 (Some(a), Some(b), ..) => math::is_equal_eps(a, b, STANDARD_PRECISION),
-                (_, _, V(a, b), V(c, d)) => math::is_equal(a, c) && math::is_equal(b, d),
+                (_, _, Some((a, b, _)), Some((c, d, _))) => {
+                    math::is_equal(a, c) && math::is_equal(b, d)
+                }
                 _ => false,
             };
             B(equal == (op == Bin::Equal), true)
@@ -3135,11 +3416,86 @@ fn object_ex(c: &Construction, id: Id) -> Ex {
     }
 }
 
+/// The complex result of an operation, in the coordinate style `COORD_COMPLEX`
+/// (`GeoVec2D.fromComplex`).
+fn from_complex(z: complex::Complex) -> Val {
+    Val::C(z.re, z.im)
+}
+
+/// `Math.round(double)`, whose result is a `long`: it saturates at the
+/// range of one, and `NaN` gives 0.
+fn coordinate_round(x: f64) -> f64 {
+    math::java_round(x) as f64
+}
+
 /// `handlePlus`, `handleMinus`, `handleMult`, `handleDivide` and the
 /// two-argument functions. A number added to a vector is added to both
-/// coordinates; the product of two vectors is their scalar product.
+/// coordinates; the product of two vectors is their scalar product. A
+/// complex number (a `GeoVec2D` in the style `COORD_COMPLEX`) takes the
+/// operations of the complex arithmetic: a sum or a difference with a
+/// number moves the real part only, the product of two is a complex
+/// product, and the quotient of two vectors, or of a number and a vector,
+/// is a complex quotient whatever their style.
 fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
     use Val::{N, V};
+    if op == Bin::VectorProduct {
+        // `handleVectorProduct`: the coordinates of any two points, vectors
+        // or complex numbers
+        if let (Some((a, b, _)), Some((c, d, _))) = (l.coordinates(), r.coordinates()) {
+            return N(a * d - b * c);
+        }
+    }
+    // the result is a complex number when an operand is one (`getToStringMode`)
+    let complex = matches!(l, Val::C(..)) || matches!(r, Val::C(..));
+    if let (Some((a, b, _)), Some((c, d, _))) = (l.coordinates(), r.coordinates()) {
+        let quotient = matches!(op, Bin::Div | Bin::Pow | Bin::RootPow);
+        if complex || quotient {
+            return match op {
+                // `GeoVec2D.add` and `sub`: coordinate by coordinate
+                Bin::Add => Val::C(a + c, b + d),
+                Bin::Sub => Val::C(a - c, b - d),
+                // `complexMultiply` and `complexDivide`
+                Bin::Mul => {
+                    from_complex(complex::Complex::new(a, b).multiply(complex::Complex::new(c, d)))
+                }
+                Bin::Div => {
+                    from_complex(complex::Complex::new(a, b).divide(complex::Complex::new(c, d)))
+                }
+                Bin::Pow | Bin::RootPow => complex_power(l, r),
+                // `ROUND2` of a vector works on both coordinates and keeps
+                // the style (`GeoVec2D.round`)
+                Bin::Round2 => Val::C(coordinate_round(a), coordinate_round(b)),
+                _ => N(f64::NAN),
+            };
+        }
+    }
+    if complex {
+        return match (l, r) {
+            (Val::C(a, b), N(n)) => match op {
+                // `GeoVec2D.add` and `sub` of a vector and a number: the
+                // real part only
+                Bin::Add => Val::C(a + n, b),
+                Bin::Sub => Val::C(a - n, b),
+                // `GeoVec2D.mult` and `div`: both coordinates
+                Bin::Mul => Val::C(a * n, b * n),
+                Bin::Div => Val::C(a / n, b / n),
+                Bin::Round2 => Val::C(coordinate_round(a), coordinate_round(b)),
+                _ => N(f64::NAN),
+            },
+            (N(n), Val::C(c, d)) => match op {
+                Bin::Add => Val::C(c + n, d),
+                // `GeoVec2D.sub(NumberValue, GeoVec2D)`: `(b - a.x, -a.y)`
+                Bin::Sub => Val::C(n - c, -d),
+                Bin::Mul => Val::C(c * n, d * n),
+                // `complexDivide(NumberValue, GeoVec2D)`
+                Bin::Div => {
+                    from_complex(complex::Complex::new(n, 0.0).divide(complex::Complex::new(c, d)))
+                }
+                _ => N(f64::NAN),
+            },
+            _ => N(f64::NAN),
+        };
+    }
     match (op, l, r) {
         (Bin::Add, N(a), N(b)) => N(a + b),
         (Bin::Add, V(a, b), V(c, d)) => V(a + c, b + d),
@@ -3156,6 +3512,11 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         (Bin::VectorProduct, V(a, b), V(c, d)) => N(a * d - b * c),
         (Bin::Div, N(a), N(b)) => N(a / b),
         (Bin::Div, V(a, b), N(n)) => V(a / n, b / n),
+        // `complexDivide`: a number divided by a vector is a complex number
+        // whatever its style (two vectors are divided above)
+        (Bin::Div, N(n), V(c, d)) => {
+            from_complex(complex::Complex::new(n, 0.0).divide(complex::Complex::new(c, d)))
+        }
         (Bin::Atan2 | Bin::Atan2D, N(y), N(x)) => N(y.atan2(x)),
         // `MyDouble.log(base)`
         (Bin::LogB, N(base), N(x)) => N(x.ln() / base.ln()),
@@ -3175,6 +3536,17 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
     }
 }
 
+/// The coordinates of an object as an operand: a point or vector in the
+/// coordinate style `COORD_COMPLEX` is a complex number
+/// (`GeoPoint.getVector` keeps the style).
+fn object_coordinates(c: &Construction, id: Id, x: f64, y: f64) -> Val {
+    if c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex) {
+        Val::C(x, y)
+    } else {
+        Val::V(x, y)
+    }
+}
+
 /// An object as an operand: an expression object gives its raw result
 /// (infinities kept); an undefined object gives `NaN`.
 fn object(c: &Construction, id: Id) -> Val {
@@ -3182,7 +3554,7 @@ fn object(c: &Construction, id: Id) -> Val {
     match (c.kind(id), c.def(id), c.value(id)) {
         (Kind::Number | Kind::Vector, Def::Expr(d), _) => match super::raw(c, d) {
             Raw::Num(v) => Val::N(v),
-            Raw::Vec(x, y) => Val::V(x, y),
+            Raw::Vec(x, y) | Raw::Complex(x, y) => object_coordinates(c, id, x, y),
             Raw::List(_) | Raw::Homogeneous(_) | Raw::Curve(..) => Val::N(nan),
         },
         (Kind::Angle, Def::Expr(d), Value::Undefined)
@@ -3196,9 +3568,9 @@ fn object(c: &Construction, id: Id) -> Val {
         (Kind::Number | Kind::Angle, _, Value::Number(v)) => Val::N(v),
         (Kind::Number | Kind::Angle, _, _) => Val::N(nan),
         (Kind::Point, _, Value::Point { x, y }) | (Kind::Vector, _, Value::Vector { x, y }) => {
-            Val::V(x, y)
+            object_coordinates(c, id, x, y)
         }
-        (Kind::Point | Kind::Vector, _, _) => Val::V(nan, nan),
+        (Kind::Point | Kind::Vector, _, _) => object_coordinates(c, id, nan, nan),
         // `GeoBoolean.getMyBoolean`: the value, defined
         (Kind::Boolean, _, Value::Bool(b)) => Val::B(b, true),
         (Kind::Boolean, _, _) => Val::B(false, true),
@@ -3238,7 +3610,7 @@ fn complex_abs(x: f64, y: f64) -> f64 {
 }
 
 /// `MyMath.length`: the length of `(x, y)` without overflow.
-fn length(x: f64, y: f64) -> f64 {
+pub(in crate::expr) fn length(x: f64, y: f64) -> f64 {
     let (ax, ay) = (x.abs(), y.abs());
     if ax == 0.0 {
         ay

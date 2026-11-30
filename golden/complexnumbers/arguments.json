@@ -1,0 +1,147 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-arguments-001",
+      "group": "complexnumbers",
+      "script": [
+        "f(x) = x^2",
+        "A = (3, 4)",
+        "v = (3, 4)",
+        "W = 1 + 2i",
+        "a = f((3, 4))",
+        "b = f((3; 4))",
+        "d = f((2; 30°))",
+        "e = f(A)",
+        "k = f(v)",
+        "B = (2; 30°)",
+        "m = f(B)",
+        "g(x) = x > 1",
+        "n = g(A)",
+        "o = g((0, 4))",
+        "q = W ⊗ A",
+        "r = v ⊗ W",
+        "s = B ⊗ A",
+        "F = Product({A, 2})",
+        "t = f(A + B)",
+        "u = f((2; 30°) + A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 9.0 },
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 },
+          "e": { "type": "number", "defined": true, "value": 9.0 },
+          "k": { "type": "number", "defined": true, "value": 9.0 },
+          "B": { "type": "point", "defined": true, "x": 1.7320508075688774, "y": 0.9999999999999999 },
+          "m": { "type": "number", "defined": true, "value": 3.0000000000000004 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "n": { "type": "boolean", "defined": true, "value": true },
+          "o": { "type": "boolean", "defined": true, "value": false },
+          "q": { "type": "number", "defined": true, "value": -2.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 3.92820323027551 },
+          "F": { "type": "point", "defined": false },
+          "t": { "type": "number", "defined": true, "value": 22.392304845413268 },
+          "u": { "type": "number", "defined": true, "value": 22.392304845413268 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 9.0 },
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "d": { "type": "number", "defined": true, "value": 4.0 },
+          "e": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 9.0 },
+          "B": { "type": "point", "defined": true, "x": 1.7320508075688774, "y": 0.9999999999999999 },
+          "m": { "type": "number", "defined": true, "value": 3.0000000000000004 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "n": { "type": "boolean", "defined": true, "value": false },
+          "o": { "type": "boolean", "defined": true, "value": false },
+          "q": { "type": "number", "defined": true, "value": 4.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 4.464101615137754 },
+          "F": { "type": "point", "defined": false },
+          "t": { "type": "number", "defined": true, "value": 0.5358983848622456 },
+          "u": { "type": "number", "defined": true, "value": 0.5358983848622456 }
+        }
+      ]
+    }
+  ]
+}

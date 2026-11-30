@@ -137,7 +137,9 @@ C = (0, 3)
 r = Segment(A, B)
 b = x(B) > 0
 s = If(b, r, Segment(A, C))""".splitlines(), [])
-reference.case("surdcomplex", ["A = 1 + 2i", "s = SurdText(A)"], [])
+
+# The text of a complex number: a free point in the style COORD_COMPLEX.
+cases.case("surdcomplex", ["A = 1 + 2i", "s = SurdText(A)"], [])
 
 # A zero matrix entry drops its term from the image expression of a curve
 # (GeoCurveCartesian.matrixTransform with ExpressionNode.multiply and plus):

@@ -63,6 +63,7 @@ pub const DIRECTIVES: [&str; 3] = ["SetCoords", "SetValue", "SetVisibleInView"];
 const LABELS: &str = "# labels: ";
 const MOVE_POINTS: &str = "$movePoints";
 const ANGLE_STYLE: &str = "$angleStyle";
+const COORD_STYLE: &str = "$coordStyle";
 const SHOW_OBJECT: &str = "$showObject";
 /// Marks the end of the part of the journal that a deletion replayed
 /// without freeing the labels of command outputs (see `Op::KeptLabels`).
@@ -154,6 +155,7 @@ pub enum Setting {
     Number(f64),
     Boolean(bool),
     AngleStyle(geo_kernel::kernel::angle::AngleStyle),
+    CoordStyle(geo_kernel::algo::point::CoordMode),
 }
 
 type Position<L> = (L, f64, f64);
@@ -272,6 +274,7 @@ fn directive(line: &str) -> Option<Result<Directive<'_>, String>> {
         name,
         MOVE_POINTS
             | ANGLE_STYLE
+            | COORD_STYLE
             | SHOW_OBJECT
             | KEPT_LABELS
             | RESET_INEQUALITY_HELPERS
@@ -315,6 +318,10 @@ fn directive(line: &str) -> Option<Result<Directive<'_>, String>> {
                 Setting::AngleStyle(geo_kernel::kernel::angle::AngleStyle::from_xml(
                     style.parse().ok()?,
                 )),
+            )),
+            (COORD_STYLE, [l, style]) => Some(Directive::Set(
+                l,
+                Setting::CoordStyle(geo_kernel::algo::point::CoordMode::from_xml_name(style)?),
             )),
             ("SetVisibleInView", [l, "1", shown]) => {
                 Some(Directive::Visible(l, shown.parse().ok()?))
@@ -1342,7 +1349,8 @@ impl Log {
                     op.clone()
                 }
                 Op::Set { label, to, .. }
-                    if superseded(label, at) && !matches!(to, Setting::AngleStyle(_)) =>
+                    if superseded(label, at)
+                        && !matches!(to, Setting::AngleStyle(_) | Setting::CoordStyle(_)) =>
                 {
                     continue
                 }
@@ -1524,6 +1532,7 @@ impl Log {
                         Setting::Number(v) => c.set_number(id, v),
                         Setting::Boolean(v) => c.set_boolean(id, v),
                         Setting::AngleStyle(style) => c.set_angle_style(id, style),
+                        Setting::CoordStyle(mode) => c.set_coordinate_style(id, mode),
                     };
                     result.map_err(|e| format!("`{label}`: {e}"))?;
                     groups.release_after(&mut c, std::iter::once(id));
@@ -1769,6 +1778,7 @@ impl Log {
                         Setting::Number(v) => c.set_number(id, v),
                         Setting::Boolean(v) => c.set_boolean(id, v),
                         Setting::AngleStyle(style) => c.set_angle_style(id, style),
+                        Setting::CoordStyle(mode) => c.set_coordinate_style(id, mode),
                     };
                     result.map_err(|e| format!("`{label}`: {e}"))?;
                     groups.release_after(&mut c, std::iter::once(id));
@@ -1951,6 +1961,11 @@ impl Log {
                     to: Setting::AngleStyle(style),
                     ..
                 } => writeln!(out, "{ANGLE_STYLE}({label}, {})", style.xml_code()),
+                Op::Set {
+                    label,
+                    to: Setting::CoordStyle(mode),
+                    ..
+                } => writeln!(out, "{COORD_STYLE}({label}, {})", mode.xml_name()),
                 Op::MovePoints(points) => {
                     let _ = write!(out, "{MOVE_POINTS}(");
                     for (i, (label, x, y)) in points.iter().enumerate() {
@@ -2080,11 +2095,12 @@ impl Log {
             Setting::Number(v) => c.set_number_if_changed(id, v),
             Setting::Boolean(v) => c.set_boolean(id, v).map(Some),
             Setting::AngleStyle(style) => c.set_angle_style(id, style).map(Some),
+            Setting::CoordStyle(mode) => c.set_coordinate_style(id, mode).map(Some),
         };
         if result.map_err(|e| format!("`{label}`: {e}"))?.is_none() {
             return Ok(Vec::new());
         }
-        if matches!(to, Setting::AngleStyle(_)) {
+        if matches!(to, Setting::AngleStyle(_) | Setting::CoordStyle(_)) {
             self.push_set(label, to, true);
         } else {
             self.record_update(c, label, to);

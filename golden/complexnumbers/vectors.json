@@ -1,0 +1,94 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-vectors-001",
+      "group": "complexnumbers",
+      "script": [
+        "v = (1, 2)",
+        "w = (3, 4)",
+        "d1 = v * w",
+        "d2 = v + 1",
+        "d3 = 1 - v",
+        "d4 = v / 2",
+        "d5 = v^2",
+        "D6 = v / w",
+        "D7 = 1 / v",
+        "D8 = v^w",
+        "D9 = sqrt(v)",
+        "d10 = v - v",
+        "d11 = -v",
+        "t = Text(d2)",
+        "u = Text(D6)",
+        "v1 = Text(D7)",
+        "w1 = Text(D9)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "v", "x": 2.0, "y": -1.0 },
+        { "action": "move", "label": "w", "x": 0.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "d1": { "type": "number", "defined": true, "value": 11.0 },
+          "d2": { "type": "vector", "defined": true, "x": 2.0, "y": 3.0 },
+          "d3": { "type": "vector", "defined": true, "x": 0.0, "y": -1.0 },
+          "d4": { "type": "vector", "defined": true, "x": 0.5, "y": 1.0 },
+          "d5": { "type": "number", "defined": true, "value": 5.0 },
+          "D6": { "type": "point", "defined": true, "x": 0.44, "y": 0.08 },
+          "D7": { "type": "point", "defined": true, "x": 0.2, "y": -0.4 },
+          "D8": { "type": "point", "defined": true, "x": 0.129009594074467, "y": 0.03392409290517014 },
+          "D9": { "type": "point", "defined": true, "x": 1.272019649514069, "y": 0.7861513777574233 },
+          "d10": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 },
+          "d11": { "type": "vector", "defined": true, "x": -1.0, "y": -2.0 },
+          "t": { "type": "text", "defined": true, "text": "(2, 3)" },
+          "u": { "type": "text", "defined": true, "text": "0.44 + 0.08ί" },
+          "v1": { "type": "text", "defined": true, "text": "0.2 - 0.4ί" },
+          "w1": { "type": "text", "defined": true, "text": "1.27 + 0.79ί" }
+        },
+        {
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": -1.0 },
+          "w": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 },
+          "d1": { "type": "number", "defined": true, "value": 2.0 },
+          "d2": { "type": "vector", "defined": true, "x": 3.0, "y": 0.0 },
+          "d3": { "type": "vector", "defined": true, "x": -1.0, "y": 2.0 },
+          "d4": { "type": "vector", "defined": true, "x": 1.0, "y": -0.5 },
+          "d5": { "type": "number", "defined": true, "value": 5.0 },
+          "D6": { "type": "point", "defined": true, "x": 0.08, "y": -0.44 },
+          "D7": { "type": "point", "defined": true, "x": 0.4, "y": 0.2 },
+          "D8": { "type": "point", "defined": true, "x": -18.1660686719655, "y": 69.08356110951415 },
+          "D9": { "type": "point", "defined": true, "x": 1.455346690225355, "y": -0.34356074972251244 },
+          "d10": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 },
+          "d11": { "type": "vector", "defined": true, "x": -2.0, "y": 1.0 },
+          "t": { "type": "text", "defined": true, "text": "(3, 0)" },
+          "u": { "type": "text", "defined": true, "text": "0.08 - 0.44ί" },
+          "v1": { "type": "text", "defined": true, "text": "0.4 + 0.2ί" },
+          "w1": { "type": "text", "defined": true, "text": "1.46 - 0.34ί" }
+        },
+        {
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": -1.0 },
+          "w": { "type": "vector", "defined": true, "x": 0.0, "y": 2.0 },
+          "d1": { "type": "number", "defined": true, "value": -2.0 },
+          "d2": { "type": "vector", "defined": true, "x": 3.0, "y": 0.0 },
+          "d3": { "type": "vector", "defined": true, "x": -1.0, "y": 2.0 },
+          "d4": { "type": "vector", "defined": true, "x": 1.0, "y": -0.5 },
+          "d5": { "type": "number", "defined": true, "value": 5.0 },
+          "D6": { "type": "point", "defined": true, "x": -0.5, "y": -1.0 },
+          "D7": { "type": "point", "defined": true, "x": 0.4, "y": 0.2 },
+          "D8": { "type": "point", "defined": true, "x": -0.09764860664028172, "y": 2.5257762622147437 },
+          "D9": { "type": "point", "defined": true, "x": 1.455346690225355, "y": -0.34356074972251244 },
+          "d10": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 },
+          "d11": { "type": "vector", "defined": true, "x": -2.0, "y": 1.0 },
+          "t": { "type": "text", "defined": true, "text": "(3, 0)" },
+          "u": { "type": "text", "defined": true, "text": "-0.5 - ί" },
+          "v1": { "type": "text", "defined": true, "text": "0.4 + 0.2ί" },
+          "w1": { "type": "text", "defined": true, "text": "1.46 - 0.34ί" }
+        }
+      ]
+    }
+  ]
+}

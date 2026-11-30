@@ -1702,6 +1702,25 @@ impl Converter {
                     }
                 }
             }
+            // A saved point or vector prints in the coordinate style of its
+            // file; one whose style follows its definition keeps that.
+            if let Some(style) = el
+                .object_style
+                .preserved
+                .as_deref()
+                .and_then(|properties| properties.coordinate_style(&el.kind))
+            {
+                if self.kernel.coordinate_mode(id) != Some(style) {
+                    let line = format!("$coordStyle({}, {})", el.label, style.xml_name());
+                    match exec(&mut self.kernel, &line) {
+                        Ok(_) => self.out.script.push(line),
+                        Err(e) => self
+                            .out
+                            .notes
+                            .push(format!("coordinate style for `{}`: {e}", quote(&el.label))),
+                    }
+                }
+            }
             // A restored self-intersection can exchange its output slots
             // on load. Its live coordinates then differ from the saved ones.
             let restored_self_intersection = matches!(

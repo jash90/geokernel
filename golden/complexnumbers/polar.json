@@ -1,0 +1,90 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-polar-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = (5; 53°)",
+        "B = A + 1",
+        "C = (1; 45°)",
+        "v = C * 2",
+        "D = 2 C",
+        "E = C / 2",
+        "F = sqrt(C)",
+        "g = C^2",
+        "H = C + C",
+        "S = C / A",
+        "m = C * A",
+        "t = Text(A)",
+        "u = Text(B)",
+        "w = Text(C)",
+        "xt = Text(F)",
+        "yt = Text(S)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "C", "x": -1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 3.009075115760242, "y": 3.993177550236464 },
+          "B": { "type": "point", "defined": true, "x": 4.009075115760242, "y": 4.993177550236464 },
+          "C": { "type": "point", "defined": true, "x": 0.7071067811865476, "y": 0.7071067811865475 },
+          "v": { "type": "vector", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 },
+          "D": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 },
+          "E": { "type": "point", "defined": true, "x": 0.3535533905932738, "y": 0.35355339059327373 },
+          "F": { "type": "point", "defined": true, "x": 0.9238795325112867, "y": 0.3826834323650897 },
+          "g": { "type": "number", "defined": true, "value": 1.0 },
+          "H": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 },
+          "S": { "type": "point", "defined": true, "x": 0.19805361374831404, "y": -0.02783462019201309 },
+          "m": { "type": "number", "defined": true, "value": 4.951340343707852 },
+          "t": { "type": "text", "defined": true, "text": "(5; 53°)" },
+          "u": { "type": "text", "defined": true, "text": "(6.4; 51.24°)" },
+          "w": { "type": "text", "defined": true, "text": "(1; 45°)" },
+          "xt": { "type": "text", "defined": true, "text": "0.92 + 0.38ί" },
+          "yt": { "type": "text", "defined": true, "text": "0.2 - 0.03ί" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 0.7071067811865476, "y": 0.7071067811865475 },
+          "v": { "type": "vector", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 },
+          "D": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 },
+          "E": { "type": "point", "defined": true, "x": 0.3535533905932738, "y": 0.35355339059327373 },
+          "F": { "type": "point", "defined": true, "x": 0.9238795325112867, "y": 0.3826834323650897 },
+          "g": { "type": "number", "defined": true, "value": 1.0 },
+          "H": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 },
+          "S": { "type": "point", "defined": true, "x": 0.42426406871192857, "y": 0.14142135623730948 },
+          "m": { "type": "number", "defined": true, "value": 2.121320343559643 },
+          "t": { "type": "text", "defined": true, "text": "(2.24; 26.57°)" },
+          "u": { "type": "text", "defined": true, "text": "(3.61; 33.69°)" },
+          "w": { "type": "text", "defined": true, "text": "(1; 45°)" },
+          "xt": { "type": "text", "defined": true, "text": "0.92 + 0.38ί" },
+          "yt": { "type": "text", "defined": true, "text": "0.42 + 0.14ί" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": -2.0, "y": 0.0 },
+          "D": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": -0.5, "y": 0.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "number", "defined": true, "value": 1.0 },
+          "H": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "S": { "type": "point", "defined": true, "x": -0.4, "y": 0.2 },
+          "m": { "type": "number", "defined": true, "value": -2.0 },
+          "t": { "type": "text", "defined": true, "text": "(2.24; 26.57°)" },
+          "u": { "type": "text", "defined": true, "text": "(3.61; 33.69°)" },
+          "w": { "type": "text", "defined": true, "text": "(1; 180°)" },
+          "xt": { "type": "text", "defined": true, "text": "ί" },
+          "yt": { "type": "text", "defined": true, "text": "-0.4 + 0.2ί" }
+        }
+      ]
+    }
+  ]
+}

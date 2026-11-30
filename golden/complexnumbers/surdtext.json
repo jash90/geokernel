@@ -1,0 +1,62 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-surdtext-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "B = (1, 2)",
+        "C = sqrt(2) + sqrt(3) i",
+        "t1 = SurdText(A)",
+        "t2 = SurdText(1 + 2i)",
+        "t3 = SurdText(B)",
+        "t4 = SurdText(1 + sqrt(2) + (2 sqrt(3) - 1) i)",
+        "t5 = SurdText(sqrt(2) + i)",
+        "t6 = SurdText(2 + 3i)",
+        "t7 = Text(SurdText(A) + \"!\")",
+        "t8 = SurdText(1 + 2.5i)",
+        "t9 = SurdText(1/3 + 2/3 i)",
+        "t10 = SurdText(1E20 + 2E20 i)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.7320508075688772 },
+          "t1": { "type": "text", "defined": true, "text": "1+2ί" },
+          "t2": { "type": "text", "defined": true, "text": "1+2ί" },
+          "t3": { "type": "text", "defined": true, "text": " \\left( 1 , 2 \\right) " },
+          "t4": { "type": "text", "defined": true, "text": "1 + \\sqrt{2}+\\left(-1 + 2 \\; \\sqrt{3}\\right)ί" },
+          "t5": { "type": "text", "defined": true, "text": "\\sqrt{2}+1ί" },
+          "t6": { "type": "text", "defined": true, "text": "2+3ί" },
+          "t7": { "type": "text", "defined": true, "text": "1+2ί!" },
+          "t8": { "type": "text", "defined": true, "text": "1+ \\frac{ 5 }{ 2 } ί" },
+          "t9": { "type": "text", "defined": true, "text": " \\frac{ 1 }{ 3 } + \\frac{ 2 }{ 3 } ί" },
+          "t10": { "type": "text", "defined": true, "text": "1.00000000000000E20+2.00000000000000E20ί" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.7320508075688772 },
+          "t1": { "type": "text", "defined": true, "text": "3+4ί" },
+          "t2": { "type": "text", "defined": true, "text": "1+2ί" },
+          "t3": { "type": "text", "defined": true, "text": " \\left( 1 , 2 \\right) " },
+          "t4": { "type": "text", "defined": true, "text": "1 + \\sqrt{2}+\\left(-1 + 2 \\; \\sqrt{3}\\right)ί" },
+          "t5": { "type": "text", "defined": true, "text": "\\sqrt{2}+1ί" },
+          "t6": { "type": "text", "defined": true, "text": "2+3ί" },
+          "t7": { "type": "text", "defined": true, "text": "3+4ί!" },
+          "t8": { "type": "text", "defined": true, "text": "1+ \\frac{ 5 }{ 2 } ί" },
+          "t9": { "type": "text", "defined": true, "text": " \\frac{ 1 }{ 3 } + \\frac{ 2 }{ 3 } ί" },
+          "t10": { "type": "text", "defined": true, "text": "1.00000000000000E20+2.00000000000000E20ί" }
+        }
+      ]
+    }
+  ]
+}

@@ -197,6 +197,15 @@ impl Format {
             Node::Num(x) if x == std::f64::consts::E => "ℯ".into(),
             Node::Num(x) => self.number(x),
             Node::MinusOne => "-1".into(),
+            // `GeoVec2D.toString` of the imaginary unit: the template's
+            // imaginary sign (`ί`, `i` in LaTeX)
+            Node::Imaginary => {
+                if self.latex {
+                    "i".into()
+                } else {
+                    "\u{3af}".into()
+                }
+            }
             Node::Degree => {
                 if self.latex {
                     r"^{\circ}".into()
@@ -1478,7 +1487,7 @@ fn constant_expression<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> Option<bool> 
         return None;
     }
     Some(match ctx.node(i) {
-        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Bool(_) => true,
+        Node::Num(_) | Node::MinusOne | Node::Degree | Node::Imaginary | Node::Bool(_) => true,
         Node::Bin(_, a, b) => constant_expression(ctx, a)? && constant_expression(ctx, b)?,
         Node::Un(_, a) => constant_expression(ctx, a)?,
         Node::If(crate::expr::IfMode::Algo | crate::expr::IfMode::AlgoNext, test, yes, no) => {
@@ -1659,6 +1668,11 @@ fn unary_name(op: Un) -> &'static str {
         Un::Ei => "expIntegral",
         Un::X => "x",
         Un::Y => "y",
+        Un::Real => "real",
+        Un::Imaginary => "imaginary",
+        Un::Conjugate => "conjugate",
+        Un::Arg => "arg",
+        Un::Alt => "alt",
         Un::Not => "¬",
     }
 }

@@ -187,6 +187,20 @@ pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
             .map_err(|e| e.to_string())?;
         return Ok(None);
     }
+    // the coordinate style a saved file gives a point or a vector
+    if let Some(args) = line
+        .strip_prefix("$coordStyle(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let (label, style) = args
+            .split_once(',')
+            .ok_or("expected a point or a vector and a style")?;
+        let style = crate::algo::point::CoordMode::from_xml_name(style.trim())
+            .ok_or("invalid coordinate style")?;
+        c.set_coordinate_style(object(c, label.trim())?, style)
+            .map_err(|e| e.to_string())?;
+        return Ok(None);
+    }
     if let Some((command, args)) =
         split_call(line).filter(|(command, _)| crate::spreadsheet::is_fill(command))
     {

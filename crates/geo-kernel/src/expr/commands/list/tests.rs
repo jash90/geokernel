@@ -381,6 +381,7 @@ fn list_statistics_and_reordering() {
          h = Mean(l)\n\
          k = Min(a, 1)\n\
          P = Sum({A, B})\n\
+         Q = Product({A, B})\n\
          p = Reverse(l)\n\
          q = First(l, n)\n\
          r = Last(l, n)\n\
@@ -423,8 +424,13 @@ fn list_statistics_and_reordering() {
     c.set_number(c.id("a").unwrap(), 0.5).unwrap();
     assert_eq!(elems(&c, "s"), "{-0.5, 0.5, 1, 2}");
     rebuilt(&c);
+    // `Product` of points multiplies them as complex numbers
+    assert_eq!(c.value(c.id("Q").unwrap()), Value::Point { x: 5.0, y: 5.0 });
+    // with a number among them the product is an undefined point
+    exec(&mut c, "mixed = Product({A, a})").unwrap();
+    assert_eq!(c.value(c.id("mixed").unwrap()), Value::Undefined);
     for line in [
-        "bad = Product({A})",
+        "bad = Product({A}, {1, 2})",
         "bad = Sort({1, 2}, 3)",
         "bad = Append({1})",
         "bad = Join({1}, 2)",

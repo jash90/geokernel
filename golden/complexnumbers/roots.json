@@ -1,0 +1,94 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-roots-001",
+      "group": "complexnumbers",
+      "script": [
+        "f(x) = x^2 + 1",
+        "ra = ComplexRoot(f)",
+        "t = Text(ra_{1})",
+        "u = Text(ra_{2})",
+        "a = x(ra_{1})",
+        "b = y(ra_{2})",
+        "g(x) = x^2 - 2x + 5",
+        "rb = ComplexRoot(g)",
+        "w = Text(rb_{1})",
+        "h(x) = x^3 - 1",
+        "rc = ComplexRoot(h)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.0],
+              [-4.0, 17.0],
+              [-2.0, 5.0],
+              [-1.0, 2.0],
+              [-0.5, 1.25],
+              [0.0, 1.0],
+              [0.5, 1.25],
+              [1.0, 2.0],
+              [2.0, 5.0],
+              [4.0, 17.0],
+              [8.0, 65.0]
+            ]
+          },
+          "ra_{1}": { "type": "point", "defined": true, "x": -0.0, "y": 1.0 },
+          "ra_{2}": { "type": "point", "defined": true, "x": -0.0, "y": -1.0 },
+          "t": { "type": "text", "defined": true, "text": "ί" },
+          "u": { "type": "text", "defined": true, "text": "-ί" },
+          "a": { "type": "number", "defined": true, "value": -0.0 },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 85.0],
+              [-4.0, 29.0],
+              [-2.0, 13.0],
+              [-1.0, 8.0],
+              [-0.5, 6.25],
+              [0.0, 5.0],
+              [0.5, 4.25],
+              [1.0, 4.0],
+              [2.0, 5.0],
+              [4.0, 13.0],
+              [8.0, 53.0]
+            ]
+          },
+          "rb_{1}": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "rb_{2}": { "type": "point", "defined": true, "x": 1.0, "y": -2.0 },
+          "w": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -513.0],
+              [-4.0, -65.0],
+              [-2.0, -9.0],
+              [-1.0, -2.0],
+              [-0.5, -1.125],
+              [0.0, -1.0],
+              [0.5, -0.875],
+              [1.0, 0.0],
+              [2.0, 7.0],
+              [4.0, 63.0],
+              [8.0, 511.0]
+            ]
+          },
+          "rc_{1}": { "type": "point", "defined": true, "x": -0.5, "y": -0.8660254037844386 },
+          "rc_{2}": { "type": "point", "defined": true, "x": -0.5000000000000002, "y": 0.8660254037844385 },
+          "rc_{3}": { "type": "point", "defined": true, "x": 1.0, "y": 1.1102230246251565E-16 }
+        }
+      ]
+    }
+  ]
+}

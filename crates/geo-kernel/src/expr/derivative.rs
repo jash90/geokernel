@@ -241,7 +241,8 @@ impl Walker<'_> {
             return rational.slope(self.x, |n| self.budget.charge(n));
         }
         Some(match self.node(i) {
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Obj(_) | Node::VarY => 0.0,
+            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Imaginary | Node::Obj(_)
+            | Node::VarY => 0.0,
             Node::Bool(_) => 0.0,
             Node::Var => 1.0,
             Node::FnName(_) | Node::Call(..) => f64::NAN,
@@ -392,6 +393,8 @@ impl Walker<'_> {
             Un::Floor | Un::Ceil | Un::Round | Un::Sgn | Un::Length => unreachable!(),
             Un::Exp => du * u.exp(),
             Un::Ln => du / u,
+            // `Derivative` has no rule for the functions of a complex number
+            Un::Real | Un::Imaginary | Un::Conjugate | Un::Arg | Un::Alt => f64::NAN,
             Un::Log10 => (du / u) / LN_10,
             Un::Log2 => (du / u) / LN_2,
             Un::Gamma => (self.digamma(u) * super::special::gamma(u)) * du,

@@ -4909,6 +4909,25 @@ fn saved_geometry_and_display_flags_round_trip() {
     let mut wb = Workbench::default();
     wb.load_for_export(file, "presentation flags").unwrap();
     let xml = export_widget_xml(&wb);
+    // the saved coordinate style is read into the construction: both
+    // objects print in it, and the file keeps it
+    {
+        let c = wb.construction();
+        use geo_kernel::algo::point::CoordMode;
+        assert_eq!(
+            c.coordinate_mode(c.id("P").unwrap()),
+            Some(CoordMode::Polar)
+        );
+        assert_eq!(
+            c.coordinate_mode(c.id("v").unwrap()),
+            Some(CoordMode::Polar)
+        );
+    }
+    assert_eq!(
+        xml.matches("<coordStyle style=\"polar\"/>").count(),
+        2,
+        "{xml}"
+    );
     for tag in [
         r#"<coordStyle style="polar"/>"#,
         r#"<incrementY val="0.250"/>"#,
@@ -4971,10 +4990,18 @@ fn saved_properties_do_not_reintroduce_unchecked_expressions_or_nested_tags() {
     wb.load_for_export(file, "nested properties").unwrap();
     let xml = export_widget_xml(&wb);
     assert!(!xml.contains("Execute"), "{xml}");
-    assert!(!xml.contains("<coordStyle"), "{xml}");
+    // the nested tag is not reintroduced; the vector writes the Cartesian
+    // style of the construction, as the reference writer does
+    assert!(!xml.contains("<coordStyle style=\"polar\"/>"), "{xml}");
+    assert_eq!(
+        xml.matches("<coordStyle style=\"cartesian\"/>").count(),
+        1,
+        "{xml}"
+    );
     let c = wb.construction();
     assert_eq!(
         c.value(c.id("P").unwrap()),
         geo_kernel::Value::Point { x: 1.0, y: 0.0 }
     );
+    assert_eq!(c.coordinate_mode(c.id("P").unwrap()), None);
 }

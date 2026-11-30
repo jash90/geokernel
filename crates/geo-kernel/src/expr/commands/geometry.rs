@@ -880,7 +880,7 @@ fn cross_arithmetic<const M: bool>(
     let left_run = left.run();
     let right_run = right.run();
     let len = match (left_run, right_run) {
-        (None, None) => return Some(combine(op, slot_val(&left), slot_val(&right))),
+        (None, None) => return Some(combine(op, slot_val(&left), slot_val(&right), false)),
         (Some((_, a)), Some((_, b))) if a != b => 0,
         (Some((_, len)), _) | (_, Some((_, len))) => len,
     };

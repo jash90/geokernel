@@ -243,7 +243,7 @@ pub(in crate::expr) fn value<const M: bool>(
     let (upper, fourth_bits) = match fourth {
         Val::N(upper) => (upper, upper.to_bits()),
         Val::B(cumulative, _) => (0.0, u64::from(cumulative)),
-        Val::V(..) => (0.0, u64::MAX),
+        Val::V(..) | Val::C(..) => (0.0, u64::MAX),
     };
     // `AlgoDistribution` subclasses check that their numeric inputs are
     // defined before they ask for the distribution.

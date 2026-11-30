@@ -1,0 +1,83 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-texts-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "t1 = Text(A)",
+        "t2 = FormulaText(A)",
+        "t3 = LaTeX(A)",
+        "t4 = SurdText(A)",
+        "t5 = Text(A, true)",
+        "t6 = Text(\"\" + A)",
+        "t7 = Text(\"A = \" + A)",
+        "B = A + 1",
+        "t8 = Text(B)",
+        "t9 = FormulaText(B)",
+        "t10 = LaTeX(B)",
+        "t11 = Text(B, true)",
+        "t12 = SurdText(B)",
+        "C = A * A",
+        "t13 = Text(C)",
+        "t14 = FormulaText(C)",
+        "t15 = LaTeX(C)",
+        "t16 = Text(\"x = \" + (1 + i))",
+        "t17 = Text(\"\" + (2 + 3i))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 3.0, "y": -4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "t1": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "t2": { "type": "text", "defined": true, "text": "1 + 2i" },
+          "t3": { "type": "text", "defined": true, "text": "1 + 2i" },
+          "t4": { "type": "text", "defined": true, "text": "1+2ί" },
+          "t5": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "t6": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "t7": { "type": "text", "defined": true, "text": "A = 1 + 2ί" },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "t8": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "t9": { "type": "text", "defined": true, "text": "2 + 2i" },
+          "t10": { "type": "text", "defined": true, "text": "2 + 2i" },
+          "t11": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "t12": { "type": "text", "defined": true, "text": "2+2ί" },
+          "C": { "type": "point", "defined": true, "x": -3.0, "y": 4.0 },
+          "t13": { "type": "text", "defined": true, "text": "-3 + 4ί" },
+          "t14": { "type": "text", "defined": true, "text": "-3 + 4i" },
+          "t15": { "type": "text", "defined": true, "text": "-3 + 4i" },
+          "t16": { "type": "text", "defined": true, "text": "x = (1 + ί)" },
+          "t17": { "type": "text", "defined": true, "text": "(2 + 3ί)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": -4.0 },
+          "t1": { "type": "text", "defined": true, "text": "3 - 4ί" },
+          "t2": { "type": "text", "defined": true, "text": "3 - 4i" },
+          "t3": { "type": "text", "defined": true, "text": "3 - 4i" },
+          "t4": { "type": "text", "defined": true, "text": "3-4ί" },
+          "t5": { "type": "text", "defined": true, "text": "3 - 4ί" },
+          "t6": { "type": "text", "defined": true, "text": "3 - 4ί" },
+          "t7": { "type": "text", "defined": true, "text": "A = 3 - 4ί" },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -4.0 },
+          "t8": { "type": "text", "defined": true, "text": "4 - 4ί" },
+          "t9": { "type": "text", "defined": true, "text": "4 - 4i" },
+          "t10": { "type": "text", "defined": true, "text": "4 - 4i" },
+          "t11": { "type": "text", "defined": true, "text": "4 - 4ί" },
+          "t12": { "type": "text", "defined": true, "text": "4-4ί" },
+          "C": { "type": "point", "defined": true, "x": -7.0, "y": -24.0 },
+          "t13": { "type": "text", "defined": true, "text": "-7 - 24ί" },
+          "t14": { "type": "text", "defined": true, "text": "-7 - 24i" },
+          "t15": { "type": "text", "defined": true, "text": "-7 - 24i" },
+          "t16": { "type": "text", "defined": true, "text": "x = (1 + ί)" },
+          "t17": { "type": "text", "defined": true, "text": "(2 + 3ί)" }
+        }
+      ]
+    }
+  ]
+}

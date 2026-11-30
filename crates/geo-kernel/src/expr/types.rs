@@ -29,6 +29,9 @@ struct State {
     body_root: u32,
     expand_line_calls: bool,
     graph_rewrites: usize,
+    /// the type of the variable `x`: a number, or a complex number when the
+    /// body of a function is typed as evaluated at a complex argument
+    variable: Ty,
     tys: Vec<Ty>,
     depth: Vec<u32>,
     cost: Vec<u64>,
@@ -78,6 +81,33 @@ pub(super) fn check_line_calls(
     root: u32,
     expand_line_calls: bool,
 ) -> Result<Checked, String> {
+    check_in(c, nodes, root, expand_line_calls, Ty::Num(0))
+}
+
+/// The type, depth, cost and variable count of the body of the function
+/// `f` when its variable is a complex number (`Function.evalComplex`
+/// evaluates the whole body in the complex arithmetic): the tree of `f`
+/// typed with `x` a complex number.
+pub(super) fn application_complex_type(
+    c: &Construction,
+    f: Id,
+) -> Result<(Ty, u32, u64, u64), String> {
+    let Def::Expr(d) = c.def(f) else {
+        return Err("a function takes a number".into());
+    };
+    let e = super::entry(c, d);
+    let (tys, depth, cost, vars) = check_in(c, &e.nodes, e.root, true, Ty::Complex)?;
+    let r = e.root as usize;
+    Ok((tys[r], depth[r], cost[r], vars[r]))
+}
+
+fn check_in(
+    c: &Construction,
+    nodes: &[Node],
+    root: u32,
+    expand_line_calls: bool,
+    variable: Ty,
+) -> Result<Checked, String> {
     let n = nodes.len();
     #[cfg(test)]
     CHECKED_SLOTS.set(CHECKED_SLOTS.get() + n);
@@ -103,6 +133,7 @@ pub(super) fn check_line_calls(
         body_root: super::body_root(nodes, root),
         expand_line_calls,
         graph_rewrites: 0,
+        variable,
         tys: Vec::with_capacity(n),
         depth: Vec::with_capacity(n),
         cost: Vec::with_capacity(n),
@@ -279,7 +310,10 @@ fn type_node(
         }
         Node::FunctionObject(_) => (Ty::Function, 1, 1, 0),
         Node::Degree => (Ty::Num(1), 1, 1, 0),
-        Node::Var | Node::VarY => (Ty::Num(0), 1, 1, 1),
+        // `Kernel.getImaginaryUnit`: a `GeoVec2D` in the style COMPLEX
+        Node::Imaginary => (Ty::Complex, 1, 1, 0),
+        Node::Var => (state.variable, 1, 1, 1),
+        Node::VarY => (Ty::Num(0), 1, 1, 1),
         Node::Obj(id) => (object_type(c, id)?, 1, 1, 0),
         Node::Cmd(def, _) => {
             // a segment is a number value and stays an operand everywhere
@@ -620,28 +654,42 @@ fn type_node(
         }
         Node::Apply(f, a) => {
             let a = a as usize;
-            if !matches!(state.tys[a], Ty::Num(_) | Ty::Bool) {
-                return Err("a function takes a number".into());
+            // `handleFunction`: a complex argument evaluates the whole body
+            // of a function in the complex arithmetic
+            if state.tys[a] == Ty::Complex {
+                let (ty, d, k, v) = application_complex_type(c, f)?;
+                (
+                    ty,
+                    d.saturating_add(state.depth[a]),
+                    k.saturating_add(state.cost[a]),
+                    v,
+                )
+            } else {
+                // a point or a vector is evaluated to its first coordinate
+                // (`evaluateDouble`), so `f((3, 4))` is `f(3)`
+                if !matches!(state.tys[a], Ty::Num(_) | Ty::Bool | Ty::Vec) {
+                    return Err("a function takes a number".into());
+                }
+                // A direct line call samples its cached coefficients once.
+                // In a function body it can substitute the argument repeatedly.
+                let (fd, fc, fv) = if !state.expand_line_calls && c.kind(f) == Kind::Line {
+                    (1, 1, 1)
+                } else {
+                    super::function_metrics(c, f)
+                };
+                let ty = if super::function_signature(c, f).is_some_and(|f| f.boolean) {
+                    Ty::Bool
+                } else {
+                    Ty::Num(0)
+                };
+                (
+                    ty,
+                    fd.saturating_add(state.depth[a]),
+                    1u64.saturating_add(fc)
+                        .saturating_add(fv.max(1).saturating_mul(state.cost[a])),
+                    fv.saturating_mul(state.vars[a]),
+                )
             }
-            // A direct line call samples its cached coefficients once.
-            // In a function body it can substitute the argument repeatedly.
-            let (fd, fc, fv) = if !state.expand_line_calls && c.kind(f) == Kind::Line {
-                (1, 1, 1)
-            } else {
-                super::function_metrics(c, f)
-            };
-            let ty = if super::function_signature(c, f).is_some_and(|f| f.boolean) {
-                Ty::Bool
-            } else {
-                Ty::Num(0)
-            };
-            (
-                ty,
-                fd.saturating_add(state.depth[a]),
-                1u64.saturating_add(fc)
-                    .saturating_add(fv.max(1).saturating_mul(state.cost[a])),
-                fv.saturating_mul(state.vars[a]),
-            )
         }
         Node::Inverse(a) => {
             let a = a as usize;
@@ -817,6 +865,17 @@ fn type_node(
             {
                 return Err("the index must be a number".into());
             }
+            // `Sum` and `Product` of a list holding a point, a vector or a
+            // complex number next to another element give an undefined
+            // point (`PointNDFold` refuses the other element)
+            let elem = if matches!(op, ListOp::Sum | ListOp::Product)
+                && elem == Elem::Any
+                && list_has_coordinates(c, nodes, &state.tys, l)
+            {
+                Elem::Vec
+            } else {
+                elem
+            };
             // a list of numbers and booleans has mixed elements
             let numbers = matches!(elem, Elem::Num | Elem::Bool | Elem::Empty | Elem::Any);
             let ty = commands::list_type(op, elem, numbers, nodes, &state.tys[..i], l, n)?;
@@ -947,20 +1006,31 @@ fn assign(state: &mut State, i: u32, ty: Ty, d: u32, k: u64, v: u64) -> (Ty, u32
 }
 
 fn object_type(c: &Construction, id: Id) -> Result<Ty, String> {
-    match (c.kind(id), c.def(id)) {
+    let kind = c.kind(id);
+    match (kind, c.def(id)) {
         (Kind::List, Def::Expr(d)) => Ok(super::entry(c, d).root_ty()),
         (Kind::List, Def::Chart(_) | Def::Prove(_)) => Ok(Ty::List(Elem::Any)),
         // a locus is the argument of `First(locus, n)` (`AlgoFirstLocus`);
         // anywhere else it reads as a plain number, which no operation
         // makes sense of and evaluates to the undefined number
         (Kind::Locus, _) => Ok(Ty::Num(0)),
+        // a point or vector in the style `COORD_COMPLEX` is a complex number
+        _ if matches!(kind, Kind::Point | Kind::Vector)
+            && c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex) =>
+        {
+            Ok(Ty::Complex)
+        }
         (kind, _) => result_type(kind),
     }
 }
 
 /// A coordinate expression keeps the kind of an object or command. Bare
-/// coordinates are points, as are operations that have a point operand.
+/// coordinates are points, as are operations that have a point operand;
+/// a complex number is a point whatever its operands (`setForcePoint`).
 pub(super) fn vec_kind(c: &Construction, nodes: &[Node], tys: &[Ty], i: u32) -> Kind {
+    if tys.get(i as usize) == Some(&Ty::Complex) {
+        return Kind::Point;
+    }
     let kind = |k| if k == Kind::Vector { k } else { Kind::Point };
     match nodes[i as usize] {
         Node::Obj(id) => kind(c.kind(id)),
@@ -971,8 +1041,9 @@ pub(super) fn vec_kind(c: &Construction, nodes: &[Node], tys: &[Ty], i: u32) -> 
         Node::ListOp(ListOp::ApplyMatrixCoordinates { vector: true }, ..) => Kind::Vector,
         Node::Item(a) | Node::Un(_, a) | Node::If(_, _, a, _) => vec_kind(c, nodes, tys, a),
         Node::Bin(_, a, b) => {
-            let kinds =
-                [a, b].map(|j| (tys[j as usize] == Ty::Vec).then(|| vec_kind(c, nodes, tys, j)));
+            let kinds = [a, b].map(|j| {
+                matches!(tys[j as usize], Ty::Vec | Ty::Complex).then(|| vec_kind(c, nodes, tys, j))
+            });
             if kinds.contains(&Some(Kind::Point)) || !kinds.contains(&Some(Kind::Vector)) {
                 Kind::Point
             } else {
@@ -988,6 +1059,7 @@ pub(super) fn elem_of(t: Ty) -> Elem {
     match t {
         Ty::Num(_) => Elem::Num,
         Ty::Vec => Elem::Vec,
+        Ty::Complex => Elem::Complex,
         Ty::Bool => Elem::Bool,
         Ty::Function => Elem::Function,
         Ty::Text => Elem::Text,
@@ -1000,6 +1072,9 @@ pub(super) fn join_elem(a: Elem, b: Elem) -> Elem {
     match (a, b) {
         (Elem::Empty, t) | (t, Elem::Empty) => t,
         (a, b) if a == b => a,
+        // a list of complex numbers and Cartesian points reads its elements
+        // as points
+        (Elem::Vec, Elem::Complex) | (Elem::Complex, Elem::Vec) => Elem::Vec,
         _ => Elem::Any,
     }
 }
@@ -1014,7 +1089,8 @@ fn normalize_points_fit(c: &Construction, nodes: &[Node], types: &[Ty], list: u3
         Node::List(start, len) if len != 0 => {
             let is_point = |i: usize| {
                 let item = start + i as u32;
-                types[item as usize] == Ty::Vec && vec_kind(c, nodes, types, item) == Kind::Point
+                matches!(types[item as usize], Ty::Vec | Ty::Complex)
+                    && vec_kind(c, nodes, types, item) == Kind::Point
             };
             fits(
                 len as usize,
@@ -1033,12 +1109,32 @@ fn normalize_points_fit(c: &Construction, nodes: &[Node], types: &[Ty], list: u3
     }
 }
 
+/// Whether a list of mixed elements holds a point, a vector or a complex
+/// number: a literal by the types of its items, an object by its elements.
+fn list_has_coordinates(c: &Construction, nodes: &[Node], tys: &[Ty], l: u32) -> bool {
+    match nodes[l as usize] {
+        Node::List(first, len) => {
+            (first..first + len).any(|k| matches!(tys[k as usize], Ty::Vec | Ty::Complex))
+        }
+        Node::Obj(id) => c.elements(id).is_some_and(|list| {
+            list.iter().any(|element| {
+                matches!(
+                    element,
+                    super::Element::Value(Kind::Point | Kind::Vector, _)
+                )
+            })
+        }),
+        _ => false,
+    }
+}
+
 /// The type of one element of a list (`GeoList.createTemplateElement` for
 /// an empty one: a number).
 pub(super) fn ty_of(e: Elem) -> Result<Ty, String> {
     match e {
         Elem::Num | Elem::Empty => Ok(Ty::Num(0)),
         Elem::Vec => Ok(Ty::Vec),
+        Elem::Complex => Ok(Ty::Complex),
         Elem::Bool => Ok(Ty::Bool),
         Elem::Function => Ok(Ty::Function),
         Elem::Text => Ok(Ty::Text),
@@ -1069,7 +1165,12 @@ fn result_type(kind: Kind) -> Result<Ty, String> {
 }
 
 /// `MyDouble`: functions drop the angle dimension except `abs`, `floor`,
-/// `ceil` and `round`; complex arguments are not supported.
+/// `ceil` and `round`. A point or a vector is the complex number of its
+/// coordinates for the functions that take one (`Operation`), whatever its
+/// style: they give a complex number, `x()`, `y()`, `real()`, `imaginary()`
+/// and `abs()` a number, `arg()` and `alt()` an angle, `floor()`, `ceil()`
+/// and `round()` the operand's own style. A function that takes a number
+/// only refuses both.
 fn unary_type(op: Un, a: Ty) -> Result<Ty, String> {
     if let Ty::List(e) = a {
         // `MyList.apply`: element by element
@@ -1086,11 +1187,54 @@ fn scalar_unary_type(op: Un, a: Ty) -> Result<Ty, String> {
             _ => Err("`\u{ac}` needs a boolean".into()),
         };
     }
-    match (op, numeric(a)) {
-        (Un::X | Un::Y, Ty::Vec) => Ok(Ty::Num(0)),
+    let complex = |complex: bool| {
+        if complex {
+            Ty::Complex
+        } else {
+            Ty::Vec
+        }
+    };
+    match (op, a) {
+        (Un::X | Un::Y | Un::Real | Un::Imaginary, Ty::Vec | Ty::Complex) => Ok(Ty::Num(0)),
         (Un::X | Un::Y, Ty::Num(_)) => Err("`x()` and `y()` need a point or a vector".into()),
-        (Un::Abs | Un::Length, Ty::Vec) => Ok(Ty::Num(0)),
-        (_, Ty::Vec) => Err("complex numbers are not supported".into()),
+        // `real(3)` is 3, `imaginary(3)` is 0, `conjugate(3)` is 3; the copy
+        // `getNumber()` makes has no angle dimension
+        (Un::Real | Un::Conjugate, Ty::Num(_)) => Ok(Ty::Num(0)),
+        (Un::Imaginary, Ty::Num(_)) => Ok(Ty::Num(0)),
+        // `arg(number)`: 0 or π, a number; `alt(number)`: the angle 0
+        (Un::Arg, Ty::Num(_)) => Ok(Ty::Num(0)),
+        (Un::Alt, Ty::Num(_)) => Ok(Ty::Num(1)),
+        (Un::Abs | Un::Length, Ty::Vec | Ty::Complex) => Ok(Ty::Num(0)),
+        // `Operation.ARG` and `ALT` of a point: `setAngle`
+        (Un::Arg | Un::Alt, Ty::Vec | Ty::Complex) => Ok(Ty::Num(1)),
+        // `GeoVec2D.round`, `floor` and `ceil` keep the style of the operand
+        (Un::Floor | Un::Ceil | Un::Round, ty @ (Ty::Vec | Ty::Complex)) => Ok(ty),
+        (
+            Un::Sin
+            | Un::Cos
+            | Un::Tan
+            | Un::Csc
+            | Un::Sec
+            | Un::Cot
+            | Un::Sinh
+            | Un::Cosh
+            | Un::Tanh
+            | Un::Csch
+            | Un::Sech
+            | Un::Coth
+            | Un::Asin
+            | Un::AsinD
+            | Un::Acos
+            | Un::AcosD
+            | Un::Atan
+            | Un::Exp
+            | Un::Ln
+            | Un::Sqrt
+            | Un::Cbrt
+            | Un::Conjugate,
+            Ty::Vec | Ty::Complex,
+        ) => Ok(complex(true)),
+        (_, Ty::Vec | Ty::Complex) => Err("this function needs a number".into()),
         (Un::Abs | Un::Floor | Un::Ceil | Un::Round, Ty::Num(d)) => Ok(Ty::Num(d)),
         // `MyDouble.asin(true)`: `makeAngle`
         (Un::AsinD | Un::AcosD | Un::AtanD, Ty::Num(_)) => Ok(Ty::Num(1)),
@@ -1227,9 +1371,10 @@ fn line_list(c: &Construction, nodes: &[Node], i: u32) -> Option<bool> {
 /// the reference, which the kernel does not support. The result is a
 /// number, or a list of numbers.
 fn vector_product_type(a: Ty, b: Ty) -> Result<Ty, String> {
+    // any two values with coordinates (`handleVectorProduct`)
     let vectors = |t: Ty| match t {
-        Ty::Vec => Some(false),
-        Ty::List(Elem::Vec | Elem::Empty) => Some(true),
+        Ty::Vec | Ty::Complex => Some(false),
+        Ty::List(Elem::Vec | Elem::Complex | Elem::Empty) => Some(true),
         _ => None,
     };
     match (vectors(a), vectors(b)) {
@@ -1265,12 +1410,24 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         Ty::List(e) => ty_of(e).map(Some),
         _ => Ok(None),
     };
-    // `handleMinus`: a list minus a point or vector, or the other way
-    // round, reads the list as one vector (`GeoVec2D.sub`), whatever its
-    // elements are
+    // `handleMinus`: a list minus a point, a vector or a complex number, or
+    // the other way round, reads the list as one vector (`GeoVec2D.sub`),
+    // whatever its elements are
     let is_list = |t: Ty| matches!(t, Ty::List(_));
-    if op == Bin::Sub && is_list(a) != is_list(b) && (a == Ty::Vec || b == Ty::Vec) {
+    let coordinates = |t: Ty| matches!(t, Ty::Vec | Ty::Complex);
+    if op == Bin::Sub && is_list(a) != is_list(b) && (coordinates(a) || coordinates(b)) {
         return Ok(Ty::Vec);
+    }
+    // `handleMult`, `handleDivide` and `handlePower`: a list multiplied by,
+    // divided by or raised to a point, a vector or a complex number is
+    // illegal (the other way round the operation applies to every element)
+    if is_list(a) && coordinates(b) && matches!(op, Bin::Mul | Bin::Div | Bin::Pow | Bin::RootPow) {
+        return Err(match op {
+            Bin::Mul => "illegal multiplication",
+            Bin::Div => "illegal division",
+            _ => "illegal exponent",
+        }
+        .into());
     }
     match (list(a)?, list(b)?) {
         (None, None) => scalar_binary_type(op, a, b),
@@ -1287,6 +1444,13 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
     }
 }
 
+/// `MyDouble.add`, `mult`, `div`, `pow` for the angle dimension; vectors
+/// add, scale and multiply to the scalar product. The complex arithmetic
+/// (`handlePlus`, `handleMinus`, `handleMult`, `handleDivide` and
+/// `handlePower` of a `GeoVec2D` in the style `COORD_COMPLEX`, or of two
+/// vectors for a quotient or a power): a complex operand makes the result
+/// complex, except the scalar product of two vectors that are not complex
+/// and the inner product `v^2`.
 pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
     use Ty::{Num, Vec};
     if matches!(a, Ty::List(_)) || matches!(b, Ty::List(_)) {
@@ -1303,23 +1467,42 @@ pub(super) fn scalar_binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         // `==` and `!=` compare anything (a number and a point are not
         // equal); `<` and the others only numbers (`illegalComparison`)
         let ordered = !matches!(op, Bin::Equal | Bin::NotEqual);
-        return if ordered && (a == Vec || b == Vec) {
+        return if ordered && (a == Vec || a == Ty::Complex || b == Vec || b == Ty::Complex) {
             Err("only numbers can be ordered".into())
         } else {
             Ok(Ty::Bool)
         };
     }
     let complex = || Err("complex numbers are not supported".to_string());
+    let coordinates = |t: Ty| matches!(t, Vec | Ty::Complex);
+    let either_complex = a == Ty::Complex || b == Ty::Complex;
     match (op, numeric(a), numeric(b)) {
         (Bin::Add | Bin::Sub, Num(x), Num(y)) => Ok(Num(if x == y { x } else { 0 })),
+        (Bin::Add | Bin::Sub, _, _) if either_complex => Ok(Ty::Complex),
         (Bin::Add | Bin::Sub, _, _) => Ok(Vec),
         (Bin::Mul, Num(x), Num(y)) => Ok(Num(x.saturating_add(y))),
+        (Bin::Mul, _, _) if either_complex => Ok(Ty::Complex),
         (Bin::Mul, Vec, Vec) => Ok(Num(0)),
         (Bin::Mul, _, _) => Ok(Vec),
         (Bin::Div, Num(x), Num(y)) => Ok(Num(x.saturating_sub(y))),
+        (Bin::Div, _, _) if either_complex => Ok(Ty::Complex),
         (Bin::Div, Vec, Num(_)) => Ok(Vec),
+        // `handleDivide`: the quotient of two vectors is complex whatever
+        // their style, and so is a number divided by a vector
+        (Bin::Div, _, _) if coordinates(a) && coordinates(b) => Ok(Ty::Complex),
+        (Bin::Div, Num(_), Vec) => Ok(Ty::Complex),
         (Bin::Pow | Bin::RootPow, Num(x), Num(y)) => Ok(Num(if y > 0 { 0 } else { x })),
-        (Bin::Pow | Bin::RootPow, Vec, Num(_)) => Ok(Num(0)),
+        (Bin::Pow | Bin::RootPow, _, _) if either_complex => Ok(Ty::Complex),
+        // `v^2` is the inner product of `v` with itself; `nroot(v, n)` is
+        // the complex power (`Operation.NROOT`)
+        (Bin::Pow, Vec, Num(_)) => Ok(Num(0)),
+        (Bin::RootPow, Vec, Num(_)) => Ok(Ty::Complex),
+        // `handlePower`: the power of two vectors, or of a number and one,
+        // is complex whatever their style
+        (Bin::Pow | Bin::RootPow, _, _) if coordinates(a) && coordinates(b) => Ok(Ty::Complex),
+        (Bin::Pow | Bin::RootPow, Num(_), Vec) => Ok(Ty::Complex),
+        // `ROUND2` of a vector keeps its style
+        (Bin::Round2, ty @ (Vec | Ty::Complex), Num(_)) => Ok(ty),
         (Bin::Round2, Num(x), Num(_)) => Ok(Num(x)),
         (
             Bin::Atan2
@@ -1354,6 +1537,10 @@ fn conditional_type(nodes: &[Node], types: &[Ty], first: usize, mut next: usize)
         result = match (result, types[branch]) {
             (Ty::Bool | Ty::Num(1), t @ Ty::Num(n)) if n != 1 => t,
             (Ty::Bool | Ty::Num(_), Ty::Vec) => Ty::Vec,
+            // a complex branch makes a point; the style follows the branch
+            // taken (`GeoPoint.set` copies it)
+            (Ty::Bool | Ty::Num(_) | Ty::Vec, Ty::Complex)
+            | (Ty::Complex, Ty::Bool | Ty::Num(_) | Ty::Vec) => Ty::Complex,
             (Ty::List(a), Ty::List(b)) => Ty::List(join_elem(a, b)),
             (a, b) if a == b => a,
             (Ty::Num(a), Ty::Num(b)) if a != 1 && b != 1 => Ty::Num(b),

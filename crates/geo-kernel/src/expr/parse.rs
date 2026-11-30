@@ -659,6 +659,7 @@ impl Parser<'_> {
                     | Tok::LParen
                     | Tok::Degree
                     | Tok::Sqrt
+                    | Tok::Imaginary
                     | Tok::Infinity
                     | Tok::Undefined
                     | Tok::Not
@@ -1008,6 +1009,8 @@ impl Parser<'_> {
                 Ok(n)
             }
             Tok::Degree => Ok(self.push(Node::Degree)),
+            // `<IMAGINARY>`: the keyboard's imaginary unit
+            Tok::Imaginary => Ok(self.push(Node::Imaginary)),
             Tok::Infinity => Ok(self.push(Node::Num(f64::INFINITY))),
             Tok::Undefined => Ok(self.push(Node::Num(f64::NAN))),
             Tok::LParen => {
@@ -1264,6 +1267,12 @@ impl Parser<'_> {
             return Ok(self.push(Node::Bin(Bin::Mul, variable, arg)));
         }
         let free = |s: &str| self.c.id(s).is_none();
+        // `Parser.numVecVariable`: `i` is the imaginary unit when no object
+        // and no variable of an enclosing `Sequence` has the label (those
+        // were found above); an object labelled `i` stays an object
+        if text == "i" && free("i") {
+            return Ok(self.push(Node::Imaginary));
+        }
         let letter = match text {
             "pi" | "Pi" | "\u{3c0}" => Some((PI, PI_DECIMAL)),
             "\u{212f}" => Some((E, E_DECIMAL)),
@@ -1471,6 +1480,7 @@ impl Parser<'_> {
                         let mut bytes = [0; 4];
                         (letter.is_ascii_lowercase() || letter == 'π')
                             && (matches!(letter, 'x' | 'e' | 'π')
+                                || letter == 'i' && free("i")
                                 || self.c.id(letter.encode_utf8(&mut bytes)).is_some())
                     })
                 {
@@ -1807,7 +1817,7 @@ impl Parser<'_> {
             // any class).
             if !matches!(
                 parsed.tys[(list - start as u32) as usize],
-                Ty::List(Elem::Vec | Elem::Any | Elem::Object | Elem::Function)
+                Ty::List(Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function)
             ) {
                 return Ok(None);
             }
@@ -1859,15 +1869,15 @@ impl Parser<'_> {
         self.push(Node::List(start, args.len() as u32))
     }
 
-    /// Whether the subtree at `i` is a point or a vector, the argument
-    /// `x(...)` and `y(...)` read as a coordinate of.
+    /// Whether the subtree at `i` is a point, a vector or a complex number,
+    /// the argument `x(...)` and `y(...)` read as a coordinate of.
     pub(super) fn is_point_or_vector(&self, i: u32) -> bool {
-        matches!(check(self.c, &self.nodes, i), Ok((tys, ..)) if matches!(tys[i as usize], Ty::Vec))
+        matches!(check(self.c, &self.nodes, i), Ok((tys, ..)) if matches!(tys[i as usize], Ty::Vec | Ty::Complex))
     }
 
     pub(super) fn coordinate_kind(&self, i: u32) -> Option<Kind> {
         let (types, ..) = check(self.c, &self.nodes, i).ok()?;
-        (types[i as usize] == Ty::Vec)
+        matches!(types[i as usize], Ty::Vec | Ty::Complex)
             .then(|| super::types::vec_kind(self.c, &self.nodes, &types, i))
     }
 

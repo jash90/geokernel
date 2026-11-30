@@ -1205,6 +1205,11 @@ pub struct Construction {
     text_presentations: HashMap<Id, text::TextOverrides>,
     /// Selected equation forms and their display revisions.
     equation_forms: HashMap<Id, (EquationForm, u64)>,
+    /// The coordinate style of a point that no definition of it states: a
+    /// free point made from a complex number (`A = 1 + 2i`), or one whose
+    /// style the properties dialog set. A dependent point takes its style
+    /// from what its expression evaluates to, so it has no entry.
+    coordinate_styles: HashMap<Id, crate::algo::point::CoordMode>,
     /// Original expressions whose structure is lost when bound to a value.
     construction_sources: HashMap<Id, String>,
     file_definitions: BTreeMap<Id, Box<str>>,
@@ -1874,22 +1879,130 @@ impl Construction {
         }
     }
 
-    /// The interval of an angle, including an unbounded numeric angle.
-    /// The coordinate style a point or vector prints in, set by
-    /// `ToComplex`, `ToPolar` and `ToPoint` (`Kernel.COORD_*`).
+    /// The coordinate style a point or vector prints in: what `ToComplex`,
+    /// `ToPolar` and `ToPoint` set, the style of the points of `ComplexRoot`
+    /// and of a complex `Product`; otherwise what the object was given when
+    /// it was defined, as the properties dialog and a saved file change it
+    /// (`Kernel.COORD_*`). `None` for the Cartesian style and for any other
+    /// kind of object.
     pub fn coordinate_mode(&self, id: Id) -> Option<crate::algo::point::CoordMode> {
+        use crate::algo::point::CoordMode;
         match self.def(id) {
             Def::Point(PointDef::Convert { mode, .. })
             | Def::Vector(VectorDef::Convert { mode, .. }) => Some(mode),
             // `Product` of points over a range multiplies them as complex
             // numbers and shows the result as one (`AlgoFoldExpression`)
-            Def::Expr(d) if expr::is_coordinate_product(self, d) => {
-                Some(crate::algo::point::CoordMode::Complex)
+            Def::Expr(d) if expr::is_coordinate_product(self, d) => Some(CoordMode::Complex),
+            // the points of `ComplexRoot` are complex numbers
+            Def::Analysis(AnalysisDef::Root { input, .. }) if input.is_complex() => {
+                Some(CoordMode::Complex)
             }
-            _ => None,
+            _ => self.coordinate_styles.get(&id).copied(),
         }
     }
 
+    /// Whether the coordinate style follows the definition of the object,
+    /// so that another one would not last.
+    fn coordinate_mode_is_fixed(&self, id: Id) -> bool {
+        match self.def(id) {
+            Def::Point(PointDef::Convert { .. }) | Def::Vector(VectorDef::Convert { .. }) => true,
+            Def::Expr(d) => expr::is_coordinate_product(self, d),
+            Def::Analysis(AnalysisDef::Root { input, .. }) => input.is_complex(),
+            _ => false,
+        }
+    }
+
+    /// Sets the coordinate style a point or a vector prints in, as the
+    /// properties dialog and a saved file do (`GeoPoint.setMode`), and
+    /// updates the objects that read it. A dependent one keeps the style it
+    /// is given here through every update; the style of a conversion
+    /// (`ToComplex` and the like) follows its definition.
+    pub fn set_coordinate_style(
+        &mut self,
+        id: Id,
+        mode: crate::algo::point::CoordMode,
+    ) -> Result<usize, Error> {
+        use crate::algo::point::CoordMode;
+        let point_or_vector = match self.def(id) {
+            Def::FreePoint { .. } | Def::Vector(VectorDef::Free { .. }) => true,
+            Def::Expr(d) => matches!(d.kind(), Kind::Point | Kind::Vector),
+            _ => false,
+        };
+        if !point_or_vector || self.coordinate_mode_is_fixed(id) {
+            return Err(Error::NotFree(self.label(id).to_owned()));
+        }
+        let style = (mode != CoordMode::Cartesian).then_some(mode);
+        if self.coordinate_styles.get(&id).copied() == style {
+            return Ok(0);
+        }
+        let was_complex = self.coordinate_mode(id) == Some(CoordMode::Complex);
+        if let Some(mode) = style {
+            self.coordinate_styles.insert(id, mode);
+        } else {
+            self.coordinate_styles.remove(&id);
+        }
+        if self.children[id.0].is_empty() {
+            return Ok(0);
+        }
+        if was_complex != (mode == CoordMode::Complex) {
+            let mut seen = vec![false; self.len()];
+            seen[id.0] = true;
+            let mut readers = vec![id];
+            let mut next = 0;
+            while let Some(&reader) = readers.get(next) {
+                next += 1;
+                for child in self.children[reader.0].iter() {
+                    if !std::mem::replace(&mut seen[child.0], true) {
+                        readers.push(child);
+                    }
+                }
+            }
+            readers.sort_unstable_by_key(|&reader| self.evaluation_rank(reader));
+            readers.retain(|&reader| reader != id);
+            expr::retype(self, &readers);
+        }
+        Ok(self.propagate(id))
+    }
+
+    /// Gives the point `id` the style `COORD_COMPLEX`, as a definition
+    /// that evaluates to a complex number does (`AlgebraProcessor`): the
+    /// point is new and nothing reads it yet.
+    pub(crate) fn set_complex_style(&mut self, id: Id) {
+        self.set_created_style(id, crate::algo::point::CoordMode::Complex);
+    }
+
+    /// The same for the style `COORD_POLAR` of a polar pair.
+    pub(crate) fn set_polar_style(&mut self, id: Id) {
+        self.set_created_style(id, crate::algo::point::CoordMode::Polar);
+    }
+
+    fn set_created_style(&mut self, id: Id, mode: crate::algo::point::CoordMode) {
+        self.coordinate_styles.insert(id, mode);
+    }
+
+    /// A point or vector defined by an expression takes the coordinate
+    /// style of what the expression evaluates to now (`AlgoDependentPoint`
+    /// is made with it): a complex value makes it a complex number, the
+    /// value of a polar pair a polar point. An object that replaces another
+    /// one keeps the style of that one.
+    pub(crate) fn defined_coordinate_style(&mut self, id: Id) {
+        if self.replacement_target.is_some() {
+            return;
+        }
+        let Def::Expr(d) = self.def(id) else {
+            return;
+        };
+        if !matches!(d.kind(), Kind::Point | Kind::Vector) {
+            return;
+        }
+        if matches!(expr::raw(self, d), expr::Raw::Complex(..)) {
+            self.set_complex_style(id);
+        } else if expr::polar_value(self, d) {
+            self.set_polar_style(id);
+        }
+    }
+
+    /// The interval of an angle, including an unbounded numeric angle.
     pub fn angle_style(&self, id: Id) -> Option<AngleStyle> {
         match *self.defs.get(id.0)? {
             Def::AngleObject(d) if d.kind() == Kind::Angle => Some(d.style),
@@ -2413,6 +2526,7 @@ impl Construction {
         self.outlying_intersections.split_off(&Id(at.len));
         self.appearance_channels.split_off(&Id(at.len));
         self.equation_forms.retain(|id, _| id.0 < at.len);
+        self.coordinate_styles.retain(|id, _| id.0 < at.len);
         self.construction_sources.retain(|id, source| {
             if id.0 < at.len {
                 true
@@ -6008,6 +6122,13 @@ impl Construction {
 
     pub fn text(&self, id: Id) -> Option<&str> {
         expr::text_value(self, id)
+    }
+
+    /// The value of a point or a vector that prints in a coordinate style
+    /// other than the Cartesian one: `1 + 2ί` or `(2.24; 63.43°)`. `None`
+    /// for any other object and for the Cartesian style.
+    pub fn coordinate_value(&self, id: Id) -> Option<String> {
+        expr::coordinate_value(self, id)
     }
 
     /// Compares two objects for the Relation tool without adding an object.

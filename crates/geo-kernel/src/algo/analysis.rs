@@ -24,6 +24,14 @@ pub struct RootInput {
     mode: Mode,
 }
 
+impl RootInput {
+    /// Whether the roots are those `ComplexRoot` gives, which are complex
+    /// numbers whatever their imaginary part (`AlgoComplexRootsPolynomial`).
+    pub(crate) fn is_complex(self) -> bool {
+        self.mode == Mode::Complex
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct SplineInput {
     pub points: Id,

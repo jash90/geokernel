@@ -2449,13 +2449,6 @@ mismatches = ["0:script line 2"]
 failure = "expected up to three distinct solving variables"
 
 [[gap]]
-id = "georestsmall-surdcomplex-001"
-reason = "The kernel has no complex point mode, so the input point cannot be constructed."
-mismatches = [
-  "0:script line 1",
-]
-
-[[gap]]
 id = "curvepairs-growth-001"
 reason = "The reference orders the positive integer root first when the height reaches one. The kernel orders the real solutions by ascending first parameter."
 mismatches = ["1:P_{1}", "1:P_{2}"]

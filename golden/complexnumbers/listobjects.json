@@ -1,0 +1,207 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-listobjects-001",
+      "group": "complexnumbers",
+      "script": [
+        "W = 1 + 2i",
+        "A = (3, 4)",
+        "l = {W, A}",
+        "m = {W}",
+        "n = {A, W}",
+        "o = l + 1",
+        "p = Zip(W + k, k, {1, 2})",
+        "q = Sequence(W + k, k, 1, 2)",
+        "r = Sequence(k W, k, 1, 2)",
+        "yt = Append(l, 1 + i)",
+        "zt = Join({l, l})",
+        "a = Text(l)",
+        "b = Text(m)",
+        "c = Text(n)",
+        "d = Text(o)",
+        "et = Text(p)",
+        "f = Text(r)",
+        "k = Text(yt)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+            ]
+          },
+          "yt": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "zt": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "{1 + 2ί, (3, 4)}" },
+          "b": { "type": "text", "defined": true, "text": "{1 + 2ί}" },
+          "c": { "type": "text", "defined": true, "text": "{(3, 4), 1 + 2ί}" },
+          "d": { "type": "text", "defined": true, "text": "{(2, 2), (4, 5)}" },
+          "et": { "type": "text", "defined": true, "text": "{2 + 2ί, 3 + 2ί}" },
+          "f": { "type": "text", "defined": true, "text": "{1 + 2ί, 2 + 4ί}" },
+          "k": { "type": "text", "defined": true, "text": "{1 + 2ί, (3, 4), 1 + ί}" }
+        },
+        {
+          "W": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+            ]
+          },
+          "yt": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "zt": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "a": { "type": "text", "defined": true, "text": "{1 + 2ί, (1, 1)}" },
+          "b": { "type": "text", "defined": true, "text": "{1 + 2ί}" },
+          "c": { "type": "text", "defined": true, "text": "{(1, 1), 1 + 2ί}" },
+          "d": { "type": "text", "defined": true, "text": "{(2, 2), (2, 2)}" },
+          "et": { "type": "text", "defined": true, "text": "{2 + 2ί, 3 + 2ί}" },
+          "f": { "type": "text", "defined": true, "text": "{1 + 2ί, 2 + 4ί}" },
+          "k": { "type": "text", "defined": true, "text": "{1 + 2ί, (1, 1), 1 + ί}" }
+        }
+      ]
+    }
+  ]
+}

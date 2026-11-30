@@ -1,0 +1,80 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-literals-001",
+      "group": "complexnumbers",
+      "script": [
+        "t1 = Text(1 + 2i)",
+        "t2 = Text(i)",
+        "t3 = Text(-i)",
+        "t4 = Text(2i)",
+        "t5 = Text(1 + 0i)",
+        "t6 = Text(0 + 0i)",
+        "t7 = Text(1 + 2.5i)",
+        "t8 = Text(-0.5 - 0.25i)",
+        "t9 = Text(1000000i)",
+        "t10 = Text(123456789 + 987654321i)",
+        "t11 = Text(2 + 4ί)",
+        "t12 = Text(1/3 + 2/3 i)",
+        "t13 = Text(100000 + 200000i)",
+        "t14 = Text(1E20 + 2E20 i)",
+        "t15 = Text(0.001 + 0.002i)",
+        "t16 = Text(sqrt(2) + sqrt(3) i)",
+        "t17 = Text(sqrt(2) + 2 sqrt(3) i)",
+        "t18 = Text(1 + i)",
+        "t19 = Text(1 - i)",
+        "t20 = Text(2 - 3i)",
+        "t21 = Text(3 + i)",
+        "t22 = Text(2 + 2i)",
+        "t23 = Text((1 + i)^2)",
+        "t24 = Text(sqrt(-1 + 0i))",
+        "t25 = Text(sqrt(-4))",
+        "t26 = Text((-1)^(1/2))",
+        "t27 = Text(exp(i pi))",
+        "t28 = Text(exp(i pi / 3))",
+        "t29 = Text(1 / i)",
+        "t30 = Text(conjugate(1 + i))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "t1": { "type": "text", "defined": true, "text": "1 + 2ί" },
+          "t2": { "type": "text", "defined": true, "text": "ί" },
+          "t3": { "type": "text", "defined": true, "text": "-ί" },
+          "t4": { "type": "text", "defined": true, "text": "2ί" },
+          "t5": { "type": "text", "defined": true, "text": "1 + 0ί" },
+          "t6": { "type": "text", "defined": true, "text": "0ί" },
+          "t7": { "type": "text", "defined": true, "text": "1 + 2.5ί" },
+          "t8": { "type": "text", "defined": true, "text": "-0.5 - 0.25ί" },
+          "t9": { "type": "text", "defined": true, "text": "1000000ί" },
+          "t10": { "type": "text", "defined": true, "text": "123456789 + 987654321ί" },
+          "t11": { "type": "text", "defined": true, "text": "2 + 4ί" },
+          "t12": { "type": "text", "defined": true, "text": "0.33 + 0.67ί" },
+          "t13": { "type": "text", "defined": true, "text": "100000 + 200000ί" },
+          "t14": { "type": "text", "defined": true, "text": "1 ⋅ 10²⁰ + 2 ⋅ 10²⁰ί" },
+          "t15": { "type": "text", "defined": true, "text": "0 + 0ί" },
+          "t16": { "type": "text", "defined": true, "text": "1.41 + 1.73ί" },
+          "t17": { "type": "text", "defined": true, "text": "1.41 + 3.46ί" },
+          "t18": { "type": "text", "defined": true, "text": "1 + ί" },
+          "t19": { "type": "text", "defined": true, "text": "1 - ί" },
+          "t20": { "type": "text", "defined": true, "text": "2 - 3ί" },
+          "t21": { "type": "text", "defined": true, "text": "3 + ί" },
+          "t22": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "t23": { "type": "text", "defined": true, "text": "2ί" },
+          "t24": { "type": "text", "defined": true, "text": "ί" },
+          "t25": { "type": "text", "defined": false },
+          "t26": { "type": "text", "defined": false },
+          "t27": { "type": "text", "defined": true, "text": "-1 + 0ί" },
+          "t28": { "type": "text", "defined": true, "text": "0.5 + 0.87ί" },
+          "t29": { "type": "text", "defined": true, "text": "-ί" },
+          "t30": { "type": "text", "defined": true, "text": "1 - ί" }
+        }
+      ]
+    }
+  ]
+}

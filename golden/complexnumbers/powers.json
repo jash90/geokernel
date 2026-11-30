@@ -1,0 +1,68 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-powers-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "B = A^i",
+        "C = i^A",
+        "D = 2^A",
+        "E = A^2.5",
+        "F = A^(-2)",
+        "G = A^A",
+        "H = ℯ^A",
+        "I = A^(1 + i)",
+        "J = (1 + i)^A",
+        "K = i^i",
+        "L = (-1)^i",
+        "t = Text(B)",
+        "u = Text(K)",
+        "v = Text(L)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 0.5, "y": -0.5 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 0.2291401859804338, "y": 0.23817011512167555 },
+          "C": { "type": "point", "defined": true, "x": 2.646089334017202E-18, "y": 0.04321391826377226 },
+          "D": { "type": "point", "defined": true, "x": 0.36691394948660344, "y": 1.9660554808224875 },
+          "E": { "type": "point", "defined": true, "x": -6.960664459571899, "y": 2.7296244647840076 },
+          "F": { "type": "point", "defined": true, "x": -0.11999999999999997, "y": -0.16000000000000003 },
+          "G": { "type": "point", "defined": true, "x": -0.22251715680177267, "y": 0.10070913113607541 },
+          "H": { "type": "point", "defined": true, "x": -1.1312043837568135, "y": 2.4717266720048188 },
+          "I": { "type": "point", "defined": true, "x": -0.24720004426291722, "y": 0.6964504870825432 },
+          "J": { "type": "point", "defined": true, "x": 0.027082057503447513, "y": 0.2927360563526886 },
+          "K": { "type": "point", "defined": true, "x": 0.20787957635076193, "y": 0.0 },
+          "L": { "type": "point", "defined": true, "x": 0.04321391826377226, "y": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "0.23 + 0.24ί" },
+          "u": { "type": "text", "defined": true, "text": "0.21 + 0ί" },
+          "v": { "type": "text", "defined": true, "text": "0.04 + 0ί" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.5, "y": -0.5 },
+          "B": { "type": "point", "defined": true, "x": 2.0628722350809046, "y": -0.7450070621797238 },
+          "C": { "type": "point", "defined": true, "x": 1.5508831969180257, "y": 1.5508831969180255 },
+          "D": { "type": "point", "defined": true, "x": 1.3301274004259787, "y": -0.48037599714809626 },
+          "E": { "type": "point", "defined": true, "x": -0.16089856322639565, "y": -0.38844349350750934 },
+          "F": { "type": "point", "defined": true, "x": 1.224646799147353E-16, "y": 1.9999999999999998 },
+          "G": { "type": "point", "defined": true, "x": 0.5541873876786361, "y": -0.12358511756179856 },
+          "H": { "type": "point", "defined": true, "x": 1.4468890365841693, "y": -0.7904390832136149 },
+          "I": { "type": "point", "defined": true, "x": 0.6589325864505905, "y": -1.4039396486303146 },
+          "J": { "type": "point", "defined": true, "x": 1.7189598149893848, "y": 0.3833321644314643 },
+          "K": { "type": "point", "defined": true, "x": 0.20787957635076193, "y": 0.0 },
+          "L": { "type": "point", "defined": true, "x": 0.04321391826377226, "y": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "2.06 - 0.75ί" },
+          "u": { "type": "text", "defined": true, "text": "0.21 + 0ί" },
+          "v": { "type": "text", "defined": true, "text": "0.04 + 0ί" }
+        }
+      ]
+    }
+  ]
+}

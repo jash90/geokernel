@@ -283,8 +283,22 @@ fn quadratic_surd<const M: bool>(ctx: &Ctx<'_, M>, value: f64) -> String {
 
 pub(super) fn surd_point<const M: bool>(ctx: &Ctx<'_, M>, point: u32) -> String {
     use crate::expr::{eval::Val, Node};
-    let (x, y) = match ctx.full(point).val {
-        Val::V(x, y) if x.is_finite() && y.is_finite() => (x, y),
+    let value = ctx.full(point).val;
+    // `AlgoSurdTextPoint`: a point in the style `COORD_COMPLEX` is
+    // printed as a real and an imaginary part, an undefined one as `?`
+    let complex = match value {
+        Val::C(..) => true,
+        Val::V(..) => match ctx.node(point) {
+            Node::Obj(id) => {
+                ctx.c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex)
+            }
+            _ => false,
+        },
+        _ => false,
+    };
+    let (x, y) = match value {
+        Val::V(x, y) | Val::C(x, y) if x.is_finite() && y.is_finite() => (x, y),
+        _ if complex => return "?".into(),
         _ => {
             // A projective point at infinity is defined in the reference,
             // but its inhomogeneous coordinates are both NaN.
@@ -297,11 +311,46 @@ pub(super) fn surd_point<const M: bool>(ctx: &Ctx<'_, M>, point: u32) -> String 
             };
         }
     };
-    format!(
-        " \\left( {} , {} \\right) ",
-        quadratic_surd(ctx, x),
-        quadratic_surd(ctx, y)
-    )
+    if !complex {
+        return format!(
+            " \\left( {} , {} \\right) ",
+            quadratic_surd(ctx, x),
+            quadratic_surd(ctx, y)
+        );
+    }
+    let (real, imaginary) = (quadratic_surd(ctx, x), quadratic_surd(ctx, y));
+    // no `+` and a `-` at the start only
+    let negative = !imaginary.contains('+') && imaginary.rfind('-') == Some(0);
+    let brackets = surd_brackets_needed(&imaginary);
+    let mut out = real;
+    out.push(if negative { '-' } else { '+' });
+    let body = if negative {
+        &imaginary[1..]
+    } else {
+        imaginary.as_str()
+    };
+    if brackets {
+        out.push_str("\\left(");
+    }
+    out.push_str(body);
+    if brackets {
+        out.push_str("\\right)");
+    }
+    out.push('\u{3af}');
+    out
+}
+
+/// `AlgoSurdTextPoint.bracketsNeeded`: a fraction is whole, a lone term
+/// (also a negative one) needs no brackets, and a sum or difference does.
+fn surd_brackets_needed(text: &str) -> bool {
+    let text = text.trim();
+    if text.starts_with("\\frac{") && text.ends_with('}') {
+        return false;
+    }
+    if text.rfind('+').is_none_or(|at| at < 1) && text.rfind('-').is_none_or(|at| at < 1) {
+        return false;
+    }
+    text.contains('+') || text.contains('-')
 }
 
 /// Remove dependencies between supplied constants so they do not hide a

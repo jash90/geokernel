@@ -40,6 +40,8 @@ pub(crate) enum Tok {
     Bar,
     Degree,
     Sqrt,
+    /// `ί` (U+03AF), the imaginary unit (`IMAGINARY`).
+    Imaginary,
     Infinity,
     Undefined,
     /// `¬`; a `!` before an operand is a negation too, decided by the
@@ -173,6 +175,21 @@ pub(super) fn tokens_with_square_calls(
                 },
                 start,
                 end,
+            });
+            continue;
+        } else if ch == '\u{3af}'
+            && !src[start + ch.len_utf8()..]
+                .chars()
+                .next()
+                .is_some_and(is_name_char)
+        {
+            // the keyboard's imaginary unit is one token of its own,
+            // unless more letters of a name follow it
+            chars.next();
+            out.push(Token {
+                tok: Tok::Imaginary,
+                start,
+                end: start + ch.len_utf8(),
             });
             continue;
         } else if is_name_char(ch) && !ch.is_numeric() || matches!(ch, '_' | '\0') {

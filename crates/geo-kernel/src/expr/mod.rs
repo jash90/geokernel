@@ -82,6 +82,8 @@ pub(crate) fn text_order(a: &str, b: &str) -> std::cmp::Ordering {
     java_cmp(&remove_accents(a), &remove_accents(b)).then_with(|| java_cmp(a, b))
 }
 pub(crate) use commands::brent_minimum;
+/// The complex arithmetic of GeoGebra's expressions (commons-math `Complex`).
+pub(crate) mod complex;
 mod decimal;
 pub(crate) mod derivative;
 mod distributions;
@@ -257,6 +259,9 @@ pub(crate) enum Node {
     MinusOne,
     /// The degree sign, `π/180` with one angle dimension.
     Degree,
+    /// The imaginary unit `ί` or `i` (`Kernel.getImaginaryUnit`): the
+    /// complex number (0, 1).
+    Imaginary,
     Obj(Id),
     /// The variable `x` of a function, and of an equation in `x` and `y`
     /// (see [`equation`]).
@@ -633,6 +638,17 @@ pub(crate) enum Un {
     Ei,
     X,
     Y,
+    /// `real(z)`: the real part, a number (`Operation.REAL`).
+    Real,
+    /// `imaginary(z)`: the imaginary part, a number (`Operation.IMAGINARY`).
+    Imaginary,
+    /// `conjugate(z)` (`Operation.CONJUGATE`).
+    Conjugate,
+    /// `arg(z)`: the argument, an angle (`Operation.ARG`).
+    Arg,
+    /// `alt(z)`: the altitude, an angle that is 0 in the plane
+    /// (`Operation.ALT`).
+    Alt,
     /// `¬a` or `!a`.
     Not,
 }
@@ -761,13 +777,19 @@ impl Bin {
 }
 
 /// Static type of a node: a number with its angle dimension (GeoGebra's
-/// `angleDim`; 1 for an angle), a point or vector, or a boolean. A boolean
-/// is also a number, 1 or 0, wherever a number is expected (`MyBoolean`
-/// is a `NumberValue`).
+/// `angleDim`; 1 for an angle), a point or vector, a complex number, or a
+/// boolean. A boolean is also a number, 1 or 0, wherever a number is
+/// expected (`MyBoolean` is a `NumberValue`). A complex number is a
+/// `GeoVec2D` in the coordinate style `COORD_COMPLEX`: it results from the
+/// imaginary unit, from a point in that style, and from the operations
+/// GeoGebra evaluates as complex arithmetic (a division or a power with a
+/// point, the functions of a point); the object it defines is always a
+/// point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Ty {
     Num(i8),
     Vec,
+    Complex,
     Bool,
     Function,
     Text,
@@ -781,6 +803,8 @@ pub(crate) enum Elem {
     Num,
     /// Points and vectors.
     Vec,
+    /// Complex numbers (see [`Ty::Complex`]).
+    Complex,
     Bool,
     Function,
     Text,
@@ -800,6 +824,8 @@ pub(crate) enum Elem {
 pub(crate) enum Raw {
     Num(f64),
     Vec(f64, f64),
+    /// A complex number: a point in the coordinate style `COORD_COMPLEX`.
+    Complex(f64, f64),
     /// Homogeneous coordinates from a projective point transform.
     Homogeneous([f64; 3]),
     /// A defined list of this many elements, kept in the entry.
@@ -815,7 +841,7 @@ impl Raw {
     fn same(self, other: Raw) -> bool {
         match (self, other) {
             (Raw::Num(a), Raw::Num(b)) => a.to_bits() == b.to_bits(),
-            (Raw::Vec(a, b), Raw::Vec(c, d)) => {
+            (Raw::Vec(a, b), Raw::Vec(c, d)) | (Raw::Complex(a, b), Raw::Complex(c, d)) => {
                 a.to_bits() == c.to_bits() && b.to_bits() == d.to_bits()
             }
             (Raw::Homogeneous(a), Raw::Homogeneous(b)) => {
@@ -1587,6 +1613,35 @@ fn entry(c: &Construction, d: ExprDef) -> &Entry {
     &c.exprs.entries[d.index as usize]
 }
 
+/// Types the trees of `readers` again, in evaluation order: the style of a
+/// coordinate object they read, directly or through a list, makes it a
+/// complex number or stops doing so. A tree that has no type any more keeps
+/// its old one and evaluates to an undefined value, as the reference's
+/// `MyError` at a recompute does.
+pub(crate) fn retype(c: &mut Construction, readers: &[Id]) {
+    for &id in readers {
+        let trees: Vec<u32> = match c.def(id) {
+            Def::Expr(d) => vec![d.index],
+            Def::GeneralConic(crate::algo::general_conic::GeneralConicDef::CoefficientExpr {
+                expression,
+                ..
+            }) => vec![expression.index],
+            Def::Equation(d) => equation::trees(c, d),
+            _ => continue,
+        };
+        for index in trees {
+            let e = &c.exprs.entries[index as usize];
+            let Ok((tys, ..)) = types::check_line_calls(c, &e.nodes, e.root, e.function) else {
+                continue;
+            };
+            let lists = reads_list(&e.nodes, &tys);
+            let e = &mut c.exprs.entries[index as usize];
+            e.tys = tys;
+            e.lists = lists;
+        }
+    }
+}
+
 /// `Construction::check` of an expression handle: only the tree being
 /// added may be named, so a handle from another construction, or one that
 /// an object already holds, is rejected.
@@ -1752,6 +1807,7 @@ pub(crate) fn add_expression(
             Ty::Num(_)
         ) | (Kind::Boolean | Kind::Function, Ty::Bool)
             | (Kind::Point | Kind::Vector, Ty::Vec)
+            | (Kind::Point, Ty::Complex)
             | (Kind::List, Ty::List(_))
             | (Kind::Text, Ty::Text)
     );
@@ -2761,6 +2817,7 @@ pub(crate) fn accepts_text_argument(c: &Construction, source: &str) -> bool {
 }
 
 pub(crate) use cas::displayed as symbolic_value;
+pub(crate) use commands::text::coordinate_value;
 pub(crate) use commands::text::refuse_empty_simplify;
 
 pub(crate) fn text_value(c: &Construction, id: Id) -> Option<&str> {
@@ -2919,7 +2976,31 @@ pub(crate) fn add_built(
 pub(crate) fn is_coordinate_product(c: &Construction, d: ExprDef) -> bool {
     let e = entry(c, d);
     matches!(e.nodes[e.root as usize], Node::Call(CallOp::Fold, ..))
-        && e.tys[e.root as usize] == Ty::Vec
+        && matches!(e.tys[e.root as usize], Ty::Vec | Ty::Complex)
+}
+
+/// Whether an expression with coordinates has the value of a point or a
+/// vector in the style `COORD_POLAR` when it is defined: a polar pair, an
+/// object printed in that style, or a sum, a difference, a product or a
+/// quotient with one (`ExpressionNodeEvaluator` computes those in the
+/// operand's own value object, which keeps its style).
+pub(crate) fn polar_value(c: &Construction, d: ExprDef) -> bool {
+    polar_entry(c, entry(c, d))
+}
+
+/// [`polar_value`] of an expression before it is added to the construction.
+pub(crate) fn polar_entry(c: &Construction, e: &Entry) -> bool {
+    fn is(c: &Construction, e: &Entry, i: u32) -> bool {
+        match e.nodes[i as usize] {
+            Node::Polar(..) => true,
+            Node::Bin(Bin::Add | Bin::Sub | Bin::Mul | Bin::Div, a, b) => {
+                is(c, e, a) || is(c, e, b)
+            }
+            Node::Obj(id) => c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Polar),
+            _ => false,
+        }
+    }
+    is(c, e, e.root)
 }
 
 /// The last stored result.
@@ -2938,14 +3019,17 @@ pub(crate) fn value(d: ExprDef, raw: Raw) -> Value {
         (Kind::Angle, Raw::Num(v)) if v.is_finite() => Value::Number(d.angle_style.value(v)),
         // AlgoDependentPoint rejects infinite coordinates. A constant point,
         // created directly by AlgebraProcessor, still owns both coordinates.
-        (Kind::Point, Raw::Vec(x, y))
+        (Kind::Point, Raw::Vec(x, y) | Raw::Complex(x, y))
             if (x.is_finite() && y.is_finite())
                 || (d.allows_infinite_point && !(x.is_nan() || y.is_nan())) =>
         {
             Value::Point { x, y }
         }
         (Kind::Point, Raw::Homogeneous([x, y, z])) => Value::homogeneous_point(x, y, z),
-        (Kind::Vector, Raw::Vec(x, y)) if !(x.is_nan() || y.is_nan()) => Value::Vector { x, y },
+        // `AlgoDependentVector` takes the coordinates of a complex result too
+        (Kind::Vector, Raw::Vec(x, y) | Raw::Complex(x, y)) if !(x.is_nan() || y.is_nan()) => {
+            Value::Vector { x, y }
+        }
         (Kind::Function, Raw::Num(v)) if !v.is_nan() => Value::Function,
         // `AlgoDependentBoolean`: a boolean is never undefined, a
         // comparison of an undefined number is false
@@ -2971,7 +3055,7 @@ pub(crate) fn argument_object(c: &mut Construction, text: &str, label: &str, kin
         (Kind::Number, Ty::Num(_))
         | (Kind::List, Ty::List(_))
         | (Kind::Boolean, Ty::Bool)
-        | (Kind::Point, Ty::Vec) => kind,
+        | (Kind::Point, Ty::Vec | Ty::Complex) => kind,
         _ => return false,
     };
     !parsed.uses_var && add(c, label, parsed, kind).is_ok()
@@ -3252,8 +3336,9 @@ fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<Poin
 /// Checks a saved point attachment without creating a construction object.
 pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> {
     let parsed = arithmetic_argument(c, text)?;
-    (parsed.tys[parsed.root as usize] == Ty::Vec && !argument_is_vector(c, &parsed))
-        .then_some(parsed.inputs)
+    (matches!(parsed.tys[parsed.root as usize], Ty::Vec | Ty::Complex)
+        && !argument_is_vector(c, &parsed))
+    .then_some(parsed.inputs)
 }
 
 fn arithmetic_argument(c: &Construction, text: &str) -> Option<parse::Parsed> {
@@ -3343,8 +3428,9 @@ fn define_with_coordinates(
     // whatever the label is.
     let vector_label = match parsed.nodes[parsed.root as usize] {
         Node::ListOp(ListOp::ApplyMatrixCoordinates { vector }, ..) => Some(vector),
+        // a complex number folds to a point (`setForcePoint`)
         Node::Call(CallOp::Fold | CallOp::SumFold, first, _) => {
-            Some(folds_to_vector(c, &parsed, first))
+            Some(parsed.tys[first as usize] != Ty::Complex && folds_to_vector(c, &parsed, first))
         }
         _ => vector_label,
     };
@@ -3359,6 +3445,8 @@ fn define_with_coordinates(
     let kind = match (parsed.tys[parsed.root as usize], element) {
         (Ty::Num(1), _) => Kind::Angle,
         (Ty::Num(_), _) => Kind::Number,
+        // a complex number is a point whatever the label (`setForcePoint`)
+        (Ty::Complex, _) => Kind::Point,
         (Ty::Vec, _) if vector_label.unwrap_or_else(|| argument_is_vector(c, &parsed)) => {
             Kind::Vector
         }
@@ -3479,7 +3567,7 @@ pub(crate) fn define_coordinates(
     vector: bool,
 ) -> Result<Id, String> {
     let parsed = parse::parse(c, rhs)?;
-    if parsed.uses_var || parsed.tys[parsed.root as usize] != Ty::Vec {
+    if parsed.uses_var || !matches!(parsed.tys[parsed.root as usize], Ty::Vec | Ty::Complex) {
         return Err("expected a point or vector expression".into());
     }
     add(
@@ -3684,7 +3772,7 @@ fn function(
     of_y: bool,
 ) -> Result<Id, String> {
     match parsed.tys[parsed.root as usize] {
-        Ty::Vec | Ty::Object | Ty::Function | Ty::Text => {
+        Ty::Vec | Ty::Complex | Ty::Object | Ty::Function | Ty::Text => {
             return Err("a function must give a number or a boolean".into());
         }
         Ty::List(_) => return Err("a function cannot give a list".into()),
@@ -3781,9 +3869,14 @@ fn add_parsed(
             } else {
                 Def::FreePoint { x, y }
             }),
-            Raw::List(_) | Raw::Num(_) | Raw::Vec(..) | Raw::Homogeneous(_) | Raw::Curve(..) => {
-                None
-            }
+            // a complex number is a free point in the style `COORD_COMPLEX`
+            Raw::Complex(x, y) if x.is_finite() && y.is_finite() => Some(Def::FreePoint { x, y }),
+            Raw::List(_)
+            | Raw::Num(_)
+            | Raw::Vec(..)
+            | Raw::Complex(..)
+            | Raw::Homogeneous(_)
+            | Raw::Curve(..) => None,
         };
         if let Some(def) = free {
             let number = matches!(kind, Kind::Number | Kind::Angle) && matches!(raw, Raw::Num(_));
@@ -3791,6 +3884,13 @@ fn add_parsed(
                 .then(|| fraction::tree_fraction(c, &entry, entry.root))
                 .flatten();
             let id = c.add(name, def)?;
+            match raw {
+                // a complex number is a free point in the style `COORD_COMPLEX`
+                Raw::Complex(..) => c.set_complex_style(id),
+                // a polar pair, or arithmetic on one, keeps the style `COORD_POLAR`
+                Raw::Vec(..) if polar_entry(c, &entry) => c.set_polar_style(id),
+                _ => {}
+            }
             if let (Some(d), true, Raw::Num(v)) = (dec, number, raw) {
                 if let Some(d) = d.get(v) {
                     set_free_decimal(c, id, d.into_owned());
@@ -3831,7 +3931,9 @@ fn add_entry(
         }),
     );
     c.exprs.pending = None;
-    if result.is_err() {
+    if let Ok(id) = &result {
+        c.defined_coordinate_style(*id);
+    } else {
         c.exprs.entries.pop();
     }
     result

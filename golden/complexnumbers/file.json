@@ -1,0 +1,174 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "complexnumbers-file-001",
+      "group": "complexnumbers",
+      "script": [
+        "A = 1 + 2i",
+        "B = A + 1",
+        "t = Text(B)",
+        "C = (1; 30°)",
+        "u = Text(C)",
+        "v = (2, 1)",
+        "w = ToComplex(v)",
+        "P = w + A",
+        "s = Text(P)",
+        "l = {A, B, C}",
+        "m = Text(l)",
+        "D = ToPolar(A)",
+        "xt = Text(D)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "move", "label": "A", "x": 3.0, "y": 4.0 },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "C": { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "u": { "type": "text", "defined": true, "text": "(1; 30°)" },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "w": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "s": { "type": "text", "defined": true, "text": "3 + 3ί" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 }
+            ]
+          },
+          "m": { "type": "text", "defined": true, "text": "{1 + 2ί, 2 + 2ί, (1; 30°)}" },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "xt": { "type": "text", "defined": true, "text": "(2.24; 63.43°)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "C": { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "u": { "type": "text", "defined": true, "text": "(1; 30°)" },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "w": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "s": { "type": "text", "defined": true, "text": "3 + 3ί" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 }
+            ]
+          },
+          "m": { "type": "text", "defined": true, "text": "{1 + 2ί, 2 + 2ί, (1; 30°)}" },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "xt": { "type": "text", "defined": true, "text": "(2.24; 63.43°)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "4 + 4ί" },
+          "C": { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "u": { "type": "text", "defined": true, "text": "(1; 30°)" },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "w": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "s": { "type": "text", "defined": true, "text": "5 + 5ί" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 }
+            ]
+          },
+          "m": { "type": "text", "defined": true, "text": "{3 + 4ί, 4 + 4ί, (1; 30°)}" },
+          "D": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "xt": { "type": "text", "defined": true, "text": "(5; 53.13°)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "t": { "type": "text", "defined": true, "text": "2 + 2ί" },
+          "C": { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "u": { "type": "text", "defined": true, "text": "(1; 30°)" },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "w": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "s": { "type": "text", "defined": true, "text": "3 + 3ί" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 }
+            ]
+          },
+          "m": { "type": "text", "defined": true, "text": "{1 + 2ί, 2 + 2ί, (1; 30°)}" },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "xt": { "type": "text", "defined": true, "text": "(2.24; 63.43°)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "4 + 4ί" },
+          "C": { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "u": { "type": "text", "defined": true, "text": "(1; 30°)" },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "w": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "s": { "type": "text", "defined": true, "text": "5 + 5ί" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 }
+            ]
+          },
+          "m": { "type": "text", "defined": true, "text": "{3 + 4ί, 4 + 4ί, (1; 30°)}" },
+          "D": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "xt": { "type": "text", "defined": true, "text": "(5; 53.13°)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "t": { "type": "text", "defined": true, "text": "4 + 4ί" },
+          "C": { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 },
+          "u": { "type": "text", "defined": true, "text": "(1; 30°)" },
+          "v": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "w": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "s": { "type": "text", "defined": true, "text": "5 + 5ί" },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 0.8660254037844387, "y": 0.49999999999999994 }
+            ]
+          },
+          "m": { "type": "text", "defined": true, "text": "{3 + 4ί, 4 + 4ί, (1; 30°)}" },
+          "D": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "xt": { "type": "text", "defined": true, "text": "(5; 53.13°)" }
+        }
+      ]
+    }
+  ]
+}
