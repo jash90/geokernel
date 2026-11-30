@@ -1656,7 +1656,7 @@ impl<const M: bool> Ctx<'_, M> {
             if let Val::C(x, y) = argument {
                 return self.complex_application(e, x, y);
             }
-            Env::Value(self.coordinate_number(argument))
+            Env::Value(self.coordinate_number(a, argument))
         };
         let inner = Ctx {
             meter: self.meter,
@@ -1670,15 +1670,19 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     /// The number a function reads from its argument `a`: a point or a
-    /// vector gives its first coordinate (`evaluateDouble`).
+    /// vector gives its first coordinate.
     fn argument_number(&self, a: u32) -> f64 {
-        self.coordinate_number(self.full(a).val)
+        self.coordinate_number(a, self.full(a).val)
     }
 
-    fn coordinate_number(&self, argument: Val) -> f64 {
-        match argument {
-            Val::V(x, _) => x,
-            argument => argument.num(),
+    /// The number a function reads from the value `argument` of its argument
+    /// `a`. A typed polar pair `(r; φ)` gives `r`: `getPointAsDouble` of a
+    /// `MyVecNode` reads the pair as written.
+    fn coordinate_number(&self, a: u32, argument: Val) -> f64 {
+        match (self.node(a), argument) {
+            (Node::Polar(r, _), _) => self.fast(r),
+            (_, Val::V(x, _)) => x,
+            (_, argument) => argument.num(),
         }
     }
 

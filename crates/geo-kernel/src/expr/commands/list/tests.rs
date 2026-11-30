@@ -426,8 +426,10 @@ fn list_statistics_and_reordering() {
     rebuilt(&c);
     // `Product` of points multiplies them as complex numbers
     assert_eq!(c.value(c.id("Q").unwrap()), Value::Point { x: 5.0, y: 5.0 });
+    // with a number among them the product is an undefined point
+    exec(&mut c, "mixed = Product({A, a})").unwrap();
+    assert_eq!(c.value(c.id("mixed").unwrap()), Value::Undefined);
     for line in [
-        "bad = Product({A, a})",
         "bad = Product({A}, {1, 2})",
         "bad = Sort({1, 2}, 3)",
         "bad = Append({1})",

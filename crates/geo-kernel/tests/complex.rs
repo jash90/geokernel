@@ -948,8 +948,10 @@ fn product_of_a_list_of_coordinates() {
     assert_point(&c, "P", (-1.0, 3.0));
     assert_point(&c, "Q", (3.0, 1.0));
     assert_point(&c, "R", (-5.0, 10.0));
-    assert_point(&c, "p8", (1.0, 2.0));
-    assert_eq!(c.kind(c.id("p8").unwrap()), Kind::Vector);
+    assert_eq!(
+        c.value(c.id("p8").unwrap()),
+        Value::Vector { x: 1.0, y: 2.0 }
+    );
     for label in ["N", "O", "W"] {
         assert_eq!(c.kind(c.id(label).unwrap()), Kind::Point, "{label}");
         undefined(&c, label);
@@ -981,8 +983,8 @@ fn the_vector_product_of_any_two_coordinates() {
         "A = (1, 2)\nv = (3, 4)\nW = 1 + 2i\na = A \u{2297} v\nb = W \u{2297} A\nc = v \u{2297} W",
     );
     assert_number(&c, "a", -2.0);
-    assert_number(&c, "b", 3.0);
-    assert_number(&c, "c", 5.0);
+    assert_number(&c, "b", 0.0);
+    assert_number(&c, "c", 2.0);
 }
 
 #[test]

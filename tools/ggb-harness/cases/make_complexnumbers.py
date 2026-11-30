@@ -334,6 +334,29 @@ cases.case("folds", [
     "b = Text(yt)",
 ], [])
 
+cases.case("arguments", [
+    "f(x) = x^2",
+    "A = (3, 4)",
+    "v = (3, 4)",
+    "W = 1 + 2i",
+    "a = f((3, 4))",
+    "b = f((3; 4))",
+    "d = f((2; 30°))",
+    "e = f(A)",
+    "k = f(v)",
+    "B = (2; 30°)",
+    "m = f(B)",
+    "g(x) = x > 1",
+    "n = g(A)",
+    "o = g((0, 4))",
+    "q = W ⊗ A",
+    "r = v ⊗ W",
+    "s = B ⊗ A",
+    "F = Product({A, 2})",
+    "t = f(A + B)",
+    "u = f((2; 30°) + A)",
+], [mv("A", -1.0, 2.0)])
+
 cases.case("listobjects", [
     "W = 1 + 2i",
     "A = (3, 4)",
