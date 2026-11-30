@@ -36,6 +36,13 @@ thread_local! {
 }
 
 pub fn show(app: &mut App, ui: &mut Ui) {
+    app.wb.defer_scripts();
+    show_frame(app, ui);
+    app.wb.run_deferred_scripts();
+    forget_stale_ids(app);
+}
+
+fn show_frame(app: &mut App, ui: &mut Ui) {
     let size = ui.available_size();
     let (response, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = response.rect;
@@ -91,6 +98,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 && rect.contains(p)
                 && ui.ctx().layer_id_at(p) == Some(response.layer_id)
                 && !app.overlays.contains(p.core())
+                && !app.button_overlays.contains(p.core())
         })
     });
     // A place beyond the array (more than `STARTS` in one frame, never seen
@@ -169,7 +177,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     // delete, open): a drag or a half-finished tool must not outlive that.
     if app.seen_rebuilds != app.wb.rebuilds() {
         app.seen_rebuilds = app.wb.rebuilds();
-        app.drag = None;
+        if app.drag.take().is_some() {
+            // a deletion by a script leaves the step of the drag open
+            app.wb.end_gesture();
+        }
         app.press_slider = None;
         app.tool_press = None;
         app.touch_target = None;
@@ -1200,6 +1211,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             );
         }
     }
+    construction_buttons(app, ui, rect);
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
     app.view = Some((rect.core(), cam.transform(w, h)));
@@ -1207,6 +1219,80 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     // the pacing of the next frame reads it (`animate_sliders`).
     if let Some(start) = app.animation_frame_start.take() {
         app.animation_work = Some(start.elapsed());
+    }
+}
+
+/// The buttons of the construction at their screen positions
+/// (`DrawButton` at the label offset). A press on one runs its click script
+/// (`EuclidianController.runScriptsIfNeeded`) once the scripts of the
+/// document are allowed.
+fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
+    app.button_overlays.clear();
+    let active = app.tool.tool() == Tool::Move && app.properties.is_none() && app.wb.has_scripts();
+    let mut buttons: Vec<(Id, String, egui::Pos2)> = Vec::new();
+    {
+        let c = app.wb.construction();
+        for id in c.ids() {
+            if c.kind(id) != Kind::Button || !app.wb.is_visible(id) {
+                continue;
+            }
+            let (x, y) = app.wb.label_offset(id).unwrap_or_default();
+            let caption = match c.control(id) {
+                Some(control) if !control.caption.is_empty() => control.caption.as_str(),
+                _ => c.label(id),
+            };
+            let caption = caption.split('\n').next().unwrap_or_default();
+            let caption = match caption.char_indices().nth(128) {
+                Some((end, _)) => &caption[..end],
+                None => caption,
+            };
+            buttons.push((
+                id,
+                caption.to_owned(),
+                canvas.min + vec2(x as f32, y as f32),
+            ));
+            if buttons.len() == geo_app_core::layout::Overlays::MAX {
+                break;
+            }
+        }
+    }
+    let mut clicked = None;
+    for (id, caption, anchor) in buttons {
+        let width = ui
+            .painter()
+            .layout_no_wrap(
+                caption.clone(),
+                egui::FontId::proportional(14.0),
+                theme::TEXT,
+            )
+            .size()
+            .x;
+        let rect =
+            Rect::from_min_size(anchor, vec2((width + 22.0).max(36.0), 28.0)).intersect(canvas);
+        let mut builder = egui::UiBuilder::new()
+            .id_salt(("construction button", id))
+            .max_rect(rect)
+            .layout(egui::Layout::centered_and_justified(
+                egui::Direction::TopDown,
+            ));
+        if !active {
+            builder = builder.disabled();
+        }
+        let mut button_ui = ui.new_child(builder);
+        button_ui.set_clip_rect(ui.clip_rect().intersect(canvas));
+        let response = button_ui.add(egui::Button::new(caption).truncate().min_size(rect.size()));
+        app.button_overlays
+            .add(response.rect.intersect(canvas).core());
+        if response.clicked() {
+            clicked = Some(id);
+        }
+    }
+    if let Some(id) = clicked {
+        let label = app.wb.construction().label(id).to_owned();
+        if let Err(error) = app.wb.click(&label, None) {
+            app.wb.notice = Some(geo_app_core::errors::polish(&error));
+        }
+        ui.ctx().request_repaint();
     }
 }
 
@@ -1379,6 +1465,19 @@ enum Target {
 }
 
 /// Puts back or ends the drag that the automaton ended.
+/// A script of this frame may have rebuilt the construction: the ids the
+/// frame still holds go (the next frame does the rest, `seen_rebuilds`).
+fn forget_stale_ids(app: &mut App) {
+    if app.seen_rebuilds != app.wb.rebuilds() {
+        app.hovered = None;
+        if app.drag.take().is_some() {
+            app.wb.end_gesture();
+        }
+        app.press_slider = None;
+        app.touch_target = None;
+    }
+}
+
 fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
     if intents.cancel_drag {
         app.cancel_drag();
@@ -1545,10 +1644,20 @@ fn toggle_checkbox(app: &mut App, id: Id) {
 fn click(app: &mut App, t: &ViewTransform, pos: (f64, f64), hit: Option<Id>) {
     if app.tool.tool() == Tool::Move {
         app.select_only(hit);
+        // an update script of the checkbox may rebuild the construction
+        let label = hit.map(|id| app.wb.construction().label(id).to_owned());
         if let Some(id) = hit.filter(|&id| !app.wb.construction().checkbox_style(id).fixed) {
             toggle_checkbox(app, id);
         }
         app.style_bar = false;
+        // A click on an object runs its click script (`runScriptsIfNeeded`);
+        // the script of an input box runs when its text is submitted.
+        if let Some(label) = label.filter(|label| {
+            let c = app.wb.construction();
+            app.properties.is_none() && c.id(label).is_some_and(|id| c.kind(id) != Kind::InputBox)
+        }) {
+            let _ = app.wb.click(&label, None);
+        }
         return;
     }
     if app.editor_click(hit, t, pos) {
@@ -1775,8 +1884,8 @@ fn input_box_name(c: &geo_kernel::Construction, id: Id) -> &str {
     }
 }
 
-fn commit_input_box(app: &mut App, label: &str, text: &str) {
-    let c = app.wb.construction();
+fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &str) {
+    let c = wb.construction();
     let Some((id, link)) = c
         .id(label)
         .and_then(|id| Some((id, editable_input_box(c, id)?)))
@@ -1788,25 +1897,28 @@ fn commit_input_box(app: &mut App, label: &str, text: &str) {
     }
     match c.def(link) {
         geo_kernel::Def::Number(_) => {
-            if let Some(value) = crate::app::parse_number(text) {
-                app.wb.set_number(link, value);
+            if let Some(value) = geo_app_core::app::parse_number(text) {
+                wb.set_number(link, value);
             }
         }
         geo_kernel::Def::Angle(_) => {
-            if let Some(value) = crate::app::parse_number(text.trim().trim_end_matches('°')) {
-                app.wb.set_number(link, value.to_radians());
+            if let Some(value) = geo_app_core::app::parse_number(text.trim().trim_end_matches('°'))
+            {
+                wb.set_number(link, value.to_radians());
             }
         }
         geo_kernel::Def::Boolean(_) => {
             if let Ok(value) = text.trim().parse::<bool>() {
-                app.wb.set_boolean(link, value);
+                wb.set_boolean(link, value);
             }
         }
         _ => {
             let literal = geo_kernel::script::text::literal(text);
-            let _: Result<(), _> = app.wb.run_line(&format!("{} = {literal}", c.label(link)));
+            let _: Result<(), _> = wb.run_line(&format!("{} = {literal}", c.label(link)));
         }
     }
+    // The submitted text is `%0` of the click script (`GeoInputBox.textSubmitted`).
+    let _ = wb.click(label, Some(text));
 }
 
 // Bound the work of editing and laying out a draft. Long stored values
@@ -1824,7 +1936,8 @@ fn input_box_editor(
     let mut draft = app.input_box_edit.take();
     if app.tool.tool() != Tool::Move {
         if let Some(edit) = draft.filter(|edit| edit.changed) {
-            commit_input_box(app, &edit.label, &edit.text);
+            app.wb
+                .run_grouped(|wb| commit_input_box(wb, &edit.label, &edit.text));
         }
         return;
     }
@@ -1941,7 +2054,8 @@ fn input_box_editor(
     }
 
     if let Some(edit) = submitted {
-        commit_input_box(app, &edit.label, &edit.text);
+        app.wb
+            .run_grouped(|wb| commit_input_box(wb, &edit.label, &edit.text));
     }
     if app.input_box_edit.is_none() {
         if let Some(id) = next.or(focused) {

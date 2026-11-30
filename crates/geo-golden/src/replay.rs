@@ -60,6 +60,9 @@ pub fn replay(case: &Case) -> CaseOutcome {
                     | Step::Undo
                     | Step::Redo
                     | Step::Reload
+                    | Step::SetScript { .. }
+                    | Step::Click { .. }
+                    | Step::Run { .. }
             )
         })
     {
@@ -177,6 +180,8 @@ fn replay_document(case: &Case) -> CaseOutcome {
             .push(failure(0, "script", "the document loads", error));
         return out;
     }
+    // The reference harness runs the scripts of its cases.
+    document.set_scripts_allowed(true);
     for (i, (step, snapshot)) in case.steps.iter().zip(&case.snapshots).enumerate() {
         let id = |label: &str| document.construction().id(label);
         let result = match step {
@@ -256,6 +261,35 @@ fn replay_document(case: &Case) -> CaseOutcome {
                         format!("cannot set outlying intersections of `{label}`: {error:?}")
                     })
             }
+            Step::SetScript { label, event, text } => document
+                .attach_script(label, event, text)
+                .map_err(|error| format!("cannot attach the script to `{label}`: {error}")),
+            Step::Click { label, reported } => {
+                document.notice = None;
+                document
+                    .click(label, None)
+                    .map_err(|error| format!("cannot click `{label}`: {error}"))
+                    .and_then(|_changed| {
+                        check_reported(
+                            document.notice.is_some(),
+                            document.notice.as_deref(),
+                            *reported,
+                            "click",
+                            label,
+                        )
+                    })
+            }
+            Step::Run { line, reported } => {
+                document.notice = None;
+                let failed = document.run_command(line).is_err();
+                check_reported(
+                    failed || document.notice.is_some(),
+                    document.notice.as_deref(),
+                    *reported,
+                    "run",
+                    line,
+                )
+            }
             Step::Animation { .. } | Step::Animate { .. } => {
                 Err("unexpected animation in a deletion case".into())
             }
@@ -284,6 +318,27 @@ fn replay_document(case: &Case) -> CaseOutcome {
         replay_spreadsheet(&mut document, &mut out, actions);
     }
     out
+}
+
+/// A script's errors: the reference reported one (`reported`), and so
+/// must the document, or neither did.
+fn check_reported(
+    failed: bool,
+    notice: Option<&str>,
+    reported: bool,
+    step: &str,
+    what: &str,
+) -> Result<(), String> {
+    match (reported, failed) {
+        (true, false) => Err(format!(
+            "the reference reported an error of the {step}, the document none"
+        )),
+        (false, true) => Err(format!(
+            "the document reported an error of the {step} (`{what}`) the reference did not: {}",
+            notice.unwrap_or_default()
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// The animation properties of one object, in the order the harness sets
@@ -785,6 +840,9 @@ fn compare_snapshot(
 fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, String> {
     match step {
         Step::Initial | Step::Append { .. } => Ok(None),
+        Step::SetScript { .. } | Step::Click { .. } | Step::Run { .. } => {
+            unreachable!("document step")
+        }
         Step::AnchorText { label, point } => script::exec(
             c,
             &format!("$textProperties({label}, -, -, -, -, -, point, {point})"),

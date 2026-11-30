@@ -58,6 +58,10 @@ pub enum Label {
     CloseNotice,
     /// The notice of a refused drag of a dependent point.
     PointDependsOnOthers,
+    /// The question whether the scripts of a file may run.
+    ScriptsConsent,
+    ScriptsRun,
+    ScriptsDontRun,
     Cancel,
     Ok,
     NotANumber,
@@ -126,6 +130,11 @@ pub const fn label(key: Label) -> &'static str {
         Label::PointDependsOnOthers => {
             "Tego punktu nie można przesunąć: zależy od innych obiektów."
         }
+        Label::ScriptsConsent => {
+            "Ten plik zawiera skrypty. Uruchamiać je po kliknięciach i zmianach?"
+        }
+        Label::ScriptsRun => "Uruchamiaj skrypty",
+        Label::ScriptsDontRun => "Nie uruchamiaj",
         Label::Cancel => "Anuluj",
         Label::Ok => "OK",
         Label::NotANumber => "To nie jest liczba",

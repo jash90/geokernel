@@ -220,6 +220,23 @@ pub enum Step {
         seed: Option<i32>,
         playing: Option<bool>,
     },
+    /// Attaches a GGB script to an object for an event (`click` or `update`).
+    SetScript {
+        label: String,
+        event: String,
+        text: String,
+    },
+    /// A click on the object runs its click script; `reported`: the
+    /// reference reported an error.
+    Click {
+        label: String,
+        reported: bool,
+    },
+    /// One command as a script of the document runs it.
+    Run {
+        line: String,
+        reported: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -248,6 +265,10 @@ struct RawStep {
     frames: Option<f64>,
     fps: Option<f64>,
     options: Option<AnimationOptions>,
+    event: Option<String>,
+    text: Option<String>,
+    reported: Option<bool>,
+    message: Option<String>,
     #[serde(rename = "type")]
     animation_type: Option<f64>,
     speed: Option<String>,
@@ -264,11 +285,23 @@ impl<'de> Deserialize<'de> for Step {
         let need = |name: &str| D::Error::custom(format!("step `{}` needs `{name}`", raw.action));
         if !matches!(
             raw.action.as_str(),
-            "reject" | "add" | "redefine" | "append"
+            "reject" | "add" | "redefine" | "append" | "run"
         ) && raw.line.is_some()
         {
             return Err(D::Error::custom(
-                "only `add`, `append`, `reject` and `redefine` take `line`",
+                "only `add`, `append`, `reject`, `redefine` and `run` take `line`",
+            ));
+        }
+        if !matches!(raw.action.as_str(), "click" | "run")
+            && (raw.reported.is_some() || raw.message.is_some())
+        {
+            return Err(D::Error::custom(
+                "only `click` and `run` take `reported` and `message`",
+            ));
+        }
+        if raw.action != "set_script" && (raw.event.is_some() || raw.text.is_some()) {
+            return Err(D::Error::custom(
+                "only `set_script` takes `event` and `text`",
             ));
         }
         if raw.action != "reject" && raw.error.is_some() {
@@ -434,6 +467,43 @@ impl<'de> Deserialize<'de> for Step {
                 } else {
                     Ok(Step::Redefine { line })
                 }
+            }
+            "set_script" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom(
+                        "step `set_script` takes only `label`, `event` and `text`",
+                    ));
+                }
+                let event = raw.event.ok_or_else(|| need("event"))?;
+                if event != "click" && event != "update" {
+                    return Err(D::Error::custom(
+                        "step `set_script` needs event `click` or `update`",
+                    ));
+                }
+                Ok(Step::SetScript {
+                    label: raw.label.ok_or_else(|| need("label"))?,
+                    event,
+                    text: raw.text.ok_or_else(|| need("text"))?,
+                })
+            }
+            "click" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom("step `click` takes only `label`"));
+                }
+                Ok(Step::Click {
+                    label: raw.label.ok_or_else(|| need("label"))?,
+                    reported: raw.reported.ok_or_else(|| need("reported"))?,
+                })
+            }
+            "run" => {
+                if raw.label.is_some() || raw.x.is_some() || raw.y.is_some() || raw.value.is_some()
+                {
+                    return Err(D::Error::custom("step `run` takes only `line`"));
+                }
+                Ok(Step::Run {
+                    line: raw.line.ok_or_else(|| need("line"))?,
+                    reported: raw.reported.ok_or_else(|| need("reported"))?,
+                })
             }
             "animate" => {
                 if raw.label.is_some() || raw.x.is_some() || raw.y.is_some() || raw.value.is_some()
@@ -1865,6 +1935,10 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 if !case.snapshots[i - 2].keys().eq(snap.keys()) {
                     return Err(format!("snapshot {i} does not undo the preceding addition"));
                 }
+                previous_keys = Some(keys);
+            }
+            // A script makes, deletes and renames objects as it likes.
+            Some(_) if matches!(&case.steps[i], Step::Click { .. } | Step::Run { .. }) => {
                 previous_keys = Some(keys);
             }
             Some(previous) if matches!(&case.steps[i], Step::Delete { .. }) => {

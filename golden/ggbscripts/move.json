@@ -1,0 +1,63 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "ggbscripts-move-001",
+      "group": "ggbscripts",
+      "script": [
+        "A = (1, 1)",
+        "B = (0, 0)",
+        "M = Midpoint(A, B)",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "update", "text": "SetCoords(B, 2 x(A), 2 y(A))" },
+        { "action": "set_script", "label": "M", "event": "update", "text": "SetValue(n, n + 1)" },
+        { "action": "move", "label": "A", "x": 3.0, "y": 1.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 5.0 },
+        { "action": "run", "line": "SetCoords(A, 1, 1)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.5 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 4.5, "y": 1.5 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 10.0 },
+          "M": { "type": "point", "defined": true, "x": 3.0, "y": 7.5 },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 1.5, "y": 1.5 },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    }
+  ]
+}

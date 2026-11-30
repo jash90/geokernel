@@ -703,6 +703,7 @@ pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::workbench::Consent;
     use geo_kernel::kernel::{Construction, Kind, Value};
 
     #[test]
@@ -894,7 +895,7 @@ mod tests {
             .notice
             .as_deref()
             .unwrap_or("")
-            .contains("scripts are not executed"));
+            .contains("scripts stay off until you allow them"));
         let snapshot = wb.snapshot_text();
         for source in [
             "SetValue(a, 7)",
@@ -920,7 +921,30 @@ mod tests {
                 ("javascript", "change")
             ]
         );
+        {
+            let c = wb.construction();
+            assert_eq!(c.value(c.id("a").unwrap()), Value::Number(2.0));
+        }
+        // The scripts wait for the consent of the user; allowed, the click
+        // and update scripts run and the JavaScript never does.
+        assert_eq!(wb.script_consent(), Consent::Undecided);
+        assert!(!wb.click("A", None).unwrap());
+        wb.set_scripts_allowed(true);
+        assert!(wb.click("A", None).unwrap());
+        let point = wb.construction().id("A").unwrap();
+        assert!(wb.move_point(point, 3.0, 3.0));
+        let c = wb.construction();
+        assert_eq!(c.value(c.id("a").unwrap()), Value::Number(8.0));
+        assert_eq!(
+            wb.undo_depth(),
+            (3, 0),
+            "the round trip, the click and the move"
+        );
+        assert!(wb.undo());
+        assert!(wb.undo());
+        let c = wb.construction();
         assert_eq!(c.value(c.id("a").unwrap()), Value::Number(2.0));
+        assert_round_trip(&mut wb, "scripts after consent");
     }
 
     #[test]

@@ -207,6 +207,35 @@ public final class GoldenGenerator {
                     outStep.put("label", label);
                     break;
                 }
+                case "set_script": {
+                    String label = (String) step.get("label");
+                    String event = (String) step.get("event");
+                    String text = (String) step.get("text");
+                    session.setScript(label, event, text);
+                    outStep.put("label", label);
+                    outStep.put("event", event);
+                    outStep.put("text", text);
+                    break;
+                }
+                case "click": {
+                    // `click` runs the click script of the object, `run` one command as a
+                    // script runs it; `reported` tells whether the reference reported an
+                    // error, and `message` is the first it reported.
+                    String label = (String) step.get("label");
+                    outStep.put("label", label);
+                    boolean reported = session.click(label);
+                    outStep.put("reported", reported);
+                    outStep.put("message", reported ? session.scriptMessage() : null);
+                    break;
+                }
+                case "run": {
+                    String line = (String) step.get("line");
+                    outStep.put("line", line);
+                    boolean reported = session.runScriptLine(line);
+                    outStep.put("reported", reported);
+                    outStep.put("message", reported ? session.scriptMessage() : null);
+                    break;
+                }
                 case "add":
                 case "append": {
                     String line = (String) step.get("line");
@@ -307,12 +336,15 @@ public final class GoldenGenerator {
                 default:
                     throw new IllegalArgumentException("unknown action " + action);
             }
-            if (outStep.size() != step.size() + ("slider_animation".equals(action) ? 1 : 0)) {
+            if (outStep.size() != step.size()
+                    + (Set.of("slider_animation").contains(action) ? 1 : 0)
+                    + (Set.of("click", "run").contains(action) ? 2 : 0)) {
                 throw new IllegalArgumentException("unexpected fields in step " + step);
             }
             if (undo && i > 0 && !Set.of("undo", "redo", "reload").contains(action)) {
                 session.kernel().storeUndoInfo();
             }
+            session.trackScriptedObjects();
             Map<String, Object> snap = session.snapshot(sampleCurves, observe);
             if (observe != null && !snap.keySet().equals(new HashSet<>(observe))) {
                 throw new IllegalStateException("observed labels " + observe + ", found " + snap.keySet());

@@ -702,7 +702,7 @@ impl Flags {
 
     fn notes(&self, notes: &mut Vec<String>) {
         if self.has_scripts {
-            notes.push("object scripts are not executed".into());
+            notes.push("object scripts stay off until you allow them".into());
         }
         for (n, what) in [
             (self.fixed, "fixed (the kernel has no fixed flag)"),

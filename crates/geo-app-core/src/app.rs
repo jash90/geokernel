@@ -200,6 +200,8 @@ pub struct App {
     pub regions: Regions,
     /// The widgets over the graphics view in the last frame.
     pub overlays: Overlays,
+    /// The buttons of the construction over the graphics view in the last frame.
+    pub button_overlays: Overlays,
     /// `Workbench::rebuilds` as the drawing last saw it.
     pub seen_rebuilds: u64,
     /// The drawing area and its transform as last painted, and as they were
@@ -321,6 +323,7 @@ impl App {
             input_box_edit: None,
             regions: Regions::new(Rect::ZERO, false, &Metrics::desktop()),
             overlays: Overlays::new(),
+            button_overlays: Overlays::new(),
             seen_rebuilds: 0,
             view: None,
             press_view: None,

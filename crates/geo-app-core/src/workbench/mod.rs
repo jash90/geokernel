@@ -142,6 +142,11 @@ pub struct Workbench {
     /// storage, to compare the two.
     #[cfg(test)]
     pub(crate) unshared: bool,
+    /// A change and everything it triggers are one undo step
+    /// (`script::Workbench::begin_group`).
+    in_script_group: bool,
+    /// The scripts of the document (`script`).
+    scripting: script::Scripting,
 }
 
 impl Workbench {
@@ -314,6 +319,8 @@ impl Workbench {
         let src = src.strip_prefix('\u{feff}').unwrap_or(src);
         let (c, log) = Log::load(src)?;
         self.replace(c, log);
+        // The scripts of another document need their own consent.
+        self.scripting = script::Scripting::default();
         Ok(())
     }
 
@@ -341,6 +348,7 @@ impl Workbench {
         self.camera = None;
         self.restored_view = None;
         self.notice = None;
+        self.in_script_group = false;
         self.version += 1;
         self.rebuilds += 1;
     }
@@ -374,6 +382,7 @@ impl Workbench {
             log.set_condition(&mut c, target, source)?;
         }
         self.replace(c, log);
+        self.scripting = script::Scripting::default();
         self.notice = notice;
         Ok(())
     }
@@ -535,10 +544,13 @@ impl Workbench {
     fn exec_lines(&mut self, lines: &[String], in_tool: bool) -> Result<(), String> {
         let snapshot = self.copy(&self.log);
         let file_object_styles = self.file_object_styles.clone();
+        let group = (!in_tool).then(|| self.begin_event_group()).flatten();
         let n0 = self.construction.len();
         let mut updated = false;
         let mut redefined = false;
         let mut failure = None;
+        // The objects a line set or defined again: their update events follow.
+        let mut targets: Vec<String> = Vec::new();
         for raw in lines {
             let line = normalize(raw);
             if line.is_empty() {
@@ -585,6 +597,8 @@ impl Workbench {
                 target.is_some_and(|id| self.construction.kind(id) == Kind::Point);
             let slider = geo_kernel::script::slider_assignment_target(&self.construction, &line);
             let assigns_slider = slider.is_some();
+            let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
+            let (target_name, slider_name) = (named(target), named(slider));
             self.construction.take_hidden_requests();
             // Only lines that succeeded go into the log: a failed one would
             // fail again on every replay.
@@ -596,6 +610,9 @@ impl Workbench {
                             || fills_cells
                             || self.construction.step() != step_before);
                     let replaced = target.is_some() && first == target;
+                    if replaced || assigns_slider && mutated {
+                        targets.extend(target_name.or(slider_name));
+                    }
                     if replaced
                         && target_was_point
                         && first.is_some_and(|id| self.construction.kind(id) != Kind::Point)
@@ -667,6 +684,8 @@ impl Workbench {
                         self.keep_unrevertable(&why);
                     }
                 }
+                // The document is as it was: the group records no step.
+                self.abandon_group(group);
                 Err(e)
             }
             None => {
@@ -681,6 +700,8 @@ impl Workbench {
                     }
                     self.version += 1;
                 }
+                self.fire_update_labels(&targets);
+                self.end_group(group);
                 Ok(())
             }
         }
@@ -1029,6 +1050,7 @@ impl Workbench {
         let Some(g) = self.gesture.take() else {
             return;
         };
+        self.forget_deferred_scripts();
         if g.committed {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
@@ -1164,6 +1186,10 @@ impl Workbench {
 
     fn record_undo(&mut self, before: UndoState) {
         self.finish_style_edits();
+        if self.in_script_group && self.gesture.is_none() {
+            // The group of a script records its one step when it ends.
+            return;
+        }
         self.undo.record(before);
     }
 
@@ -1215,6 +1241,7 @@ impl Workbench {
         }
         // The journal does not have the move yet: the undo step is taken
         // from it as it is.
+        let group = (!in_tool).then(|| self.begin_event_group()).flatten();
         match &mut self.tool_use {
             Some(t) if in_tool => t.changed = true,
             _ => self.note_change(),
@@ -1226,6 +1253,8 @@ impl Workbench {
             self.grow_boundary_outputs(std::iter::once(id));
         }
         self.version += 1;
+        self.fire_update(&[id]);
+        self.end_group(group);
         true
     }
 
@@ -1338,12 +1367,15 @@ impl Workbench {
         let Ok(recomputed) = self.construction.move_points(positions) else {
             return false;
         };
+        let group = self.begin_event_group();
         self.note_change();
         self.log.record_move_points(&self.construction, positions);
         if recomputed > 0 {
             self.grow_boundary_outputs(positions.iter().map(|&(id, _, _)| id));
         }
         self.version += 1;
+        self.fire_update(&positions.iter().map(|&(id, _, _)| id).collect::<Vec<_>>());
+        self.end_group(group);
         true
     }
 
@@ -1513,6 +1545,7 @@ impl Workbench {
         let Ok(recomputed) = self.construction.set_number(id, v) else {
             return false;
         };
+        let group = self.begin_event_group();
         self.note_change();
         let label = self.construction.label(id).to_owned();
         self.log
@@ -1521,6 +1554,8 @@ impl Workbench {
             self.grow_boundary_outputs(std::iter::once(id));
         }
         self.version += 1;
+        self.fire_update(&[id]);
+        self.end_group(group);
         true
     }
 
@@ -1568,6 +1603,7 @@ impl Workbench {
         let Ok(recomputed) = self.construction.set_boolean(id, value) else {
             return false;
         };
+        let group = self.begin_event_group();
         self.note_change();
         let label = self.construction.label(id).to_owned();
         self.log
@@ -1576,6 +1612,8 @@ impl Workbench {
             self.grow_boundary_outputs(std::iter::once(id));
         }
         self.version += 1;
+        self.fire_update(&[id]);
+        self.end_group(group);
         true
     }
 }
@@ -1586,6 +1624,8 @@ mod editor;
 mod file;
 mod properties;
 mod rows;
+mod script;
+pub use script::Consent;
 #[cfg(test)]
 mod tests;
 mod vector_polygon;

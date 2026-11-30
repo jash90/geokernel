@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "ggbscripts-inputbox-001",
+      "group": "ggbscripts",
+      "script": [
+        "a = 1",
+        "field = $inputBox(a, _)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "field", "event": "click", "text": "SetValue(a, %0 + 1)" },
+        { "action": "click", "label": "field", "reported": false, "message": null },
+        { "action": "click", "label": "field", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(field, \"7\")", "reported": false, "message": null },
+        { "action": "click", "label": "field", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "1" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "field": { "type": "input_box", "defined": true, "text": "1" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "field": { "type": "input_box", "defined": true, "text": "2" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "field": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 7.0 },
+          "field": { "type": "input_box", "defined": true, "text": "7" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 8.0 },
+          "field": { "type": "input_box", "defined": true, "text": "8" }
+        }
+      ]
+    }
+  ]
+}

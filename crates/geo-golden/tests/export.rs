@@ -254,6 +254,9 @@ fn corpus() -> Vec<Case> {
                 | Step::SliderAnimation { .. }
                 | Step::Append { .. }
                 | Step::AnchorText { .. }
+                | Step::SetScript { .. }
+                | Step::Click { .. }
+                | Step::Run { .. }
                 | Step::Animation { .. }
                 | Step::Reload => {
                     panic!("{name}: unexpected step")

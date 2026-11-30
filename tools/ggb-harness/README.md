@@ -35,6 +35,7 @@ python3 tools/ggb-harness/cases/make_logic.py   # rewrite cases/logic.json
 python3 tools/ggb-harness/cases/make_lists.py   # rewrite cases/lists.json
 python3 tools/ggb-harness/cases/make_equations.py  # rewrite cases/equations.json
 python3 tools/ggb-harness/cases/make_complexnumbers.py  # rewrite cases/complexnumbers.json
+python3 tools/ggb-harness/cases/make_ggbscripts.py   # rewrite cases/ggbscripts.json (object scripts)
 python3 tools/ggb-harness/cases/make_animationsteps.py  # rewrite cases/animationsteps.json
 python3 -I tools/extract-t-pairs/extract_t_pairs.py \
     --source "$GEOGEBRA_SRC" --out golden/t-pairs   # re-extract the upstream pairs
@@ -254,9 +255,12 @@ topic from the runnable cases, since each topic has one output file.
 An `append` step runs a new assignment after edits. The `undo` and `redo`
 steps restore GeoGebra construction checkpoints, and `reload` reads the
 current construction back from XML. An `anchor_text` step sets the start
-point used by a saved text. The long polyline clip uses `observe` to record
-the first and last segment by slot with reference label allocation suppressed.
-The last slot still reflects the full reference output count.
+point used by a saved text.
+
+The long polyline clip uses `observe` to record the first and last segment
+by slot with reference label allocation suppressed. The last slot still
+reflects the full reference output count. Three steps exercise the scripts
+of objects (the `ggbscripts` group; see "Script cases" below).
 
 For every case `GoldenGenerator`:
 
@@ -336,7 +340,34 @@ undefined and every value that is not finite as `null`.
 Schema 1 files use the legacy numeric encoding for angles.
 
 `defined` is GeoGebra's `isDefined()` and, in addition, every recorded field
-must be finite. A circle of radius 0 is a single-point conic in GeoGebra; it is
+must be finite.
+
+### Script cases
+
+```sh
+python3 tools/ggb-harness/cases/make_ggbscripts.py
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh golden ggbscripts
+```
+
+The `ggbscripts` group records what the scripts of objects do. Once a case
+has used one of the steps below, every later snapshot also holds the
+labelled objects a script made, and drops those it deleted or renamed.
+
+| Step | Recorded result |
+| --- | --- |
+| `set_script` with `label`, `event` (`click` or `update`) and `text` | `GeoElement.setScript` attaches the text as a GGB script of the object. A number takes no click script; use a point. |
+| `click` with `label` | `GeoElement.runClickScripts` runs the click script (an input box submits its text, which is `%0` of its script). `reported` tells whether GeoGebra reported an error, `message` is the first it reported. |
+| `run` with `line` | The line runs as a script runs it (`SetValue`, `Repeat`, `Execute`, `Rename`, `CopyFreeObject`, ...), with the same two fields. |
+
+`set_number` and `move` run the update scripts of the object and of the
+objects that read it, as they do in the application. An error in an update
+script leaves the update scripts blocked for the rest of the session, as
+`App.setBlockUpdateScripts` does; `RunUpdateScript` runs one whatever the
+block. The headless application shows no error dialog: the harness counts
+what its error handler receives. The Rust replay (`crates/geo-golden/tests/ggbscripts.rs`)
+allows the scripts of the document and compares the snapshots and the
+`reported` flags; the messages stay in the files as the reference's wording.
+ A circle of radius 0 is a single-point conic in GeoGebra; it is
 recorded as a defined `circle` with `r` 0 (GeoGebra's own midpoint and
 half-axis). A circle around an infinite centre becomes a pair of parallel
 lines with infinite half-axes and is therefore recorded as undefined. Any other

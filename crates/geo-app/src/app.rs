@@ -54,6 +54,7 @@ fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
 }
 
 pub(crate) fn file_notices(app: &mut App, ui: &mut Ui) {
+    script_consent(app, ui);
     for (notice, prefix) in [
         (&mut app.save_error, None),
         (&mut app.load_error, Some(Label::OpenFailed)),
@@ -72,6 +73,30 @@ pub(crate) fn file_notices(app: &mut App, ui: &mut Ui) {
                 *notice = None;
             }
         }
+    }
+}
+
+/// Asks whether the scripts of the file may run. They stay data until the
+/// user allows them for this document (`Workbench::set_scripts_allowed`).
+fn script_consent(app: &mut App, ui: &mut Ui) {
+    if !app.wb.has_scripts() || app.wb.script_consent().decided() {
+        return;
+    }
+    let mut answer = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.colored_label(theme::TEXT, text::label(Label::ScriptsConsent));
+        if ui.small_button(text::label(Label::ScriptsRun)).clicked() {
+            answer = Some(true);
+        }
+        if ui
+            .small_button(text::label(Label::ScriptsDontRun))
+            .clicked()
+        {
+            answer = Some(false);
+        }
+    });
+    if let Some(allowed) = answer {
+        app.wb.set_scripts_allowed(allowed);
     }
 }
 
