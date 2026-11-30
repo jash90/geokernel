@@ -467,7 +467,7 @@ fn trilinear_rejects_an_axis_before_packing_its_id() {
         ),
         (
             "P = Trilinear(A, B, C, a, yAxis, a)",
-            "`yAxis` is a line, expected a number",
+            "`yAxis` is a line, expected a number or angle",
         ),
     ] {
         assert_eq!(script::exec(&mut c, line).unwrap_err(), expected);
