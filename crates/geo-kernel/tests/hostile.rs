@@ -66,3 +66,39 @@ fn many_tangent_pairs_get_their_labels_quickly() {
     assert!(start.elapsed() < BOUND, "{:?}", start.elapsed());
     assert!(c.id("t_{1}").is_some() && c.id("t_{10000}").is_some());
 }
+
+/// Nested commands whose arguments fit none of their forms were read again
+/// for every form on every level.
+#[test]
+fn nested_commands_that_fit_no_form_are_refused_quickly() {
+    let nested = |name: &str, seed: &str, rest: &str, n: usize| {
+        format!(
+            "l = {{1, 2}}\nf(x) = x^2\nn = {}{seed}{}",
+            format!("{name}(").repeat(n),
+            format!("{rest})").repeat(n)
+        )
+    };
+    let start = Instant::now();
+    for (name, rest) in [
+        ("Length", ""),
+        ("First", ", 2"),
+        ("First", ", 1, 2"),
+        ("Last", ", 1, 2"),
+        ("Min", ", 2"),
+        ("Max", ", 1, 2"),
+        ("Element", ", 1, 2"),
+    ] {
+        for n in [9, 20, 60] {
+            assert!(load(&nested(name, "f", rest, n)).is_err(), "{name} {n}");
+        }
+    }
+    // chains that fit are read once
+    for (name, seed, rest) in [
+        ("Max", "1", ", 2"),
+        ("First", "l", ", 2"),
+        ("Sort", "l", ""),
+    ] {
+        assert!(load(&nested(name, seed, rest, 40)).is_ok(), "{name}");
+    }
+    assert!(start.elapsed() < BOUND, "{:?}", start.elapsed());
+}
