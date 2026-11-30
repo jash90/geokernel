@@ -831,15 +831,19 @@ fn define_from_arguments(
     rhs: &str,
     work_start: u64,
 ) -> Option<Result<Option<Id>, String>> {
+    let from = c.len();
     let before = c.checkpoint();
     let retried = with_argument_work(work_start, || {
-        let Ok(Some((call, operands))) = evaluate_arguments(c, rhs) else {
-            c.discard_since(before);
-            return None;
+        let (call, operands) = match evaluate_arguments(c, rhs) {
+            Ok(Some(evaluated)) => evaluated,
+            failed => {
+                c.discard_since(before);
+                return nested_error(failed).map(Err);
+            }
         };
         match define_geometry(c, name, &call) {
             Ok(Some(id)) => {
-                c.remember_construction_source(id, rhs);
+                remember_outputs(c, from, rhs);
                 Some(Ok(Some(id)))
             }
             Ok(None) => {
@@ -856,6 +860,22 @@ fn define_from_arguments(
         }
     });
     retried.flatten()
+}
+
+/// The error of operands that could not be evaluated, when a command nested
+/// in one failed. Another failure says only that the operand is no
+/// expression, so the error as typed stands.
+fn nested_error<T>(failed: Result<T, String>) -> Option<String> {
+    failed.err().filter(|error| error.starts_with("nested `"))
+}
+
+/// Keeps `rhs` as the source of every labelled object made since `from`.
+fn remember_outputs(c: &mut Construction, from: usize, rhs: &str) {
+    for created in c.ids_from(from) {
+        if !c.label(created).starts_with('\0') {
+            c.remember_construction_source(created, rhs);
+        }
+    }
 }
 
 /// Runs the second chance of a definition that started when
@@ -3062,8 +3082,9 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
         let from = c.len();
         let before = c.checkpoint();
         let retried = with_argument_work(work_start, || {
-            let Ok(Some((call, operands))) = evaluate_arguments(c, rhs) else {
-                return None;
+            let (call, operands) = match evaluate_arguments(c, rhs) {
+                Ok(Some(evaluated)) => evaluated,
+                failed => return nested_error(failed).map(Err),
             };
             Some(match exec_geometry_slots(c, &slots, &call) {
                 Ok(output) => Ok(output),
@@ -3073,11 +3094,7 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
         });
         match retried.flatten() {
             Some(Ok(Some(id))) => {
-                for created in c.ids_from(from) {
-                    if !c.label(created).starts_with('\0') {
-                        c.remember_construction_source(created, rhs);
-                    }
-                }
+                remember_outputs(c, from, rhs);
                 return Ok(Some(id));
             }
             Some(Err(error)) => {
