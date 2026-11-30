@@ -1008,6 +1008,8 @@ impl Parser<'_> {
                 Ok(n)
             }
             Tok::Degree => Ok(self.push(Node::Degree)),
+            // `<IMAGINARY>`: the keyboard's imaginary unit
+            Tok::Imaginary => Ok(self.push(Node::Imaginary)),
             Tok::Infinity => Ok(self.push(Node::Num(f64::INFINITY))),
             Tok::Undefined => Ok(self.push(Node::Num(f64::NAN))),
             Tok::LParen => {
@@ -1264,6 +1266,12 @@ impl Parser<'_> {
             return Ok(self.push(Node::Bin(Bin::Mul, variable, arg)));
         }
         let free = |s: &str| self.c.id(s).is_none();
+        // `Parser.numVecVariable`: `i` is the imaginary unit when no object
+        // and no variable of an enclosing `Sequence` has the label (those
+        // were found above); an object labelled `i` stays an object
+        if text == "i" && free("i") {
+            return Ok(self.push(Node::Imaginary));
+        }
         let letter = match text {
             "pi" | "Pi" | "\u{3c0}" => Some((PI, PI_DECIMAL)),
             "\u{212f}" => Some((E, E_DECIMAL)),
@@ -1471,6 +1479,7 @@ impl Parser<'_> {
                         let mut bytes = [0; 4];
                         (letter.is_ascii_lowercase() || letter == 'π')
                             && (matches!(letter, 'x' | 'e' | 'π')
+                                || letter == 'i' && free("i")
                                 || self.c.id(letter.encode_utf8(&mut bytes)).is_some())
                     })
                 {

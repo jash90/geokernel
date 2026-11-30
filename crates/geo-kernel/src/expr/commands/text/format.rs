@@ -107,7 +107,7 @@ fn defined<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
         Ty::List(_) => ctx.list(i).is_some(),
         _ => match ctx.full(i).val {
             Val::N(x) => !x.is_nan(),
-            Val::V(x, y) => !x.is_nan() && !y.is_nan(),
+            Val::V(x, y) | Val::C(x, y) => !x.is_nan() && !y.is_nan(),
             Val::B(_, defined) => defined,
         },
     }
@@ -236,6 +236,12 @@ pub(super) fn coordinates(x: f64, y: f64, latex: bool) -> String {
     format.pair(&format.number(x), &format.number(y))
 }
 
+/// A complex number as a value: `GeoVec2D.toString` in the style
+/// `COORD_COMPLEX`.
+pub(super) fn complex_coordinates(x: f64, y: f64, latex: bool) -> String {
+    Format::new(latex).complex_value(x, y)
+}
+
 impl Format {
     fn new(latex: bool) -> Self {
         Self {
@@ -286,6 +292,86 @@ impl Format {
         }
     }
 
+    /// The sign `i` prints with: `ί`, or `i` in LaTeX.
+    fn imaginary(self) -> &'static str {
+        if self.latex {
+            "i"
+        } else {
+            "\u{3af}"
+        }
+    }
+
+    /// `Kernel.formatSignedCoefficient`: `- ` and `+ ` for the unit, otherwise
+    /// the signed number.
+    fn signed_coefficient(self, x: f64) -> String {
+        if x == -1.0 {
+            return "- ".into();
+        }
+        if x == 1.0 {
+            return "+ ".into();
+        }
+        // `Kernel.formatSigned`
+        if x >= 0.0 {
+            format!("+ {}", self.number(x))
+        } else {
+            format!("- {}", self.number(-x))
+        }
+    }
+
+    /// `GeoVec2D.toString` of a complex number: `(x + yί)`, in whatever
+    /// coordinate style the number came about.
+    pub(super) fn complex_value(self, x: f64, y: f64) -> String {
+        let coefficient = if y == -1.0 {
+            "- ".to_owned()
+        } else if y == 1.0 {
+            "+ ".to_owned()
+        } else {
+            self.signed_coefficient(y)
+        };
+        self.parenthesize(format_args!(
+            "{} {coefficient}{}",
+            self.number(x),
+            self.imaginary()
+        ))
+    }
+
+    /// `GeoPoint.buildValueString` in the style `COORD_COMPLEX`: the real
+    /// part and the signed imaginary coefficient, without brackets; a zero
+    /// real part is left out, and the unit is not printed as a coefficient.
+    fn complex_point(self, x: f64, y: f64) -> String {
+        let mut out = String::new();
+        if x != 0.0 {
+            out.push_str(&self.number(x));
+            out.push(' ');
+            out.push_str(&self.signed_coefficient(y));
+        } else if y != 1.0 {
+            if y == -1.0 {
+                out.push('-');
+            } else {
+                out.push_str(&self.number(y));
+            }
+        }
+        out.push_str(self.imaginary());
+        out
+    }
+
+    fn point(self, x: f64, y: f64, complex: bool) -> String {
+        if complex {
+            self.complex_point(x, y)
+        } else {
+            self.pair(&self.number(x), &self.number(y))
+        }
+    }
+
+    /// An object's value; a point in the style `COORD_COMPLEX` is a
+    /// complex number.
+    fn shown_complex(self, kind: Kind, value: Value, complex: bool) -> String {
+        match value {
+            Value::Point { x, y } => self.point(x, y, complex),
+            value => self.shown(kind, value),
+        }
+    }
+
     fn shown(self, kind: Kind, value: Value) -> String {
         match value {
             Value::Point { x, y } => self.pair(&self.number(x), &self.number(y)),
@@ -300,6 +386,17 @@ impl Format {
 
     fn value<const M: bool>(self, ctx: &Ctx<'_, M>, i: u32) -> Option<String> {
         match ctx.e.tys[i as usize] {
+            Ty::Complex => {
+                // the value of a `GeoVec2D` in the style `COORD_COMPLEX`
+                let Val::C(x, y) = ctx.full(i).val else {
+                    return Some("?".into());
+                };
+                Some(if x.is_finite() && y.is_finite() || defined(ctx, i) {
+                    self.complex_value(x, y)
+                } else {
+                    "?".into()
+                })
+            }
             Ty::Vec => {
                 let Val::V(x, y) = ctx.full(i).val else {
                     return Some("?".into());
@@ -506,7 +603,7 @@ impl Format {
         } else if slot.kind == Kind::Text {
             self.quoted("")
         } else {
-            self.shown(slot.kind, slot.shown())
+            self.shown_complex(slot.kind, slot.shown(), slot.complex)
         };
         if ctx.stop(text.len() as u64) {
             return None;

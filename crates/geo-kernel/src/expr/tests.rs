@@ -167,7 +167,7 @@ fn errors_leave_the_construction_unchanged() {
         "b = a +",
         "b = Z + 1",
         "b = (a, A)",
-        "b = sin(A)",
+        "b = sgn(A)",
         "b = ((((1",
         "b = 1 / Line(A, A)",
         "b = Distance(A, Midpoint(A, A))",

@@ -556,6 +556,7 @@ impl<const M: bool> Ctx<'_, M> {
                     match val {
                         Val::N(x) => Slot::number(x),
                         Val::V(x, y) => Slot::coords(Kind::Point, x, y),
+                        Val::C(x, y) => Slot::complex(x, y),
                         Val::B(x, true) => Slot::boolean(x),
                         Val::B(_, false) => Slot::undefined(Kind::Boolean),
                     },

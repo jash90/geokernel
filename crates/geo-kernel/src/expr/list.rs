@@ -25,6 +25,9 @@ const NO_OBJECT: Id = Id(usize::MAX - 2);
 #[derive(Clone, Debug)]
 pub(crate) struct Slot {
     pub(crate) kind: Kind,
+    /// A point in the coordinate style `COORD_COMPLEX`: a complex number,
+    /// which prints and counts as one (`GeoVec2D` in that style).
+    pub(crate) complex: bool,
     pub(crate) value: Value,
     pub(crate) start: u32,
     /// A named geometric object whose equality uses its construction data.
@@ -259,6 +262,7 @@ impl Slot {
     pub(crate) fn undefined(kind: Kind) -> Slot {
         Slot {
             kind,
+            complex: false,
             value: Value::Undefined,
             start: 0,
             object: NO_OBJECT,
@@ -310,11 +314,25 @@ impl Slot {
         };
         Slot {
             kind,
+            complex: false,
             value,
             start: 0,
             object: NO_OBJECT,
             equation_revision: 0,
             extra: None,
+        }
+    }
+
+    /// A complex number element: a point in the style `COORD_COMPLEX`.
+    pub(crate) fn complex(x: f64, y: f64) -> Slot {
+        if x.is_nan() || y.is_nan() {
+            let mut slot = Slot::undefined(Kind::Point);
+            slot.complex = true;
+            return slot;
+        }
+        Slot {
+            complex: true,
+            ..Slot::coords(Kind::Point, x, y)
         }
     }
 
@@ -336,6 +354,7 @@ impl Slot {
         ));
         Slot {
             kind: Kind::Point,
+            complex: false,
             value,
             start: 0,
             object: NO_OBJECT,
@@ -388,6 +407,7 @@ impl Slot {
     pub(crate) fn text(value: impl Into<String>, object: Option<Id>) -> Slot {
         Slot {
             kind: Kind::Text,
+            complex: false,
             value: Value::Text,
             start: 0,
             object: object.unwrap_or(NO_OBJECT),
@@ -466,6 +486,12 @@ impl Slot {
         self
     }
 
+    /// Marks a point element as a complex number, or clears the mark.
+    pub(crate) fn with_complex(mut self, complex: bool) -> Slot {
+        self.complex = complex && self.kind == Kind::Point;
+        self
+    }
+
     pub(super) fn detach_graph_object(mut self) -> Self {
         if matches!(self.kind, Kind::Point | Kind::Segment) {
             self.object = NO_OBJECT;
@@ -480,6 +506,7 @@ impl Slot {
     pub(crate) fn boolean(b: bool) -> Slot {
         Slot {
             kind: Kind::Boolean,
+            complex: false,
             value: Value::Bool(b),
             start: 0,
             object: NO_OBJECT,
@@ -492,6 +519,7 @@ impl Slot {
     pub(crate) fn list(start: u32, len: u32) -> Slot {
         Slot {
             kind: Kind::List,
+            complex: false,
             value: Value::List { len },
             start,
             object: NO_OBJECT,
@@ -510,6 +538,8 @@ impl Slot {
         };
         Self {
             kind,
+            complex: kind == Kind::Point
+                && c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex),
             value: c.value(id),
             start: 0,
             object: id,
@@ -536,6 +566,7 @@ impl Slot {
         if self.extra != other.extra
             || self.object != other.object
             || self.equation_revision != other.equation_revision
+            || self.complex != other.complex
         {
             return false;
         }

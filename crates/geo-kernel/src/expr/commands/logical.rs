@@ -279,6 +279,7 @@ impl<const M: bool> Ctx<'_, M> {
         let ty = self.e.tys[i as usize];
         let undefined = || match ty {
             Ty::Vec => Ex::plain(Val::V(f64::NAN, f64::NAN)),
+            Ty::Complex => Ex::plain(Val::C(f64::NAN, f64::NAN)),
             // `GeoBoolean.setUndefined` only sets false
             Ty::Bool => Ex::plain(Val::B(false, true)),
             Ty::Num(_) | Ty::List(_) | Ty::Function | Ty::Text | Ty::Object => {
@@ -309,7 +310,13 @@ impl<const M: bool> Ctx<'_, M> {
         match (ty, x.val) {
             (_, Val::N(v)) if v.is_nan() => undefined(),
             (Ty::Vec, Val::N(v)) => Ex::plain(Val::V(v, 0.0)),
-            (Ty::Num(_), Val::V(..)) => undefined(),
+            // a number copied into a complex point is the complex number
+            // `(v, 0)`; a Cartesian branch keeps its style
+            (Ty::Complex, Val::N(v)) => Ex::plain(Val::C(v, 0.0)),
+            (Ty::Complex, Val::V(..)) => x,
+            (Ty::Complex, Val::C(..)) => x,
+            (Ty::Vec, Val::C(..)) | (Ty::Num(_), Val::V(..)) => undefined(),
+            (Ty::Num(_), Val::C(..)) => undefined(),
             (Ty::Bool, Val::N(v)) => Ex::plain(Val::B((v - 1.0).abs() < 1e-8, true)),
             (Ty::Num(_), Val::B(b, _)) => Ex::plain(Val::N(f64::from(u8::from(b)))),
             (Ty::Num(_), Val::N(v)) => {

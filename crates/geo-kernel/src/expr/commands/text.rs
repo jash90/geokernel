@@ -192,7 +192,7 @@ pub(in crate::expr) fn result_type(
     range: Range<usize>,
 ) -> Result<Ty, String> {
     use TextOp::*;
-    use Ty::{Bool, Text, Vec};
+    use Ty::{Bool, Complex, Text, Vec};
     let args = &types[range.clone()];
     let point =
         |i: usize| types::vec_kind(c, nodes, types, (range.start + i) as u32) == Kind::Point;
@@ -208,7 +208,8 @@ pub(in crate::expr) fn result_type(
         (Vertical, [Text, Vec]) => point(1),
         (Rotate, [Text, angle]) => number(*angle),
         (Rotate, [Text, angle, Vec]) => number(*angle) && point(2),
-        (Fraction | Surd, [Vec]) => point(0),
+        (Surd, [Vec] | [Complex]) => point(0),
+        (Fraction, [Vec]) => point(0),
         (Ordinal | Scientific | Surd | Continued | UnicodeToLetter, [x]) => number(*x),
         (Fraction, [x] | [x, Bool]) => number(*x),
         (Scientific, [x, y]) => number(*x) && number(*y),
@@ -291,6 +292,10 @@ impl<const M: bool> Ctx<'_, M> {
                 format_number_with_template(rounded, latex)
             }
             Val::V(x, y) if x.is_finite() && y.is_finite() => format::coordinates(x, y, latex),
+            // `GeoVec2D.toString` of a complex number, whatever its parts
+            Val::C(x, y) if x.is_finite() && y.is_finite() => {
+                format::complex_coordinates(x, y, latex)
+            }
             Val::B(b, true) => b.to_string(),
             _ => "?".into(),
         }
@@ -313,7 +318,9 @@ impl<const M: bool> Ctx<'_, M> {
             },
             Fraction => Some(numeric::fraction(number(a), b.is_none_or(flag))),
             Scientific => numeric::scientific(number(a), b.map(number)),
-            Surd if self.e.tys[a as usize] == Ty::Vec => Some(numeric::surd_point(self, a)),
+            Surd if matches!(self.e.tys[a as usize], Ty::Vec | Ty::Complex) => {
+                Some(numeric::surd_point(self, a))
+            }
             Surd => numeric::surd(self, a, b.unwrap_or(NONE)),
             Continued => {
                 let boolean = b.filter(|&i| self.e.tys[i as usize] == Ty::Bool);

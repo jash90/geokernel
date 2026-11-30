@@ -86,7 +86,7 @@ fn independent_coordinates<const M: bool>(ctx: &Ctx<'_, M>, root: u32) -> bool {
             Node::Tuple(..) | Node::Polar(..) | Node::Bin(..) | Node::Un(..) => {
                 pending.extend(crate::expr::children(&node));
             }
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Bool(_) => (),
+            Node::Num(_) | Node::MinusOne | Node::Degree | Node::Imaginary | Node::Bool(_) => (),
             _ => return false,
         }
     }
@@ -132,11 +132,14 @@ impl<const M: bool> Ctx<'_, M> {
         }
         Some(match self.full(arg).val {
             Val::N(x) => !x.is_nan(),
-            Val::V(x, y) => {
+            Val::V(x, y) | Val::C(x, y) => {
                 !x.is_nan()
                     && !y.is_nan()
                     && (x.is_finite() && y.is_finite()
                         || matches!(self.node(arg), Node::Tuple(..) | Node::Polar(..))
+                            && independent_coordinates(self, arg)
+                        || matches!(self.full(arg).val, Val::C(..))
+                            && matches!(self.node(arg), Node::Bin(..) | Node::Un(..))
                             && independent_coordinates(self, arg))
             }
             Val::B(_, defined) => {
@@ -183,6 +186,11 @@ impl<const M: bool> Ctx<'_, M> {
                 (Elem::Num, _, _) if explicit => Val::N(f64::NAN),
                 (Elem::Vec, Kind::Point | Kind::Vector, _) => raw,
                 (Elem::Vec, Kind::Number | Kind::Angle, Val::N(x)) if explicit => Val::V(x, 0.0),
+                // a complex number element keeps its style
+                (Elem::Complex, Kind::Point | Kind::Vector, _) => raw,
+                (Elem::Complex, Kind::Number | Kind::Angle, Val::N(x)) if explicit => {
+                    Val::C(x, 0.0)
+                }
                 (Elem::Bool, Kind::Boolean, _) | (Elem::List, Kind::List, _) => raw,
                 _ => return None,
             };

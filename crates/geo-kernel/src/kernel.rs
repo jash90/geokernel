@@ -1205,6 +1205,11 @@ pub struct Construction {
     text_presentations: HashMap<Id, text::TextOverrides>,
     /// Selected equation forms and their display revisions.
     equation_forms: HashMap<Id, (EquationForm, u64)>,
+    /// The coordinate style of a point that no definition of it states: a
+    /// free point made from a complex number (`A = 1 + 2i`), or one whose
+    /// style the properties dialog set. A dependent point takes its style
+    /// from what its expression evaluates to, so it has no entry.
+    coordinate_styles: HashMap<Id, crate::algo::point::CoordMode>,
     /// Original expressions whose structure is lost when bound to a value.
     construction_sources: HashMap<Id, String>,
     file_definitions: BTreeMap<Id, Box<str>>,
@@ -1875,19 +1880,68 @@ impl Construction {
     }
 
     /// The interval of an angle, including an unbounded numeric angle.
-    /// The coordinate style a point or vector prints in, set by
-    /// `ToComplex`, `ToPolar` and `ToPoint` (`Kernel.COORD_*`).
+    /// The coordinate style a point or vector prints in: `COORD_COMPLEX`
+    /// for a complex number, whatever its definition; otherwise what
+    /// `ToComplex`, `ToPolar` and `ToPoint` or the properties dialog set
+    /// (`Kernel.COORD_*`). `None` for the Cartesian style and for any
+    /// other kind of object.
     pub fn coordinate_mode(&self, id: Id) -> Option<crate::algo::point::CoordMode> {
+        use crate::algo::point::CoordMode;
         match self.def(id) {
             Def::Point(PointDef::Convert { mode, .. })
             | Def::Vector(VectorDef::Convert { mode, .. }) => Some(mode),
             // `Product` of points over a range multiplies them as complex
             // numbers and shows the result as one (`AlgoFoldExpression`)
-            Def::Expr(d) if expr::is_coordinate_product(self, d) => {
-                Some(crate::algo::point::CoordMode::Complex)
+            Def::Expr(d) if expr::is_coordinate_product(self, d) => Some(CoordMode::Complex),
+            // a dependent complex number: `AlgoDependentPoint` is created
+            // with the style of what its expression evaluated to then
+            Def::Expr(d)
+                if matches!(d.kind(), Kind::Point | Kind::Vector)
+                    && matches!(expr::raw(self, d), expr::Raw::Complex(..)) =>
+            {
+                Some(CoordMode::Complex)
             }
-            _ => None,
+            _ => self.coordinate_styles.get(&id).copied(),
         }
+    }
+
+    /// Sets the coordinate style a free point or a vector prints in, as the
+    /// properties dialog and a saved file do (`GeoPoint.setMode`), and
+    /// updates the objects that read it. A dependent point keeps the style
+    /// of its expression and is refused.
+    pub fn set_coordinate_style(
+        &mut self,
+        id: Id,
+        mode: crate::algo::point::CoordMode,
+    ) -> Result<usize, Error> {
+        use crate::algo::point::CoordMode;
+        if !matches!(
+            self.def(id),
+            Def::FreePoint { .. } | Def::Vector(VectorDef::Free { .. })
+        ) {
+            return Err(Error::NotFree(self.label(id).to_owned()));
+        }
+        let style = (mode != CoordMode::Cartesian).then_some(mode);
+        if self.coordinate_styles.get(&id).copied() == style {
+            return Ok(0);
+        }
+        if let Some(mode) = style {
+            self.coordinate_styles.insert(id, mode);
+        } else {
+            self.coordinate_styles.remove(&id);
+        }
+        if self.children[id.0].is_empty() {
+            return Ok(0);
+        }
+        Ok(self.propagate(id))
+    }
+
+    /// Gives the free point `id` the style `COORD_COMPLEX`, as a definition
+    /// that evaluates to a complex number does (`AlgebraProcessor`): the
+    /// point is new and nothing reads it yet.
+    pub(crate) fn set_complex_style(&mut self, id: Id) {
+        self.coordinate_styles
+            .insert(id, crate::algo::point::CoordMode::Complex);
     }
 
     pub fn angle_style(&self, id: Id) -> Option<AngleStyle> {
@@ -2413,6 +2467,7 @@ impl Construction {
         self.outlying_intersections.split_off(&Id(at.len));
         self.appearance_channels.split_off(&Id(at.len));
         self.equation_forms.retain(|id, _| id.0 < at.len);
+        self.coordinate_styles.retain(|id, _| id.0 < at.len);
         self.construction_sources.retain(|id, source| {
             if id.0 < at.len {
                 true
