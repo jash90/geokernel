@@ -1,16 +1,23 @@
 // Parts translated from GeoGebra, commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 // source/shared/common/src/main/java/org/geogebra/common/kernel/AnimationManager.java
+// source/shared/common/src/main/java/org/geogebra/common/kernel/RandomNumberGenerator.java
 // source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoNumeric.java
+// source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoPoint.java
+// source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoElement.java
 // Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
 
-//! Slider animation: a playing slider moves through its interval, one step
-//! per frame, so that the whole interval takes ten seconds at speed 1.
+//! Animation: a playing slider moves through its interval and a point made by
+//! `Point(path)` along its path, one step per frame, so that the whole way
+//! takes ten seconds at speed 1.
 
-use super::{Construction, Def, Id};
+use super::{Construction, Def, Id, PathDef, Value};
+use crate::algo;
+use crate::algo::path::PathState;
 use crate::expr::math::java_round;
 use crate::tol::STANDARD_PRECISION;
+use std::f64::consts::PI;
 
-/// How an animated slider runs through its interval (the codes of saved
+/// How an animated object runs through its interval (the codes of saved
 /// files).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnimationMode {
@@ -22,17 +29,21 @@ pub enum AnimationMode {
     Decreasing,
     /// Up once, stopping at the upper end.
     IncreasingOnce,
+    /// A code the reference does not know: it is kept as it is and runs
+    /// like [`Self::Oscillating`], always upwards from where it is
+    /// (`setAnimationType`).
+    Other(u8),
 }
 
 impl AnimationMode {
-    /// The mode of a saved code; the reference treats an unknown one as
-    /// increasing (`setAnimationType`).
+    /// The mode of a saved code.
     pub fn from_code(code: i64) -> Self {
         match code {
             0 => Self::Oscillating,
+            1 => Self::Increasing,
             2 => Self::Decreasing,
             3 => Self::IncreasingOnce,
-            _ => Self::Increasing,
+            _ => Self::Other(u8::try_from(code).unwrap_or(0)),
         }
     }
 
@@ -42,11 +53,21 @@ impl AnimationMode {
             Self::Increasing => 1,
             Self::Decreasing => 2,
             Self::IncreasingOnce => 3,
+            Self::Other(code) => code,
+        }
+    }
+
+    /// `setAnimationType`: every type but the decreasing one goes upwards.
+    fn direction(self) -> f64 {
+        if self == Self::Decreasing {
+            -1.0
+        } else {
+            1.0
         }
     }
 }
 
-/// The animation of a slider.
+/// The animation of a slider or of a point on a path.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Animation {
     /// The increment the slider's value is rounded to, unless `auto_step`.
@@ -55,7 +76,12 @@ pub struct Animation {
     /// the reference has one): while playing, the pretty number above
     /// `0.0009` times the width and the speed.
     pub auto_step: bool,
+    /// The speed while `speed_object` is `None`, else the value that object
+    /// had when it was read last.
     pub speed: f64,
+    /// A number object the speed is read from on every step (a slider or an
+    /// expression).
+    pub speed_object: Option<Id>,
     pub mode: AnimationMode,
     pub playing: bool,
     /// The unrounded position; `NaN` until the next step reads the value.
@@ -65,6 +91,9 @@ pub struct Animation {
     /// The value the last frame set, `NaN` after a value set by hand: a
     /// frame's value is not journaled.
     frame_value: f64,
+    /// When the animation was started last: the animation started last
+    /// steps first.
+    serial: u64,
 }
 
 /// The time, in seconds, the interval takes at speed 1.
@@ -73,6 +102,8 @@ const STANDARD_ANIMATION_TIME: f64 = 10.0;
 pub const MAX_ANIMATION_FRAME_RATE: f64 = 30.0;
 /// The lowest frame rate a frame is computed with.
 pub const MIN_ANIMATION_FRAME_RATE: f64 = 6.0;
+/// `GeoElementND.MAX_ANIMATION_SPEED`.
+pub const MAX_ANIMATION_SPEED: f64 = 100.0;
 /// `Kernel.MIN_PRECISION`.
 const MIN_PRECISION: f64 = 1e-5;
 
@@ -84,15 +115,13 @@ impl Animation {
             step,
             auto_step: true,
             speed: 1.0,
+            speed_object: None,
             mode,
             playing: true,
             position: f64::NAN,
-            direction: if mode == AnimationMode::Decreasing {
-                -1.0
-            } else {
-                1.0
-            },
+            direction: mode.direction(),
             frame_value: f64::NAN,
+            serial: 0,
         }
     }
 }
@@ -116,6 +145,11 @@ pub(super) fn next_pretty_number(t: f64) -> f64 {
 
 /// `GeoNumeric.AUTO_STEP_MUL`.
 pub(super) const AUTO_STEP_MUL: f64 = 0.0009;
+/// `GeoNumeric.AUTO_STEP_MUL_ANGLE`.
+const AUTO_STEP_MUL_ANGLE: f64 = 0.0025;
+/// `GeoNumeric.DEFAULT_SLIDER_INCREMENT`, the increment a slider is dragged
+/// by without a fixed one.
+const DEFAULT_SLIDER_INCREMENT: f64 = 0.1;
 
 impl Animation {
     /// A saved animation: the increment is automatic without a step.
@@ -127,6 +161,47 @@ impl Animation {
             playing,
             ..Self::playing(0.01, mode)
         }
+    }
+}
+
+/// `java.util.Random`, the source of the values a random slider jumps to.
+/// Its sequence is fixed by the Java specification, so a seeded construction
+/// draws the numbers the reference draws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JavaRandom {
+    seed: u64,
+}
+
+impl Default for JavaRandom {
+    fn default() -> Self {
+        Self::new(0)
+    }
+}
+
+impl JavaRandom {
+    const MULTIPLIER: u64 = 0x5DEECE66D;
+    const ADDEND: u64 = 0xB;
+    const MASK: u64 = (1u64 << 48) - 1;
+
+    /// `new Random(seed)`.
+    pub fn new(seed: i32) -> Self {
+        Self {
+            seed: (u64::from(seed as u32) ^ Self::MULTIPLIER) & Self::MASK,
+        }
+    }
+
+    fn next(&mut self, bits: u32) -> u64 {
+        self.seed = self
+            .seed
+            .wrapping_mul(Self::MULTIPLIER)
+            .wrapping_add(Self::ADDEND)
+            & Self::MASK;
+        self.seed >> (48 - bits)
+    }
+
+    /// `nextDouble`: a number in `[0, 1)`.
+    pub fn next_double(&mut self) -> f64 {
+        (((self.next(26) << 27) + self.next(27)) as f64) * 2f64.powi(-53)
     }
 }
 
@@ -153,27 +228,66 @@ pub(super) fn check_decimal_fraction(v: f64) -> f64 {
     }
 }
 
+/// `AnimationManager.adaptFrameRate`: only 80% of the time may go into the
+/// frames (800 ms of every second), so the frame rate follows the time a
+/// frame that changed something took, within the reference's range. The
+/// steps themselves use the time since the previous frame; this rate only
+/// paces the timer.
+pub fn adapt_frame_rate(frame_rate: f64, computation_ms: f64) -> f64 {
+    let frames_possible = 800.0 / computation_ms;
+    if frames_possible < frame_rate {
+        (frames_possible).max(MIN_ANIMATION_FRAME_RATE)
+    } else if frame_rate < MAX_ANIMATION_FRAME_RATE {
+        frames_possible.min(MAX_ANIMATION_FRAME_RATE)
+    } else {
+        frame_rate
+    }
+}
+
+/// The delay the animation timer repeats with for a frame rate
+/// (`setTimerDelay`).
+pub fn frame_delay(frame_rate: f64) -> std::time::Duration {
+    std::time::Duration::from_millis(java_round(1000.0 / frame_rate).max(1) as u64)
+}
+
+/// A speed as the reader of a saved file or the `Slider` command sets it.
+enum Speed {
+    /// A number typed as such: the speed stays what it is.
+    Constant(f64),
+    /// A number object or an expression, read again on every step.
+    Object(Id),
+}
+
 impl Construction {
-    /// The animation of the slider `id`, if it has one.
+    /// The animation of `id`, if it has one.
     pub fn animation(&self, id: Id) -> Option<&Animation> {
         self.animations.get(&id)
     }
 
-    /// Whether the animation runs: the timer is on and a slider plays.
+    /// Whether the animation runs: the timer is on and an object plays.
     pub fn is_animating(&self) -> bool {
         self.animation_running && self.animations.values().any(|a| a.playing)
     }
 
-    /// Gives the slider `id` a playing animation (`setAnimating(true)`) and
-    /// starts the timer (`AnimationManager.startAnimation`).
-    pub(crate) fn start_animation(&mut self, id: Id, animation: Animation) {
+    /// Gives `id` a playing animation (`setAnimating(true)`) and starts the
+    /// timer (`AnimationManager.startAnimation`).
+    pub(crate) fn start_animation(&mut self, id: Id, mut animation: Animation) {
+        animation.serial = self.next_animation_serial();
         self.animations.insert(id, animation);
         self.animation_running = true;
     }
 
-    /// Restores the animation of the slider `id` from a saved file; the
-    /// timer runs when the file says so (`<startAnimation>`).
-    pub fn restore_animation(&mut self, id: Id, animation: Animation, running: bool) {
+    fn next_animation_serial(&mut self) -> u64 {
+        self.animation_serial = self.animation_serial.wrapping_add(1);
+        self.animation_serial
+    }
+
+    /// Restores the animation of `id` from a saved file; the timer runs
+    /// when the file says so (`<startAnimation>`).
+    pub fn restore_animation(&mut self, id: Id, mut animation: Animation, running: bool) {
+        if animation.playing {
+            animation.serial = self.next_animation_serial();
+        }
         self.animations.insert(id, animation);
         if running && animation.playing {
             self.animation_running = true;
@@ -181,34 +295,58 @@ impl Construction {
     }
 
     /// Takes over the animations of `old` after a rebuild of the same
-    /// journal: every slider that animates in both keeps its state and
-    /// position, and the value its last frame set, which frames do not
-    /// journal; the timer runs as it ran. The reference rebuilds from
-    /// a file that holds the value and the playing flag.
+    /// journal: every animated object that exists in both keeps its state
+    /// and position, and the value its last frame set, which frames do not
+    /// journal; the timer runs as it ran. A point on a path follows the new
+    /// path from the parameter it is at. The reference rebuilds from a file
+    /// that holds the value and the playing flag.
     pub fn carry_animations_from(&mut self, old: &Construction) {
+        for (&old_id, &value) in &old.path_animation_values {
+            if let Some(id) = self.id(old.label(old_id)) {
+                if self.is_point_on_path(id) {
+                    self.path_animation_values.insert(id, value);
+                }
+            }
+        }
         let mut carried = std::collections::BTreeSet::new();
         for (&old_id, animation) in &old.animations {
             let Some(id) = self.id(old.label(old_id)) else {
                 continue;
             };
+            let animatable = matches!(
+                self.def(id),
+                Def::Number(_) | Def::Angle(_) | Def::Path(PathDef::On { .. })
+            );
             if !self.animations.contains_key(&id)
-                || !matches!(self.def(id), Def::Number(_))
+                || !animatable
                 || self.appearance(id).playback != old.appearance(old_id).playback
                 || self.slider_style(id).step != old.slider_style(old_id).step
             {
                 continue;
             }
-            // only a value a frame set: one set by hand is in the journal,
-            // which undo and redo follow
-            if let crate::Value::Number(v) = old.value(old_id) {
-                if v == animation.frame_value {
-                    let _ = self.update_number(id, v, false);
+            match self.def(id) {
+                // only a value a frame set: one set by hand is in the journal,
+                // which undo and redo follow
+                Def::Path(PathDef::On { .. }) => {
+                    if let (Some(state), Some(Def::Path(d))) =
+                        (old.path_state(old_id), self.defs.get(id.0).copied())
+                    {
+                        // frames moved the point beyond what the journal holds
+                        let _ = self.restore_path_state(id, d.update(self, &state));
+                    }
+                }
+                _ => {
+                    if let Value::Number(v) = old.value(old_id) {
+                        if v == animation.frame_value {
+                            let _ = self.update_number(id, v, false);
+                        }
+                    }
                 }
             }
             self.animations.insert(id, *animation);
             carried.insert(id);
         }
-        // A slider the old construction did not animate was started by its
+        // An object the old construction did not animate was started by its
         // command during the rebuild (a redone SlowPlot): its timer keeps
         // running even when the carried sliders were paused.
         let started = self
@@ -218,19 +356,29 @@ impl Construction {
         self.animation_running = old.animation_running || (self.animation_running && started);
     }
 
-    /// Whether a slider plays, the timer running or paused (the reference
+    /// Whether an object plays, the timer running or paused (the reference
     /// shows its play button then).
     pub fn has_animations(&self) -> bool {
         self.animations.values().any(|a| a.playing)
     }
 
-    /// Whether the timer runs, playing sliders or not.
+    /// Whether the reference draws its play button
+    /// (`AnimationManager.updateNeedToShowAnimationButton`): while an object
+    /// with a constant speed plays. One whose speed is a number object or an
+    /// expression has no button.
+    pub fn needs_animation_button(&self) -> bool {
+        self.animations
+            .values()
+            .any(|a| a.playing && a.speed_object.is_none())
+    }
+
+    /// Whether the timer runs, playing or not.
     pub fn animation_running(&self) -> bool {
         self.animation_running
     }
 
     /// Starts or stops the timer (`AnimationManager.startAnimation` and
-    /// `stopAnimation`); it starts only with a playing slider.
+    /// `stopAnimation`); it starts only with a playing object.
     pub fn set_animation_running(&mut self, running: bool) {
         self.animation_running = running && self.animations.values().any(|a| a.playing);
     }
@@ -249,16 +397,254 @@ impl Construction {
         std::mem::take(&mut self.hidden_requests)
     }
 
-    /// Starts or stops the animation of `id`; `false` when it has none.
-    pub fn set_animation_playing(&mut self, id: Id, playing: bool) -> bool {
-        match self.animations.get_mut(&id) {
-            Some(a) => {
-                a.playing = playing;
-                a.position = f64::NAN;
-                true
-            }
-            None => false,
+    /// Whether `id` is a free number or angle (`update_number` sets it).
+    fn free_scalar(&self, id: Id) -> Option<bool> {
+        match self.defs.get(id.0) {
+            Some(Def::Number(_)) => Some(false),
+            Some(Def::Angle(_)) => Some(true),
+            Some(Def::AngleObject(d)) if d.is_free() => Some(true),
+            _ => None,
         }
+    }
+
+    /// Whether `id` is a point made by `Point(path)`, which moves along it.
+    pub fn is_point_on_path(&self, id: Id) -> bool {
+        matches!(self.defs.get(id.0), Some(Def::Path(PathDef::On { .. })))
+    }
+
+    /// Whether `id` can animate (`isAnimatable`): a free number or angle
+    /// with both interval ends, or a point on a path that is not fixed.
+    pub fn is_animatable(&self, id: Id) -> bool {
+        match self.free_scalar(id) {
+            Some(_) => self.slider_bounds(id).iter().all(Option::is_some),
+            None => self.is_point_on_path(id) && self.appearance(id).fixed != Some(true),
+        }
+    }
+
+    /// Starts or stops the animation of `id` (`setAnimating`); `false` when
+    /// it cannot animate. A number that is set animating goes on from its
+    /// value; a point keeps the position it had. The timer is not touched.
+    pub fn set_animation_playing(&mut self, id: Id, playing: bool) -> bool {
+        let scalar = self.free_scalar(id);
+        if scalar.is_none() && !self.is_point_on_path(id) {
+            return false;
+        }
+        let playing = playing && self.is_animatable(id);
+        let mut animation = match self.animations.get(&id).copied() {
+            Some(animation) => animation,
+            None if playing => self.fresh_animation(id),
+            None => return false,
+        };
+        if playing && !animation.playing {
+            animation.serial = self.next_animation_serial();
+        }
+        animation.playing = playing;
+        if scalar.is_some() {
+            // `GeoNumeric.setAnimating` forgets the position
+            animation.position = f64::NAN;
+        }
+        self.animations.insert(id, animation);
+        true
+    }
+
+    /// The animation of an object that had none: the reference's defaults,
+    /// with the increment and the speed the `Slider` command or a file gave.
+    /// A new number has an automatic increment; a free angle has the fixed
+    /// increment of the default angle, one degree.
+    fn fresh_animation(&mut self, id: Id) -> Animation {
+        let angle = self.free_scalar(id) == Some(true);
+        let mode = if self.is_point_on_path(id) {
+            // `GeoPoint` is increasing by default
+            AnimationMode::Increasing
+        } else {
+            AnimationMode::Oscillating
+        };
+        let mut animation = Animation::playing(PI / 180.0, mode);
+        animation.auto_step = !angle;
+        let [step, speed] = self
+            .slider_animation_options(id)
+            .each_ref()
+            .map(|option| option.map(str::to_owned));
+        let step = step
+            .and_then(|step| self.numeric_value(&step))
+            .filter(|step| step.is_finite())
+            .or(self.slider_style(id).step);
+        if let Some(step) = step {
+            animation.step = step;
+            animation.auto_step = false;
+        }
+        if let Some(source) = speed {
+            match self.speed_source(id, &source) {
+                Ok(Speed::Constant(speed)) => animation.speed = speed,
+                Ok(Speed::Object(object)) => animation.speed_object = Some(object),
+                Err(_) => {}
+            }
+        }
+        animation
+    }
+
+    /// The animation of `id`, or the one it gets when it starts.
+    fn animation_or_fresh(&mut self, id: Id) -> Option<Animation> {
+        match self.animations.get(&id).copied() {
+            Some(animation) => Some(animation),
+            None if self.is_point_on_path(id) || self.free_scalar(id).is_some() => {
+                Some(self.fresh_animation(id))
+            }
+            None => None,
+        }
+    }
+
+    /// Sets the type of the animation of `id` from a saved code
+    /// (`setAnimationType`); `false` when `id` cannot animate.
+    pub fn set_animation_mode(&mut self, id: Id, code: u8) -> bool {
+        let Some(mut animation) = self.animation_or_fresh(id) else {
+            return false;
+        };
+        animation.mode = AnimationMode::from_code(i64::from(code));
+        animation.direction = animation.mode.direction();
+        self.animations.insert(id, animation);
+        true
+    }
+
+    /// Sets the speed of the animation of `id` from the text a file or the
+    /// `Slider` command holds (`processAnimationSpeedList`): a number stays
+    /// a constant, anything else is a number object of the construction
+    /// that every step reads again.
+    pub fn set_animation_speed(&mut self, id: Id, source: &str) -> Result<(), String> {
+        let Some(mut animation) = self.animation_or_fresh(id) else {
+            return Err(format!(
+                "`{}` cannot animate",
+                self.labels.get(id.0).map(String::as_str).unwrap_or("")
+            ));
+        };
+        match self.speed_source(id, source)? {
+            Speed::Constant(speed) => {
+                animation.speed = speed;
+                animation.speed_object = None;
+            }
+            Speed::Object(object) => {
+                animation.speed_object = Some(object);
+                animation.speed = number_at(self, object);
+            }
+        }
+        self.animations.insert(id, animation);
+        Ok(())
+    }
+
+    /// The number object the speed of `id` is read from, if it is one.
+    pub fn animation_speed_object(&self, id: Id) -> Option<Id> {
+        self.animations.get(&id)?.speed_object
+    }
+
+    /// The speed of the animation of `id` as every step reads it
+    /// (`getAnimationSpeed`): cut to `-100` to `100`, an undefined one is 0.
+    pub fn animation_speed(&self, id: Id) -> Option<f64> {
+        self.animations.get(&id).map(|a| Self::speed_of(self, a))
+    }
+
+    /// `getAnimationSpeed` of an animation.
+    fn speed_of(c: &Construction, animation: &Animation) -> f64 {
+        let speed = match animation.speed_object {
+            Some(object) => number_at(c, object),
+            None => animation.speed,
+        };
+        if speed.is_nan() {
+            0.0
+        } else {
+            speed.clamp(-MAX_ANIMATION_SPEED, MAX_ANIMATION_SPEED)
+        }
+    }
+
+    fn speed_source(&mut self, owner: Id, source: &str) -> Result<Speed, String> {
+        if let Some(value) = crate::expr::plain_number(source) {
+            return Ok(Speed::Constant(value));
+        }
+        if matches!(crate::script::ungroup(source), "?" | "NaN") {
+            return Ok(Speed::Constant(f64::NAN));
+        }
+        let object = match self.resolve_label(source) {
+            Some(id) if self.kind(id).is_number() => id,
+            Some(_) => return Err(format!("`{source}` is not a number")),
+            None => {
+                let label = format!("\0speed{}", self.len());
+                if !crate::expr::argument_object(self, source, &label, crate::Kind::Number) {
+                    return Err(format!("`{source}` is not a number"));
+                }
+                let id = self
+                    .id(&label)
+                    .ok_or_else(|| format!("`{source}` is not a number"))?;
+                self.remember_construction_source(id, source);
+                id
+            }
+        };
+        // The speed is read while the owner animates: it cannot read the owner.
+        let mut remaining = super::MAX_REDEFINITION_EDGES;
+        let mut parents = vec![object];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(parent) = parents.pop() {
+            if parent == owner {
+                return Err("animation speed is circular".into());
+            }
+            if seen.insert(parent) {
+                let reads = self.reads(parent);
+                remaining = remaining
+                    .checked_sub(1 + reads.len())
+                    .ok_or("animation speed exceeds the dependency budget")?;
+                parents.extend(reads);
+            }
+        }
+        Ok(Speed::Object(object))
+    }
+
+    /// Sets the increment of the slider `id` from the text a file holds
+    /// (`processAnimationStepList`): an undefined one makes the increment
+    /// automatic.
+    pub fn set_animation_step(&mut self, id: Id, source: &str) -> Result<(), String> {
+        if !self.has_slider_bounds(id) {
+            return Err(format!("`{}` is not a slider", self.label(id)));
+        }
+        match self.numeric_value(source) {
+            None => Err(format!("`{source}` is not a number")),
+            Some(step) if step.is_nan() => {
+                self.set_slider_increment(id, None);
+                Ok(())
+            }
+            Some(step) if step.is_finite() && step > 0.0 => {
+                self.set_slider_increment(id, Some(step));
+                Ok(())
+            }
+            Some(_) => Err("invalid animation step".into()),
+        }
+    }
+
+    /// Whether the slider `id` jumps to random values while it animates
+    /// (`GeoNumeric.isRandom`).
+    pub fn is_random_slider(&self, id: Id) -> bool {
+        self.random_sliders.contains(&id)
+    }
+
+    /// `GeoNumeric.setRandom`; `false` when `id` is not a free number.
+    pub fn set_slider_random(&mut self, id: Id, random: bool) -> bool {
+        if self.free_scalar(id).is_none() {
+            return false;
+        }
+        if random {
+            self.random_sliders.insert(id);
+        } else {
+            self.random_sliders.remove(&id);
+        }
+        true
+    }
+
+    /// Seeds the numbers a random slider jumps to (`setRandomSeed`).
+    pub fn set_random_seed(&mut self, seed: i32) {
+        self.random = JavaRandom::new(seed);
+    }
+
+    /// Whether a file is being saved (`Kernel.setSaving`): no frame runs
+    /// meanwhile.
+    pub fn set_saving(&mut self, saving: bool) {
+        self.saving = saving;
     }
 
     /// Where the animation of `id` goes on from.
@@ -276,12 +662,27 @@ impl Construction {
         }
     }
 
-    /// One frame of every playing slider at `frame_rate` frames per second
-    /// (clamped to the reference's range), the newest first, then one
-    /// update of everything that depends on the sliders that changed
-    /// (`AnimationManager.sliderStep`). Returns whether a value changed.
+    /// `GeoPoint.setCoords`: the animation of the point `id` on `path` goes
+    /// on from the normalized parameter (0 to 1) its state was placed at.
+    pub(super) fn remember_path_animation_value(
+        &mut self,
+        id: Id,
+        path: Id,
+        state: &PathState,
+    ) {
+        let geometry = algo::path::geom(self, path);
+        let (min, max) = geometry.range();
+        let value = algo::path::to_normalized(state.animation_parameter(), min, max);
+        self.path_animation_values.insert(id, value);
+    }
+
+    /// One frame of every playing object at `frame_rate` frames per second
+    /// (clamped to the reference's range), the one started last first, then
+    /// the update of everything that depends on the objects that changed
+    /// (`AnimationManager.sliderStep`). Returns whether a value changed;
+    /// nothing moves while the timer is off or a file is saved.
     pub fn animate(&mut self, frame_rate: f64) -> bool {
-        if !self.animation_running {
+        if self.saving || !self.animation_running {
             return false;
         }
         let frame_rate = if frame_rate.is_nan() {
@@ -289,52 +690,110 @@ impl Construction {
         } else {
             frame_rate.clamp(MIN_ANIMATION_FRAME_RATE, MAX_ANIMATION_FRAME_RATE)
         };
-        let playing: Vec<Id> = self
+        // the manager walks its list from the last added to the first
+        let mut playing: Vec<(u64, Id)> = self
             .animations
             .iter()
-            .rev()
             .filter(|(_, a)| a.playing)
-            .map(|(&id, _)| id)
+            .map(|(&id, a)| (a.serial, id))
             .collect();
-        let mut changed = false;
-        for id in playing {
-            if let Some(value) = self.animation_step(id, frame_rate) {
-                // `setValue(value, false)`: the position stays unrounded
-                let position = self.animations.get(&id).map(|a| a.position);
-                // already kept in the interval, as `setValue` does it once
-                changed |= self.update_number(id, value, false).is_ok();
-                if let (Some(a), Some(position)) = (self.animations.get_mut(&id), position) {
-                    a.position = position;
-                    a.frame_value = value;
-                }
-            }
+        if playing.is_empty() {
+            return false;
         }
-        // the timer stops with the last playing slider
+        playing.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
+        let mut changed = false;
+        for &(_, id) in &playing {
+            changed |= self.animation_step(id, frame_rate);
+        }
+        // the timer stops with the last playing object
         if !self.animations.values().any(|a| a.playing) {
             self.animation_running = false;
         }
         changed
     }
 
-    /// `GeoNumeric.doAnimationStep`: the new value of the slider, `None`
-    /// when it keeps its value.
-    fn animation_step(&mut self, id: Id, frame_rate: f64) -> Option<f64> {
+    fn animation_step(&mut self, id: Id, frame_rate: f64) -> bool {
+        match self.defs.get(id.0) {
+            Some(Def::Number(_) | Def::Angle(_) | Def::AngleObject(_)) => {
+                self.slider_step(id, frame_rate)
+            }
+            Some(Def::Path(PathDef::On { .. })) => self.point_step(id, frame_rate),
+            _ => false,
+        }
+    }
+
+    /// `GeoNumeric.getAnimationStep` while the object animates: the fixed
+    /// increment, or for an automatic one the pretty number of the width.
+    fn animation_increment(&self, id: Id, animation: &Animation, speed: f64, angle: bool) -> f64 {
+        if !animation.auto_step {
+            return animation.step;
+        }
+        let [min, max] = self.slider_bounds(id);
+        let drag_increment = if angle {
+            PI / 180.0
+        } else {
+            DEFAULT_SLIDER_INCREMENT
+        };
+        let automatic = match (min, max) {
+            (Some(min), Some(max)) if angle => {
+                next_pretty_number((max - min) * speed * (180.0 / PI) * AUTO_STEP_MUL_ANGLE)
+                    * (PI / 180.0)
+            }
+            (Some(min), Some(max)) => next_pretty_number((max - min) * speed * AUTO_STEP_MUL),
+            _ if angle => PI / 180.0,
+            _ => 0.05,
+        };
+        if animation.playing || automatic >= drag_increment {
+            automatic
+        } else {
+            drag_increment
+        }
+    }
+
+    /// `GeoNumeric.doAnimationStep`, for a number or an angle with an
+    /// interval.
+    fn slider_step(&mut self, id: Id, frame_rate: f64) -> bool {
         let [Some(min), Some(max)] = self.slider_bounds(id) else {
-            return None;
+            // an endpoint that is not a number: nothing moves
+            return false;
+        };
+        let Some(angle) = self.free_scalar(id) else {
+            return false;
+        };
+        let Some(mut a) = self.animations.get(&id).copied().filter(|a| a.playing) else {
+            return false;
         };
         // an undefined slider (a reversed interval) reads as NaN
-        let old = match (self.defs.get(id.0), self.values[id.0]) {
-            (Some(Def::Number(_)), crate::Value::Number(v)) => v,
-            (Some(Def::Number(_)), _) => f64::NAN,
-            _ => return None,
+        let old = match self.values[id.0] {
+            Value::Number(v) => v,
+            _ => f64::NAN,
         };
-        let a = self.animations.get_mut(&id)?;
+        let speed = Self::speed_of(self, &a);
         let width = max - min;
-        let speed = if a.speed.is_nan() {
-            0.0
-        } else {
-            a.speed.clamp(-100.0, 100.0)
-        };
+
+        if self.random_sliders.contains(&id) {
+            // the position is an accumulator that runs from 0 to the increment
+            let increment = self.animation_increment(id, &a, speed, angle);
+            if a.position < -2.0 * increment {
+                a.position = 0.0;
+            }
+            let step = width * speed / (STANDARD_ANIMATION_TIME * frame_rate);
+            if a.position.is_nan() || a.position < 0.0 {
+                a.position = 0.0;
+            }
+            a.position += step.abs();
+            if a.position > increment {
+                a.position -= increment;
+                // `getRandom`: one of the `n` values the increment fits in
+                let n = 1i32.wrapping_add(java_round((max - min) / increment) as i32);
+                let value = min + (self.random.next_double() * f64::from(n)).floor() * increment;
+                let value = check_decimal_fraction(value);
+                return self.set_animated_number(id, a, self.styled_angle(id, angle, value));
+            }
+            self.animations.insert(id, a);
+            return false;
+        }
+
         let step = width * speed * a.direction / (STANDARD_ANIMATION_TIME * frame_rate);
         if a.position.is_nan() {
             a.position = old;
@@ -352,15 +811,23 @@ impl Construction {
                 if a.position > max {
                     a.playing = false;
                     a.position = f64::NAN;
-                    let changed = max != old;
-                    return changed.then(|| self.clamp_slider(id, max));
+                    // already at the end: nothing changed
+                    if max == old {
+                        self.animations.insert(id, a);
+                        return false;
+                    }
+                    return self.set_animated_number(
+                        id,
+                        a,
+                        self.styled_angle(id, angle, max),
+                    );
                 } else if a.position < min {
                     a.playing = false;
                     a.position = f64::NAN;
-                    return Some(self.clamp_slider(id, min));
+                    return self.set_animated_number(id, a, self.styled_angle(id, angle, min));
                 }
             }
-            AnimationMode::Oscillating => {
+            AnimationMode::Oscillating | AnimationMode::Other(_) => {
                 if a.position >= max {
                     a.position = max;
                     a.direction = -a.direction;
@@ -370,26 +837,156 @@ impl Construction {
                 }
             }
         }
-        // `getAnimationStep` while animating
-        let increment = if a.auto_step {
-            next_pretty_number(width * speed * AUTO_STEP_MUL)
-        } else {
-            a.step
-        };
+        let increment = self.animation_increment(id, &a, speed, angle);
         let mut value = min + round_to_scale(a.position - min, increment);
         if increment > MIN_PRECISION {
+            // round to decimal fraction, e.g. 2.800000000001 to 2.8
             value = check_decimal_fraction(value);
         }
+        let value = self.styled_angle(id, angle, value);
         // `setValue` keeps the value in the interval with ordered tests,
-        // which a reversed interval also passes through
-        let value = self.clamp_slider(id, value);
-        (value != old).then_some(value)
+        // which a reversed interval also passes through; nothing changed
+        // when that value is the old one
+        if self.clamp_slider(id, value) == old {
+            self.animations.insert(id, a);
+            return false;
+        }
+        self.set_animated_number(id, a, value)
+    }
+
+    /// `GeoAngle.setValue` before `GeoNumeric.setValue`: an angle with a
+    /// reflex style is the one in `[0, 2 pi]` it shows; an unbounded free
+    /// angle keeps every value.
+    fn styled_angle(&self, id: Id, angle: bool, value: f64) -> f64 {
+        if angle {
+            self.angle_style(id).map_or(value, |style| style.value(value))
+        } else {
+            value
+        }
+    }
+
+    /// Writes a value a frame computed (`setValue(value, false)`): it stays
+    /// in the interval without widening it, the value set by hand is
+    /// forgotten and the position stays unrounded. Returns whether the value
+    /// changed.
+    fn set_animated_number(&mut self, id: Id, mut a: Animation, value: f64) -> bool {
+        let old = match self.values[id.0] {
+            Value::Number(v) => Some(v),
+            _ => None,
+        };
+        if self.update_number(id, value, true).is_err() {
+            self.animations.insert(id, a);
+            return false;
+        }
+        let new = match self.values[id.0] {
+            Value::Number(v) => Some(v),
+            _ => None,
+        };
+        a.frame_value = value;
+        self.animations.insert(id, a);
+        new != old
+    }
+
+    /// `GeoPoint.doAnimationStep`, for a point made by `Point(path)`.
+    fn point_step(&mut self, id: Id, frame_rate: f64) -> bool {
+        let path = match self.defs.get(id.0) {
+            Some(Def::Path(PathDef::On { path })) => *path,
+            _ => return false,
+        };
+        let Some(mut a) = self.animations.get(&id).copied().filter(|a| a.playing) else {
+            return false;
+        };
+        let Some(slot) = self.path_slot(id.0) else {
+            return false;
+        };
+        let old = self.paths[slot].1.parameter();
+        let speed = Self::speed_of(self, &a);
+        // the path parameter from 0 to 1, one way in ten seconds
+        let step = speed * a.direction / (STANDARD_ANIMATION_TIME * frame_rate);
+        let mut position = self
+            .path_animation_values
+            .get(&id)
+            .copied()
+            .unwrap_or(f64::NAN);
+        if position.is_nan() {
+            position = old;
+        }
+        position += step;
+        match a.mode {
+            AnimationMode::Increasing | AnimationMode::Decreasing => {
+                if position > 1.0 {
+                    position -= 1.0;
+                } else if position < 0.0 {
+                    position += 1.0;
+                }
+            }
+            AnimationMode::IncreasingOnce => {
+                if position > 1.0 {
+                    position = 1.0;
+                    a.playing = false;
+                } else if position < 0.0 {
+                    position = 0.0;
+                    a.playing = false;
+                }
+            }
+            AnimationMode::Oscillating | AnimationMode::Other(_) => {
+                if position >= 1.0 {
+                    position = 1.0;
+                    a.direction = -a.direction;
+                } else if position <= 0.0 {
+                    position = 0.0;
+                    a.direction = -a.direction;
+                }
+            }
+        }
+        let geometry = algo::path::geom(self, path);
+        let (min, max) = geometry.range();
+        let parameter = algo::path::to_parent(position, min, max);
+        let mut state = self.paths[slot].1;
+        // `!=` of the reference is true for two NaN parameters as well
+        let changed = parameter != old;
+        if changed {
+            state.put_t(parameter);
+            geometry.path_changed(&mut state);
+            state.update_coords();
+            self.paths[slot].1 = state;
+            self.values[id.0] = PathDef::value(&state);
+        }
+        self.path_animation_values.insert(id, position);
+        self.animations.insert(id, a);
+        if changed {
+            self.propagate(id);
+        }
+        changed
+    }
+}
+
+/// The value of a number object, `NaN` when it is undefined.
+fn number_at(c: &Construction, id: Id) -> f64 {
+    match c.values.get(id.0) {
+        Some(Value::Number(v)) => *v,
+        _ => f64::NAN,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::script;
+
+    fn number(c: &Construction, label: &str) -> f64 {
+        match c.value(c.id(label).unwrap()) {
+            Value::Number(v) => v,
+            v => panic!("{v:?}"),
+        }
+    }
+
+    fn play(c: &mut Construction, label: &str, code: u8) {
+        let id = c.id(label).unwrap();
+        assert!(c.set_animation_mode(id, code));
+        assert!(c.set_animation_playing(id, true));
+        c.set_animation_running(true);
+    }
 
     #[test]
     fn rounding_follows_the_slider_increment() {
@@ -399,6 +996,14 @@ mod tests {
         assert_eq!(check_decimal_fraction(0.123456), 0.123456);
         assert_eq!(next_pretty_number(0.0009), 0.001);
         assert_eq!(next_pretty_number(0.003), 0.005);
+        // a negative or a zero width gives the smallest increments
+        assert_eq!(next_pretty_number(-0.018), 1.0);
+        assert_eq!(next_pretty_number(0.0), 0.0);
+        // an angle of a whole turn takes whole degrees
+        assert_eq!(
+            next_pretty_number((2.0 * PI) * (180.0 / PI) * AUTO_STEP_MUL_ANGLE) * (PI / 180.0),
+            PI / 180.0
+        );
     }
 
     #[test]
@@ -413,5 +1018,318 @@ mod tests {
         }
         assert_eq!(c.value(a), crate::Value::Number(1.0));
         assert!(frames < 400, "{frames}");
+    }
+
+    #[test]
+    fn java_random_draws_the_numbers_of_a_seed() {
+        // `new Random(1)`: the first doubles of java.util.Random
+        let mut random = JavaRandom::new(1);
+        let first: Vec<f64> = (0..3).map(|_| random.next_double()).collect();
+        assert_eq!(
+            first,
+            [0.7308781907032909, 0.41008081149220166, 0.20771484130971707]
+        );
+    }
+
+    #[test]
+    fn every_type_runs_through_its_interval() {
+        let mut c = script::load("a = Slider(0, 10)").unwrap();
+        play(&mut c, "a", 0);
+        for _ in 0..298 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 9.93);
+        // the turn takes a frame
+        for _ in 0..4 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 9.97);
+        // decreasing wraps to the top on its first step
+        let mut c = script::load("a = Slider(0, 10)").unwrap();
+        play(&mut c, "a", 2);
+        c.animate(30.0);
+        assert_eq!(number(&c, "a"), 9.97);
+    }
+
+    #[test]
+    fn an_unknown_code_runs_like_oscillating_upwards() {
+        let mut c = script::load("a = Slider(0, 10)").unwrap();
+        let id = c.id("a").unwrap();
+        assert!(c.set_animation_mode(id, 250));
+        assert!(c.set_animation_playing(id, true));
+        c.set_animation_running(true);
+        c.animate(30.0);
+        c.animate(30.0);
+        assert_eq!(number(&c, "a"), 0.07);
+        assert_eq!(c.animation(id).unwrap().mode.code(), 250);
+        // the decreasing type then runs down from where the position is
+        assert!(c.set_animation_mode(id, 2));
+        c.animate(30.0);
+        c.animate(30.0);
+        assert_eq!(number(&c, "a"), 0.0);
+    }
+
+    #[test]
+    fn a_speed_beyond_the_limits_is_cut() {
+        let mut c = script::load("a = Slider(0, 10)\nu = 0 / 0").unwrap();
+        let id = c.id("a").unwrap();
+        c.set_animation_speed(id, "150").unwrap();
+        play(&mut c, "a", 0);
+        c.animate(30.0);
+        c.animate(30.0);
+        // the automatic increment follows the speed: 1
+        assert_eq!(number(&c, "a"), 7.0);
+        c.animate(30.0);
+        assert_eq!(number(&c, "a"), 10.0);
+        // an undefined speed is 0, and an increment of 0 puts the value on
+        // the lower end
+        c.set_animation_speed(id, "u").unwrap();
+        for _ in 0..3 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 0.0);
+        assert_eq!(c.animation_speed(id), Some(0.0));
+        assert!(!c.needs_animation_button());
+    }
+
+    #[test]
+    fn a_speed_object_is_read_on_every_step() {
+        let mut c = script::load("a = Slider(0, 10)\nb = Slider(0, 2)\nd = b + 1").unwrap();
+        let id = c.id("a").unwrap();
+        c.set_animation_speed(id, "b").unwrap();
+        // nothing plays yet, and a slider with a speed object has no button
+        assert!(!c.needs_animation_button());
+        play(&mut c, "a", 0);
+        assert!(!c.needs_animation_button());
+        for _ in 0..3 {
+            assert!(!c.animate(30.0));
+        }
+        let b = c.id("b").unwrap();
+        c.set_number(b, 1.0).unwrap();
+        for _ in 0..3 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 0.07);
+        c.set_number(b, 2.0).unwrap();
+        for _ in 0..3 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 0.26);
+        // an expression is a number object too
+        c.set_animation_speed(id, "d").unwrap();
+        for _ in 0..2 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 0.45);
+    }
+
+    #[test]
+    fn the_speed_of_a_slider_cannot_read_it() {
+        let mut c = script::load("a = Slider(0, 10)\nb = a + 1").unwrap();
+        let id = c.id("a").unwrap();
+        assert!(c.set_animation_speed(id, "b").is_err());
+        assert!(c.set_animation_speed(id, "a").is_err());
+    }
+
+    #[test]
+    fn a_random_slider_jumps_when_the_accumulator_passes_the_step() {
+        let mut c = script::load("a = Slider(0, 10, 1)").unwrap();
+        let id = c.id("a").unwrap();
+        assert!(c.set_slider_random(id, true));
+        c.set_random_seed(1);
+        play(&mut c, "a", 0);
+        for _ in 0..30 {
+            assert!(!c.animate(30.0));
+        }
+        c.animate(30.0);
+        assert_eq!(number(&c, "a"), 8.0);
+        for _ in 0..29 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 8.0);
+        c.animate(30.0);
+        assert_eq!(number(&c, "a"), 4.0);
+    }
+
+    #[test]
+    fn the_animation_started_last_steps_first() {
+        let mut c = script::load("a = Slider(0, 10)\nb = Slider(0, 10)").unwrap();
+        let [a, b] = [c.id("a").unwrap(), c.id("b").unwrap()];
+        c.set_animation_speed(a, "b").unwrap();
+        c.set_animation_speed(b, "0.1").unwrap();
+        for &id in &[a, b] {
+            assert!(c.set_animation_playing(id, true));
+        }
+        c.set_animation_running(true);
+        for _ in 0..50 {
+            c.animate(30.0);
+        }
+        // b stepped first, so a read b's new value every time
+        assert_eq!(number(&c, "a"), 0.142);
+        // started again, a steps first and reads b's value of the last frame
+        assert!(c.set_animation_playing(a, false));
+        assert!(c.set_animation_playing(a, true));
+        for _ in 0..50 {
+            c.animate(30.0);
+        }
+        assert_eq!(number(&c, "a"), 0.555);
+    }
+
+    #[test]
+    fn an_angle_slider_takes_whole_degrees_and_does_not_wrap_at_a_turn() {
+        let mut c = script::load("r = 45°").unwrap();
+        let id = c.id("r").unwrap();
+        crate::script::saved::Property::SliderBounds {
+            label: "r".into(),
+            bounds: [Some("0".into()), Some((2.0 * PI).to_string())],
+        }
+        .apply(&mut c)
+        .unwrap();
+        play(&mut c, "r", 0);
+        for _ in 0..10 {
+            c.animate(30.0);
+        }
+        assert!((number(&c, "r") - 57.0 * PI / 180.0).abs() < 1e-15);
+        // the increasing type wraps at the upper end of the interval only
+        crate::script::saved::Property::SliderBounds {
+            label: "r".into(),
+            bounds: [
+                Some((300.0 * PI / 180.0).to_string()),
+                Some((400.0 * PI / 180.0).to_string()),
+            ],
+        }
+        .apply(&mut c)
+        .unwrap();
+        assert!(c.set_animation_mode(id, 1));
+        for _ in 0..241 {
+            c.animate(30.0);
+        }
+        assert!((number(&c, "r") - 380.0 * PI / 180.0).abs() < 1e-15);
+        for _ in 0..60 {
+            c.animate(30.0);
+        }
+        assert!((number(&c, "r") - 300.0 * PI / 180.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn a_point_on_a_path_moves_along_it() {
+        let mut c = script::load(
+            "M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nP = Point(c)\nq = PathParameter(P)",
+        )
+        .unwrap();
+        let p = c.id("P").unwrap();
+        assert!(c.is_animatable(p));
+        // `Point(path)` increases by default
+        assert!(c.set_animation_playing(p, true));
+        assert_eq!(c.animation(p).unwrap().mode, AnimationMode::Increasing);
+        c.set_animation_running(true);
+        for _ in 0..75 {
+            assert!(c.animate(30.0));
+        }
+        assert!((number(&c, "q") - 0.25).abs() < 1e-12, "{}", number(&c, "q"));
+        match c.value(p) {
+            Value::Point { x, y } => {
+                assert!((x - 1.0).abs() < 1e-12 && (y + 1.0).abs() < 1e-12);
+            }
+            v => panic!("{v:?}"),
+        }
+        // a drag is where the animation goes on from
+        c.move_point(p, 1.0, 2.0).unwrap();
+        assert!((number(&c, "q") - 0.75).abs() < 1e-12);
+        for _ in 0..10 {
+            c.animate(30.0);
+        }
+        assert!((number(&c, "q") - 0.7833333333333333).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_point_on_a_path_keeps_its_position_while_it_is_paused() {
+        let mut c =
+            script::load("M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nP = Point(c)\nq = PathParameter(P)")
+                .unwrap();
+        let p = c.id("P").unwrap();
+        play(&mut c, "P", 0);
+        for _ in 0..300 {
+            c.animate(30.0);
+        }
+        let paused = number(&c, "q");
+        assert!(c.set_animation_playing(p, false));
+        assert!(c.set_animation_mode(p, 3));
+        assert!(c.set_animation_playing(p, true));
+        c.set_animation_running(true);
+        c.animate(30.0);
+        assert!((number(&c, "q") - (paused + 1.0 / 300.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_point_with_a_parameter_or_a_fixed_one_cannot_animate() {
+        let mut c = script::load(
+            "M = (1, 0)\nA = (2, 0)\nc = Circle(M, A)\nu = 0.3\nS = Point(c, u)\nP = Point(c)",
+        )
+        .unwrap();
+        let s = c.id("S").unwrap();
+        assert!(!c.is_animatable(s));
+        assert!(!c.set_animation_playing(s, true));
+        let p = c.id("P").unwrap();
+        let mut fixed = c.appearance(p).clone();
+        fixed.fixed = Some(true);
+        c.set_appearance(p, fixed).unwrap();
+        assert!(!c.is_animatable(p));
+    }
+
+    #[test]
+    fn degenerate_intervals_move_nothing() {
+        let mut c = script::load("a = Slider(0, 10)").unwrap();
+        play(&mut c, "a", 1);
+        crate::script::saved::Property::SliderBounds {
+            label: "a".into(),
+            bounds: [Some("3".into()), Some("3".into())],
+        }
+        .apply(&mut c)
+        .unwrap();
+        for _ in 0..5 {
+            assert!(!c.animate(30.0));
+        }
+        // a reversed interval is undefined until a frame sets the upper end
+        crate::script::saved::Property::SliderBounds {
+            label: "a".into(),
+            bounds: [Some("5".into()), Some("1".into())],
+        }
+        .apply(&mut c)
+        .unwrap();
+        assert!(c.animate(30.0));
+        assert_eq!(number(&c, "a"), 1.0);
+        assert!(!c.animate(30.0));
+    }
+
+    #[test]
+    fn no_frame_runs_while_a_file_is_saved_or_the_timer_is_off() {
+        let mut c = script::load("a = Slider(0, 10)").unwrap();
+        let id = c.id("a").unwrap();
+        play(&mut c, "a", 1);
+        c.set_saving(true);
+        assert!(!c.animate(30.0));
+        c.set_saving(false);
+        assert!(c.animate(30.0));
+        c.set_animation_running(false);
+        assert!(!c.animate(30.0));
+        assert!(c.animation(id).unwrap().playing);
+        assert!(c.has_animations() && c.needs_animation_button());
+    }
+
+    #[test]
+    fn the_frame_rate_follows_the_computation_time() {
+        let top = MAX_ANIMATION_FRAME_RATE;
+        // a frame of 10 ms allows 80 per second: the rate stays at its top
+        assert_eq!(adapt_frame_rate(top, 10.0), top);
+        // 100 ms per frame allows 8: the rate drops to 8
+        assert_eq!(adapt_frame_rate(top, 100.0), 8.0);
+        // and never below 6
+        assert_eq!(adapt_frame_rate(top, 1000.0), MIN_ANIMATION_FRAME_RATE);
+        // a faster frame raises it again, at most to the top
+        assert_eq!(adapt_frame_rate(8.0, 20.0), top);
+        assert_eq!(adapt_frame_rate(8.0, 50.0), 16.0);
+        assert_eq!(frame_delay(top), std::time::Duration::from_millis(33));
+        assert_eq!(frame_delay(8.0), std::time::Duration::from_millis(125));
     }
 }

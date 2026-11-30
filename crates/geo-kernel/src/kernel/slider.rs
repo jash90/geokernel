@@ -127,7 +127,11 @@ impl Construction {
         id: Id,
         bounds: [Option<&str>; 2],
     ) -> Result<(), String> {
-        let Some(&Def::Number(value)) = self.defs.get(id.index()) else {
+        // a free angle takes an interval too (`GeoAngle` is a `GeoNumeric`)
+        let Some(value) = self.defs.get(id.index()).and_then(|def| match *def {
+            Def::Number(value) | Def::Angle(value) => Some(value),
+            _ => None,
+        }) else {
             return Err("slider bounds need a free number".into());
         };
         let checkpoint = self.checkpoint();
@@ -201,7 +205,9 @@ impl Construction {
         }
         match position {
             Some(position) => self.set_animation_position(id, position),
-            None => self.reset_animation_position(id),
+            // A reversed interval leaves the number undefined without
+            // touching the animation (`GeoNumeric.setUndefined`).
+            None => {}
         }
         if min.zip(max).is_some_and(|(min, max)| min > max) {
             self.values[id.index()] = Value::Undefined;
@@ -466,6 +472,7 @@ impl Construction {
         {
             self.animation_running = false;
         }
+        self.random_sliders.remove(&id);
     }
 
     /// Adds a slider, `Slider(min, max)` (`CmdSlider`): a free number with an

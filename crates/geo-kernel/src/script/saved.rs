@@ -235,8 +235,13 @@ impl Property {
             } => {
                 use crate::kernel::animation::{Animation, AnimationMode};
                 let id = object(c, label)?;
-                if !matches!(c.def(id), crate::Def::Number(_)) {
-                    return Err("an animation needs a free number".into());
+                if !matches!(
+                    c.def(id),
+                    crate::Def::Number(_)
+                        | crate::Def::Angle(_)
+                        | crate::Def::Path(crate::algo::path::PathDef::On { .. })
+                ) {
+                    return Err("an animation needs a free number or a point on a path".into());
                 }
                 let mode = AnimationMode::from_code(i64::from(*mode));
                 c.restore_animation(id, Animation::saved(*step, *speed, mode, true), *running);
