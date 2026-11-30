@@ -1814,8 +1814,10 @@ final class Session {
         }
         GeoElement source = transformedSource(definition);
         if (source == null) {
-            // a list literal: the image is a list (`transformList`)
-            return "list";
+            // a list literal: the image is a list (`transformList`); a point
+            // or a vector written as an expression (`Translate(2A, u + v)`)
+            // is evaluated first and keeps its kind
+            return arguments(definition).get(0).trim().startsWith("{") ? "list" : COORDINATES;
         }
         String cmd = transformCommand(definition);
         // Shear and Stretch of a circle give a general conic (an ellipse
@@ -1936,18 +1938,12 @@ final class Session {
     }
 
     /** The object a transformation command transforms: its first argument;
-     * null when that is a list literal. */
+     * null when that is a list literal or an expression, which is evaluated
+     * to an object without a label. */
     private GeoElement transformedSource(String definition) {
         List<String> args = arguments(definition);
         String first = args.isEmpty() ? "" : args.get(0).trim();
-        GeoElement source = objects.get(first);
-        if (source == null) {
-            if (first.startsWith("{")) {
-                return null;
-            }
-            throw new IllegalArgumentException("unknown transformed object: " + definition);
-        }
-        return source;
+        return objects.get(first);
     }
 
     /**

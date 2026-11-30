@@ -22,9 +22,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// At the time of writing (see the assertions below for the exact counts).
-const MIN_FILES: usize = 1636;
-const MIN_ZIPS: usize = 37;
-const MIN_COMPARED: usize = 13091;
+const MIN_FILES: usize = 1664;
+const MIN_ZIPS: usize = 38;
+const MIN_COMPARED: usize = 13588;
 /// Every labelled output in this corpus is importable.
 const MAX_SKIPPED: usize = 0;
 
@@ -297,7 +297,9 @@ fn compare_case(
         };
         let vertices: Vec<_> = c.vertices(id).collect();
         // Parts of conics and general conics are compared through their
-        // records, as `geo_golden` does when it replays the case.
+        // records, as `geo_golden` does when it replays the case; so are the
+        // kinds whose data lives outside the value (a list, a locus, a
+        // function's samples).
         let compared = match c.kind(id) {
             Kind::Arc | Kind::Sector => {
                 compare_arc(expected, c.kind(id), &c.value(id), c.arc(id).as_ref())
@@ -305,7 +307,14 @@ fn compare_case(
             Kind::Conic => {
                 compare_conic(expected, c.kind(id), &c.value(id), c.conic(id).as_ref()).0
             }
-            Kind::PieChart | Kind::List => compare_construction_object(expected, &c, id),
+            Kind::PieChart
+            | Kind::List
+            | Kind::Locus
+            | Kind::PenStroke
+            | Kind::Function
+            | Kind::FunctionNVar
+            | Kind::Curve
+            | Kind::ImplicitCurve => compare_construction_object(expected, &c, id),
             _ => compare_object(expected, c.kind(id), &c.value(id), &vertices),
         };
         match compared {
@@ -348,7 +357,9 @@ fn compare_case(
     // defined ones (GeoGebra labels no other).
     for id in c.ids() {
         let label = c.label(id);
-        if case.snapshots[0].contains_key(label) {
+        // an anonymous argument object (`$arg(...)` in the script) has no
+        // label in the file and none in the snapshot
+        if case.snapshots[0].contains_key(label) || label.starts_with('\0') {
             continue;
         }
         let polygon_family = case.script.iter().any(|l| {
