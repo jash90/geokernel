@@ -3512,11 +3512,8 @@ fn binary(op: Bin, l: Val, r: Val, left_angle: bool) -> Val {
         (Bin::VectorProduct, V(a, b), V(c, d)) => N(a * d - b * c),
         (Bin::Div, N(a), N(b)) => N(a / b),
         (Bin::Div, V(a, b), N(n)) => V(a / n, b / n),
-        // `complexDivide`: the quotient of two vectors, or of a number and
-        // a vector, is a complex number whatever their style
-        (Bin::Div, V(a, b), V(c, d)) => {
-            from_complex(complex::Complex::new(a, b).divide(complex::Complex::new(c, d)))
-        }
+        // `complexDivide`: a number divided by a vector is a complex number
+        // whatever its style (two vectors are divided above)
         (Bin::Div, N(n), V(c, d)) => {
             from_complex(complex::Complex::new(n, 0.0).divide(complex::Complex::new(c, d)))
         }

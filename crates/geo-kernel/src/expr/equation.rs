@@ -1194,6 +1194,12 @@ fn add(
     }
 }
 
+/// The coefficient and side trees of `d`.
+pub(super) fn trees(c: &Construction, d: EquationDef) -> Vec<u32> {
+    let record = &c.equations[d.index as usize].1;
+    record.coeffs.iter().chain(&record.sides).copied().collect()
+}
+
 /// The coefficient entries of `d`'s record.
 fn entries(c: &Construction, d: EquationDef) -> &[u32] {
     c.equations

@@ -489,7 +489,7 @@ cases.case("polar", [
     "w = Text(C)",
     "xt = Text(F)",
     "yt = Text(S)",
-], [mv("A", 1, 1), mv("C", -1, 0)])
+], [mv("A", 2, 1), mv("C", -1, 0)])
 
 # == ComplexRoot
 

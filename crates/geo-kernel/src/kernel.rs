@@ -1935,6 +1935,7 @@ impl Construction {
         if self.coordinate_styles.get(&id).copied() == style {
             return Ok(0);
         }
+        let was_complex = self.coordinate_mode(id) == Some(CoordMode::Complex);
         if let Some(mode) = style {
             self.coordinate_styles.insert(id, mode);
         } else {
@@ -1942,6 +1943,23 @@ impl Construction {
         }
         if self.children[id.0].is_empty() {
             return Ok(0);
+        }
+        if was_complex != (mode == CoordMode::Complex) {
+            let mut seen = vec![false; self.len()];
+            seen[id.0] = true;
+            let mut readers = vec![id];
+            let mut next = 0;
+            while let Some(&reader) = readers.get(next) {
+                next += 1;
+                for child in self.children[reader.0].iter() {
+                    if !std::mem::replace(&mut seen[child.0], true) {
+                        readers.push(child);
+                    }
+                }
+            }
+            readers.sort_unstable_by_key(|&reader| self.evaluation_rank(reader));
+            readers.retain(|&reader| reader != id);
+            expr::retype(self, &readers);
         }
         Ok(self.propagate(id))
     }

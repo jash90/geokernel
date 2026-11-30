@@ -585,7 +585,7 @@ mod tests {
         assert_eq!(Complex::ZERO.reciprocal(), Complex::INF);
         assert_eq!(Complex::INF.reciprocal(), Complex::ZERO);
         assert_eq!(Complex::INF.multiply(Complex::I), Complex::INF);
-        assert!(Complex::I.pow(Complex::I).re - 0.207_879_576_350_761_93 < 1e-15);
+        assert!((Complex::I.pow(Complex::I).re - 0.207_879_576_350_761_93).abs() < 1e-15);
         assert!(Complex::I.pow(Complex::I).im.abs() < 1e-15);
         assert!(Complex::ZERO.pow(Complex::I).is_nan());
         assert_eq!(Complex::I.pow_real(0.0), Complex::ONE);

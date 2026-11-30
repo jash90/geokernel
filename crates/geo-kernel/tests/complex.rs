@@ -863,6 +863,50 @@ fn the_coordinate_style_is_set_when_the_object_is_defined() {
 }
 
 #[test]
+fn a_new_style_types_the_readers_again() {
+    let lines = "t = Text(A + 1)\nf(x) = x^2\ng(x) = x + real(f(A))\ns = g(0)\nl = {A, A + 1}\n\
+                 u = Text(l)\nP = Product(l)\nk: real(A) x + y = 3\nT = Text(Sum(l))";
+    for (before, style, after) in [
+        ("A = 1 + 2i", CoordMode::Cartesian, "A = (1, 2)"),
+        (
+            "A = (1, 2)",
+            CoordMode::Complex,
+            "A = (1, 2)\n$coordStyle(A, complex)",
+        ),
+    ] {
+        let mut c = build(&format!("{before}\n{lines}"));
+        let a = c.id("A").unwrap();
+        c.set_coordinate_style(a, style).unwrap();
+        let expected = build(&format!("{after}\n{lines}"));
+        for label in ["t", "u", "T"] {
+            assert_eq!(text(&c, label), text(&expected, label), "{label}");
+        }
+        for label in ["s", "l", "P", "k"] {
+            assert_eq!(
+                c.value(c.id(label).unwrap()),
+                expected.value(expected.id(label).unwrap()),
+                "{label}"
+            );
+        }
+    }
+    // a reader of another kind than its new value is undefined until the
+    // style comes back
+    let mut c = build("A = (1, 2)\nn = A * A\nh(x) = x + A * A\nv = (3, 4)\nw = v + v");
+    let a = c.id("A").unwrap();
+    c.set_coordinate_style(a, CoordMode::Complex).unwrap();
+    undefined(&c, "n");
+    c.set_coordinate_style(a, CoordMode::Cartesian).unwrap();
+    assert_number(&c, "n", 5.0);
+    assert!(c.value(c.id("h").unwrap()).is_defined());
+    let v = c.id("v").unwrap();
+    c.set_coordinate_style(v, CoordMode::Complex).unwrap();
+    assert_eq!(
+        c.value(c.id("w").unwrap()),
+        Value::Vector { x: 6.0, y: 8.0 }
+    );
+}
+
+#[test]
 fn a_dependent_complex_number_keeps_its_style() {
     let mut c = build("A = 1 + 2i\nB = A + 1\nC = B + 1\nt = Text(B)\nu = Text(C)");
     let (a, b, d) = (c.id("A").unwrap(), c.id("B").unwrap(), c.id("C").unwrap());

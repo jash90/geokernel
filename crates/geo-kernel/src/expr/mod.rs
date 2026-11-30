@@ -1613,6 +1613,35 @@ fn entry(c: &Construction, d: ExprDef) -> &Entry {
     &c.exprs.entries[d.index as usize]
 }
 
+/// Types the trees of `readers` again, in evaluation order: the style of a
+/// coordinate object they read, directly or through a list, makes it a
+/// complex number or stops doing so. A tree that has no type any more keeps
+/// its old one and evaluates to an undefined value, as the reference's
+/// `MyError` at a recompute does.
+pub(crate) fn retype(c: &mut Construction, readers: &[Id]) {
+    for &id in readers {
+        let trees: Vec<u32> = match c.def(id) {
+            Def::Expr(d) => vec![d.index],
+            Def::GeneralConic(crate::algo::general_conic::GeneralConicDef::CoefficientExpr {
+                expression,
+                ..
+            }) => vec![expression.index],
+            Def::Equation(d) => equation::trees(c, d),
+            _ => continue,
+        };
+        for index in trees {
+            let e = &c.exprs.entries[index as usize];
+            let Ok((tys, ..)) = types::check_line_calls(c, &e.nodes, e.root, e.function) else {
+                continue;
+            };
+            let lists = reads_list(&e.nodes, &tys);
+            let e = &mut c.exprs.entries[index as usize];
+            e.tys = tys;
+            e.lists = lists;
+        }
+    }
+}
+
 /// `Construction::check` of an expression handle: only the tree being
 /// added may be named, so a handle from another construction, or one that
 /// an object already holds, is rejected.
@@ -2997,7 +3026,10 @@ pub(crate) fn value(d: ExprDef, raw: Raw) -> Value {
             Value::Point { x, y }
         }
         (Kind::Point, Raw::Homogeneous([x, y, z])) => Value::homogeneous_point(x, y, z),
-        (Kind::Vector, Raw::Vec(x, y)) if !(x.is_nan() || y.is_nan()) => Value::Vector { x, y },
+        // `AlgoDependentVector` takes the coordinates of a complex result too
+        (Kind::Vector, Raw::Vec(x, y) | Raw::Complex(x, y)) if !(x.is_nan() || y.is_nan()) => {
+            Value::Vector { x, y }
+        }
         (Kind::Function, Raw::Num(v)) if !v.is_nan() => Value::Function,
         // `AlgoDependentBoolean`: a boolean is never undefined, a
         // comparison of an undefined number is false
