@@ -838,7 +838,7 @@ fn define_from_arguments(
             Ok(Some(evaluated)) => evaluated,
             failed => {
                 c.discard_since(before);
-                return nested_error(failed).map(Err);
+                return nested_error(c, failed, rhs).map(Err);
             }
         };
         match define_geometry(c, name, &call) {
@@ -863,10 +863,21 @@ fn define_from_arguments(
 }
 
 /// The error of operands that could not be evaluated, when a command nested
-/// in one failed. Another failure says only that the operand is no
-/// expression, so the error as typed stands.
-fn nested_error<T>(failed: Result<T, String>) -> Option<String> {
-    failed.err().filter(|error| error.starts_with("nested `"))
+/// in one failed and the geometry commands parse `rhs`. Another failure says
+/// only that the operand is no expression, and another command may read it
+/// in its own way, so the error as typed stands.
+fn nested_error<T>(c: &mut Construction, failed: Result<T, String>, rhs: &str) -> Option<String> {
+    let error = failed.err()?;
+    let (nested, _) = error.strip_prefix("nested `")?.split_once('`')?;
+    if !is_identifier(nested) {
+        return None;
+    }
+    let before = c.checkpoint();
+    let typed = define_geometry(c, "\0nested", rhs);
+    c.discard_since(before);
+    typed
+        .is_err_and(|typed| !unknown_command(&typed))
+        .then_some(error)
 }
 
 /// Keeps `rhs` as the source of every labelled object made since `from`.
@@ -3084,7 +3095,7 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
         let retried = with_argument_work(work_start, || {
             let (call, operands) = match evaluate_arguments(c, rhs) {
                 Ok(Some(evaluated)) => evaluated,
-                failed => return nested_error(failed).map(Err),
+                failed => return nested_error(c, failed, rhs).map(Err),
             };
             Some(match exec_geometry_slots(c, &slots, &call) {
                 Ok(output) => Ok(output),
