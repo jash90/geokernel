@@ -222,6 +222,12 @@ pub(crate) fn work_deadline() -> u64 {
     WORK_DEADLINE.get()
 }
 
+/// The deadline of an evaluation that started when [`work_done`] was
+/// `start`: the limit in force, never past a deadline already shared.
+pub(crate) fn deadline_from(start: u64) -> u64 {
+    WORK_DEADLINE.get().min(start.saturating_add(limit()))
+}
+
 /// Changes whenever a bulk charge cannot fit under a shared deadline.
 pub(crate) fn shared_work_refusals() -> u64 {
     SHARED_WORK_REFUSALS.get()

@@ -93,7 +93,7 @@ mod eval;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
 mod inverse;
-pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units};
+pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units, deadline_from};
 pub(crate) use eval::{reserve_work, shared_work_refusals, with_work_deadline, work_deadline};
 #[doc(hidden)]
 pub use eval::{work_done, MAX_ELEMENTS, MAX_EVALUATION_WORK, MAX_OVERRUN};
