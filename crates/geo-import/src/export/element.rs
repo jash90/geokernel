@@ -487,7 +487,14 @@ impl<'a> Writer<'a> {
             // A point on a path the construction animates: the tag the
             // reference writes for a point that moves along its path.
             let mode = a.mode.code().to_string();
-            let mut attrs = vec![("step", "1")];
+            // the increment the point was given, or the reference's "1" for
+            // a point that has none
+            let step = if a.auto_step {
+                "1".to_owned()
+            } else {
+                number(a.step)
+            };
+            let mut attrs = vec![("step", step.as_str())];
             if let Some(speed) = speed_object.as_deref() {
                 attrs.push(("speed", speed));
             }
