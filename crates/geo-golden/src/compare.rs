@@ -176,7 +176,7 @@ pub fn compare_list(
             Element::Value(Kind::ImplicitCurve, value) if value.is_defined() => {
                 let (matrix, user, equation) =
                     got.implicit_at(c, k).ok_or("missing implicit curve data")?;
-                compare_implicit(w, matrix, user, &equation)
+                compare_implicit(w, matrix, user, &equation, false)
             }
             Element::Value(kind @ (Kind::Polygon | Kind::PolyLine), value) => {
                 let vertices = got.vertices_at(c, k).unwrap_or_default();
@@ -189,11 +189,46 @@ pub fn compare_list(
     Ok(Sign::NotApplicable)
 }
 
+/// The equation with the sign of every term changed (`-x+4y=9` to `x-4y=-9`).
+/// `equation` is compact: no spaces and no brackets.
+fn negated_equation(equation: &str) -> String {
+    equation
+        .split('=')
+        .map(|side| {
+            if side == "0" {
+                return side.to_owned();
+            }
+            let mut terms = String::new();
+            let mut previous = '=';
+            for (i, ch) in side.char_indices() {
+                // a sign in an exponent belongs to its number (`3E-5`, `x^-2`)
+                let sign = matches!(ch, '+' | '-') && !matches!(previous, 'E' | '^');
+                if i == 0 && ch != '-' {
+                    terms.push('-');
+                }
+                match ch {
+                    '-' if sign && i == 0 => {}
+                    '-' if sign => terms.push('+'),
+                    '+' if sign => terms.push('-'),
+                    _ => terms.push(ch),
+                }
+                previous = ch;
+            }
+            terms
+        })
+        .collect::<Vec<_>>()
+        .join("=")
+}
+
+/// With `either_sign`, an equation whose terms all have the opposite sign
+/// agrees as well: the reference takes the sign of a locus equation and of an
+/// envelope from its CAS, which depends on hash-set order (DIFFERENCES.md).
 fn compare_implicit(
     expected: &Expected,
     matrix: &[Vec<f64>],
     user: bool,
     actual: &str,
+    either_sign: bool,
 ) -> Result<Sign, String> {
     let Some(ExpectedData::Implicit {
         coefficients,
@@ -203,7 +238,15 @@ fn compare_implicit(
     else {
         return Err("unexpected defined implicit curve".into());
     };
-    if !implicit_matrices_agree(coefficients, matrix) {
+    let agrees = implicit_matrices_agree(coefficients, matrix);
+    let opposite = !agrees && either_sign && {
+        let negated: Vec<Vec<f64>> = matrix
+            .iter()
+            .map(|row| row.iter().map(|v| -v).collect())
+            .collect();
+        implicit_matrices_agree(coefficients, &negated)
+    };
+    if !agrees && !opposite {
         return Err(format!(
             "expected coefficients {coefficients:?}, got {matrix:?}"
         ));
@@ -230,7 +273,11 @@ fn compare_implicit(
         }
         normalized
     };
-    if compact(actual) != compact(equation) {
+    let mut got = compact(actual);
+    if opposite {
+        got = negated_equation(&got);
+    }
+    if got != compact(equation) {
         return Err(format!("expected equation {equation:?}, got {actual:?}"));
     }
     Ok(Sign::NotApplicable)
@@ -346,7 +393,7 @@ pub(crate) fn compare_extra(c: &Construction, id: Id, expected: &Expected) -> Re
             let actual = c
                 .formatted_equation(id)
                 .ok_or("missing implicit equation text")?;
-            return compare_implicit(expected, matrix, user, &actual);
+            return compare_implicit(expected, matrix, user, &actual, c.is_locus_equation(id));
         }
         Some(ExpectedData::Curve { .. }) => {
             return compare_curve(expected, &c.value(id), |t| c.curve_sample(id, t));
@@ -856,6 +903,34 @@ pub fn compare_arc(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_locus_equation_agrees_up_to_its_sign() {
+        assert_eq!(negated_equation("-x+4y=9"), "x-4y=-9");
+        assert_eq!(negated_equation("2x^2-3E-5xy+y^2=0"), "-2x^2+3E-5xy-y^2=0");
+        let mut expected = Expected {
+            legacy_angle_number: false,
+            kind: Kind::ImplicitCurve,
+            data: Some(ExpectedData::Implicit {
+                coefficients: vec![vec![-9.0, 4.0], vec![-1.0, 0.0]],
+                equation: "-x + 4y = 9".into(),
+                input_form: false,
+            }),
+        };
+        let matrix = [vec![9.0, -4.0], vec![1.0, 0.0]];
+        let opposite = |expected: &Expected, text: &str, either: bool| {
+            compare_implicit(expected, &matrix, false, text, either).is_ok()
+        };
+        assert!(opposite(&expected, "x - 4y = -9", true));
+        assert!(!opposite(&expected, "x - 4y = -9", false));
+        assert!(!opposite(&expected, "x - 4y = 9", true));
+        expected.data = Some(ExpectedData::Implicit {
+            coefficients: vec![vec![-9.0, 4.0], vec![1.0, 0.0]],
+            equation: "x + 4y = 9".into(),
+            input_form: false,
+        });
+        assert!(!opposite(&expected, "x - 4y = -9", true));
+    }
     use geo_kernel::algo::conic_nd::ConicType;
 
     fn num(v: f64) -> Expected {

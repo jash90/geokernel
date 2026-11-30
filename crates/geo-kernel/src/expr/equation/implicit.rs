@@ -128,6 +128,13 @@ impl Construction {
             .then_some(&record.coefficients)
     }
 
+    /// Whether the object is the equation of a `LocusEquation` or an
+    /// `Envelope` command, whose overall sign carries no meaning.
+    pub fn is_locus_equation(&self, id: Id) -> bool {
+        matches!(self.def(id), Def::ImplicitCurve(index)
+            if matches!(self.implicit_curves[index as usize].1.source, Source::LocusEquation(_)))
+    }
+
     /// A cache key for the current implicit coefficients.
     pub fn implicit_revision(&self, id: Id) -> Option<u64> {
         let Def::ImplicitCurve(index) = self.def(id) else {
