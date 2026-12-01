@@ -638,6 +638,21 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
         ui.set_min_width(240.0);
         ui.heading(tool.caption());
         if slider {
+            // `rbNumber` / `rbInteger` set the interval of their kind.
+            ui.horizontal(|ui| {
+                let mut integer = app.slider_integer;
+                ui.radio_value(&mut integer, false, "Liczba");
+                ui.radio_value(&mut integer, true, "Liczba całkowita");
+                if integer != app.slider_integer {
+                    app.slider_integer = integer;
+                    let (min, max, step) = if integer {
+                        crate::tools::SliderOptions::INTEGER
+                    } else {
+                        crate::tools::SliderOptions::NUMBER
+                    };
+                    app.control_fields = [min, max, step].map(|v| v.to_string());
+                }
+            });
             egui::Grid::new("slider_fields").show(ui, |ui| {
                 for (label, field) in ["Minimum", "Maksimum", "Krok"]
                     .into_iter()
@@ -648,15 +663,32 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
                 }
             });
-            if let [Some(min), Some(max), Some(step)] =
-                app.control_fields.each_ref().map(|s| parse_number(s))
-            {
-                if min < max && step > 0.0 {
-                    numbers = Some((min, max, step));
+            ui.horizontal(|ui| {
+                let label = ui.label("Szerokość");
+                ui.text_edit_singleline(&mut app.slider_width)
+                    .labelled_by(label.id);
+            });
+            ui.checkbox(&mut app.slider_fixed, "Ustalony");
+            if let ([Some(min), Some(max), Some(step)], Some(width)) = (
+                app.control_fields.each_ref().map(|s| parse_number(s)),
+                parse_number(&app.slider_width),
+            ) {
+                if min < max && step > 0.0 && width > 0.0 {
+                    numbers = Some(crate::tools::SliderOptions {
+                        min,
+                        max,
+                        step,
+                        width,
+                        fixed: app.slider_fixed,
+                        integer: app.slider_integer,
+                    });
                 }
             }
             if numbers.is_none() {
-                ui.colored_label(theme::ERROR, "Podaj rosnący zakres i dodatni krok.");
+                ui.colored_label(
+                    theme::ERROR,
+                    "Podaj rosnący zakres, dodatni krok i dodatnią szerokość.",
+                );
             }
         } else if text {
             let caption = ui.label("Treść");
@@ -711,8 +743,8 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
     if confirm {
         let c = app.wb.construction();
         let taken = |label: &str| c.id(label).is_some();
-        let outcome = if let Some((min, max, step)) = numbers {
-            app.tool.finish_slider(min, max, step, taken)
+        let outcome = if let Some(options) = numbers {
+            app.tool.finish_slider_with(options, taken)
         } else if text {
             app.tool.finish_text(&app.control_fields[0], taken)
         } else if button {

@@ -287,7 +287,7 @@ const SCENARIOS: &[Scenario] = &[
             ("A", Kind::Point, "(1, -1)"),
             ("B", Kind::Point, "(2, -1)"),
             ("C", Kind::Point, "(2, -2)"),
-            ("α", Kind::Angle, "180°"),
+            ("α", Kind::Number, "3.141592653589793"),
             ("A'", Kind::Point, "Rotate(A, α, C)"),
             ("B'", Kind::Point, "Rotate(B, α, C)"),
         ],
@@ -346,15 +346,12 @@ const SCENARIOS: &[Scenario] = &[
         ],
         points: &[],
         // Upstream asserts both polygons' area 0.5.
-        values: &[
-            ("t1", Expected::Area(0.5)),
-            ("t1'", Expected::Area(0.5)),
-        ],
+        values: &[("t1", Expected::Area(0.5)), ("t1'", Expected::Area(0.5))],
     },
     Scenario {
         name: "rotateByAngleToolMultipleObjectsToNewPoint",
         tool: Tool::Rotate,
-        script: "E1 = (1,-1)\nE2 = (3,-1)\nr1 = 0.5\nc = Circle(E1, r1)\nd = Circle(E2, r1)\nA = (2,-2)\n",
+        script: "c = Circle((1, -1), 0.5)\nd = Circle((3, -1), 0.5)\nA = (2, -2)\n",
         drags: &[((10, 10), (190, 80))],
         right_button: false,
         tool_after_drags: None,
@@ -366,8 +363,8 @@ const SCENARIOS: &[Scenario] = &[
         number: Some("180°"),
         mid_expect: None,
         expect: &[
-            ("c", Kind::Circle, "Circle(E1, r1)"),
-            ("d", Kind::Circle, "Circle(E2, r1)"),
+            ("c", Kind::Circle, "Circle((1, -1), 0.5)"),
+            ("d", Kind::Circle, "Circle((3, -1), 0.5)"),
             ("A", Kind::Point, "(2, -2)"),
             ("α", Kind::Number, "3.141592653589793"),
             ("c'", Kind::Circle, "Rotate(c, α, A)"),

@@ -2920,14 +2920,16 @@ pub(crate) fn parse_def(c: &Construction, rhs: &str) -> Result<Def, String> {
             let first = obj(args[0])?;
             let second = obj(args[1])?;
             // GeoGebra: `Line(P, l)` is the parallel to `l` through `P`.
-            Ok(if matches!(c.kind(second), Kind::Line | Kind::Segment) {
-                Def::Parallel {
-                    through: first,
-                    to: second,
-                }
-            } else {
-                Def::Line(first, second)
-            })
+            Ok(
+                if matches!(c.kind(second), Kind::Line | Kind::Segment | Kind::Function) {
+                    Def::Parallel {
+                        through: first,
+                        to: second,
+                    }
+                } else {
+                    Def::Line(first, second)
+                },
+            )
         }
         ("Segment", 2) => Ok(Def::Segment(obj(args[0])?, obj(args[1])?)),
         ("Midpoint" | "Center", 2) => Ok(Def::Midpoint(obj(args[0])?, obj(args[1])?)),

@@ -158,6 +158,10 @@ pub struct App {
     pub animation_work: Option<std::time::Duration>,
     pub view_request: Option<ViewRequest>,
     pub drag: Option<Drag>,
+    /// The move tool's press fell on one of several selected objects.
+    pub press_multiple: bool,
+    /// Alt was held at the move tool's press.
+    pub press_alt: bool,
     /// The pointer automaton of the graphics view.
     pub gesture: Gesture,
     /// The sizes of the input profile chosen at start.
@@ -208,6 +212,11 @@ pub struct App {
     /// The text of the number dialog.
     pub number_text: String,
     pub control_fields: [String; 3],
+    /// The slider dialog's choices beside its interval: an integer slider,
+    /// the width of the track (text) and whether the slider is fixed.
+    pub slider_integer: bool,
+    pub slider_width: String,
+    pub slider_fixed: bool,
     pub control_focus: bool,
     pub inspector: Option<crate::editor::Inspector>,
     pub image_request: Option<crate::editor::ImageRequest>,
@@ -390,6 +399,8 @@ impl App {
             animation_work: None,
             view_request: Some(ViewRequest::Initial),
             drag: None,
+            press_multiple: false,
+            press_alt: false,
             gesture: Gesture::new(&Metrics::desktop()),
             metrics: Metrics::desktop(),
             tool: ToolState::new(Tool::Move),
@@ -422,6 +433,9 @@ impl App {
             selection_buffer: Vec::new(),
             number_text: String::new(),
             control_fields: Default::default(),
+            slider_integer: false,
+            slider_width: String::new(),
+            slider_fixed: false,
             control_focus: false,
             inspector: None,
             image_request: None,
@@ -829,7 +843,7 @@ impl App {
                         self.wb.move_pending_point(id, x, y);
                     }
                     self.select_only(new);
-                    if self.tool.tool() == Tool::SegmentFixed {
+                    if self.tool.tool() == Tool::SegmentFixed || self.tool.tool().is_transform() {
                         self.wb.end_tool_use();
                     }
                     self.apply_pick(*then);
@@ -882,12 +896,13 @@ impl App {
                     }
                 }
             }
-            Outcome::Relation([a, b]) => {
+            Outcome::Relation(labels) => {
                 let c = self.wb.construction();
-                self.relation_report = c
-                    .id(&a)
-                    .zip(c.id(&b))
-                    .and_then(|(a, b)| c.compare_objects(a, b));
+                self.relation_report = labels
+                    .iter()
+                    .map(|label| c.id(label))
+                    .collect::<Option<Vec<_>>>()
+                    .and_then(|ids| c.compare_many(&ids));
             }
             Outcome::RigidCopy(_) => unreachable!("polygon copy resolves its view before applying"),
             Outcome::AskNumber(request) => {
@@ -902,7 +917,7 @@ impl App {
             }
             Outcome::ToggleVisible(label) => {
                 if let Some(id) = self.wb.construction().id(&label) {
-                    self.wb.toggle_visible(id);
+                    self.wb.toggle_visible_in_mode(id);
                 }
             }
             Outcome::Select(label) => {

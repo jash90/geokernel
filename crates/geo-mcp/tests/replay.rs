@@ -356,6 +356,19 @@ impl Window {
             let Some(id) = object["name"].as_str().and_then(|name| c.id(name)) else {
                 continue;
             };
+            // The recorder types a conic by its state (`Session.typeOf`):
+            // one that is a circle is recorded as a circle.
+            if c.kind(id) == Kind::Conic {
+                if let Some(conic) = c
+                    .conic(id)
+                    .filter(|conic| conic.defined && conic.ty == geo_kernel::ConicType::Circle)
+                {
+                    object["type"] = json!("circle");
+                    object["coords"] = json!({
+                        "cx": conic.midpoint[0], "cy": conic.midpoint[1], "r": conic.half_axes[0],
+                    });
+                }
+            }
             if c.kind(id) == Kind::Point {
                 object["label_visible"] = json!(c.drawing_style(id).show_label);
                 object["auxiliary"] = json!(wb.auxiliary_object(id));
@@ -443,6 +456,15 @@ fn tool_name(mode: i64) -> Option<&'static str> {
         65 => "polyline",
         70 => "vector_polygon",
         71 => "create_list",
+        13 => "tangents",
+        29 => "reflect_point",
+        30 => "reflect_line",
+        31 => "translate",
+        32 => "rotate",
+        33 => "dilate",
+        38 => "distance",
+        44 => "polar",
+        54 => "reflect_circle",
         _ => return None,
     })
 }
@@ -1449,7 +1471,14 @@ fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mu
         };
         for &field in fields {
             let actual = &actual["coords"][field];
-            if !same(num(actual), num(&geo[field])) {
+            // The recorder's `area` is unsigned; the kernel's polygon value
+            // is the signed area.
+            let got = if kind == "polygon" {
+                num(actual).abs()
+            } else {
+                num(actual)
+            };
+            if !same(got, num(&geo[field])) {
                 diffs.push(format!(
                     "{when}: {name} {field} is {actual}, reference {}",
                     geo[field]
@@ -1924,7 +1953,7 @@ fn the_observed_pointer_scenarios_replay() {
         ));
         captured_passes += usize::from(!scenarios().any(|scenario| scenario["name"] == name));
     }
-    assert_eq!((captured_passes, recaptured, bounded), (24, 5, 4));
+    assert_eq!((captured_passes, recaptured, bounded), (59, 5, 4));
     for s in scenarios() {
         let name = s["name"].as_str().unwrap();
         assert!(
@@ -2024,7 +2053,7 @@ fn the_observed_pointer_scenarios_replay() {
     assert_eq!((replayed, ours), (107, 4), "scenarios replayed");
     let unique_replayed = replayed + ours + captured_passes;
     let unique_scenarios = names.len() + captures.len() - recaptured;
-    assert_eq!((unique_replayed, unique_scenarios), (135, 139));
+    assert_eq!((unique_replayed, unique_scenarios), (170, 174));
     println!(
         "{replayed} reference cases, {ours} application expectations, 0 skipped; \
          {unique_replayed} unique replays, {bounded} over the shape cap"

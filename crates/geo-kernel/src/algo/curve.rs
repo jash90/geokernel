@@ -1229,6 +1229,36 @@ pub fn plot(c: &Construction, id: Id, frame: &crate::plot::Frame) -> Vec<crate::
 }
 
 impl Construction {
+    /// Whether a piece between two consecutive samples that [`plot`] draws
+    /// through (a nonfinite sample breaks the run) satisfies `meets`; within
+    /// one evaluation allowance, so a hit test costs no more than a draw.
+    pub fn curve_any_piece(
+        &self,
+        id: Id,
+        mut meets: impl FnMut((f64, f64), (f64, f64)) -> bool,
+    ) -> bool {
+        const PIECES: u32 = 512;
+        let Some(curve) = Cartesian::new(self, id) else {
+            return false;
+        };
+        let mut previous: Option<(f64, f64)> = None;
+        for i in 0..=PIECES {
+            if !curve.has_budget() {
+                return false;
+            }
+            let f = f64::from(i) / f64::from(PIECES);
+            let at = Some(curve.value(curve.start * (1.0 - f) + curve.end * f))
+                .filter(|&(x, y)| x.is_finite() && y.is_finite());
+            if let (Some(a), Some(b)) = (previous, at) {
+                if meets(a, b) {
+                    return true;
+                }
+            }
+            previous = at;
+        }
+        false
+    }
+
     /// Evaluates a Cartesian curve at its parameter and keeps finite points.
     pub fn curve_point(&self, id: Id, parameter: f64) -> Option<(f64, f64)> {
         self.curve_sample(id, parameter)

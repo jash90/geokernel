@@ -74,7 +74,7 @@ use crate::algo::predicate::PredicateDef;
 use crate::algo::transform::TransformDef;
 use crate::algo::vector::VectorDef;
 use crate::algo::{
-    self, check_index, join, line_through, Group, Parents, CIRCLE, LINE, LINE_LIKE, NUMBER, POINT,
+    self, check_index, join, line_through, Group, Parents, CIRCLE, LINE, NUMBER, POINT,
 };
 use crate::expr::{self, ExprDef};
 use std::cmp::Reverse;
@@ -4042,6 +4042,15 @@ impl Construction {
         }
     }
 
+    /// The object whose command also made `id` (the polygon of a side or of
+    /// a vertex it made), if `id` is such an output.
+    pub fn output_owner(&self, id: Id) -> Option<Id> {
+        match self.element_of.get(id.0) {
+            Some(ProtocolEntry::Output(owner)) => Some(Id(*owner as usize)),
+            _ => None,
+        }
+    }
+
     fn output_entry(&self, owner: Id) -> ProtocolEntry {
         match self.element_of[owner.0] {
             ProtocolEntry::Hidden => ProtocolEntry::Hidden,
@@ -6434,6 +6443,15 @@ impl Construction {
         expr::compare_objects(self, &[a, b])
     }
 
+    /// The relation report of two to four objects (`app.showRelation` with
+    /// the points a selection rectangle of the relation tool encloses).
+    pub fn compare_many(&self, objects: &[Id]) -> Option<Vec<algo::predicate::RelationReport>> {
+        if !(2..=4).contains(&objects.len()) || objects.iter().any(|id| id.index() >= self.len()) {
+            return None;
+        }
+        expr::compare_objects(self, objects)
+    }
+
     /// The current numerical findings of a Relation command.
     pub fn relation_reports(&self, id: Id) -> Option<Vec<algo::predicate::RelationReport>> {
         expr::relation_reports(self, id)
@@ -6520,8 +6538,9 @@ impl Construction {
                 self.expect(q, POINT)
             }
             Def::Perpendicular { through, to } | Def::Parallel { through, to } => {
+                // A function is a direction too (`Lineable2D`).
                 self.expect(through, POINT)?;
-                self.expect(to, LINE_LIKE)
+                self.expect(to, &[Kind::Line, Kind::Segment, Kind::Function])
             }
             Def::CircleThrough { center, through } => {
                 self.expect(center, POINT)?;

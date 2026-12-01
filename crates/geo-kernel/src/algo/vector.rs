@@ -287,6 +287,11 @@ pub(crate) fn raw_or_undefined(c: &Construction, id: Id) -> Option<(f64, f64, f6
     c.raw_carrier(id).or_else(|| undefined_raw(c, id))
 }
 
+/// The raw coefficients of a direction line, or of a function taken as one.
+fn raw_or_function(c: &Construction, id: Id) -> Option<(f64, f64, f64)> {
+    raw_or_undefined(c, id).or_else(|| super::basic::function_carrier(c, id))
+}
+
 /// GeoGebra's raw coefficients of a line or ray that the kernel holds as
 /// undefined.
 ///
@@ -327,10 +332,10 @@ pub(crate) fn undefined_definition(c: &Construction, def: &Def) -> Option<(f64, 
             Some((gx, gy, -((a.0 + b.0) * gx + (a.1 + b.1) * gy) / 2.0))
         }
         Def::Parallel { through, to } => {
-            super::basic::raw_parallel(c, through, raw_or_undefined(c, to)?)
+            super::basic::raw_parallel(c, through, raw_or_function(c, to)?)
         }
         Def::Perpendicular { through, to } => {
-            super::basic::raw_perpendicular(c, through, raw_or_undefined(c, to)?)
+            super::basic::raw_perpendicular(c, through, raw_or_function(c, to)?)
         }
         Def::Vector(VectorDef::Translate { src, by, .. }) => {
             // `GeoLine.translate`.

@@ -14,7 +14,7 @@ fn existing_point(k: Option<Kind>) -> bool {
 }
 
 /// A line or a segment (the kernel takes both wherever a line is expected).
-fn line_like(k: Option<Kind>) -> bool {
+pub(super) fn line_like(k: Option<Kind>) -> bool {
     matches!(k, Some(Kind::Line | Kind::Segment))
 }
 
@@ -89,6 +89,85 @@ pub(crate) fn intersection_pair(a: Kind, b: Kind) -> Option<bool> {
     }
 }
 
+/// What the intersect tool takes, in the order it selects them from the
+/// objects under one click (`EuclidianController.intersect`: lines, conics,
+/// functions, implicit curves, polygons, polylines, curves).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub(crate) enum Cut {
+    Linear,
+    Conic,
+    Function,
+    Implicit,
+    Polygon,
+    Polyline,
+    Curve,
+}
+
+pub(crate) fn cut_of(kind: Kind) -> Option<Cut> {
+    Some(match kind {
+        Kind::Line | Kind::Segment | Kind::Ray => Cut::Linear,
+        Kind::Circle | Kind::Conic => Cut::Conic,
+        Kind::Function => Cut::Function,
+        Kind::ImplicitCurve => Cut::Implicit,
+        Kind::Polygon => Cut::Polygon,
+        Kind::PolyLine => Cut::Polyline,
+        Kind::Curve => Cut::Curve,
+        _ => return None,
+    })
+}
+
+/// Which object of a pair the intersect tool's command names first: the
+/// argument order of the `AlgoDispatcher` call of each branch of
+/// `EuclidianController.intersect` (an implicit curve, then a function,
+/// then a line, then a conic); a pair of one class keeps the click order.
+pub(crate) fn cut_arg_rank(kind: Kind) -> u8 {
+    match cut_of(kind) {
+        Some(Cut::Implicit) => 0,
+        Some(Cut::Function) => 1,
+        Some(Cut::Linear) => 2,
+        Some(Cut::Conic) => 3,
+        _ => 4,
+    }
+}
+
+/// Whether the intersect tool intersects `a` with `b`: the pairs of the
+/// branches of `EuclidianController.intersect`.
+pub(crate) fn cuts(a: Kind, b: Kind) -> bool {
+    use Cut::*;
+    let (Some(a), Some(b)) = (cut_of(a), cut_of(b)) else {
+        return false;
+    };
+    let (a, b) = (a.min(b), a.max(b));
+    matches!(
+        (a, b),
+        (Linear, _)
+            | (Conic, Conic | Function | Implicit)
+            | (Function, Function | Implicit | Polygon | Polyline)
+            | (Implicit, Implicit | Polygon | Polyline)
+            | (Polygon, Polygon)
+            | (Polyline, Polyline)
+            | (Curve, Curve)
+    )
+}
+
+/// Whether a click on a crossing of `a` and `b` makes the one point nearest
+/// the pointer (`singlePointWanted`, the pairs with an `...Single` algorithm);
+/// the other pairs make every point.
+pub(crate) fn cuts_single(a: Kind, b: Kind) -> bool {
+    use Cut::*;
+    let (Some(a), Some(b)) = (cut_of(a), cut_of(b)) else {
+        return false;
+    };
+    let (a, b) = (a.min(b), a.max(b));
+    matches!(
+        (a, b),
+        (Linear | Conic, Conic | Function | Implicit)
+            | (Function, Function | Implicit)
+            | (Implicit, Implicit)
+            | (Curve, Curve)
+    )
+}
+
 /// Whether `cand` (`None`: a new point on empty space) may be the next pick
 /// after `picks`.
 pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
@@ -125,8 +204,8 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         }
         Tool::AttachDetach => false,
         Tool::Intersect => match (first, cand) {
-            (None, Some(Kind::Line | Kind::Circle | Kind::Conic)) => true,
-            (Some(a), Some(b)) => n == 1 && intersection_pair(a, b).is_some(),
+            (None, Some(kind)) => cut_of(kind).is_some(),
+            (Some(a), Some(b)) => n == 1 && cuts(a, b),
             _ => false,
         },
         Tool::Midpoint => match n {
@@ -193,8 +272,11 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         },
         Tool::RegularPolygon => n < 2 && point(cand),
         Tool::CircleRadius => n == 0 && point(cand),
+        // A function is a direction too (`addSelectedFunction` in
+        // `parallel` and `orthogonal`; its slope when it is linear).
         Tool::Perpendicular | Tool::Parallel => {
-            n < 2 && ((point(cand) && !has(point)) || (direction(cand) && !has(direction)))
+            let along = |k: Option<Kind>| direction(k) || k == Some(Kind::Function);
+            n < 2 && ((point(cand) && !has(point)) || (along(cand) && !has(along)))
         }
         Tool::AngleBisector => match first {
             None => point(cand) || line_like(cand),
@@ -268,7 +350,7 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         },
         // The dilation makes no point (`dilateFromPoint`).
         Tool::Dilate => match n {
-            0 => transformable(cand),
+            0 => transformable(cand) || cand == Some(Kind::Function),
             1 => existing_point(cand),
             _ => false,
         },
@@ -411,12 +493,14 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
 }
 
 /// The script lines for complete `picks`: new free points first, then the
-/// number the tool asked for (`number`, in the kernel's unit), then the
+/// number the tool asked for (`number`, in the kernel's unit, unless an
+/// earlier result of the same click made it as `shared_number`), then the
 /// result.
 pub(super) fn build(
     tool: Tool,
     picks: &[Pick],
     number: Option<f64>,
+    shared_number: Option<&str>,
     is_taken: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
     let mut lines = Vec::new();
@@ -424,7 +508,8 @@ pub(super) fn build(
     let taken = |l: &str, allocated: &[String]| is_taken(l) || allocated.iter().any(|a| a == l);
     let kinds: Vec<Kind> = picks.iter().map(Pick::kind).collect();
     let args: Vec<String> = picks.iter().map(|p| p.label().to_owned()).collect();
-    let number_label = number
+    let fresh_number = number.filter(|_| shared_number.is_none());
+    let number_label = fresh_number
         .filter(|_| !matches!(tool, Tool::SegmentFixed | Tool::AngleFixed))
         .map(|v| {
             let label = if tool == Tool::Rotate {
@@ -435,7 +520,8 @@ pub(super) fn build(
             allocated.push(label.clone());
             lines.push(format!("{label} = {v}"));
             label
-        });
+        })
+        .or_else(|| shared_number.map(str::to_owned));
     let num = number_label.as_deref().unwrap_or("");
     let a = |i: usize| args[i].as_str();
     // The point (or line, or vector) first, the conic or curve second.
@@ -505,8 +591,11 @@ pub(super) fn build(
             format!("Locus({})", point_first()),
             Name::Fresh(Kind::Locus),
         ),
-        Tool::Intersect if kinds.contains(&Kind::Conic) => {
-            let (line, conic) = if kinds[0] == Kind::Line {
+        Tool::Intersect
+            if kinds.contains(&Kind::Conic)
+                && kinds.iter().any(|&k| cut_of(k) == Some(Cut::Linear)) =>
+        {
+            let (line, conic) = if kinds[0] != Kind::Conic {
                 (a(0), a(1))
             } else {
                 (a(1), a(0))
@@ -518,10 +607,17 @@ pub(super) fn build(
             }
             return lines;
         }
-        Tool::Intersect => (
-            format!("Intersect({}, {})", a(0), a(1)),
-            Name::Fresh(Kind::Point),
-        ),
+        Tool::Intersect => {
+            let (first, second) = if cut_arg_rank(kinds[1]) < cut_arg_rank(kinds[0]) {
+                (a(1), a(0))
+            } else {
+                (a(0), a(1))
+            };
+            (
+                format!("Intersect({first}, {second})"),
+                Name::Fresh(Kind::Point),
+            )
+        }
         Tool::Midpoint if matches!(kinds[0], Kind::Circle | Kind::Conic) => {
             (format!("Center({})", a(0)), Name::Fresh(Kind::Point))
         }
@@ -687,11 +783,15 @@ pub(super) fn build(
             format!("Dilate({}, {num}, {})", a(0), a(1)),
             Name::PrimeOf(0),
         ),
-        // The vector of two points is not named (`vectorND(null, ..)`).
-        Tool::Translate if args.len() == 3 => (
-            format!("Translate({}, Vector({}, {}))", a(0), a(1), a(2)),
-            Name::PrimeOf(0),
-        ),
+        // The vector of two points takes a default label
+        // (`vectorND(null, ..)` labels its output), as the recording
+        // `tool_translate_polygon_by_two_points` shows.
+        Tool::Translate if args.len() == 3 => {
+            let vector = next_label(Kind::Vector, |l| taken(l, &allocated));
+            lines.push(format!("{vector} = Vector({}, {})", a(1), a(2)));
+            allocated.push(vector.clone());
+            (format!("Translate({}, {vector})", a(0)), Name::PrimeOf(0))
+        }
         Tool::Translate => (format!("Translate({}, {})", a(0), a(1)), Name::PrimeOf(0)),
         Tool::Move
         | Tool::Slider

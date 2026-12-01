@@ -38,8 +38,8 @@ use crate::interact::{self, ViewTransform};
 use crate::options::Opt;
 use crate::rectangle::{self, Selection};
 use crate::tools::{
-    creates_by_drag, intersection_pair, new_points_on_objects, NewPoint, Outcome, Pick, Tool,
-    MAX_RIGID_VERTICES,
+    creates_by_drag, cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair,
+    new_points_on_objects, NewPoint, Outcome, Pick, Tool, MAX_RIGID_VERTICES,
 };
 use geo_kernel::kernel::{Id, Kind, Value};
 
@@ -160,11 +160,43 @@ fn polygon_area(c: &geo_kernel::Construction, polygon: Id, (x, y): (f64, f64)) -
     Outcome::Run(lines)
 }
 
+/// The tool names each output of a multi-output command with a default
+/// label (`setLabels(null, ..)`): `{f, g} = Tangent(A, c)`, not `f_1`, `f_2`,
+/// and `{A, B} = Intersect(f, c)`.
+fn label_each_output(
+    c: &geo_kernel::Construction,
+    lines: &mut [String],
+    kind: Kind,
+    is_taken: &dyn Fn(&str) -> bool,
+) {
+    let Some(last) = lines.last_mut() else {
+        return;
+    };
+    let Some((label, rhs)) = last.split_once(" = ") else {
+        return;
+    };
+    let Some(Ok(count)) = geo_kernel::script::multi_output_count(c, rhs) else {
+        return;
+    };
+    let mut names = vec![label.to_owned()];
+    while names.len() < count {
+        let next = crate::labels::next_label(kind, |l| is_taken(l) || names.iter().any(|n| n == l));
+        names.push(next);
+    }
+    if names.len() > 1 {
+        *last = format!("{{{}}} = {rhs}", names.join(", "));
+    }
+}
+
 fn rigid_copy_size(c: &geo_kernel::Construction, polygon: Id) -> Option<usize> {
     let mut left = CONSTRAINT_VERTEX_WORK;
     let count = c.vertices_with_work(polygon, &mut left)?.size_hint().0;
     (3..=MAX_RIGID_VERTICES).contains(&count).then_some(count)
 }
+
+/// The crossings a click of the intersect tool compares to find the one
+/// nearest the pointer.
+const MAX_SINGLE_CROSSINGS: usize = 64;
 
 /// The side of the eraser's square, in pixels
 /// (`EuclidianConstants.DEFAULT_ERASER_SIZE`).
@@ -184,6 +216,12 @@ pub struct ToolPress {
     /// moves.
     pub point: Option<Id>,
     attachment: Option<Id>,
+    /// The existing point a press of the circle with radius tool found: the
+    /// release decides between the radius dialog and a drag radius.
+    pub radius_center: Option<Id>,
+    /// A transformation tool's press on empty space: a drag pulls a
+    /// selection rectangle, a click acts on its release.
+    pub empty: bool,
 }
 
 /// The kinds a new point can be put on (`Path` in the reference; polygons
@@ -285,6 +323,71 @@ impl App {
             },
             None => NewPoint::Free(x, y),
         }
+    }
+
+    /// A click of the intersect tool on two objects at once completes it
+    /// (`singlePointWanted`: the click selects both): the crossing nearest
+    /// the pointer for the pairs with a single point
+    /// (`getClosestPointIndex`), every crossing for the others.
+    fn intersect_crossing(
+        &mut self,
+        t: &ViewTransform,
+        pos: (f64, f64),
+        reach: &Reach,
+    ) -> Option<Outcome> {
+        let c = self.wb.construction();
+        let mut hits = hit::hits(c, t, pos, reach, |id| {
+            self.hittable(id) && cut_of(c.kind(id)).is_some()
+        });
+        // Stable: the selection order of the reference, nearest first within a kind.
+        hits.sort_by_key(|&id| cut_of(c.kind(id)));
+        let (a, b) = hits.iter().enumerate().find_map(|(i, &a)| {
+            hits[i + 1..]
+                .iter()
+                .find(|&&b| cuts(c.kind(a), c.kind(b)))
+                .map(|&b| (a, b))
+        })?;
+        let (a, b) = if cut_arg_rank(c.kind(b)) < cut_arg_rank(c.kind(a)) {
+            (b, a)
+        } else {
+            (a, b)
+        };
+        let single = cuts_single(c.kind(a), c.kind(b));
+        let (a, b) = (c.label(a).to_owned(), c.label(b).to_owned());
+        let (x, y) = t.screen_to_world(pos.0, pos.1);
+        let all = format!("Intersect({a}, {b})");
+        let mut rhs = all.clone();
+        if single {
+            let count = geo_kernel::script::multi_output_count(c, &all)
+                .and_then(Result::ok)
+                .unwrap_or(0)
+                .min(MAX_SINGLE_CROSSINGS);
+            let mut best: Option<(f64, usize)> = None;
+            for n in 1..=count {
+                if let Some((px, py)) = self.wb.probe_point(&format!("Intersect({a}, {b}, {n})")) {
+                    let d = (px - x).hypot(py - y);
+                    if best.is_none_or(|(bd, _)| d < bd) {
+                        best = Some((d, n));
+                    }
+                }
+            }
+            if let Some((_, n)) = best {
+                rhs = format!("Intersect({a}, {b}, {n})");
+            } else if count == 0 {
+                // Pairs without a closed form start at the pointer.
+                let seeded = format!("Intersect({a}, {b}, ({x}, {y}))");
+                if self.wb.probe_point(&seeded).is_some() {
+                    rhs = seeded;
+                }
+            }
+        }
+        let c = self.wb.construction();
+        let is_taken = |label: &str| c.id(label).is_some();
+        let label = crate::labels::next_label(Kind::Point, is_taken);
+        let mut lines = vec![format!("{label} = {rhs}")];
+        label_each_output(c, &mut lines, Kind::Point, &is_taken);
+        self.tool.reset();
+        Some(Outcome::Run(lines))
     }
 
     /// The intersection of `a` and `b` to use: `Some(None)` for the one
@@ -577,6 +680,12 @@ impl App {
                 return Outcome::Ignored;
             }
         }
+        if tool == Tool::Intersect && self.tool.picks().is_empty() {
+            if let Some(outcome) = self.intersect_crossing(t, pos, reach) {
+                self.apply_outcome(outcome.clone());
+                return outcome;
+            }
+        }
         let c = self.wb.construction();
         if tool == Tool::AttachDetach {
             let outcome = self.attach_detach_click(t, pos, reach);
@@ -788,6 +897,14 @@ impl App {
                 }
             }
         }
+        if let (Tool::Tangents | Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
+            let kind = if tool == Tool::Tangents {
+                Kind::Line
+            } else {
+                Kind::Point
+            };
+            label_each_output(c, lines, kind, &is_taken);
+        }
         if let Outcome::RigidCopy(label) = outcome {
             let c = self.wb.construction();
             let Some(size) = c.id(&label).and_then(|id| rigid_copy_size(c, id)) else {
@@ -816,7 +933,33 @@ impl App {
             acted: false,
             point: None,
             attachment: None,
+            radius_center: None,
+            empty: false,
         };
+        if self.tool.takes_selection_rectangle() {
+            let c = self.wb.construction();
+            if hit::pick(c, t, pos, reach, None, |id| self.hittable(id)).is_none() {
+                press.empty = true;
+                press.deferred = true;
+                return press;
+            }
+        }
+        if tool == Tool::CircleRadius
+            && self.tool.picks().is_empty()
+            && self.tool.asking().is_none()
+        {
+            // `switchModeForMousePressed`: a press on a point only marks the
+            // centre (`firstSelectedPoint`) and starts the preview.
+            let c = self.wb.construction();
+            press.radius_center = hit::pick(c, t, pos, reach, None, |id| {
+                self.hittable(id) && c.kind(id) == Kind::Point
+            });
+            if press.radius_center.is_some() {
+                press.deferred = true;
+                press.acted = true;
+                return press;
+            }
+        }
         if tool == Tool::AttachDetach {
             self.tool.observe_attachment_pointer(pos);
             if self.tool.attachment_at(pos) {
@@ -889,6 +1032,23 @@ impl App {
             }
             return;
         }
+        if press.empty {
+            let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
+            if distance < reach.threshold + reach.point_min {
+                self.tool_click(t, press.at, reach);
+            }
+            return;
+        }
+        if let Some(center) = press.radius_center {
+            let distance = (pos.0 - press.at.0).hypot(pos.1 - press.at.1);
+            if distance < reach.threshold + reach.point_min {
+                self.tool_click(t, press.at, reach);
+            } else {
+                let outcome = self.drag_radius_circle(t, center, pos);
+                self.apply_outcome(outcome);
+            }
+            return;
+        }
         if !creates_by_drag(self.tool.tool()) || self.tool.picks().len() != 1 {
             return;
         }
@@ -896,6 +1056,44 @@ impl App {
         let within = distance < reach.threshold + reach.point_min;
         if press.deferred || !within {
             self.tool_click(t, pos, reach);
+        }
+    }
+
+    /// The circle a drag of the circle with radius tool makes from the
+    /// centre it pressed to the release point (`wrapMouseReleased`,
+    /// `MODE_CIRCLE_POINT_RADIUS`): the radius is that distance, a number
+    /// of its own, and the circle one undo step.
+    fn drag_radius_circle(&mut self, t: &ViewTransform, center: Id, pos: (f64, f64)) -> Outcome {
+        let c = self.wb.construction();
+        let Value::Point { x, y } = c.value(center) else {
+            return Outcome::Ignored;
+        };
+        let (px, py) = t.screen_to_world(pos.0, pos.1);
+        let radius = (x - px).hypot(y - py);
+        if !radius.is_finite() {
+            return Outcome::Ignored;
+        }
+        let label = crate::labels::next_label(Kind::Circle, |l| c.id(l).is_some());
+        self.tool.reset();
+        Outcome::Run(vec![format!(
+            "{label} = Circle({}, {radius})",
+            c.label(center)
+        )])
+    }
+
+    /// The centre and the pointer of the preview circle of a drag of the
+    /// circle with radius tool, once the pointer left the point selection
+    /// distance (`circleRadiusDrag`).
+    pub fn radius_drag_preview(&self, pointer: (f64, f64), reach: &Reach) -> Option<(f64, f64)> {
+        let press = self.tool_press.as_ref()?;
+        let center = press.radius_center?;
+        let distance = (pointer.0 - press.at.0).hypot(pointer.1 - press.at.1);
+        if distance < reach.threshold + reach.point_min {
+            return None;
+        }
+        match self.wb.construction().value(center) {
+            Value::Point { x, y } => Some((x, y)),
+            _ => None,
         }
     }
 
@@ -913,11 +1111,29 @@ impl App {
         self.apply_outcome(outcome);
     }
 
-    /// What the fit line tool takes from a selection rectangle
-    /// (`HitDetector.setHits(rect)`: what is visible and lies inside it, in
-    /// drawing order): a list of points that is the only thing inside, else
-    /// the points inside, two at least.
-    fn rectangle_picks(&self, t: &ViewTransform, selection: &Selection) -> Vec<Pick> {
+    /// The relation tool's selection rectangle (`processSelectionRectangle`,
+    /// `MODE_RELATION`): the relation of the first four points it encloses,
+    /// two at least (`relation`: `addSelectedGeo(hits, 4)`); a lone list is
+    /// one object and shows nothing.
+    pub fn relation_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
+        let c = self.wb.construction();
+        let mut labels: Vec<String> = self
+            .rectangle_picks(t, selection)
+            .iter()
+            .filter(|pick| pick.kind() == Kind::Point)
+            .map(|pick| pick.label().to_owned())
+            .collect();
+        labels.truncate(4);
+        if labels.len() < 2 || labels.iter().any(|label| c.id(label).is_none()) {
+            return;
+        }
+        self.tool.reset();
+        self.apply_outcome(Outcome::Relation(labels));
+    }
+
+    /// What a selection rectangle holds (`HitDetector.setHits(rect)`):
+    /// every drawn object that lies inside it, in drawing order.
+    fn enclosed(&self, t: &ViewTransform, selection: &Selection) -> Vec<Id> {
         let c = self.wb.construction();
         let palette = self.wb.palette();
         let bounds = selection.bounds();
@@ -936,13 +1152,64 @@ impl App {
                     }
             })
             .collect();
+        hits.sort_unstable_by_key(|&id| c.drawing_order(id));
+        hits
+    }
+
+    /// The move tool's Alt selection rectangle (`processSelectionRectangle`,
+    /// its default branch): selects what lies inside, and puts the labels as
+    /// a list into the input row (`replaceInputSelection(" {A, B} ")`).
+    pub fn move_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
+        let mut ids = self.enclosed(t, selection);
+        ids.retain(|&id| self.wb.selection_allowed(id));
+        self.select_objects(&ids);
+        if ids.is_empty() {
+            return;
+        }
+        let c = self.wb.construction();
+        let labels: Vec<&str> = ids.iter().map(|&id| c.label(id)).collect();
+        let list = format!("{{{}}}", labels.join(", "));
+        self.insert_input(Some(list));
+    }
+
+    /// A transformation tool's selection rectangle
+    /// (`processSelectionRectangleForTransformations`): the transformable
+    /// objects inside, without the points and sides of a polygon, segment
+    /// or arc also inside (`removeParentPoints`), are selected and become
+    /// the objects the next picks transform.
+    pub fn transform_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
+        let mut ids = self.enclosed(t, selection);
+        let c = self.wb.construction();
+        ids.retain(|&id| self.tool.transforms(c.kind(id)));
+        let parents: Vec<Id> = ids
+            .iter()
+            .flat_map(|&id| parent_points(c, id, &ids))
+            .collect();
+        ids.retain(|id| !parents.contains(id));
+        let picks: Vec<Pick> = ids
+            .iter()
+            .map(|&id| Pick::Object {
+                label: c.label(id).to_owned(),
+                kind: c.kind(id),
+            })
+            .collect();
+        self.select_objects(&ids);
+        self.tool.set_group(picks);
+    }
+
+    /// What the fit line tool takes from a selection rectangle
+    /// (`HitDetector.setHits(rect)`: what is visible and lies inside it, in
+    /// drawing order): a list of points that is the only thing inside, else
+    /// the points inside, two at least.
+    fn rectangle_picks(&self, t: &ViewTransform, selection: &Selection) -> Vec<Pick> {
+        let c = self.wb.construction();
+        let mut hits = self.enclosed(t, selection);
         if !matches!(hits[..], [list] if c.kind(list) == Kind::List) {
             hits.retain(|&id| c.kind(id) == Kind::Point);
             if hits.len() < 2 {
                 hits.clear();
             }
         }
-        hits.sort_unstable_by_key(|&id| c.drawing_order(id));
         hits.into_iter()
             .map(|id| Pick::Object {
                 label: c.label(id).to_owned(),
@@ -993,6 +1260,31 @@ impl App {
         }
         deleted
     }
+}
+
+/// The objects that `removeParentPoints` drops when `id` is selected with
+/// them: the ends of a segment or ray, the points of an arc, the vertices of
+/// a polyline, and the vertices and sides of a polygon.
+fn parent_points<'a>(
+    c: &'a geo_kernel::Construction,
+    id: Id,
+    among: &'a [Id],
+) -> impl Iterator<Item = Id> + 'a {
+    let kind = c.kind(id);
+    let drops = matches!(
+        kind,
+        Kind::Segment | Kind::Ray | Kind::Arc | Kind::Sector | Kind::Polygon | Kind::PolyLine
+    );
+    among.iter().copied().filter(move |&other| {
+        let made_by = |owner: Id| c.output_owner(other) == Some(owner);
+        drops
+            && other != id
+            && match c.kind(other) {
+                Kind::Point => c.inputs(id).any(|p| p == other) || made_by(id),
+                Kind::Segment => kind == Kind::Polygon && made_by(id),
+                _ => false,
+            }
+    })
 }
 
 #[cfg(test)]
@@ -1279,11 +1571,71 @@ mod tests {
         app.release_tool(press, &t(), at(x, y), &reach);
     }
 
+    /// The intersect tool takes a curve and a line, names the line first
+    /// (`intersectLineCurve`) and labels each crossing.
+    #[test]
+    fn intersect_takes_a_curve_and_a_line() {
+        let mut app = app(
+            "c = Curve(t, 0.25t^2 - 5, t, -6, 6)\nb: y = -4",
+            Tool::Intersect,
+        );
+        click_tool(&mut app, 4.0, -1.0);
+        assert_eq!(app.tool.picks().len(), 1, "the curve is picked");
+        click_tool(&mut app, 7.0, -4.0);
+        let c = app.wb.construction();
+        assert_eq!(app.wb.definition("A"), Some("Intersect(b, c)"));
+        assert_eq!(point(c, "A"), (-2.0, -4.0));
+        assert_eq!(point(c, "B"), (2.0, -4.0));
+    }
+
     fn answer_tool(app: &mut App, value: f64) {
         let outcome = app
             .tool
             .finish_number(value, &|label| app.wb.construction().id(label).is_some());
         app.apply_outcome(outcome);
+    }
+
+    /// The parallel and perpendicular tools take a function as the
+    /// direction (`addSelectedFunction`): a linear one gives its slope.
+    #[test]
+    fn parallel_and_perpendicular_take_a_function() {
+        for (tool, command) in [
+            (Tool::Parallel, "Parallel"),
+            (Tool::Perpendicular, "Perpendicular"),
+        ] {
+            let mut app = app("f(x) = 2x + 1\nA = (4, 2)", tool);
+            click_tool(&mut app, 0.0, 1.0);
+            click_tool(&mut app, 4.0, 2.0);
+            let want = format!("{command}(A, f)");
+            assert_eq!(app.wb.definition("g"), Some(want.as_str()), "{tool:?}");
+            let c = app.wb.construction();
+            let Value::Line { a, b, c: z } = c.value(c.id("g").unwrap()) else {
+                panic!("not a line");
+            };
+            let slope = -a / b;
+            let expected = if tool == Tool::Parallel { 2.0 } else { -0.5 };
+            assert!((slope - expected).abs() < 1e-12, "{tool:?}: {slope}");
+            assert!((a * 4.0 + b * 2.0 + z).abs() < 1e-9);
+        }
+    }
+
+    /// The image of a function takes the next indexed form of its label
+    /// (`Transform.transformedGeoLabel`), not a primed one.
+    #[test]
+    fn dilating_a_function_names_the_image_with_an_index() {
+        let mut app = app("q(x) = 0.5x^2 - 4\nA = (1, 1)", Tool::Dilate);
+        click_tool(&mut app, 0.0, -4.0);
+        click_tool(&mut app, 1.0, 1.0);
+        answer_tool(&mut app, 2.0);
+        let image = app.wb.definition("q_1").map(str::to_owned);
+        assert!(
+            image
+                .as_deref()
+                .is_some_and(|d| d.starts_with("Dilate(q, ")),
+            "{image:?} in {:?}",
+            labels(&app)
+        );
+        assert!(app.wb.construction().id("q'").is_none());
     }
 
     #[test]
@@ -1623,6 +1975,131 @@ mod tests {
         assert!(!app.relation_report.as_ref().unwrap().is_empty());
         assert_eq!(labels(&app), ["A", "B"]);
         assert_eq!(app.wb.undo_depth(), (0, 0));
+    }
+
+    /// The slider dialog makes an integer slider `n` (`rbInteger`) with the
+    /// width and the fixed flag it was given, as one undo step.
+    #[test]
+    fn slider_dialog_takes_integer_width_and_fixed() {
+        let mut app = app("n = 3", Tool::Slider);
+        app.tool.begin_control((100.0, 100.0));
+        let (min, max, step) = crate::tools::SliderOptions::INTEGER;
+        let options = crate::tools::SliderOptions {
+            min,
+            max,
+            step,
+            width: 150.0,
+            fixed: true,
+            integer: true,
+        };
+        let outcome = {
+            let c = app.wb.construction();
+            app.tool.finish_slider_with(options, |l| c.id(l).is_some())
+        };
+        app.apply_outcome(outcome);
+        let c = app.wb.construction();
+        let i = c.id("i").expect("`n` is taken, so `i`");
+        assert_eq!(c.slider_interval(i), Some((1.0, 30.0)));
+        let style = c.slider_style(i);
+        assert_eq!(
+            (style.width, style.fixed, style.step),
+            (150.0, true, Some(1.0))
+        );
+        assert_eq!(c.value(i), Value::Number(1.0));
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+    }
+
+    /// A drag of the circle with radius tool from a point makes the circle
+    /// through the release point as one undo step; a click on the point
+    /// asks for the radius (`wrapMouseReleased`, `MODE_CIRCLE_POINT_RADIUS`).
+    #[test]
+    fn circle_radius_takes_the_radius_from_a_drag() {
+        let mut app = app("A = (1, 1)", Tool::CircleRadius);
+        let reach = reach(&app);
+        app.tool_press = Some(app.press_tool(&t(), at(1.0, 1.0), &reach));
+        assert!(
+            app.tool.asking().is_none(),
+            "the press only marks the centre"
+        );
+        assert_eq!(
+            app.radius_drag_preview(at(4.0, 5.0), &reach),
+            Some((1.0, 1.0))
+        );
+        let press = app.tool_press.take().unwrap();
+        app.release_tool(press, &t(), at(4.0, 5.0), &reach);
+        assert_eq!(app.wb.definition("c"), Some("Circle(A, 5)"));
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.tool.picks().is_empty());
+        click_tool(&mut app, 1.0, 1.0);
+        assert!(app.tool.asking().is_some(), "a click asks for the radius");
+    }
+
+    /// A selection rectangle of the relation tool reports on the points it
+    /// encloses, up to four (`processSelectionRectangle`, `MODE_RELATION`).
+    #[test]
+    fn relation_rectangle_reports_the_enclosed_points() {
+        let src = "A = (1, 1)\nB = (2, 1)\nC = (3, 1)\nD = (5, 5)";
+        let mut app = app(src, Tool::Relation);
+        app.relation_rectangle(&t(), &selection((0.5, 0.5), (3.5, 1.5)));
+        let c = app.wb.construction();
+        let ids: Vec<_> = ["A", "B", "C"].iter().map(|l| c.id(l).unwrap()).collect();
+        let report = app.relation_report.clone().expect("a report");
+        assert!(!report.is_empty());
+        assert_eq!(Some(report), c.compare_many(&ids));
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        let mut app = self::app(src, Tool::Relation);
+        app.relation_rectangle(&t(), &selection((4.5, 4.5), (5.5, 5.5)));
+        assert!(
+            app.relation_report.is_none(),
+            "one point compares with nothing"
+        );
+    }
+
+    fn definitions(app: &App) -> Vec<String> {
+        let c = app.wb.construction();
+        c.ids()
+            .filter_map(|id| app.wb.definition(c.label(id)).map(str::to_owned))
+            .collect()
+    }
+
+    /// A transformation's selection rectangle takes what lies inside but
+    /// the vertices and sides of a polygon inside (`removeParentPoints`);
+    /// the next pick transforms each of them, as one undo step.
+    #[test]
+    fn reflect_rectangle_transforms_each_selected_object() {
+        let src =
+            "A = (1, 1)\nB = (2, 1)\nC = (2, 2)\np = Polygon(A, B, C)\nD = (1.5, 3)\nM = (5, 5)";
+        let mut app = app(src, Tool::ReflectPoint);
+        app.transform_rectangle(&t(), &selection((0.5, 0.5), (2.5, 3.5)));
+        let mut selected = app.selected_labels();
+        selected.sort();
+        assert_eq!(selected, ["D", "p"]);
+        assert_eq!(app.wb.undo_depth(), (0, 0));
+        click_tool(&mut app, 5.0, 5.0);
+        let defs = definitions(&app);
+        for want in ["Reflect(p, M)", "Reflect(D, M)"] {
+            assert!(defs.iter().any(|d| d == want), "{want} in {defs:?}");
+        }
+        assert!(!defs.iter().any(|d| d == "Reflect(A, M)"), "{defs:?}");
+        assert_eq!(app.wb.undo_depth(), (1, 0));
+        assert!(app.undo());
+        assert_eq!(labels(&app).len(), src.lines().count() + 3);
+    }
+
+    /// The vector of two points is made once and translates every object
+    /// the rectangle chose (`translateByVector`).
+    #[test]
+    fn translate_rectangle_shares_the_vector_of_two_points() {
+        let src = "D = (1, 1)\nE = (2, 1)\nF = (5, 5)\nG = (6, 5)";
+        let mut app = app(src, Tool::Translate);
+        app.transform_rectangle(&t(), &selection((0.5, 0.5), (2.5, 1.5)));
+        click_tool(&mut app, 5.0, 5.0);
+        click_tool(&mut app, 6.0, 5.0);
+        let defs = definitions(&app);
+        for want in ["Vector(F, G)", "Translate(D, u)", "Translate(E, u)"] {
+            assert!(defs.iter().any(|d| d == want), "{want} in {defs:?}");
+        }
+        assert_eq!(defs.iter().filter(|d| d.starts_with("Vector(")).count(), 1);
     }
 
     #[test]

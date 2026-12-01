@@ -60,7 +60,7 @@ fn every_tool_works_with_real_clicks() {
             Tool::AngleFixed => ("α", Kind::Angle, "Angle(A, C, 0.7853981633974483)"),
             Tool::Extremum => ("A", Kind::Point, "Extremum(f)"),
             Tool::Roots => ("A", Kind::Point, "Root(f)"),
-            Tool::Intersect => ("F_{1}", Kind::Point, "Intersect(f, k)"),
+            Tool::Intersect => ("F", Kind::Point, "Intersect(f, k)"),
             Tool::Midpoint => ("F", Kind::Point, "Midpoint(A, B)"),
             Tool::Line => ("g", Kind::Line, "Line(A, C)"),
             Tool::Segment => ("g", Kind::Segment, "Segment(A, C)"),
@@ -70,7 +70,7 @@ fn every_tool_works_with_real_clicks() {
             Tool::Parallel => ("g", Kind::Line, "Parallel(C, f)"),
             Tool::Bisector => ("g", Kind::Line, "PerpendicularBisector(A, C)"),
             Tool::AngleBisector => ("g", Kind::Line, "AngleBisector(A, C, B)"),
-            Tool::Tangents => ("g_{1}", Kind::Line, "Tangent(C, k)"),
+            Tool::Tangents => ("g", Kind::Line, "Tangent(C, k)"),
             Tool::Polar => ("g", Kind::Line, "Polar(C, k)"),
             Tool::FitLine => ("g", Kind::Line, "FitLine({A, C})"),
             Tool::Polygon => ("t1", Kind::Polygon, "Polygon(A, B, C)"),
@@ -140,7 +140,8 @@ fn every_tool_works_with_real_clicks() {
                 Some(geo_kernel::Value::Point { x: 0.0, y: 2.0 })
             );
         }
-        let intersection_labels = [label, "F_{2}"];
+        // Each crossing gets a default label (`setLabels(null)`); G and H are taken.
+        let intersection_labels = [label, "I"];
         let expected_labels = if tool == Tool::Intersect {
             let added: Vec<_> = after
                 .iter()

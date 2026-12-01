@@ -5,6 +5,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoOrthoLinePointLine.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoVec3D.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoLine.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoFunction.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -14,7 +15,7 @@
 //! point is `(x, y, 1)` in GeoGebra's homogeneous coordinates.
 
 use super::{join, line_value, normalized_coefficients};
-use crate::kernel::{Construction, Id, Value};
+use crate::kernel::{Construction, Id, Kind, Value};
 
 /// `AlgoJoinPoints`: `GeoVec3D.lineThroughPoints(P, Q)`.
 pub(crate) fn line(c: &Construction, p: Id, q: Id) -> Option<Value> {
@@ -95,12 +96,29 @@ pub(crate) fn raw_parallel(
 /// `AlgoOrthoLinePointLine`: the cross product of `P` with the normal of
 /// the line, rescaled by powers of two into `[1e-2, 1e7]`.
 pub(crate) fn perpendicular(c: &Construction, through: Id, to: Id) -> Option<Value> {
-    let (x, y, z) = raw_perpendicular(c, through, c.raw_carrier(to)?)?;
+    let (x, y, z) = raw_perpendicular(c, through, carrier(c, to)?)?;
     line_value(x, y, z)
 }
 
 /// `AlgoLinePointLine`: the cross product of `P` with the direction of the line.
 pub(crate) fn parallel(c: &Construction, through: Id, to: Id) -> Option<Value> {
-    let (x, y, z) = raw_parallel(c, through, c.raw_carrier(to)?)?;
+    let (x, y, z) = raw_parallel(c, through, carrier(c, to)?)?;
     line_value(x, y, z)
+}
+
+/// The coefficients of a line, or of a function taken as one.
+fn carrier(c: &Construction, id: Id) -> Option<(f64, f64, f64)> {
+    c.raw_carrier(id).or_else(|| function_carrier(c, id))
+}
+
+/// A function as a line (`GeoFunction` as `Lineable2D`): `x` is the slope
+/// of a polynomial of degree one and `y` is -1. A function of any other
+/// degree has no slope (`getX` is NaN), so a line from it is undefined.
+pub(crate) fn function_carrier(c: &Construction, id: Id) -> Option<(f64, f64, f64)> {
+    if c.kind(id) != Kind::Function {
+        return None;
+    }
+    let p = c.function_polynomial(id)?;
+    let degree = p.iter().rposition(|&a| a != 0.0)?;
+    (degree == 1).then_some((p[1], -1.0, p[0]))
 }

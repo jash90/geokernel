@@ -330,3 +330,87 @@ fn a_fit_line_rectangle_move_costs_what_a_pointer_move_costs() {
         "the frames after it move the pointer"
     );
 }
+
+/// The relation tool drags the same rectangle from empty space; the release
+/// reports on the points inside it, up to four, and changes nothing
+/// (`processSelectionRectangle`, `MODE_RELATION`).
+#[test]
+fn relation_rectangle_reports_on_the_points_inside() {
+    let mut h = harness(&format!("{POINTS}D = (6, 2)\n"));
+    h.state_mut().select_tool(Tool::Relation);
+    let from = world(0.5, -0.5);
+    let to = world(3.5, -5.5);
+    moved(&mut h, from);
+    button(&mut h, from, true);
+    move_to(&mut h, from, to, 6);
+    assert!(
+        rectangle(&h),
+        "the relation tool pulls a selection rectangle"
+    );
+    button(&mut h, to, false);
+    h.run();
+    let c = h.state().wb.construction();
+    let ids: Vec<_> = ["A", "B", "C"].iter().map(|l| c.id(l).unwrap()).collect();
+    let report = h.state().relation_report.clone().expect("a report");
+    assert_eq!(Some(report), c.compare_many(&ids));
+    assert_eq!(labels(&h), ["A", "B", "C", "D"]);
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
+}
+
+/// The move tool with Alt held pulls a selection rectangle over empty space
+/// (`allowSelectionRectangle`): what lies inside is selected and listed in
+/// the input row. A drag on one of the selected objects then moves them all
+/// (`MoveMode.MULTIPLE_OBJECTS`), as one undo step.
+#[test]
+fn move_tool_alt_rectangle_selects_and_drags_the_selection() {
+    let mut h = harness(&format!("{POINTS}s = Segment(A, B)\n"));
+    h.state_mut().select_tool(Tool::Move);
+    let alt = |h: &mut Harness<'_, App>, pos: Pos2, pressed: bool| {
+        h.input_mut().events.push(Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::ALT,
+        });
+        h.step();
+    };
+    let from = world(0.5, -0.5);
+    let to = world(2.5, -3.5);
+    moved(&mut h, from);
+    alt(&mut h, from, true);
+    move_to(&mut h, from, to, 6);
+    assert!(rectangle(&h), "Alt pulls a selection rectangle");
+    alt(&mut h, to, false);
+    h.run();
+    let mut selected = h.state().selected_labels();
+    selected.sort();
+    assert_eq!(selected, ["A", "B", "s"]);
+    let input = h.state().input.clone();
+    assert!(
+        input.trim().starts_with('{') && input.contains("A") && input.contains("s"),
+        "{input:?}"
+    );
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
+
+    let (a, b) = (world(1.0, -1.0), world(2.0, -1.0));
+    moved(&mut h, a);
+    button(&mut h, a, true);
+    move_to(&mut h, a, b, 6);
+    button(&mut h, b, false);
+    h.run();
+    let point = |h: &Harness<'_, App>, label: &str| {
+        let c = h.state().wb.construction();
+        match c.value(c.id(label).unwrap()) {
+            geo_kernel::Value::Point { x, y } => (x, y),
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(point(&h, "A"), (2.0, -1.0));
+    assert_eq!(point(&h, "B"), (3.0, -3.0));
+    assert_eq!(point(&h, "C"), (3.0, -5.0));
+    assert_eq!(h.state().selected_labels().len(), 3);
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    h.state_mut().wb.undo();
+    assert_eq!(point(&h, "A"), (1.0, -1.0));
+    assert_eq!(point(&h, "B"), (2.0, -3.0));
+}

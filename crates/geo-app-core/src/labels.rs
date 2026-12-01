@@ -68,6 +68,12 @@ pub fn next_label(kind: Kind, is_taken: impl Fn(&str) -> bool) -> String {
     next_from(alphabet(kind), is_taken)
 }
 
+/// The name of an integer slider (`LabelManager.getNextIntegerLabel`):
+/// `n`, `i`, `j`, `k`, `l`, `m`, then the same letters indexed.
+pub fn next_integer_label(is_taken: impl Fn(&str) -> bool) -> String {
+    next_from("nijklm", is_taken)
+}
+
 /// `Construction.getIndexLabel("z")`, the name of a complex number:
 /// `z_{1}`, `z_{2}`, ..., where the short form `z_1` must be free too.
 pub fn complex_label(is_taken: impl Fn(&str) -> bool) -> String {
@@ -111,6 +117,15 @@ pub fn primed(source: &str, kind: Kind, is_taken: impl Fn(&str) -> bool) -> Stri
     let simple = source
         .chars()
         .all(|c| c.is_alphanumeric() || c == '_' || c == '\'');
+    if kind == Kind::Function {
+        // `Transform.transformedGeoLabel`: a function's image takes the
+        // next indexed form of its label (`getFreeLabel`), and a default
+        // label when that label has an index already.
+        if simple && !source.contains('_') {
+            return indexed(source, is_taken);
+        }
+        return next_label(kind, is_taken);
+    }
     if simple {
         let mut label = format!("{source}'");
         while is_taken(&label) {
@@ -124,6 +139,19 @@ pub fn primed(source: &str, kind: Kind, is_taken: impl Fn(&str) -> bool) -> Stri
         }
     }
     next_label(kind, is_taken)
+}
+
+/// `Construction.buildIndexedLabel`: `p_1` ... `p_9`, then `p_{10}` ...;
+/// an index below ten is free only when both its forms are.
+fn indexed(prefix: &str, is_taken: impl Fn(&str) -> bool) -> String {
+    (1..)
+        .find_map(|n: u32| {
+            let long = format!("{prefix}_{{{n}}}");
+            let short = format!("{prefix}_{n}");
+            let free = !is_taken(&long) && (n >= 10 || !is_taken(&short));
+            free.then_some(if n < 10 { short } else { long })
+        })
+        .expect("the indices are endless")
 }
 
 /// `LabelManager.getNextIndexedLabel`: the letters, then `X_1` ... `X_9`,

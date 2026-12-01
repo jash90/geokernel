@@ -762,7 +762,7 @@ impl App {
         self.focus_input = true;
     }
 
-    fn insert_input(&mut self, text: Option<String>) -> bool {
+    pub(crate) fn insert_input(&mut self, text: Option<String>) -> bool {
         let Some(text) = text else { return false };
         let cursor = self.input_cursor.min(self.input.chars().count());
         let at = self

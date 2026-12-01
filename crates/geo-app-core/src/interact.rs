@@ -148,6 +148,33 @@ pub fn free_input_points(c: &Construction, id: Id) -> Vec<Id> {
     points
 }
 
+/// The free points that a drag of the selected objects `ids` moves
+/// (`MoveGeos.moveObjects`): a free point itself, else the free input points
+/// of an object that moves by them, each once. Nothing moves when one of
+/// them is fixed (`containsLockedGeo`).
+pub fn selection_points(c: &Construction, ids: &[Id]) -> Vec<Id> {
+    let fixed = |id: Id| id.index() >= c.len() || c.appearance(id).fixed.unwrap_or(false);
+    if ids.iter().any(|&id| fixed(id)) {
+        return Vec::new();
+    }
+    let mut points: Vec<Id> = Vec::new();
+    let mut add = |p: Id| {
+        if !points.contains(&p) {
+            points.push(p);
+        }
+    };
+    for &id in ids {
+        if free_point(c, id) {
+            add(id);
+        } else if moves_by_input_points(c, id) {
+            c.inputs(id)
+                .filter(|&p| free_point(c, p))
+                .for_each(&mut add);
+        }
+    }
+    points
+}
+
 /// Whether the move tool can drag the object `id`
 /// (`EuclidianController.handleMovedElement`): a free point moves itself
 /// (`MoveMode.POINT`), a dependent object moves its free input points
@@ -211,6 +238,12 @@ pub enum Hold {
         start: (f64, f64),
         offset: (f64, f64),
     },
+    /// One of several selected objects: the free points they move by follow
+    /// the pointer's motion from `start` (`MoveMode.MULTIPLE_OBJECTS`,
+    /// `moveMultipleObjects`).
+    Selection {
+        start: (f64, f64),
+    },
     Rotation {
         center: (f64, f64),
         angle: f64,
@@ -256,6 +289,11 @@ pub enum Step {
     },
     /// Translate the free input points of the held object by `(dx, dy)`.
     Translate {
+        dx: f64,
+        dy: f64,
+    },
+    /// Translate the free points of every selected object by `(dx, dy)`.
+    TranslateSelection {
         dx: f64,
         dy: f64,
     },
@@ -403,6 +441,15 @@ impl Drag {
         })
     }
 
+    /// Starts dragging the selected objects by `id`, one of them, from the
+    /// press at `press` (`handleMovedElementMultiple`).
+    pub fn selection(id: Id, press: (f64, f64)) -> Drag {
+        Drag {
+            id,
+            hold: Hold::Selection { start: press },
+        }
+    }
+
     /// Starts dragging the label of `id`, whose offset is `old`, from the
     /// press at `press` (pixels).
     pub fn label(id: Id, old: (f64, f64), press: (f64, f64)) -> Drag {
@@ -523,6 +570,12 @@ impl Drag {
                 let (dx, dy) = (x - start.0, y - start.1);
                 *start = (x, y);
                 Step::Translate { dx, dy }
+            }
+            Hold::Selection { start } => {
+                let (x, y) = snap.capture(t.screen_to_world(sx, sy), (0.0, 0.0));
+                let (dx, dy) = (x - start.0, y - start.1);
+                *start = (x, y);
+                Step::TranslateSelection { dx, dy }
             }
             Hold::Label { old, start } => Step::Label {
                 x: old.0 + sx - start.0,
