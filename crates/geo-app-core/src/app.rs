@@ -9,6 +9,8 @@ use crate::interact::{Drag, Hold, ViewTransform};
 use crate::keyboard::Keyboard;
 use crate::layout::{Overlays, Regions};
 use crate::metrics::Metrics;
+use crate::options::{Opt, Plane};
+use crate::properties::EditError;
 use crate::snap::Snap;
 use crate::tools::{Outcome, Tool, ToolState, GROUPS};
 use crate::view::Camera;
@@ -39,13 +41,15 @@ impl Decor {
 }
 
 /// A change of view requested outside the drawing code.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ViewRequest {
     /// The view a document opens with.
     Initial,
     Standard,
     /// Fit all objects.
     Fit,
+    /// What the dimensions of the options dialog say.
+    Show(crate::view::Camera),
 }
 
 /// The rules where the window deliberately differs from the reference app
@@ -183,6 +187,9 @@ pub struct App {
     /// The graphics style bar is open.
     pub style_bar: bool,
     pub properties: Option<crate::properties::Dialog>,
+    pub options: Option<crate::options::Dialog>,
+    /// Where the preferences are kept, if the window was given a place.
+    pub preferences: Option<crate::preferences::Store>,
     pub property_selection: std::collections::BTreeSet<String>,
     /// The text of the number dialog.
     pub number_text: String,
@@ -256,12 +263,64 @@ impl App {
     /// `xscale` / `yscale` pixels per unit (on while the grid or the axes
     /// are shown; each axis captures by its own step).
     pub fn snap(&self, xscale: f64, yscale: f64) -> Snap {
-        Snap::new(
+        Snap::with_options(
             &self.metrics,
-            xscale,
-            yscale,
+            [xscale, yscale],
             self.decor.grid || self.decor.axes,
+            Opt::PointCapturing.code(self.wb.options()),
+            &Plane::of(self.wb.options()),
         )
+    }
+
+    /// Whether a dialog has the keyboard and the pointer.
+    pub fn modal(&self) -> bool {
+        self.properties.is_some() || self.options.is_some()
+    }
+
+    /// The borders of the view: left, right, bottom, top.
+    pub fn view_borders(&self) -> Option<[f64; 4]> {
+        let v = self.view.as_ref()?.1.view();
+        Some([v.xmin, v.xmax, v.ymin, v.ymax])
+    }
+
+    /// Moves one border of the view (`OptionsEuclidianD`, "Dimensions").
+    pub fn set_view_border(&mut self, at: usize, raw: &str) -> Result<(), EditError> {
+        let mut borders = self.view_borders().ok_or(EditError::InvalidValue)?;
+        let value = crate::options::expression(raw).ok_or(EditError::InvalidValue)?;
+        *borders.get_mut(at).ok_or(EditError::InvalidValue)? = value;
+        let [xmin, xmax, ymin, ymax] = borders;
+        let (rect, _) = self.view.as_ref().ok_or(EditError::InvalidValue)?;
+        let limits = self.rules.scale_limits;
+        let scales = [
+            f64::from(rect.width()) / (xmax - xmin),
+            f64::from(rect.height()) / (ymax - ymin),
+        ];
+        if scales
+            .iter()
+            .any(|&s| !(limits.min..=limits.max).contains(&s))
+        {
+            return Err(EditError::InvalidValue);
+        }
+        self.view_request = Some(ViewRequest::Show(crate::view::Camera {
+            cx: (xmin + xmax) / 2.0,
+            cy: (ymin + ymax) / 2.0,
+            xscale: scales[0],
+            yscale: scales[1],
+        }));
+        Ok(())
+    }
+
+    /// Gives the axes a ratio (`setCoordSystem` of "xAxis : yAxis").
+    pub fn set_axes_ratio(&mut self, raw: &str) -> Result<(), EditError> {
+        let ratio = crate::options::ratio(raw).ok_or(EditError::InvalidValue)?;
+        let mut camera = self.camera.ok_or(EditError::InvalidValue)?;
+        let limits = self.rules.scale_limits;
+        if !(limits.min..=limits.max).contains(&(camera.xscale * ratio)) {
+            return Err(EditError::InvalidValue);
+        }
+        camera.lock_ratio(ratio, limits);
+        self.view_request = Some(ViewRequest::Show(camera));
+        Ok(())
     }
 
     pub fn new(wb: Workbench, load_error: Option<String>) -> Self {
@@ -311,6 +370,8 @@ impl App {
             keyboard: Keyboard::default(),
             style_bar: false,
             properties: None,
+            options: None,
+            preferences: None,
             property_selection: Default::default(),
             number_text: String::new(),
             control_fields: Default::default(),

@@ -270,6 +270,10 @@ fn main_menu(app: &mut App, button: &Response) {
         }
         ui.checkbox(&mut app.decor.axes, text::label(Label::Axes));
         ui.checkbox(&mut app.decor.grid, text::label(Label::Grid));
+        if ui.button("Opcje…").clicked() {
+            app.options = Some(Default::default());
+            ui.close();
+        }
         if ui.button("Widok standardowy").clicked() {
             app.view_request = Some(ViewRequest::Standard);
             ui.close();

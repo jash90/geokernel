@@ -539,6 +539,8 @@ pub(crate) fn convert_with_assets(
             crate::protocol::through_step(&doc.items, step)
         });
     }
+    out.options = doc.options;
+    out.options.complete();
     out.view = doc.view;
     if out.settings.continuous {
         out.notes.push(

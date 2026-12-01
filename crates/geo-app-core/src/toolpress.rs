@@ -35,6 +35,7 @@
 use crate::app::App;
 use crate::hit::{self, Reach};
 use crate::interact::{self, ViewTransform};
+use crate::options::Opt;
 use crate::rectangle::{self, Selection};
 use crate::tools::{
     creates_by_drag, intersection_pair, new_points_on_objects, NewPoint, Outcome, Pick, Tool,
@@ -247,9 +248,10 @@ impl App {
                 self.decor
                     .axes
                     .then(|| {
-                        ["xAxis", "yAxis"]
+                        [("xAxis", Opt::XSelectable), ("yAxis", Opt::YSelectable)]
                             .into_iter()
-                            .filter_map(|name| c.id(name))
+                            .filter(|(_, option)| option.is_on(self.wb.options()))
+                            .filter_map(|(name, _)| c.id(name))
                             .find(|&id| hit::hit(c, id, t, pos, reach.threshold, reach).is_some())
                     })
                     .flatten()

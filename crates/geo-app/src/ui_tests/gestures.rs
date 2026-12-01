@@ -154,7 +154,8 @@ fn panning_to_a_distant_locus_draws_its_circle() {
     let meshes = h
         .ctx
         .tessellate(output.shapes.clone(), output.pixels_per_point);
-    let color = crate::theme::CURVE;
+    // the default opacity of a line
+    let color = crate::theme::CURVE.gamma_multiply(178.0 / 255.0);
     let mut bounds = egui::Rect::NOTHING;
     for primitive in meshes {
         if let egui::epaint::Primitive::Mesh(mesh) = primitive.primitive {

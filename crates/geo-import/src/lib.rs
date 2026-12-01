@@ -40,7 +40,9 @@
 
 pub mod archive;
 pub mod convert;
+pub mod defaults;
 pub mod export;
+pub mod options;
 mod properties;
 pub mod xml;
 
@@ -109,6 +111,10 @@ pub struct Imported {
     pub conditions: Vec<(String, String)>,
     /// The kernel settings of the file.
     pub settings: Settings,
+    /// The options of the file outside its construction.
+    pub options: options::Options,
+    /// The default styles of new objects, when the archive has them.
+    pub defaults: Option<defaults::Defaults>,
     /// The primary graphics view, when the file supplies its size and transform.
     pub view: Option<export::View>,
     /// Offsets of object labels, in graphics-view pixels.
@@ -296,6 +302,10 @@ pub fn import_for_replay(bytes: &[u8]) -> Result<Imported, ImportError> {
         match archive.javascript() {
             Ok(script) => imported.javascript = script,
             Err(error) => imported.notes.push(format!("JavaScript library: {error}")),
+        }
+        match defaults::Defaults::from_archive(&archive) {
+            Ok(styles) => imported.defaults = styles,
+            Err(error) => imported.notes.push(format!("Default styles: {error}")),
         }
     }
     Ok(imported)

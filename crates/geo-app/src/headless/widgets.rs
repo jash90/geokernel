@@ -248,7 +248,7 @@ fn rows(ctx: &Context, app: &App, out: &mut Vec<Widget>) {
     let shared = algebra::measures(ctx);
     let mut measures = shared.lock().unwrap_or_else(|e| e.into_inner());
     let mut formulas = None;
-    for row in app.wb.current_rows() {
+    for row in app.wb.shown_rows() {
         if !app.wb.at_step(row.id) {
             continue;
         }

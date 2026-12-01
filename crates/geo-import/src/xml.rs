@@ -175,6 +175,7 @@ pub struct Document {
     pub cas_visible: Option<bool>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
     pub protocol: crate::protocol::ProtocolSettings,
+    pub options: crate::options::Options,
     pub(crate) spreadsheet_cells: crate::spreadsheet::Cells,
     pub(crate) archive_spreadsheet_cells:
         std::collections::BTreeSet<geo_kernel::spreadsheet::Address>,
@@ -784,6 +785,7 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
     let mut views_depth = None;
     let mut spreadsheet_depth = None;
     let mut view = None;
+    let mut collector = crate::options::Collector::default();
     let mut depth = 0usize;
     let mut cas_depth = None;
     let mut cas_input = None;
@@ -823,6 +825,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 continue;
             }
             let child_depth = depth.saturating_sub(usize::from(!empty));
+            if !in_construction {
+                collector.visit(&mut doc.options, child_depth, e)?;
+            }
             if name == "spreadsheetView" && !in_construction && child_depth == 1 {
                 doc.spreadsheet_view.get_or_insert_with(Default::default);
                 spreadsheet_depth = (!empty).then_some(depth);

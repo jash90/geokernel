@@ -83,6 +83,7 @@ struct UndoState {
     view_only: bool,
     /// The axes and the grid before the step, when a script changed them.
     decor: Option<crate::app::Decor>,
+    options: Arc<geo_import::options::Options>,
 }
 
 #[derive(Default)]
@@ -99,6 +100,24 @@ pub struct Workbench {
     file_cas_visible: Option<bool>,
     file_spreadsheet_view: Option<geo_import::SpreadsheetView>,
     protocol_settings: geo_import::protocol::ProtocolSettings,
+    /// The options of the document outside its construction.
+    options: Arc<geo_import::options::Options>,
+    /// The options of the program, and those a new document starts with.
+    program: Arc<geo_import::options::Options>,
+    preferred: Arc<geo_import::options::Options>,
+    /// How the algebra rows write their numbers.
+    rows_format: crate::describe::Format,
+    /// The rows the algebra view shows, when they are not all of them in
+    /// the order of the construction, and what that was made from.
+    row_order: Option<Vec<u32>>,
+    row_order_at: Option<(usize, u64)>,
+    styles_changed: u64,
+    /// The default styles of new objects. They outlive the document, until
+    /// a file brings its own.
+    defaults: Arc<geo_import::defaults::Defaults>,
+    /// The place in the turn of the colours of functions. It outlives the
+    /// document and undo.
+    auto_color: usize,
     version: u64,
     /// Changes when a new document replaces the current one.
     pub(crate) document_generation: u64,
@@ -263,6 +282,7 @@ impl Workbench {
             camera: self.camera,
             view_only: false,
             decor: None,
+            options: self.options.clone(),
         }
     }
 
@@ -307,6 +327,7 @@ impl Workbench {
     /// called whenever objects were added, or the construction replaced.
     fn objects_changed(&mut self) {
         self.sides = OnceLock::new();
+        self.styles_changed += 1;
     }
 
     /// Revision of the construction and its edited properties.
@@ -353,6 +374,8 @@ impl Workbench {
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
         self.protocol_settings = Default::default();
+        self.options = self.preferred.clone();
+        self.apply_options();
         self.selected = None;
         self.undo.clear();
         self.gesture = None;
@@ -669,6 +692,9 @@ impl Workbench {
                             &line,
                         );
                         self.log.apply_hidden_requests(&mut self.construction);
+                        if added {
+                            self.style_new_objects(before);
+                        }
                         if let Some(first) = first.filter(|_| added) {
                             self.boundary_outputs.record(
                                 &self.construction,
@@ -827,6 +853,7 @@ impl Workbench {
         self.file_slider_animation.retain(|l, _| c.id(l).is_some());
         self.boundary_outputs = kept.boundary_outputs(&c);
         self.construction = c;
+        self.apply_options();
         self.objects_changed();
         self.log = kept;
         self.gesture = None;
@@ -1002,6 +1029,7 @@ impl Workbench {
             self.restore_state(next.log, true, Some(next.file_object_styles))?;
         }
         self.cas = next.cas;
+        self.restore_options(next.options);
         self.restored_view = next.camera.filter(|c| Some(*c) != self.camera);
         self.camera = next.camera.or(self.camera);
         self.restore_decor(next.decor);
@@ -1705,10 +1733,14 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+mod defaults;
+#[cfg(test)]
+mod defaults_tests;
 mod editor;
 mod file;
 #[cfg(test)]
 mod fill_tests;
+mod options;
 mod properties;
 mod protocol;
 mod rows;

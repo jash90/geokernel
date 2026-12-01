@@ -331,7 +331,8 @@ fn hit_with_work(
                 .contains_with_decoration(
                     (p.0 - center.0, center.1 - p.1),
                     c.angle_radius(id, angle, (tr.xscale() * tr.yscale()).sqrt()),
-                    c.appearance(id).right_angle.unwrap_or(true),
+                    c.appearance(id).right_angle.unwrap_or(true)
+                        && crate::describe::right_angle_style() != 0,
                 )
                 .then_some(HitType::Filling)
         }

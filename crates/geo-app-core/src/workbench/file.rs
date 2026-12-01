@@ -76,6 +76,11 @@ impl Workbench {
             self.file_view = imported.view;
             self.file_cas_visible = imported.cas_visible;
             self.file_spreadsheet_view = imported.spreadsheet_view;
+            self.options = std::sync::Arc::new(imported.options);
+            if let Some(defaults) = imported.defaults {
+                self.defaults = std::sync::Arc::new(defaults);
+            }
+            self.apply_options();
             self.label_offsets = imported.label_offsets;
             self.load_breakpoints();
             self.load_protocol(imported.protocol);
@@ -150,6 +155,8 @@ impl Workbench {
                     .map(String::as_str)
                     .collect(),
             ),
+            options: (*self.options).clone(),
+            defaults: (*self.defaults).clone(),
             cas_rows: self
                 .cas_rows()
                 .iter()
@@ -183,6 +190,7 @@ impl Workbench {
             traces: Some(self.traces().collect()),
             ..Presentation::default()
         };
+        crate::options::complete_grid(&mut presentation.options, presentation.view.scale);
         for id in self.object_ids() {
             let label = c.label(id);
             // An object from a file keeps the colour and opacity saved there.
@@ -822,6 +830,9 @@ mod tests {
             "inline.xml",
         )
         .unwrap();
+        // the file asks for the values alone
+        wb.set_option(crate::options::Opt::AlgebraStyle, "3")
+            .unwrap();
         let check = |wb: &mut Workbench| {
             let row = wb.rows().iter().find(|row| row.label == "s").unwrap();
             assert_eq!(row.head, "s = Segment(A, A + (2, 0))");
@@ -1945,6 +1956,8 @@ mod tests {
             ),
         ] {
             w.load_bytes(bytes, "text.ggb").unwrap();
+            w.set_option(crate::options::Opt::AlgebraStyle, "3")
+                .unwrap();
             let hidden = w.construction().id("hiddenText").unwrap();
             assert!(!w.is_visible(hidden));
             let rows = w.rows();

@@ -11,6 +11,11 @@
 use crate::geom::Rgba;
 
 pub const FREE_POINT: Rgba = Rgba::from_rgb(77, 77, 255);
+/// A point on a path or in a region.
+pub const BOUND_POINT: Rgba = Rgba::from_rgb(125, 125, 255);
+pub const COMPLEX: Rgba = Rgba::from_rgb(0, 0, 255);
+pub const INEQUALITY: Rgba = Rgba::from_rgb(0, 0, 255);
+pub const FUNCTION_NVAR: Rgba = Rgba::from_rgb(204, 0, 0);
 pub const DEPENDENT_POINT: Rgba = Rgba::from_rgb(0x6e, 0x6d, 0x73);
 pub const CURVE: Rgba = Rgba::from_rgb(0x1c, 0x1c, 0x1f);
 pub const POLYGON: Rgba = Rgba::from_rgb(153, 51, 0);

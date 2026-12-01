@@ -223,6 +223,13 @@ fn next_cell_in_first_row(label: &str) -> Option<String> {
 }
 
 impl NumberRounding {
+    /// `value` as text. A number that is not finite is its symbol.
+    pub fn text(self, value: f64) -> String {
+        let mut out = String::new();
+        self.write(&mut out, value);
+        out
+    }
+
     fn write(self, out: &mut String, value: f64) {
         match value {
             _ if value.is_nan() => out.push('?'),

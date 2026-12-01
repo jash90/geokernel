@@ -19,6 +19,7 @@ mod grid;
 mod icons;
 mod keyboard;
 mod latex;
+mod options;
 mod properties;
 mod protocol;
 mod script_editor;
@@ -86,6 +87,12 @@ impl Window {
         let mut app = App::new(wb, load_error);
         app.set_metrics(metrics);
         Window(app)
+    }
+
+    /// Sets where the preferences are kept.
+    pub fn with_preferences(mut self, store: Option<geo_app_core::preferences::Store>) -> Self {
+        self.0.preferences = store;
+        self
     }
 
     /// Sets the source path used to seed the Save As dialog. A table is

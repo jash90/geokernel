@@ -40,7 +40,7 @@ pub(crate) fn line_width(c: &Construction, id: Id, default: f32) -> f32 {
 const STROKE_STEPS: usize = 16;
 const LABEL_FONT: f32 = 16.0;
 
-mod appearance;
+pub(crate) mod appearance;
 pub(crate) mod charts;
 mod fill;
 mod hatch;
@@ -281,6 +281,7 @@ fn paint_layer<'c>(
         c.appearance(id)
             .line_opacity
             .or_else(|| saved_line(id)?.opacity)
+            .or_else(|| geo_app_core::style::line_opacity(c, id))
             .map_or(color, |alpha| {
                 color.gamma_multiply(alpha.clamp(0, 255) as f32 / 255.0)
             })
@@ -569,7 +570,27 @@ fn paint_layer<'c>(
                 }
             }
         };
-        if angle.is_right() && c.appearance(id).right_angle.unwrap_or(true) {
+        let mark = match angle.is_right() && c.appearance(id).right_angle.unwrap_or(true) {
+            true => crate::describe::right_angle_style(),
+            false => 0,
+        };
+        if mark == 3 {
+            // the offset corner of `RIGHT_ANGLE_STYLE_L`, never filled
+            let side = radius * std::f32::consts::FRAC_1_SQRT_2;
+            let corner = at(half, side * 0.4 * std::f32::consts::SQRT_2);
+            let points = vec![
+                corner + (at(angle.start, side) - vertex),
+                corner,
+                corner + (at(end, side) - vertex),
+            ];
+            if highlight > 0.0 {
+                painter.add(Shape::line(
+                    points.clone(),
+                    Stroke::new(8.0, col.gamma_multiply(highlight)),
+                ));
+            }
+            painter.add(Shape::line(points, stroke));
+        } else if mark == 1 {
             let side = radius * std::f32::consts::FRAC_1_SQRT_2;
             let points = vec![
                 vertex,
@@ -621,6 +642,9 @@ fn paint_layer<'c>(
                 ));
             }
             painter.add(Shape::closed_line(points, stroke));
+            if mark == 2 {
+                painter.circle_filled(at(half, radius / 1.7), stroke.width.max(1.0) + 0.5, col);
+            }
             // The decoration of an angle not shown as a right angle
             // (`DrawAngle.update`): an edit, else what the file saved.
             let marks = c
@@ -634,7 +658,7 @@ fn paint_layer<'c>(
                 })
                 .unwrap_or(0)
                 .min(7);
-            if marks != 0 {
+            if marks != 0 && mark == 0 {
                 appearance::angle_marks(
                     painter,
                     &at,
@@ -1361,6 +1385,9 @@ fn object_label<'a>(
     };
     let name = c.label(id);
     match resolve_label_mode(mode, i32::from(c.kind(id) == Kind::Angle)) {
+        1 if c.kind(id) == Kind::Point => {
+            Cow::Owned(format!("{}{}", crate::describe::point_sign(name), value()))
+        }
         1 => Cow::Owned(format!("{name} = {}", value())),
         2 => Cow::Owned(value()),
         3 => caption(),

@@ -2,16 +2,109 @@
 //! circle and conic equations. No UI types.
 
 use crate::text::{self, Label};
+use geo_kernel::kernel::control::NumberRounding;
 use geo_kernel::kernel::{Construction, Id, Value};
 use geo_kernel::ConicData;
+use std::cell::Cell;
 
-/// Two decimals with trailing zeros removed and never a negative zero.
+/// How the document writes its numbers, angles and points.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Format {
+    pub rounding: NumberRounding,
+    /// 0 degrees, 1 radians, 2 degrees, minutes and seconds.
+    pub angle_unit: u8,
+    /// 0 `A = (x, y)`, 1 `A(x | y)`, 2 `A: (x, y)`.
+    pub coordinates: u8,
+    /// How an angle of 90° is marked: 0 not, 1 a square, 2 a dot, 3 an L.
+    pub right_angle: u8,
+    /// The rows of the algebra view: 0 the value, 1 and 2 the definition,
+    /// 3 both.
+    pub algebra: u8,
+}
+
+impl Default for Format {
+    fn default() -> Self {
+        Self::FACTORY
+    }
+}
+
+impl Format {
+    const FACTORY: Self = Self {
+        rounding: NumberRounding::Decimals(2),
+        angle_unit: 0,
+        coordinates: 0,
+        right_angle: 1,
+        algebra: 3,
+    };
+}
+
+thread_local! {
+    static FORMAT: Cell<Format> = const { Cell::new(Format::FACTORY) };
+}
+
+/// Keeps a format in use until it is dropped.
+pub struct InUse(Format);
+
+impl Drop for InUse {
+    fn drop(&mut self) {
+        FORMAT.set(self.0);
+    }
+}
+
+/// Writes every number of this thread in `format` from now on.
+#[must_use]
+pub fn in_format(format: Format) -> InUse {
+    InUse(FORMAT.replace(format))
+}
+
+pub(crate) fn format_in_use() -> Format {
+    FORMAT.get()
+}
+
+/// The coordinates of a point in the style of the document.
+pub fn coordinates(x: f64, y: f64) -> String {
+    match format_in_use().coordinates {
+        // `Kernel.COORD_STYLE_AUSTRIAN`
+        1 => format!("({} | {})", n2(x), n2(y)),
+        _ => format!("({}, {})", n2(x), n2(y)),
+    }
+}
+
+/// How a right angle is marked.
+pub fn right_angle_style() -> u8 {
+    format_in_use().right_angle
+}
+
+/// What the rows of the algebra view show.
+pub fn algebra_style() -> u8 {
+    format_in_use().algebra
+}
+
+/// What stands between the name of a point and its coordinates.
+pub fn point_sign(label: &str) -> String {
+    match format_in_use().coordinates {
+        1 => label.to_owned(),
+        2 => format!("{label}: "),
+        _ => format!("{label} = "),
+    }
+}
+
+/// The rounding of the document, two decimals if it says nothing, with
+/// trailing zeros removed and never a negative zero.
 pub fn n2(v: f64) -> String {
     if v.is_nan() {
         return "?".into();
     }
     if v.is_infinite() {
         return if v > 0.0 { "inf" } else { "-inf" }.into();
+    }
+    let rounding = format_in_use().rounding;
+    if rounding != NumberRounding::Decimals(2) {
+        return match v {
+            // the sign of pi stands for no other number here
+            std::f64::consts::PI => rounding.text(v.next_up()),
+            v => rounding.text(v),
+        };
     }
     let s = format!("{v:.2}");
     let s = if s.contains('.') {
@@ -263,7 +356,8 @@ pub fn is_known(v: &Value) -> bool {
 pub fn value_text(v: &Value) -> String {
     match *v {
         Value::Undefined => text::label(Label::Undefined).into(),
-        Value::Point { x, y } | Value::Vector { x, y } => format!("({}, {})", n2(x), n2(y)),
+        Value::Point { x, y } => coordinates(x, y),
+        Value::Vector { x, y } => format!("({}, {})", n2(x), n2(y)),
         Value::Number(n) => n2(n),
         Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => line_equation(a, b, c),
         Value::Segment { x1, y1, x2, y2 } => n2((x2 - x1).hypot(y2 - y1)),
@@ -279,14 +373,80 @@ pub fn value_text(v: &Value) -> String {
     }
 }
 
-/// An angle given in radians, shown in degrees: `45°`, `33.69°`.
+/// An angle given in radians in the unit of the document: `45°`,
+/// `0.79 rad`, `33°41'24"`.
 pub fn degrees(radians: f64) -> String {
+    match format_in_use().angle_unit {
+        1 => return format!("{} rad", n2(radians)),
+        2 if radians.is_finite() => return minutes(radians),
+        _ => {}
+    }
     format!("{}°", n2(radians.to_degrees()))
+}
+
+/// `MyDoubleDegreesMinutesSeconds.Value`, with a quotation mark for the
+/// sign of seconds, which the fonts of the window do not have.
+fn minutes(radians: f64) -> String {
+    let sign = if radians < -1e-12 { "-" } else { "" };
+    let value = (radians * 180.0 / std::f64::consts::PI).abs();
+    let mut degrees = value.trunc();
+    let rest = (value - degrees) * 60.0;
+    let mut minutes = rest.trunc();
+    let mut seconds = (rest - minutes) * 60.0;
+    // `DoubleUtil.checkInteger`
+    if (seconds - seconds.round()).abs() < 1e-8 {
+        seconds = seconds.round();
+    }
+    if seconds == 60.0 {
+        seconds = 0.0;
+        minutes += 1.0;
+    }
+    if minutes >= 60.0 {
+        minutes -= 60.0;
+        degrees += 1.0;
+    }
+    format!("{sign}{}°{}'{}\"", n2(degrees), n2(minutes), n2(seconds))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_format_of_the_document_is_used_while_it_is_kept() {
+        let half = std::f64::consts::FRAC_PI_6;
+        {
+            let _format = in_format(Format {
+                rounding: NumberRounding::Decimals(4),
+                angle_unit: 1,
+                coordinates: 1,
+                ..Format::default()
+            });
+            assert_eq!(n2(1.0 / 3.0), "0.3333");
+            assert_eq!(degrees(half), "0.5236 rad");
+            assert_eq!(value_text(&Value::Point { x: 1.0, y: 2.5 }), "(1 | 2.5)");
+            assert_eq!(point_sign("A"), "A");
+        }
+        {
+            let _format = in_format(Format {
+                rounding: NumberRounding::SignificantFigures(3),
+                angle_unit: 2,
+                coordinates: 2,
+                ..Format::default()
+            });
+            assert_eq!(n2(1234.0), "1230");
+            assert_eq!(point_sign("A"), "A: ");
+        }
+        assert_eq!(n2(1.0 / 3.0), "0.33");
+        assert_eq!(degrees(half), "30°");
+        let _format = in_format(Format {
+            angle_unit: 2,
+            ..Format::default()
+        });
+        assert_eq!(degrees(half), "30°0'0\"");
+        assert_eq!(degrees(33.69f64.to_radians()), "33°41'24\"");
+        assert_eq!(degrees(-1.0f64.to_radians()), "-1°0'0\"");
+    }
 
     #[test]
     fn angles_are_shown_in_degrees() {
