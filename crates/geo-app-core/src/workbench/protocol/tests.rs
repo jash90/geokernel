@@ -127,6 +127,18 @@ fn a_line_cannot_name_an_object_after_the_step() {
 }
 
 #[test]
+fn the_variable_of_a_function_may_have_a_label_after_the_step() {
+    let mut w = workbench("A = (1, 1)\nt = 5\nk = 2");
+    w.set_construction_step(0);
+    w.run_line("f(x, t) = x + t^2").unwrap();
+    w.run_line("a = f(1, 3)").unwrap();
+    assert_eq!(number(&w, "a"), 10.0);
+    let error = w.run_line("g(x, t) = t + k").unwrap_err();
+    assert!(error.contains("`k`"), "{error}");
+    assert!(w.run_line("b = f(1, t)").is_err());
+}
+
+#[test]
 fn breakpoints_are_undone_and_survive_saving() {
     let mut w = workbench(FIVE);
     w.toggle_breakpoint(id(&w, "B"));

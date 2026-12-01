@@ -519,7 +519,7 @@ are recorded from the reference (`harness.sh protocol`,
 | --- | --- | --- | --- |
 | Breakpoints and undo | Toggling a breakpoint records no undo step of its own. | Toggling a breakpoint is an undo step. | Every change that a file keeps can be undone. |
 | `SetConstructionStep` and undo | Undo and redo always end at the last step. | The same, but an undo or redo of the command itself goes to the step the remaining commands give. | The command is a journal line; the navigation bar is not. |
-| Lines at a step | A label of an object beyond the step is not found, and a name may be created for it. | The line is refused: the object is unknown. | Creating it would need a second object of the same label. |
+| Lines at a step | A label of an object beyond the step is not found, and a name may be created for it. The variable of a command (`Sequence(k^2, k, 1, 5)`) may have that label. | The line is refused: the object is unknown. The variables of a function definition are free. | Creating it would need a second object of the same label. |
 | Moving a conic with `Tangent` | A hidden helper of the command counts as an element that reads the conic. | The tangent command reads the conic itself, so the conic may move one position further. | The helper is an internal of the reference's algorithm. |
 | Names and descriptions | Translated descriptions of the algorithms (`Intersection of c, d`). | The kind and the label; the caption of the tool that makes the object and its arguments, else the definition. | Own wording; the translations are not part of this project. |
 | Rows of CAS cells | CAS cells without a twin are rows. | CAS rows live in the CAS view only. | They are no objects of the construction here. |

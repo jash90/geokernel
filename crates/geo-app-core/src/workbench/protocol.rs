@@ -18,6 +18,32 @@ pub(super) struct Redefinition {
     rhs: Option<String>,
 }
 
+/// The names of the variables of a function definition (`f(s, t) = ...`),
+/// which name no objects in it.
+fn parameters(line: &str) -> Vec<&str> {
+    let head = line
+        .split_once('=')
+        .map(|(head, _)| head.trim_end().trim_end_matches(':').trim_end());
+    let Some((name, variables)) = head
+        .and_then(|head| head.strip_suffix(')'))
+        .and_then(|head| head.split_once('('))
+    else {
+        return Vec::new();
+    };
+    let word = |text: &str| {
+        text.starts_with(char::is_alphabetic)
+            && text
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '_' | '{' | '}' | '\''))
+    };
+    let variables: Vec<&str> = variables.split(',').map(str::trim).collect();
+    if word(name.trim()) && variables.iter().all(|variable| word(variable)) {
+        variables
+    } else {
+        Vec::new()
+    }
+}
+
 impl Workbench {
     /// The current step: the position of the last element that is shown, -1
     /// when nothing is.
@@ -190,7 +216,7 @@ impl Workbench {
             .is_some_and(|options| options.only_breakpoints)
     }
 
-    /// `showOnlyBreakpointsAction`; the breakpoint column says nothing then.
+    /// `showOnlyBreakpointsAction`.
     pub fn set_only_breakpoints(&mut self, on: bool) {
         self.edit_protocol_settings(|settings| {
             settings
@@ -279,8 +305,10 @@ impl Workbench {
             return Ok(());
         }
         let text: String = unquoted(line).map(|(_, ch)| ch).collect();
-        let hidden =
-            tokens(&text).find(|label| c.id(label).is_some_and(|id| !c.available_at_step(id)));
+        let parameters = parameters(&text);
+        let hidden = tokens(&text)
+            .filter(|label| !parameters.contains(label))
+            .find(|label| c.id(label).is_some_and(|id| !c.available_at_step(id)));
         hidden.map_or(Ok(()), |label| Err(format!("unknown object `{label}`")))
     }
 
