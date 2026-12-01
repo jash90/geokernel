@@ -1,0 +1,114 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "ggbscripts-errors-001",
+      "group": "ggbscripts",
+      "script": [
+        "A = (1, 2)",
+        "a = 1",
+        "B = (0, 0)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(q, 1)", "reported": true, "message": "Please check your input :\u000aUndefined variable \u000aq " },
+        { "action": "run", "line": "Delete(q)", "reported": false, "message": null },
+        { "action": "run", "line": "Repeat(0, SetValue(a, 1))", "reported": true, "message": "Command Repeat:\u000aIllegal argument: Number 0\u000a\u000aSyntax:\u000aRepeat( <Number>, <Scripting Command>, <Scripting Command>, ... )" },
+        { "action": "run", "line": "Execute({\"SetValue(a, 1)\", \"nope\"})", "reported": true, "message": "Please check your input :\u000aUndefined variable \u000anope " },
+        { "action": "run", "line": "UpdateConstruction(1.5)", "reported": true, "message": "Command UpdateConstruction:\u000aIllegal argument: Number 1.5\u000a\u000aSyntax:\u000aUpdateConstruction( )\u000aUpdateConstruction( <Number of times> )" },
+        { "action": "run", "line": "SetValue(a, ?)", "reported": false, "message": null },
+        { "action": "run", "line": "ParseToNumber(a, \"4\")", "reported": false, "message": null },
+        { "action": "set_script", "label": "B", "event": "click", "text": "SetValue(a, 10)\u000aSetValue(q, 1)\u000aSetValue(a, a + 10)\u000aSetCoords(A, ?)" },
+        { "action": "click", "label": "B", "reported": true, "message": "Error in script at line 2 (called from B)\u000aPlease check your input :\u000aUndefined variable \u000aq " },
+        { "action": "run", "line": "Rename(A, \"B\")", "reported": true, "message": "This label is already in use \u000aB " },
+        { "action": "run", "line": "Rename(A, \"x\")", "reported": true, "message": "Command Rename:\u000aIllegal argument: Text \"x\"\u000a\u000aSyntax:\u000aRename( <Object>, <Name> )" },
+        { "action": "run", "line": "Rename(A, \"P\")", "reported": false, "message": null },
+        { "action": "move", "label": "P", "x": 4.0, "y": 4.0 },
+        { "action": "run", "line": "Delete(P)", "reported": false, "message": null },
+        { "action": "click", "label": "B", "reported": true, "message": "Error in script at line 2 (called from B)\u000aPlease check your input :\u000aUndefined variable \u000aq " }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": false },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 20.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+//! GGBScript in the window: the consent to the scripts of a file, a button
+//! that runs its click script, a slider whose update script follows and an
+//! input box whose submitted text reaches its script.
+
+use super::{at, click, drag, harness, redo, undo, ALGEBRA_WIDTH, SPLITTER, TOOLBAR_HEIGHT};
+use crate::geom::ToEgui;
+use eframe::egui;
+use egui_kittest::kittest::Queryable;
+use geo_app_core::text::{self, Label};
+use geo_app_core::workbench::Consent;
+use geo_kernel::kernel::control::{encode_text, CLICK, GGBSCRIPT, UPDATE};
+use geo_kernel::Value;
+
+/// `$button(caption, language, event, text)`.
+fn button(label: &str, caption: &str, script: &str) -> String {
+    let fields = [caption, GGBSCRIPT, CLICK, script]
+        .map(encode_text)
+        .join(", ");
+    format!("{label} = $button({fields})")
+}
+
+/// `$objectScripts(label, language, event, text)`.
+fn object_script(label: &str, script: &str) -> String {
+    let fields = [label, GGBSCRIPT, UPDATE, script]
+        .map(encode_text)
+        .join(", ");
+    format!("$objectScripts({fields})")
+}
+
+fn numbers<const N: usize>(
+    h: &egui_kittest::Harness<'_, crate::app::App>,
+    labels: [&str; N],
+) -> [f64; N] {
+    let c = h.state().wb.construction();
+    labels.map(|label| match c.value(c.id(label).expect("the object")) {
+        Value::Number(v) => v,
+        other => panic!("`{label}` is {other:?}"),
+    })
+}
+
+fn allow_scripts(h: &mut egui_kittest::Harness<'_, crate::app::App>) {
+    h.get_by_label(text::label(Label::ScriptsRun)).click();
+    h.run();
+}
+
+#[test]
+fn the_scripts_of_a_file_wait_for_the_consent_of_the_user() {
+    let script = format!(
+        "a = 1\nb = 0\n{}",
+        button("btn", "Run", "SetValue(a, a + 1)\nSetValue(b, 2 a)")
+    );
+    let mut h = harness(&script);
+    assert!(h.state().wb.has_scripts());
+    assert_eq!(h.state().wb.script_consent(), Consent::Undecided);
+    let origin = h.state().view.unwrap().0.min.egui();
+    let on_button = origin + egui::vec2(18.0, 14.0);
+    // Before the consent the button is inert.
+    click(&mut h, on_button);
+    assert_eq!(numbers(&h, ["a", "b"]), [1.0, 0.0]);
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
+    allow_scripts(&mut h);
+    assert_eq!(h.state().wb.script_consent(), Consent::Allowed);
+    click(&mut h, on_button);
+    assert_eq!(numbers(&h, ["a", "b"]), [2.0, 4.0]);
+    // The click and what its script changed are one undo step.
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    undo(&mut h);
+    assert_eq!(numbers(&h, ["a", "b"]), [1.0, 0.0]);
+    redo(&mut h);
+    assert_eq!(numbers(&h, ["a", "b"]), [2.0, 4.0]);
+}
+
+#[test]
+fn refusing_the_scripts_keeps_them_as_data() {
+    let script = format!("a = 1\n{}", button("btn", "Run", "SetValue(a, 5)"));
+    let mut h = harness(&script);
+    let origin = h.state().view.unwrap().0.min.egui();
+    h.get_by_label(text::label(Label::ScriptsDontRun)).click();
+    h.run();
+    assert_eq!(h.state().wb.script_consent(), Consent::Refused);
+    click(&mut h, origin + egui::vec2(18.0, 14.0));
+    assert_eq!(numbers(&h, ["a"]), [1.0]);
+    // The question is not asked again for this document.
+    assert!(h.query_by_label(text::label(Label::ScriptsRun)).is_none());
+    // The script is still with the document, saved with the file.
+    let c = h.state().wb.construction();
+    assert_eq!(
+        c.ggbscript("btn", CLICK).map(|script| script.text.as_str()),
+        Some("SetValue(a, 5)")
+    );
+    assert!(h.state().wb.snapshot_text().contains("$button("));
+}
+
+#[test]
+fn a_changed_slider_runs_its_update_script_within_the_step_of_the_drag() {
+    let script = format!(
+        "a = Slider(0, 8, 0.5)\nb = 2 a\nc = 0\n{}",
+        object_script("a", "SetValue(c, 10 a)")
+    );
+    let mut h = harness(&script);
+    allow_scripts(&mut h);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+    drag(&mut h, from, from + egui::vec2(94.0, 0.0));
+    assert_eq!(numbers(&h, ["a", "b", "c"]), [4.0, 8.0, 40.0]);
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    undo(&mut h);
+    assert_eq!(numbers(&h, ["a", "b", "c"]), [0.0, 0.0, 0.0]);
+    redo(&mut h);
+    assert_eq!(numbers(&h, ["a", "b", "c"]), [4.0, 8.0, 40.0]);
+    // The journal holds what the script changed.
+    assert!(h.state().wb.snapshot_text().contains("SetValue(c, 40)"));
+}
+
+#[test]
+fn a_failing_update_script_is_reported_once() {
+    let script = format!(
+        "a = Slider(0, 8, 0.5)\n{}",
+        object_script("a", "SetValue(nope, 1)")
+    );
+    let mut h = harness(&script);
+    allow_scripts(&mut h);
+    let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+    drag(&mut h, from, from + egui::vec2(47.0, 0.0));
+    assert!(
+        h.state()
+            .wb
+            .notice
+            .as_deref()
+            .is_some_and(|notice| notice.contains("Nieznana zmienna `nope`")),
+        "{:?}",
+        h.state().wb.notice
+    );
+    // The drag is still one step.
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+}
+
+#[test]
+fn the_submitted_text_of_an_input_box_is_the_argument_of_its_click_script() {
+    let fields = ["Value", GGBSCRIPT, CLICK, "SetValue(a, %0 + 1)"]
+        .map(encode_text)
+        .join(", ");
+    let mut h = harness(&format!("a = 1\nfield = $inputBox(a, {fields})"));
+    allow_scripts(&mut h);
+    let c = h.state().wb.construction();
+    let [x, y, ..] = c.input_box_rect(c.id("field").unwrap());
+    let pos = at(
+        ALGEBRA_WIDTH + SPLITTER + x as f32 + 10.0,
+        TOOLBAR_HEIGHT + y as f32 + 13.0,
+    );
+    click(&mut h, pos);
+    h.input_mut().events.push(egui::Event::Text("5".into()));
+    h.step();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(numbers(&h, ["a"]), [6.0]);
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    undo(&mut h);
+    assert_eq!(numbers(&h, ["a"]), [1.0]);
+}
+
+/// A script may delete what the pointer holds, or objects before it: the
+/// drag and the click end without touching what is gone.
+#[test]
+fn a_script_may_delete_the_object_under_the_pointer() {
+    for script in [
+        "Delete(a)",
+        "Delete(P)",
+        "Delete(c)",
+        "Rename(c, \"longer\")",
+    ] {
+        // the point and the slider each delete or rename objects in a drag
+        let source = format!(
+            "c = 0\na = Slider(0, 8, 0.5)\nP = (1, 1)\n{}\n{}",
+            object_script("a", script),
+            object_script("P", script),
+        );
+        let mut h = harness(&source);
+        allow_scripts(&mut h);
+        let (rect, transform) = h.state().view.unwrap();
+        let (x, y) = transform.world_to_screen(1.0, 1.0);
+        let on_point = rect.min.egui() + egui::vec2(x as f32, y as f32);
+        drag(&mut h, on_point, on_point + egui::vec2(60.0, 30.0));
+        assert!(!h.state().wb.gesture_open(), "{script}");
+        assert_eq!(h.state().wb.undo_depth(), (1, 0), "{script}");
+        let from = at(ALGEBRA_WIDTH + SPLITTER + 30.0, TOOLBAR_HEIGHT + 50.0);
+        drag(&mut h, from, from + egui::vec2(94.0, 0.0));
+        assert!(!h.state().wb.gesture_open(), "{script}");
+        while h.state().wb.can_undo() {
+            undo(&mut h);
+        }
+        for label in ["a", "c", "P"] {
+            assert!(h.state().wb.construction().id(label).is_some(), "{script}");
+        }
+    }
+    let source = format!(
+        "P = (1, 1)\n{}",
+        ["P", GGBSCRIPT, CLICK, "Delete(P)"]
+            .map(encode_text)
+            .join(", ")
+    )
+    .replacen('\n', "\n$objectScripts(", 1)
+        + ")";
+    let mut h = harness(&source);
+    allow_scripts(&mut h);
+    let (rect, transform) = h.state().view.unwrap();
+    let (x, y) = transform.world_to_screen(1.0, 1.0);
+    let on_point = rect.min.egui() + egui::vec2(x as f32, y as f32);
+    click(&mut h, on_point);
+    assert!(h.state().wb.construction().id("P").is_none());
+    undo(&mut h);
+    assert!(h.state().wb.construction().id("P").is_some());
+}
+
+/// A checkbox and an input box may delete themselves.
+#[test]
+fn a_control_may_delete_itself() {
+    let mut h = harness(&format!(
+        "b = $checkBox(false, _)\nw = 1\n{}",
+        object_script("b", "Delete(b)")
+    ));
+    allow_scripts(&mut h);
+    let id = h.state().wb.construction().id("b").unwrap();
+    assert!(h.state_mut().wb.set_boolean(id, true));
+    h.run();
+    assert!(h.state().wb.construction().id("b").is_none());
+    let fields = ["Value", GGBSCRIPT, CLICK, "Delete(field)\nDelete(a)"]
+        .map(encode_text)
+        .join(", ");
+    let mut h = harness(&format!("a = 1\nfield = $inputBox(a, {fields})"));
+    allow_scripts(&mut h);
+    let c = h.state().wb.construction();
+    let [x, y, ..] = c.input_box_rect(c.id("field").unwrap());
+    let pos = at(
+        ALGEBRA_WIDTH + SPLITTER + x as f32 + 10.0,
+        TOOLBAR_HEIGHT + y as f32 + 13.0,
+    );
+    click(&mut h, pos);
+    h.input_mut().events.push(egui::Event::Text("5".into()));
+    h.step();
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert!(h.state().wb.construction().id("a").is_none());
+    undo(&mut h);
+    assert_eq!(numbers(&h, ["a"]), [1.0]);
+}

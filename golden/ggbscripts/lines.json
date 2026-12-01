@@ -1,0 +1,87 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "ggbscripts-lines-001",
+      "group": "ggbscripts",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 6)",
+        "n = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "B", "event": "click", "text": "C = Midpoint(A, B)\u000aF = CopyFreeObject(A)\u000am = CopyFreeObject(n)\u000a(7, 8)\u000aDelete(A)" },
+        { "action": "click", "label": "B", "reported": false, "message": null },
+        { "action": "run", "line": "Rename(B, \"P\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetCoords(F, 5, 5)", "reported": false, "message": null },
+        { "action": "move", "label": "F", "x": 6.0, "y": 6.0 },
+        { "action": "click", "label": "P", "reported": true, "message": "Error in script at line 1 (called from P)\u000aPlease check your input :\u000aUndefined variable \u000aA " },
+        { "action": "run", "line": "D = (9, 9)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(F)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 7.0, "y": 8.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 7.0, "y": 8.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 7.0, "y": 8.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 7.0, "y": 8.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 7.0, "y": 8.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "F": { "type": "point", "defined": true, "x": 6.0, "y": 6.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 9.0, "y": 9.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 9.0, "y": 9.0 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -462,6 +462,146 @@ fn tokens(line: &str) -> impl Iterator<Item = &str> {
         .filter(|t| !t.is_empty())
 }
 
+/// `text` with every whole word `from` replaced by `to`, outside the quoted
+/// strings (`Kernel.renameLabelInScripts` for the lines of the journal).
+fn rename_words(text: &str, from: &str, to: &str) -> String {
+    if from == to || !text.contains(from) {
+        return text.to_owned();
+    }
+    let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
+    let mut out = String::with_capacity(text.len());
+    let (mut quoted, mut escaped) = (false, false);
+    let mut at = 0;
+    while at < text.len() {
+        let ch = text[at..].chars().next().expect("a character boundary");
+        if escaped {
+            escaped = false;
+        } else if quoted && ch == '\\' {
+            escaped = true;
+        } else if ch == '"' {
+            quoted = !quoted;
+        }
+        let after = at + from.len();
+        let boundary = |c: char| !word(c);
+        if !quoted
+            && text[at..].starts_with(from)
+            && text[..at].chars().next_back().is_none_or(boundary)
+            && text[after..].chars().next().is_none_or(boundary)
+        {
+            out.push_str(to);
+            at = after;
+            continue;
+        }
+        out.push(ch);
+        at += ch.len_utf8();
+    }
+    out
+}
+
+/// The saved property with the object `from` named `to`.
+fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Property, String> {
+    let name = |label: &str| if label == from { to } else { label }.to_owned();
+    Ok(match property {
+        Property::DrawingStyle { label, style } => Property::DrawingStyle {
+            label: name(label),
+            style: *style,
+        },
+        Property::Appearance { label, style } => Property::Appearance {
+            label: name(label),
+            style: {
+                let mut style = style.clone();
+                for channel in style.dynamic.channels.iter_mut().flatten() {
+                    *channel = rename_words(channel, from, to);
+                }
+                style
+            },
+        },
+        Property::EquationForm { label, form } => Property::EquationForm {
+            label: name(label),
+            form: form.clone(),
+        },
+        Property::ClosestCircleAngle { label, angle } => Property::ClosestCircleAngle {
+            label: name(label),
+            angle: *angle,
+        },
+        Property::OutlyingIntersections { label, allowed } => Property::OutlyingIntersections {
+            label: name(label),
+            allowed: *allowed,
+        },
+        Property::RegularVertex { label, x, y } => Property::RegularVertex {
+            label: name(label),
+            x: *x,
+            y: *y,
+        },
+        Property::CellInput { label, input } => Property::CellInput {
+            label: name(label),
+            input: input.clone(),
+        },
+        Property::SliderBounds { label, bounds } => Property::SliderBounds {
+            label: name(label),
+            bounds: bounds
+                .each_ref()
+                .map(|bound| bound.as_deref().map(|bound| rename_words(bound, from, to))),
+        },
+        Property::SliderLabel {
+            label,
+            presentation,
+        } => Property::SliderLabel {
+            label: name(label),
+            presentation: presentation.clone(),
+        },
+        Property::SliderIncrement { label, step } => Property::SliderIncrement {
+            label: name(label),
+            step: *step,
+        },
+        Property::SliderStyle { label, style } => Property::SliderStyle {
+            label: name(label),
+            style: style.clone(),
+        },
+        Property::InputBoxStyle { label, style } => Property::InputBoxStyle {
+            label: name(label),
+            style: *style,
+        },
+        Property::CheckboxStyle { label, style } => Property::CheckboxStyle {
+            label: name(label),
+            style: *style,
+        },
+        Property::ObjectScripts { label, scripts } => Property::ObjectScripts {
+            label: name(label),
+            scripts: scripts.clone(),
+        },
+        Property::SliderAnimation {
+            label,
+            step,
+            speed,
+            mode,
+            running,
+            speed_source,
+            step_source,
+        } => {
+            let renamed = |source: &Option<String>| {
+                source
+                    .as_deref()
+                    .map(|source| rename_words(source, from, to))
+            };
+            Property::SliderAnimation {
+                label: name(label),
+                step: *step,
+                speed: *speed,
+                mode: *mode,
+                running: *running,
+                speed_source: renamed(speed_source),
+                step_source: renamed(step_source),
+            }
+        }
+        Property::SliderRandom { label, random } => Property::SliderRandom {
+            label: name(label),
+            random: *random,
+        },
+        other => other.clone(),
+    })
+}
+
 fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
     tokens(&entry.line).any(|token| gone.contains(token))
         || geo_kernel::script::image::corner_sources(entry.rhs())
@@ -1386,6 +1526,76 @@ impl Log {
                 y,
             },
         );
+    }
+
+    /// The journal with the object `from` named `to` (a rename): every
+    /// operation that names it, every definition line that defines or
+    /// reads it, the hidden labels, the visibility conditions and the
+    /// labels removed by a deletion. A line keeps its quoted strings as
+    /// they are; an encoded field that would have to change is refused.
+    pub(crate) fn renamed(&self, from: &str, to: &str) -> Result<Log, String> {
+        let name = |label: &str| if label == from { to } else { label }.to_owned();
+        let mut ops = Chain::default();
+        for op in self.ops.items() {
+            ops.push(match op {
+                Op::Define(entry) => Op::Define(Entry {
+                    labels: entry.labels.iter().map(|l| name(l)).collect(),
+                    line: rename_words(&entry.line, from, to),
+                }),
+                Op::Set {
+                    label,
+                    to: setting,
+                    ordered,
+                    replaced_angles,
+                } => Op::Set {
+                    label: name(label),
+                    to: *setting,
+                    ordered: *ordered,
+                    replaced_angles: replaced_angles.clone(),
+                },
+                Op::Freeze { label, x, y } => Op::Freeze {
+                    label: name(label),
+                    x: *x,
+                    y: *y,
+                },
+                Op::MovePoints(points) => Op::MovePoints(
+                    points
+                        .iter()
+                        .map(|(label, x, y)| (name(label), *x, *y))
+                        .collect(),
+                ),
+                Op::TextProperties(line) => Op::TextProperties(rename_words(line, from, to).into()),
+                Op::SavedProperty(property) => {
+                    Op::SavedProperty(Box::new(property_renamed(property, from, to)?))
+                }
+                Op::EquationStyle { label, form } => Op::EquationStyle {
+                    label: name(label),
+                    form: form.clone(),
+                },
+                Op::KeptLabels => Op::KeptLabels,
+                Op::ResetInequalityHelpers(reset) => Op::ResetInequalityHelpers(*reset),
+            });
+        }
+        let mut hidden = Labels::default();
+        for label in self.hidden.iter() {
+            hidden.insert(name(label));
+        }
+        let mut conditions = BTreeMap::new();
+        for (target, condition) in self.conditions.iter() {
+            conditions.insert(
+                name(target),
+                VisibilityCondition {
+                    source: rename_words(&condition.source, from, to),
+                    boolean: name(&condition.boolean),
+                },
+            );
+        }
+        Ok(Log {
+            ops,
+            hidden,
+            conditions: Arc::new(conditions),
+            removed: self.removed.iter().map(|l| name(l)).collect(),
+        })
     }
 
     /// The journal position of the active definition of `label`, with every

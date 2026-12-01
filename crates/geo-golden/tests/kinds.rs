@@ -1109,6 +1109,8 @@ fn draw_needle(kind: &str) -> String {
         "Line" => "unit_line".into(),
         "Angle" => "angle_geometry".into(),
         "Boolean" => "Value::Bool".into(),
+        // buttons are drawn by the canvas itself
+        "Button" => "construction_buttons".into(),
         k => format!("Value::{k}"),
     }
 }
@@ -1251,6 +1253,7 @@ fn checked_cells_agree_with_the_code() {
             + "\n"
             + &read("crates/geo-app/src/draw/charts.rs")),
     );
+    let canvas = code_only(&read("crates/geo-app/src/canvas.rs"));
     let mut errors = Vec::new();
     for r in &rows {
         let k = &r["kernel_kind"];
@@ -1356,7 +1359,8 @@ fn checked_cells_agree_with_the_code() {
                 ));
             }
         };
-        handles("app_draw", draw.contains(&draw_needle(k)));
+        let drawing = if k == "Button" { &canvas } else { &draw };
+        handles("app_draw", drawing.contains(&draw_needle(k)));
         handles("import", imported.contains(k));
     }
     assert!(errors.is_empty(), "{}", errors.join("\n"));

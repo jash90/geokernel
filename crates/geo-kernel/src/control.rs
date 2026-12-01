@@ -4,10 +4,13 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoBoolean.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoInputBox.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInputBox.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoElement.java
+//   source/shared/common/src/main/java/org/geogebra/common/plugin/ScriptType.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! Controls carried by an imported construction. Script text is inert data.
+//! Controls carried by an imported construction. The kernel keeps script
+//! text as data; the application decides whether a script runs.
 
 use crate::{Construction, Def, Id, Kind};
 
@@ -15,6 +18,16 @@ use crate::{Construction, Def, Id, Kind};
 mod label;
 pub(crate) use label::write_decimal;
 pub use label::{latex_caption, resolve_label_mode, NumberRounding, SliderLabel};
+
+/// The XML name of GeoGebra's scripting language of commands
+/// (`ScriptType.GGBSCRIPT`). JavaScript scripts are kept, never run.
+pub const GGBSCRIPT: &str = "ggbscript";
+/// The events a saved file names for a script (`EventType.CLICK`,
+/// `EventType.UPDATE`, `EventType.DRAG_END` and the change of a list).
+pub const CLICK: &str = "click";
+pub const UPDATE: &str = "update";
+pub const DRAG_END: &str = "dragEnd";
+pub const CHANGE: &str = "change";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Control {
@@ -46,6 +59,40 @@ impl Construction {
         self.id(label)
             .and_then(|id| self.control(id))
             .map_or(&[], |control| &control.scripts)
+    }
+
+    /// The GGB script of the object for an event (`GeoElement.getScript`);
+    /// `event` is `click` or `update`. Scripts in other languages are not
+    /// returned: the kernel never runs JavaScript.
+    pub fn ggbscript(&self, label: &str, event: &str) -> Option<&ControlScript> {
+        self.object_scripts(label)
+            .iter()
+            .find(|script| script.language == GGBSCRIPT && script.event == event)
+    }
+
+    /// Whether any object of the construction carries a GGB script.
+    pub fn has_ggbscripts(&self) -> bool {
+        let is_ggb = |script: &ControlScript| script.language == GGBSCRIPT;
+        self.object_scripts.values().flatten().any(is_ggb)
+            || self
+                .controls
+                .iter()
+                .any(|(_, control)| control.scripts.iter().any(is_ggb))
+    }
+
+    /// Makes `scripts` the scripts of the object `label`: they shadow the
+    /// scripts of its definition (`GeoElement.setScript` for each event).
+    /// The object must exist.
+    pub fn set_object_scripts(
+        &mut self,
+        label: &str,
+        scripts: Vec<ControlScript>,
+    ) -> Result<(), String> {
+        if self.id(label).is_none() {
+            return Err(format!("unknown object `{label}`"));
+        }
+        self.object_scripts.insert(label.to_owned(), scripts);
+        Ok(())
     }
 
     /// Changes a free checkbox and updates its mathematical dependents.

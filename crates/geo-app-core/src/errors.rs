@@ -17,6 +17,9 @@ pub fn polish(message: &str) -> String {
     if let Some(name) = message.strip_prefix("unknown command ").and_then(tick) {
         return format!("Nieznane polecenie `{name}`");
     }
+    if let Some(name) = message.strip_prefix("undefined variable ").and_then(tick) {
+        return format!("Nieznana zmienna `{name}`");
+    }
     if message.ends_with("is not a valid object name") {
         let name = tick(message).unwrap_or_default();
         return format!("`{name}` nie jest poprawną nazwą obiektu");
@@ -64,6 +67,7 @@ mod tests {
     fn known_messages_are_translated() {
         assert_eq!(polish("unknown object `Q`"), "Nieznany obiekt `Q`");
         assert_eq!(polish("unknown command `Foo`"), "Nieznane polecenie `Foo`");
+        assert_eq!(polish("undefined variable `q`"), "Nieznana zmienna `q`");
         assert_eq!(
             polish("expected `name = definition`"),
             "Oczekiwano postaci nazwa = definicja"

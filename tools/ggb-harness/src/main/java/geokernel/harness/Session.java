@@ -27,6 +27,8 @@ import org.geogebra.common.cas.view.CASTableCellEditor;
 import org.geogebra.common.cas.view.CASView;
 import org.geogebra.common.io.XMLStringBuilder;
 import org.geogebra.common.io.layout.DockPanelData;
+import org.geogebra.common.plugin.EventType;
+import org.geogebra.common.plugin.ScriptType;
 import org.geogebra.common.factories.AwtFactoryCommon;
 import org.geogebra.common.gui.view.data.DataAnalysisModel;
 import org.geogebra.common.gui.view.data.DataItem;
@@ -181,6 +183,10 @@ final class Session {
     private final boolean trackBoundaryGrowth;
     private final boolean trackPointListGrowth;
     private final boolean trackRootGrowth;
+    /** The errors the scripts of a step report (`App.getDefaultErrorHandler`). */
+    private final ScriptErrors scriptErrors = new ScriptErrors();
+    /** Whether a step attached a script; objects a script makes are recorded then. */
+    private boolean scripted;
     private final Map<AlgoElement, String> growingPoints = new LinkedHashMap<>();
     private double[] locusView = LOCUS_VIEW;
 
@@ -194,7 +200,12 @@ final class Session {
         this.trackRootGrowth = trackRootGrowth;
         LocalizationCommon loc = new LocalizationCommon(2);
         loc.setResourceBundleControl(new Utf8Control());
-        app = new AppCommon(loc, new AwtFactoryCommon(), new AppConfigDefault());
+        app = new AppCommon(loc, new AwtFactoryCommon(), new AppConfigDefault()) {
+            @Override
+            public ErrorHandler getDefaultErrorHandler() {
+                return scriptErrors;
+            }
+        };
         GiacOracle.configure(app);
         kernel = app.getKernel();
         processor = kernel.getAlgebraProcessor();
@@ -740,6 +751,69 @@ final class Session {
     void delete(String label) {
         lookup(label).remove();
         objects.entrySet().removeIf(entry -> kernel.lookupLabel(entry.getKey()) == null);
+    }
+
+    /** Attaches a GGB script to an object for an event (`GeoElement.setScript`). */
+    void setScript(String label, String event, String text) {
+        GeoElement geo = lookup(label);
+        EventType type;
+        if ("click".equals(event)) {
+            type = EventType.CLICK;
+        } else if ("update".equals(event)) {
+            type = EventType.UPDATE;
+        } else {
+            throw new IllegalArgumentException("unknown script event " + event);
+        }
+        geo.setScript(app.createScript(ScriptType.GGBSCRIPT, text, false), type);
+        if (geo.getScript(type) == null) {
+            throw new IllegalArgumentException(label + " takes no " + event + " script");
+        }
+        scripted = true;
+    }
+
+    /** A click on the object (`GeoElement.runClickScripts`; an input box submits its text).
+     * @return whether its script reported an error */
+    boolean click(String label) {
+        GeoElement geo = lookup(label);
+        scripted = true;
+        scriptErrors.reset();
+        if (geo instanceof GeoInputBox box) {
+            box.textSubmitted();
+        } else {
+            geo.runClickScripts(null);
+        }
+        return scriptErrors.reported;
+    }
+
+    /** Runs one command as a script of the document runs it.
+     * @return whether an error was reported */
+    boolean runScriptLine(String line) {
+        scripted = true;
+        scriptErrors.reset();
+        processor.processAlgebraCommandNoExceptionHandling(line, false, scriptErrors, false, null);
+        return scriptErrors.reported;
+    }
+
+    /** The first error a script of this step reported, for the record. */
+    String scriptMessage() {
+        return scriptErrors.message;
+    }
+
+    /** Records the labelled objects a script made, in construction order, and
+     * follows a renamed or removed one. */
+    void trackScriptedObjects() {
+        if (!scripted) {
+            return;
+        }
+        objects.entrySet().removeIf(entry -> !entry.getValue().isLabelSet()
+                || !entry.getKey().equals(entry.getValue().getLabelSimple()));
+        for (GeoElement geo : kernel.getConstruction().getGeoSetConstructionOrder()) {
+            String label = geo.getLabelSimple();
+            if (geo.isLabelSet() && label != null && !objects.containsKey(label)
+                    && !GeoElementSpreadsheet.hasSpreadsheetLabel(geo)) {
+                objects.put(label, geo);
+            }
+        }
     }
 
     /** Runs a scripting command that creates no object of its own, such as
@@ -2927,6 +3001,45 @@ final class Session {
                 throw new IllegalStateException("part of a conic of unsupported type " + t);
         }
         return f;
+    }
+
+    /** Counts the errors a script of a step reports; the headless app shows none. */
+    private static final class ScriptErrors implements ErrorHandler {
+        private boolean reported;
+        private String message;
+
+        void reset() {
+            reported = false;
+            message = null;
+        }
+
+        @Override
+        public void showError(String msg) {
+            reported = true;
+            if (message == null) {
+                message = msg;
+            }
+        }
+
+        @Override
+        public void showCommandError(String command, String message) {
+            showError(message);
+        }
+
+        @Override
+        public String getCurrentCommand() {
+            return null;
+        }
+
+        @Override
+        public boolean onUndefinedVariables(String string, AsyncOperation<String[]> callback) {
+            return false;
+        }
+
+        @Override
+        public void resetError() {
+            // nothing to reset
+        }
     }
 
     /** Captures expected command errors and throws on unexpected ones. */
