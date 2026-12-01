@@ -20,7 +20,7 @@ use crate::{Construction, Id, Kind, Value};
 #[path = "curve_matrix.rs"]
 pub(crate) mod matrix;
 
-use super::transform::TransformDef;
+use super::transform::{Map, TransformDef};
 use super::vector::matrix::Matrix;
 use crate::algo::transform::{dilation_preimage, zero_dilation};
 use crate::expr::list::{Image, ImageTransform};
@@ -239,6 +239,33 @@ enum CurveSource<'a> {
         plan: Plan,
         zero: [Option<f64>; 2],
     },
+    /// The image under a map of the plane: `Translate`, `Rotate`, `Mirror`
+    /// in a point or a line, `Shear` and `Stretch` build the coordinate
+    /// expressions of the source into those of the image.
+    Moved(Box<Cartesian<'a>>, Map),
+    /// The image under the inversion in a circle of radius `r` around
+    /// `center` (`GeoCurveCartesianND.mirror`): each coordinate is scaled
+    /// by `r² / |p - center|²`.
+    Inverted {
+        original: Box<Cartesian<'a>>,
+        center: (f64, f64),
+        r2: f64,
+    },
+    /// The graph of the image of a function under the transformations that
+    /// keep it a function: `(t, map(f))`, the map composed from them.
+    GraphImage {
+        construction: &'a Construction,
+        function: Id,
+        map: FunctionMap,
+    },
+    /// The boundary of a polygon (`closed`) or of a polyline as the curve
+    /// the reference makes of it (`setFromPolyLine`): straight from one
+    /// point to the next, the parameter counting the segments.
+    Boundary {
+        construction: &'a Construction,
+        id: Id,
+        closed: bool,
+    },
 }
 
 enum LinePolynomial<'a> {
@@ -275,6 +302,69 @@ fn dilated(value: f64, ratio: f64, center: f64) -> f64 {
     } else {
         ratio * (value - center) + center
     }
+}
+
+/// `GeoCurveCartesianND.applyCircleInversion`: the point of the translated
+/// curve times `r² / |p|²`, translated back.
+fn inverted((x, y): (f64, f64), (cx, cy): (f64, f64), r2: f64) -> (f64, f64) {
+    let (dx, dy) = (x + (-cx), y + (-cy));
+    let scale = r2 / ((0.0 + dx * dx) + dy * dy);
+    (dx * scale + cx, dy * scale + cy)
+}
+
+/// The point of the boundary of the polygon or the polyline `id` at `t`
+/// (`setFromPolyLine`): the segments that are not a point are counted from
+/// 0, and `t` runs along them; the vertex of an undefined point is not a
+/// number.
+fn boundary_point(c: &Construction, id: Id, closed: bool, t: f64) -> (f64, f64) {
+    match boundary_segment(c, id, closed, t) {
+        Some((index, p, q)) => (
+            p.0 + (t - index) * (q.0 - p.0),
+            p.1 + (t - index) * (q.1 - p.1),
+        ),
+        None => (f64::NAN, f64::NAN),
+    }
+}
+
+fn boundary_direction(c: &Construction, id: Id, closed: bool, t: f64) -> (f64, f64) {
+    match boundary_segment(c, id, closed, t) {
+        Some((_, p, q)) => (q.0 - p.0, q.1 - p.1),
+        None => (f64::NAN, f64::NAN),
+    }
+}
+
+/// A segment of a boundary: its index from 0 and its end points.
+type BoundarySegment = (f64, (f64, f64), (f64, f64));
+
+/// The segment of the boundary at `t`.
+fn boundary_segment(c: &Construction, id: Id, closed: bool, t: f64) -> Option<BoundarySegment> {
+    if !t.is_finite() {
+        return None;
+    }
+    let count = super::polygon::boundary_segments_of(c, id, closed)?;
+    // at or past the last point the curve ends there
+    let index = t.floor().clamp(0.0, count.saturating_sub(1) as f64);
+    let mut previous: Option<(f64, f64)> = None;
+    let mut k = 0.0f64;
+    for vertex in c
+        .vertices(id)
+        .chain(c.vertices(id).next().filter(|_| closed))
+    {
+        let point = vertex.unwrap_or((f64::NAN, f64::NAN));
+        let Some(p) = previous else {
+            previous = Some(point);
+            continue;
+        };
+        previous = Some(point);
+        if p == point {
+            continue;
+        }
+        if k == index {
+            return Some((k, p, point));
+        }
+        k += 1.0;
+    }
+    None
 }
 
 /// The longest chain of curve objects a curve is read through.
@@ -423,20 +513,70 @@ impl<'a> Cartesian<'a> {
     /// with the parameter range of the image. `depth` bounds the chain of
     /// objects the image reads its source through.
     fn image(c: &'a Construction, image: &Image, start: f64, end: f64, depth: u8) -> Option<Self> {
+        // the transformations that keep a function a function are read as
+        // the function's own; the graph of their image is the curve the
+        // others start from
+        let leading = if image.kind == Kind::Function {
+            image
+                .transforms()
+                .take_while(|transform| keeps_function(transform))
+                .count()
+        } else {
+            0
+        };
         let mut cartesian = match image.kind {
             Kind::Curve => Self::with_depth(c, image.source, depth)?,
-            Kind::Function => Self::graph(c, image.source),
+            Kind::Function if leading == 0 => Self::graph(c, image.source),
+            Kind::Function => Self::from_source(CurveSource::GraphImage {
+                construction: c,
+                function: image.source,
+                map: composed(c, image, leading)?,
+            }),
+            Kind::Polygon | Kind::PolyLine => Self::from_source(CurveSource::Boundary {
+                construction: c,
+                id: image.source,
+                closed: image.kind == Kind::Polygon,
+            }),
             _ => return None,
         };
-        for transform in image.transforms() {
+        for transform in image.transforms().skip(leading) {
             cartesian = match *transform {
                 ImageTransform::Matrix(matrix) => Self::matrix(cartesian, matrix, start, end),
                 ImageTransform::Dilate { ratio, center } => {
                     Self::dilated(cartesian, ratio, center, start, end)
                 }
+                ImageTransform::Affine(map) => Self::moved(cartesian, map, start, end),
+                ImageTransform::Invert { center, radius } => {
+                    Self::inverted(cartesian, center, radius, start, end)
+                }
             };
         }
         Some(cartesian)
+    }
+
+    /// A map of the plane: the coordinates of the image are those of the
+    /// source, mapped.
+    fn moved(source: Self, map: Map, start: f64, end: f64) -> Self {
+        Self {
+            source: CurveSource::Moved(Box::new(source), map),
+            start,
+            end,
+            work_at_start: crate::expr::work_done(),
+        }
+    }
+
+    /// The inversion in the circle of `radius` around `center`.
+    fn inverted(source: Self, center: (f64, f64), radius: f64, start: f64, end: f64) -> Self {
+        Self {
+            source: CurveSource::Inverted {
+                original: Box::new(source),
+                center,
+                r2: radius * radius,
+            },
+            start,
+            end,
+            work_at_start: crate::expr::work_done(),
+        }
     }
 
     /// `Dilate`: the source maps its coordinates and keeps its parameter
@@ -505,6 +645,14 @@ impl<'a> Cartesian<'a> {
             }
             CurveSource::Dilated { original, .. } => original.reads(),
             CurveSource::Matrix { source, plan, .. } => plan.reads(source.reads()),
+            CurveSource::Moved(original, map) => {
+                let [[m00, m01], [m10, m11]] = map.affine().0;
+                let [rx, ry] = original.reads();
+                [
+                    m00 != 0.0 && rx || m01 != 0.0 && ry,
+                    m10 != 0.0 && rx || m11 != 0.0 && ry,
+                ]
+            }
             _ => [true; 2],
         }
     }
@@ -615,6 +763,27 @@ impl<'a> Cartesian<'a> {
                 let line = matrix.pull_back_affine_line((a, b, constant))?;
                 return source.line_polynomial(c, work, line);
             }
+            CurveSource::Moved(source, map) => {
+                // the line in the image, read as a line of the source
+                let ([[m00, m01], [m10, m11]], (tx, ty)) = map.affine();
+                let determinant = m00 * m11 - m01 * m10;
+                if determinant == 0.0 || !determinant.is_finite() {
+                    return None;
+                }
+                return source.line_polynomial(
+                    c,
+                    work,
+                    (
+                        a * m00 + b * m10,
+                        a * m01 + b * m11,
+                        constant + a * tx + b * ty,
+                    ),
+                );
+            }
+            // an inversion, a boundary and the image of a function graph are not polynomial
+            CurveSource::Inverted { .. }
+            | CurveSource::Boundary { .. }
+            | CurveSource::GraphImage { .. } => return None,
             CurveSource::Graph { function, .. } => {
                 let y = work.curve_polynomial(c, *function)?;
                 line_coefficients(&[0.0, 1.0], &y, (a, b, constant), work)?
@@ -686,6 +855,32 @@ impl<'a> Cartesian<'a> {
             CurveSource::Matrix {
                 source, plan, zero, ..
             } => plan.value(source.value(t), *zero),
+            CurveSource::Moved(original, map) => {
+                let (x, y) = original.value(t);
+                map.point(x, y)
+            }
+            CurveSource::Inverted {
+                original,
+                center,
+                r2,
+                ..
+            } => inverted(original.value(t), *center, *r2),
+            CurveSource::GraphImage {
+                construction,
+                function,
+                map,
+            } => (
+                t,
+                construction
+                    .function_value(*function, map.preimage(t))
+                    .map_or(f64::NAN, |y| map.image(y)),
+            ),
+            CurveSource::Boundary {
+                construction,
+                id,
+                closed,
+                ..
+            } => boundary_point(construction, *id, *closed, t),
         }
     }
 
@@ -728,6 +923,37 @@ impl<'a> Cartesian<'a> {
                 (1.0, dy)
             }
             CurveSource::Matrix { source, plan, .. } => plan.first(source, t),
+            CurveSource::Moved(original, map) => {
+                let (dx, dy) = original.first(t);
+                map.vector(dx, dy)
+            }
+            CurveSource::Inverted {
+                original,
+                center,
+                r2,
+            } => {
+                let x = |t| inverted(original.value(t), *center, *r2).0;
+                let y = |t| inverted(original.value(t), *center, *r2).1;
+                (slope(x, t), slope(y, t))
+            }
+            CurveSource::GraphImage {
+                construction,
+                function,
+                map,
+            } => {
+                let y = |t| {
+                    construction
+                        .function_value(*function, map.preimage(t))
+                        .map_or(f64::NAN, |y| map.image(y))
+                };
+                (1.0, slope(y, t))
+            }
+            CurveSource::Boundary {
+                construction,
+                id,
+                closed,
+                ..
+            } => boundary_direction(construction, *id, *closed, t),
         }
     }
 
@@ -805,6 +1031,97 @@ impl<'a> Cartesian<'a> {
     }
 }
 
+/// Whether a transformation keeps a function a function: a dilation, a
+/// translation and a mirror in a point act on the function itself.
+fn keeps_function(transform: &ImageTransform) -> bool {
+    matches!(
+        transform,
+        ImageTransform::Dilate { .. }
+            | ImageTransform::Affine(Map::Translate { .. } | Map::Point { .. })
+    )
+}
+
+/// The image of a function under transformations that keep it a function,
+/// composed: `g(x) = gamma f(alpha x + beta) + delta`.
+#[derive(Clone, Copy, Debug)]
+struct FunctionMap {
+    alpha: f64,
+    beta: f64,
+    gamma: f64,
+    delta: f64,
+}
+
+impl FunctionMap {
+    fn preimage(&self, x: f64) -> f64 {
+        self.alpha * x + self.beta
+    }
+
+    fn image(&self, y: f64) -> f64 {
+        self.gamma * y + self.delta
+    }
+}
+
+/// The map of the argument and the affine map of the value that a
+/// transformation keeping a function a function applies to it
+/// (`Function.translate`, `GeoFunction.dilate`); `None` for a dilation by
+/// zero, which leaves the function undefined.
+fn function_maps(transform: &ImageTransform) -> Option<[(f64, f64); 2]> {
+    match *transform {
+        ImageTransform::Dilate { ratio, center } => {
+            if zero_dilation(ratio) {
+                return None;
+            }
+            // x -> (x + (sx r - sx)) / r;  y -> y r + (-sy r + sy)
+            Some([
+                (1.0 / ratio, (center.0 * ratio - center.0) / ratio),
+                (ratio, -center.1 * ratio + center.1),
+            ])
+        }
+        ImageTransform::Affine(Map::Translate { x, y }) => {
+            // `Function.translate`: a shift of zero leaves the expression alone
+            let argument = if x.abs() < STANDARD_PRECISION {
+                (1.0, 0.0)
+            } else {
+                (1.0, -x)
+            };
+            let value = if y.abs() < STANDARD_PRECISION {
+                (1.0, 0.0)
+            } else {
+                (1.0, y)
+            };
+            Some([argument, value])
+        }
+        // `GeoFunction.mirror(P)` is `dilate(-1, P)`
+        // x -> (x + (qx * -1 - qx)) / -1, twice the centre less x
+        ImageTransform::Affine(Map::Point { qx, qy }) => Some([(-1.0, 2.0 * qx), (-1.0, 2.0 * qy)]),
+        _ => None,
+    }
+}
+
+/// The first `leading` transformations of `image` composed into the map
+/// of its function.
+fn composed(c: &Construction, image: &Image, leading: usize) -> Option<FunctionMap> {
+    let mut map = FunctionMap {
+        alpha: 1.0,
+        beta: 0.0,
+        gamma: 1.0,
+        delta: 0.0,
+    };
+    // a boolean function is only transformed in its argument
+    let boolean = crate::expr::function_signature(c, image.source).is_some_and(|f| f.boolean);
+    for transform in image.transforms().take(leading) {
+        let [(pa, pb), (vg, vd)] = function_maps(transform)?;
+        let value = if boolean { (1.0, 0.0) } else { (vg, vd) };
+        map = FunctionMap {
+            alpha: map.alpha * pa,
+            beta: map.alpha * pb + map.beta,
+            gamma: value.0 * map.gamma,
+            delta: value.0 * map.delta + value.1,
+        };
+    }
+    Some(map)
+}
+
 /// A sample of the image of a curve or of a function graph under the
 /// transformations of its list, in the parameter range of the image.
 pub(crate) fn sample_image(
@@ -818,31 +1135,67 @@ pub(crate) fn sample_image(
 }
 
 impl Construction {
-    /// `GeoFunction.value` of the image of a function under the dilations of
-    /// its lists (`GeoFunction.dilate`): the argument undoes each dilation
-    /// from the outermost one, then every dilation maps the value. A
-    /// dilation of factor zero leaves the function undefined.
+    /// `GeoFunction.value` of the image of a function under the
+    /// transformations of its lists (`GeoFunction.dilate`, `translate` and
+    /// `mirror`): the argument undoes each transformation from the outermost
+    /// one, then every transformation maps the value. A dilation of factor
+    /// zero leaves the function undefined.
     pub(crate) fn image_function_sample(&self, image: &Image, x: f64) -> Option<f64> {
         let mut argument = x;
         for transform in image.transforms().rev() {
-            let ImageTransform::Dilate { ratio, center } = *transform else {
-                return None;
-            };
+            argument = function_preimage(argument, transform)?;
+        }
+        let mut value = crate::expr::function_value(self, image.source, argument)?;
+        let boolean =
+            crate::expr::function_signature(self, image.source).is_some_and(|f| f.boolean);
+        for transform in image.transforms() {
+            // a boolean function is only dilated in its argument
+            if boolean && !matches!(transform, ImageTransform::Affine(Map::Translate { .. })) {
+                continue;
+            }
+            value = function_image(value, transform)?;
+        }
+        Some(value)
+    }
+}
+
+/// The argument the image of a function reads for `x`: the transformation
+/// undone.
+fn function_preimage(argument: f64, transform: &ImageTransform) -> Option<f64> {
+    match *transform {
+        ImageTransform::Dilate { ratio, center } => {
             if zero_dilation(ratio) {
                 return None;
             }
-            argument = dilation_preimage(argument, ratio, center.0);
+            Some(dilation_preimage(argument, ratio, center.0))
         }
-        let mut value = crate::expr::function_value(self, image.source, argument)?;
-        if !crate::expr::function_signature(self, image.source).is_some_and(|f| f.boolean) {
-            for transform in image.transforms() {
-                let ImageTransform::Dilate { ratio, center } = *transform else {
-                    return None;
-                };
-                value = value * ratio + (-center.1 * ratio + center.1);
-            }
+        // `Function.translate`: a shift of zero leaves the expression alone
+        ImageTransform::Affine(Map::Translate { x, .. }) => Some(if x.abs() < STANDARD_PRECISION {
+            argument
+        } else {
+            argument - x
+        }),
+        // `GeoFunction.mirror(P)` is `dilate(-1, P)`
+        ImageTransform::Affine(Map::Point { qx, .. }) => {
+            Some(dilation_preimage(argument, -1.0, qx))
         }
-        Some(value)
+        _ => None,
+    }
+}
+
+/// The value of the image of a function under one transformation.
+fn function_image(value: f64, transform: &ImageTransform) -> Option<f64> {
+    match *transform {
+        ImageTransform::Dilate { ratio, center } => {
+            Some(value * ratio + (-center.1 * ratio + center.1))
+        }
+        ImageTransform::Affine(Map::Translate { y, .. }) => Some(if y.abs() < STANDARD_PRECISION {
+            value
+        } else {
+            value + y
+        }),
+        ImageTransform::Affine(Map::Point { qy, .. }) => Some(-value + 2.0 * qy),
+        _ => None,
     }
 }
 

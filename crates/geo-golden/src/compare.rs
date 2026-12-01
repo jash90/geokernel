@@ -170,6 +170,9 @@ pub fn compare_list(
             Element::Value(Kind::Conic, value) => {
                 compare_conic(w, Kind::Conic, &value, got.conic_at(c, k).as_ref()).0
             }
+            Element::Value(kind @ (Kind::Arc | Kind::Sector), value) => {
+                compare_arc(w, kind, &value, got.part_at(c, k).as_ref())
+            }
             Element::Value(Kind::Curve, value) => {
                 compare_curve(w, &value, |t| got.curve_sample_at(c, k, t))
             }

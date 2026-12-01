@@ -502,6 +502,33 @@ pub(crate) fn transform_conic(c: &Construction, def: &TransformOf, d: &mut Conic
     }
 }
 
+/// [`transform_conic`] for a map with the values a list read: `d` starts
+/// as a copy of the source's record; an undefined record stays as it is.
+pub(crate) fn map_conic(d: &mut ConicData, map: &Map) {
+    if !d.defined {
+        return;
+    }
+    match *map {
+        Map::Point { qx, qy } => d.mirror_point((qx, qy)),
+        Map::Line { a, b, c } => d.mirror_line([a, b, c]),
+        // the origin is the rotation without a centre
+        Map::Rotate { phi, qx, qy } => {
+            if qx == 0.0 && qy == 0.0 {
+                d.rotate(phi, None);
+            } else {
+                d.rotate(phi, Some((qx, qy)));
+            }
+        }
+        Map::Dilate { r, sx, sy } => d.dilate(r, (sx, sy)),
+        Map::Matrix { qx, qy, m } => {
+            d.translate(qx, qy);
+            d.matrix_transform(m[0], m[1], m[2], m[3]);
+            d.translate(-qx, -qy);
+        }
+        Map::Translate { x, y } => d.translate(x, y),
+    }
+}
+
 impl Group for GeneralConicDef {
     fn kind(&self) -> Kind {
         match *self {

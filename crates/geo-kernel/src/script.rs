@@ -841,7 +841,13 @@ fn define_from_arguments(
                 return nested_error(c, failed, rhs).map(Err);
             }
         };
-        match define_geometry(c, name, &call) {
+        let defined = match define_geometry(c, name, &call) {
+            Err(error) if transforms_list(c, &call) => {
+                crate::expr::define(c, name, &call, false).map_or(Err(error), |id| Ok(Some(id)))
+            }
+            defined => defined,
+        };
+        match defined {
             Ok(Some(id)) => {
                 remember_outputs(c, from, rhs);
                 Some(Ok(Some(id)))
@@ -860,6 +866,20 @@ fn define_from_arguments(
         }
     });
     retried.flatten()
+}
+
+/// Whether `call` transforms a list: an expression, which the geometry
+/// commands refuse.
+fn transforms_list(c: &Construction, call: &str) -> bool {
+    split_call(call).is_some_and(|(command, args)| {
+        matches!(
+            command,
+            "Translate" | "Rotate" | "Mirror" | "Reflect" | "Shear" | "Stretch"
+        ) && args
+            .first()
+            .and_then(|arg| c.id(arg))
+            .is_some_and(|id| c.kind(id) == Kind::List)
+    })
 }
 
 /// The error of operands that could not be evaluated, when a command nested

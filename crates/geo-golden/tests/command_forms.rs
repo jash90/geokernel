@@ -249,14 +249,16 @@ fn forms_csv_lists_the_in_scope_commands_of_the_matrix() {
 
 /// Required source kinds for each wildcard transformation signature.
 fn transformation_kinds(command: &str, form: &str) -> Option<&'static [Kind]> {
-    use Kind::{Arc, Circle, Conic, Line, Point, PolyLine, Polygon, Ray, Sector, Segment, Vector};
+    use Kind::{
+        Arc, Circle, Conic, Line, List, Point, PolyLine, Polygon, Ray, Sector, Segment, Vector,
+    };
 
-    const INVERSION: &[Kind] = &[Point, Line, Segment, Circle, Arc, Sector];
+    const INVERSION: &[Kind] = &[Point, Line, Segment, Circle, Arc, Sector, List];
     const AFFINE: &[Kind] = &[
-        Point, Line, Segment, Circle, Ray, Vector, Polygon, PolyLine, Arc, Sector, Conic,
+        Point, Line, Segment, Circle, Ray, Vector, Polygon, PolyLine, Arc, Sector, Conic, List,
     ];
     const AXIS: &[Kind] = &[
-        Point, Line, Segment, Circle, Ray, Vector, Polygon, Arc, Sector, Conic,
+        Point, Line, Segment, Circle, Ray, Vector, Polygon, Arc, Sector, Conic, List,
     ];
     match (command, form) {
         ("Mirror", "any,circle") => Some(INVERSION),

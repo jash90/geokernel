@@ -16,7 +16,9 @@
 
 use super::cas::{self, graph};
 use super::commands;
-use super::{AlgebraOp, Bin, CallOp, Elem, Element, IfMode, ListOp, Node, Ty, Un, NONE};
+use super::{
+    AlgebraOp, Bin, CallOp, Elem, Element, IfMode, ListOp, Node, TransformOp, Ty, Un, NONE,
+};
 use crate::algo::predicate;
 use crate::kernel::{Construction, Def, Id, Kind};
 
@@ -731,6 +733,52 @@ fn type_node(
                 state.vars[s]
                     .saturating_add(state.vars[f])
                     .saturating_add(pv),
+            )
+        }
+        Node::Transform(op, src, object, third) => {
+            let (s, o, t) = (src as usize, object as usize, third as usize);
+            let Ty::List(elem) = state.tys[s] else {
+                return Err(format!(
+                    "`{}` needs a list",
+                    match op {
+                        TransformOp::Translate => "Translate",
+                        TransformOp::Rotate => "Rotate",
+                        TransformOp::Mirror => "Mirror",
+                        TransformOp::Shear => "Shear",
+                        TransformOp::Stretch => "Stretch",
+                    }
+                ));
+            };
+            // a function becomes the curve of its graph under everything but
+            // a translation and a mirror in a point
+            let elem = match op {
+                TransformOp::Rotate | TransformOp::Shear | TransformOp::Stretch
+                    if elem == Elem::Function =>
+                {
+                    Elem::Object
+                }
+                TransformOp::Mirror
+                    if elem == Elem::Function && !matches!(state.tys[o], Ty::Vec | Ty::Complex) =>
+                {
+                    Elem::Object
+                }
+                _ => elem,
+            };
+            let (td, tc, tv) = if third == NONE {
+                (0, 0, 0)
+            } else {
+                (state.depth[t], state.cost[t], state.vars[t])
+            };
+            (
+                Ty::List(elem),
+                1 + state.depth[s].max(state.depth[o]).max(td),
+                state.cost[s]
+                    .saturating_add(state.cost[o])
+                    .saturating_add(tc)
+                    .saturating_add(1),
+                state.vars[s]
+                    .saturating_add(state.vars[o])
+                    .saturating_add(tv),
             )
         }
         Node::Local(depth, elem) => (state.local(depth, elem)?, 1, 1, 0),

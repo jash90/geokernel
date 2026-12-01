@@ -953,7 +953,7 @@ pub(super) fn validate_dilations(
         let depth = outermost_local(node, &free_locals);
         free_locals.push(depth);
         if depth == super::NONE
-            && matches!(node, Node::Dilate(..))
+            && matches!(node, Node::Dilate(..) | Node::Transform(..))
             && matches!(e.tys[i], Ty::List(_))
         {
             ctx.list(i as u32);
@@ -1496,6 +1496,8 @@ impl<const M: bool> Ctx<'_, M> {
                 }
             }
             Node::If(mode, ..) => self.conditional(i, mode),
+            // a list, which `Ctx::list` builds
+            Node::Transform(..) => Ex::plain(N(f64::NAN)),
             Node::VertexForm(a) => Ex::plain(self.vertex_form(a)),
             Node::Item(a) | Node::Vector(a) => self.full(a),
             // the variable of a `Sequence` is a `GeoNumeric`; the variable
@@ -2257,9 +2259,13 @@ impl<const M: bool> Ctx<'_, M> {
                 // an undefined list keeps its elements, undefined (`GeoList.setUndefined`)
                 let source = self.list(src).or_else(|| self.kept_run(src))?;
                 with_command_budget(self.meter, || {
-                    commands::map_list(self, i, source, |slot| {
-                        commands::dilate_slot(self.c, slot, r, sx, sy)
-                    })
+                    commands::dilate_list(self, i, source, r, sx, sy)
+                })
+            }
+            Node::Transform(op, src, second, third) => {
+                let source = self.list(src).or_else(|| self.kept_run(src))?;
+                with_command_budget(self.meter, || {
+                    commands::transform_list(self, i, op, second, third, source)
                 })
             }
             _ => None,
@@ -2487,9 +2493,64 @@ impl<const M: bool> Ctx<'_, M> {
         self.kept_run(i)
     }
 
-    /// The elements of an undefined list as the reference keeps them: the
-    /// shape it had, every leaf undefined (`GeoList.setUndefined`).
+    /// Keeps the elements of a transformed list that is undefined for good:
+    /// the transformations of the list still read them.
+    pub(super) fn hide_list(&self, node: u32, start: u32, len: u32) {
+        let Some(lists) = self.lists else {
+            return;
+        };
+        if node != self.e.root {
+            // a nested output is retained already
+            return;
+        }
+        let Some(active) = lists.root_transform.take() else {
+            return;
+        };
+        lists.remember_transform(node, start, len, active, false);
+        let hidden = lists.nested_transforms.borrow();
+        let items = &hidden[&node].items;
+        lists.charge(items.len() as u64);
+        let old = self.e.nested_transforms.get(&node);
+        if !old.is_some_and(|old| super::list::same_slots(&old.items, items)) {
+            let mut history = self.e.list_history.records();
+            history.revision = history.revision.wrapping_add(1);
+        }
+    }
+
+    /// The elements [`Ctx::hide_list`] kept.
+    fn hidden_list(&self, i: u32) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let computed = lists.nested_transforms.borrow();
+        let out = match self.node(i) {
+            Node::Obj(id) => {
+                let Def::Expr(d) = self.c.def(id) else {
+                    return None;
+                };
+                let e = super::entry(self.c, d);
+                e.nested_transforms
+                    .get(&e.root)
+                    .filter(|_| e.stuck.contains(e.root))
+            }
+            Node::Transform(..) => computed.get(&i).filter(|_| self.e.stuck.contains(i)),
+            _ => None,
+        }?;
+        let count = out.items.len() as u64;
+        if !lists.build(count) || !lists.charge(count) {
+            return None;
+        }
+        let mut arena = lists.arena.borrow_mut();
+        let start = arena.len() as u32;
+        super::list::copy_tree(&out.items, 0, out.len, &mut arena, None);
+        Some((start, out.len))
+    }
+
+    /// The elements of an undefined list as the reference keeps them: those
+    /// of a mirrored list, or the shape it had, every leaf undefined
+    /// (`GeoList.setUndefined`).
     pub(super) fn kept_run(&self, i: u32) -> Option<(u32, u32)> {
+        if let Some(run) = self.hidden_list(i) {
+            return Some(run);
+        }
         let kept = match self.node(i) {
             Node::Obj(id) => super::kept_list_shape(self.c, id),
             _ => self.e.kept_list_shape(i),

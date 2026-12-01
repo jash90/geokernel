@@ -20,15 +20,20 @@ mod conic_coefficients;
 #[path = "../../algo/conic_interval.rs"]
 mod conic_interval;
 pub(super) mod function_roots;
+mod transform;
+
+pub(in crate::expr) use transform::transform_list;
 
 use crate::algo::intersect::Hint;
-use crate::algo::transform::zero_dilation;
+use crate::algo::transform::{zero_dilation, Map};
 use crate::algo::vector::{matrix, VectorDef};
 use crate::expr::eval::{combine, number_of, slot_val, Ctx, Lists, Val};
 use crate::expr::list::{Image, ImageTransform, Slot};
 use crate::expr::parse::{list_form, Parser};
 use crate::expr::{self, Bin, Elem, Entry, IfMode, ListOp, Node, Raw, Ty, Un, NONE};
 use crate::kernel::{Construction, Def, Id, Kind, Value};
+
+use transform::{Invalid, Scalars};
 
 /// The commands of this group (see `commands::is_command`).
 pub(super) const NAMES: &[&str] = &[
@@ -44,6 +49,13 @@ pub(super) const NAMES: &[&str] = &[
     "ReducedRowEchelonForm",
     "ApplyMatrix",
     "Dilate",
+    // the transformations of a list; of one object the script parser computes them
+    "Translate",
+    "Rotate",
+    "Mirror",
+    "Reflect",
+    "Shear",
+    "Stretch",
     "Vector",
     "Direction",
     "UnitVector",
@@ -90,6 +102,9 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             Ok((lists[0] || p.uses_function_variable(src))
                 .then_some(Node::Dilate(src, factor, center)))
         }),
+        "Translate" | "Rotate" | "Mirror" | "Reflect" | "Shear" | "Stretch" => {
+            p.list_command(|p, args, lists| transform::parse(p, text, args, lists))
+        }
         "Transpose" | "ReducedRowEchelonForm" => p.list_command(|p, args, lists| {
             let op = if text == "Transpose" {
                 ListOp::Transpose
@@ -393,22 +408,32 @@ pub(super) fn list_fn<const M: bool>(
             ))
         })?;
         let source = ctx.list(n).or_else(|| ctx.kept_run(n))?;
-        return map_list(ctx, node, source, |slot| {
-            match slot.kind {
-                // a curve, a graph, a polygon or a polyline takes the image
-                // expressions of the direct form, a graph as a curve
-                Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine => {
-                    Some(matrix_image(ctx.c, slot, numbers))
+        return map_list(
+            ctx,
+            node,
+            source,
+            MATRIX_IMAGES,
+            Scalars::Reapply {
+                invalid: Invalid::Number,
+                checks_copy: true,
+            },
+            |slot| {
+                match slot.kind {
+                    // a curve, a graph, a polygon or a polyline takes the image
+                    // expressions of the direct form, a graph as a curve
+                    Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine => {
+                        Some(matrix_image(ctx.c, slot, numbers))
+                    }
+                    _ => match m?.apply(slot.value)? {
+                        point @ (Value::Point { .. }
+                        | Value::HomogeneousPoint { .. }
+                        | Value::NormalizedPointAtInfinity { .. }) => Some(Slot::point(point)),
+                        Value::Vector { x, y } => Some(Slot::coords(Kind::Vector, x, y)),
+                        _ => None,
+                    },
                 }
-                _ => match m?.apply(slot.value)? {
-                    point @ (Value::Point { .. }
-                    | Value::HomogeneousPoint { .. }
-                    | Value::NormalizedPointAtInfinity { .. }) => Some(Slot::point(point)),
-                    Value::Vector { x, y } => Some(Slot::coords(Kind::Vector, x, y)),
-                    _ => None,
-                },
-            }
-        });
+            },
+        );
     }
     if op == ListOp::MatrixDimension {
         if len == 0 {
@@ -490,6 +515,7 @@ pub(in crate::expr) fn dilate_slot(
         center: (sx, sy),
     };
     match slot.kind {
+        Kind::Arc | Kind::Sector => transform::dilated_part(c, slot, Map::Dilate { r, sx, sy }),
         Kind::Circle | Kind::Conic => {
             let mut data = slot.conic(c)?;
             data.dilate(r, (sx, sy));
@@ -569,6 +595,47 @@ fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) 
     image().unwrap_or_else(|| Slot::undefined(leaf_kind(slot)))
 }
 
+/// The element kinds `ApplyMatrix` maps besides points and vectors
+/// (`isMatrixTransformable`).
+const MATRIX_IMAGES: &[Kind] = &[Kind::Curve, Kind::Function, Kind::Polygon, Kind::PolyLine];
+
+/// The element kinds `Dilate` maps besides points and vectors.
+const DILATED: &[Kind] = &[
+    Kind::Segment,
+    Kind::Line,
+    Kind::Ray,
+    Kind::Circle,
+    Kind::Conic,
+    Kind::Arc,
+    Kind::Sector,
+    Kind::Polygon,
+    Kind::PolyLine,
+    Kind::Curve,
+    Kind::Function,
+];
+
+/// `transformList` of `AlgoDilate`: the dilation by `r` from `(sx, sy)`.
+pub(in crate::expr) fn dilate_list<const M: bool>(
+    ctx: &Ctx<'_, M>,
+    node: u32,
+    source: (u32, u32),
+    r: f64,
+    sx: f64,
+    sy: f64,
+) -> Option<(u32, u32)> {
+    map_list(
+        ctx,
+        node,
+        source,
+        DILATED,
+        Scalars::Reapply {
+            invalid: Invalid::Any,
+            checks_copy: false,
+        },
+        |slot| dilate_slot(ctx.c, slot, r, sx, sy),
+    )
+}
+
 /// The kind an undefined image leaf keeps: its own for a polygon or a
 /// polyline, a curve otherwise.
 fn leaf_kind(slot: &Slot) -> Kind {
@@ -578,38 +645,42 @@ fn leaf_kind(slot: &Slot) -> Kind {
     }
 }
 
-/// Transform leaves in depth-first order. A scalar is copied, while the
-/// transformation reuses its last point or vector output.
+/// The last output of the transformation at `node`: its slots, how many of
+/// them are the elements of the list, and the output it maps again. The root
+/// keeps it as its value, except for a list that is undefined for good.
+fn kept_output<'a, const M: bool>(
+    ctx: &Ctx<'a, M>,
+    node: u32,
+) -> (&'a [Slot], u32, Option<&'a crate::expr::TransformActive>) {
+    let e = ctx.e;
+    match (e.raw, e.root_transform.as_ref()) {
+        (crate::expr::Raw::List(len), Some(active)) if node == e.root => {
+            return (&e.items, len, Some(active));
+        }
+        _ => {}
+    }
+    e.nested_transforms
+        .get(&node)
+        .map_or((&[], 0, None), |out| {
+            (&out.items, out.len, Some(&out.active))
+        })
+}
+
+/// Transform leaves in depth-first order (`AlgoTransformation.
+/// transformList`): the elements whose kind is `kinds`, a point or a
+/// vector are mapped, the others are copied, while the transformation
+/// reuses its last mapped output. `scalars` says what happens to an
+/// element that is not mapped (see [`Scalars`]).
 pub(in crate::expr) fn map_list<const M: bool>(
     ctx: &Ctx<'_, M>,
     node: u32,
     (start, len): (u32, u32),
+    kinds: &'static [Kind],
+    scalars: Scalars,
     transform: impl Fn(&Slot) -> Option<Slot>,
 ) -> Option<(u32, u32)> {
     let lists = ctx.lists?;
-    let dilate = matches!(ctx.node(node), Node::Dilate(..));
-    let matrix = matches!(ctx.node(node), Node::ListOp(ListOp::ApplyMatrix, ..));
-    let transformable = |kind| {
-        matches!(kind, Kind::Point | Kind::Vector)
-            || dilate
-                && matches!(
-                    kind,
-                    Kind::Segment
-                        | Kind::Line
-                        | Kind::Ray
-                        | Kind::Circle
-                        | Kind::Conic
-                        | Kind::Polygon
-                        | Kind::PolyLine
-                        | Kind::Curve
-                        | Kind::Function
-                )
-            || matrix
-                && matches!(
-                    kind,
-                    Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine
-                )
-    };
+    let transformable = |kind| matches!(kind, Kind::Point | Kind::Vector) || kinds.contains(&kind);
     let transformed = |slot: Slot| match transform(&slot) {
         Some(slot) => slot,
         None => Slot::undefined(slot.kind),
@@ -619,17 +690,7 @@ pub(in crate::expr) fn map_list<const M: bool>(
     // AlgoTransformation keeps the output slot at each existing index.
     let root = node == ctx.e.root;
     let retain = !root && ctx.locals.is_none();
-    let previous_output = ctx.e.nested_transforms.get(&node);
-    let (previous_items, previous_len, previous_active) = if root {
-        match (ctx.e.raw, ctx.e.root_transform.as_ref()) {
-            (crate::expr::Raw::List(len), Some(active)) => (&ctx.e.items[..], len, Some(active)),
-            _ => (&[][..], 0, None),
-        }
-    } else {
-        previous_output.map_or((&[][..], 0, None), |out| {
-            (out.items.as_slice(), out.len, Some(&out.active))
-        })
-    };
+    let (previous_items, previous_len, previous_active) = kept_output(ctx, node);
     let previous_index = previous_active.and_then(|active| active.index);
     let previous_leaf = previous_active.and_then(|active| {
         active
@@ -747,8 +808,17 @@ pub(in crate::expr) fn map_list<const M: bool>(
             };
             transformed(point)
         } else {
-            if slot.kind != Kind::List {
-                if let Some(leaf) = active {
+            let mut copied = true;
+            if let Some(Scalars::Reapply { checks_copy, .. }) =
+                (scalars != Scalars::Copy).then_some(scalars)
+            {
+                // the copy of the element: a point read as a number is undefined
+                let copy_defined = !retains_number && slot.is_defined();
+                if checks_copy && !copy_defined {
+                    // `AlgoRotatePoint`, `AlgoMirror`, `AlgoShearOrStretch` and
+                    // `AlgoApplyMatrix` stop here, before they map the
+                    // retained output again
+                } else if let Some(leaf) = active {
                     lists.set(leaf, transformed(lists.read(ctx.c, leaf)));
                 } else if let Some(previous) = previous_leaf {
                     let point = pending_value.take().unwrap_or_else(|| previous.clone());
@@ -758,19 +828,29 @@ pub(in crate::expr) fn map_list<const M: bool>(
                     // transformable template across nested lists. Before
                     // any such template exists, a numeric item raises an
                     // error when the command is constructed.
-                    if slot.kind.is_number()
-                        || dilate && matches!(slot.kind, Kind::Boolean | Kind::Text)
-                    {
-                        lists.invalid_transform_list.set(true);
+                    match scalars {
+                        Scalars::Reapply {
+                            invalid: Invalid::Element,
+                            ..
+                        } => copied = false,
+                        Scalars::Reapply { invalid, .. } => {
+                            // a number for both rules; a boolean and a text only for `Any`
+                            if invalid.rejects(slot.kind) {
+                                lists.invalid_transform_list.set(true);
+                            }
+                            return None;
+                        }
+                        Scalars::Copy => unreachable!("checked above"),
                     }
-                    return None;
                 }
             }
             if retains_number {
                 // GeoNumeric.set evaluates the incoming point as a number.
                 Slot::undefined(Kind::Number)
-            } else {
+            } else if copied {
                 slot
+            } else {
+                Slot::undefined(slot.kind)
             }
         };
         lists.set(target, result);

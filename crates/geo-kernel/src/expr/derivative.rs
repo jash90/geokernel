@@ -322,6 +322,7 @@ impl Walker<'_> {
             | Node::Vector(_)
             | Node::Inverse(_)
             | Node::Dilate(..)
+            | Node::Transform(..)
             | Node::ItemObject(_)
             | Node::List(..)
             | Node::CellItem(..)

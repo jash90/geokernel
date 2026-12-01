@@ -1074,8 +1074,10 @@ final class Session {
         }
         String actual = "conic".equals(expected) && geo instanceof GeoConic ? "conic" : schemaType(geo);
         if (COORDINATES.equals(expected)) {
-            // the class of the folded expression decides, not the label
-            expected = actual.equals("vector") ? "vector" : "point";
+            // the class of the folded expression decides, not the label; the
+            // image of a list written as an expression is a list
+            expected = actual.equals("vector") ? "vector"
+                    : actual.equals("list") && transformCommand(definition) != null ? "list" : "point";
         }
         if (FOLDED.equals(expected)) {
             // a sum of an expression: numbers, points or vectors
@@ -1965,6 +1967,11 @@ final class Session {
             return "conic";
         }
         if (isInverse(definition)) {
+            if (source.isGeoList()) {
+                // the image is a list whose elements take the class of
+                // their inversion one by one (`getResultTemplate`)
+                return "list";
+            }
             switch (schemaType(source)) {
                 case "point":
                     return "point";

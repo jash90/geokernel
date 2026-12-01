@@ -184,7 +184,7 @@ pub(crate) fn center_of(center: Option<u32>) -> Option<Id> {
 }
 
 /// A map of the plane that moves points, lines and circle centres.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Map {
     /// Reflection in the point `(qx, qy)`.
     Point { qx: f64, qy: f64 },
@@ -197,7 +197,12 @@ pub(crate) enum Map {
     /// The matrix `[[m0, m1], [m2, m3]]` applied after translating by
     /// `(qx, qy)` and followed by the translation back (shear and stretch).
     Matrix { qx: f64, qy: f64, m: [f64; 4] },
+    /// `Translate` by `(x, y)`: a point moves, a direction does not.
+    Translate { x: f64, y: f64 },
 }
+
+/// The linear part and the offset of a map, `p ↦ m p + t`.
+pub(crate) type Affine = ([[f64; 2]; 2], (f64, f64));
 
 /// The point `(x, y)` on the mirror line that GeoGebra translates by.
 fn mirror_origin(a: f64, b: f64, c: f64) -> (f64, f64) {
@@ -278,7 +283,81 @@ impl Map {
                 let (x, y) = (x + qx, y + qy);
                 (m[0] * x + m[1] * y - qx, m[2] * x + m[3] * y - qy)
             }
+            Map::Translate { x: dx, y: dy } => (x + dx, y + dy),
         }
+    }
+
+    /// The linear part and the offset of the map (every map of the plane
+    /// is `p ↦ m p + t`).
+    pub(crate) fn affine(&self) -> Affine {
+        let (m, t) = match *self {
+            Map::Point { qx, qy } => ([[-1.0, 0.0], [0.0, -1.0]], (2.0 * qx, 2.0 * qy)),
+            Map::Line { a, b, c } => {
+                // Y = S(phi) (X - Q) + Q with Q the point GeoGebra
+                // translates by
+                let (qx, qy) = mirror_origin(a, b, c);
+                let (sin, cos) = (2.0 * (-a).atan2(b)).sin_cos();
+                let m = [[cos, sin], [sin, -cos]];
+                (
+                    m,
+                    (
+                        qx - (m[0][0] * qx + m[0][1] * qy),
+                        qy - (m[1][0] * qx + m[1][1] * qy),
+                    ),
+                )
+            }
+            Map::Rotate { phi, qx, qy } => {
+                let cos = if phi.cos().abs() < 1e-16 {
+                    0.0
+                } else {
+                    phi.cos()
+                };
+                let sin = phi.sin();
+                let m = [[cos, -sin], [sin, cos]];
+                (m, (qx - (cos * qx - sin * qy), qy - (sin * qx + cos * qy)))
+            }
+            Map::Matrix { qx, qy, m } => {
+                let [[m00, m01], [m10, m11]] = [[m[0], m[1]], [m[2], m[3]]];
+                (
+                    [[m00, m01], [m10, m11]],
+                    (-(m00 * qx + m01 * qy), -(m10 * qx + m11 * qy)),
+                )
+            }
+            Map::Translate { x, y } => ([[1.0, 0.0], [0.0, 1.0]], (x, y)),
+            Map::Dilate { r, sx, sy } => ([[r, 0.0], [0.0, r]], ((1.0 - r) * sx, (1.0 - r) * sy)),
+        };
+        (m, t)
+    }
+
+    /// Image of the point `(x : y : z)`, whose scale stays: the map of
+    /// `x` and `y` with its fixed points and offsets times `z`
+    /// (`GeoPoint.translate`, `rotate`, `mirror`, `dilate`).
+    pub(crate) fn homogeneous(&self, (x, y, z): (f64, f64, f64)) -> (f64, f64, f64) {
+        let scaled = match *self {
+            Map::Point { qx, qy } => Map::Point {
+                qx: z * qx,
+                qy: z * qy,
+            },
+            Map::Line { a, b, c } => Map::Line { a, b, c: z * c },
+            Map::Rotate { phi, qx, qy } => Map::Rotate {
+                phi,
+                qx: z * qx,
+                qy: z * qy,
+            },
+            Map::Dilate { r, sx, sy } => Map::Dilate {
+                r,
+                sx: z * sx,
+                sy: z * sy,
+            },
+            Map::Matrix { qx, qy, m } => Map::Matrix {
+                qx: z * qx,
+                qy: z * qy,
+                m,
+            },
+            Map::Translate { x, y } => Map::Translate { x: x * z, y: y * z },
+        };
+        let (x, y) = scaled.point(x, y);
+        (x, y, z)
     }
 
     /// Image of a direction `(x, y)` (`GeoVector.mirror`, `GeoVector.rotate`
@@ -295,11 +374,13 @@ impl Map {
             }
             Map::Dilate { r, .. } => (r * x, r * y),
             Map::Matrix { m, .. } => (m[0] * x + m[1] * y, m[2] * x + m[3] * y),
+            // `GeoVector.translate` does nothing
+            Map::Translate { .. } => (x, y),
         }
     }
 
     /// Image of the raw line `a*x + b*y + c = 0`, as GeoGebra computes it.
-    fn line(&self, a: f64, b: f64, c: f64) -> (f64, f64, f64) {
+    pub(crate) fn line(&self, a: f64, b: f64, c: f64) -> (f64, f64, f64) {
         match *self {
             Map::Point { qx, qy } => (-a, -b, c + 2.0 * (a * qx + b * qy)),
             Map::Line {
@@ -342,7 +423,16 @@ impl Map {
                 };
                 (x1, y1, z1 + (x1 * qx + y1 * qy))
             }
+            // `GeoLine.translate`: the direction stays
+            Map::Translate { x, y } => (a, b, c - (a * x + b * y)),
         }
+    }
+
+    /// Image of the raw line `a*x + b*y + c = 0`, as GeoGebra computes it;
+    /// `None` where `GeoLine.isDefined` is false.
+    pub(crate) fn raw_line(&self, a: f64, b: f64, c: f64) -> Option<Value> {
+        let (a, b, c) = self.line(a, b, c);
+        line_value(a, b, c)
     }
 
     fn value(&self, src: Value) -> Option<Value> {
@@ -619,18 +709,8 @@ impl TransformOf {
                 Some(Map::Dilate { r, sx, sy })
             }
             TransformOf::Shear { axis, ratio } | TransformOf::Stretch { axis, ratio } => {
-                let (la, lb, lc) = c.raw_carrier(axis)?;
-                let (qx, qy) = if la.abs() > lb.abs() {
-                    (lc / la, 0.0)
-                } else {
-                    (0.0, lc / lb)
-                };
-                let len = my_length(la, lb);
-                matrix(
-                    qx,
-                    qy,
-                    lb / len,
-                    -la / len,
+                shear_stretch_line(
+                    c.raw_carrier(axis)?,
                     c.number(ratio)?,
                     matches!(self, Self::Shear { .. }),
                 )
@@ -690,10 +770,35 @@ fn vector_matrix(
         return Some(None);
     };
     let start = super::vector::start_with_vertex_work(c, axis, work)?;
-    Some(start.and_then(|(sx, sy)| {
-        let len = my_length(x, y);
-        matrix(-sx, -sy, -y / len, x / len, len, shear)
-    }))
+    Some(start.and_then(|s| shear_stretch_vector((x, y), s, shear)))
+}
+
+/// `AlgoShearOrStretch.compute` for a line, a segment or a ray as the
+/// axis: the point where the axis meets an axis of coordinates, the
+/// cosine and sine of its direction and the ratio.
+pub(crate) fn shear_stretch_line(
+    (la, lb, lc): (f64, f64, f64),
+    ratio: f64,
+    shear: bool,
+) -> Option<Map> {
+    let (qx, qy) = if la.abs() > lb.abs() {
+        (lc / la, 0.0)
+    } else {
+        (0.0, lc / lb)
+    };
+    let len = my_length(la, lb);
+    matrix(qx, qy, lb / len, -la / len, ratio, shear)
+}
+
+/// The vector branch with its values: the axis through the start point
+/// `(sx, sy)` of the vector `(x, y)`, by the vector's length.
+pub(crate) fn shear_stretch_vector(
+    (x, y): (f64, f64),
+    (sx, sy): (f64, f64),
+    shear: bool,
+) -> Option<Map> {
+    let len = my_length(x, y);
+    matrix(-sx, -sy, -y / len, x / len, len, shear)
 }
 
 /// `AlgoShearOrStretch.compute` after moving the axis to the origin.

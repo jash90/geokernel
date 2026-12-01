@@ -1390,8 +1390,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1711"
-category = "incomplete-context"
-reason = "the kernel refuses the input: `Translate` does not take 7 argument(s)"
+category = "unsupported-form"
+reason = "the kernel refuses the input: `Translate(Fit( {(0,0),(1,4)},{x} ),(1,1))`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -2164,8 +2164,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2795"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Reflect` does not take 14 argument(s)"
+category = "unsupported-form"
+reason = "the kernel refuses the input: `Reflect( Polygon((2.5,6,0),(3.5,7,0),(1,-1,0)),(3.54,5.37,0) + (3*cos(t),3*sin(t),0) )`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -2176,8 +2176,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2814"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Reflect` does not take 6 argument(s)"
+category = "unsupported-form"
+reason = "the kernel refuses the input: `Reflect((6,0,0),(0,0) + (3*cos(t),3*sin(t)))`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -2194,8 +2194,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2822"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Reflect` does not take 7 argument(s)"
+category = "unsupported-form"
+reason = "the kernel refuses the input: `Reflect((3,0),(1,1,0) + (2*cos(t),2*sin(t),0))`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
