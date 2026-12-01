@@ -1,0 +1,3515 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listtransforms-mirror-001",
+      "group": "listtransforms",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 5)",
+        "C = (-1, 1)",
+        "Q = (0, 1)",
+        "g = Line(A, B)",
+        "l = {A, B, C}",
+        "t = Mirror(l, g)",
+        "m = Mirror(l, Q)",
+        "n = Reflect({A, B}, g)",
+        "u = (2, 1)",
+        "v = Mirror({u, 3, C}, g)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "Q", "x": -1.0, "y": 3.0 },
+        { "action": "move", "label": "u", "x": -1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 2.0, "c": -1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0000000000000004, "y": 5.0 },
+              { "type": "point", "defined": true, "x": 0.8461538461538463, "y": -0.23076923076923095 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": -3.0, "y": -3.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 3.0000000000000004, "y": 5.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 2.0000000000000004, "y": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 0.8461538461538463, "y": -0.23076923076923095 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.9999999999999998, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.999999999999999, "y": 5.0 },
+              { "type": "point", "defined": true, "x": 4.647058823529411, "y": -0.4117647058823525 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": -3.0, "y": -3.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.9999999999999998, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.999999999999999, "y": 5.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 4.647058823529411, "y": -0.4117647058823525 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 0.9999999999999993, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 4.4, "y": 2.8000000000000007 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": -2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 0.9999999999999993, "y": 4.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 2.0000000000000004, "y": 1.0000000000000002 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 4.4, "y": 2.8000000000000007 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 0.9999999999999993, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 4.4, "y": 2.8000000000000007 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -4.0, "y": 5.0 },
+              { "type": "point", "defined": true, "x": -3.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 5.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 0.9999999999999993, "y": 4.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 2.0000000000000004, "y": 1.0000000000000002 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 4.4, "y": 2.8000000000000007 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 0.9999999999999993, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 4.4, "y": 2.8000000000000007 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -4.0, "y": 5.0 },
+              { "type": "point", "defined": true, "x": -3.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": 5.0 }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 0.9999999999999993, "y": 4.0 }
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": -1.0, "y": 3.0 },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": -1.0, "y": 3.000000000000001 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 4.4, "y": 2.8000000000000007 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "listtransforms-mirror-002",
+      "group": "listtransforms",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 5)",
+        "C = (-1, 1)",
+        "Q = (0, 1)",
+        "g = Line(A, B)",
+        "s = Segment(A, B)",
+        "h = Ray(A, B)",
+        "k = Circle(Q, 2)",
+        "c = Ellipse(A, B, C)",
+        "arc = CircularArc(Q, B, C)",
+        "sc = CircularSector(Q, B, C)",
+        "p = Polygon(A, B, C)",
+        "pl = PolyLine(A, B, C)",
+        "g2 = Line(Q, C)",
+        "l = {g, s, h, k, c, arc, sc, p, pl}",
+        "t = Mirror(l, g2)",
+        "m = Mirror(l, Q)",
+        "n = Mirror({p, 3, pl}, g2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "move", "label": "Q", "x": -1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 2.0, "c": -1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+          "h": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -3.0, "b": 2.0, "c": -1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [233.19288512538816, 213.19288512538816, 137.19288512538878, -24.0, -382.3857702507763, -698.1750979388586],
+            "midpoint": [2.0, 3.5],
+            "half_axes": [3.9464611134960843, 3.5106346036488554],
+            "eigenvectors": [
+              [0.554700196225229, 0.8320502943378436],
+              [-0.8320502943378436, 0.554700196225229]
+            ]
+          },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 11.071487177940904,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.9272952180016122,
+            "end": 3.141592653589793,
+            "arc_length": 11.071487177940904,
+            "area": 17.678717944852256,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 27.67871794485226,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.9272952180016122,
+            "end": 3.141592653589793,
+            "arc_length": 11.071487177940904,
+            "area": 27.67871794485226,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "c_1": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "length": 9.26240552495637
+          },
+          "g2": { "type": "line", "defined": true, "a": 0.0, "b": -1.0, "c": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -3.0, "b": 2.0, "c": -1.0 },
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+              { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -3.0, "b": 2.0, "c": -1.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [233.19288512538816, 213.19288512538816, 137.19288512538878, -24.0, -382.3857702507763, -698.1750979388586],
+                "midpoint": [2.0, 3.5],
+                "half_axes": [3.9464611134960843, 3.5106346036488554],
+                "eigenvectors": [
+                  [0.554700196225229, 0.8320502943378436],
+                  [-0.8320502943378436, 0.554700196225229]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 11.071487177940904,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 17.678717944852256,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 27.67871794485226,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 27.67871794485226,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [1.0, 2.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 2.0,
+                "signed_area": 2.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [1.0, 2.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 9.26240552495637
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 2.9999999999999996, "b": 2.000000000000001, "c": -3.000000000000001 },
+              { "type": "segment", "defined": true, "x1": 1.0000000000000002, "y1": 2.220446049250313E-16, "x2": 3.000000000000001, "y2": -2.999999999999999 },
+              { "type": "ray", "defined": true, "x": 1.0000000000000002, "y": 2.220446049250313E-16, "a": 2.9999999999999996, "b": 2.000000000000001, "c": -3.000000000000001 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [233.19288512538816, 213.19288512538816, -1802.7359661284927, 24.000000000000004, -430.38577025077643, 271.78932768808215],
+                "midpoint": [2.0000000000000004, -1.4999999999999996],
+                "half_axes": [3.9464611134960843, 3.5106346036488554],
+                "eigenvectors": [
+                  [0.5547001962252293, -0.8320502943378435],
+                  [-0.8320502943378435, -0.5547001962252293]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 11.071487177940904,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 17.678717944852256,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 2.4492935982947064E-16],
+                  [2.4492935982947064E-16, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 27.67871794485226,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 27.67871794485226,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 2.4492935982947064E-16],
+                  [2.4492935982947064E-16, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [1.0000000000000002, 2.220446049250313E-16],
+                  [3.000000000000001, -2.999999999999999],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "area": 2.0,
+                "signed_area": -2.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [1.0000000000000002, 2.220446049250313E-16],
+                  [3.000000000000001, -2.999999999999999],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "length": 9.26240552495637
+              }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 3.0, "b": -2.0, "c": 3.0 },
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": -3.0, "y2": -3.0 },
+              { "type": "ray", "defined": true, "x": -1.0, "y": 0.0, "a": 3.0, "b": -2.0, "c": 3.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [233.19288512538816, 213.19288512538816, -1802.735966128493, -24.0, 430.3857702507763, 271.78932768808227],
+                "midpoint": [-2.0, -1.5],
+                "half_axes": [3.9464611134960843, 3.5106346036488554],
+                "eigenvectors": [
+                  [-0.554700196225229, -0.8320502943378436],
+                  [0.8320502943378436, -0.554700196225229]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 11.071487177940904,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 17.678717944852256,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 27.67871794485226,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 27.67871794485226,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [-1.0, 0.0],
+                  [-3.0, -3.0],
+                  [1.0, 1.0]
+                ],
+                "area": 2.0,
+                "signed_area": -2.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [-1.0, 0.0],
+                  [-3.0, -3.0],
+                  [1.0, 1.0]
+                ],
+                "length": 9.26240552495637
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [1.0, 2.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 2.0,
+                "signed_area": 2.0
+              },
+              { "type": "number", "defined": true, "value": 3.0 },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [1.0000000000000002, 2.220446049250313E-16],
+                  [3.000000000000001, -2.999999999999999],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "length": 9.26240552495637
+              }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -4.0, "b": 1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [295.7645019878171, 235.76450198781708, -611.7645019878164, -16.0, -691.4112549695427, -667.2935059634513],
+            "midpoint": [2.5, 3.0],
+            "half_axes": [4.32842712474619, 3.8059534119900325],
+            "eigenvectors": [
+              [0.24253562503633297, 0.9701425001453319],
+              [-0.9701425001453319, 0.24253562503633297]
+            ]
+          },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 11.071487177940904,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.9272952180016122,
+            "end": 3.141592653589793,
+            "arc_length": 11.071487177940904,
+            "area": 17.678717944852256,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 27.67871794485226,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.9272952180016122,
+            "end": 3.141592653589793,
+            "arc_length": 11.071487177940904,
+            "area": 27.67871794485226,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "area": 6.0,
+            "signed_area": 6.0
+          },
+          "c_1": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "length": 9.779959875110041
+          },
+          "g2": { "type": "line", "defined": true, "a": 0.0, "b": -1.0, "c": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -4.0, "b": 1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [295.7645019878171, 235.76450198781708, -611.7645019878164, -16.0, -691.4112549695427, -667.2935059634513],
+                "midpoint": [2.5, 3.0],
+                "half_axes": [4.32842712474619, 3.8059534119900325],
+                "eigenvectors": [
+                  [0.24253562503633297, 0.9701425001453319],
+                  [-0.9701425001453319, 0.24253562503633297]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 11.071487177940904,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 17.678717944852256,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 27.67871794485226,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 27.67871794485226,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 6.0,
+                "signed_area": 6.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 9.779959875110041
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 3.9999999999999996, "b": 1.0000000000000009, "c": -9.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0000000000000004, "x2": 3.000000000000001, "y2": -2.999999999999999 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0000000000000004, "a": 3.9999999999999996, "b": 1.0000000000000009, "c": -9.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [295.7645019878171, 235.76450198781708, -2337.8805178903526, 16.000000000000014, -723.4112549695428, 195.7645019878169],
+                "midpoint": [2.5000000000000004, -0.9999999999999993],
+                "half_axes": [4.32842712474619, 3.8059534119900325],
+                "eigenvectors": [
+                  [0.24253562503633322, -0.9701425001453318],
+                  [-0.9701425001453318, -0.24253562503633322]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 11.071487177940904,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 17.678717944852256,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 2.4492935982947064E-16],
+                  [2.4492935982947064E-16, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 27.67871794485226,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 27.67871794485226,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 2.4492935982947064E-16],
+                  [2.4492935982947064E-16, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0000000000000004],
+                  [3.000000000000001, -2.999999999999999],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "area": 6.0,
+                "signed_area": -6.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0000000000000004],
+                  [3.000000000000001, -2.999999999999999],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "length": 9.779959875110041
+              }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 4.0, "b": -1.0, "c": 9.0 },
+              { "type": "segment", "defined": true, "x1": -2.0, "y1": 1.0, "x2": -3.0, "y2": -3.0 },
+              { "type": "ray", "defined": true, "x": -2.0, "y": 1.0, "a": 4.0, "b": -1.0, "c": 9.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [295.7645019878171, 235.76450198781708, -2337.880517890353, -16.0, 723.4112549695427, 195.76450198781708],
+                "midpoint": [-2.5, -1.0],
+                "half_axes": [4.32842712474619, 3.8059534119900325],
+                "eigenvectors": [
+                  [-0.24253562503633297, -0.9701425001453319],
+                  [0.9701425001453319, -0.24253562503633297]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 11.071487177940904,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 17.678717944852256,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 27.67871794485226,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 3.141592653589793,
+                "arc_length": 11.071487177940904,
+                "area": 27.67871794485226,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [-2.0, 1.0],
+                  [-3.0, -3.0],
+                  [1.0, 1.0]
+                ],
+                "area": 6.0,
+                "signed_area": -6.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [-2.0, 1.0],
+                  [-3.0, -3.0],
+                  [1.0, 1.0]
+                ],
+                "length": 9.779959875110041
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 6.0,
+                "signed_area": 6.0
+              },
+              { "type": "number", "defined": true, "value": 3.0 },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0000000000000004],
+                  [3.000000000000001, -2.999999999999999],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "length": 9.779959875110041
+              }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [170.53323061113576, 138.53323061113576, -128.00000000000023, 12.0, -285.79984591670365, -364.3330765278394],
+            "midpoint": [1.5, 2.5],
+            "half_axes": [3.302775637731995, 2.89971152240977],
+            "eigenvectors": [
+              [0.31622776601683794, -0.9486832980505138],
+              [0.9486832980505138, 0.31622776601683794]
+            ]
+          },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 5.984758723213343,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.2490457723982544,
+            "end": 3.141592653589793,
+            "arc_length": 5.984758723213343,
+            "area": 4.719317915705125,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 9.462734405957695,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.2490457723982544,
+            "end": 3.141592653589793,
+            "arc_length": 5.984758723213343,
+            "area": 9.462734405957695,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [1.0, 4.0],
+              [-1.0, 1.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c_1": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 4.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [1.0, 4.0],
+              [-1.0, 1.0]
+            ],
+            "length": 6.767828935632369
+          },
+          "g2": { "type": "line", "defined": true, "a": 0.0, "b": -1.0, "c": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [170.53323061113576, 138.53323061113576, -128.00000000000023, 12.0, -285.79984591670365, -364.3330765278394],
+                "midpoint": [1.5, 2.5],
+                "half_axes": [3.302775637731995, 2.89971152240977],
+                "eigenvectors": [
+                  [0.31622776601683794, -0.9486832980505138],
+                  [0.9486832980505138, 0.31622776601683794]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 5.984758723213343,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 3.141592653589793,
+                "arc_length": 5.984758723213343,
+                "area": 4.719317915705125,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 9.462734405957695,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 3.141592653589793,
+                "arc_length": 5.984758723213343,
+                "area": 9.462734405957695,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [1.0, 4.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 4.5,
+                "signed_area": 4.5
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [1.0, 4.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 3.0000000000000004, "b": -0.9999999999999992, "c": -5.000000000000001 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0000000000000004, "x2": 1.0000000000000007, "y2": -1.9999999999999996 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0000000000000004, "a": 3.0000000000000004, "b": -0.9999999999999992, "c": -5.000000000000001 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [170.53323061113576, 138.53323061113576, -1031.1993836668148, -11.999999999999993, -261.7998459167037, 87.26661530556783],
+                "midpoint": [1.5000000000000004, -0.49999999999999956],
+                "half_axes": [3.302775637731995, 2.89971152240977],
+                "eigenvectors": [
+                  [0.3162277660168377, 0.9486832980505139],
+                  [0.9486832980505139, -0.3162277660168377]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 5.984758723213343,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 3.141592653589793,
+                "arc_length": 5.984758723213343,
+                "area": 4.719317915705125,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [1.0, 2.4492935982947064E-16],
+                  [2.4492935982947064E-16, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 9.462734405957695,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 3.141592653589793,
+                "arc_length": 5.984758723213343,
+                "area": 9.462734405957695,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [1.0, 2.4492935982947064E-16],
+                  [2.4492935982947064E-16, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0000000000000004],
+                  [1.0000000000000007, -1.9999999999999996],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "area": 4.5,
+                "signed_area": -4.5
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0000000000000004],
+                  [1.0000000000000007, -1.9999999999999996],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": 5.0 },
+              { "type": "segment", "defined": true, "x1": -2.0, "y1": 1.0, "x2": -1.0, "y2": -2.0 },
+              { "type": "ray", "defined": true, "x": -2.0, "y": 1.0, "a": 3.0, "b": 1.0, "c": 5.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [170.53323061113576, 138.53323061113576, -1031.1993836668148, 12.0, 261.79984591670365, 87.26661530556788],
+                "midpoint": [-1.5, -0.5],
+                "half_axes": [3.302775637731995, 2.89971152240977],
+                "eigenvectors": [
+                  [-0.31622776601683794, 0.9486832980505138],
+                  [-0.9486832980505138, -0.31622776601683794]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 5.984758723213343,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 3.141592653589793,
+                "arc_length": 5.984758723213343,
+                "area": 4.719317915705125,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 9.462734405957695,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 3.141592653589793,
+                "arc_length": 5.984758723213343,
+                "area": 9.462734405957695,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [-2.0, 1.0],
+                  [-1.0, -2.0],
+                  [1.0, 1.0]
+                ],
+                "area": 4.5,
+                "signed_area": -4.5
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [-2.0, 1.0],
+                  [-1.0, -2.0],
+                  [1.0, 1.0]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [0.9999999999999999, 4.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 4.5,
+                "signed_area": 4.5
+              },
+              { "type": "number", "defined": true, "value": 3.0 },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0000000000000004],
+                  [1.0000000000000007, -1.9999999999999996],
+                  [-1.0, 0.9999999999999998]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 2.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [170.53323061113576, 138.53323061113576, -128.00000000000023, 12.0, -285.79984591670365, -364.3330765278394],
+            "midpoint": [1.5, 2.5],
+            "half_axes": [3.302775637731995, 2.89971152240977],
+            "eigenvectors": [
+              [0.31622776601683794, -0.9486832980505138],
+              [0.9486832980505138, 0.31622776601683794]
+            ]
+          },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 9.500474525230043,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.4636476090008061,
+            "end": 4.71238898038469,
+            "arc_length": 9.500474525230043,
+            "area": 12.8579214059595,
+            "midpoint": [-1.0, 3.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 10.62185342845971,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.4636476090008061,
+            "end": 4.71238898038469,
+            "arc_length": 9.500474525230043,
+            "area": 10.62185342845971,
+            "midpoint": [-1.0, 3.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [1.0, 4.0],
+              [-1.0, 1.0]
+            ],
+            "area": 4.5,
+            "signed_area": 4.5
+          },
+          "c_1": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "a": { "type": "segment", "defined": true, "x1": 1.0, "y1": 4.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [1.0, 4.0],
+              [-1.0, 1.0]
+            ],
+            "length": 6.767828935632369
+          },
+          "g2": { "type": "line", "defined": true, "a": 2.0, "b": 0.0, "c": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [170.53323061113576, 138.53323061113576, -128.00000000000023, 12.0, -285.79984591670365, -364.3330765278394],
+                "midpoint": [1.5, 2.5],
+                "half_axes": [3.302775637731995, 2.89971152240977],
+                "eigenvectors": [
+                  [0.31622776601683794, -0.9486832980505138],
+                  [0.9486832980505138, 0.31622776601683794]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 9.500474525230043,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 4.71238898038469,
+                "arc_length": 9.500474525230043,
+                "area": 12.8579214059595,
+                "midpoint": [-1.0, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 10.62185342845971,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 4.71238898038469,
+                "arc_length": 9.500474525230043,
+                "area": 10.62185342845971,
+                "midpoint": [-1.0, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [1.0, 4.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 4.5,
+                "signed_area": 4.5
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [1.0, 4.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -3.0, "b": 0.9999999999999997, "c": -13.0 },
+              { "type": "segment", "defined": true, "x1": -4.0, "y1": 0.9999999999999997, "x2": -3.0000000000000004, "y2": 3.9999999999999996 },
+              { "type": "ray", "defined": true, "x": -4.0, "y": 0.9999999999999997, "a": -3.0, "b": 0.9999999999999997, "c": -13.0 },
+              { "type": "circle", "defined": true, "cx": -1.0000000000000004, "cy": 3.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [170.53323061113576, 138.53323061113576, 1697.3323061113576, -11.999999999999996, 626.8663071389752, -388.33307652783935],
+                "midpoint": [-3.5000000000000004, 2.4999999999999996],
+                "half_axes": [3.302775637731995, 2.89971152240977],
+                "eigenvectors": [
+                  [-0.31622776601683783, -0.9486832980505138],
+                  [-0.9486832980505138, 0.31622776601683783]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 9.500474525230043,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 4.71238898038469,
+                "arc_length": 9.500474525230043,
+                "area": 12.8579214059595,
+                "midpoint": [-1.0000000000000004, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [-1.0, -1.2246467991473532E-16],
+                  [-1.2246467991473532E-16, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 10.62185342845971,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 4.71238898038469,
+                "arc_length": 9.500474525230043,
+                "area": 10.62185342845971,
+                "midpoint": [-1.0000000000000004, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [-1.0, -1.2246467991473532E-16],
+                  [-1.2246467991473532E-16, 1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [-4.0, 0.9999999999999997],
+                  [-3.0000000000000004, 3.9999999999999996],
+                  [-1.0000000000000002, 1.0]
+                ],
+                "area": 4.5,
+                "signed_area": -4.5
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [-4.0, 0.9999999999999997],
+                  [-3.0000000000000004, 3.9999999999999996],
+                  [-1.0000000000000002, 1.0]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": 3.0, "b": 1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": -4.0, "y1": 5.0, "x2": -3.0, "y2": 2.0 },
+              { "type": "ray", "defined": true, "x": -4.0, "y": 5.0, "a": 3.0, "b": 1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 2.0 },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [170.53323061113576, 138.53323061113576, 2024.531689778173, 12.0, 554.8663071389751, -442.8663071389752],
+                "midpoint": [-3.5, 3.5],
+                "half_axes": [3.302775637731995, 2.89971152240977],
+                "eigenvectors": [
+                  [-0.31622776601683794, 0.9486832980505138],
+                  [-0.9486832980505138, -0.31622776601683794]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 9.500474525230043,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 4.71238898038469,
+                "arc_length": 9.500474525230043,
+                "area": 12.8579214059595,
+                "midpoint": [-1.0, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 10.62185342845971,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 4.71238898038469,
+                "arc_length": 9.500474525230043,
+                "area": 10.62185342845971,
+                "midpoint": [-1.0, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [-1.0, -0.0],
+                  [0.0, -1.0]
+                ]
+              },
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [-4.0, 5.0],
+                  [-3.0, 2.0],
+                  [-1.0, 5.0]
+                ],
+                "area": 4.5,
+                "signed_area": -4.5
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [-4.0, 5.0],
+                  [-3.0, 2.0],
+                  [-1.0, 5.0]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [1.0, 4.0],
+                  [-0.9999999999999999, 1.0]
+                ],
+                "area": 4.5,
+                "signed_area": 4.5
+              },
+              { "type": "number", "defined": true, "value": 3.0 },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [-4.0, 0.9999999999999997],
+                  [-3.0000000000000004, 3.9999999999999996],
+                  [-1.0000000000000002, 1.0]
+                ],
+                "length": 6.767828935632369
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "listtransforms-mirror-003",
+      "group": "listtransforms",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 5)",
+        "C = (-1, 1)",
+        "Q = (0, 1)",
+        "r = 2",
+        "g = Line(A, B)",
+        "s = Segment(A, B)",
+        "h = Ray(A, B)",
+        "k = Circle(Q, r)",
+        "arc = CircumcircularArc(A, B, C)",
+        "sc = CircularSector(Q, B, A)",
+        "u = (2, 1)",
+        "l = {A, g, s, h, k, arc, sc, u}",
+        "t = Mirror(l, k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 4.0 },
+        { "action": "set_number", "label": "r", "value": 3.0 },
+        { "action": "move", "label": "Q", "x": -1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": 2.0, "c": -1.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+          "h": { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -3.0, "b": 2.0, "c": -1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 33.56901172930551,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.373432149235376,
+            "end": 4.9786410295356145,
+            "arc_length": 33.56901172930551,
+            "area": 101.93640554654715,
+            "midpoint": [-2.5, 6.5],
+            "half_axes": [5.70087712549569, 5.70087712549569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 76.76610315719277,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.9272952180016122,
+            "end": 0.7853981633974483,
+            "arc_length": 30.70644126287711,
+            "area": 76.76610315719277,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "line", "defined": true, "a": -3.0, "b": 2.0, "c": -1.0 },
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+              { "type": "ray", "defined": true, "x": 1.0, "y": 2.0, "a": -3.0, "b": 2.0, "c": -1.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 33.56901172930551,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.373432149235376,
+                "end": 4.9786410295356145,
+                "arc_length": 33.56901172930551,
+                "area": 101.93640554654715,
+                "midpoint": [-2.5, 6.5],
+                "half_axes": [5.70087712549569, 5.70087712549569],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 76.76610315719277,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 0.7853981633974483,
+                "arc_length": 30.70644126287711,
+                "area": 76.76610315719277,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+              { "type": "circle", "defined": true, "cx": 6.0, "cy": -3.0, "r": 7.211102550927979 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 2.0464684248505045,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 2.1587989303424644,
+                "end": 2.442593039550792,
+                "arc_length": 2.0464684248505045,
+                "area": 0.09864683941652398,
+                "midpoint": [6.0, -3.0],
+                "half_axes": [7.211102550927979, 7.211102550927979],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 2.846879250350662,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 2.1587989303424644,
+                "end": 2.5535900500422257,
+                "arc_length": 2.846879250350662,
+                "area": 0.2645691121937998,
+                "midpoint": [6.0, -3.0],
+                "half_axes": [7.211102550927979, 7.211102550927979],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 6.704261184592462,
+                "conic_type": "circle",
+                "orientation": "negative",
+                "start": 4.446136931233767,
+                "end": 5.6221421383289005,
+                "arc_length": 6.704261184592462,
+                "area": 4.110084615295923,
+                "midpoint": [-2.499999999999997, 6.499999999999994],
+                "half_axes": [5.7008771254956825, 5.7008771254956825],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 1.9652122408241355,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016121,
+                "end": 0.785398163397448,
+                "arc_length": 4.9130306020603385,
+                "area": 1.9652122408241355,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [0.8, 0.8],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": false }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -4.0, "b": 1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 15.167315527167366,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.252808480655274,
+            "end": 4.171969480114106,
+            "arc_length": 15.167315527167366,
+            "area": 25.859971803213273,
+            "midpoint": [0.5, 3.5],
+            "half_axes": [2.91547594742265, 2.91547594742265],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 66.94862611472468,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.9272952180016122,
+            "end": 0.0,
+            "arc_length": 26.77945044588987,
+            "area": 66.94862611472468,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [5.0, 5.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "line", "defined": true, "a": -4.0, "b": 1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -4.0, "b": 1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 15.167315527167366,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.252808480655274,
+                "end": 4.171969480114106,
+                "arc_length": 15.167315527167366,
+                "area": 25.859971803213273,
+                "midpoint": [0.5, 3.5],
+                "half_axes": [2.91547594742265, 2.91547594742265],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 66.94862611472468,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016122,
+                "end": 0.0,
+                "arc_length": 26.77945044588987,
+                "area": 66.94862611472468,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [5.0, 5.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 0.75, "r": 1.0307764064044151 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 1.9116680649754014,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.24497866312686414,
+                "end": 2.099569099130089,
+                "arc_length": 1.9116680649754014,
+                "area": 0.47525116912671306,
+                "midpoint": [1.0, 0.75],
+                "half_axes": [1.0307764064044151, 1.0307764064044151],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 2.733243133806464,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.24497866312686414,
+                "end": 2.896613990462929,
+                "arc_length": 2.733243133806464,
+                "area": 1.1586812676472844,
+                "midpoint": [1.0, 0.75],
+                "half_axes": [1.0307764064044151, 1.0307764064044151],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 6.302320218228222,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.0303768265243125,
+                "end": 2.1112158270654797,
+                "arc_length": 6.302320218228222,
+                "area": 3.374263009199853,
+                "midpoint": [-1.0000000000000004, -4.000000000000002],
+                "half_axes": [5.8309518948453025, 5.8309518948453025],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 1.713884828536952,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.9272952180016121,
+                "end": 6.283185307179586,
+                "arc_length": 4.284712071342379,
+                "area": 1.713884828536952,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [0.8, 0.8],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": false }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.482295152335828,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.6221421383289,
+            "end": 3.8026358224404797,
+            "arc_length": 8.482295152335828,
+            "area": 9.809420400942383,
+            "midpoint": [0.5, 2.1666666666666665],
+            "half_axes": [1.9002923751652299, 1.9002923751652299],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 25.170697673906663,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.2490457723982544,
+            "end": 0.0,
+            "arc_length": 15.919346989009444,
+            "area": 25.170697673906663,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 8.482295152335828,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.6221421383289,
+                "end": 3.8026358224404797,
+                "arc_length": 8.482295152335828,
+                "area": 9.809420400942383,
+                "midpoint": [0.5, 2.1666666666666665],
+                "half_axes": [1.9002923751652299, 1.9002923751652299],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 25.170697673906663,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 0.0,
+                "arc_length": 15.919346989009444,
+                "area": 25.170697673906663,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "circle", "defined": true, "cx": 0.9999999999999999, "cy": 1.3333333333333333, "r": 1.0540925533894596 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 2.633219695055171,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.961434752782944,
+                "end": 2.1763409903998663,
+                "arc_length": 2.633219695055171,
+                "area": 1.0544953026647264,
+                "midpoint": [0.9999999999999999, 1.3333333333333333],
+                "half_axes": [1.0540925533894596, 1.0540925533894596],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 3.9898391488088945,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.961434752782944,
+                "end": 3.4633432079864352,
+                "arc_length": 3.9898391488088945,
+                "area": 2.436163201323931,
+                "midpoint": [0.9999999999999999, 1.3333333333333333],
+                "half_axes": [1.0540925533894596, 1.0540925533894596],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 6.9151879572954735,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.6610431688506868,
+                "end": 2.4805494847391034,
+                "arc_length": 6.9151879572954735,
+                "area": 6.140878948083005,
+                "midpoint": [-1.0000000000000002, -1.3333333333333335],
+                "half_axes": [3.80058475033046, 3.80058475033046],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 4.027311627825066,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 6.283185307179586,
+                "arc_length": 6.367738795603778,
+                "area": 4.027311627825066,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [1.2649110640673518, 1.2649110640673518],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": false }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 3.0 },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.482295152335828,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.6221421383289,
+            "end": 3.8026358224404797,
+            "arc_length": 8.482295152335828,
+            "area": 9.809420400942383,
+            "midpoint": [0.5, 2.1666666666666665],
+            "half_axes": [1.9002923751652299, 1.9002923751652299],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 25.170697673906663,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.2490457723982544,
+            "end": 0.0,
+            "arc_length": 15.919346989009444,
+            "area": 25.170697673906663,
+            "midpoint": [0.0, 1.0],
+            "half_axes": [3.1622776601683795, 3.1622776601683795],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 3.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 8.482295152335828,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.6221421383289,
+                "end": 3.8026358224404797,
+                "arc_length": 8.482295152335828,
+                "area": 9.809420400942383,
+                "midpoint": [0.5, 2.1666666666666665],
+                "half_axes": [1.9002923751652299, 1.9002923751652299],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 25.170697673906663,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 0.0,
+                "arc_length": 15.919346989009444,
+                "area": 25.170697673906663,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [3.1622776601683795, 3.1622776601683795],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 4.5, "y": 1.0 },
+              { "type": "circle", "defined": true, "cx": 2.2499999999999996, "cy": 1.75, "r": 2.371708245126284 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 5.924744313874136,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.961434752782944,
+                "end": 2.1763409903998667,
+                "arc_length": 5.924744313874136,
+                "area": 5.338382469740179,
+                "midpoint": [2.2499999999999996, 1.75],
+                "half_axes": [2.371708245126284, 2.371708245126284],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 8.977138084820012,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.961434752782944,
+                "end": 3.4633432079864352,
+                "arc_length": 8.977138084820012,
+                "area": 12.3330762067024,
+                "midpoint": [2.2499999999999996, 1.75],
+                "half_axes": [2.371708245126284, 2.371708245126284],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 3.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 15.559172903914815,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.6610431688506868,
+                "end": 2.4805494847391034,
+                "arc_length": 15.559172903914815,
+                "area": 31.088199674670214,
+                "midpoint": [-2.2500000000000004, -4.25],
+                "half_axes": [8.551315688243536, 8.551315688243536],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 20.38826511586439,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 1.2490457723982544,
+                "end": 6.283185307179586,
+                "arc_length": 14.327412290108498,
+                "area": 20.38826511586439,
+                "midpoint": [0.0, 1.0],
+                "half_axes": [2.846049894151541, 2.846049894151541],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": false }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "s": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+          "h": { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+          "k": { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 3.0 },
+          "arc": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.482295152335828,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.6221421383289,
+            "end": 3.8026358224404797,
+            "arc_length": 8.482295152335828,
+            "area": 9.809420400942383,
+            "midpoint": [0.5, 2.1666666666666665],
+            "half_axes": [1.9002923751652299, 1.9002923751652299],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "sc": {
+            "type": "sector",
+            "defined": true,
+            "value": 13.078837736578032,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.4636476090008061,
+            "end": 5.695182703632018,
+            "arc_length": 11.698068098271186,
+            "area": 13.078837736578032,
+            "midpoint": [-1.0, 3.0],
+            "half_axes": [2.23606797749979, 2.23606797749979],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 1.0, "y2": 4.0 },
+              { "type": "ray", "defined": true, "x": 2.0, "y": 1.0, "a": -3.0, "b": -1.0, "c": 7.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 3.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 8.482295152335828,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.6221421383289,
+                "end": 3.8026358224404797,
+                "arc_length": 8.482295152335828,
+                "area": 9.809420400942383,
+                "midpoint": [0.5, 2.1666666666666665],
+                "half_axes": [1.9002923751652299, 1.9002923751652299],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 13.078837736578032,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.4636476090008061,
+                "end": 5.695182703632018,
+                "arc_length": 11.698068098271186,
+                "area": 13.078837736578032,
+                "midpoint": [-1.0, 3.0],
+                "half_axes": [2.23606797749979, 2.23606797749979],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0769230769230766, "y": 1.6153846153846154 },
+              { "type": "circle", "defined": true, "cx": 0.9285714285714288, "cy": 3.6428571428571432, "r": 2.0328927815368156 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 4.275784251582495,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 4.785429545687808,
+                "end": 0.6055446636049698,
+                "arc_length": 4.275784251582495,
+                "area": 2.565885690005645,
+                "midpoint": [0.9285714285714288, 3.6428571428571432],
+                "half_axes": [2.0328927815368156, 2.0328927815368156],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 10.085382283541994,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 4.785429545687808,
+                "end": 3.4633432079864352,
+                "arc_length": 10.085382283541994,
+                "area": 12.253997674373158,
+                "midpoint": [0.9285714285714288, 3.6428571428571432],
+                "half_axes": [2.0328927815368156, 2.0328927815368156],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 3.0 },
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 157.44094567654992,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 5.768223268935138,
+                "end": 5.6221421383289,
+                "arc_length": 157.44094567654992,
+                "area": 2067.38988156521,
+                "midpoint": [-21.25000000000002, 14.250000000000014],
+                "half_axes": [25.65394706473063, 25.65394706473063],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "sector",
+                "defined": true,
+                "value": 42.37543426651282,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.46364760900080604,
+                "end": 5.695182703632018,
+                "arc_length": 21.056522576888135,
+                "area": 42.37543426651282,
+                "midpoint": [-1.0, 3.0],
+                "half_axes": [4.024922359499621, 4.024922359499621],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              { "type": "vector", "defined": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "listtransforms-mirror-004",
+      "group": "listtransforms",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 5)",
+        "C = (-1, 1)",
+        "i = 1",
+        "Q = (1 / i, 1)",
+        "h = Line(A, Q)",
+        "k = Circle(Q, 2)",
+        "l = {A, 3, B, {C}}",
+        "m = Mirror(l, h)",
+        "n = Mirror(l, k)",
+        "o = Mirror(l, Q)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "i", "value": 0.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "set_number", "label": "i", "value": 1.0 },
+        { "action": "set_number", "label": "i", "value": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "i": { "type": "number", "defined": true, "value": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+                ]
+              }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": -1.0000000000000004, "y": 5.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": 3.0, "y": 1.0000000000000002 }
+                ]
+              }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 1.4, "y": 1.8 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+                ]
+              }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": -1.0, "y": -3.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": 3.0, "y": 1.0 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "i": { "type": "number", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": false },
+          "h": { "type": "line", "defined": false },
+          "k": { "type": "circle", "defined": false },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+                ]
+              }
+            ]
+          },
+          "m": { "type": "list", "defined": false },
+          "n": { "type": "list", "defined": false },
+          "o": { "type": "list", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "i": { "type": "number", "defined": true, "value": 0.0 },
+          "Q": { "type": "point", "defined": false },
+          "h": { "type": "line", "defined": false },
+          "k": { "type": "circle", "defined": false },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+                ]
+              }
+            ]
+          },
+          "m": { "type": "list", "defined": false },
+          "n": { "type": "list", "defined": false },
+          "o": { "type": "list", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "i": { "type": "number", "defined": true, "value": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": -1.0, "c": 1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+                ]
+              }
+            ]
+          },
+          "m": { "type": "list", "defined": false },
+          "n": { "type": "list", "defined": false },
+          "o": { "type": "list", "defined": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "i": { "type": "number", "defined": true, "value": -2.0 },
+          "Q": { "type": "point", "defined": true, "x": -0.5, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": -2.5, "c": 2.5 },
+          "k": { "type": "circle", "defined": true, "cx": -0.5, "cy": 1.0, "r": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+                ]
+              }
+            ]
+          },
+          "m": { "type": "list", "defined": false },
+          "n": { "type": "list", "defined": false },
+          "o": { "type": "list", "defined": false }
+        }
+      ]
+    },
+    {
+      "id": "listtransforms-mirror-005",
+      "group": "listtransforms",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 5)",
+        "C = (-1, 1)",
+        "Q = (0, 1)",
+        "r = 2",
+        "k = Circle(Q, r)",
+        "p = Polygon(A, B, C)",
+        "pl = PolyLine(A, B, C)",
+        "cv = Curve(t, t^2, t, 0, 1)",
+        "f(x) = x^2",
+        "l = {p, pl, cv, f}",
+        "t = Mirror(l, k)",
+        "d = Element(t, 1)",
+        "e = Element(t, 2)",
+        "P = Point(d, 1.5)",
+        "R = Point(e, 0.5)",
+        "S = Point(Element(t, 4), 1)",
+        "L = Length(Element(t, 3), 0, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "set_number", "label": "r", "value": 3.0 },
+        { "action": "move", "label": "Q", "x": -1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 5.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 1.0, "y2": 2.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "length": 9.26240552495637
+          },
+          "cv": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [1.0, 2.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 2.0,
+                "signed_area": 2.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [1.0, 2.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 9.26240552495637
+              },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              { "type": "curve", "defined": true, "start": -32.3, "end": 39.7 }
+            ]
+          },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "R": { "type": "point", "defined": true, "x": 0.48, "y": 1.6400000000000001 },
+          "S": { "type": "point", "defined": true, "x": 6.39681712915921E-5, "y": 1.0025379251113269 },
+          "L": { "type": "number", "defined": true, "value": 6.995796712847888 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "area": 6.0,
+            "signed_area": 6.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "length": 9.779959875110041
+          },
+          "cv": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 6.0,
+                "signed_area": 6.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 9.779959875110041
+              },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              { "type": "curve", "defined": true, "start": -32.3, "end": 39.7 }
+            ]
+          },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 0.48, "y": 1.6400000000000001 },
+          "S": { "type": "point", "defined": true, "x": 6.39681712915921E-5, "y": 1.0025379251113269 },
+          "L": { "type": "number", "defined": true, "value": 6.995796712847888 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "r": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 1.0, "r": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "area": 6.0,
+            "signed_area": 6.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "length": 9.779959875110041
+          },
+          "cv": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 6.0,
+                "signed_area": 6.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 9.779959875110041
+              },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              { "type": "curve", "defined": true, "start": -32.3, "end": 39.7 }
+            ]
+          },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 4.5, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 1.08, "y": 2.44 },
+          "S": { "type": "point", "defined": true, "x": 1.4392838540608222E-4, "y": 1.0057103315004854 },
+          "L": { "type": "number", "defined": true, "value": 15.740542603908809 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": -1.0, "y": 3.0 },
+          "r": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "circle", "defined": true, "cx": -1.0, "cy": 3.0, "r": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "area": 6.0,
+            "signed_area": 6.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 1.0, "x2": 3.0, "y2": 5.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 5.0, "x2": -1.0, "y2": 1.0 },
+          "b": { "type": "segment", "defined": true, "x1": -1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "pl": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [2.0, 1.0],
+              [3.0, 5.0],
+              [-1.0, 1.0]
+            ],
+            "length": 9.779959875110041
+          },
+          "cv": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "polygon",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "area": 6.0,
+                "signed_area": 6.0
+              },
+              {
+                "type": "polyline",
+                "defined": true,
+                "vertices": [
+                  [2.0, 1.0],
+                  [3.0, 5.0],
+                  [-1.0, 1.0]
+                ],
+                "length": 9.779959875110041
+              },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 64.0],
+                  [-4.0, 16.0],
+                  [-2.0, 4.0],
+                  [-1.0, 1.0],
+                  [-0.5, 0.25],
+                  [0.0, 0.0],
+                  [0.5, 0.25],
+                  [1.0, 1.0],
+                  [2.0, 4.0],
+                  [4.0, 16.0],
+                  [8.0, 64.0]
+                ]
+              }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+              { "type": "curve", "defined": true, "start": -32.3, "end": 39.7 }
+            ]
+          },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0769230769230766, "y": 1.6153846153846154 },
+          "R": { "type": "point", "defined": true, "x": 0.8, "y": 3.9 },
+          "S": { "type": "point", "defined": true, "x": -0.99985207582313, "y": 3.0057173966435498 },
+          "L": { "type": "number", "defined": true, "value": 1.4305722698088787 }
+        }
+      ]
+    },
+    {
+      "id": "listtransforms-mirror-006",
+      "group": "listtransforms",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 5)",
+        "C = (-1, 1)",
+        "D = (3, 5)",
+        "c = Ellipse(B, D, C)",
+        "Q = (0, 1)",
+        "l = {A, {C, 2}, Q}",
+        "m = Mirror(l, c)",
+        "g = Line(A, Q)",
+        "o = Mirror({g, Q}, c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "D", "x": 2.0, "y": 5.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 1.0 },
+        { "action": "move", "label": "D", "x": 3.0, "y": 5.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [512.0000000000001, 512.0000000000001, 1023.9999999999964, -0.0, -1536.0000000000005, -2560.0000000000005],
+            "midpoint": [3.0000000000000004, 5.0],
+            "half_axes": [5.656854249492381, 5.656854249492381],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": -1.9230769230769238, "y": -2.384615384615385 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -0.9999999999999996, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": -0.8400000000000003, "y": -0.1200000000000001 }
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 1.0, "b": -1.0, "c": 1.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 19.000000000000004, "cy": -11.000000000000018, "r": 22.627416997969537 },
+              { "type": "point", "defined": true, "x": -0.8400000000000003, "y": -0.1200000000000001 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [450.27416997969516, 454.27416997969516, 1386.8225099390875, -0.0, -1125.6854249492378, -2271.3708498984756],
+            "midpoint": [2.5, 5.0],
+            "half_axes": [5.32842712474619, 5.304916174995694],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 1.0, "b": -1.0, "c": 1.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "conic", "defined": false },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [450.27416997969516, 454.27416997969516, 1386.8225099390875, -0.0, -1125.6854249492378, -2271.3708498984756],
+            "midpoint": [2.5, 5.0],
+            "half_axes": [5.32842712474619, 5.304916174995694],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": -2.0, "c": 2.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "conic", "defined": false },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [512.0000000000001, 512.0000000000001, 1023.9999999999964, -0.0, -1536.0000000000005, -2560.0000000000005],
+            "midpoint": [3.0000000000000004, 5.0],
+            "half_axes": [5.656854249492381, 5.656854249492381],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -1.0, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.1176470588235285, "y": -2.529411764705884 },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "point", "defined": true, "x": -0.9999999999999996, "y": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              { "type": "point", "defined": true, "x": -0.8400000000000003, "y": -0.1200000000000001 }
+            ]
+          },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": -2.0, "c": 2.0 },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 3.0000000000000004, "cy": 0.9999999999999991, "r": 4.000000000000001 },
+              { "type": "point", "defined": true, "x": -0.8400000000000003, "y": -0.1200000000000001 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

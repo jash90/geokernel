@@ -40,11 +40,11 @@ use std::f64::consts::PI;
 use super::conic::{circumcircle, Circumcircle};
 use super::conic_nd::{my_length, ConicData, ConicType};
 use super::conic_path::{self, type_number};
-use super::general_conic::transform_conic;
+use super::general_conic::{map_conic, transform_conic};
 use super::path::{
     conic_parameter, conic_parameter_from, line_path_changed, line_point_changed, PathState,
 };
-use super::transform::{invert_point, parse_transform_for, shear_axis, TransformOf};
+use super::transform::{invert_point, parse_transform_for, shear_axis, Map, TransformOf};
 use super::{join, Group, Parents, LINE_LIKE, NUMBER_OR_ANGLE, POINT};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::script::object;
@@ -743,54 +743,7 @@ impl ArcDef {
                     a.set_undefined();
                     return a;
                 };
-                a.conic = s.conic;
-                // The zero-radius mirror clears the part's value without
-                // changing its conic. The full-turn projection below
-                // computes the value again, including the orientation.
-                if k.ty != ConicType::SinglePoint {
-                    a.conic.mirror_conic(&k, false);
-                    // GeoConic.mirror leaves these conics in place and
-                    // clears only the part's value.
-                    if !a.conic.defined
-                        && matches!(
-                            a.conic.ty,
-                            ConicType::Ellipse
-                                | ConicType::Hyperbola
-                                | ConicType::Parabola
-                                | ConicType::IntersectingLines
-                        )
-                    {
-                        a.conic.defined = true;
-                    }
-                }
-                if !a.conic.defined {
-                    a.set_undefined();
-                    return a;
-                }
-                // `AlgoMirror.swapOrientation`: the ends swap when the
-                // mirror's centre does not lie outside the part's circle
-                let dist = my_length(
-                    s.conic.midpoint[0] - k.midpoint[0],
-                    s.conic.midpoint[1] - k.midpoint[1],
-                );
-                let positive = !matches!(
-                    dist.partial_cmp(&(s.conic.half_axes[0] + STANDARD_PRECISION)),
-                    Some(std::cmp::Ordering::Greater)
-                );
-                // the ends' images are their inversions, not a map's points,
-                // and are projected onto the image conic (the unchanged one
-                // for a conic the inversion leaves alone)
-                let centre = (k.midpoint[0], k.midpoint[1], k.half_axes[0]);
-                let (Some(p0), Some(p1)) = (
-                    invert_point(part_point(&s, 0.0), centre),
-                    invert_point(part_point(&s, 1.0), centre),
-                ) else {
-                    a.set_undefined();
-                    return a;
-                };
-                let d = full_part_parameter(&a.conic, p0);
-                let e = full_part_parameter(&a.conic, p1);
-                a.set_parameters(true, d, e, positive);
+                invert_part(&mut a, &s, &k);
             }
             ArcDef::InvertSegment { src, circle } => {
                 // `AlgoMirror.transformLimitedPath` for a segment: the image
@@ -800,36 +753,7 @@ impl ArcDef {
                     a.set_undefined();
                     return a;
                 };
-                let Value::Segment { x1, y1, x2, y2 } = c.value(src) else {
-                    a.set_undefined();
-                    return a;
-                };
-                let (rx, ry, rz) = join((x1, y1), (x2, y2));
-                a.conic = ConicData::new();
-                a.conic.from_line([rx, ry, rz], Some((x1, y1)));
-                a.conic.mirror_conic(&k, true);
-                if !a.conic.defined || a.conic.ty != ConicType::Circle {
-                    a.set_undefined();
-                    return a;
-                }
-                let centre = (k.midpoint[0], k.midpoint[1]);
-                let radius = k.half_axes[0];
-                let (Some(p1), Some(p2)) = (
-                    invert_point((x1, y1), (centre.0, centre.1, radius)),
-                    invert_point((x2, y2), (centre.0, centre.1, radius)),
-                ) else {
-                    a.set_undefined();
-                    return a;
-                };
-                let d = full_part_parameter(&a.conic, p1);
-                let e = full_part_parameter(&a.conic, p2);
-                // the arc runs the way around that does not take in the
-                // mirror's centre, which lies on the image circle
-                let mut probe = ArcData::new(false);
-                probe.conic = a.conic;
-                probe.set_parameters(true, d, e, true);
-                let positive = !probe_contains(&probe, centre);
-                a.set_parameters(true, d, e, positive);
+                invert_segment(&mut a, c.value(src), &k);
             }
             ArcDef::Length(_) | ArcDef::Area(_) | ArcDef::Perimeter(_) => a.set_undefined(),
         }
@@ -1085,6 +1009,196 @@ fn probe_contains(a: &ArcData, (px, py): (f64, f64)) -> bool {
         eps = MAX_PRECISION.max(eps / ha);
     }
     t >= -eps && t <= 1.0 + eps
+}
+
+/// The image of the part `s` under a transformation of the list it is an
+/// element of (`AlgoTransformation.transformList` on `copyInternal` of
+/// the part, then `compute`): `map` moves the conic; a map that preserves
+/// angles (`keeps`) keeps the parameters, the others read them from the
+/// images of the end points, and `flip` is the turn of a stretch by a
+/// negative ratio.
+pub(crate) fn mapped_part(s: &ArcData, map: &Map, keeps: bool, flip: bool) -> ArcData {
+    let mut a = ArcData::new(s.sector);
+    if !s.defined || !s.conic.defined {
+        a.set_undefined();
+        return a;
+    }
+    a.conic = s.conic;
+    map_conic(&mut a.conic, map);
+    if !a.conic.defined {
+        a.set_undefined();
+        return a;
+    }
+    let positive = if flip { !s.positive } else { s.positive };
+    if keeps {
+        // the ends swap for a negative source
+        if positive {
+            a.set_parameters(true, s.start, s.end, true);
+        } else {
+            a.set_parameters(true, s.end, s.start, false);
+        }
+    } else {
+        let p0 = part_point(s, 0.0);
+        let p1 = part_point(s, 1.0);
+        let d = full_part_parameter(&a.conic, map.point(p0.0, p0.1));
+        let e = full_part_parameter(&a.conic, map.point(p1.0, p1.1));
+        a.set_parameters(true, d, e, positive);
+    }
+    a
+}
+
+/// The image of the part `s` under the inversion in the circle `k`
+/// (`AlgoMirror.transformLimitedConic` with the inversion's rule for the
+/// orientation).
+pub(crate) fn inverted_part(s: &ArcData, k: &ConicData) -> ArcData {
+    let mut a = ArcData::new(s.sector);
+    invert_part(&mut a, s, k);
+    a
+}
+
+/// [`inverted_part`] into the record `a`, which keeps its parameters when
+/// the image is not defined.
+fn invert_part(a: &mut ArcData, s: &ArcData, k: &ConicData) {
+    if !s.defined || !s.conic.defined || !k.defined {
+        a.set_undefined();
+        return;
+    }
+    a.conic = s.conic;
+    // The zero-radius mirror clears the part's value without changing
+    // its conic. The full-turn projection below computes the value again.
+    if k.ty != ConicType::SinglePoint {
+        a.conic.mirror_conic(k, false);
+        // GeoConic.mirror leaves these conics in place and clears only
+        // the part's value.
+        if !a.conic.defined
+            && matches!(
+                a.conic.ty,
+                ConicType::Ellipse
+                    | ConicType::Hyperbola
+                    | ConicType::Parabola
+                    | ConicType::IntersectingLines
+            )
+        {
+            a.conic.defined = true;
+        }
+    }
+    if !a.conic.defined {
+        a.set_undefined();
+        return;
+    }
+    // `AlgoMirror.swapOrientation`: the ends swap when the mirror's
+    // centre does not lie outside the part's circle
+    let dist = my_length(
+        s.conic.midpoint[0] - k.midpoint[0],
+        s.conic.midpoint[1] - k.midpoint[1],
+    );
+    let positive = !matches!(
+        dist.partial_cmp(&(s.conic.half_axes[0] + STANDARD_PRECISION)),
+        Some(std::cmp::Ordering::Greater)
+    );
+    let centre = (k.midpoint[0], k.midpoint[1], k.half_axes[0]);
+    let (Some(p0), Some(p1)) = (
+        invert_point(part_point(s, 0.0), centre),
+        invert_point(part_point(s, 1.0), centre),
+    ) else {
+        a.set_undefined();
+        return;
+    };
+    let d = full_part_parameter(&a.conic, p0);
+    let e = full_part_parameter(&a.conic, p1);
+    a.set_parameters(true, d, e, positive);
+}
+
+/// The inversion of a segment in a circle, the image a list makes of a
+/// segment element: the arc of the image circle between the images of the
+/// end points (`AlgoMirror.transformLimitedPath`).
+pub(crate) fn inverted_segment(segment: Value, k: &ConicData) -> ArcData {
+    let mut a = ArcData::new(false);
+    if k.defined {
+        invert_segment(&mut a, segment, k);
+    } else {
+        a.set_undefined();
+    }
+    a
+}
+
+/// [`inverted_segment`] into the record `a`.
+fn invert_segment(a: &mut ArcData, segment: Value, k: &ConicData) {
+    let Value::Segment { x1, y1, x2, y2 } = segment else {
+        a.set_undefined();
+        return;
+    };
+    let (rx, ry, rz) = join((x1, y1), (x2, y2));
+    a.conic = ConicData::new();
+    a.conic.from_line([rx, ry, rz], Some((x1, y1)));
+    a.conic.mirror_conic(k, true);
+    if !a.conic.defined || a.conic.ty != ConicType::Circle {
+        a.set_undefined();
+        return;
+    }
+    let centre = (k.midpoint[0], k.midpoint[1], k.half_axes[0]);
+    let (Some(p1), Some(p2)) = (
+        invert_point((x1, y1), centre),
+        invert_point((x2, y2), centre),
+    ) else {
+        a.set_undefined();
+        return;
+    };
+    let d = full_part_parameter(&a.conic, p1);
+    let e = full_part_parameter(&a.conic, p2);
+    // the arc runs the way around that does not take in the mirror's
+    // centre, which lies on the image circle
+    let mut probe = ArcData::new(false);
+    probe.conic = a.conic;
+    probe.set_parameters(true, d, e, true);
+    let positive = !probe_contains(&probe, (centre.0, centre.1));
+    a.set_parameters(true, d, e, positive);
+}
+
+/// The inversion of a ray in a circle, the image a list makes of a ray
+/// element: the arc of the image circle from the image of the start point
+/// to the mirror's centre, running the way round whose middle inverts back
+/// onto the ray (`AlgoMirror.transformLimitedPath` for a `GeoRay`).
+pub(crate) fn inverted_ray(ray: Value, k: &ConicData) -> ArcData {
+    let Value::Ray { x, y, a, b, c } = ray else {
+        let mut arc = ArcData::new(false);
+        arc.set_undefined();
+        return arc;
+    };
+    let mut arc = ArcData::new(false);
+    if !k.defined {
+        arc.set_undefined();
+        return arc;
+    }
+    let centre = (k.midpoint[0], k.midpoint[1], k.half_axes[0]);
+    // the image circle: the ray's carrier inverted
+    let mut conic = ConicData::new();
+    conic.from_line([a, b, c], Some((x, y)));
+    conic.mirror_conic(k, true);
+    arc.conic = conic;
+    if !conic.defined || conic.ty != ConicType::Circle {
+        arc.set_undefined();
+        return arc;
+    }
+    // from the image of the start point to the mirror's centre, which
+    // lies on the image circle
+    let Some(start) = invert_point((x, y), centre) else {
+        arc.set_undefined();
+        return arc;
+    };
+    let d = full_part_parameter(&conic, start);
+    let e = full_part_parameter(&conic, (centre.0, centre.1));
+    arc.set_parameters(true, d, e, true);
+    // the middle of the arc, inverted back, must lie on the ray
+    let on_ray = invert_point(part_point(&arc, 0.5), centre).is_some_and(|p| {
+        p.0.is_finite()
+            && p.1.is_finite()
+            && super::path::line_parameter_at((a, b, c), (x, y), p) >= -STANDARD_PRECISION
+    });
+    if !on_ray {
+        arc.set_parameters(true, d, e, false);
+    }
+    arc
 }
 
 /// `AlgoConicPartCircumcircleND.compute` for a circle or a single point.

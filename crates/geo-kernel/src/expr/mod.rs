@@ -337,6 +337,12 @@ pub(crate) enum Node {
     Inverse(u32),
     /// Dilation of a function or list by a factor about an optional point.
     Dilate(u32, u32, u32),
+    /// A transformation of a list: `Translate(src, vector)`,
+    /// `Rotate(src, angle[, centre])`, `Mirror(src, mirror)`,
+    /// `Shear(src, axis, ratio)` and `Stretch(src, axis, ratio)` or
+    /// `Stretch(src, vector)`. The source, the object of the
+    /// transformation and its third argument ([`NONE`] when absent).
+    Transform(TransformOp, u32, u32, u32),
     /// A one-argument function name without brackets, waiting for its
     /// argument (`sin a`). Never left in a finished tree.
     FnName(Un),
@@ -391,6 +397,19 @@ pub(crate) enum IterationMode {
     Unary,
     Indexed,
     Local { first: u32, count: u32 },
+}
+
+/// The transformation a [`Node::Transform`] applies to a list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TransformOp {
+    Translate,
+    /// `Rotate(list, angle)` and `Rotate(list, angle, point)`.
+    Rotate,
+    /// `Mirror` and `Reflect`, in a point, a line or a circle.
+    Mirror,
+    Shear,
+    /// `Stretch(list, line, ratio)` and `Stretch(list, vector)`.
+    Stretch,
 }
 
 /// Numeric commands with a scalar or list result.
@@ -1404,6 +1423,7 @@ pub(crate) fn children(node: &Node) -> impl Iterator<Item = u32> {
         Node::If(_, a, b, c)
         | Node::Range(a, b, c)
         | Node::Dilate(a, b, c)
+        | Node::Transform(_, a, b, c)
         | Node::Extremum(_, a, b, c) => fixed[..3].copy_from_slice(&[a, b, c]),
         Node::BetaIncomplete { a, b, x, .. } => fixed[..3].copy_from_slice(&[a, b, x]),
         Node::Base { value, radix, .. } => fixed[..2].copy_from_slice(&[value, radix]),
@@ -1469,6 +1489,7 @@ fn map_children(node: &mut Node, map: impl Fn(u32) -> u32) {
         Node::If(_, a, b, c)
         | Node::Range(a, b, c)
         | Node::Dilate(a, b, c)
+        | Node::Transform(_, a, b, c)
         | Node::Extremum(_, a, b, c) => {
             shift(a);
             shift(b);
@@ -2179,7 +2200,9 @@ fn initialize_tree(c: &mut Construction, id: Id, d: ExprDef) -> Result<Value, Er
     let e = entry(c, d);
     if e.lists
         && e.nodes.iter().any(|node| matches!(node, Node::If(..)))
-        && e.nodes.iter().any(|node| matches!(node, Node::Dilate(..)))
+        && e.nodes
+            .iter()
+            .any(|node| matches!(node, Node::Dilate(..) | Node::Transform(..)))
     {
         let meter = eval::Lists::new(Vec::new());
         return eval::with_command_budget(Some(&meter), || {

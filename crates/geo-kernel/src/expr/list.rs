@@ -7,12 +7,17 @@
 //! slots can own text, and [`List`] reads the elements from the buffer.
 //!
 //! A slot that is an image ([`Image`]) names the object a transformation
-//! of the list mapped (`Dilate`, `ApplyMatrix`) and the chain of maps it
-//! applied; the image is read from the object whenever it is sampled. An
-//! expression object whose root selects a curve, a function, a polygon or
-//! a polyline copies that slot into its own entry (`AlgoListElement`).
+//! of the list mapped (`Dilate`, `ApplyMatrix`, `Translate`, `Rotate`,
+//! `Mirror`, `Shear`, `Stretch`, and the inversion in a circle) and the
+//! chain of maps it applied; the image is read from the object whenever it
+//! is sampled. An expression object whose root selects a curve, a function,
+//! a polygon or a polyline copies that slot into its own entry
+//! (`AlgoListElement`). A slot that is a part of a conic ([`Slot::part`])
+//! holds the arc or the sector a transformation of its list made.
 
+use crate::algo::arc::ArcData;
 use crate::algo::conic_nd::ConicData;
+use crate::algo::transform::Map;
 use crate::algo::vector::matrix::Matrix;
 use crate::kernel::{Construction, Id, Kind, Value};
 use std::sync::Arc;
@@ -45,6 +50,17 @@ impl PartialEq for SlotConic {
     }
 }
 
+/// A part of a conic that a transformation of its list made: unlike a
+/// named part, the slot holds its parameters itself.
+#[derive(Debug)]
+struct SlotPart(Box<ArcData>);
+
+impl PartialEq for SlotPart {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same(&other.0)
+    }
+}
+
 /// The map a transformation of a list applied to one of its leaves
 /// (`AlgoTransformation.transformList`), with the values the command read.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,6 +69,12 @@ pub(crate) enum ImageTransform {
     Matrix(Matrix),
     /// `Dilate`: the factor and the centre of the dilation.
     Dilate { ratio: f64, center: (f64, f64) },
+    /// `Translate`, `Rotate`, `Mirror` in a point or a line, `Shear` and
+    /// `Stretch`: a map of the plane.
+    Affine(Map),
+    /// `Mirror` in a circle: the inversion in the circle of `radius`
+    /// around `center`.
+    Invert { center: (f64, f64), radius: f64 },
 }
 
 /// The image of a named curve, function, polygon or polyline under the
@@ -181,6 +203,8 @@ enum SlotExtra {
     Conic(Box<SlotConic>),
     Image(Image),
     Text(String),
+    /// An arc or a sector that a transformation of its list made.
+    Part(Box<SlotPart>),
     /// The kept shape of an undefined list: the kind of every element, a
     /// nested list by the kinds of its own elements.
     ListShape(Arc<[ListShape]>),
@@ -385,6 +409,26 @@ impl Slot {
     pub(crate) fn image(&self) -> Option<&Image> {
         match self.extra.as_deref()? {
             SlotExtra::Image(image) => Some(image),
+            _ => None,
+        }
+    }
+
+    /// An arc or a sector a transformation of its list made, with the
+    /// value it shows: its length or its area.
+    pub(super) fn with_part(data: ArcData, kind: Kind, value: Value) -> Self {
+        Self {
+            value,
+            extra: Some(Arc::new(SlotExtra::Part(Box::new(SlotPart(Box::new(
+                data,
+            )))))),
+            ..Self::undefined(kind)
+        }
+    }
+
+    /// The part of a conic this slot holds, when it is one.
+    pub(crate) fn part(&self) -> Option<&ArcData> {
+        match self.extra.as_deref()? {
+            SlotExtra::Part(part) => Some(&part.0),
             _ => None,
         }
     }
@@ -1053,6 +1097,13 @@ impl<'a> List<'a> {
     pub fn conic_at(&self, c: &Construction, k: usize) -> Option<ConicData> {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
         slot.conic(c)
+    }
+
+    /// The part of a conic at this list position: the one its slot holds,
+    /// or that of the named object.
+    pub fn part_at(&self, c: &Construction, k: usize) -> Option<ArcData> {
+        let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
+        slot.part().copied().or_else(|| c.arc(slot.object_id()?))
     }
 
     /// Samples a curve stored at this list position: a named curve, or the

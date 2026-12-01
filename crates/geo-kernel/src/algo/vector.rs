@@ -525,16 +525,30 @@ pub(super) fn start_with_vertex_work(
     if c.kind(id) != Kind::Vector {
         return Some(None);
     }
-    let from = |p: Id| match c.value(p) {
+    Some(start_value(c, start_reference(c, id, work)?))
+}
+
+/// The start point of an anonymous vector.
+pub(crate) fn start_of_def(c: &Construction, def: Def) -> Option<(f64, f64)> {
+    start_value(
+        c,
+        match next_start(c, def) {
+            Ok(start) => start,
+            Err(source) => start_reference(c, source, &mut Some(&mut { START_WORK }))?,
+        },
+    )
+}
+
+fn start_value(c: &Construction, start: Option<Id>) -> Option<(f64, f64)> {
+    let Some(id) = start else {
+        return Some((0.0, 0.0));
+    };
+    match c.value(id) {
         Value::Point { x, y } => Some((x, y)),
         Value::Ray { x, y, .. } => Some((x, y)),
         Value::Segment { x1, y1, .. } => Some((x1, y1)),
         _ => None,
-    };
-    Some(match start_reference(c, id, work)? {
-        Some(id) => from(id),
-        None => Some((0.0, 0.0)),
-    })
+    }
 }
 
 /// Follows start references without reading the referenced point's value.
@@ -547,33 +561,41 @@ fn start_reference(
         if let Some(left) = work {
             **left = left.checked_sub(1)?;
         }
-        id = match c.def(id) {
-            Def::Analysis(super::analysis::AnalysisDef::Curvature {
-                point,
-                output: super::analysis::CurvatureKind::Vector,
-                ..
-            }) => return Some(Some(point)),
-            Def::Vector(VectorDef::Between(p, _)) => return Some(Some(p)),
-            Def::Vector(VectorDef::TranslateTo { start, .. }) => return Some(Some(start)),
-            Def::Vector(
-                VectorDef::Translate { src, .. }
-                | VectorDef::Same(src)
-                | VectorDef::ApplyMatrix { src, .. }
-                | VectorDef::Convert { source: src, .. },
-            ) => src,
-            Def::Vector(
-                VectorDef::Direction(l)
-                | VectorDef::Unit(l)
-                | VectorDef::Ortho(l)
-                | VectorDef::UnitOrtho(l),
-            ) => match (c.kind(l), c.def(l)) {
-                (Kind::Vector, _) => l,
-                (_, Def::Line(p, _)) => return Some(Some(p)),
-                (Kind::Segment | Kind::Ray, _) => return Some(Some(l)),
-                _ => return Some(None),
-            },
-            _ => return Some(None),
-        };
+        match next_start(c, c.def(id)) {
+            Ok(start) => return Some(start),
+            Err(source) => id = source,
+        }
+    }
+}
+
+/// The start reference of a vector, or the vector whose start it shares.
+fn next_start(c: &Construction, def: Def) -> Result<Option<Id>, Id> {
+    match def {
+        Def::Analysis(super::analysis::AnalysisDef::Curvature {
+            point,
+            output: super::analysis::CurvatureKind::Vector,
+            ..
+        }) => Ok(Some(point)),
+        Def::Vector(VectorDef::Between(p, _)) => Ok(Some(p)),
+        Def::Vector(VectorDef::TranslateTo { start, .. }) => Ok(Some(start)),
+        Def::Vector(
+            VectorDef::Translate { src, .. }
+            | VectorDef::Same(src)
+            | VectorDef::ApplyMatrix { src, .. }
+            | VectorDef::Convert { source: src, .. },
+        ) => Err(src),
+        Def::Vector(
+            VectorDef::Direction(l)
+            | VectorDef::Unit(l)
+            | VectorDef::Ortho(l)
+            | VectorDef::UnitOrtho(l),
+        ) => match (c.kind(l), c.def(l)) {
+            (Kind::Vector, _) => Err(l),
+            (_, Def::Line(p, _)) => Ok(Some(p)),
+            (Kind::Segment | Kind::Ray, _) => Ok(Some(l)),
+            _ => Ok(None),
+        },
+        _ => Ok(None),
     }
 }
 

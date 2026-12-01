@@ -246,7 +246,7 @@ cases = ["expr-syntax-013", "expr-twonum-002", "expr-twonum-007"]
 [[form]]
 command = "Element"
 form = "list,number"
-cases = ["lists-index-003", "lists-index-004", "lists-index-013", "keptvalues-cartesian-006", "keptvalues-cartesian-009", "matrixdilate-listelements-001", "matrixdilate-listelements-002", "matrixdilate-dilateleaves-003", "matrixdilate-dilateleaves-004", "matrixdilate-dilateleaves-005", "matrixdilate-dilateleaves-011", "matrixdilate-dilateleaves-012", "matrixdilate-dilateleaves-013", "matrixdilate-dilateleaves-014", "matrixdilate-applylist-007", "matrixdilate-applylist-008", "matrixdilate-applylist-009"]
+cases = ["lists-index-003", "lists-index-004", "lists-index-013", "keptvalues-cartesian-006", "keptvalues-cartesian-009", "matrixdilate-listelements-001", "matrixdilate-listelements-002", "matrixdilate-dilateleaves-003", "matrixdilate-dilateleaves-004", "matrixdilate-dilateleaves-005", "matrixdilate-dilateleaves-011", "matrixdilate-dilateleaves-012", "matrixdilate-dilateleaves-013", "matrixdilate-dilateleaves-014", "matrixdilate-applylist-007", "matrixdilate-applylist-008", "matrixdilate-applylist-009", "listtransforms-chain-001", "listtransforms-chain-003", "listtransforms-complex-001", "listtransforms-leaves-001", "listtransforms-leaves-002", "listtransforms-leaves-003", "listtransforms-leaves-005", "listtransforms-mirror-005", "listtransforms-uses-001"]
 
 [[form]]
 command = "Element"
@@ -261,7 +261,7 @@ cases = ["lists-textelem-013", "lists-textelem-016", "lists-textelem-018"]
 [[form]]
 command = "First"
 form = "list"
-cases = ["lists-order-003", "lists-order-006", "matrixdilate-listelements-001", "matrixdilate-listelements-002", "matrixdilate-dilateleaves-013"]
+cases = ["lists-order-003", "lists-order-006", "matrixdilate-listelements-001", "matrixdilate-listelements-002", "matrixdilate-dilateleaves-013", "listtransforms-leaves-003", "listtransforms-leaves-005"]
 
 [[form]]
 command = "First"
@@ -506,7 +506,7 @@ difference = "list-commands: `Last(function)`"
 [[form]]
 command = "Last"
 form = "list"
-cases = ["lists-wrapped-001", "matrixdilate-dilateleaves-013"]
+cases = ["lists-wrapped-001", "matrixdilate-dilateleaves-013", "listtransforms-leaves-003", "listtransforms-leaves-005"]
 
 [[form]]
 command = "Last"
@@ -578,17 +578,17 @@ cases = ["expr-special-018", "expr-special-020", "expr-special-022"]
 [[form]]
 command = "Mirror"
 form = "any,point"
-cases = ["transform-mirrorpoint-001", "transform-mirrorpoint-003", "transform-mirrorpoint-005", "transform-mirrorpoint-007", "transform-mirrorpoint-011", "transform-mirrorpoint-015", "transform-mirrorpoint-017", "transform-mirrorpoint-019", "transform-mirrorpoint-021", "transform-mirrorpoint-023", "transform-mirrorpoint-025"]
+cases = ["transform-mirrorpoint-001", "transform-mirrorpoint-003", "transform-mirrorpoint-005", "transform-mirrorpoint-007", "transform-mirrorpoint-011", "transform-mirrorpoint-015", "transform-mirrorpoint-017", "transform-mirrorpoint-019", "transform-mirrorpoint-021", "transform-mirrorpoint-023", "transform-mirrorpoint-025", "listtransforms-chain-001", "listtransforms-chain-003", "listtransforms-chain-004", "listtransforms-complex-001", "listtransforms-leaves-002", "listtransforms-mirror-001", "listtransforms-mirror-002", "listtransforms-mirror-004"]
 
 [[form]]
 command = "Mirror"
 form = "any,line"
-cases = ["transform-mirrorline-001", "transform-mirrorline-002", "transform-mirrorline-003", "transform-mirrorline-004", "transform-mirrorline-006", "transform-mirrorline-008", "transform-mirrorline-009", "transform-mirrorline-010", "transform-mirrorline-011", "transform-mirrorline-012", "transform-mirrorline-013"]
+cases = ["transform-mirrorline-001", "transform-mirrorline-002", "transform-mirrorline-003", "transform-mirrorline-004", "transform-mirrorline-006", "transform-mirrorline-008", "transform-mirrorline-009", "transform-mirrorline-010", "transform-mirrorline-011", "transform-mirrorline-012", "transform-mirrorline-013", "listtransforms-leaves-002", "listtransforms-leaves-003", "listtransforms-leaves-004", "listtransforms-mirror-001", "listtransforms-mirror-002", "listtransforms-mirror-004", "listtransforms-uses-003"]
 
 [[form]]
 command = "Mirror"
 form = "any,circle"
-cases = ["transform-invert-001", "transform-invert-011", "transform-invert-013", "transform-invert-015", "transform-invert-019", "transform-invert-021"]
+cases = ["transform-invert-001", "transform-invert-011", "transform-invert-013", "transform-invert-015", "transform-invert-019", "transform-invert-021", "listtransforms-mirror-003", "listtransforms-mirror-004", "listtransforms-mirror-005"]
 
 [[form]]
 command = "OrdinalRank"
@@ -679,7 +679,7 @@ cases = ["lists-setops-012", "lists-setops-013", "lists-setops-014"]
 [[form]]
 command = "Reverse"
 form = "list"
-cases = ["lists-join-015", "lists-objects-036", "lists-order-001", "matrixdilate-dilateleaves-013"]
+cases = ["lists-join-015", "lists-objects-036", "lists-order-001", "matrixdilate-dilateleaves-013", "listtransforms-leaves-005"]
 
 [[form]]
 command = "Reverse"
@@ -694,12 +694,12 @@ cases = ["lists-wrapped-003"]
 [[form]]
 command = "Rotate"
 form = "any,number"
-cases = ["transform-rotate-001", "transform-rotate-002", "transform-rotate-003", "transform-rotate-004", "transform-rotate-006", "transform-rotate-008", "transform-rotate-009", "transform-rotate-010", "transform-rotate-011", "transform-rotate-012", "transform-rotate-013", "transformsreview-polyline-001", "arcs-keptpart-005"]
+cases = ["transform-rotate-001", "transform-rotate-002", "transform-rotate-003", "transform-rotate-004", "transform-rotate-006", "transform-rotate-008", "transform-rotate-009", "transform-rotate-010", "transform-rotate-011", "transform-rotate-012", "transform-rotate-013", "transformsreview-polyline-001", "arcs-keptpart-005", "listtransforms-rotate-001", "listtransforms-rotate-005", "listtransforms-uses-002"]
 
 [[form]]
 command = "Rotate"
 form = "any,number,point"
-cases = ["transform-rotate-014", "transform-rotate-015", "transform-rotate-016", "transform-rotate-017", "transform-rotate-019", "transform-rotate-021", "transform-rotate-022", "transform-rotate-023", "transform-rotate-024", "transform-rotate-025", "transform-rotate-026"]
+cases = ["transform-rotate-014", "transform-rotate-015", "transform-rotate-016", "transform-rotate-017", "transform-rotate-019", "transform-rotate-021", "transform-rotate-022", "transform-rotate-023", "transform-rotate-024", "transform-rotate-025", "transform-rotate-026", "listtransforms-chain-001", "listtransforms-chain-004", "listtransforms-file-003", "listtransforms-leaves-003", "listtransforms-leaves-004", "listtransforms-leaves-005", "listtransforms-rotate-002", "listtransforms-rotate-003", "listtransforms-rotate-005"]
 
 [[form]]
 command = "Sector"
@@ -734,12 +734,12 @@ cases = ["georestsmall-matrixcurve-002", "georestsmall-matrixfunction-002", "kep
 [[form]]
 command = "Shear"
 form = "any,line,number"
-cases = ["transform-shear-001", "transform-shear-002", "transform-shear-003", "transform-shear-004", "transform-shear-005", "transform-shear-007", "transform-shear-008", "transform-shear-009", "transform-shear-010", "transform-shear-011"]
+cases = ["transform-shear-001", "transform-shear-002", "transform-shear-003", "transform-shear-004", "transform-shear-005", "transform-shear-007", "transform-shear-008", "transform-shear-009", "transform-shear-010", "transform-shear-011", "listtransforms-complex-001", "listtransforms-leaves-003", "listtransforms-rotate-005", "listtransforms-shearstretch-001", "listtransforms-shearstretch-002", "listtransforms-uses-003"]
 
 [[form]]
 command = "Shear"
 form = "any,vector,number"
-cases = ["transformsfix-shear-001", "transformsfix-shear-002", "transformsfix-shear-003", "transformsfix-shear-004", "transformsfix-shear-005", "transformsfix-shear-006", "transformsfix-shear-007", "transformsfix-shear-008", "transformsfix-shear-009"]
+cases = ["transformsfix-shear-001", "transformsfix-shear-002", "transformsfix-shear-003", "transformsfix-shear-004", "transformsfix-shear-005", "transformsfix-shear-006", "transformsfix-shear-007", "transformsfix-shear-008", "transformsfix-shear-009", "listtransforms-shearstretch-003"]
 
 [[form]]
 command = "Sort"
@@ -759,12 +759,12 @@ cases = ["lists-wrapped-004"]
 [[form]]
 command = "Stretch"
 form = "any,vector"
-cases = ["transform-stretchvec-001", "transform-stretchvec-002", "transform-stretchvec-003", "transform-stretchvec-004", "transform-stretchvec-005", "transform-stretchvec-007", "transform-stretchvec-008", "transform-stretchvec-009", "transform-stretchvec-010", "transform-stretchvec-011"]
+cases = ["transform-stretchvec-001", "transform-stretchvec-002", "transform-stretchvec-003", "transform-stretchvec-004", "transform-stretchvec-005", "transform-stretchvec-007", "transform-stretchvec-008", "transform-stretchvec-009", "transform-stretchvec-010", "transform-stretchvec-011", "listtransforms-complex-001", "listtransforms-rotate-005", "listtransforms-shearstretch-001", "listtransforms-shearstretch-003"]
 
 [[form]]
 command = "Stretch"
 form = "any,line,number"
-cases = ["transform-stretch-001", "transform-stretch-002", "transform-stretch-003", "transform-stretch-004", "transform-stretch-005", "transform-stretch-007", "transform-stretch-008", "transform-stretch-009", "transform-stretch-010", "transform-stretch-011"]
+cases = ["transform-stretch-001", "transform-stretch-002", "transform-stretch-003", "transform-stretch-004", "transform-stretch-005", "transform-stretch-007", "transform-stretch-008", "transform-stretch-009", "transform-stretch-010", "transform-stretch-011", "listtransforms-leaves-003", "listtransforms-rotate-005", "listtransforms-shearstretch-001", "listtransforms-shearstretch-002"]
 
 [[form]]
 command = "Sum"
@@ -774,7 +774,7 @@ cases = ["lists-objects-030", "lists-stats-018", "lists-sum-005"]
 [[form]]
 command = "Take"
 form = "list,number,number"
-cases = ["lists-take-002", "lists-take-004", "lists-take-007", "matrixdilate-dilateleaves-013"]
+cases = ["lists-take-002", "lists-take-004", "lists-take-007", "matrixdilate-dilateleaves-013", "listtransforms-leaves-005"]
 
 [[form]]
 command = "Tangent"
@@ -823,6 +823,18 @@ cases = [
     "arcs-keptpart-004",
     "transform-keptcircle-002",
     "transform-keptcircle-003",
+    "listtransforms-chain-001",
+    "listtransforms-chain-002",
+    "listtransforms-chain-003",
+    "listtransforms-file-001",
+    "listtransforms-file-002",
+    "listtransforms-leaves-001",
+    "listtransforms-leaves-004",
+    "listtransforms-translate-001",
+    "listtransforms-translate-002",
+    "listtransforms-translate-003",
+    "listtransforms-translate-004",
+    "listtransforms-uses-001",
 ]
 
 [[form]]
@@ -3641,12 +3653,14 @@ cases = [
   "optimizerreview-transform-006",
   "optimizerreview-nestedreplacement-001",
   "optimizerreview-undefinedtransform-001",
+  "listtransforms-chain-001",
+  "listtransforms-chain-004",
 ]
 
 [[form]]
 command = "Dilate"
 form = "list,number,point"
-cases = ["matrixdilate-dilatelist-001", "matrixdilate-dilatelist-003", "matrixdilate-dilatereview-003", "matrixdilate-dilateleaves-003", "matrixdilate-dilateleaves-004", "matrixdilate-dilateleaves-005", "matrixdilate-dilateleaves-007", "matrixdilate-dilateleaves-009", "matrixdilate-applylist-009"]
+cases = ["matrixdilate-dilatelist-001", "matrixdilate-dilatelist-003", "matrixdilate-dilatereview-003", "matrixdilate-dilateleaves-003", "matrixdilate-dilateleaves-004", "matrixdilate-dilateleaves-005", "matrixdilate-dilateleaves-007", "matrixdilate-dilateleaves-009", "matrixdilate-applylist-009", "listtransforms-chain-004"]
 
 [[form]]
 command = "ApplyMatrix"

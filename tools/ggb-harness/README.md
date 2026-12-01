@@ -292,7 +292,11 @@ For every case `GoldenGenerator`:
    continuous), as the points depend on it. A list selection (`Element`,
    `First`, `Last`, `Take`, `Reverse`, `l(n)`) takes the class of the
    element it copies, so it may make a curve, a function or a polygon; a
-   transformation of a list literal (`Dilate({p}, 2)`) makes a list;
+   transformation of a list literal (`Dilate({p}, 2)`) makes a list, and so
+   does one of a list written as an expression
+   (`Translate(Sequence((k, k), k, 1, 3), u)`, typed like the expression it
+   is) and an inversion of a list (`Mirror(l, k)`, whose elements take the
+   class of their inversion one by one);
 3. records a snapshot, then applies each step and records a snapshot after it.
    `move` calls `GeoPoint.setCoords(x, y, 1)` (for a free vector
    `GeoVector.setCoords(x, y, 0)`) and `updateCascade()`;

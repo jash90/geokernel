@@ -596,9 +596,47 @@ fn image_shape<'a>(
                 }),
             ),
             ImageTransform::Matrix(matrix) => Shape::Applied(Box::new(shape), Some(matrix)),
+            ImageTransform::Affine(map) => Shape::Moved(Box::new(shape), Some(map)),
+            // the inversion makes a curve of a polygon, never an image of one
+            ImageTransform::Invert { .. } => return None,
         };
     }
     Some(shape)
+}
+
+/// The segments of a boundary that are not a point (`GeoPolyLine.
+/// setFromPolyLine`): the parameter of the curve made of the boundary runs
+/// from 0 to this number. A polygon closes on its first point.
+pub(crate) fn boundary_segments(
+    vertices: impl Iterator<Item = Option<(f64, f64)>>,
+    closed: bool,
+) -> usize {
+    let mut vertices = vertices;
+    let first = vertices.next().flatten();
+    let mut previous = first;
+    let mut count = 0;
+    for vertex in vertices.chain(first.filter(|_| closed).map(Some)) {
+        if !matches!((previous, vertex), (Some(p), Some(q)) if p == q) {
+            count += 1;
+        }
+        previous = vertex;
+    }
+    count
+}
+
+/// The segments of the boundary of the polygon or the polyline `id`.
+pub(crate) fn boundary_segments_of(c: &Construction, id: Id, closed: bool) -> Option<usize> {
+    matches!(c.kind(id), Kind::Polygon | Kind::PolyLine)
+        .then(|| boundary_segments(c.vertices(id), closed))
+}
+
+/// The segments of the image of a polygon or a polyline under the
+/// transformations of its list.
+pub(crate) fn image_segments(c: &Construction, image: &Image) -> Option<usize> {
+    Some(boundary_segments(
+        image_shape_vertices(c, image)?,
+        image.kind == Kind::Polygon,
+    ))
 }
 
 /// What the image of a polygon or polyline shows: its area or its length.
@@ -614,9 +652,38 @@ pub(crate) fn image_value(c: &Construction, kind: Kind, image: &Image) -> Value 
     let vertices = Vertices { c, shape, next: 0 };
     match kind {
         // `setArea` leaves the polygon undefined at an area that is not finite
-        Kind::Polygon => area_of(vertices)
-            .filter(|area| area.is_finite())
-            .map_or(Value::Undefined, |area| Value::Polygon { area }),
+        Kind::Polygon => {
+            let geometric = area_of(vertices).filter(|area| area.is_finite());
+            // `GeoPolygon` keeps its stored area through a translation and a
+            // rotation, flips its sign in a mirror, and computes it again
+            // from its points under a dilation or a matrix
+            let (mut sign, mut computed) = (1.0, false);
+            for transform in image.transforms() {
+                match *transform {
+                    ImageTransform::Affine(Map::Point { .. } | Map::Line { .. }) => sign = -sign,
+                    ImageTransform::Dilate { .. }
+                    | ImageTransform::Matrix(_)
+                    | ImageTransform::Affine(Map::Matrix { .. }) => {
+                        sign = 1.0;
+                        computed = true;
+                    }
+                    _ => {}
+                }
+            }
+            let base = if computed {
+                geometric
+            } else {
+                match c.value(image.source) {
+                    Value::Polygon { area } => Some(area),
+                    _ => None,
+                }
+                .or(geometric)
+            };
+            base.filter(|area| area.is_finite())
+                .map_or(Value::Undefined, |area| Value::Polygon {
+                    area: area * sign,
+                })
+        }
         Kind::PolyLine => match polyline_length(vertices) {
             value @ Value::PolyLine { length } if length.is_finite() => value,
             _ => Value::Undefined,
