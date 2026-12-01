@@ -275,7 +275,13 @@ impl Workbench {
                 .unwrap_or(id),
         };
         let step = self.construction.key_increment(source).unwrap_or(0.1);
-        step.is_finite().then_some((step, step))
+        // `GeoPointND.getVerticalIncrement`: an expression, read at each press
+        let vertical = matches!(self.construction.value(source), Value::Point { .. })
+            .then(|| self.file_tag(source, "incrementY", "val"))
+            .flatten()
+            .and_then(|raw| geo_kernel::expr::point_increment_value(&self.construction, raw))
+            .unwrap_or(step);
+        (step.is_finite() && vertical.is_finite()).then_some((step, vertical))
     }
 
     /// `changeSliderValue`.
@@ -430,6 +436,55 @@ mod tests {
         // Alt wins over Shift
         assert!(press_with(&mut w, &["A"], MoveKey::Up, ALT));
         assert_eq!(value(&w, "A"), Value::Point { x: 1.1, y: 2.99 });
+    }
+
+    /// `getIncrement`: up and down go by the vertical increment of the
+    /// point (`<incrementY>`, `VerticalStepProperty`), of the first free
+    /// point of a dependent object too; left and right by its step.
+    #[test]
+    fn arrows_move_a_point_up_and_down_by_its_vertical_increment() {
+        // `A = (1, 2)` saved with `<incrementY val="0.25"/>`
+        let mut w = Workbench::default();
+        w.load_bytes(
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-003.xml"),
+            "saved",
+        )
+        .unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 1.0, y: 2.25 });
+        assert!(press(&mut w, &["A"], MoveKey::Right));
+        assert_eq!(value(&w, "A"), Value::Point { x: 1.1, y: 2.25 });
+
+        let mut w = document("k = 2\nA = (0, 0)\nB = (2, 1)\ns = Segment(A, B)");
+        w.edit_property(&["A".to_owned()], Field::VerticalIncrement, "k / 4", None)
+            .expect("an increment is a number");
+        assert!(press(&mut w, &["s"], MoveKey::Down));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: -0.5 });
+        assert_eq!(value(&w, "B"), Value::Point { x: 2.0, y: 0.5 });
+        // read again when its number changes
+        w.run_line("k = 4").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 0.5 });
+        w.edit_property(&["A".to_owned()], Field::VerticalIncrement, "", None)
+            .expect("an empty increment takes the step again");
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 0.6 });
+    }
+
+    /// The saved increments that name a list keep the reference's brackets.
+    #[test]
+    fn saved_vertical_increments_read_their_lists() {
+        let mut w = Workbench::default();
+        w.load_bytes(
+            include_bytes!("../../../../golden/ggb/saved/saved-export-point-increments-001.xml"),
+            "saved",
+        )
+        .unwrap();
+        // `Length[L]`, `Length[L] + 1` and `Sum[L]` of `L = {2, 4, 8}`
+        for (label, y) in [("P", 4.0), ("Q", 6.0), ("R", 17.0)] {
+            assert!(press(&mut w, &[label], MoveKey::Up), "{label}");
+            assert_eq!(value(&w, label), Value::Point { x: 0.0, y }, "{label}");
+        }
     }
 
     #[test]

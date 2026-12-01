@@ -34,6 +34,7 @@ mod tools;
 mod upstream_tools;
 mod views;
 mod window;
+mod window_painting;
 mod zoom;
 
 /// The harness puts this margin around the root ui.

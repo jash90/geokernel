@@ -47,6 +47,7 @@ pub mod shape;
 pub mod shortcuts;
 pub mod snap;
 pub mod spreadsheet;
+pub mod start_point;
 pub mod style;
 pub mod text;
 pub mod ticks;

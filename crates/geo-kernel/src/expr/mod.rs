@@ -3486,6 +3486,33 @@ pub fn validate_point_increment(
     })
 }
 
+/// The current value of a point increment (`GeoPointND.getVerticalIncrement`):
+/// arithmetic, or the list reads [`validate_point_increment`] accepts,
+/// within one evaluation's work. `None` for anything else.
+pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
+    let parsed = parse::parse_point_increment(c, text).ok()?;
+    if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
+        return None;
+    }
+    if !reads_list(&parsed.nodes, &parsed.tys) {
+        return if parsed.nodes.iter().all(arithmetic_node) {
+            value_of_tree(c, &parsed)
+        } else {
+            None
+        };
+    }
+    point_list_increment(c, &parsed)?;
+    with_evaluation_budget(eval::MAX_EVALUATION_WORK, || {
+        let entry = Entry::new(c, parsed, false);
+        let lists = eval::Lists::new(Vec::new());
+        let (value, _) = eval::root(c, &entry, Some(&lists));
+        match value {
+            Raw::Num(v) if !lists.over() => Some(v),
+            _ => None,
+        }
+    })
+}
+
 fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<PointIncrement> {
     let numeric = |arg: u32| matches!(parsed.tys[arg as usize], Ty::Num(_));
     let mut length = None;

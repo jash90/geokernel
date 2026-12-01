@@ -79,6 +79,8 @@ mod slope;
 mod text;
 mod turtle;
 mod widget;
+#[cfg(test)]
+mod window_painting_tests;
 
 /// What the picture needs besides the construction.
 pub struct Scene<'a> {
@@ -159,7 +161,7 @@ fn near_view(c: &Construction, id: Id, t: &ViewTransform, w: f64, h: f64) -> boo
         Value::Circle { cx, cy, r } => {
             near(&mut [(cx - r, cy - r), (cx + r, cy + r)].into_iter(), NEAR)
         }
-        Value::Vector { x, y } => match vector::start(c, id) {
+        Value::Vector { x, y } => match vector_start(c, id) {
             Some((x0, y0)) => near(&mut [(x0, y0), (x0 + x, y0 + y)].into_iter(), NEAR),
             None => true,
         },
@@ -994,7 +996,7 @@ fn paint_layer<'c>(
     }
     for &id in &ids {
         // A vector: an arrow from its start point (the origin if it has none).
-        let (Value::Vector { x, y }, Some((x0, y0))) = (c.value(id), vector::start(c, id)) else {
+        let (Value::Vector { x, y }, Some((x0, y0))) = (c.value(id), vector_start(c, id)) else {
             continue;
         };
         if !(x.is_finite() && y.is_finite()) {
@@ -1301,7 +1303,10 @@ fn paint_layer<'c>(
             });
             let frame = dropdown::Frame {
                 origin,
-                at: (scene.label_offset)(id).unwrap_or_default(),
+                // `getAbsoluteScreenLocX`: its start point, else its label offset
+                at: geo_app_core::start_point::drop_down(c, id)
+                    .or_else(|| (scene.label_offset)(id))
+                    .unwrap_or_default(),
                 color: color(id),
                 background: scene.palette.text_background(id),
                 look: geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id),
@@ -1551,7 +1556,7 @@ fn paint_layer<'c>(
             )
         };
         // The text that stands for the caption (`Drawable.drawLabel`).
-        let text = match dynamic_caption(c, scene, id) {
+        let text = match scene.palette.dynamic_caption(id) {
             Some(caption) => Cow::Borrowed(caption),
             None => text,
         };
@@ -1562,6 +1567,12 @@ fn paint_layer<'c>(
             rects.push((id, r.translate(-origin.to_vec2()).core()));
         }
     }
+}
+
+/// Where the vector `id` is drawn from: the start point the window or the
+/// file gave it, else the kernel's (`DrawVector.updateStartPoint`).
+fn vector_start(c: &Construction, id: Id) -> Option<(f64, f64)> {
+    geo_app_core::start_point::vector(c, id).unwrap_or_else(|| vector::start(c, id))
 }
 
 /// The decoration of a segment (`<decoration type=>`): a dialog edit, else
@@ -1617,18 +1628,6 @@ fn curve_regions(
         Value::Curve { .. } => closed(paths),
         _ => Vec::new(),
     }
-}
-
-/// The content of the text that takes the place of the label of `id`
-/// (`<dynamicCaption>`, `DrawDynamicCaption`).
-fn dynamic_caption<'c>(c: &'c Construction, scene: &Scene, id: Id) -> Option<&'c str> {
-    let name = scene
-        .palette
-        .imported_style(id)?
-        .dynamic_caption
-        .as_deref()?;
-    let text = c.id(name).filter(|&text| c.kind(text) == Kind::Text)?;
-    Some(c.text(text).unwrap_or_default())
 }
 
 fn object_label<'a>(

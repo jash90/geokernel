@@ -528,6 +528,7 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     | Field::ImageCorner2
                     | Field::ImageCorner4
                     | Field::CenterImage
+                    | Field::DynamicCaption
             );
             let algebra_changes = matches!(
                 field,

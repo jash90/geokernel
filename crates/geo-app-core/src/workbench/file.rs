@@ -165,6 +165,11 @@ impl Workbench {
                 Kind::InputBox | Kind::Button | Kind::List
             );
             let background = style.background.filter(|_| widget);
+            // the place of a button is its label offset (`getAbsoluteScreenLocX`),
+            // which the kernel reads to draw and hit it
+            let button_place = (self.construction.kind(id) == Kind::Button)
+                .then(|| self.label_offsets.get(label.as_ref()).copied())
+                .flatten();
             if style.trace.is_none()
                 && background.is_none()
                 && ordering.is_none()
@@ -172,6 +177,7 @@ impl Workbench {
                 && style.algebra_label.is_none()
                 && style.fixed_size.is_none()
                 && animation.is_none()
+                && button_place.is_none()
             {
                 continue;
             }
@@ -188,6 +194,9 @@ impl Workbench {
                 mode: a.mode,
                 playing: a.playing,
             });
+            if let Some((x, y)) = button_place {
+                appearance.label_offset = [x, y].map(|v| Some(v.round() as i32));
+            }
             if !fit_appearance(label, &mut appearance) {
                 continue;
             }
@@ -197,6 +206,9 @@ impl Workbench {
             };
             if property.apply(&mut self.construction).is_ok() {
                 self.log.record_saved_property(property);
+                if button_place.is_some() {
+                    self.label_offsets.remove(label.as_ref());
+                }
             }
         }
     }

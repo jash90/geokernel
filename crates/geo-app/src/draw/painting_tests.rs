@@ -7,24 +7,24 @@ use eframe::egui::epaint::PathShape;
 use eframe::egui::{Context, TextureId};
 
 /// A workbench with a file of `golden/ggb/saved`.
-fn load(bytes: &[u8]) -> crate::workbench::Workbench {
+pub(super) fn load(bytes: &[u8]) -> crate::workbench::Workbench {
     let mut wb = crate::workbench::Workbench::default();
     wb.load_bytes(bytes, "saved").unwrap();
     wb
 }
 
-fn transform() -> ViewTransform {
+pub(super) fn transform() -> ViewTransform {
     Camera::STANDARD.transform(800.0, 600.0)
 }
 
 /// Where a world point lands on the 800 by 600 canvas of [`frame`].
-fn screen(x: f64, y: f64) -> Pos2 {
+pub(super) fn screen(x: f64, y: f64) -> Pos2 {
     let (sx, sy) = transform().world_to_screen(x, y);
     Pos2::new(sx as f32, sy as f32)
 }
 
 /// The shapes one frame of `wb` paints on an 800 by 600 canvas.
-fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
+pub(super) fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
     let c = wb.construction();
     let t = transform();
     let ctx = Context::default();
@@ -50,7 +50,7 @@ fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
     out.shapes.into_iter().map(|shape| shape.shape).collect()
 }
 
-fn paths(shapes: &[Shape]) -> Vec<&PathShape> {
+pub(super) fn paths(shapes: &[Shape]) -> Vec<&PathShape> {
     shapes
         .iter()
         .filter_map(|s| match s {
@@ -60,7 +60,7 @@ fn paths(shapes: &[Shape]) -> Vec<&PathShape> {
         .collect()
 }
 
-fn near(a: Pos2, b: Pos2) -> bool {
+pub(super) fn near(a: Pos2, b: Pos2) -> bool {
     a.distance(b) < 0.01
 }
 
@@ -135,7 +135,7 @@ fn segment_ends_draw_squares_and_diamonds() {
 }
 
 /// The texts one frame paints.
-fn texts(shapes: &[Shape]) -> Vec<(String, Pos2)> {
+pub(super) fn texts(shapes: &[Shape]) -> Vec<(String, Pos2)> {
     shapes
         .iter()
         .filter_map(|s| match s {
