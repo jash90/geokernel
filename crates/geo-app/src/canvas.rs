@@ -1181,6 +1181,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         &plane,
         app.metrics.numbering_px,
     );
+    crate::trace::paint(app, &painter, rect, &t);
     let mut input_boxes = std::mem::take(&mut app.input_box_rects);
     input_boxes.clear();
     let input_boxes = std::cell::RefCell::new(input_boxes);
@@ -1263,6 +1264,72 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
     app.view = Some((rect.core(), cam.transform(w, h)));
+}
+
+/// Paints the drawing alone into `rect`: no selection, no pointer, no
+/// widgets of the window (`exportPaint`).
+pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect) {
+    let _format = geo_app_core::describe::in_format(app.wb.number_format());
+    let (w, h) = (f64::from(rect.width()), f64::from(rect.height()));
+    let camera = app.camera.unwrap_or(Camera::STANDARD);
+    let t = camera.transform(w, h);
+    sample_loci(app, ui, t);
+    let painter = ui.painter_at(rect);
+    let plane = geo_app_core::options::Plane::of(app.wb.options());
+    painter.rect_filled(rect, 0.0, grid::background(&plane));
+    let c = app.wb.construction();
+    let visible = |id: Id| app.wb.is_visible(id);
+    let ghost = |_: Id| false;
+    draw::image::paint_background(&painter, rect, c, &t, &visible, &ghost);
+    grid::paint(
+        &painter,
+        rect,
+        &t,
+        app.decor,
+        &plane,
+        app.metrics.numbering_px,
+    );
+    crate::trace::paint(app, &painter, rect, &t);
+    draw::paint_with_list_budget(
+        &painter,
+        rect,
+        c,
+        &t,
+        &Scene {
+            visible: &visible,
+            ghost: &ghost,
+            selected: None,
+            hovered: None,
+            palette: app.wb.palette(),
+            cull: true,
+            generation: app.wb.rebuilds(),
+            label_offset: &|id| app.wb.label_offset(id),
+            label_rects: None,
+            text_rects: None,
+            input_box_rects: None,
+        },
+        &mut geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS.clone(),
+    );
+    construction_buttons(app, ui, rect);
+}
+
+/// The camera a document opens with in a view of `size` pixels, without a
+/// window.
+pub(crate) fn opening_camera(app: &mut App, size: (f32, f32)) -> Camera {
+    let rect = Rect::from_min_size(egui::Pos2::ZERO, vec2(size.0, size.1));
+    let ctx = egui::Context::default();
+    let input = egui::RawInput {
+        screen_rect: Some(rect),
+        ..Default::default()
+    };
+    let mut camera = Camera::STANDARD;
+    let mut out = ctx.run_ui(input, |ui| {
+        let mut left = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
+        camera = initial_camera(app, ui.painter(), rect, &mut left);
+    });
+    // nothing is drawn
+    out.textures_delta.clear();
+    camera
 }
 
 /// The buttons of the construction at their screen positions
@@ -2240,15 +2307,7 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
     // a slider animates (`needToShowAnimationButton`): it pauses and plays.
     if app.wb.has_animation() {
         let running = app.wb.is_animating();
-        let (icon, tip) = if running {
-            (Icon::Pause, text::label(Label::PauseAnimation))
-        } else {
-            (Icon::Play, text::label(Label::PlayAnimation))
-        };
-        let center = pos2(rect.left() + 35.0, bottom);
-        if floating::round_button(ui, &mut app.overlays, "animation", center, icon, true, tip)
-            .clicked()
-        {
+        if crate::play_button::in_drawing(ui, &mut app.overlays, rect, running) {
             app.wb.set_animation_running(!running);
         }
     }

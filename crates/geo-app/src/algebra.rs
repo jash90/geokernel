@@ -27,6 +27,7 @@ const TEXT_X: f32 = theme::MARKER_CELL + 13.0;
 struct Actions {
     select: Option<(Id, bool)>,
     toggle: Option<Id>,
+    animate: Option<Id>,
     properties: Option<Id>,
     delete: Option<Id>,
     set_number: Option<(Id, f64)>,
@@ -117,6 +118,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     if let Some(id) = actions.toggle {
         app.wb.toggle_visible(id);
+    }
+    if let Some(id) = actions.animate {
+        // an edit that is refused changes nothing
+        let _ = app.wb.toggle_animation(id);
     }
     // A drag of a number field is one undo step.
     if actions.number_drag == Some(true) {
@@ -438,6 +443,16 @@ fn paint_row(
         keep |= paint_value(ui, &painter, row, id, rect, actions);
     }
 
+    // The play button of a slider or a point on a path, where there is room.
+    if let Some(playing) = app.wb.animation_item(row.id) {
+        let center = Pos2::new(kebab_rect.left() - 14.0, kebab_rect.center().y);
+        if rect.width() > theme::MARKER_CELL + 240.0
+            && crate::play_button::in_row(ui, id, center, &row.label, playing)
+        {
+            actions.animate = Some(row.id);
+        }
+    }
+
     // The menu button.
     let kebab_center = kebab_rect.center();
     let kebab = ui.interact(kebab_rect, id.with("kebab"), Sense::click());
@@ -474,6 +489,12 @@ fn paint_row(
         if ui.button(toggle).clicked() {
             actions.toggle = Some(row.id);
             ui.close();
+        }
+        if let Some(mut playing) = app.wb.animation_item(row.id) {
+            if ui.checkbox(&mut playing, "Animacja").clicked() {
+                actions.animate = Some(row.id);
+                ui.close();
+            }
         }
     });
     keep || menu.is_some()

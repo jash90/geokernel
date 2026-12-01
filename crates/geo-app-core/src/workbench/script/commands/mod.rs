@@ -13,6 +13,7 @@ mod controls;
 mod copy_free_object;
 mod delete;
 mod execute;
+mod export_image;
 mod media;
 mod parse;
 mod rename;
@@ -44,6 +45,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     copy_free_object::COMMAND,
     delete::COMMAND,
     execute::COMMAND,
+    export_image::COMMAND,
     media::PLAY_SOUND,
     media::READ_TEXT,
     media::SET_SEED,

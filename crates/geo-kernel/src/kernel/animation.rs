@@ -432,6 +432,11 @@ impl Construction {
         }
     }
 
+    /// Whether `id` is a free number or a free angle.
+    pub fn is_free_scalar(&self, id: Id) -> bool {
+        self.free_scalar(id).is_some()
+    }
+
     /// Whether `id` is a point made by `Point(path)`, which moves along it.
     pub fn is_point_on_path(&self, id: Id) -> bool {
         matches!(self.defs.get(id.0), Some(Def::Path(PathDef::On { .. })))
@@ -512,6 +517,21 @@ impl Construction {
             }
         }
         animation
+    }
+
+    /// The animation `id` gets when it starts, read without keeping it: the
+    /// speed object an expression of its command needs is made for the
+    /// reading and removed again, so a read never adds objects.
+    pub(super) fn read_fresh_animation<T>(
+        &mut self,
+        id: Id,
+        read: impl FnOnce(&Self, Animation) -> T,
+    ) -> T {
+        let start = self.checkpoint();
+        let animation = self.fresh_animation(id);
+        let result = read(self, animation);
+        self.discard_since(start);
+        result
     }
 
     /// The animation of `id`, or the one it gets when it starts.
@@ -821,6 +841,62 @@ impl Construction {
         }
     }
 
+    /// `getAnimationStep` of a free number, of a free angle or of a point: the
+    /// increment the keyboard and the export of an animation step it by.
+    pub fn key_increment(&mut self, id: Id) -> Option<f64> {
+        if let Some(angle) = self.free_scalar(id) {
+            return Some(match self.animations.get(&id).copied() {
+                Some(mut animation) => {
+                    let speed = self.read_speed(&mut animation);
+                    self.animation_increment(id, &animation, speed, angle)
+                }
+                None => self.read_fresh_animation(id, |kernel, mut animation| {
+                    let speed = kernel.read_speed(&mut animation);
+                    kernel.animation_increment(id, &animation, speed, angle)
+                }),
+            });
+        }
+        // `GeoPoint` starts with the increment 0.1
+        matches!(self.value(id), Value::Point { .. }).then_some(DEFAULT_SLIDER_INCREMENT)
+    }
+
+    /// Whether the increment of the free number `id` is automatic
+    /// (`isAutoStep`).
+    pub fn has_auto_increment(&mut self, id: Id) -> bool {
+        match self.animations.get(&id) {
+            Some(animation) => animation.auto_step,
+            None => self.read_fresh_animation(id, |_, animation| animation.auto_step),
+        }
+    }
+
+    /// Where `GeoPoint.addToPathParameter` takes the point `id` on its path;
+    /// `None` when `id` is no such point or the path ends there
+    /// (`Path.cannotAdd`). Nothing changes.
+    pub fn path_position_after(&self, id: Id, increment: f64) -> Option<(f64, f64)> {
+        let path = match self.defs.get(id.0) {
+            Some(Def::Path(PathDef::On { path })) => *path,
+            _ => return None,
+        };
+        let geometry = algo::path::geom(self, path);
+        if !geometry.is_defined() {
+            return None;
+        }
+        let mut state = self.paths[self.path_slot(id.0)?].1;
+        let t = state.parameter();
+        let (min, max) = geometry.range();
+        let threshold = if increment < 0.0 { min } else { max };
+        if max - min > MIN_PRECISION && (t - threshold).abs() < STANDARD_PRECISION {
+            return None;
+        }
+        state.put_t(t + increment);
+        geometry.path_changed(&mut state);
+        state.update_coords();
+        match PathDef::value(&state) {
+            Value::Point { x, y } if x.is_finite() && y.is_finite() => Some((x, y)),
+            _ => None,
+        }
+    }
+
     /// `GeoNumeric.doAnimationStep`, for a number or an angle with an
     /// interval.
     fn slider_step(&mut self, id: Id, frame_rate: f64) -> bool {
@@ -1048,6 +1124,22 @@ mod tests {
             Value::Number(v) => v,
             v => panic!("{v:?}"),
         }
+    }
+
+    #[test]
+    fn reading_the_increment_of_a_slider_adds_no_objects() {
+        let mut c = script::load("b = 2\na = Slider(0, 10, 1, 2 b)").unwrap();
+        let a = c.id("a").unwrap();
+        let before = c.len();
+        let increment = c.key_increment(a);
+        for _ in 0..5 {
+            assert_eq!(c.key_increment(a), increment);
+            assert!(!c.has_auto_increment(a));
+        }
+        assert_eq!(c.len(), before);
+        // the speed object is made once the slider plays
+        play(&mut c, "a", 0);
+        assert_eq!(c.len(), before + 1);
     }
 
     fn play(c: &mut Construction, label: &str, code: u8) {

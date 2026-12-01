@@ -435,6 +435,7 @@ impl Workbench {
         if self.construction.id(&line).is_some() {
             return Ok(());
         }
+        let line = self.with_time(line)?;
         // The label is chosen once the open tool use is taken back, so that
         // it does not skip the labels of its points.
         let line = self.outside_tool_use(|w| {
@@ -1740,12 +1741,15 @@ mod editor;
 mod file;
 #[cfg(test)]
 mod fill_tests;
+pub mod keys;
 mod options;
+mod pen_trace;
 mod properties;
 mod protocol;
 mod rows;
 mod script;
 mod sheet;
+pub use script::get_time::set_local_offset;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 #[cfg(test)]
 mod tests;
