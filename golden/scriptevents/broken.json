@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptevents-broken-001",
+      "group": "scriptevents",
+      "script": [
+        "a = Slider(0, 5, 0.01, 1)",
+        "n = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "a", "event": "update", "text": "SetValue(n, n + 1)\u000aSetValue(q, 2)" },
+        { "action": "run", "line": "StartAnimation(a)", "reported": false, "message": null },
+        { "action": "animate", "frames": 1.0 },
+        { "action": "animate", "frames": 3.0 },
+        { "action": "run", "line": "RunUpdateScript(a)", "reported": true, "message": "Error in script at line 2 (called from a)\u000aPlease check your input :\u000aUndefined variable \u000aq " }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.02 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.07 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.07 },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    }
+  ]
+}

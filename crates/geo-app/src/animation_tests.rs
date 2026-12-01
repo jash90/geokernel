@@ -319,3 +319,32 @@ fn the_frame_rate_follows_the_work_of_the_frames() {
     h.frame(0.2, vec![]);
     assert_eq!(h.app.animation_frame_rate, Some(30.0));
 }
+
+/// The end of a drag and the frames of an animation run the scripts of the
+/// document, one undo step each.
+#[test]
+fn a_drag_and_an_animation_run_the_scripts_of_the_document() {
+    let script = "A = (1, 1)\nn = 0\nm = 0\na = Slider(0, 5, 0.01)";
+    let mut wb = Workbench::from_script(script).unwrap();
+    wb.attach_script("A", "dragEnd", "SetValue(n, n + 1)\nB = A + (1, 0)")
+        .unwrap();
+    wb.attach_script("a", "update", "SetValue(m, m + 1)")
+        .unwrap();
+    wb.set_scripts_allowed(true);
+    let mut h = Headless::new(wb, None, Profile::Desktop, (1200.0, 800.0), 1.0);
+    h.frame(DT, vec![]);
+    let depth = h.app.wb.undo_depth().0;
+    let (from, to) = (screen(&h, 1.0, 1.0), screen(&h, 2.0, 3.0));
+    drag(&mut h, from, to);
+    assert_eq!(number(&h, "n"), 1.0);
+    let (b, a) = (point(&h, "B"), point(&h, "A"));
+    assert!((b.0 - a.0 - 1.0).abs() < 1e-9 && b.1 == a.1 && a.1 > 2.5);
+    assert_eq!(h.app.wb.undo_depth().0, depth + 1);
+    animate(&mut h.app.wb, "a");
+    let depth = h.app.wb.undo_depth().0;
+    for _ in 0..5 {
+        h.frame(DT, vec![]);
+    }
+    assert!(number(&h, "m") >= 4.0);
+    assert_eq!(h.app.wb.undo_depth().0, depth + 1);
+}

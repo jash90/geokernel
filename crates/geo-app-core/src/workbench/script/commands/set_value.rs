@@ -21,8 +21,7 @@ pub(crate) const COMMAND: Command = Command {
 fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     match args {
         [target, from] => w.set_value(target, from),
-        // `setValue3` replaces one element of a free list.
-        [_, _, _] => Err("setting one element of a list is not supported".into()),
+        [list, index, value] => w.set_list_element(list, index, value),
         _ => Err(count_error("SetValue", "2 or 3")),
     }
 }
@@ -69,7 +68,19 @@ impl Workbench {
             if let (Def::InputBox(Some(link)), Some(text)) = (def, value.text(&self.construction)) {
                 return self.set_from_text(link, &text);
             }
-            // A dependent object is left alone (`setValue2`).
+            // An expression given the undefined number becomes undefined
+            // for good (`undefine`); any other dependent object is left alone.
+            if value.number(&self.construction).is_some_and(f64::is_nan)
+                && matches!(def, Def::Expr(_))
+            {
+                match kind {
+                    Kind::Number | Kind::Angle => {
+                        return self.define(&format!("{label} = ?"));
+                    }
+                    Kind::Point => return self.define(&format!("{label} = (?, ?)")),
+                    _ => {}
+                }
+            }
             return Ok(());
         }
         match (kind, value) {
@@ -140,6 +151,38 @@ impl Workbench {
             }
             _ => Err(argument_error(from)),
         }
+    }
+
+    /// `CmdSetValue.setValue3`: the element of a free list at a place, or
+    /// the one after its last, becomes a copy of a value.
+    fn set_list_element(&mut self, list: &str, index: &str, value: &str) -> Result<(), String> {
+        let target = self.read(list)?;
+        let place = self.read(index)?;
+        let value = self.read(value)?;
+        let Arg::Object(id) = target else {
+            return Err(argument_error(list));
+        };
+        let independent = self.construction.reads(id).is_empty();
+        let items = target.list(&self.construction).filter(|_| independent);
+        let mut items = items.ok_or_else(|| argument_error(list))?;
+        let place = self
+            .number_value(&place)
+            .ok_or_else(|| argument_error(index))? as i32;
+        let place = usize::try_from(place)
+            .ok()
+            .filter(|place| (1..=items.len() + 1).contains(place))
+            .ok_or_else(|| argument_error(index))?;
+        let value = value.copied(&self.construction)?;
+        match items.get_mut(place - 1) {
+            Some(item) => *item = value,
+            None => items.push(value),
+        }
+        let parts: Vec<String> = items
+            .iter()
+            .map(|item| item.definition_text(&self.construction))
+            .collect::<Result<_, _>>()?;
+        let label = self.construction.label(id).to_owned();
+        self.define(&format!("{label} = {{{}}}", parts.join(", ")))
     }
 
     /// Changes the linked object of an input box from the text typed in it

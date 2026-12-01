@@ -101,7 +101,7 @@ impl Arg {
     }
 
     /// A list element of another kind, as it is stored: its value.
-    fn copied(&self, c: &Construction) -> Result<Arg, String> {
+    pub(crate) fn copied(&self, c: &Construction) -> Result<Arg, String> {
         match self {
             Self::Object(id) => Ok(match c.value(*id) {
                 Value::Number(v) => Arg::Number(v),

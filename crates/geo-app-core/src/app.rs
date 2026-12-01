@@ -450,6 +450,26 @@ impl App {
         self.focus_point_definition = true;
     }
 
+    /// Takes over what scripts set of the view: the axes, the grid and the
+    /// selection; the camera is returned for the drawing.
+    pub fn take_script_view(&mut self) -> Option<crate::view::Camera> {
+        if let Some(decor) = self.wb.take_restored_decor() {
+            self.decor = decor;
+        }
+        if let Some(labels) = self.wb.take_script_selection() {
+            let last = labels.last().and_then(|l| self.wb.construction().id(l));
+            self.select_only(last);
+            if labels.len() > 1 {
+                self.property_selection = labels
+                    .into_iter()
+                    .take(crate::properties::MAX_EDIT_TARGETS)
+                    .collect();
+                self.prune_property_selection();
+            }
+        }
+        self.wb.take_restored_view()
+    }
+
     /// Replaces the algebra selection with a single object, or clears it.
     pub fn select_only(&mut self, id: Option<Id>) {
         self.property_selection.clear();

@@ -36,6 +36,10 @@ python3 tools/ggb-harness/cases/make_lists.py   # rewrite cases/lists.json
 python3 tools/ggb-harness/cases/make_equations.py  # rewrite cases/equations.json
 python3 tools/ggb-harness/cases/make_complexnumbers.py  # rewrite cases/complexnumbers.json
 python3 tools/ggb-harness/cases/make_ggbscripts.py   # rewrite cases/ggbscripts.json (object scripts)
+python3 tools/ggb-harness/cases/make_scriptstyles.py   # rewrite cases/scriptstyles.json (style commands of scripts)
+python3 tools/ggb-harness/cases/make_scriptviews.py   # rewrite cases/scriptviews.json (view commands of scripts)
+python3 tools/ggb-harness/cases/make_scriptobjects.py   # rewrite cases/scriptobjects.json (control, slider and list commands of scripts)
+python3 tools/ggb-harness/cases/make_scriptevents.py   # rewrite cases/scriptevents.json (drag-end and animation events of scripts)
 python3 tools/ggb-harness/cases/make_animationsteps.py  # rewrite cases/animationsteps.json
 python3 -I tools/extract-t-pairs/extract_t_pairs.py \
     --source "$GEOGEBRA_SRC" --out golden/t-pairs   # re-extract the upstream pairs
@@ -359,9 +363,11 @@ labelled objects a script made, and drops those it deleted or renamed.
 
 | Step | Recorded result |
 | --- | --- |
-| `set_script` with `label`, `event` (`click` or `update`) and `text` | `GeoElement.setScript` attaches the text as a GGB script of the object. A number takes no click script; use a point. |
+| `set_script` with `label`, `event` (`click`, `update`, `dragEnd` or `change`) and `text` | `GeoElement.setScript` attaches the text as a GGB script of the object. A number takes no click script; use a point. |
 | `click` with `label` | `GeoElement.runClickScripts` runs the click script (an input box submits its text, which is `%0` of its script). `reported` tells whether GeoGebra reported an error, `message` is the first it reported. |
+| `drag_end` with `label` | The event the controller sends at the end of a drag (`EventType.DRAG_END`) is dispatched, with the same two fields. The change event (`EDITOR_KEY_TYPED`) comes only from a symbolic editor and has no step. |
 | `run` with `line` | The line runs as a script runs it (`SetValue`, `Repeat`, `Execute`, `Rename`, `CopyFreeObject`, ...), with the same two fields. |
+| `look` with `fields` and optionally `label` | Nothing runs. `seen` holds the named presentation fields of the object (those of `ExportSnapshot.describeStyle` and a few more), or of the first view without a label. It is no undo step. |
 
 `set_number` and `move` run the update scripts of the object and of the
 objects that read it, as they do in the application. An error in an update

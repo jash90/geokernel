@@ -15,6 +15,7 @@
 pub mod compare;
 pub mod forms;
 pub mod gaps;
+mod look;
 pub mod model;
 pub mod replay;
 pub mod report;

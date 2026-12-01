@@ -1,4 +1,5 @@
 use super::*;
+use crate::workbench::FileView;
 use geo_kernel::{Def, Kind};
 
 fn number(wb: &Workbench, label: &str) -> f64 {
@@ -588,4 +589,684 @@ fn script_lines_inside_a_drag_are_one_step() {
         assert!(wb.undo());
         assert_eq!(wb.snapshot_text(), before, "{script}");
     }
+}
+
+/// The document read again from the file it saves.
+fn saved_and_reopened(wb: &Workbench) -> Workbench {
+    let bytes = wb.export_ggb(None).unwrap();
+    let mut again = Workbench::default();
+    again.load_bytes(&bytes, "again.ggb").unwrap();
+    again
+}
+
+#[test]
+fn style_commands_are_one_step_and_survive_undo_and_a_saved_file() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "A = (1, 2)\nB = (4, 6)\nC = (5, 0)\ns = Segment(A, B)\nq = Polygon(A, B, C)",
+    );
+    wb.attach_script(
+        "A",
+        "click",
+        "SetColor(s, \"#102030\")\nSetLineThickness(s, 9)\nSetLineStyle(s, 3)\n\
+         SetLineOpacity(s, 0.5)\nSetDecoration(s, 10, 11)\nSetTrace(s, true)\n\
+         SetCaption(s, \"side\")\nShowLabel(s, true)\nSetLayer(s, 4)\n\
+         SetPointSize(q, 8)\nSetFilling(q, 0.5)\nSetDecoration(q, 5)\n\
+         SetTooltipMode(s, 2)\nSetFixed(B, true, false)\nSetDynamicColor(B, x(A), 0, 1)",
+    )
+    .unwrap();
+    let depth = wb.undo_depth();
+    assert!(wb.click("A", None).unwrap());
+    assert_eq!(wb.notice, None);
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    let check = |wb: &Workbench| {
+        let style = wb.exported_style("s").unwrap();
+        let line = style.line.unwrap();
+        assert_eq!((line.kind, line.opacity), (20, Some(128)));
+        assert_eq!(line.thickness, Some(9));
+        assert_eq!(
+            style.ends.map(|end| end.unwrap().xml_name()),
+            ["diamond_outline", "diamond"]
+        );
+        assert_eq!((style.trace, style.layer), (Some(true), Some(4)));
+        assert_eq!(
+            (style.caption.as_str(), style.label_mode),
+            ("side", Some(3))
+        );
+        assert_eq!(style.tooltip_mode, Some(2));
+        let fill = wb.exported_style("q").unwrap();
+        assert_eq!(fill.alpha, Some(0.5));
+        assert_eq!(fill.fill.unwrap().pattern, 5);
+        for vertex in ["A", "B", "C"] {
+            assert_eq!(wb.exported_style(vertex).unwrap().point_size, Some(8));
+        }
+        let fixed = wb.exported_style("B").unwrap();
+        assert_eq!(
+            (fixed.fixed, fixed.selection_allowed),
+            (Some(true), Some(false))
+        );
+        assert_eq!(fixed.dynamic_color.unwrap().red, "x(A)");
+        let id = wb.construction().id("s").unwrap();
+        let color = wb.construction().drawing_style(id).color;
+        assert_eq!(color.or(style.color), Some([16, 32, 48]));
+    };
+    check(&wb);
+    assert!(wb.undo());
+    assert_eq!(wb.undo_depth(), (depth.0, 1));
+    assert!(wb.exported_style("s").is_none_or(|s| s.trace.is_none()));
+    assert!(wb.exported_style("q").is_none_or(|s| s.fill.is_none()));
+    assert!(wb.redo());
+    check(&wb);
+    check(&saved_and_reopened(&wb));
+    let mut again = Workbench::default();
+    again.restore_text(&wb.snapshot_text()).unwrap();
+    check(&again);
+}
+
+#[test]
+fn a_style_command_that_changes_nothing_is_no_step() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "A = (1, 2)\nB = (4, 6)\ns = Segment(A, B)");
+    let lines = [
+        "SetColor(s, \"Red\")",
+        "SetLineThickness(s, 4)",
+        "SetLayer(s, 2)",
+        "ShowLabel(s, true)",
+        "HideLayer(2)",
+    ];
+    for line in lines {
+        let depth = wb.undo_depth().0;
+        wb.run_command(line).unwrap();
+        assert_eq!(wb.undo_depth().0, depth + 1, "{line}");
+        wb.run_command(line).unwrap();
+        assert_eq!(wb.undo_depth().0, depth + 1, "{line}");
+    }
+}
+
+#[test]
+fn a_condition_set_by_a_script_is_undone_and_saved() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5)\nA = (1, 2)\nB = (3, 3)");
+    let shown = |wb: &Workbench| wb.is_visible(wb.construction().id("A").unwrap());
+    wb.run_command("SetConditionToShowObject(A, a > 2)")
+        .unwrap();
+    assert!(!shown(&wb));
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 3.0));
+    assert!(shown(&wb));
+    let again = saved_and_reopened(&wb);
+    assert_eq!(again.visibility_condition("A"), Some("a > 2"));
+    assert!(wb.undo() && wb.undo());
+    assert!(shown(&wb));
+    assert_eq!(wb.visibility_condition("A"), None);
+    assert!(wb.redo());
+    assert!(!shown(&wb));
+    // A condition may read its object, as the reference allows.
+    wb.run_command("SetConditionToShowObject(A, x(A) > 0)")
+        .unwrap();
+    assert!(shown(&wb));
+    let again = saved_and_reopened(&wb);
+    assert_eq!(again.visibility_condition("A"), Some("x(A) > 0"));
+    assert!(wb.undo());
+    assert_eq!(wb.visibility_condition("A"), Some("a > 2"));
+}
+
+#[test]
+fn style_commands_inside_a_drag_are_part_of_its_step() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "A = (1, 2)\nB = (4, 6)\ns = Segment(A, B)");
+    wb.attach_script("A", "update", "SetLineThickness(s, 8)\nHideLayer(0)")
+        .unwrap();
+    let depth = wb.undo_depth().0;
+    let a = wb.construction().id("A").unwrap();
+    wb.begin_gesture();
+    for x in 2..6 {
+        assert!(wb.move_point(a, f64::from(x), 2.0));
+    }
+    wb.end_gesture();
+    assert_eq!(wb.undo_depth().0, depth + 1);
+    let s = wb.construction().id("s").unwrap();
+    assert!(!wb.is_visible(s));
+    assert!(wb.undo());
+    let s = wb.construction().id("s").unwrap();
+    assert!(wb.is_visible(s));
+    assert_eq!(wb.construction().drawing_style(s).line_thickness, 5);
+}
+
+#[test]
+fn an_animation_started_by_a_script_plays() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5)\nb = true");
+    let depth = wb.undo_depth().0;
+    wb.run_command("StartAnimation(a)").unwrap();
+    assert!(wb.construction().is_animating());
+    assert_eq!(wb.undo_depth().0, depth + 1);
+    assert!(wb.animate(30.0));
+    wb.run_command("StartAnimation(false)").unwrap();
+    assert!(!wb.construction().is_animating());
+    assert!(wb.construction().has_animations());
+    wb.run_command("StartAnimation(a, false)").unwrap();
+    assert!(!wb.construction().has_animations());
+}
+
+#[test]
+fn view_commands_are_one_step_with_the_objects_they_change() {
+    use crate::app::Decor;
+    use crate::view::Camera;
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1\nB = (0, 0)");
+    let start = Camera::uniform(1.0, 2.0, 50.0);
+    wb.set_camera(start);
+    wb.set_view_size(800.0, 600.0);
+    wb.set_decor(Decor {
+        grid: true,
+        axes: true,
+    });
+    wb.attach_script(
+        "B",
+        "click",
+        "SetValue(a, 5)\nZoomIn(2)\nCenterView((3, 4))\nShowAxes(false)\nShowGrid(false)",
+    )
+    .unwrap();
+    let depth = wb.undo_depth();
+    wb.click("B", None).unwrap();
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    let end = wb.current_view();
+    assert_eq!((end.cx, end.cy), (3.0, 4.0));
+    assert!((end.xscale - 100.0).abs() < 1e-9);
+    // The window reports the old view until it has taken over the new one.
+    wb.set_camera(start);
+    assert_eq!(wb.take_restored_view(), Some(end));
+    assert!(wb.take_restored_decor().is_some());
+    wb.set_camera(end);
+    wb.set_decor(wb.decor());
+    assert!(wb.undo());
+    assert_eq!(wb.current_view(), start);
+    assert_eq!((wb.decor().axes, wb.decor().grid), (true, true));
+    assert_eq!(number(&wb, "a"), 1.0);
+    assert!(wb.redo());
+    assert_eq!(wb.current_view(), end);
+    assert_eq!((wb.decor().axes, wb.decor().grid), (false, false));
+    assert_eq!(number(&wb, "a"), 5.0);
+
+    let (width, height) = wb.view_size();
+    let bytes = wb
+        .export_ggb(Some(FileView {
+            size: [800, 600],
+            origin: [
+                0.5 * width - end.cx * end.xscale,
+                0.5 * height + end.cy * end.yscale,
+            ],
+            scale: [end.xscale, end.yscale],
+            axes: [wb.decor().axes; 2],
+            grid: wb.decor().grid,
+        }))
+        .unwrap();
+    let mut again = Workbench::default();
+    again.load_bytes(&bytes, "again.ggb").unwrap();
+    let saved = again.current_view();
+    assert!((saved.cx - 3.0).abs() < 1e-9 && (saved.xscale - 100.0).abs() < 1e-9);
+    assert_eq!((again.decor().axes, again.decor().grid), (false, false));
+}
+
+#[test]
+fn a_script_that_only_moves_the_view_is_a_step_that_replays_nothing() {
+    use crate::view::Camera;
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "B = (0, 0)");
+    wb.set_camera(Camera::STANDARD);
+    wb.attach_script("B", "click", "Pan(50, 0)\nPan(0, 100)")
+        .unwrap();
+    let (depth, rebuilds) = (wb.undo_depth(), wb.rebuilds());
+    wb.click("B", None).unwrap();
+    assert_eq!(wb.current_view(), Camera::uniform(-1.0, -2.0, 50.0));
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    assert!(wb.undo());
+    assert_eq!(wb.current_view(), Camera::STANDARD);
+    assert!(wb.redo());
+    assert_eq!(wb.current_view(), Camera::uniform(-1.0, -2.0, 50.0));
+    assert_eq!(wb.rebuilds(), rebuilds);
+    // Nothing changed: no step.
+    wb.attach_script("B", "click", "Pan(0, 0)\nZoomIn(0, B)")
+        .unwrap();
+    let depth = wb.undo_depth();
+    wb.click("B", None).unwrap();
+    assert_eq!(wb.undo_depth(), depth);
+}
+
+#[test]
+fn a_view_command_inside_a_drag_belongs_to_the_drag() {
+    use crate::app::Decor;
+    use crate::view::Camera;
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "A = (0, 0)");
+    wb.set_camera(Camera::STANDARD);
+    wb.set_decor(Decor {
+        grid: true,
+        axes: true,
+    });
+    wb.attach_script("A", "update", "CenterView(A)\nShowGrid(x(A) < 2)")
+        .unwrap();
+    let depth = wb.undo_depth();
+    let a = wb.construction().id("A").unwrap();
+    wb.begin_gesture();
+    wb.move_point(a, 1.0, 1.0);
+    wb.move_point(a, 3.0, 1.0);
+    wb.end_gesture();
+    assert_eq!(wb.current_view(), Camera::uniform(3.0, 1.0, 50.0));
+    assert!(!wb.decor().grid);
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    assert!(wb.undo());
+    assert_eq!(wb.current_view(), Camera::STANDARD);
+    assert!(wb.decor().grid);
+    // A drag that is taken back takes the view back too.
+    wb.begin_gesture();
+    let a = wb.construction().id("A").unwrap();
+    wb.move_point(a, 4.0, 4.0);
+    assert!(!wb.decor().grid);
+    wb.cancel_gesture();
+    assert_eq!(wb.current_view(), Camera::STANDARD);
+    assert!(wb.decor().grid);
+    assert_eq!(wb.undo_depth().0, depth.0);
+}
+
+#[test]
+fn select_objects_reaches_the_selection_of_the_window() {
+    let mut app = crate::app::App::new(Workbench::default(), None);
+    allowed(&mut app.wb, "A = (0, 0)\nB = (1, 1)\nC = (2, 0)");
+    app.wb
+        .attach_script("A", "click", "SelectObjects(A, C)")
+        .unwrap();
+    let depth = app.wb.undo_depth();
+    app.wb.click("A", None).unwrap();
+    app.take_script_view();
+    let labels: Vec<_> = app.property_selection.iter().cloned().collect();
+    assert_eq!(labels, ["A", "C"]);
+    assert_eq!(app.wb.selected, app.wb.construction().id("C"));
+    assert_eq!(app.wb.undo_depth(), depth);
+    app.wb
+        .attach_script("A", "click", "SelectObjects()")
+        .unwrap();
+    app.wb.click("A", None).unwrap();
+    app.take_script_view();
+    assert!(app.wb.selected.is_none() && app.property_selection.is_empty());
+}
+
+#[test]
+fn controls_made_by_a_script_survive_undo_redo_and_a_saved_file() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "A = (1, 2)\nn = 3\nB = (0, 0)");
+    wb.attach_script(
+        "B",
+        "click",
+        "Button(\"a = b\")\nc = Checkbox(\"Show\", {A})\nInputBox(n)\n\
+         s = Slider(0, 8, 2, 1, 150, false, false, false, true)",
+    )
+    .unwrap();
+    let labels = ["button1", "c", "InputBox1", "s"];
+    let depth = wb.undo_depth();
+    assert!(wb.click("B", None).unwrap(), "{:?}", wb.notice);
+    assert_eq!(wb.notice, None);
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    let check = |wb: &Workbench| {
+        let c = wb.construction();
+        let id = |label: &str| c.id(label).expect(label);
+        assert_eq!(c.control(id("button1")).unwrap().caption, "a = b");
+        assert_eq!(c.kind(id("c")), Kind::Boolean);
+        assert_eq!(wb.visibility_condition("A"), Some("c"));
+        assert_eq!(c.def(id("InputBox1")), Def::InputBox(Some(id("n"))));
+        assert_eq!(c.slider_interval(id("s")), Some((0.0, 8.0)));
+        let style = c.slider_style(id("s"));
+        assert_eq!((style.width, style.horizontal), (150.0, false));
+        assert!(c.is_random_slider(id("s")));
+    };
+    check(&wb);
+    assert!(wb.undo());
+    assert!(labels.iter().all(|l| wb.construction().id(l).is_none()));
+    assert_eq!(wb.visibility_condition("A"), None);
+    assert!(wb.redo());
+    check(&wb);
+    check(&saved_and_reopened(&wb));
+}
+
+#[test]
+fn set_value_replaces_one_element_of_a_free_list() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "l = {1, 2, 3}\ns = Sum(l)\nd = 2 s\nB = (0, 0)");
+    wb.attach_script("B", "click", "SetValue(l, 2, 10)\nSetValue(l, 4, 20)")
+        .unwrap();
+    wb.click("B", None).unwrap();
+    assert_eq!(number(&wb, "s"), 34.0);
+    let again = saved_and_reopened(&wb);
+    assert_eq!(number(&again, "s"), 34.0);
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "s"), 6.0);
+    assert!(wb.redo());
+    assert_eq!(number(&wb, "s"), 34.0);
+    // The undefined number undefines an expression for good.
+    wb.run_command("SetValue(d, ?)").unwrap();
+    wb.run_command("SetValue(l, 1, 5)").unwrap();
+    let d = wb.construction().id("d").unwrap();
+    assert_eq!(wb.construction().value(d), geo_kernel::Value::Undefined);
+}
+
+#[test]
+fn media_commands_check_their_arguments_and_change_nothing() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "f(x) = x\nA = (1, 1)\nt = \"hi\"\nb = true");
+    let before = wb.snapshot_text();
+    let depth = wb.undo_depth();
+    for line in [
+        "PlaySound(t)",
+        "PlaySound(b)",
+        "PlaySound(60, 1)",
+        "PlaySound(\"C\", 0)",
+        "PlaySound(f, 0, 1)",
+        "PlaySound(f, 0, 1, 44100, 16)",
+        "ReadText(t)",
+        "StartRecord(b)",
+        "SetSeed(7)",
+    ] {
+        assert!(wb.run_command(line).is_ok(), "{line}");
+    }
+    for line in [
+        "PlaySound()",
+        "PlaySound(A)",
+        "PlaySound(t, A)",
+        "PlaySound(A, 1, 2)",
+        "PlaySound(f, 1, 2, 3)",
+        "ReadText(A)",
+        "StartRecord(A)",
+        "SetSeed(A)",
+    ] {
+        assert!(wb.run_command(line).is_err(), "{line}");
+    }
+    assert_eq!(wb.snapshot_text(), before);
+    assert_eq!(wb.undo_depth(), depth);
+}
+
+#[test]
+fn a_drag_end_script_belongs_to_the_step_of_the_drag() {
+    for deferred in [false, true] {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, "A = (0, 0)\nn = 0");
+        wb.attach_script("A", "dragEnd", "SetValue(n, n + 1)\nB = A + (1, 0)")
+            .unwrap();
+        let depth = wb.undo_depth().0;
+        let before = wb.snapshot_text();
+        if deferred {
+            wb.defer_scripts();
+        }
+        wb.begin_gesture();
+        let a = wb.construction().id("A").unwrap();
+        for i in 1..=3 {
+            assert!(wb.move_point(a, f64::from(i), 0.0));
+        }
+        assert_eq!(number(&wb, "n"), 0.0);
+        wb.end_drag(Some(a), true);
+        wb.run_deferred_scripts();
+        assert!(!wb.gesture_open());
+        assert_eq!(number(&wb, "n"), 1.0);
+        assert_eq!(wb.undo_depth(), (depth + 1, 0));
+        let after = wb.snapshot_text();
+        assert!(wb.undo());
+        assert_eq!(wb.snapshot_text(), before);
+        assert!(wb.redo());
+        assert_eq!(wb.snapshot_text(), after);
+        let mut again = saved_and_reopened(&wb);
+        assert_eq!(number(&again, "n"), 1.0);
+        again.set_scripts_allowed(true);
+        again.begin_gesture();
+        let a = again.construction().id("A").unwrap();
+        // A drag that moved nothing and one that keeps no step.
+        again.end_drag(Some(a), true);
+        assert_eq!((number(&again, "n"), again.undo_depth().0), (2.0, 1));
+        again.begin_gesture();
+        let a = again.construction().id("A").unwrap();
+        again.move_point(a, 5.0, 5.0);
+        again.end_drag(Some(a), false);
+        assert_eq!((number(&again, "n"), again.undo_depth().0), (3.0, 2));
+        assert!(again.undo());
+        assert_eq!(number(&again, "n"), 2.0);
+        again.set_scripts_allowed(false);
+        again.begin_gesture();
+        again.end_drag(again.construction().id("A"), true);
+        assert_eq!(number(&again, "n"), 2.0);
+    }
+}
+
+#[test]
+fn a_change_script_is_kept_and_only_an_input_box_has_one() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 1\nA = (0, 0)");
+    wb.run_command("field = InputBox(n)").unwrap();
+    assert!(wb.attach_script("A", "change", "SetValue(n, 2)").is_err());
+    wb.attach_script("field", "change", "SetValue(n, 2)")
+        .unwrap();
+    let again = saved_and_reopened(&wb);
+    let kept = again.construction().ggbscript("field", "change").unwrap();
+    assert_eq!(kept.text, "SetValue(n, 2)");
+    assert!(wb.undo());
+    assert!(wb.construction().ggbscript("field", "change").is_none());
+}
+
+#[test]
+fn the_scripts_of_an_animation_run_are_one_step() {
+    for deferred in [false, true] {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, "a = Slider(0, 5, 0.01)\nn = 0\nm = 0");
+        wb.attach_script("a", "update", "SetValue(n, n + 1)")
+            .unwrap();
+        wb.run_command("StartAnimation(a)").unwrap();
+        let depth = wb.undo_depth().0;
+        let frames = |wb: &mut Workbench, count: usize| {
+            for _ in 0..count {
+                if deferred {
+                    wb.defer_scripts();
+                }
+                assert!(wb.animate(30.0));
+                wb.run_deferred_scripts();
+            }
+        };
+        frames(&mut wb, 5);
+        assert_eq!(number(&wb, "n"), 5.0);
+        assert_eq!(wb.undo_depth(), (depth + 1, 0));
+        // A change by hand in the run is a step of its own; the frames that
+        // follow record none.
+        let m = wb.construction().id("m").unwrap();
+        assert!(wb.set_number(m, 3.0));
+        frames(&mut wb, 5);
+        assert_eq!(wb.undo_depth(), (depth + 2, 0));
+        assert!(wb.undo());
+        assert_eq!((number(&wb, "n"), number(&wb, "m")), (5.0, 0.0));
+        assert!(wb.is_animating());
+        assert!(wb.undo());
+        assert_eq!(number(&wb, "n"), 0.0);
+        assert!(wb.redo() && wb.redo());
+        assert_eq!((number(&wb, "n"), number(&wb, "m")), (10.0, 3.0));
+        // The next run has a step of its own.
+        wb.set_animation_running(false);
+        assert!(!wb.animate(30.0));
+        wb.set_animation_running(true);
+        let depth = wb.undo_depth().0;
+        frames(&mut wb, 3);
+        assert_eq!((number(&wb, "n"), wb.undo_depth().0), (13.0, depth + 1));
+        assert_eq!(number(&saved_and_reopened(&wb), "n"), 13.0);
+        assert!(wb.undo());
+        assert_eq!(number(&wb, "n"), 10.0);
+    }
+}
+
+#[test]
+fn a_frame_stays_within_the_bounds_of_an_event() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5, 0.01)\nn = 0");
+    wb.attach_script("a", "update", "Repeat(100000, SetValue(n, n + 1))")
+        .unwrap();
+    wb.run_command("StartAnimation(a)").unwrap();
+    assert!(wb.animate(30.0));
+    assert!(number(&wb, "n") <= MAX_LINES as f64);
+    assert!(wb.notice.take().is_some());
+    // The failed script leaves the update scripts blocked: the animation
+    // plays on without them.
+    let n = number(&wb, "n");
+    assert!(wb.animate(30.0));
+    assert!(wb.notice.is_none());
+    assert_eq!(number(&wb, "n"), n);
+}
+
+#[test]
+fn frames_of_a_document_without_consent_run_no_script() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5, 0.01)\nn = 0");
+    wb.attach_script("a", "update", "SetValue(n, n + 1)")
+        .unwrap();
+    wb.run_command("StartAnimation(a)").unwrap();
+    wb.set_scripts_allowed(false);
+    let depth = wb.undo_depth();
+    assert!(wb.animate(30.0));
+    assert_eq!((number(&wb, "n"), wb.undo_depth()), (0.0, depth));
+}
+
+#[test]
+fn a_frame_that_moves_the_view_each_time_is_one_step() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5, 0.01)");
+    wb.set_camera(crate::view::Camera::STANDARD);
+    wb.attach_script("a", "update", "Pan(1, 0)").unwrap();
+    wb.run_command("StartAnimation(a)").unwrap();
+    let depth = wb.undo_depth().0;
+    for _ in 0..4 {
+        assert!(wb.animate(30.0));
+    }
+    assert_ne!(wb.current_view(), crate::view::Camera::STANDARD);
+    assert_eq!(wb.undo_depth().0, depth + 1);
+    assert!(wb.undo());
+    assert_eq!(wb.current_view(), crate::view::Camera::STANDARD);
+}
+
+#[test]
+fn an_edited_script_is_one_step_and_lifts_the_block_of_the_failed_one() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "a = 1\nb = true\nA = (0, 0)\nB = A + (1, 1)\nn = 0",
+    );
+    let offered = |wb: &Workbench, label: &str| {
+        let id = wb.construction().id(label).unwrap();
+        EVENTS.map(|event| wb.offers_script(id, event))
+    };
+    assert_eq!(offered(&wb, "A"), [true, true, true, false]);
+    assert_eq!(offered(&wb, "a"), [false, true, false, false]);
+    assert_eq!(offered(&wb, "b"), [false, true, false, false]);
+    assert!(wb.edit_script("a", "click", "SetValue(n, 1)").is_err());
+    assert!(wb.edit_script("q", "click", "SetValue(n, 1)").is_err());
+    let depth = wb.undo_depth().0;
+    wb.edit_script("a", "update", "SetValue(q, 1)").unwrap();
+    wb.edit_script("a", "update", "SetValue(q, 1)").unwrap();
+    assert_eq!(wb.undo_depth().0, depth + 1);
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 2.0));
+    assert!(wb.notice.take().is_some());
+    wb.edit_script("a", "update", "SetValue(n, a)").unwrap();
+    let a = wb.construction().id("a").unwrap();
+    assert!(wb.set_number(a, 3.0));
+    assert_eq!(number(&wb, "n"), 3.0);
+    assert_eq!(
+        saved_and_reopened(&wb).object_script("a", "update"),
+        ObjectScript::Ggb("SetValue(n, a)")
+    );
+    wb.edit_script("a", "update", "").unwrap();
+    assert_eq!(wb.object_script("a", "update"), ObjectScript::Ggb(""));
+    assert!(wb.undo());
+    assert_eq!(
+        wb.object_script("a", "update"),
+        ObjectScript::Ggb("SetValue(n, a)")
+    );
+}
+
+#[test]
+fn frames_after_an_undo_or_a_cancelled_drag_have_a_step_of_their_own() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5, 0.01)\nn = 0\nA = (0, 0)");
+    wb.attach_script("a", "update", "SetValue(n, n + 1)")
+        .unwrap();
+    wb.run_command("StartAnimation(a)").unwrap();
+    let depth = wb.undo_depth().0;
+    assert!(wb.animate(30.0) && wb.animate(30.0));
+    assert!(wb.undo());
+    assert_eq!((number(&wb, "n"), wb.undo_depth()), (0.0, (depth, 1)));
+    assert!(wb.animate(30.0) && wb.animate(30.0));
+    assert_eq!((number(&wb, "n"), wb.undo_depth()), (2.0, (depth + 1, 0)));
+    assert!(wb.undo() && wb.redo());
+    assert_eq!(number(&wb, "n"), 2.0);
+    assert!(wb.animate(30.0));
+    assert_eq!(wb.undo_depth(), (depth + 2, 0));
+    // A drag takes the frames in, and its cancel takes them back.
+    wb.set_animation_running(false);
+    wb.set_animation_running(true);
+    let depth = wb.undo_depth().0;
+    wb.begin_gesture();
+    let a = wb.construction().id("A").unwrap();
+    assert!(wb.move_point(a, 1.0, 1.0));
+    assert!(wb.animate(30.0) && wb.animate(30.0));
+    assert_eq!((number(&wb, "n"), wb.undo_depth().0), (5.0, depth + 1));
+    wb.cancel_gesture();
+    assert_eq!((number(&wb, "n"), wb.undo_depth().0), (3.0, depth));
+    assert!(wb.animate(30.0) && wb.animate(30.0));
+    assert_eq!((number(&wb, "n"), wb.undo_depth().0), (5.0, depth + 1));
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "n"), 3.0);
+}
+
+#[test]
+fn a_drag_without_a_step_leaves_one_to_its_scripts() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "A = (0, 0)\nn = 0\nm = 0");
+    wb.attach_script("A", "update", "SetValue(m, m + 1)")
+        .unwrap();
+    wb.attach_script("A", "dragEnd", "SetValue(n, n + 1)")
+        .unwrap();
+    let depth = wb.undo_depth().0;
+    wb.defer_scripts();
+    wb.begin_gesture();
+    let a = wb.construction().id("A").unwrap();
+    assert!(wb.move_point(a, 1.0, 1.0));
+    wb.end_drag(Some(a), false);
+    wb.run_deferred_scripts();
+    assert_eq!((number(&wb, "n"), number(&wb, "m")), (1.0, 1.0));
+    assert_eq!(wb.undo_depth().0, depth + 1);
+    assert!(wb.undo());
+    assert_eq!((number(&wb, "n"), number(&wb, "m")), (0.0, 0.0));
+}
+
+/// The journal joins the values a run of frames sets one object to; a script
+/// that sets more of them, or defines one anew, adds its lines to the journal.
+#[test]
+fn a_long_animation_is_undone_and_saved() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = Slider(0, 5, 0.01)\nn = 0\nA = (0, 0)");
+    wb.attach_script("a", "update", "SetValue(n, n + 1)")
+        .unwrap();
+    wb.run_command("StartAnimation(a)").unwrap();
+    wb.animate(30.0);
+    let length = wb.snapshot_text().len();
+    for _ in 0..200 {
+        wb.animate(30.0);
+    }
+    assert!(wb.snapshot_text().len() <= length + 8);
+    wb.attach_script("a", "update", "SetValue(n, n + 1)\nSetCoords(A, a, n)")
+        .unwrap();
+    let (depth, n) = (wb.undo_depth().0, number(&wb, "n"));
+    for _ in 0..2000 {
+        wb.animate(30.0);
+    }
+    assert_eq!(wb.undo_depth().0, depth);
+    // the frames at the ends of the interval may change nothing
+    let end = number(&wb, "n");
+    assert!(end > n + 1900.0);
+    assert_eq!(number(&saved_and_reopened(&wb), "n"), end);
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "n"), n);
 }

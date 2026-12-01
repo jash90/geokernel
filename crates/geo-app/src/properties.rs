@@ -18,6 +18,7 @@ fn tab_label(tab: Tab) -> &'static str {
         Tab::Style => "Styl",
         Tab::Position => "Położenie",
         Tab::Advanced => "Zaawansowane",
+        Tab::Scripting => "Skrypty",
     }
 }
 
@@ -51,7 +52,8 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         let mut next_tab = dialog.tab;
         ui.horizontal_wrapped(|ui| {
             for tab in Tab::ALL {
-                if dialog.fields.iter().any(|field| field.tab() == tab)
+                let scripts = tab == Tab::Scripting && dialog.targets().len() == 1;
+                if (scripts || dialog.fields.iter().any(|field| field.tab() == tab))
                     && ui
                         .selectable_label(dialog.tab == tab, tab_label(tab))
                         .clicked()
@@ -99,6 +101,9 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                             changes.push((field, value));
                         }
                     }
+                }
+                if dialog.tab == Tab::Scripting && dialog.targets().len() == 1 {
+                    crate::script_editor::show(app, ui, dialog.primary());
                 }
             });
         let mut edits = blurred.into_iter().chain(changes).peekable();

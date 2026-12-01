@@ -95,6 +95,11 @@ impl<T> Undo<T> {
         self.past.pop();
     }
 
+    /// The newest undo step.
+    pub fn last_mut(&mut self) -> Option<&mut T> {
+        self.past.last_mut()
+    }
+
     /// Forgets the redo steps.
     pub fn clear_redo(&mut self) {
         self.future.clear();

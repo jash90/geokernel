@@ -21,6 +21,7 @@ mod keyboard;
 mod latex;
 mod properties;
 mod protocol;
+mod script_editor;
 mod spreadsheet;
 mod theme;
 mod tool_icons;

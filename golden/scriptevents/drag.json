@@ -1,0 +1,126 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptevents-drag-001",
+      "group": "scriptevents",
+      "script": [
+        "A = (1, 2)",
+        "n = 0",
+        "m = 0",
+        "k = 2 n",
+        "T = \"\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "dragEnd", "text": "SetValue(n, n + 1)\u000aSetValue(T, \"%0 ended\")" },
+        { "action": "set_script", "label": "n", "event": "update", "text": "SetValue(m, m + 10)" },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null },
+        { "action": "move", "label": "A", "x": 3.0, "y": 4.0 },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(n, 7)", "reported": false, "message": null },
+        { "action": "drag_end", "label": "n", "reported": false, "message": null },
+        { "action": "set_script", "label": "A", "event": "update", "text": "SetValue(m, m + 100)" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 2.0 },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null },
+        { "action": "set_script", "label": "A", "event": "dragEnd", "text": "" },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "T": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "T": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "T": { "type": "text", "defined": true, "text": "" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "k": { "type": "number", "defined": true, "value": 14.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "k": { "type": "number", "defined": true, "value": 14.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "k": { "type": "number", "defined": true, "value": 14.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "m": { "type": "number", "defined": true, "value": 110.0 },
+          "k": { "type": "number", "defined": true, "value": 14.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 8.0 },
+          "m": { "type": "number", "defined": true, "value": 110.0 },
+          "k": { "type": "number", "defined": true, "value": 16.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 8.0 },
+          "m": { "type": "number", "defined": true, "value": 110.0 },
+          "k": { "type": "number", "defined": true, "value": 16.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 8.0 },
+          "m": { "type": "number", "defined": true, "value": 110.0 },
+          "k": { "type": "number", "defined": true, "value": 16.0 },
+          "T": { "type": "text", "defined": true, "text": "A ended" }
+        }
+      ]
+    }
+  ]
+}

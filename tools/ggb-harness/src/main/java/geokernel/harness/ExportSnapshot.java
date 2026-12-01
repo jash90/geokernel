@@ -303,7 +303,7 @@ public final class ExportSnapshot {
      * The presentation the reader gave an object, through GeoGebra's getters. A property that
      * does not apply to the class of the object is {@code null}.
      */
-    private static Map<String, Object> describeStyle(GeoElement geo) {
+    static Map<String, Object> describeStyle(GeoElement geo) {
         StringTemplate xml = StringTemplate.xmlTemplate;
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("shown", geo.isSetEuclidianVisible());

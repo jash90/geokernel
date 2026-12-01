@@ -1,0 +1,187 @@
+//! The step `look`: the presentation of an object, or of the view, against
+//! what the reference recorded.
+
+use geo_app_core::app::Decor;
+use geo_app_core::view::{Camera, ScaleLimits};
+use geo_app_core::workbench::Workbench;
+use geo_import::export::ObjectStyle;
+use geo_kernel::Kind;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+/// `EuclidianStyleConstants.DEFAULT_POINT_SIZE`.
+const DEFAULT_POINT_SIZE: i32 = 5;
+
+/// `GeoNumeric.DEFAULT_SLIDER_INCREMENT`, of an automatic increment.
+const DEFAULT_INCREMENT: f64 = 0.1;
+
+const FILL_TYPES: [&str; 10] = [
+    "STANDARD",
+    "HATCH",
+    "CROSSHATCHED",
+    "CHESSBOARD",
+    "DOTTED",
+    "HONEYCOMB",
+    "BRICK",
+    "WEAVING",
+    "SYMBOLS",
+    "IMAGE",
+];
+
+/// The view of a new document of the reference.
+pub(crate) fn open_default_view(document: &mut Workbench) {
+    let view = geo_import::export::View::default();
+    document.set_view_size(f64::from(view.size[0]), f64::from(view.size[1]));
+    if let Some(camera) = Camera::from_file(view, ScaleLimits::REFERENCE) {
+        document.set_camera(camera);
+    }
+    document.set_decor(Decor {
+        grid: false,
+        axes: true,
+    });
+}
+
+pub(crate) fn check(
+    document: &Workbench,
+    label: Option<&str>,
+    seen: &BTreeMap<String, Value>,
+) -> Result<(), String> {
+    let what = label.unwrap_or("the view");
+    for (field, expected) in seen {
+        let actual = match label {
+            Some(label) => object_field(document, label, field)?,
+            None => view_field(document, field)?,
+        };
+        // No caption is an empty one.
+        let expected = match expected {
+            Value::Null if field == "caption" => &json!(""),
+            other => other,
+        };
+        if !same(expected, &actual) {
+            return Err(format!(
+                "`{field}` of {what}: expected {expected}, got {actual}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Numbers agree to seven digits (a file keeps an opacity as a `float`), anything else exactly; the definition of a
+/// color channel may be spaced another way.
+fn same(expected: &Value, actual: &Value) -> bool {
+    match (expected, actual) {
+        (Value::Number(a), Value::Number(b)) => match (a.as_f64(), b.as_f64()) {
+            (Some(a), Some(b)) => (a - b).abs() <= 1e-7 * a.abs().max(b.abs()).max(1.0),
+            _ => false,
+        },
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(key, value)| b.get(key).is_some_and(|other| same(value, other)))
+        }
+        (Value::String(a), Value::String(b)) => {
+            let dense = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+            dense(a) == dense(b)
+        }
+        _ => expected == actual,
+    }
+}
+
+fn view_field(document: &Workbench, field: &str) -> Result<Value, String> {
+    let camera = document.current_view();
+    let (width, height) = document.view_size();
+    let decor = document.decor();
+    Ok(match field {
+        "origin" => json!([
+            0.5 * width - camera.cx * camera.xscale,
+            0.5 * height + camera.cy * camera.yscale
+        ]),
+        "scale" => json!([camera.xscale, camera.yscale]),
+        "axes" => json!([decor.axes, decor.axes]),
+        "grid" => json!(decor.grid),
+        "selected" => json!(document.script_selection()),
+        _ => return Err(format!("no field `{field}` of the view")),
+    })
+}
+
+fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value, String> {
+    let c = document.construction();
+    let id = c
+        .id(label)
+        .ok_or_else(|| format!("unknown object `{label}`"))?;
+    let style: ObjectStyle = document.exported_style(label).unwrap_or_default();
+    let drawing = c.drawing_style(id);
+    let line = style.line.unwrap_or_default();
+    Ok(match field {
+        "color" => json!(drawing.color.or(style.color)),
+        "alpha" => json!(style
+            .alpha
+            .unwrap_or_else(|| geo_app_core::style::fill_opacity(c, id))),
+        "thickness" => json!(drawing.line_thickness),
+        "line_type" => json!(line.kind),
+        "line_opacity" => json!(line.opacity),
+        "point_size" => json!(style
+            .point_size
+            .or((c.kind(id) == Kind::Point).then_some(DEFAULT_POINT_SIZE))),
+        "point_style" => json!(style.point_style),
+        "fill_type" => json!(FILL_TYPES[usize::from(style.fill.map_or(0, |fill| fill.pattern))]),
+        "decoration" => json!(style.decoration.unwrap_or_default()),
+        "start_style" | "end_style" => {
+            let end = style.ends[usize::from(field == "end_style")];
+            json!(end.map_or("DEFAULT".to_owned(), |end| end
+                .xml_name()
+                .to_ascii_uppercase()))
+        }
+        "label_shown" => json!(drawing.show_label),
+        "label_mode" => {
+            // a slider shows its name and value
+            let default = i32::from(c.slider_interval(id).is_some());
+            json!(style.label_mode.unwrap_or(default))
+        }
+        "caption" => {
+            let own = c.control(id).map(|control| control.caption.clone());
+            json!(Some(style.caption)
+                .filter(|caption| !caption.is_empty())
+                .or(own)
+                .unwrap_or_default())
+        }
+        "layer" => json!(drawing.layer),
+        "fixed" => json!(style.fixed.unwrap_or_default()),
+        "selectable" => json!(style.selection_allowed.unwrap_or(true)),
+        "tooltip_mode" => json!(style.tooltip_mode.unwrap_or_default()),
+        "trace" => json!(style.trace.unwrap_or_default()),
+        "background" => json!(style.background.filter(|color| color[3] != 0)),
+        "knob_size" => json!(style.knob_size),
+        "visible" | "in_view" => json!(document.is_visible(id)),
+        "animating" => json!(c.animation(id).is_some_and(|animation| animation.playing)),
+        "random" => json!(c.is_random_slider(id)),
+        "input_link" => json!(match c.def(id) {
+            geo_kernel::Def::InputBox(Some(link)) => Some(c.label(link)),
+            _ => None,
+        }),
+        "slider_width" => json!(c.slider_style(id).width),
+        "horizontal" => json!(c.slider_style(id).horizontal),
+        "interval" => {
+            let (min, max) = c.slider_interval(id).ok_or("no slider")?;
+            let [step, speed] = c.slider_animation_options(id).map(|option| {
+                option
+                    .and_then(|source| c.numeric_value(source))
+                    .filter(|value| value.is_finite())
+            });
+            json!([
+                min,
+                max,
+                step.unwrap_or(DEFAULT_INCREMENT),
+                speed.unwrap_or(1.0)
+            ])
+        }
+        "condition" => json!(document.visibility_condition(label)),
+        "dynamic_color" => json!(style
+            .dynamic_color
+            .map(|color| color.channels().map(str::to_owned).collect::<Vec<_>>())),
+        _ => return Err(format!("no field `{field}` of an object")),
+    })
+}

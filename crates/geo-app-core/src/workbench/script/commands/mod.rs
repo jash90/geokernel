@@ -7,18 +7,28 @@
 //! The scripting commands a script line can start with. A later slice adds
 //! one with a module and a line in [`COMMANDS`].
 
+mod color;
+mod color_names;
+mod controls;
 mod copy_free_object;
 mod delete;
 mod execute;
+mod media;
 mod parse;
 mod rename;
 mod repeat;
 mod run_script;
+mod select_objects;
 mod set_coords;
 mod set_value;
+mod start_animation;
+mod style;
 mod update_construction;
+mod view;
+mod visibility;
 
 use super::Workbench;
+use geo_kernel::script::find_top_level;
 
 /// A scripting command: its English name and what it does to the document.
 pub(crate) struct Command {
@@ -28,18 +38,53 @@ pub(crate) struct Command {
 
 /// The commands of this slice (`ScriptingCommandProcessorFactory`).
 pub(crate) const COMMANDS: &[Command] = &[
+    color::SET_BACKGROUND_COLOR,
+    color::SET_COLOR,
+    color::SET_DYNAMIC_COLOR,
     copy_free_object::COMMAND,
     delete::COMMAND,
     execute::COMMAND,
+    media::PLAY_SOUND,
+    media::READ_TEXT,
+    media::SET_SEED,
+    media::START_RECORD,
     parse::PARSE_TO_FUNCTION,
     parse::PARSE_TO_NUMBER,
     rename::COMMAND,
     repeat::COMMAND,
     run_script::RUN_CLICK_SCRIPT,
     run_script::RUN_UPDATE_SCRIPT,
+    select_objects::COMMAND,
     set_coords::COMMAND,
     set_value::COMMAND,
+    start_animation::COMMAND,
+    style::SET_CAPTION,
+    style::SET_DECORATION,
+    style::SET_FILLING,
+    style::SET_FIXED,
+    style::SET_LABEL_MODE,
+    style::SET_LAYER,
+    style::SET_LINE_OPACITY,
+    style::SET_LINE_STYLE,
+    style::SET_LINE_THICKNESS,
+    style::SET_POINT_SIZE,
+    style::SET_POINT_STYLE,
+    style::SET_TOOLTIP_MODE,
+    style::SET_TRACE,
+    style::SHOW_LABEL,
     update_construction::COMMAND,
+    view::CENTER_VIEW,
+    view::PAN,
+    view::SET_ACTIVE_VIEW,
+    view::SET_AXES_RATIO,
+    view::SHOW_AXES,
+    view::SHOW_GRID,
+    view::ZOOM_IN,
+    view::ZOOM_OUT,
+    visibility::HIDE_LAYER,
+    visibility::SET_CONDITION,
+    visibility::SET_VISIBLE_IN_VIEW,
+    visibility::SHOW_LAYER,
 ];
 
 /// The command of this English name, whatever its case
@@ -50,8 +95,20 @@ pub(crate) fn lookup(name: &str) -> Option<&'static Command> {
         .find(|command| command.name.eq_ignore_ascii_case(name))
 }
 
-/// A construction line a command builds itself: `label = CopyFreeObject(...)`.
+/// A construction line a command builds itself: `label = CopyFreeObject(...)`,
+/// a button, a checkbox, an input box or a slider with a width.
 pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), String>> {
+    let (label, rhs) = match find_top_level(line, '=') {
+        Some(at) => {
+            let label = line[..at].trim();
+            (Some(label), line[at + 1..].trim())
+        }
+        None => (None, line),
+    };
+    let (name, args) = super::call(rhs)?;
+    if let Some(result) = controls::construct(w, label, name, &args) {
+        return Some(result);
+    }
     copy_free_object::construct(w, line)
 }
 

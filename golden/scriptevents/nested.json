@@ -1,0 +1,56 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptevents-nested-001",
+      "group": "scriptevents",
+      "script": [
+        "A = (1, 2)",
+        "n = 0",
+        "m = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "dragEnd", "text": "RunUpdateScript(n)\u000aSetValue(n, 8)\u000aRunClickScript(A)" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "SetValue(n, n + 1)\u000aSetCoords(A, n, n)" },
+        { "action": "set_script", "label": "n", "event": "update", "text": "SetValue(m, m + 10)" },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 9.0, "y": 9.0 },
+          "n": { "type": "number", "defined": true, "value": 9.0 },
+          "m": { "type": "number", "defined": true, "value": 30.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 9.0, "y": 9.0 },
+          "n": { "type": "number", "defined": true, "value": 9.0 },
+          "m": { "type": "number", "defined": true, "value": 60.0 }
+        }
+      ]
+    }
+  ]
+}

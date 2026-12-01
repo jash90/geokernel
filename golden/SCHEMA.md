@@ -121,6 +121,11 @@ display instead. The Linux x86_64 harness records these cases with native Giac.
 | `slider_animation` | `label`, `options` | Check the saved animation step and speed of a slider. The harness supplies the values in `options` from the XML. |
 | `outlying_intersections` | `label`, `allowed` | Set whether intersections with the segment, ray, arc or sector `label` may lie outside it (`LimitedPath.setAllowOutlyingIntersections`, as the properties dialog does), and update what depends on it. The snapshot does not show the flag itself: the intersections do. |
 | `animate` | `frames` | Run that many frames of the playing sliders at 30 frames per second, the rate of a first frame: every playing number takes one animation step, the newest first, then what depends on the changed ones is updated once. |
+| `set_script` | `label`, `event`, `text` | Attach a GGB script to the object for `click`, `update`, `dragEnd` or `change`. |
+| `click` | `label`, `reported`, `message` | Run the click script of the object. `reported` tells whether an error was reported, `message` is the first one of the reference. |
+| `drag_end` | `label`, `reported`, `message` | Run the drag-end script of the object, as at the end of its drag. |
+| `run` | `line`, `reported`, `message` | Run one line as a script runs it. |
+| `look` | optional `label`, `fields`, `seen` | Compare the named presentation fields of the object, or of the first view without a label. |
 
 A `move` step may include `reference_parse_error`, which records whether the
 reference threw a parse error during the update. The snapshot still records
@@ -174,6 +179,7 @@ carries no numeric fields. When it is `true` it carries exactly these:
 | `angle` | `value` | The angle in radians, recorded in schema 2. |
 | `vector` | `x`, `y` | The vector's coordinates. Where GeoGebra draws it from (its start point) is not recorded. |
 | `ray` | `x`, `y`, `a`, `b`, `c` | Start point `(x, y)` and the raw GeoGebra coefficients of the line `a*x + b*y + c = 0` it lies on, not normalised. The ray points along `(b, -a)`. |
+| `button` | none | A button (its caption and style are compared by `look`). |
 | `boolean` | `value` | `true` or `false`, a JSON boolean. `defined` is `false` only for the prover-only "unknown" state. |
 | `function` | `samples` | The values at arguments -8, -4, -2, -1, -0.5, 0, 0.5, 1, 2, 4, 8, as pairs `[argument, value]` in this order. A value that is not finite is a signed sample (below) and boolean values are 1 or 0. For a two-variable slope function, the argument supplies `x` and `y` is zero. An undefined function carries no `samples`. |
 | `function_nvar` | `samples_xy` | For an equation side, triples `[x, y, value]` at the function sample coordinates with `y = 1 - 2*x`. A value that is not finite is a signed sample. |

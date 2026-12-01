@@ -39,6 +39,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     app.wb.defer_scripts();
     show_frame(app, ui);
     app.wb.run_deferred_scripts();
+    // The work of an animation frame, its step, the drawing of the view and
+    // its update scripts: the pacing of the next frame reads it
+    // (`animate_sliders`).
+    if let Some(start) = app.animation_frame_start.take() {
+        app.animation_work = Some(start.elapsed());
+    }
     forget_stale_ids(app);
 }
 
@@ -197,9 +203,9 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     }
     let mut cam = app.camera.unwrap_or(Camera::STANDARD);
-    // A camera that an undo or redo step restored becomes the view this
-    // frame starts from.
-    if let Some(restored) = app.wb.take_restored_view() {
+    // A camera that a script set or an undo or redo step restored becomes
+    // the view this frame starts from.
+    if let Some(restored) = app.take_script_view() {
         cam = restored;
         app.camera = Some(cam);
         app.view_gesture = Default::default();
@@ -1067,6 +1073,12 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     }
     app.wb.set_camera(cam);
+    app.wb.set_decor(app.decor);
+    app.wb
+        .set_view_size(f64::from(rect.width()), f64::from(rect.height()));
+    if app.wb.view_change_waits() {
+        ui.ctx().request_repaint();
+    }
     if intents.started.is_some_and(|g| {
         matches!(g, Grab::Pan | Grab::Axis) || (g == Grab::Rect && tool == Tool::ZoomIn)
     }) {
@@ -1215,11 +1227,6 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
     app.view = Some((rect.core(), cam.transform(w, h)));
-    // The work of an animation frame, its step and the drawing of the view:
-    // the pacing of the next frame reads it (`animate_sliders`).
-    if let Some(start) = app.animation_frame_start.take() {
-        app.animation_work = Some(start.elapsed());
-    }
 }
 
 /// The buttons of the construction at their screen positions
@@ -1490,11 +1497,12 @@ fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
         // The reference skips short drags and point releases outside the
         // canvas. The owner keeps one step for any drag that changed an object.
         let short = intents.released.is_some_and(|r| !r.beyond_threshold);
-        if (outside || short) && !app.rules.every_drag_is_a_step {
-            app.wb.end_gesture_without_step();
-        } else {
-            app.wb.end_gesture();
-        }
+        let keep_step = !(outside || short) || app.rules.every_drag_is_a_step;
+        let dragged = app
+            .drag
+            .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }))
+            .map(|drag| drag.id());
+        app.wb.end_drag(dragged, keep_step);
         app.drag = None;
         app.erasing = false;
         app.axis = None;

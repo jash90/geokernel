@@ -27,6 +27,7 @@ import org.geogebra.common.cas.view.CASTableCellEditor;
 import org.geogebra.common.cas.view.CASView;
 import org.geogebra.common.io.XMLStringBuilder;
 import org.geogebra.common.io.layout.DockPanelData;
+import org.geogebra.common.plugin.Event;
 import org.geogebra.common.plugin.EventType;
 import org.geogebra.common.plugin.ScriptType;
 import org.geogebra.common.factories.AwtFactoryCommon;
@@ -72,6 +73,7 @@ import org.geogebra.common.kernel.geos.GeoFunction;
 import org.geogebra.common.kernel.geos.GeoFunctionNVar;
 import org.geogebra.common.kernel.geos.GeoImage;
 import org.geogebra.common.kernel.geos.GeoText;
+import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
 import org.geogebra.common.kernel.geos.GeoInputBox;
 import org.geogebra.common.kernel.geos.GeoLine;
 import org.geogebra.common.kernel.geos.LimitedPath;
@@ -79,6 +81,7 @@ import org.geogebra.common.kernel.geos.GeoList;
 import org.geogebra.common.kernel.geos.GeoLocus;
 import org.geogebra.common.kernel.geos.GeoLocusStroke;
 import org.geogebra.common.kernel.geos.GeoBoolean;
+import org.geogebra.common.kernel.geos.GeoButton;
 import org.geogebra.common.kernel.geos.GeoAngle;
 import org.geogebra.common.kernel.statistics.GeoPieChart;
 import org.geogebra.common.kernel.geos.GeoNumeric;
@@ -761,6 +764,10 @@ final class Session {
             type = EventType.CLICK;
         } else if ("update".equals(event)) {
             type = EventType.UPDATE;
+        } else if ("dragEnd".equals(event)) {
+            type = EventType.DRAG_END;
+        } else if ("change".equals(event)) {
+            type = EventType.EDITOR_KEY_TYPED;
         } else {
             throw new IllegalArgumentException("unknown script event " + event);
         }
@@ -785,6 +792,16 @@ final class Session {
         return scriptErrors.reported;
     }
 
+    /** The end of a drag of the object (`EuclidianController.wrapMouseReleasedND`).
+     * @return whether its script reported an error */
+    boolean dragEnd(String label) {
+        GeoElement geo = lookup(label);
+        scripted = true;
+        scriptErrors.reset();
+        app.getEventDispatcher().dispatchEvent(new Event(EventType.DRAG_END, geo));
+        return scriptErrors.reported;
+    }
+
     /** Runs one command as a script of the document runs it.
      * @return whether an error was reported */
     boolean runScriptLine(String line) {
@@ -792,6 +809,66 @@ final class Session {
         scriptErrors.reset();
         processor.processAlgebraCommandNoExceptionHandling(line, false, scriptErrors, false, null);
         return scriptErrors.reported;
+    }
+
+    /** The named presentation fields of an object (`ExportSnapshot.describeStyle`), or of
+     * the first view when `label` is null. */
+    Map<String, Object> look(String label, List<?> names) {
+        Map<String, Object> all = label == null ? lookAtView() : lookAtObject(lookup(label));
+        Map<String, Object> seen = new LinkedHashMap<>();
+        for (Object name : names) {
+            if (!all.containsKey(name)) {
+                throw new IllegalArgumentException("no field " + name + " of " + label);
+            }
+            seen.put((String) name, all.get(name));
+        }
+        return seen;
+    }
+
+    private static Map<String, Object> lookAtObject(GeoElement geo) {
+        Map<String, Object> all = new LinkedHashMap<>(ExportSnapshot.describeStyle(geo));
+        all.put("visible", geo.isEuclidianVisible());
+        all.put("in_view", geo.isVisibleInView(App.VIEW_EUCLIDIAN));
+        all.put("position", geo instanceof AbsoluteScreenLocateable located
+                ? List.of((double) located.getAbsoluteScreenLocX(),
+                        (double) located.getAbsoluteScreenLocY()) : null);
+        all.put("thickness", geo.getLineThickness());
+        all.put("line_type", geo.getLineType());
+        all.put("line_opacity", geo.getLineOpacity());
+        all.put("knob_size", geo instanceof GeoNumeric number ? number.getSliderBlobSize() : null);
+        all.put("animating", geo.isAnimating());
+        all.put("fill_type", geo.getFillType().name());
+        all.put("selectable", geo.isSelectionAllowed(null));
+        all.put("random", geo instanceof GeoNumeric number ? number.isRandom() : null);
+        boolean slider = geo instanceof GeoNumeric number && number.isIntervalMinActive();
+        all.put("slider_width", slider ? ((GeoNumeric) geo).getSliderWidth() : null);
+        all.put("horizontal", slider ? ((GeoNumeric) geo).isSliderHorizontal() : null);
+        all.put("interval", slider ? List.of(((GeoNumeric) geo).getIntervalMin(),
+                ((GeoNumeric) geo).getIntervalMax(), ((GeoNumeric) geo).getAnimationStep(),
+                ((GeoNumeric) geo).getAnimationSpeed()) : null);
+        all.put("input_link", geo instanceof GeoInputBox box && box.getLinkedGeo() != null
+                ? box.getLinkedGeo().getLabelSimple() : null);
+        return all;
+    }
+
+    private Map<String, Object> lookAtView() {
+        var view = app.getActiveEuclidianView();
+        var settings = view.getSettings();
+        var background = view.getBackgroundCommon();
+        Map<String, Object> all = new LinkedHashMap<>();
+        all.put("origin", List.of(view.getXZero(), view.getYZero()));
+        all.put("scale", List.of(view.getXscale(), view.getYscale()));
+        all.put("axes", List.of(view.getShowXaxis(), view.getShowYaxis()));
+        all.put("grid", view.getShowGrid());
+        all.put("saved_grid", settings.getShowGrid());
+        all.put("background", List.of(background.getRed(), background.getGreen(),
+                background.getBlue()));
+        List<Object> selected = new ArrayList<>();
+        for (GeoElement geo : app.getSelectionManager().getSelectedGeos()) {
+            selected.add(geo.getLabelSimple());
+        }
+        all.put("selected", selected);
+        return all;
     }
 
     /** The first error a script of this step reported, for the record. */
@@ -1868,6 +1945,9 @@ final class Session {
         if (geo instanceof GeoInputBox) {
             return "input_box";
         }
+        if (geo instanceof GeoButton) {
+            return "button";
+        }
         if (geo instanceof GeoPieChart) {
             return "piechart";
         }
@@ -2796,6 +2876,7 @@ final class Session {
             case "text":
                 f.put("text", ((GeoText) geo).getTextString());
                 return f;
+            case "button":
             case "image":
                 return f;
             case "angle":

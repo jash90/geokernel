@@ -1,0 +1,127 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/scripting/CmdShowHideLayer.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/scripting/CmdSetConditionToShowObject.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/scripting/CmdSetVisibleInView.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
+//! `ShowLayer`, `HideLayer`, `SetConditionToShowObject` and
+//! `SetVisibleInView`.
+
+use super::style::MAX_LAYER;
+use super::{argument_error, count_error, Command};
+use crate::workbench::Workbench;
+use geo_kernel::Id;
+
+pub(crate) const SHOW_LAYER: Command = Command {
+    name: "ShowLayer",
+    run: |w, args| w.set_layer_shown("ShowLayer", args, true),
+};
+
+pub(crate) const HIDE_LAYER: Command = Command {
+    name: "HideLayer",
+    run: |w, args| w.set_layer_shown("HideLayer", args, false),
+};
+
+pub(crate) const SET_CONDITION: Command = Command {
+    name: "SetConditionToShowObject",
+    run: set_condition,
+};
+
+pub(crate) const SET_VISIBLE_IN_VIEW: Command = Command {
+    name: "SetVisibleInView",
+    run: set_visible_in_view,
+};
+
+fn set_condition(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
+    let [target, condition] = args else {
+        return Err(count_error("SetConditionToShowObject", "2"));
+    };
+    let target = w.target(target)?;
+    w.boolean_argument(condition)?;
+    // Only an object that is its own condition is circular in the reference.
+    if target.is_some() && w.construction.id(condition) == target {
+        return Err(argument_error(condition));
+    }
+    let Some(id) = target else {
+        return Ok(());
+    };
+    let label = w.construction.label(id).to_owned();
+    w.show_under_condition(&label, condition)
+}
+
+/// `setShowObjectCondition` with an expression that has been read.
+fn set_condition_of(w: &mut Workbench, label: &str, condition: &str) -> Result<(), String> {
+    let id = w.object(label)?;
+    if w.log.condition_source(label) == Some(condition) {
+        w.fire_update(&[id]);
+        return Ok(());
+    }
+    let before = w.construction.len();
+    w.note_change();
+    w.log.edit_condition(&mut w.construction, label, "")?;
+    w.log
+        .set_condition(&mut w.construction, label, condition)
+        .map_err(|_| argument_error(condition))?;
+    if w.construction.len() != before {
+        w.objects_changed();
+    }
+    w.version += 1;
+    w.fire_update(&[id]);
+    Ok(())
+}
+
+fn set_visible_in_view(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
+    let [target, view, shown] = args else {
+        return Err(count_error("SetVisibleInView", "3"));
+    };
+    let target = w.target(target)?;
+    let view = w.number_argument(view)? as i32;
+    let shown = w.boolean_argument(shown)?;
+    match (target, view) {
+        (Some(id), 1) => {
+            w.set_shown(id, shown);
+            w.fire_update(&[id]);
+            Ok(())
+        }
+        // The second view and the 3D view do not exist.
+        (Some(_), 2 | -1) => Err(format!("there is no view {view}")),
+        _ => Ok(()),
+    }
+}
+
+impl Workbench {
+    /// The expression that decides whether the object is drawn.
+    pub fn visibility_condition(&self, label: &str) -> Option<&str> {
+        self.log.condition_source(label)
+    }
+
+    /// The object is drawn while `condition` is true.
+    pub(super) fn show_under_condition(
+        &mut self,
+        label: &str,
+        condition: &str,
+    ) -> Result<(), String> {
+        set_condition_of(self, label, condition)
+    }
+
+    fn set_layer_shown(&mut self, command: &str, args: &[&str], shown: bool) -> Result<(), String> {
+        let [layer] = args else {
+            return Err(count_error(command, "1"));
+        };
+        let layer = self.number_argument(layer)? as i32;
+        if !(0..=MAX_LAYER).contains(&layer) {
+            return Ok(());
+        }
+        let objects: Vec<Id> = self
+            .object_ids()
+            .filter(|&id| i32::from(self.construction.drawing_style(id).layer) == layer)
+            .collect();
+        for &id in &objects {
+            self.set_shown(id, shown);
+        }
+        self.fire_update(&objects);
+        Ok(())
+    }
+}
