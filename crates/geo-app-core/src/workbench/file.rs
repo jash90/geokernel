@@ -454,6 +454,18 @@ impl Workbench {
             }
             style.label_mode = edited.label_mode().or(style.label_mode);
             style.alpha = edited.fill_opacity.or(style.alpha);
+            if let Some(fill) = &edited.fill {
+                // A dialog edit holds the whole fill as it is in effect.
+                // The symbol is written with a pattern of symbols only
+                // (`appendObjectColorXML`).
+                let symbols = fill.pattern == crate::hatching::Pattern::Symbols.code();
+                style.fill = Some(Box::new(export::Fill {
+                    pattern: fill.pattern,
+                    hatch: fill.hatch,
+                    symbol: fill.symbol.clone().filter(|_| symbols),
+                    inverse: fill.inverse,
+                }));
+            }
             style.background = edited.text_background.or(style.background);
             style.tooltip_mode = edited.tooltip.or(style.tooltip_mode);
             style.fixed = edited.fixed.or(style.fixed);

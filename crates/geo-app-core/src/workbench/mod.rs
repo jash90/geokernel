@@ -1623,6 +1623,8 @@ impl Workbench {
 mod animation_tests;
 mod editor;
 mod file;
+#[cfg(test)]
+mod fill_tests;
 mod properties;
 mod rows;
 mod script;

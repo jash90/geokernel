@@ -36,6 +36,8 @@ mod curve_cache_tests;
 #[cfg(test)]
 mod curve_tests;
 #[cfg(test)]
+mod fill_tests;
+#[cfg(test)]
 mod frame_counts;
 #[cfg(test)]
 mod list_tests;

@@ -267,6 +267,20 @@ fn hit_with_work(
             });
             result
         }
+        // `DrawConic.hit`: the inside of a circle or conic the dialog
+        // filled is hit.
+        value @ (Value::Circle { .. } | Value::Conic { .. }) if filled_by_edit(c, id) => {
+            let boundary = match value {
+                Value::Circle { .. } => primitive_meets_square(value, tr, p, t, reach),
+                Value::Conic { .. } => c
+                    .conic(id)
+                    .is_some_and(|d| conic_meets_square(&d, tr, p, t + CURVE_STROKE / 2.0)),
+                _ => unreachable!("a circle or a conic"),
+            };
+            boundary
+                .then_some(HitType::Boundary)
+                .or_else(|| in_region(c, value, id, tr, p).then_some(HitType::Filling))
+        }
         value @ (Value::Point { .. }
         | Value::Line { .. }
         | Value::Segment { .. }
@@ -287,7 +301,13 @@ fn hit_with_work(
             if part_meets_square(&part, tr, p, t + CURVE_STROKE / 2.0) {
                 Some(HitType::Boundary)
             } else {
-                (!c.drawing_style(id).sector_outline_only
+                // A hatch of the dialog fills too (`isFilled`).
+                let hatch = c
+                    .appearance(id)
+                    .fill
+                    .as_ref()
+                    .is_some_and(|fill| fill.pattern != 0);
+                ((!c.drawing_style(id).sector_outline_only || hatch)
                     && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
                 .then_some(HitType::Filling)
             }
@@ -420,6 +440,82 @@ fn hit_with_work(
             }))
         }
         _ => None,
+    }
+}
+
+/// Whether a dialog edit fills the inside of `id` (`GeoElement.isFilled`):
+/// an opacity, a dynamic opacity or a pattern. What the file of the
+/// document saved is not read here.
+fn filled_by_edit(c: &Construction, id: Id) -> bool {
+    let appearance = c.appearance(id);
+    appearance.fill_opacity.is_some_and(|alpha| alpha > 0.0)
+        || appearance
+            .fill
+            .as_ref()
+            .is_some_and(|fill| fill.pattern != 0)
+        || c.dynamic_fill_opacity(id).is_some_and(|alpha| alpha > 0.0)
+}
+
+/// `DrawConic.hit` for a filled circle or conic: whether the square around
+/// `p` reaches the region the fill covers, which is where `isInRegion`
+/// holds: inside a circle, an ellipse or a parabola, and outside the
+/// branches of a hyperbola; the other way round for an inverse fill.
+fn in_region(c: &Construction, value: Value, id: Id, tr: &ViewTransform, p: (f64, f64)) -> bool {
+    // The centre and its four neighbours, three pixels apart.
+    let inside = |q: (f64, f64)| {
+        let (x, y) = tr.screen_to_world(q.0, q.1);
+        match value {
+            Value::Circle { cx, cy, r } => {
+                let (rx, ry) = (r * tr.xscale(), r * tr.yscale());
+                if !(rx > 0.0 && ry > 0.0) {
+                    return false;
+                }
+                let (sx, sy) = tr.world_to_screen(cx, cy);
+                let (dx, dy) = (q.0 - sx, q.1 - sy);
+                (dx / rx) * (dx / rx) + (dy / ry) * (dy / ry) <= 1.0
+            }
+            _ => match c.conic(id) {
+                Some(d) if d.defined => conic_side(&d, x, y),
+                _ => false,
+            },
+        }
+    };
+    let neighbours = [
+        p,
+        (p.0 - 3.0, p.1),
+        (p.0 + 3.0, p.1),
+        (p.0, p.1 - 3.0),
+        (p.0, p.1 + 3.0),
+    ];
+    let count = neighbours.iter().filter(|&&q| inside(q)).count();
+    let inverse = c
+        .appearance(id)
+        .fill
+        .as_ref()
+        .and_then(|fill| fill.inverse)
+        .unwrap_or(false);
+    if inverse {
+        count < 5
+    } else {
+        count > 0
+    }
+}
+
+/// Whether the world point lies in the region of the conic
+/// (`GeoConic.isInRegion`).
+fn conic_side(d: &ConicData, x: f64, y: f64) -> bool {
+    let [mx, my] = d.midpoint;
+    let [e0, e1] = d.eigenvec;
+    let [a, b] = d.half_axes;
+    let (dx, dy) = (x - mx, y - my);
+    let (u, v) = (dx * e0[0] + dy * e0[1], dx * e1[0] + dy * e1[1]);
+    match d.ty {
+        ConicType::Circle | ConicType::Ellipse => {
+            a > 0.0 && b > 0.0 && (u / a) * (u / a) + (v / b) * (v / b) <= 1.0
+        }
+        ConicType::Hyperbola => a > 0.0 && b > 0.0 && (u / a) * (u / a) - (v / b) * (v / b) >= 1.0,
+        ConicType::Parabola => v * v - 2.0 * d.p * u <= 0.0,
+        _ => false,
     }
 }
 

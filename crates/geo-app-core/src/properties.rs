@@ -66,7 +66,10 @@ impl Dialog {
             Field::ALL
                 .iter()
                 .copied()
-                .filter(|&field| ids.iter().all(|&id| field.supports(c, id)))
+                .filter(|&field| {
+                    ids.iter()
+                        .all(|&id| field.supports_with(c, wb.saved_style(c.label(id)), id))
+                })
                 .collect()
         };
         Some(Self {
@@ -83,14 +86,22 @@ impl Dialog {
     }
 
     pub fn refresh_fields(&mut self, c: &Construction) {
+        self.refresh_with(c, &crate::style::ImportedStyles::new());
+    }
+
+    /// As `refresh_fields`, with the presentation the document's file
+    /// saved: what a fill shows depends on it.
+    pub fn refresh_with(&mut self, c: &Construction, saved: &crate::style::ImportedStyles) {
         if self.targets.len() <= MAX_EDIT_TARGETS {
             self.fields = Field::ALL
                 .iter()
                 .copied()
                 .filter(|&field| {
-                    self.targets
-                        .iter()
-                        .all(|label| c.id(label).is_some_and(|id| field.supports(c, id)))
+                    self.targets.iter().all(|label| {
+                        c.id(label).is_some_and(|id| {
+                            field.supports_with(c, saved.get(label.as_str()).map(AsRef::as_ref), id)
+                        })
+                    })
                 })
                 .collect();
         }
@@ -161,8 +172,14 @@ fields! {
     LineType, Style, "Styl linii", Choice(&["Ciągła", "Krótkie kreski", "Długie kreski", "Kropki", "Kreski i kropki"]);
     LineOpacity, Style, "Krycie linii (%)", Integer(0, 100);
     AngleRadius, Style, "Rozmiar łuku kąta (px)", Integer(10, 100);
+    FillType, Style, "Wypełnienie", Choice(&["Standardowe", "Kreskowanie", "Podwójne kreskowanie", "Szachownica", "Kropki", "Plaster miodu", "Cegła", "Splot", "Symbole"]);
+    FillInverse, Style, "Odwrócone wypełnienie", Check;
+    HatchAngle, Style, "Kąt kreskowania (°)", Integer(0, 180);
+    HatchDistance, Style, "Odstęp kreskowania (px)", Integer(5, 50);
+    FillSymbol, Style, "Symbol wypełnienia", Text;
     ImageInterpolate, Style, "Wygładzaj obraz", Check;
     InputLength, Style, "Szerokość pola tekstowego (znaki)", Integer(1, 100);
+    AngleDecoration, Style, "Znaczniki kąta", Choice(&["Brak", "Dwa łuki", "Trzy łuki", "Jedna kreska", "Dwie kreski", "Trzy kreski", "Strzałka przeciwnie do wskazówek zegara", "Strzałka zgodnie ze wskazówkami zegara"]);
     SegmentStart, Style, "Początek odcinka", Choice(&["Domyślny", "Kreska", "Strzałka", "Widełki", "Pusty grot", "Pełny grot", "Puste koło", "Pełne koło"]);
     SegmentEnd, Style, "Koniec odcinka", Choice(&["Domyślny", "Kreska", "Strzałka", "Widełki", "Pusty grot", "Pełny grot", "Puste koło", "Pełne koło"]);
     VectorArrow, Style, "Grot wektora", Check;
@@ -217,6 +234,17 @@ impl Field {
     }
 
     pub fn supports(self, c: &Construction, id: Id) -> bool {
+        self.supports_with(c, None, id)
+    }
+
+    /// Whether the dialog offers the field to `id`; `saved` is the
+    /// presentation its file saved, which decides what a fill shows.
+    pub fn supports_with(
+        self,
+        c: &Construction,
+        saved: Option<&geo_import::export::ObjectStyle>,
+        id: Id,
+    ) -> bool {
         if !c.exists(id) {
             return false;
         }
@@ -244,6 +272,10 @@ impl Field {
             K::Segment | K::Line | K::Ray | K::PolyLine | K::Vector
         );
         let fill = matches!(kind, K::Angle | K::Polygon);
+        // `isFillable`, and the pattern in effect.
+        let fillable = crate::fill::is_fillable(c, id);
+        let pattern = crate::fill::fill(c, saved, id)
+            .map_or(crate::hatching::Pattern::Standard, |fill| fill.pattern);
         let drawable = slider || checkbox || !matches!(kind, K::Number | K::Boolean);
         let label = drawable && !matches!(kind, K::Image | K::Text | K::Locus | K::PenStroke);
         match self {
@@ -254,7 +286,17 @@ impl Field {
             Auxiliary => true,
             Color | DynamicSpace | DynamicRed | DynamicGreen | DynamicBlue => drawable && !image,
             DynamicAlpha => fill,
-            FillOpacity => fill || image,
+            FillOpacity => fillable || image,
+            // The filling panel of the style tab (`FillingPanelD`): the
+            // type for every fillable object, the angle slider for the
+            // patterns whose tile follows it, the distance for every
+            // pattern, the symbol for symbols only, and inverse filling
+            // where `isInverseFillable` allows it.
+            FillType => fillable,
+            FillInverse => fillable && crate::fill::is_inverse_fillable(c, id),
+            HatchAngle => fillable && pattern.has_angle(),
+            HatchDistance => fillable && pattern.is_hatch(),
+            FillSymbol => fillable && pattern == crate::hatching::Pattern::Symbols,
             TextBackground | TextSize | TextBold | TextItalic | TextLatex | Anchor => text,
             CheckboxFixed => checkbox,
             ImageBackground | ImageInterpolate => image,
@@ -295,10 +337,15 @@ impl Field {
                     )
             }
             InputLength => kind == K::InputBox,
+            // `DecoAngleModel` and `DecoSegmentModel`: an angle for the
+            // angle marks; a segment, or a list that hands them to its
+            // segments (`GeoList` is a `SegmentProperties`).
+            AngleDecoration => angle,
             DecimalPlaces | SignificantFigures => {
                 matches!(c.def(id), Def::InputBox(Some(link)) if c.kind(link).is_number())
             }
-            SegmentStart | SegmentEnd | SegmentDecoration => kind == K::Segment,
+            SegmentStart | SegmentEnd => kind == K::Segment,
+            SegmentDecoration => matches!(kind, K::Segment | K::List),
             VectorArrow => kind == K::Vector,
             Absolute => unanchored_text || slider,
             PositionX | PositionY => slider || checkbox || unanchored_text || kind == K::InputBox,

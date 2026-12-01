@@ -257,3 +257,110 @@ fn render_function_graphs_and_their_poles() {
         }
     }
 }
+
+/// Every fill pattern on a triangle and on a circle, a hatched arc and a
+/// dotted sector, ticks, arcs and arrows on angles, the marks of the
+/// segments of a list and the fill of its circles: `target/render/fills.png`.
+#[test]
+#[ignore = "needs a GPU adapter"]
+fn render_fill_patterns_and_marks() {
+    for (name, camera) in [
+        (
+            "fills.png",
+            crate::view::Camera {
+                cx: 18.6,
+                cy: 5.0,
+                xscale: 27.0,
+                yscale: 27.0,
+            },
+        ),
+        (
+            "fills-marks.png",
+            crate::view::Camera {
+                cx: 12.5,
+                cy: 1.0,
+                xscale: 60.0,
+                yscale: 60.0,
+            },
+        ),
+    ] {
+        let path = render_fills(false, name, camera);
+        println!("{}", path.display());
+    }
+}
+
+/// A crosshatch turned inside out: the whole view around a circle.
+/// `target/render/fills-inverse.png`.
+#[test]
+#[ignore = "needs a GPU adapter"]
+fn render_inverse_fill() {
+    let path = render_fills(
+        true,
+        "fills-inverse.png",
+        crate::view::Camera {
+            cx: 18.6,
+            cy: 5.0,
+            xscale: 27.0,
+            yscale: 27.0,
+        },
+    );
+    println!("{}", path.display());
+}
+
+fn render_fills(inverse: bool, name: &str, camera: crate::view::Camera) -> PathBuf {
+    use geo_app_core::properties::Field;
+    let names = [
+        "hatch", "cross", "chess", "dots", "comb", "brick", "weave", "signs",
+    ];
+    let mut script = String::new();
+    for (i, name) in names.iter().enumerate() {
+        let x = i as f64 * 5.0;
+        script.push_str(&format!(
+            "P{i} = ({x}, 11)\nQ{i} = ({}, 11)\nR{i} = ({}, 15)\n{name} = Polygon(P{i}, Q{i}, R{i})\n\
+             k{i} = Circle(({}, 6), 1.8)\n",
+            x + 3.5,
+            x + 1.2,
+            x + 2.5
+        ));
+    }
+    script.push_str(
+        "A = (0, 0)\nB = (4, 0)\nC = (0, 4)\narc = CircularArc(A, B, C)\nsector = CircularSector(A, B, C)\n\
+         U = (15, 0)\nV = (19, 0)\nW = (16, 3)\nα = Angle(V, U, W)\nβ = Angle(W, U, V)\n\
+         X = (21, 0)\nY = (25, 0)\nZ = (23, 2)\nγ = Angle(Y, X, Z)\nδ = Angle(Z, X, Y)\n\
+         s1 = Segment((0, -4), (0, -1))\ns2 = Segment((1, -4), (1, -1))\nL = Dilate({s1, s2}, 1)\n\
+         c1 = Circle((5, -2.5), 0.8)\nc2 = Circle((7, -2.5), 0.8)\ndiscs = Dilate({c1, c2}, 1)\n",
+    );
+    if inverse {
+        script.push_str("out = Circle((10, 2), 2)\n");
+    }
+    render(&script, name, move |app| {
+        let edit = |app: &mut App, label: &str, field: Field, raw: &str| {
+            app.wb
+                .edit_property(&[label.to_owned()], field, raw, None)
+                .unwrap_or_else(|e| panic!("{label} {field:?}: {e:?}"));
+        };
+        if inverse {
+            edit(app, "out", Field::FillType, "2");
+            edit(app, "out", Field::FillInverse, "true");
+            edit(app, "out", Field::FillOpacity, "40");
+        } else {
+            for (i, name) in names.iter().enumerate() {
+                edit(app, name, Field::FillType, &(i + 1).to_string());
+                edit(app, &format!("k{i}"), Field::FillType, &(i + 1).to_string());
+                edit(app, &format!("k{i}"), Field::FillOpacity, "30");
+            }
+            edit(app, "arc", Field::FillOpacity, "50");
+            edit(app, "arc", Field::FillType, "1");
+            edit(app, "arc", Field::HatchAngle, "30");
+            edit(app, "sector", Field::FillType, "4");
+            for (label, marks) in [("α", "5"), ("β", "2"), ("γ", "7"), ("δ", "6")] {
+                edit(app, label, Field::AngleDecoration, marks);
+            }
+            edit(app, "L", Field::SegmentDecoration, "2");
+            edit(app, "discs", Field::FillType, "3");
+            edit(app, "discs", Field::FillOpacity, "40");
+        }
+        app.view_request = None;
+        app.camera = Some(camera);
+    })
+}

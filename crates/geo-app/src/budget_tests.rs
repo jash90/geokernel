@@ -1849,3 +1849,62 @@ fn selected_translucent_function_reuses_the_stroke_mesh() {
     let idle = curve_step(&mut w, Vec::new());
     assert_eq!(idle.tessellated, 0, "{idle:?}");
 }
+
+/// Two hundred triangles and the circles of a list, every one hatched: a
+/// frame draws a pattern mesh for each, all from one tile kept between
+/// frames, and the rim of a circle is clipped to the area however far the
+/// view is zoomed in.
+#[test]
+fn hatched_objects_fit_the_frame_budget() {
+    use geo_app_core::properties::Field;
+    let mut script = String::new();
+    for i in 0..200 {
+        let (x, y) = ((i % 20) as f64 * 2.0 - 20.0, (i / 20) as f64 * 2.0 - 10.0);
+        script.push_str(&format!(
+            "P_{{{i}}} = ({x}, {y})\nQ_{{{i}}} = ({}, {y})\nR_{{{i}}} = ({x}, {})\n\
+             t_{{{i}}} = Polygon(P_{{{i}}}, Q_{{{i}}}, R_{{{i}}})\n",
+            x + 1.0,
+            y + 1.0
+        ));
+    }
+    script.push_str(
+        "k1 = Circle((25, 0), 0.4)\nk2 = Circle((25, 2), 0.4)\ndots = Dilate({k1, k2}, 1)\n",
+    );
+    let plain = Window::with(&script, "0".into()).settled(1);
+    let mut w = Window::with(&script, "0".into());
+    for i in 0..200 {
+        w.app
+            .wb
+            .edit_property(&[format!("t_{{{i}}}")], Field::FillType, "1", None)
+            .unwrap();
+    }
+    w.app
+        .wb
+        .edit_property(&["dots".into()], Field::FillType, "1", None)
+        .unwrap();
+    let hatched = w.settled(1);
+    println!("hatched: {hatched:?}; plain: {plain:?}");
+    // The pattern is a mesh more per object (the wash replaces the fill):
+    // three vertices for a triangle, the rim of a small circle a few dozen.
+    let objects = 202;
+    assert!(hatched.shapes > plain.shapes, "{hatched:?}");
+    assert!(hatched.shapes <= plain.shapes + objects, "{hatched:?}");
+    assert!(
+        hatched.vertices <= plain.vertices + 200 * 3 + 2 * 3 * 128 + 600,
+        "{hatched:?}"
+    );
+    // Two meshes more per object, two buffers each; the one tile is
+    // rasterized and uploaded before the frame settled.
+    assert!(
+        hatched.allocs <= plain.allocs + 6 * objects + 300,
+        "plain {plain:?}; hatched {hatched:?}"
+    );
+    assert!(!hatched.immediate, "{hatched:?}");
+    // Zoomed far in on the triangles: nothing grows with the zoom.
+    w.fit(60.0);
+    let zoomed = w.settled(1);
+    println!("zoomed: {zoomed:?}");
+    assert!(zoomed.vertices <= hatched.vertices + 8_000, "{zoomed:?}");
+    assert!(zoomed.shapes <= hatched.shapes + objects, "{zoomed:?}");
+    assert!(!zoomed.immediate, "{zoomed:?}");
+}

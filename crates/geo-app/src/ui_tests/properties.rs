@@ -476,6 +476,9 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     | Field::VectorArrow
                     | Field::FillOpacity
                     | Field::DynamicAlpha
+                    | Field::FillType
+                    | Field::FillInverse
+                    | Field::HatchDistance
                     | Field::RightAngle
                     | Field::AngleRadius
                     | Field::Animating
@@ -523,9 +526,13 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
         }
         pick(&mut h, "Zamknij");
     }
+    // The fields of a pattern show only once the fill is one, and the
+    // dialog was opened while the fills were plain:
+    // `fill_fields_follow_the_pattern_through_the_dialog` edits them.
+    let elsewhere = [Field::FillSymbol, Field::HatchAngle, Field::HatchDistance];
     let missing: Vec<_> = Field::ALL
         .iter()
-        .filter(|&&field| !covered.contains(&field))
+        .filter(|&&field| !covered.contains(&field) && !elsewhere.contains(&field))
         .collect();
     assert!(missing.is_empty(), "fields without a UI edit: {missing:?}");
     println!("{} editable properties", covered.len());
@@ -1090,4 +1097,103 @@ fn properties_merge_bounds_long_imported_captions_without_changing_the_saved_tex
     assert!(painted == Some(&caption[..16_383]));
     let presentation = h.state().wb.export_presentation(None);
     assert_eq!(presentation.object_styles["A"].caption, caption);
+}
+
+#[test]
+fn fill_fields_follow_the_pattern_through_the_dialog() {
+    use geo_app_core::properties::Field;
+    const ANGLE: &str = "Kąt kreskowania (°)";
+    const DISTANCE: &str = "Odstęp kreskowania (px)";
+    let mut h = harness("A = (2, 1)\nB = (5, 1)\nC = (2, 4)\nq = Polygon(A, B, C)\n");
+    let q = |app: &App| app.wb.construction().id("q").unwrap();
+    let id = q(h.state());
+    h.state_mut().open_properties(id);
+    h.run();
+    pick(&mut h, "Styl");
+    let offered = |h: &Harness<'_, App>, label: &str| h.query_all_by_label(label).count() > 0;
+    let value = |app: &App, field: Field| app.wb.property_value(q(app), field);
+    // A plain fill has its type and its inversion, nothing of a pattern.
+    assert!(offered(&h, "Wypełnienie") && offered(&h, "Odwrócone wypełnienie"));
+    for hidden in [ANGLE, DISTANCE, "Symbol wypełnienia"] {
+        assert!(!offered(&h, hidden), "{hidden}");
+    }
+    pick(&mut h, "Wypełnienie");
+    pick(&mut h, "Kreskowanie");
+    assert_eq!(value(h.state(), Field::FillType), "1");
+    // A hatch brings its angle and its distance.
+    assert!(offered(&h, ANGLE) && offered(&h, DISTANCE));
+    enter(&mut h, ANGLE, "30");
+    enter(&mut h, DISTANCE, "12");
+    // The pattern is on the canvas.
+    assert!(!rendered_views(&mut h)[0].is_empty());
+    // Symbols have no angle, and a symbol that starts as a dollar.
+    pick(&mut h, "Wypełnienie");
+    pick(&mut h, "Symbole");
+    assert_eq!(value(h.state(), Field::FillType), "8");
+    assert!(offered(&h, "Symbol wypełnienia"));
+    assert!(!offered(&h, ANGLE));
+    assert_eq!(value(h.state(), Field::FillSymbol), "$");
+    // A symbol the fonts of the window can draw.
+    enter(&mut h, "Symbol wypełnienia", "#");
+    assert_eq!(value(h.state(), Field::FillSymbol), "#");
+    // Two characters are not a symbol.
+    enter(&mut h, "Symbol wypełnienia", "ab");
+    assert_eq!(value(h.state(), Field::FillSymbol), "#");
+    assert_eq!(h.state().wb.undo_depth().0, 5);
+    pick(&mut h, "Odwrócone wypełnienie");
+    assert_eq!(value(h.state(), Field::FillInverse), "true");
+    // The dialog's own buttons step back and forth: the inversion, the
+    // symbol, the type.
+    for _ in 0..3 {
+        h.get_by_label("Cofnij zmianę").click();
+        h.run();
+    }
+    assert_eq!(value(h.state(), Field::FillInverse), "false");
+    assert_eq!(value(h.state(), Field::FillType), "1");
+    assert!(!offered(&h, "Symbol wypełnienia"));
+    h.get_by_label("Ponów zmianę").click();
+    h.run();
+    assert_eq!(value(h.state(), Field::FillType), "8");
+    assert!(offered(&h, "Symbol wypełnienia") && !offered(&h, ANGLE));
+    for _ in 0..2 {
+        h.get_by_label("Ponów zmianę").click();
+        h.run();
+    }
+    assert_eq!(value(h.state(), Field::FillSymbol), "#");
+    assert_eq!(value(h.state(), Field::FillInverse), "true");
+    pick(&mut h, "Zamknij");
+    // The archive keeps the three edits and reads them back.
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&h.state().wb.export_ggb(None).unwrap(), "fills")
+        .unwrap();
+    let saved = archive.construction().id("q").unwrap();
+    for (field, want) in [
+        (Field::FillType, "8"),
+        (Field::FillSymbol, "#"),
+        (Field::FillInverse, "true"),
+        (Field::HatchAngle, "30"),
+        (Field::HatchDistance, "12"),
+    ] {
+        assert_eq!(archive.property_value(saved, field), want, "{field:?}");
+    }
+    // Back to a hatch from the dialog: the symbol stays on the object, as
+    // `fillSymbol` does in the reference, and the file leaves it out.
+    h.state_mut().open_properties(id);
+    h.run();
+    pick(&mut h, "Styl");
+    pick(&mut h, "Wypełnienie");
+    pick(&mut h, "Kreskowanie");
+    assert_eq!(value(h.state(), Field::FillType), "1");
+    assert_eq!(value(h.state(), Field::FillSymbol), "#");
+    assert!(!offered(&h, "Symbol wypełnienia") && offered(&h, ANGLE));
+    pick(&mut h, "Zamknij");
+    let bytes = h.state().wb.export_ggb(None).unwrap();
+    let mut archive = Workbench::default();
+    archive.load_bytes(&bytes, "hatch").unwrap();
+    let saved = archive.construction().id("q").unwrap();
+    // The file carries no symbol for a hatch.
+    assert_eq!(archive.property_value(saved, Field::FillSymbol), "");
+    assert_eq!(archive.property_value(saved, Field::HatchAngle), "30");
+    assert_eq!(archive.property_value(saved, Field::HatchDistance), "12");
 }

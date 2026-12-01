@@ -1,0 +1,346 @@
+//! Interior fills and decorations as the window paints them, without a
+//! GPU: the meshes a frame holds, the textures it uploads, and what they
+//! cover.
+
+use crate::geom::ToEgui;
+use crate::view::Camera;
+use crate::workbench::Workbench;
+use eframe::egui::{epaint, Event, LayerId, Pos2, Rect, Shape, TextureId};
+use geo_app_core::properties::Field;
+
+const CANVAS: Rect = Rect {
+    min: Pos2::new(10.0, 20.0),
+    max: Pos2::new(810.0, 620.0),
+};
+
+/// `count` frames of `script` after the edits, headless.
+fn frames(script: &str, edits: &[(&str, Field, &str)], count: usize) -> (Workbench, Vec<Frame>) {
+    let mut wb = Workbench::from_script(script).unwrap();
+    for (label, field, raw) in edits {
+        wb.edit_property(&[(*label).to_string()], *field, raw, None)
+            .unwrap_or_else(|e| panic!("{label} {field:?}: {e:?}"));
+    }
+    let ctx = eframe::egui::Context::default();
+    let mut out = Vec::new();
+    for _ in 0..count {
+        let input = crate::headless::raw_input(CANVAS, 0.0, 1.0 / 60.0, Vec::<Event>::new());
+        let c = wb.construction();
+        let view =
+            Camera::STANDARD.transform(f64::from(CANVAS.width()), f64::from(CANVAS.height()));
+        let mut frame = ctx.run_ui(input, |ui| {
+            let painter = ui
+                .ctx()
+                .layer_painter(LayerId::background())
+                .with_clip_rect(CANVAS);
+            crate::draw::paint(
+                &painter,
+                CANVAS,
+                c,
+                &view,
+                &crate::draw::Scene {
+                    visible: &|_| true,
+                    ghost: &|_| false,
+                    selected: None,
+                    hovered: None,
+                    palette: wb.palette(),
+                    cull: true,
+                    generation: wb.rebuilds(),
+                    label_offset: &|_| None,
+                    label_rects: None,
+                    text_rects: None,
+                    input_box_rects: None,
+                },
+            );
+        });
+        let uploads = uploaded(&frame);
+        // The output of a frame must not be dropped with uploads pending.
+        frame.textures_delta.clear();
+        out.push(Frame {
+            shapes: frame.shapes,
+            uploads,
+        });
+    }
+    (wb, out)
+}
+
+/// What a frame painted, and how many textures it uploaded besides the
+/// fonts.
+struct Frame {
+    shapes: Vec<epaint::ClippedShape>,
+    uploads: usize,
+}
+
+fn meshes(frame: &Frame) -> Vec<&epaint::Mesh> {
+    frame
+        .shapes
+        .iter()
+        .filter_map(|shape| match &shape.shape {
+            Shape::Mesh(mesh) => Some(mesh.as_ref()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn textured(frame: &Frame) -> Vec<&epaint::Mesh> {
+    meshes(frame)
+        .into_iter()
+        .filter(|mesh| mesh.texture_id != TextureId::default())
+        .collect()
+}
+
+/// Textures a frame uploads other than the fonts.
+fn uploaded(frame: &eframe::egui::FullOutput) -> usize {
+    frame
+        .textures_delta
+        .set
+        .keys()
+        .filter(|id| **id != TextureId::default())
+        .count()
+}
+
+fn of_kind(frame: &Frame, kind: fn(&Shape) -> bool) -> usize {
+    frame
+        .shapes
+        .iter()
+        .filter(|shape| kind(&shape.shape))
+        .count()
+}
+
+fn segment(shape: &Shape) -> bool {
+    matches!(shape, Shape::LineSegment { .. })
+}
+
+/// A filled, closed path.
+fn polygon(shape: &Shape) -> bool {
+    matches!(shape, Shape::Path(path) if path.closed && path.fill.a() > 0)
+}
+
+/// An outline.
+fn path(shape: &Shape) -> bool {
+    matches!(shape, Shape::Path(path) if !path.closed)
+}
+
+/// The area a mesh covers, in square points of the canvas.
+fn area(mesh: &epaint::Mesh) -> f64 {
+    mesh.indices
+        .chunks(3)
+        .map(|t| {
+            let p = |i: u32| mesh.vertices[i as usize].pos;
+            let (a, b, c) = (p(t[0]), p(t[1]), p(t[2]));
+            let (ab, ac) = (b - a, c - a);
+            f64::from(ab.x * ac.y - ab.y * ac.x) / 2.0
+        })
+        .sum::<f64>()
+        .abs()
+}
+
+/// Whether every vertex lies within the area, `grown` points past it.
+fn inside(mesh: &epaint::Mesh, grown: f32) -> bool {
+    mesh.vertices
+        .iter()
+        .all(|v| CANVAS.expand(grown).contains(v.pos))
+}
+
+const TRIANGLE: &str = "A = (0, 0)\nB = (4, 0)\nC = (1, 3)\nq = Polygon(A, B, C)\n";
+
+#[test]
+fn a_pattern_is_one_mesh_over_the_wash_with_a_texture_kept_between_frames() {
+    let (_, plain) = frames(TRIANGLE, &[], 1);
+    // The plain fill of the triangle is the only mesh, and no texture.
+    assert_eq!(meshes(&plain[0]).len(), 1);
+    assert!(textured(&plain[0]).is_empty());
+    assert_eq!(plain[0].uploads, 0);
+
+    let (wb, hatched) = frames(
+        TRIANGLE,
+        &[("q", Field::FillType, "1"), ("q", Field::FillOpacity, "20")],
+        2,
+    );
+    // The first frame uploads the tile once; the next one draws from it.
+    assert_eq!(hatched[0].uploads, 1);
+    assert_eq!(hatched[1].uploads, 0);
+    let c = wb.construction();
+    let tint = wb.palette().color(c.id("q").unwrap()).egui();
+    for frame in &hatched {
+        let meshes = meshes(frame);
+        assert_eq!(meshes.len(), 2, "the wash and the pattern");
+        // The wash: white at the opacity of the fill, over the triangle.
+        assert_eq!(meshes[0].vertices.len(), 3);
+        assert!(meshes[0]
+            .vertices
+            .iter()
+            .all(|v| v.color == eframe::egui::Color32::WHITE.gamma_multiply(0.2)));
+        // The pattern: tinted with the colour of the object.
+        assert_ne!(meshes[1].texture_id, TextureId::default());
+        assert!(meshes[1].vertices.iter().all(|v| v.color == tint));
+    }
+    // The texture coordinates run with the tile, 14 points for a hatch of
+    // distance 10 at 45 degrees, from the origin of the area.
+    let pattern = textured(&hatched[1])[0];
+    assert_eq!(pattern.vertices.len(), 3);
+    for v in &pattern.vertices {
+        let local = v.pos - CANVAS.min.to_vec2();
+        assert!((v.uv.x * 14.0 - local.x).abs() < 0.01, "{v:?}");
+        assert!((v.uv.y * 14.0 - local.y).abs() < 0.01, "{v:?}");
+    }
+    // The outline of the triangle stays.
+    assert_eq!(of_kind(&hatched[1], segment), of_kind(&plain[0], segment));
+}
+
+#[test]
+fn circles_arcs_and_sectors_fill_from_their_opacity() {
+    let script = "A = (0, 0)\nB = (4, 0)\nC = (0, 4)\nk = Circle(A, B)\n\
+                  arc = CircularArc(A, B, C)\nsector = CircularSector(A, B, C)\n";
+    let r = 4.0 * Camera::STANDARD.xscale;
+    // A sector is filled by default; a circle and an arc are outlines (the
+    // meshes of a plain frame are the sector's fill and the strokes).
+    let (_, plain) = frames(script, &[], 1);
+    let sector = covering(&plain[0], std::f64::consts::FRAC_PI_4 * r * r, r);
+    assert_eq!(sector.len(), 1);
+
+    let (_, filled) = frames(
+        script,
+        &[
+            ("k", Field::FillOpacity, "50"),
+            ("arc", Field::FillOpacity, "50"),
+        ],
+        1,
+    );
+    // The circle: a disc of radius r.
+    let disc = covering(&filled[0], std::f64::consts::PI * r * r, 4.0 * r);
+    assert_eq!(disc.len(), 1, "{disc:?}");
+    assert!(inside(disc[0], 1.0));
+    // The arc: the quarter disc less its half square.
+    let segment = covering(
+        &filled[0],
+        (std::f64::consts::FRAC_PI_4 - 0.5) * r * r,
+        2.0 * r,
+    );
+    assert_eq!(segment.len(), 1, "{segment:?}");
+    assert!(inside(segment[0], 1.0));
+}
+
+/// The meshes of a frame that cover about `want` square points, within
+/// `slack` (the chords of a rim).
+fn covering(frame: &Frame, want: f64, slack: f64) -> Vec<&epaint::Mesh> {
+    meshes(frame)
+        .into_iter()
+        .filter(|mesh| (area(mesh) - want).abs() < slack)
+        .collect()
+}
+
+#[test]
+fn a_circle_far_larger_than_the_area_fills_it_from_few_points() {
+    let (_, huge) = frames(
+        "A = (0, 0)\nk = Circle(A, 5000000)\n",
+        &[("k", Field::FillOpacity, "50")],
+        1,
+    );
+    let meshes = meshes(&huge[0]);
+    assert_eq!(meshes.len(), 1);
+    assert!(inside(meshes[0], 1.0));
+    let view = f64::from(CANVAS.width() * CANVAS.height());
+    // The whole area, up to the margin the stroke covers.
+    assert!(
+        (view..=f64::from((CANVAS.width() + 2.0) * (CANVAS.height() + 2.0)))
+            .contains(&area(meshes[0])),
+        "{}",
+        area(meshes[0])
+    );
+    assert!(
+        meshes[0].vertices.len() <= 3 * 12,
+        "{}",
+        meshes[0].vertices.len()
+    );
+}
+
+#[test]
+fn an_inverse_fill_covers_the_view_outside_the_region() {
+    let script = "A = (0, 0)\nB = (2, 0)\nk = Circle(A, B)\n";
+    let (wb, frames) = frames(
+        script,
+        &[
+            ("k", Field::FillType, "1"),
+            ("k", Field::FillInverse, "true"),
+        ],
+        1,
+    );
+    let pattern = textured(&frames[0]);
+    assert_eq!(pattern.len(), 1);
+    assert!(inside(pattern[0], 1.0));
+    let view = f64::from(CANVAS.width() * CANVAS.height());
+    let r = 2.0 * Camera::STANDARD.xscale;
+    let covered = area(pattern[0]);
+    assert!(
+        (covered - (view - std::f64::consts::PI * r * r)).abs() < 8.0 * r,
+        "{covered}"
+    );
+    // Inverse filling is offered for the circle, and not for a point.
+    let c = wb.construction();
+    for (label, offered) in [("k", true), ("A", false)] {
+        assert_eq!(
+            Field::FillInverse.supports(c, c.id(label).unwrap()),
+            offered,
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn list_members_take_the_fill_and_the_marks_of_their_list() {
+    // A transformed list is drawn through its anonymous members.
+    let script = "k1 = Circle((0, 5), 0.4)\nk2 = Circle((2, 5), 0.4)\ndots = Dilate({k1, k2}, 1)\n\
+                  u = Segment((0, 5), (0, 7))\nw = Segment((1, 5), (1, 7))\nmarks = Dilate({u, w}, 1)\n";
+    let (_, plain) = frames(script, &[], 1);
+    assert!(meshes(&plain[0]).is_empty());
+    let (_, edited) = frames(
+        script,
+        &[
+            ("dots", Field::FillOpacity, "30"),
+            ("marks", Field::SegmentDecoration, "2"),
+        ],
+        1,
+    );
+    // Two filled circles, one mesh each.
+    assert_eq!(meshes(&edited[0]).len(), 2);
+    // Two ticks across each of the two segments.
+    assert_eq!(
+        of_kind(&edited[0], segment),
+        of_kind(&plain[0], segment) + 4
+    );
+}
+
+#[test]
+fn an_angle_shows_its_marks() {
+    let script = "A = (2, 0)\nB = (0, 0)\nC = (1, 2)\nα = Angle(A, B, C)\n";
+    let (_, plain) = frames(script, &[], 1);
+    assert_eq!(of_kind(&plain[0], polygon), 0);
+    // One, two and three ticks across the arc.
+    for (decoration, ticks) in [("3", 1), ("4", 2), ("5", 3)] {
+        let (_, marked) = frames(script, &[("α", Field::AngleDecoration, decoration)], 1);
+        assert_eq!(
+            of_kind(&marked[0], segment),
+            of_kind(&plain[0], segment) + ticks,
+            "{decoration}"
+        );
+        assert_eq!(of_kind(&marked[0], polygon), 0, "{decoration}");
+    }
+    // The arrows are a filled triangle on the arc.
+    for decoration in ["6", "7"] {
+        let (_, arrow) = frames(script, &[("α", Field::AngleDecoration, decoration)], 1);
+        assert_eq!(
+            of_kind(&arrow[0], segment),
+            of_kind(&plain[0], segment),
+            "{decoration}"
+        );
+        assert_eq!(of_kind(&arrow[0], polygon), 1, "{decoration}");
+    }
+    // Two arcs are outlines inside the angle's own.
+    let (_, arcs) = frames(script, &[("α", Field::AngleDecoration, "2")], 1);
+    assert_eq!(of_kind(&arcs[0], path), of_kind(&plain[0], path) + 2);
+    // A right angle shown as a square has no marks (`show90degrees`).
+    let right = "A = (1, 0)\nB = (0, 0)\nC = (0, 1)\nβ = Angle(A, B, C)\n";
+    let (_, plain) = frames(right, &[], 1);
+    let (_, marked) = frames(right, &[("β", Field::AngleDecoration, "4")], 1);
+    assert_eq!(of_kind(&marked[0], segment), of_kind(&plain[0], segment));
+}
