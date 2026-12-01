@@ -567,9 +567,24 @@ impl Workbench {
                     hatch: fill.hatch,
                     symbol: fill.symbol.clone().filter(|_| symbols),
                     inverse: fill.inverse.filter(|&on| on),
+                    image: crate::fill::image(c, original.copied(), id),
                 }));
+                // `GeoButton` and `GeoTurtle` save the picture as a file too.
+                let holds_icon = c.kind(id) == Kind::Button || c.turtle(id).is_some();
+                if let Some(export::FillImage::Raster(asset)) =
+                    style.fill.as_ref().and_then(|fill| fill.image.clone())
+                {
+                    if holds_icon && fill.image.is_some() {
+                        style.widget_icon = Some((c.kind(id), asset));
+                    }
+                }
             }
-            style.background = edited.text_background.or(style.background);
+            if let Some(index) = edited.selected_index {
+                style.set_selected_index(index);
+            }
+            // The track of a slider is its background colour.
+            let track = edited.slider_track_color.map(|[r, g, b]| [r, g, b, 255]);
+            style.background = edited.text_background.or(track).or(style.background);
             style.tooltip_mode = edited.tooltip.or(style.tooltip_mode);
             style.fixed = edited.fixed.or(style.fixed);
             style.auxiliary = edited.auxiliary.or(style.auxiliary);
@@ -1248,7 +1263,7 @@ mod tests {
     }
 
     /// The saved files of the golden set, and those of them that do not load.
-    const GOLDEN_FILES: usize = 52;
+    const GOLDEN_FILES: usize = 53;
     const GOLDEN_FILES_NOT_LOADED: &[&str] = &[];
 
     #[test]

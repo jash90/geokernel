@@ -26,9 +26,13 @@ pub enum Pattern {
     Brick,
     Weaving,
     Symbols,
+    /// A picture (`FillType.IMAGE`), which has no tile of its own and which
+    /// the Filling combo does not offer.
+    Image,
 }
 
 impl Pattern {
+    /// The patterns the Filling combo offers.
     pub const ALL: [Self; 9] = [
         Self::Standard,
         Self::Hatch,
@@ -43,6 +47,9 @@ impl Pattern {
 
     /// The pattern of a saved `fillType`.
     pub fn from_code(code: u8) -> Option<Self> {
+        if code == Self::Image.code() {
+            return Some(Self::Image);
+        }
         Self::ALL.get(usize::from(code)).copied()
     }
 
@@ -51,9 +58,9 @@ impl Pattern {
         self as u8
     }
 
-    /// `FillType.isHatch`: every pattern but the plain fill.
+    /// `FillType.isHatch`: every pattern but the plain fill and the image.
     pub fn is_hatch(self) -> bool {
-        self != Self::Standard
+        !matches!(self, Self::Standard | Self::Image)
     }
 
     /// Whether the tile follows the hatch angle (`FillingPanelD` shows the
@@ -61,7 +68,7 @@ impl Pattern {
     pub fn has_angle(self) -> bool {
         !matches!(
             self,
-            Self::Standard | Self::Dotted | Self::Honeycomb | Self::Symbols
+            Self::Standard | Self::Dotted | Self::Honeycomb | Self::Symbols | Self::Image
         )
     }
 }
@@ -317,7 +324,7 @@ pub fn tile(pattern: Pattern, angle: i32, distance: i32, font: Option<(f64, f64)
         marks: Vec::new(),
     };
     match pattern {
-        Pattern::Standard => {}
+        Pattern::Standard | Pattern::Image => {}
         Pattern::Hatch => tile.marks = hatching(a, y, x_int, y_int),
         Pattern::Crosshatched => {
             tile.marks = hatching(a, y, x_int, y_int);
@@ -637,7 +644,8 @@ mod tests {
         for (code, pattern) in Pattern::ALL.iter().enumerate() {
             assert_eq!(Pattern::from_code(code as u8), Some(*pattern));
         }
-        assert_eq!(Pattern::from_code(9), None);
+        assert_eq!(Pattern::from_code(9), Some(Pattern::Image));
+        assert_eq!(Pattern::from_code(10), None);
         assert_eq!(Pattern::from_code(255), None);
         assert_eq!(
             Pattern::ALL

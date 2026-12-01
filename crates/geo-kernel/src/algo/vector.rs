@@ -787,7 +787,14 @@ impl Group for VectorDef {
                 });
                 match kind {
                     Kind::Polygon | Kind::PolyLine => {
-                        super::polygon::apply_matrix(c, src, kind, transform)
+                        let area = super::attach::is_matrix(c, matrix).then(|| c.value(src));
+                        super::polygon::apply_matrix(c, src, kind, transform).map(|image| {
+                            // `AlgoAttachCopyToView.getAreaScaleFactor` is 1.
+                            match area {
+                                Some(area @ Value::Polygon { .. }) => area,
+                                _ => image,
+                            }
+                        })
                     }
                     Kind::Function => {
                         transform?;

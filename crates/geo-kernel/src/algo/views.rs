@@ -92,7 +92,7 @@ pub(crate) fn reads_view(def: &Def) -> bool {
     matches!(
         def,
         Def::Point(PointDef::ViewCorner { .. } | PointDef::DrawableCorner { .. })
-            | Def::Measure(MeasureDef::AxisStep { .. })
+            | Def::Measure(MeasureDef::AxisStep { .. } | MeasureDef::Attach(_))
     )
 }
 

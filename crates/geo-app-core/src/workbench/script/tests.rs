@@ -1345,3 +1345,29 @@ fn ticking_animating_on_a_turtle_starts_the_timer() {
     .unwrap();
     assert!(wb.construction().animation_running());
 }
+
+#[test]
+fn a_selected_element_is_kept_by_the_journal_and_the_file() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "L = {5, 6, 7}");
+    wb.run_command("SetValue(L, 3)").unwrap();
+    let index = |wb: &Workbench| wb.selected_index(wb.construction().id("L").unwrap());
+    assert_eq!(index(&wb), 2);
+    let mut copy = Workbench::default();
+    copy.restore_text(&wb.snapshot_text()).unwrap();
+    assert_eq!(index(&copy), 2);
+    let mut read = Workbench::default();
+    read.load_bytes(&wb.export_ggb(None).unwrap(), "file")
+        .unwrap();
+    assert_eq!(index(&read), 2);
+    // The first element leaves no tag.
+    read.set_scripts_allowed(true);
+    read.run_command("SetValue(L, 1)").unwrap();
+    let bytes = read.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(!xml.contains("selectedIndex"));
+    for value in ["1e300", "-1e300", "Infinity", "2147483649"] {
+        wb.run_command(&format!("SetValue(L, {value})")).unwrap();
+        assert_eq!(index(&wb), 0, "{value}");
+    }
+}

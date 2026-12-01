@@ -76,7 +76,8 @@ pub(crate) fn same_value(a: Value, b: Value) -> bool {
     }
 }
 
-/// A row's value, conic matrix, and equation display revision.
+/// A row's value, conic matrix or coordinate style, and equation display
+/// revision.
 pub(crate) type RowKey = (Value, [u64; 6], Option<u64>);
 
 /// The [`RowKey`] of `id`, without allocating.
@@ -86,6 +87,9 @@ fn row_key(c: &Construction, id: Id) -> RowKey {
         Value::Conic { .. } => c
             .conic(id)
             .map_or([u64::MAX; 6], |d| d.matrix.map(f64::to_bits)),
+        Value::Point { .. } | Value::Vector { .. } => c
+            .coordinate_mode(id)
+            .map_or([0; 6], |mode| [mode as u64 + 1; 6]),
         _ => [0; 6],
     };
     let display = match value {
@@ -106,7 +110,7 @@ fn same_key(a: RowKey, b: RowKey) -> bool {
     }
     match (a.0, b.0) {
         (Value::Conic { ty }, Value::Conic { ty: ty2 }) => ty == ty2 && a.1 == b.1,
-        _ => same_value(a.0, b.0),
+        _ => a.1 == b.1 && same_value(a.0, b.0),
     }
 }
 

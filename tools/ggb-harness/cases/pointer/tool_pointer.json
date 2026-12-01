@@ -326,6 +326,67 @@
       ]
     },
     {
+      "name": "tool_complex_number_places_points",
+      "tool_mode": 72,
+      "initial_script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "f = Segment(A, B)",
+        "g = Line((1, 3), (3, 1))",
+        "h = Line((1, 1), (3, 3))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -2,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -2,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            -0.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            -0.01
+          ]
+        },
+        {
+          "t": 400,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.99
+          ]
+        },
+        {
+          "t": 460,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.99
+          ]
+        }
+      ]
+    },
+    {
       "name": "tool_attach_detach_redefines_point",
       "tool_mode": 67,
       "initial_script": [

@@ -325,7 +325,7 @@ fn hit_with_work(
                     .appearance(id)
                     .fill
                     .as_ref()
-                    .is_some_and(|fill| fill.pattern != 0);
+                    .is_some_and(|fill| fill.is_hatch());
                 ((!c.drawing_style(id).sector_outline_only || hatch)
                     && sector_contains(&part, tr.screen_to_world(p.0, p.1)))
                 .then_some(HitType::Filling)
@@ -474,10 +474,7 @@ fn hit_with_work(
 fn filled_by_edit(c: &Construction, id: Id) -> bool {
     let appearance = c.appearance(id);
     appearance.fill_opacity.is_some_and(|alpha| alpha > 0.0)
-        || appearance
-            .fill
-            .as_ref()
-            .is_some_and(|fill| fill.pattern != 0)
+        || appearance.fill.as_ref().is_some_and(|fill| fill.is_hatch())
         || c.dynamic_fill_opacity(id).is_some_and(|alpha| alpha > 0.0)
 }
 

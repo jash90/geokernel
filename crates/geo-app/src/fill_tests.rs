@@ -20,6 +20,12 @@ fn frames(script: &str, edits: &[(&str, Field, &str)], count: usize) -> (Workben
         wb.edit_property(&[(*label).to_string()], *field, raw, None)
             .unwrap_or_else(|e| panic!("{label} {field:?}: {e:?}"));
     }
+    let out = frames_of(&wb, count);
+    (wb, out)
+}
+
+/// `count` frames of a document, headless.
+fn frames_of(wb: &Workbench, count: usize) -> Vec<Frame> {
     let ctx = eframe::egui::Context::default();
     let mut out = Vec::new();
     for _ in 0..count {
@@ -61,7 +67,7 @@ fn frames(script: &str, edits: &[(&str, Field, &str)], count: usize) -> (Workben
             uploads,
         });
     }
-    (wb, out)
+    out
 }
 
 /// What a frame painted, and how many textures it uploaded besides the
@@ -344,4 +350,65 @@ fn an_angle_shows_its_marks() {
     let (_, plain) = frames(right, &[], 1);
     let (_, marked) = frames(right, &[("β", Field::AngleDecoration, "4")], 1);
     assert_eq!(of_kind(&marked[0], segment), of_kind(&plain[0], segment));
+}
+
+/// Pictures of 12 x 8 and 5 x 7 pixels.
+const PICTURES: &str = "$imageAsset(_66697273742e706e67, _89504e470d0a1a0a0000000d494844520000000c000000080802000000428689a60000001149444154789c63102c9f4910318c2a0200794a6c61e52114330000000049454e44ae426082)\n\
+$imageAsset(_7365636f6e642e706e67, _89504e470d0a1a0a0000000d49484452000000050000000708020000004fc510b90000001149444154789c6358a520808c1868cc07009ae81dcfb73ed2710000000049454e44ae426082)\n\
+pic = $image(_66697273742e706e67, 1, false, true, _, screen(10, 40))\n\
+pic2 = $image(_7365636f6e642e706e67, 1, false, true, _, screen(60, 40))\n";
+
+#[test]
+fn a_picture_fills_at_its_own_size_from_the_origin_of_the_view() {
+    use eframe::egui::Color32;
+    let mut wb =
+        Workbench::from_script(&format!("{PICTURES}{TRIANGLE}k = Circle(A, B)\n")).unwrap();
+    wb.set_scripts_allowed(true);
+    for line in [
+        "SetImage(q, pic)",
+        "SetImage(k, pic2)",
+        "SetFilling(q, 0.5)",
+        "Delete(pic)",
+        "Delete(pic2)",
+    ] {
+        wb.run_command(line).unwrap();
+    }
+    let drawn = frames_of(&wb, 2);
+    // The circle has no opacity, so nothing of it is filled.
+    let pictures = textured(&drawn[1]);
+    assert_eq!(pictures.len(), 1);
+    assert_eq!((drawn[0].uploads, drawn[1].uploads), (1, 0));
+    for v in &pictures[0].vertices {
+        let local = v.pos - CANVAS.min.to_vec2();
+        assert!((v.uv.x * 12.0 - local.x).abs() < 0.01, "{v:?}");
+        assert!((v.uv.y * 8.0 - local.y).abs() < 0.01, "{v:?}");
+        assert_eq!(v.color, Color32::WHITE.gamma_multiply(0.5));
+    }
+    // No white under the picture.
+    assert_eq!(meshes(&drawn[1]).len(), 1);
+    // An opaque circle is filled over its whole disc.
+    wb.run_command("SetFilling(k, 1)").unwrap();
+    let drawn = frames_of(&wb, 1);
+    assert_eq!(textured(&drawn[0]).len(), 2);
+    // A picture of the application fills with the colour of the object.
+    wb.run_command("SetImage(q, \"pause\")").unwrap();
+    let drawn = frames_of(&wb, 1);
+    assert_eq!(textured(&drawn[0]).len(), 1);
+}
+
+#[test]
+fn a_turtle_shows_its_picture_turned_in_place_of_the_animal() {
+    let mut wb = Workbench::from_script(&format!("{PICTURES}T = Turtle()\n")).unwrap();
+    wb.set_scripts_allowed(true);
+    for line in ["SetImage(T, pic)", "Delete(pic)", "Delete(pic2)"] {
+        wb.run_command(line).unwrap();
+    }
+    let drawn = frames_of(&wb, 1);
+    let pictures = textured(&drawn[0]);
+    assert_eq!(pictures.len(), 1);
+    assert!((area(pictures[0]) - 96.0).abs() < 0.01);
+    assert_eq!(
+        of_kind(&drawn[0], |shape| matches!(shape, Shape::Ellipse(_))),
+        0
+    );
 }

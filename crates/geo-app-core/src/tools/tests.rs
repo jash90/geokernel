@@ -12,6 +12,7 @@ fn place(line: &str, then: Outcome) -> Outcome {
     Outcome::Place {
         line: line.into(),
         at: None,
+        style: None,
         then: Box::new(then),
     }
 }
@@ -242,8 +243,10 @@ fn every_offered_tool_combination_runs_in_the_kernel() {
             let mut placed = Vec::new();
             let mut used = 0;
             for pick in picks {
-                let point_done =
-                    matches!(tool, Tool::Point | Tool::PointOnObject) && !placed.is_empty();
+                let point_done = matches!(
+                    tool,
+                    Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
+                ) && !placed.is_empty();
                 if point_done || !matches!(outcome, Outcome::Ignored | Outcome::Pending) {
                     break;
                 }
@@ -279,7 +282,10 @@ fn every_offered_tool_combination_runs_in_the_kernel() {
                 Outcome::Run(more) => more,
                 // The point tool is done once its point is placed.
                 Outcome::Pending
-                    if matches!(tool, Tool::Point | Tool::PointOnObject) && !placed.is_empty() =>
+                    if matches!(
+                        tool,
+                        Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
+                    ) && !placed.is_empty() =>
                 {
                     Vec::new()
                 }

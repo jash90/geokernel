@@ -38,6 +38,10 @@ python3 tools/ggb-harness/cases/make_equations.py  # rewrite cases/equations.jso
 python3 tools/ggb-harness/cases/make_complexnumbers.py  # rewrite cases/complexnumbers.json
 python3 tools/ggb-harness/cases/make_ggbscripts.py   # rewrite cases/ggbscripts.json (object scripts)
 python3 tools/ggb-harness/cases/make_scriptstyles.py   # rewrite cases/scriptstyles.json (style commands of scripts)
+python3 tools/ggb-harness/cases/make_setimage.py   # rewrite cases/setimage.json (SetImage)
+python3 tools/ggb-harness/cases/make_listindex.py   # rewrite cases/listindex.json (the selected element of a list)
+python3 tools/ggb-harness/cases/make_attachview.py  # rewrite cases/attachview.json (copies attached to a view)
+python3 tools/ggb-harness/cases/make_randomslider.py  # rewrite cases/randomslider.json (random sliders and UpdateConstruction)
 python3 tools/ggb-harness/cases/make_scriptviews.py   # rewrite cases/scriptviews.json (view commands of scripts)
 python3 tools/ggb-harness/cases/make_scriptobjects.py   # rewrite cases/scriptobjects.json (control, slider and list commands of scripts)
 python3 tools/ggb-harness/cases/make_scriptevents.py   # rewrite cases/scriptevents.json (drag-end and animation events of scripts)

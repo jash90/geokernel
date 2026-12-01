@@ -1,6 +1,6 @@
 use super::{
-    failure, flag, number, ExportError, ObjectStyle, RasterEntry, RasterReadOrder, Rounding,
-    SliderAnimation, SliderLayout, Writer,
+    failure, flag, number, ExportError, Fill, FillImage, ObjectStyle, RasterEntry, RasterReadOrder,
+    Rounding, SliderAnimation, SliderLayout, Writer,
 };
 use geo_kernel::algo::path::PathDef;
 use geo_kernel::kernel::image::{ImageCorner, ImagePlacement, RasterAsset};
@@ -646,7 +646,7 @@ impl<'a> Writer<'a> {
     }
 
     /// `<objColor>` with the opacity, the dynamic channels and the fill pattern.
-    fn color(&mut self, id: Id, saved: Option<&ObjectStyle>) -> Result<(), ExportError> {
+    fn color(&mut self, id: Id, saved: Option<&'a ObjectStyle>) -> Result<(), ExportError> {
         let c = self.c;
         let label = c.label(id);
         let rgb = c.drawing_style(id).color.or_else(|| match saved {
@@ -701,12 +701,26 @@ impl<'a> Writer<'a> {
             attrs.push(("colorSpace", dynamic.space.to_string()));
         }
         if let Some(fill) = saved.and_then(|style| style.fill.as_deref()) {
-            if fill.pattern != 0 || fill.hatch.is_some() {
-                attrs.push(("fillType", fill.pattern.to_string()));
-            }
-            if let Some([angle, distance]) = fill.hatch {
-                attrs.push(("hatchAngle", angle.to_string()));
-                attrs.push(("hatchDistance", distance.to_string()));
+            // `appendObjectColorXML`: an image is written by its name alone.
+            let image = fill.image.as_ref();
+            if let Some(image) = image.filter(|_| fill.pattern == Fill::IMAGE_PATTERN) {
+                let name = match image {
+                    FillImage::Raster(asset) => self.raster_name(
+                        asset,
+                        label,
+                        RasterReadOrder::Style(label, self.xml.buffer.len()),
+                    )?,
+                    FillImage::Internal(name) => name.clone(),
+                };
+                attrs.push(("image", name));
+            } else {
+                if fill.pattern != 0 || fill.hatch.is_some() {
+                    attrs.push(("fillType", fill.pattern.to_string()));
+                }
+                if let Some([angle, distance]) = fill.hatch {
+                    attrs.push(("hatchAngle", angle.to_string()));
+                    attrs.push(("hatchDistance", distance.to_string()));
+                }
             }
             if let Some(symbol) = &fill.symbol {
                 attrs.push(("fillSymbol", symbol.clone()));

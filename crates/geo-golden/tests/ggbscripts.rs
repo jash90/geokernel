@@ -4,6 +4,10 @@
 //! The `scriptviews` group: the commands that change the view.
 //! The `turtle` group: the turtle, its commands, playback and reload.
 //! The `buttons` group: buttons of a construction line and their scripts.
+//! The `listindex` group: the selected element of a list.
+//! The `attachview` group: copies attached to a view.
+//! The `randomslider` group: random sliders that take new values.
+//! The `setimage` group: the command that fills an object with a picture.
 
 use geo_golden::{gaps, model, repo_root, report};
 
@@ -75,6 +79,42 @@ fn scriptdata_matches_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("scriptdata-"));
     assert_eq!(cases.len(), 29);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn setimage_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("setimage-"));
+    assert_eq!(cases.len(), 6);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn listindex_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("listindex-"));
+    assert_eq!(cases.len(), 5);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn attachview_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("attachview-"));
+    assert_eq!(cases.len(), 7);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+#[test]
+fn randomslider_matches_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("randomslider-"));
+    assert_eq!(cases.len(), 2);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }

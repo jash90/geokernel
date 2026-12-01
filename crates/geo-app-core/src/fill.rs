@@ -13,6 +13,7 @@
 //! effect for an object, and the opacity it paints with.
 
 use crate::hatching::Pattern;
+pub use geo_import::export::FillImage;
 use geo_import::export::ObjectStyle;
 use geo_kernel::expr::Element;
 use geo_kernel::kernel::appearance::FillStyle;
@@ -31,6 +32,10 @@ pub struct Fill {
     pub symbol: Option<String>,
     /// `inverseFill`.
     pub inverse: bool,
+    /// The picture the object holds, which the image fill paints.
+    pub image: Option<FillImage>,
+    /// The name a command gave that picture (`FillStyle::image`).
+    pub image_name: Option<String>,
 }
 
 impl Fill {
@@ -83,14 +88,62 @@ pub fn is_inverse_fillable(c: &Construction, id: Id) -> bool {
     )
 }
 
-/// The fill in effect for `id`, or `None` when it cannot be filled. `saved`
-/// is the presentation of its file.
-pub fn fill(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<Fill> {
+/// The numbers the view draws as an area (`EuclidianDraw.newDrawable`),
+/// beside the charts.
+const DRAWN_NUMBERS: [&str; 9] = [
+    "Integral",
+    "NIntegral",
+    "IntegralBetween",
+    "LowerSum",
+    "UpperSum",
+    "LeftSum",
+    "RectangleSum",
+    "TrapezoidalSum",
+    "Slope",
+];
+
+/// `GeoElement.isFillable`: what a command takes as an object to fill.
+/// `definition` is the line that makes the object.
+pub fn takes_fill(c: &Construction, id: Id, definition: &str) -> bool {
+    use geo_kernel::Kind as K;
+    match c.kind(id) {
+        // `GeoNumeric.isFillable`: a drawn number that is no slider.
+        K::Number => {
+            matches!(c.def(id), geo_kernel::Def::Chart(_))
+                || geo_kernel::script::split_call(definition)
+                    .is_some_and(|(name, _)| DRAWN_NUMBERS.contains(&name))
+        }
+        K::Button | K::Image | K::PieChart | K::FunctionNVar => true,
+        K::Point => c.turtle(id).is_some(),
+        _ => is_fillable(c, id),
+    }
+}
+
+/// The picture `id` holds (`getFillImage`), whatever its fill shows.
+pub fn image(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<FillImage> {
+    match c
+        .appearance(id)
+        .fill
+        .as_ref()
+        .and_then(|f| f.image.as_ref())
+    {
+        Some(name) if name.starts_with(FillImage::INTERNAL_ROOT) => {
+            Some(FillImage::Internal(name.clone()))
+        }
+        Some(name) => c.image_asset(name).cloned().map(FillImage::Raster),
+        None => saved?.fill.as_ref()?.image.clone(),
+    }
+}
+
+/// The fill in effect for `id`, or `None` when it cannot be filled.
+/// `presentation` is what its file saved.
+pub fn fill(c: &Construction, presentation: Option<&ObjectStyle>, id: Id) -> Option<Fill> {
     if !is_fillable(c, id) {
         return None;
     }
     let edited: Option<&FillStyle> = c.appearance(id).fill.as_ref();
-    let saved: Option<&geo_import::export::Fill> = saved.and_then(|style| style.fill.as_deref());
+    let saved: Option<&geo_import::export::Fill> =
+        presentation.and_then(|style| style.fill.as_deref());
     let pattern = edited.map_or_else(|| saved.map_or(0, |fill| fill.pattern), |fill| fill.pattern);
     Some(Fill {
         pattern: Pattern::from_code(pattern)?,
@@ -109,6 +162,8 @@ pub fn fill(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<Fil
             .and_then(|fill| fill.inverse)
             .or_else(|| saved.and_then(|fill| fill.inverse))
             .unwrap_or(false),
+        image: image(c, presentation, id),
+        image_name: edited.and_then(|fill| fill.image.clone()),
     })
 }
 
@@ -181,6 +236,7 @@ mod tests {
                     hatch,
                     symbol: symbol.map(str::to_owned),
                     inverse: Some(inverse),
+                    image: None,
                 })),
                 ..Default::default()
             })
@@ -194,6 +250,8 @@ mod tests {
                 distance: 10,
                 symbol: None,
                 inverse: false,
+                image: None,
+                image_name: None,
             })
         );
         // What the file saved.
@@ -206,6 +264,8 @@ mod tests {
                 distance: 12,
                 symbol: None,
                 inverse: true,
+                image: None,
+                image_name: None,
             })
         );
         // A dialog edit changes what it names: the type, and the symbol a
@@ -217,6 +277,7 @@ mod tests {
             hatch: None,
             symbol: Some("$".into()),
             inverse: None,
+            image: None,
         });
         c.set_appearance(q, appearance).unwrap();
         assert_eq!(
@@ -227,13 +288,14 @@ mod tests {
                 distance: 12,
                 symbol: Some("$".into()),
                 inverse: true,
+                image: None,
+                image_name: None,
             })
         );
-        // An image fill is not a pattern the window paints.
-        assert_eq!(
-            fill(&c, saved(9, None, None, false).as_ref(), c.id("k").unwrap()),
-            None
-        );
+        // An image is no hatch: it shows with an opacity only.
+        let image = fill(&c, saved(9, None, None, false).as_ref(), c.id("k").unwrap()).unwrap();
+        assert_eq!(image.pattern, Pattern::Image);
+        assert!(!image.paints(0.0) && image.paints(0.5));
         // Objects that cannot be filled.
         assert!(fill(&c, None, c.id("s").unwrap()).is_none());
         assert!(fill(&c, None, c.id("f").unwrap()).is_none());

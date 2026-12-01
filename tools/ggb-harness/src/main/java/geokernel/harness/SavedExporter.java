@@ -197,6 +197,12 @@ public final class SavedExporter {
             } else if ("widget_icon".equals(action) && geo instanceof GeoButton button) {
                 String name = (String) step.get("file");
                 SavedImages.setIcon(button, name, imageAssets);
+            } else if ("fill_image".equals(action) && geo != null) {
+                // what `CmdSetImage` does with an image object
+                String name = (String) step.get("file");
+                SavedImages.addAsset(name, false, imageAssets);
+                geo.setFillType(FillType.IMAGE);
+                geo.setFillImage(name);
             } else if ("bar_image".equals(action) && geo instanceof ChartStyleGeo chart) {
                 String name = (String) step.get("file");
                 chart.getStyle().setBarFillType(FillType.IMAGE, 2);

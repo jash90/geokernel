@@ -1,0 +1,165 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "attachview-undo-001",
+      "group": "attachview",
+      "script": [
+        "A = (1, 2)",
+        "c = Circle(A, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "c_{1} = AttachCopyToView(c, 1)" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        { "action": "run", "line": "r = Radius(c_{1})", "reported": false, "message": null },
+        { "action": "run", "line": "ZoomIn(2)", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "redo" },
+        { "action": "run", "line": "Delete(c)", "reported": false, "message": null },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "label": "c_{1}",
+          "fields": [
+            "visible"
+          ],
+          "seen": { "visible": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82944.0, 82943.99999999997, 82943.99999999968, 0.0, -82943.9999999999, -165887.9999999999],
+            "midpoint": [0.9999999999999989, 1.9999999999999998],
+            "half_axes": [1.9999999999999996, 1.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82944.0, 82943.99999999997, 82943.99999999968, 0.0, -82943.9999999999, -165887.9999999999],
+            "midpoint": [0.9999999999999989, 1.9999999999999998],
+            "half_axes": [1.9999999999999996, 1.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 1.9999999999999996 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82943.99999999994, 82944.0, 484807.6799999996, 0.0, -194918.39999999985, -95385.59999999993],
+            "midpoint": [2.3499999999999996, 1.1499999999999992],
+            "half_axes": [0.9999999999999997, 0.9999999999999997],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 0.9999999999999997 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82944.0, 82943.99999999997, 82943.99999999968, 0.0, -82943.9999999999, -165887.9999999999],
+            "midpoint": [0.9999999999999989, 1.9999999999999998],
+            "half_axes": [1.9999999999999996, 1.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 1.9999999999999996 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82943.99999999994, 82944.0, 484807.6799999996, 0.0, -194918.39999999985, -95385.59999999993],
+            "midpoint": [2.3499999999999996, 1.1499999999999992],
+            "half_axes": [0.9999999999999997, 0.9999999999999997],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 0.9999999999999997 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82943.99999999994, 82944.0, 484807.6799999996, 0.0, -194918.39999999985, -95385.59999999993],
+            "midpoint": [2.3499999999999996, 1.1499999999999992],
+            "half_axes": [0.9999999999999997, 0.9999999999999997],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 0.9999999999999997 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "c_{1}": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [82943.99999999994, 82944.0, 484807.6799999996, 0.0, -194918.39999999985, -95385.59999999993],
+            "midpoint": [2.3499999999999996, 1.1499999999999992],
+            "half_axes": [0.9999999999999997, 0.9999999999999997],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "r": { "type": "number", "defined": true, "value": 0.9999999999999997 }
+        }
+      ]
+    }
+  ]
+}

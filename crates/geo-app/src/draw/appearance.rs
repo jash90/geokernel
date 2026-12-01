@@ -171,11 +171,12 @@ pub(super) fn point(painter: &Painter, pos: Pos2, color: Color32, radius: f32, s
 }
 
 pub(crate) fn line(painter: &Painter, points: [Pos2; 2], stroke: Stroke, style: i32) {
+    let width = stroke.width;
     let (dash, gap) = match style {
-        10 => (5.0, 4.0),
-        15 => (11.0, 6.0),
-        20 => (1.0, 4.0),
-        30 => (9.0, 4.0),
+        10 => (4.0 + width, 4.0),
+        15 => (8.0 + width, 8.0),
+        20 => (width, 3.0),
+        30 => (8.0 + width, 4.0),
         _ => {
             painter.line_segment(points, stroke);
             return;
@@ -219,7 +220,7 @@ pub(crate) fn line(painter: &Painter, points: [Pos2; 2], stroke: Stroke, style: 
         Shape::dashed_line_many_with_offset(
             &range,
             stroke,
-            &[dash * scale, scale],
+            &[dash * scale, width * scale],
             &[gap * scale, gap * scale],
             0.0,
             &mut shapes,

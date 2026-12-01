@@ -194,7 +194,8 @@ pub struct LineStyle {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Fill {
     /// Index of the pattern (`fillType`): 0 plain, 1 hatched, 2 cross-hatched,
-    /// 3 chessboard, 4 dotted, 5 honeycomb, 6 brick, 7 weaving, 8 symbols.
+    /// 3 chessboard, 4 dotted, 5 honeycomb, 6 brick, 7 weaving, 8 symbols,
+    /// 9 image.
     pub pattern: u8,
     /// `hatchAngle` in degrees and `hatchDistance` in pixels.
     pub hatch: Option<[i32; 2]>,
@@ -202,13 +203,28 @@ pub struct Fill {
     pub symbol: Option<String>,
     /// `inverseFill`.
     pub inverse: Option<bool>,
+    /// `image`.
+    pub image: Option<FillImage>,
+}
+
+/// The picture of an image fill.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FillImage {
+    Raster(std::sync::Arc<RasterAsset>),
+    /// A vector picture of the application, by its path: the reference
+    /// paints the plain fill for it (`HatchingHandler.setTexture`).
+    Internal(String),
+}
+
+impl FillImage {
+    /// The path the pictures of the application start with
+    /// (`GeoElementGraphicsAdapterD`).
+    pub const INTERNAL_ROOT: &'static str = "/org/geogebra";
 }
 
 impl Fill {
-    /// The last pattern the writer supports; an image fill needs an asset.
-    pub const MAX_PATTERN: u8 = 8;
     /// The index of the image fill.
-    pub const IMAGE_PATTERN: u8 = 9;
+    pub const IMAGE_PATTERN: u8 = geo_kernel::kernel::appearance::FillStyle::IMAGE;
     /// The distance of a hatch whose distance the reader never set.
     pub const DEFAULT_DISTANCE: i32 = 10;
 }

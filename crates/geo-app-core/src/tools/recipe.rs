@@ -49,7 +49,9 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
     let first = picks.first().copied();
     let has = |f: fn(Option<Kind>) -> bool| picks.iter().any(|&k| f(Some(k)));
     match tool {
-        Tool::Point | Tool::PointOnObject => n == 0 && cand.is_none_or(|kind| kind == Kind::Point),
+        Tool::Point | Tool::PointOnObject | Tool::ComplexNumber => {
+            n == 0 && cand.is_none_or(|kind| kind == Kind::Point)
+        }
         Tool::Relation => n < 2 && cand.is_some(),
         Tool::SegmentFixed => n == 0 && point(cand),
         Tool::AngleFixed => n < 2 && point(cand),
@@ -245,7 +247,9 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
     let first = picks.first().copied();
     let last = picks.last().copied();
     let done = match tool {
-        Tool::Point | Tool::PointOnObject | Tool::Roots | Tool::Extremum => n == 1,
+        Tool::Point | Tool::PointOnObject | Tool::ComplexNumber | Tool::Roots | Tool::Extremum => {
+            n == 1
+        }
         Tool::SegmentFixed => {
             return (n == 1).then_some(Finish::Ask(NumberRequest {
                 title: text::tool_caption(tool),
@@ -386,6 +390,7 @@ pub(super) fn build(
     let (rhs, name) = match tool {
         Tool::Point
         | Tool::PointOnObject
+        | Tool::ComplexNumber
         | Tool::Relation
         | Tool::AttachDetach
         | Tool::VectorPolygon => return lines,
@@ -628,7 +633,7 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
     let first = picks.first().copied();
     match (tool, n) {
         (Tool::Move, _) => Hint::DragPoint,
-        (Tool::Point | Tool::PointOnObject, _) => Hint::ClickToPlacePoint,
+        (Tool::Point | Tool::PointOnObject | Tool::ComplexNumber, _) => Hint::ClickToPlacePoint,
         (Tool::Relation, 0) => Hint::FirstObject,
         (Tool::Relation, _) => Hint::SecondObject,
         (Tool::SegmentFixed, _) => Hint::FirstEndOfSegment,

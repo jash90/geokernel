@@ -456,6 +456,11 @@ impl Workbench {
         if self.construction.id(&line).is_some() {
             return Ok(());
         }
+        if script::attaches_copy(&line) {
+            self.outside_tool_use(|w| w.attach_copy(&line))?;
+            self.history.push(input.trim());
+            return Ok(());
+        }
         let line = self.with_time(line)?;
         // The label is chosen once the open tool use is taken back, so that
         // it does not skip the labels of its points.
@@ -1712,6 +1717,11 @@ impl Workbench {
     }
 
     pub fn set_number(&mut self, id: Id, v: f64) -> bool {
+        self.put_number(id, v, true)
+    }
+
+    /// Sets a number; `fire` runs the update scripts.
+    fn put_number(&mut self, id: Id, v: f64, fire: bool) -> bool {
         if id.index() >= self.construction.len() {
             return false;
         }
@@ -1746,7 +1756,9 @@ impl Workbench {
         self.version += 1;
         self.trace_updates(&[id]);
         self.trace_moved = Some(label);
-        self.fire_update(&[id]);
+        if fire {
+            self.fire_update(&[id]);
+        }
         self.end_group(group);
         true
     }

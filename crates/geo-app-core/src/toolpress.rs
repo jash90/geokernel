@@ -840,7 +840,10 @@ impl App {
         let before = self.wb.construction().len();
         let outcome = self.tool_click(t, pos, reach);
         press.acted = !matches!(outcome, Outcome::Ignored);
-        if matches!(tool, Tool::Point | Tool::PointOnObject) {
+        if matches!(
+            tool,
+            Tool::Point | Tool::PointOnObject | Tool::ComplexNumber
+        ) {
             let c = self.wb.construction();
             press.point = match outcome {
                 // Only a placement that succeeded made the last object.
@@ -1124,6 +1127,43 @@ mod tests {
         let press = app.press_tool(&t(), at(1.0, 1.0), &r);
         assert_eq!(press.point, app.wb.construction().id("A"));
         assert_eq!(labels(&app), ["A", "B"]);
+    }
+
+    /// The complex number tool: a free point and one on a path are complex
+    /// numbers, an intersection is an ordinary point, and an existing point
+    /// is only selected. Each is one step that undo takes back.
+    #[test]
+    fn the_complex_number_tool_makes_complex_points() {
+        use geo_kernel::algo::point::CoordMode;
+        let mut app = app(
+            "A = (0, 0)\nB = (4, 0)\nf = Segment(A, B)\ng = Line((1, 3), (3, 1))\nh = Line((1, 1), (3, 3))\n",
+            Tool::ComplexNumber,
+        );
+        let before = labels(&app);
+        let mode = |app: &App, label: &str| {
+            let c = app.wb.construction();
+            c.coordinate_mode(c.id(label).unwrap())
+        };
+        click_tool(&mut app, -2.0, 1.0);
+        click_tool(&mut app, 1.0, 0.0);
+        click_tool(&mut app, 2.0, 2.0);
+        click_tool(&mut app, 4.0, 0.0);
+        assert_eq!(labels(&app)[before.len()..], ["z_{1}", "z_{2}", "C"]);
+        for label in ["z_{1}", "z_{2}"] {
+            assert_eq!(mode(&app, label), Some(CoordMode::Complex), "{label}");
+        }
+        assert_eq!(mode(&app, "C"), None);
+        assert_eq!(app.wb.undo_depth(), (3, 0));
+        let text = app.wb.snapshot_text();
+        for _ in 0..3 {
+            assert!(app.undo());
+        }
+        assert_eq!(labels(&app), before);
+        for _ in 0..3 {
+            assert!(app.redo());
+        }
+        assert_eq!(app.wb.snapshot_text(), text);
+        assert_eq!(mode(&app, "z_{2}"), Some(CoordMode::Complex));
     }
 
     /// The preview's free end jumps onto a point under the pointer, by the

@@ -1,0 +1,337 @@
+// Parts translated from GeoGebra, commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+// source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoAttachCopyToView.java
+// source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/CmdAttachCopyToView.java
+// Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
+
+//! `AttachCopyToView`: a copy of an object that keeps its place on the
+//! screen of a graphics view. The matrix of the copy is a hidden list whose
+//! cells follow the window of the view; the copy itself is what
+//! `ApplyMatrix` makes of the object.
+
+use super::measure::MeasureDef;
+use super::point::PointDef;
+use super::polygon::{count_arg, Count};
+use super::vector::VectorDef;
+use crate::kernel::{Construction, Def, Id, Kind, Value};
+use crate::script::split_call;
+
+pub const NAME: &str = "AttachCopyToView";
+
+/// The label of the hidden matrix.
+const MATRIX: &str = "\0attach";
+
+/// The second view before it is opened (`EuclidianSettings`): the left
+/// edge, the top edge and the scales.
+const CLOSED_VIEW: [f64; 4] = [-4.3, 6.3, 50.0, 50.0];
+
+/// The two world corners and the two screen points they belong to, then the
+/// number of the view.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AttachDef {
+    pub cell: u8,
+    pub view: u32,
+    pub points: [u32; 4],
+}
+
+impl AttachDef {
+    pub(crate) fn number(self) -> Id {
+        Id(self.view as usize)
+    }
+
+    pub(crate) fn inputs(self) -> impl Iterator<Item = Id> {
+        self.points
+            .into_iter()
+            .map(|id| Id(id as usize))
+            .chain([self.number()])
+    }
+
+    pub(crate) fn compute(self, c: &Construction) -> Option<Value> {
+        let window = match c.number(self.number()).unwrap_or(f64::NAN) as i32 {
+            0 => {
+                return Some(Value::Number(f64::from(u8::from(
+                    self.cell.is_multiple_of(4),
+                ))))
+            }
+            1 => {
+                let [left, _, _, top, xs, ys] = c.view();
+                [left, top, xs, ys]
+            }
+            2 => c
+                .second_view()
+                .map_or(CLOSED_VIEW, |[left, _, _, top, xs, ys]| [left, top, xs, ys]),
+            _ => return None,
+        };
+        let [left, top, xs, ys] = window;
+        let mut points = [(0.0, 0.0); 4];
+        for (point, id) in points.iter_mut().zip(self.points) {
+            *point = match c.value(Id(id as usize)) {
+                Value::Point { x, y } => (x, y),
+                _ => return None,
+            };
+        }
+        let [(x1, y1), (x3, y3), screen1, screen3] = points;
+        let world = |(x, y): (f64, f64)| (left + x / xs, top - y / ys);
+        let ((u1, v1), (u3, v3)) = (world(screen1), world(screen3));
+        // `MyMath.adjoint` of the rows (x1, y1, 1), (x3, y3, 1), (x1, y3, 1).
+        let adjoint = [
+            [0.0, -(x3 - x1), x3 * y3 - x1 * y3],
+            [-(y1 - y3), 0.0, -(x1 * y3 - x1 * y1)],
+            [y1 - y3, -(x1 - x3), x1 * y3 - x3 * y1],
+        ];
+        let rows = [[u1, u3, u1], [v1, v3, v3], [1.0, 1.0, 1.0]];
+        let (row, column) = (usize::from(self.cell / 3), usize::from(self.cell % 3));
+        let cell = (0..3).map(|k| rows[row][k] * adjoint[k][column]).sum();
+        Some(Value::Number(cell))
+    }
+}
+
+/// The four points that the command with two arguments takes from the
+/// window the view has now.
+pub fn corners(c: &Construction, view: f64) -> Result<[String; 4], String> {
+    let [xmin, xmax, ymin, ymax, xs, ys] = if view as i32 == 2 {
+        c.second_view().ok_or("there is no second graphics view")?
+    } else {
+        c.view()
+    };
+    let width = ((xmax - xmin) * xs).round();
+    let height = ((ymax - ymin) * ys).round();
+    Ok([
+        format!("({xmin}, {ymin})"),
+        format!("({xmax}, {ymax})"),
+        format!("(0, {height})"),
+        format!("({width}, 0)"),
+    ])
+}
+
+/// The object an argument names, or a hidden one made of its text.
+fn argument(c: &mut Construction, text: &str, kind: Option<Kind>) -> Result<Id, String> {
+    if let Some(id) = c.id(text) {
+        return match kind {
+            Some(kind) if c.kind(id) != kind => Err(format!("illegal argument `{text}`")),
+            _ => Ok(id),
+        };
+    }
+    let label = format!("\0arg{}", c.len());
+    if !crate::expr::argument_object(c, text, &label, kind.unwrap_or(Kind::List)) {
+        return Err(format!("illegal argument `{text}`"));
+    }
+    c.id(&label)
+        .ok_or_else(|| format!("illegal argument `{text}`"))
+}
+
+pub(crate) fn exec(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+) -> Option<Result<Option<Id>, String>> {
+    let (NAME, args) = split_call(rhs)? else {
+        return None;
+    };
+    let checkpoint = c.checkpoint();
+    let result = attach(c, name, &args);
+    if result.is_err() {
+        c.discard_since(checkpoint);
+    }
+    Some(result)
+}
+
+fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>, String> {
+    if !matches!(args.len(), 2 | 6) {
+        return Err(format!("`{NAME}` takes 2 or 6 argument(s)"));
+    }
+    let object = args[0];
+    let view = args[1];
+    let src = argument(c, object, None)?;
+    let kind = c.kind(src);
+    if !matches!(
+        kind,
+        Kind::Point
+            | Kind::Vector
+            | Kind::Line
+            | Kind::Segment
+            | Kind::Circle
+            | Kind::Conic
+            | Kind::Polygon
+            | Kind::PolyLine
+            | Kind::Curve
+            | Kind::Function
+            | Kind::Image
+            | Kind::List
+    ) {
+        return Err(format!("illegal argument `{object}`"));
+    }
+    let view = view_count(c, view)?;
+    let points = match &args[2..] {
+        [] => corners(c, view.value(c))?,
+        points => std::array::from_fn(|k| points[k].to_owned()),
+    };
+    let view = match view {
+        Count::Object(id) => id,
+        Count::Literal(v) => {
+            let label = format!("\0arg{}", c.len());
+            c.add(&label, Def::Number(v)).map_err(|e| e.to_string())?
+        }
+    };
+    let view = u32::try_from(view.0).map_err(|_| "too many objects")?;
+    let mut ids = [0; 4];
+    for (id, text) in ids.iter_mut().zip(&points) {
+        let point = argument(c, text, Some(Kind::Point))?;
+        *id = u32::try_from(point.0).map_err(|_| "too many objects")?;
+    }
+    let mut cells = Vec::with_capacity(9);
+    for cell in 0..9 {
+        let label = format!("\0cell{}", c.len());
+        let def = MeasureDef::Attach(AttachDef {
+            cell,
+            view,
+            points: ids,
+        });
+        c.add(&label, Def::Measure(def))
+            .map_err(|e| e.to_string())?;
+        cells.push(label);
+    }
+    let source = src;
+    let src = c.label(source).to_owned();
+    if kind == Kind::Function {
+        let [d, _, e, _, f, g, _, _, w] = &cells[..] else {
+            unreachable!("there are nine cells")
+        };
+        let line =
+            format!("{name}(x) = {src}(x * ({w} / {d}) - {e} / {d}) * ({f} / {w}) + {g} / {w}");
+        return crate::script::exec(c, &line);
+    }
+    let label = format!("{MATRIX}{}", c.len());
+    let rows = cells
+        .chunks(3)
+        .map(|row| format!("{{{}}}", row.join(", ")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    if !crate::expr::argument_object(c, &format!("{{{rows}}}"), &label, Kind::List) {
+        return Err(format!("`{NAME}` cannot make its matrix"));
+    }
+    let matrix = c.id(&label).ok_or("the matrix was just added")?;
+    if kind == Kind::Segment {
+        let ends = ["1", "2"].map(|end| segment_end(c, matrix, &src, end));
+        let [a, b] = ends;
+        return c
+            .add(name, Def::Segment(a?, b?))
+            .map(Some)
+            .map_err(|e| e.to_string());
+    }
+    if matches!(kind, Kind::Polygon | Kind::PolyLine) {
+        // The vertices of the copy have no labels.
+        let def = Def::Vector(VectorDef::ApplyMatrix {
+            matrix,
+            src: source,
+            kind,
+        });
+        return c.add(name, def).map(Some).map_err(|e| e.to_string());
+    }
+    let line = format!("{name} = ApplyMatrix({}, {src})", c.label(matrix));
+    crate::script::exec(c, &line)
+}
+
+/// Whether the list is the matrix of a copy.
+pub(crate) fn is_matrix(c: &Construction, list: Id) -> bool {
+    c.label(list).starts_with(MATRIX)
+}
+
+/// The image of an end of a segment.
+fn segment_end(c: &mut Construction, matrix: Id, segment: &str, end: &str) -> Result<Id, String> {
+    let def = PointDef::parse_segment_vertex(c, "Vertex", &[segment, end])
+        .ok_or("the segment has no ends")??;
+    let mut add = |def| {
+        let label = format!("\0arg{}", c.len());
+        c.add(&label, def).map_err(|e| e.to_string())
+    };
+    let src = add(Def::Point(def))?;
+    add(Def::Vector(VectorDef::ApplyMatrix {
+        matrix,
+        src,
+        kind: Kind::Point,
+    }))
+}
+
+/// The number of the view; an undefined constant counts as 0, which the
+/// copy of the reference reads as `(int) NaN`.
+fn view_count(c: &mut Construction, text: &str) -> Result<Count, String> {
+    if let Ok(count) = count_arg(c, text) {
+        return Ok(count);
+    }
+    let illegal = || format!("`{NAME}` needs the number of a view");
+    if let Some(id) = c.id(text) {
+        if c.kind(id) != Kind::Boolean {
+            return Err(illegal());
+        }
+        let label = format!("\0arg{}", c.len());
+        let line = format!("If({text}, 1, 0)");
+        return crate::expr::argument_object(c, &line, &label, Kind::Number)
+            .then(|| c.id(&label).map(Count::Object))
+            .flatten()
+            .ok_or_else(illegal);
+    }
+    if text == "?" {
+        return Ok(Count::Literal(0.0));
+    }
+    argument(c, text, Some(Kind::Number))
+        .map(Count::Object)
+        .map_err(|_| illegal())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::kernel::{Kind, Value};
+    use crate::script::{exec, load};
+
+    #[test]
+    fn a_copy_stays_on_the_screen() {
+        let mut c =
+            load("A = (1, 2)\nf(x) = x^2\nL = {A, (3, 1)}\ns = Segment(A, (4, 1))").unwrap();
+        c.set_view(-4.3, 11.7, -5.7, 6.3, 50.0, 50.0);
+        for line in [
+            "B = AttachCopyToView(A, 1)",
+            "g = AttachCopyToView(f, 1)",
+            "y1 = g(0)",
+            "M = AttachCopyToView(L, 1)",
+            "t = AttachCopyToView(s, 1)",
+            "C = AttachCopyToView((3, 4), 1)",
+            "D = AttachCopyToView(A, 0)",
+        ] {
+            exec(&mut c, line).unwrap_or_else(|e| panic!("{line}: {e}"));
+        }
+        assert_eq!(c.kind(c.id("g").unwrap()), Kind::Function);
+        let point =
+            |c: &crate::kernel::Construction, label: &str| match c.value(c.id(label).unwrap()) {
+                Value::Point { x, y } => (x, y),
+                other => panic!("{label} is {other:?}"),
+            };
+        let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() + (a.1 - b.1).abs() < 1e-9;
+        assert!(near(point(&c, "B"), (1.0, 2.0)));
+        c.set_view(-3.3, 12.7, -5.7, 6.3, 50.0, 50.0);
+        assert!(near(point(&c, "B"), (2.0, 2.0)));
+        assert!(near(point(&c, "C"), (4.0, 4.0)));
+        assert!(near(point(&c, "D"), (1.0, 2.0)));
+        assert!((c.number(c.id("y1").unwrap()).unwrap() - 1.0).abs() < 1e-9);
+        let Value::Segment { x1, x2, .. } = c.value(c.id("t").unwrap()) else {
+            panic!("t is no segment");
+        };
+        assert!(near((x1, x2), (2.0, 5.0)));
+    }
+
+    #[test]
+    fn arguments_that_do_not_fit_are_refused() {
+        let mut c = load("A = (1, 2)\nt = \"text\"\nn = 3").unwrap();
+        let before = c.len();
+        for line in [
+            "B = AttachCopyToView(A)",
+            "B = AttachCopyToView(A, t)",
+            "B = AttachCopyToView(t, 1)",
+            "B = AttachCopyToView(n, 1)",
+            "B = AttachCopyToView(A, 1, A, n, A, A)",
+            "B = AttachCopyToView(A, 2)",
+        ] {
+            assert!(exec(&mut c, line).is_err(), "{line}");
+            assert_eq!(c.len(), before, "{line}");
+        }
+    }
+}

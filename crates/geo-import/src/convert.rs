@@ -312,19 +312,33 @@ pub(crate) fn convert_tool(
             }
         }
         if let Some(fill) = saved_style.fill.as_deref_mut() {
-            if fill.pattern > crate::export::Fill::MAX_PATTERN {
-                c.out
-                    .notes
-                    .push(format!("the image fill of `{label}` is not kept"));
-                fill.pattern = 0;
+            use crate::export::{Fill, FillImage};
+            let image = match fill.image.take() {
+                Some(FillImage::Internal(name)) if name.starts_with(FillImage::INTERNAL_ROOT) => {
+                    Ok(FillImage::Internal(name))
+                }
+                Some(FillImage::Internal(name)) => assets
+                    .load(&mut c.kernel, archive, &name)
+                    .map(FillImage::Raster),
+                other => other.ok_or_else(|| "no image is named".into()),
+            };
+            match image {
+                Ok(image) => fill.image = Some(image),
+                Err(reason) if fill.pattern == Fill::IMAGE_PATTERN => {
+                    c.out.notes.push(format!(
+                        "the image fill of `{label}` is not kept: {}",
+                        quote(&reason)
+                    ));
+                    fill.pattern = 0;
+                }
+                Err(_) => {}
             }
         }
         if c.kernel.kind(id) == Kind::Sector {
             style.sector_outline_only = saved_style.alpha.is_some_and(|alpha| alpha <= 0.0)
-                && saved_style
-                    .fill
-                    .as_ref()
-                    .is_none_or(|fill| fill.pattern == 0);
+                && saved_style.fill.as_ref().is_none_or(|fill| {
+                    matches!(fill.pattern, 0 | crate::export::Fill::IMAGE_PATTERN)
+                });
         }
         // A caption taken from a text that is not there is dropped, as the
         // reference reader drops it.

@@ -44,6 +44,7 @@ import org.geogebra.common.kernel.RelationNumerical;
 import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.advanced.AlgoLeftRightSide;
+import org.geogebra.common.kernel.algos.AlgoAttachCopyToView;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircle;
 import org.geogebra.common.kernel.algos.AlgoConicPartCircumcircle;
 import org.geogebra.common.kernel.algos.AlgoConicPartConicPoints;
@@ -865,6 +866,9 @@ final class Session {
         all.put("knob_size", geo instanceof GeoNumeric number ? number.getSliderBlobSize() : null);
         all.put("animating", geo.isAnimating());
         all.put("fill_type", geo.getFillType().name());
+        all.put("fill_image", geo.getImageFileName());
+        all.put("fillable", geo.isFillable());
+        all.put("selected_index", geo instanceof GeoList list ? list.getSelectedIndex() : null);
         all.put("selectable", geo.isSelectionAllowed(null));
         all.put("random", geo instanceof GeoNumeric number ? number.isRandom() : null);
         boolean slider = geo instanceof GeoNumeric number && number.isIntervalMinActive();
@@ -2024,6 +2028,11 @@ final class Session {
         }
         if (circles.contains(geo) && !geo.isDefined()) {
             return "circle";
+        }
+        // the copy of a circle is a circle or an ellipse as the window wants
+        if (geo instanceof GeoConic && !(geo instanceof GeoConicPart)
+                && geo.getParentAlgorithm() instanceof AlgoAttachCopyToView) {
+            return "conic";
         }
         return conics.contains(geo) ? "conic" : typeOf(geo);
     }

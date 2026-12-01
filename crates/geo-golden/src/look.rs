@@ -4,7 +4,7 @@
 use geo_app_core::app::Decor;
 use geo_app_core::view::{Camera, ScaleLimits};
 use geo_app_core::workbench::Workbench;
-use geo_import::export::ObjectStyle;
+use geo_import::export::{FillImage, ObjectStyle};
 use geo_kernel::kernel::turtle::TurtleStep;
 use geo_kernel::Kind;
 use serde_json::{json, Value};
@@ -40,6 +40,12 @@ pub(crate) fn open_default_view(document: &mut Workbench) {
         grid: false,
         axes: true,
     });
+}
+
+/// The objects that read the window follow it, as on a frame of the app.
+pub(crate) fn publish_view(document: &mut Workbench) {
+    let (width, height) = document.view_size();
+    document.set_view(document.current_view().transform(width, height));
 }
 
 pub(crate) fn check(
@@ -134,9 +140,27 @@ fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value,
             .point_size
             .or((c.kind(id) == Kind::Point).then_some(DEFAULT_POINT_SIZE))),
         "point_style" => json!(style.point_style),
-        // `GeoTurtle.getFillType`
-        "fill_type" if c.turtle(id).is_some() => json!("IMAGE"),
+        // `GeoTurtle.getFillType`, `GeoButton.getFillType`
+        "fill_type" if c.turtle(id).is_some() || c.kind(id) == Kind::Button => json!("IMAGE"),
         "fill_type" => json!(FILL_TYPES[usize::from(style.fill.map_or(0, |fill| fill.pattern))]),
+        "selected_index" => json!(document.selected_index(id)),
+        "fillable" => json!(document.takes_fill(id)),
+        "fill_image" => json!(match style.fill.and_then(|fill| fill.image) {
+            Some(FillImage::Internal(name)) => name,
+            // the archive of a reload names the pictures anew
+            Some(FillImage::Raster(asset)) => c
+                .images()
+                .find(|(_, image)| {
+                    c.image_asset(&image.name)
+                        .is_some_and(|own| own.bytes() == asset.bytes())
+                })
+                .map(|(_, image)| image.name.to_string())
+                .unwrap_or_default(),
+            None => c
+                .image(id)
+                .map(|image| image.name.to_string())
+                .unwrap_or_default(),
+        }),
         "decoration" => json!(style.decoration.unwrap_or_default()),
         "start_style" | "end_style" => {
             let end = style.ends[usize::from(field == "end_style")];

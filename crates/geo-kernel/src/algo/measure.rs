@@ -119,6 +119,8 @@ pub enum MeasureDef {
     AxisStep {
         y: bool,
     },
+    /// A cell of the matrix of `AttachCopyToView`.
+    Attach(super::attach::AttachDef),
 }
 
 /// `-eps < v < eps` (GeoGebra's `DoubleUtil.isZero`).
@@ -451,6 +453,7 @@ impl Group for MeasureDef {
             }
             // The view is not an object; `set_view` recomputes these.
             MeasureDef::AxisStep { .. } => Parents::none(),
+            MeasureDef::Attach(def) => Parents::of(&def.inputs().collect::<Vec<_>>()),
         }
     }
 
@@ -503,6 +506,11 @@ impl Group for MeasureDef {
                 Ok(())
             }
             MeasureDef::AxisStep { .. } => Ok(()),
+            MeasureDef::Attach(def) => def
+                .points
+                .iter()
+                .try_for_each(|&id| c.expect(Id(id as usize), POINT))
+                .and_then(|()| c.expect(def.number(), super::NUMBER_OR_ANGLE)),
             MeasureDef::DistanceLines(g, h) => {
                 c.expect(g, CARRIERS)?;
                 c.expect(h, CARRIERS)
@@ -540,6 +548,7 @@ impl Group for MeasureDef {
                 number(f64::from(step + 1))
             }
             MeasureDef::AxisStep { y } => number(axis_grid_step(c.view(), y)),
+            MeasureDef::Attach(def) => def.compute(c),
             MeasureDef::CartesianCurve {
                 coordinates,
                 bounds: [a, b],

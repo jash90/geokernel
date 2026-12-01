@@ -36,8 +36,8 @@
 //! bytes, and tags nest at most [`MAX_DEPTH`] deep.
 
 use crate::export::{
-    DynamicColor, Fill, LineStyle, ObjectStyle, Rounding, SegmentEnd, SliderAnimation, SliderFlags,
-    SliderLayout,
+    DynamicColor, Fill, FillImage, LineStyle, ObjectStyle, Rounding, SegmentEnd, SliderAnimation,
+    SliderFlags, SliderLayout,
 };
 use crate::{ImportError, SavedCasRow, Settings};
 use geo_kernel::kernel::control::ControlScript;
@@ -654,7 +654,9 @@ fn read_fill(
             fill.symbol = Some(symbol);
             touched = true;
         }
-        if read("image")?.is_some() {
+        if let Some(name) = read("image")? {
+            // Every name until the archive is read.
+            fill.image = Some(FillImage::Internal(name));
             fill.pattern = Fill::IMAGE_PATTERN;
             touched = true;
         }
@@ -1393,9 +1395,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     }
                 }
                 "file"
-                    if element
-                        .as_ref()
-                        .is_some_and(|el| matches!(el.kind.as_str(), "button" | "textfield")) =>
+                    if element.as_ref().is_some_and(|el| {
+                        matches!(el.kind.as_str(), "button" | "textfield" | "turtle")
+                    }) =>
                 {
                     charge(&mut doc, 1)?;
                     element.as_mut().expect("checked above").widget_icon = attr(e, "name")?;
@@ -1432,9 +1434,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     });
                 }
                 "eqnStyle"
-                    if element
-                        .as_ref()
-                        .is_some_and(|el| matches!(el.kind.as_str(), "line" | "ray" | "conic")) =>
+                    if element.as_ref().is_some_and(|el| {
+                        matches!(el.kind.as_str(), "line" | "ray" | "conic" | "conicpart")
+                    }) =>
                 {
                     let style = attr(e, "style")?;
                     let parameter = attr(e, "parameter")?;

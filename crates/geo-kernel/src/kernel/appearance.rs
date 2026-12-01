@@ -33,6 +33,9 @@ pub struct Appearance {
     /// Whether the object leaves a trace.
     pub trace: Option<bool>,
     pub input_rounding: Option<super::control::NumberRounding>,
+    /// The selected element of a drop-down list, from 0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selected_index: Option<i32>,
     pub edited_layer: bool,
     pub edited_thickness: bool,
     pub edited_slider: bool,
@@ -49,17 +52,33 @@ impl Appearance {
 
 /// The interior pattern of an object, as the fill attributes of `<objColor>`
 /// save it (`fillType`, `hatchAngle`, `hatchDistance`, `fillSymbol`,
-/// `inverseFill`). A dialog edit stores the whole record as it is in effect.
+/// `inverseFill`, `image`). A dialog edit stores the whole record as it is in
+/// effect.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FillStyle {
     /// 0 plain, 1 hatched, 2 cross-hatched, 3 chessboard, 4 dotted,
-    /// 5 honeycomb, 6 brick, 7 weaving, 8 symbols.
+    /// 5 honeycomb, 6 brick, 7 weaving, 8 symbols, 9 image.
     pub pattern: u8,
     /// The angle in degrees and the distance in pixels of a hatch.
     pub hatch: Option<[i32; 2]>,
     pub symbol: Option<String>,
     pub inverse: Option<bool>,
+    /// The raster asset a command gave the object (`graphicsadapter`'s file
+    /// name), or the path of a built-in picture. `None` keeps the image the
+    /// file saved. It stays on the object whatever the pattern is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+}
+
+impl FillStyle {
+    /// The index of the image fill (`FillType.IMAGE`).
+    pub const IMAGE: u8 = 9;
+
+    /// `FillType.isHatch`: every pattern but the plain fill and the image.
+    pub fn is_hatch(&self) -> bool {
+        self.pattern != 0 && self.pattern != Self::IMAGE
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -152,6 +171,7 @@ static DEFAULT: Appearance = Appearance {
     playback: None,
     trace: None,
     input_rounding: None,
+    selected_index: None,
     edited_layer: false,
     edited_thickness: false,
     edited_slider: false,
@@ -237,6 +257,12 @@ impl Construction {
             image.style.interpolate = style.image_interpolate.unwrap_or(image.style.interpolate);
             if let Some(alpha) = style.fill_opacity {
                 image.style.alpha = alpha.clamp(0.0, 1.0) as f32;
+            }
+            // `setFillImage` of an image changes the picture it shows. Its
+            // name stays the one of its line.
+            let name = style.fill.as_ref().and_then(|fill| fill.image.as_deref());
+            if let Some((_, asset)) = name.and_then(|name| self.images.assets.get(name)) {
+                image.asset = asset.clone();
             }
         }
         if style.playback != self.appearance(id).playback {

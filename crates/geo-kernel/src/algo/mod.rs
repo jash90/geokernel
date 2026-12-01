@@ -19,6 +19,7 @@
 pub(crate) mod analysis;
 
 pub mod arc;
+pub mod attach;
 pub mod basic;
 pub mod calculus;
 pub mod charts;
