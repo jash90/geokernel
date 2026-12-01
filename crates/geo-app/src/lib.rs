@@ -13,6 +13,7 @@ mod cas;
 pub mod cli;
 mod curves;
 mod draw;
+mod files;
 mod floating;
 mod geom;
 mod gif;
@@ -37,6 +38,7 @@ mod tool_icons;
 mod toolbar;
 mod trace;
 mod views;
+mod windows;
 
 #[cfg(test)]
 mod animation_tests;
@@ -67,6 +69,8 @@ mod move_key_tests;
 #[cfg(test)]
 mod render_tests;
 #[cfg(test)]
+mod save_bytes_tests;
+#[cfg(test)]
 mod trace_tests;
 #[cfg(test)]
 mod ui_bench;
@@ -81,10 +85,11 @@ use geo_app_core::{
     arc, describe, gesture, highlight, hit, interact, labelpos, layout, shape, style, ticks, tools,
     view, workbench,
 };
+pub use windows::{SIZE, TITLE};
 
-/// The window around the application state (the state type lives in the
+/// The windows around the application states (the state type lives in the
 /// core crate, so the eframe trait needs a local type).
-pub struct Window(App);
+pub struct Window(windows::Windows);
 
 impl Window {
     /// The window for `wb` with the input profile `metrics`, set up in the
@@ -100,23 +105,31 @@ impl Window {
         configure(&cc.egui_ctx, &metrics);
         let mut app = App::new(wb, load_error);
         app.set_metrics(metrics);
-        Window(app)
+        Window(windows::Windows::new(app, metrics))
     }
 
     /// Sets where the preferences are kept.
-    pub fn with_preferences(mut self, store: Option<geo_app_core::preferences::Store>) -> Self {
-        self.0.preferences = store;
+    pub fn with_preferences(self, store: Option<geo_app_core::preferences::Store>) -> Self {
+        self.0.set_preferences(store);
         self
     }
 
-    /// Sets the source path used to seed the Save As dialog. A table is
-    /// imported into the sheet instead.
-    pub fn with_source_path(mut self, path: Option<std::path::PathBuf>) -> Self {
-        match path {
+    /// Sets the file of the document, which seeds the Save As dialog. A
+    /// table is imported into the sheet instead.
+    pub fn with_source_path(self, path: Option<std::path::PathBuf>) -> Self {
+        self.0.with_first(|app| match path {
             Some(path) if geo_app_core::spreadsheet::is_table_file(&path) => {
-                self.0.import_spreadsheet_file(&path);
+                app.import_spreadsheet_file(&path);
             }
-            path => self.0.source_path = path,
+            path => app.document_loaded(path.as_deref()),
+        });
+        self
+    }
+
+    /// Opens more windows, one for each file.
+    pub fn with_windows(self, files: &[std::path::PathBuf]) -> Self {
+        for file in files {
+            self.0.open(file);
         }
         self
     }
@@ -135,6 +148,6 @@ fn configure(ctx: &egui::Context, metrics: &Metrics) {
 
 impl eframe::App for Window {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        app::show(&mut self.0, ui);
+        self.0.show(ui);
     }
 }

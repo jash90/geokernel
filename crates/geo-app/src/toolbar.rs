@@ -214,16 +214,7 @@ fn flat_button(
 fn main_menu(app: &mut App, button: &Response) {
     egui::Popup::menu(button).show(|ui| {
         ui.set_min_width(200.0);
-        ui.menu_button(text::label(Label::File), |ui| {
-            if ui.button(text::label(Label::SaveAsGgb)).clicked() {
-                app.save_path = Some(crate::app::default_save_path(app.source_path.as_deref()));
-                ui.close();
-            }
-            if ui.button("Eksportuj animowany GIF…").clicked() {
-                crate::gif_export::open(app);
-                ui.close();
-            }
-        });
+        ui.menu_button(text::label(Label::File), |ui| crate::files::menu(app, ui));
         ui.menu_button("Narzędzia", |ui| crate::tool_dialog::menu(app, ui));
         ui.menu_button(text::label(Label::Edit), |ui| {
             crate::shortcuts::edit_menu(app, ui)

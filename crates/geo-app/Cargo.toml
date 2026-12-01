@@ -30,10 +30,11 @@ geo-app-core = { path = "../geo-app-core" }
 # Default features are off to avoid pulling in glow and the web
 # helpers. We want the wgpu renderer and the bundled fonts everywhere.
 eframe = { version = "0.37.0", default-features = false, features = ["wgpu", "default_fonts"] }
+png = "0.18"
 vello_cpu = { version = "0.2.0", default-features = false, features = ["std"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
-eframe = { version = "0.37.0", default-features = false, features = ["accesskit"] }
+eframe = { version = "0.37.0", default-features = false, features = ["accesskit", "clipboard"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -176,6 +176,8 @@ pub struct App {
     pub save_path: Option<String>,
     /// Path of the document opened into this window.
     pub source_path: Option<std::path::PathBuf>,
+    /// The File menu and what it waits for.
+    pub files: crate::files::Files,
     pub decor: Decor,
     /// The object under the pointer in the drawing area.
     pub hovered: Option<Id>,
@@ -401,6 +403,7 @@ impl App {
             save_error: None,
             save_path: None,
             source_path: None,
+            files: Default::default(),
             decor,
             hovered: None,
             focus_input: false,

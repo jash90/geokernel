@@ -366,6 +366,23 @@ fn manage(app: &mut App, ui: &mut Ui, manager: &mut Manager) -> bool {
     ui.button("Zamknij").clicked()
 }
 
+/// Adds the tools of a file to the document; what was left out is an error.
+pub(crate) fn open_tools(app: &mut App, path: &Path) -> Result<(), String> {
+    let bytes = read(
+        &path.to_string_lossy(),
+        geo_app_core::tool_dialog::MAX_BYTES,
+    )?;
+    let notes = app
+        .wb
+        .open_custom_tools(&bytes)
+        .map_err(|why| geo_app_core::errors::polish(&why))?;
+    if notes.is_empty() {
+        Ok(())
+    } else {
+        Err(notes.join("\n"))
+    }
+}
+
 fn ggt_path(text: &str) -> std::path::PathBuf {
     let path = Path::new(text.trim());
     if path

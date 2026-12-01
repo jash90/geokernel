@@ -21,42 +21,54 @@ pub(crate) fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
         app.import_spreadsheet_file(path);
         return;
     }
+    if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("ggt"))
+    {
+        app.load_error = crate::tool_dialog::open_tools(app, path).err();
+        return;
+    }
     match crate::cli::load_into(&mut app.wb, path) {
         Ok(()) => {
-            app.load_error = None;
-            app.properties = None;
-            app.options = None;
-            app.property_selection.clear();
-            app.show_cas = app.wb.cas_visible_on_open();
-            app.show_spreadsheet = app
-                .wb
-                .spreadsheet_view()
-                .and_then(|view| view.visible)
-                .unwrap_or(false);
-            app.save_error = None;
-            app.cancel_cas_edit();
-            app.protocol = Default::default();
-            app.sync_spreadsheet_document();
-            app.input_box_edit = None;
-            app.inspector = None;
-            app.input_box_rects.clear();
-            ctx.memory_mut(|memory| {
-                if let Some(id) = memory.focused() {
-                    memory.surrender_focus(id);
-                }
-            });
-            app.source_path = Some(path.into());
-            app.reset_views();
-            if app.wb.file_view().is_some() {
-                app.decor = geo_app_core::app::Decor::for_document(&app.wb);
-            }
-            app.drag = None;
-            // The tool's picks belonged to the other document.
-            app.reset_tool();
-            app.view_request = Some(ViewRequest::Initial);
+            show_document(app, ctx);
+            app.document_loaded(Some(path));
         }
         Err(e) => app.load_error = Some(e),
     }
+}
+
+/// The window turns to the document that was just loaded.
+pub(crate) fn show_document(app: &mut App, ctx: &egui::Context) {
+    app.load_error = None;
+    app.properties = None;
+    app.options = None;
+    app.property_selection.clear();
+    app.show_cas = app.wb.cas_visible_on_open();
+    app.show_spreadsheet = app
+        .wb
+        .spreadsheet_view()
+        .and_then(|view| view.visible)
+        .unwrap_or(false);
+    app.save_error = None;
+    app.cancel_cas_edit();
+    app.protocol = Default::default();
+    app.sync_spreadsheet_document();
+    app.input_box_edit = None;
+    app.inspector = None;
+    app.input_box_rects.clear();
+    ctx.memory_mut(|memory| {
+        if let Some(id) = memory.focused() {
+            memory.surrender_focus(id);
+        }
+    });
+    app.reset_views();
+    if app.wb.file_view().is_some() {
+        app.decor = geo_app_core::app::Decor::for_document(&app.wb);
+    }
+    app.drag = None;
+    // The tool's picks belonged to the other document.
+    app.reset_tool();
+    app.view_request = Some(ViewRequest::Initial);
 }
 
 pub(crate) fn file_notices(app: &mut App, ui: &mut Ui) {
@@ -134,6 +146,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         || app.animation_export.is_some()
         || app.tool_dialog.is_some()
         || app.save_path.is_some()
+        || app.files.asking()
     {
         return;
     }
@@ -180,9 +193,8 @@ fn region(app: &mut App, ui: &mut Ui, rect: Rect, salt: &str, f: impl FnOnce(&mu
 /// Lays out the whole window into `ui`.
 pub fn show(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned())) {
-        open(app, &ctx, &path);
-    }
+    crate::files::take_dropped(app, &ctx);
+    crate::files::run(app, &ctx);
     app.sync_spreadsheet_document();
     let _format = geo_app_core::describe::in_format(app.wb.number_format());
     if !app.modal() {
@@ -263,12 +275,14 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     relation_dialog(app, &ctx);
     control_dialog(app, &ctx);
     save_dialog(app, &ctx);
+    crate::files::dialogs(app, &ctx);
     crate::gif_export::dialog(app, &ctx);
     crate::tool_dialog::show(app, &ctx);
     image_dialog(app, &ctx);
     function_inspector(app, &ctx);
     crate::properties::show(app, ui);
     crate::options::show(app, ui);
+    app.track_changes();
 }
 
 fn save_dialog(app: &mut App, ctx: &egui::Context) {
@@ -301,18 +315,10 @@ fn save_dialog(app: &mut App, ctx: &egui::Context) {
     });
     let (save, cancel) = response.inner;
     if save {
-        app.save_error = None;
-        let path = ggb_path(Path::new(path.trim()));
-        if let Err(error) = save_to(app, &path) {
-            app.save_error = Some(format!(
-                "{} ({})\n{error}",
-                text::label(Label::SaveFailed),
-                path.display()
-            ));
-        }
-    }
-    if save || cancel || response.should_close() {
-        app.save_path = None;
+        let path = geo_app_core::files::save_path(Path::new(path.trim()));
+        crate::files::save_as(app, path);
+    } else if app.files.overwrite.is_none() && (cancel || response.should_close()) {
+        app.cancel_save();
     }
 }
 
@@ -357,7 +363,7 @@ fn image_dialog(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-fn read_image(path: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn read_image(path: &Path) -> Result<Vec<u8>, String> {
     let regular_file = |metadata: std::fs::Metadata| {
         if metadata.is_file() {
             Ok(())
@@ -443,24 +449,11 @@ fn function_inspector(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-fn has_ggb_extension(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("ggb"))
-}
-
-fn ggb_path(path: &Path) -> std::path::PathBuf {
-    let mut path = path.to_path_buf();
-    if !has_ggb_extension(&path) {
-        path.as_mut_os_string().push(".ggb");
-    }
-    path
-}
-
 pub(crate) fn default_save_path(source: Option<&Path>) -> String {
     let path = source.map_or_else(
         || "construction.ggb".into(),
         |path| {
-            if has_ggb_extension(path) {
+            if geo_app_core::files::has_extension(path, "ggb") {
                 let mut name = path.file_stem().unwrap_or_default().to_os_string();
                 name.push("-copy.ggb");
                 path.with_file_name(name)
@@ -469,14 +462,15 @@ pub(crate) fn default_save_path(source: Option<&Path>) -> String {
             }) {
                 path.with_extension("ggb")
             } else {
-                ggb_path(path)
+                geo_app_core::files::save_path(path)
             }
         },
     );
     path.to_string_lossy().into_owned()
 }
 
-pub(crate) fn save_to(app: &App, path: &Path) -> Result<(), String> {
+/// The document as a file.
+pub(crate) fn file_bytes(app: &App) -> Result<Vec<u8>, String> {
     let view = app.view.map(|(rect, transform)| {
         let (x, y) = transform.world_to_screen(0.0, 0.0);
         FileView {
@@ -493,8 +487,7 @@ pub(crate) fn save_to(app: &App, path: &Path) -> Result<(), String> {
             grid: app.decor.grid,
         }
     });
-    let bytes = app
-        .wb
+    app.wb
         .export_ggb_with_spreadsheet(
             view,
             app.show_cas,
@@ -503,7 +496,12 @@ pub(crate) fn save_to(app: &App, path: &Path) -> Result<(), String> {
                 .as_ref()
                 .map(|editor| editor.selected),
         )
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| e.to_string())
+}
+
+/// Writes the document to a new file.
+pub(crate) fn save_to(app: &App, path: &Path) -> Result<(), String> {
+    let bytes = file_bytes(app)?;
     let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -740,8 +738,9 @@ mod export_path_tests {
         ctx.enable_accesskit();
         let mut app = App::new(crate::Workbench::default(), None);
         app.show_cas = true;
-        let path = std::env::temp_dir().join(format!("geokernel-save-{}.ggb", std::process::id()));
-        std::fs::write(&path, "original").unwrap();
+        let path = std::env::temp_dir()
+            .join(format!("geokernel-missing-{}", std::process::id()))
+            .join("a.ggb");
         app.save_path = Some(path.to_string_lossy().into_owned());
         let frame = |app: &mut App, events| {
             let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 500.0));
@@ -777,14 +776,13 @@ mod export_path_tests {
                 data: None,
             })],
         );
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "original");
-        std::fs::remove_file(path).unwrap();
+        assert!(!path.exists());
         assert!(app.save_path.is_none());
         let tree = frame(&mut app, Vec::new());
         assert!(tree.nodes.iter().any(|(_, n)| n
             .value()
             .is_some_and(|label| label.starts_with(text::label(Label::SaveFailed))
-                && label.contains(text::label(Label::SaveDestinationExists)))));
+                && label.contains("a.ggb"))));
     }
 
     #[test]
@@ -794,12 +792,10 @@ mod export_path_tests {
             default_save_path(Some(source)),
             source.with_file_name("my.v2-copy.ggb").to_string_lossy()
         );
-        assert_eq!(ggb_path(Path::new("my.v2")), Path::new("my.v2.ggb"));
         assert_eq!(
             default_save_path(Some(Path::new("worksheets/my.v2"))),
             Path::new("worksheets/my.v2.ggb").to_string_lossy()
         );
-        assert_eq!(ggb_path(Path::new("my.GGB")), Path::new("my.GGB"));
     }
 }
 

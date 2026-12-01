@@ -11,9 +11,9 @@
 //! [`Headless`] feeds the window what a platform layer (egui-winit) feeds
 //! it: events, the clock, the window size in points, the pixels per point,
 //! focus, the viewport info and dropped files. Its only direct setters are
-//! a new window ([`Headless::new`]) and a new size
-//! ([`Headless::set_size`]); the server's `set_view` also sets the camera
-//! of [`Headless::app`].
+//! a new window ([`Headless::new`]), a new size ([`Headless::set_size`]) and
+//! a document ([`Headless::open_file`]); the server's `set_view` also sets
+//! the camera of [`Headless::app`].
 
 mod textures;
 mod touch;
@@ -360,6 +360,14 @@ impl Headless {
             .map(|p| Arc::new(Dropped(p)) as egui::DroppedFileHandle)
             .collect();
         self.frame_with(dt, Vec::new(), files)
+    }
+
+    /// Opens a file in place of the document, saved or not, and runs one
+    /// frame.
+    pub fn open_file(&mut self, dt: f64, path: &Path) -> Repaint {
+        self.app.cancel_questions();
+        app::open(&mut self.app, &self.ctx, path);
+        self.frame(dt, Vec::new())
     }
 
     fn frame_with(

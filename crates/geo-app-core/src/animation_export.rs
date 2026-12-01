@@ -192,7 +192,7 @@ pub enum Progress {
 }
 
 /// An export in progress, one frame a call.
-pub trait Job {
+pub trait Job: Send {
     fn advance(&mut self, app: &mut App) -> Result<Progress, String>;
 }
 
