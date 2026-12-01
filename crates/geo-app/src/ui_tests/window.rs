@@ -189,8 +189,9 @@ fn the_panels_lose_their_title_bars_and_the_style_bars() {
     assert!(h.query_by_label(close).is_none());
     let after = h.state().regions.graphics;
     assert_eq!(after.top(), before.top() - crate::views::TITLE);
-    // the style bars are open then
+    // the style bars are open then, without the toggle of the title bar
     assert!(h.query_all_by_label("Widok standardowy").count() >= 2);
+    assert_eq!(h.query_all_by_label("Pasek stylu").count(), 0);
     option(&mut h, Opt::StyleBar, "false");
     assert_eq!(h.query_all_by_label("Widok standardowy").count(), 0);
     assert_eq!(h.query_all_by_label("Pasek stylu").count(), 0);

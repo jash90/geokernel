@@ -2436,23 +2436,28 @@ fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
     if !app.wb.allows_style_bars() {
         return;
     }
-    // without title bars the style bars stay open
-    let open = app.style_bar || !app.wb.shows_title_bars();
     let toggle = Rect::from_min_size(pos2(rect.right() - 44.0, rect.top()), vec2(44.0, 40.0));
-    let response = floating::square_button(
-        ui,
-        &mut app.overlays,
-        "style_bar",
-        toggle,
-        Icon::StyleBar,
-        open,
-    );
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, true, text::label(Label::StyleBar))
-    });
-    if response.on_hover_text("Pasek stylu").clicked() {
-        app.style_bar = !app.style_bar;
-    }
+    // The toggle sits in the title bar of the reference, so without title
+    // bars there is no toggle and the style bar stays open.
+    let open = if app.wb.shows_title_bars() {
+        let response = floating::square_button(
+            ui,
+            &mut app.overlays,
+            "style_bar",
+            toggle,
+            Icon::StyleBar,
+            app.style_bar,
+        );
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, true, text::label(Label::StyleBar))
+        });
+        if response.on_hover_text("Pasek stylu").clicked() {
+            app.style_bar = !app.style_bar;
+        }
+        app.style_bar
+    } else {
+        true
+    };
     if !open {
         return;
     }

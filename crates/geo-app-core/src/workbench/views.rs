@@ -119,6 +119,16 @@ impl Workbench {
         self.views.kept = self.ignores_layout().then_some((layout, arranged));
     }
 
+    /// With "Ignore document layout" every new document, a script and
+    /// File > New as much as a file, keeps the window's panels and bars.
+    pub(super) fn take_kept_views(&mut self) {
+        if let Some((layout, arranged)) = self.views.kept.take() {
+            self.views.layout = layout;
+            self.views.arranged = arranged;
+            self.views.layout_changes += 1;
+        }
+    }
+
     /// The view of a file that the document is not at.
     pub(super) fn load_views(
         &mut self,
@@ -127,15 +137,10 @@ impl Workbench {
         styles: &FileObjectStyles,
     ) {
         self.views.parked.file_view = second;
-        match self.views.kept.take() {
-            Some((layout, arranged)) => {
-                self.views.layout = layout;
-                self.views.arranged = arranged;
-            }
-            None => {
-                self.views.arranged = layout.as_ref().is_some_and(|layout| !is_default(layout));
-                self.views.layout = layout.map(Arc::new);
-            }
+        // `replace` already put the kept panels and bars back
+        if !self.ignores_layout() {
+            self.views.arranged = layout.as_ref().is_some_and(|layout| !is_default(layout));
+            self.views.layout = layout.map(Arc::new);
         }
         self.views.layout_changes += 1;
         let mut members = Members::default();

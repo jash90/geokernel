@@ -209,6 +209,26 @@ mod tests {
         assert!(!wb.bars().toolbar);
     }
 
+    /// `GuiManagerD.updateGUIafterLoadFile` runs for every new document.
+    #[test]
+    fn a_window_that_ignores_files_keeps_its_panels_for_a_script() {
+        let mut wb = Workbench::default();
+        wb.set_perspective("AS").unwrap();
+        wb.set_bar(Bar::Toolbar, "false").unwrap();
+        wb.set_option(Opt::IgnoreDocument, "true").unwrap();
+        for src in ["A = (1, 1)\n", ""] {
+            wb.load_script(src).unwrap();
+            assert!(wb.arranged().unwrap().is_visible(dock::SPREADSHEET));
+            assert!(!wb.bars().toolbar);
+        }
+        wb.set_option(Opt::IgnoreDocument, "false").unwrap();
+        wb.load_script("").unwrap();
+        assert!(wb
+            .arranged()
+            .is_none_or(|l| !l.is_visible(dock::SPREADSHEET)));
+        assert!(wb.bars().toolbar);
+    }
+
     #[test]
     fn the_options_of_the_layout_belong_to_the_program() {
         let mut wb = Workbench::default();

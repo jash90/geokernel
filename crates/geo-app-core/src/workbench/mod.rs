@@ -384,6 +384,7 @@ impl Workbench {
         self.file_spreadsheet_view = None;
         self.reset_views();
         self.take_preferred_window();
+        self.take_kept_views();
         self.take_options(self.preferred.clone());
         self.apply_options();
         self.selected = None;
