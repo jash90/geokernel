@@ -27,18 +27,18 @@ Ray,,geometry,P1,done,2,2,"Ray(point, point); Ray(point, vector)"
 AngularBisector,,geometry,P1,done,2,2,"AngularBisector(point, point, point); AngularBisector(line, line)"
 OrthogonalLine,,geometry,P0,done,5,5,"OrthogonalLine(point, line, segment or ray); OrthogonalLine(point, vector); OrthogonalLine(point, conic or conic part)"
 Tangent,,geometry,P1,done,11,11,"Tangents to conics, functions, Cartesian curves and implicit polynomials."
-Segment,,geometry,P0,partial,3,2,"Segment(point, point); Segment(point, length); Segment(point, point, polygon) creates no output"
+Segment,,geometry,P0,done,3,3,"Segment(point, point); Segment(point, length); Segment(point, point, polygon) creates no output"
 Slope,,geometry,P1,done,2,2,"Slope(line, segment, ray or function)"
 Angle,,geometry,P1,done,13,13,"Angle(angle); Angle(number); Angle(point); Angle(vector); Angle(conic); Angle(polygon); Angle(point, point); Angle(point, vector); Angle(vector, point); Angle(vector, vector); Angle(line, line); Angle(point, point, point); Angle(point, point, number)"
 InteriorAngles,,geometry,P1,done,1,1,InteriorAngles(polygon)
 Direction,,geometry,P1,done,2,2,"Direction(line, segment or ray)"
-Point,,geometry,P1,partial,4,1,"Coordinate list, point and vector, or a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or Cartesian curve with an optional path parameter"
+Point,,geometry,P1,partial,4,2,"Coordinate list, point and vector, or a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or Cartesian curve with an optional path parameter"
 Midpoint,,geometry,P0,done,4,4,"Midpoint(point, point); Midpoint(segment); Midpoint(circle or conic)"
 LineBisector,,geometry,P1,done,2,2,"LineBisector(point, point); LineBisector(segment)"
 Intersect,,geometry,P0,partial,79,77,"Carriers, conics, functions, polygonal boundaries and implicit polynomials. Includes line and Cartesian curve, polynomial and seeded Cartesian curve pairs, and path and point incidence."
 IntersectPath,,geometry,P1,done,9,9,"Polygons with lines, segments, rays or other polygons. Conics with segments, polylines and polygon boundaries within the clipping work budget."
 IntersectRegion,,english,P2,done,9,9,
-Distance,,geometry,P0,partial,4,3,"Distance(point, point); point and path in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers"
+Distance,,geometry,P0,done,4,4,"Distance(point, point); point and path in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers"
 Length,,geometry,P1,done,11,11,"Point, vector, segment, list, text, locus sample count, conic part, function or Cartesian curve between bounds"
 Radius,,geometry,P1,done,1,1,Radius(conic or conic part); defined for circle and single-point types
 Type,,geometry,P1,todo,0,0,
@@ -53,7 +53,7 @@ RigidPolygon,,geometry,P1,done,3,3,Copy of a polygon with optional offsets or ri
 Area,,geometry,P1,done,3,3,"Area(conic, arc, sector or polygon); Area of three or more points"
 Circumference,,geometry,P1,done,3,3,"Conic, conic part, polygon or locus"
 Perimeter,,geometry,P1,done,3,3,"Polygon, conic, conic part or locus"
-Locus,,geometry,P1,partial,4,2,"Tracing point with a movable path point or slider, slope function with initial point, or slope field with initial point"
+Locus,,geometry,P1,partial,4,3,"Tracing point with a movable path point or slider, slope function with initial point, or slope field with initial point"
 Centroid,,geometry,P1,done,1,1,Centroid(polygon)
 TriangleCenter,,geometry,P1,done,1,1,"TriangleCenter(point, point, point, index)"
 Barycenter,,geometry,P1,done,1,1,
@@ -83,7 +83,7 @@ LocusEquation,,geometry,P1,done,3,3,
 Envelope,,geometry,P1,todo,1,0,
 Volume,,3d,,out_of_scope,,,
 Difference,,geometry,P1,done,2,2,"Difference(polygon, polygon); Difference(polygon, polygon, boolean)"
-Text,,text,P2,partial,7,6,
+Text,,text,P2,done,7,7,
 LaTeX,,text,P2,done,3,3,
 LetterToUnicode,,text,P2,done,1,1,
 TextToUnicode,,text,P2,done,1,1,
@@ -99,7 +99,7 @@ Ordinal,,text,P2,done,1,1,
 ContinuedFraction,,text,P2,done,4,4,
 ReplaceAll,,text,P2,done,1,1,
 Split,,text,P2,done,1,1,
-If,,logical,P2,todo,2,0,"Scalar, coordinate, boolean, text, list and numeric-function branches, plus same-kind geometry alternatives with live shape records and mixed segment and line alternatives."
+If,,logical,P2,partial,2,1,"Scalar, coordinate, boolean, text, list and numeric-function branches, plus same-kind geometry alternatives with live shape records and mixed segment and line alternatives."
 CountIf,,logical,P2,done,2,2,
 IsInteger,,logical,P2,done,1,1,
 KeepIf,,logical,P2,done,2,2,
@@ -113,7 +113,7 @@ Polynomial,,function,P2,done,3,3,
 Function,,function,P2,done,4,4,"Domain restrictions with an optional local variable, the empty data function and freehand functions of a list."
 Extremum,,function,P2,done,2,2,Polynomial extrema or a bounded numerical search. Growing additional output labels after creation is pending.
 RemovableDiscontinuity,,function,P2,done,1,1,Rational holes have reference evidence. Other expressions use a bounded numerical estimate.
-CurveCartesian,,function,P2,partial,3,2,
+CurveCartesian,,function,P2,done,3,3,
 ParametricDerivative,,function,P2,done,1,1,
 Derivative,,function,P2,partial,8,7,
 NDerivative,,function,P2,done,9,9,
@@ -422,7 +422,7 @@ MinimumSpanningTree,,discrete,P2,partial,3,1,
 DelauneyTriangulation,,discrete,P2,partial,2,1,
 TravelingSalesman,,discrete,P2,done,3,3,
 ShortestDistance,,discrete,P2,todo,1,0,
-Corner,,geogebra,P2,partial,11,10,
+Corner,,geogebra,P2,done,11,11,
 AxisStepX,,geogebra,P2,done,1,1,
 AxisStepY,,geogebra,P2,done,1,1,
 ConstructionStep,,geogebra,P2,done,2,2,
@@ -435,7 +435,7 @@ SetConstructionStep,,geogebra,P2,done,1,1,
 Maximize,,optimization,P2,partial,2,1,
 Minimize,,optimization,P2,todo,2,0,
 ExportImage,,scripting,,out_of_scope,,,
-Curve,CurveCartesian,function,P2,partial,,,
+Curve,CurveCartesian,function,P2,done,,,
 FormulaText,LaTeX,text,P2,done,,,
 IsDefined,Defined,logical,P2,done,,,
 ConjugateDiameter,Diameter,conic,P1,done,,,

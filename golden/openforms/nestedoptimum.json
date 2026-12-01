@@ -1,0 +1,228 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "openforms-nestedoptimum-001",
+      "group": "openforms",
+      "script": [
+        "g = PolyLine((0, 0), (4, 0), (4, 3))",
+        "P = Point(g)",
+        "a = Slider(0, 6)",
+        "m = Minimize((a - (x(P) + 1))^2, a)",
+        "b = 6",
+        "s = Slider(0, b)",
+        "q = Minimize((s - 2)^2, s)",
+        "k = 1",
+        "N = Minimize(k (m - q)^2, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 1.5 },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "set_number", "label": "b", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [4.0, 0.0],
+              [4.0, 3.0]
+            ],
+            "length": 7.0
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 6.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "N": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 }
+        },
+        {
+          "g": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [4.0, 0.0],
+              [4.0, 3.0]
+            ],
+            "length": 7.0
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 1.5 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "N": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 }
+        },
+        {
+          "g": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [4.0, 0.0],
+              [4.0, 3.0]
+            ],
+            "length": 7.0
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 1.5 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4999999604001102 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "N": { "type": "point", "defined": true, "x": 0.4999999604001101, "y": 0.0 }
+        },
+        {
+          "g": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [4.0, 0.0],
+              [4.0, 3.0]
+            ],
+            "length": 7.0
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4999999604001102 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "N": { "type": "point", "defined": true, "x": 0.4999999604001101, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "openforms-nestedoptimum-002",
+      "group": "openforms",
+      "script": [
+        "g = Segment((0, 0), (4, 0))",
+        "P = Point(g)",
+        "a = Slider(0, 6)",
+        "m = Minimize((a - (x(P) + 1))^2, a)",
+        "b = 6",
+        "s = Slider(0, b)",
+        "q = Minimize((s - 2)^2, s)",
+        "k = 1",
+        "N = Minimize(k (m - q)^2, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 1.5 },
+        { "action": "set_number", "label": "k", "value": 2.0 },
+        { "action": "set_number", "label": "b", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "g": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 6.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "N": { "type": "point", "defined": true, "x": 0.9999999999999999, "y": 0.0 }
+        },
+        {
+          "g": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 1.5 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 2.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "N": { "type": "point", "defined": true, "x": 0.9999999999999999, "y": 0.0 }
+        },
+        {
+          "g": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 1.5 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4999999604001102 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "N": { "type": "point", "defined": true, "x": 0.49999996040011013, "y": 0.0 }
+        },
+        {
+          "g": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.4999999604001102 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "N": { "type": "point", "defined": true, "x": 0.49999996040011013, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "openforms-nestedoptimum-003",
+      "group": "openforms",
+      "script": [
+        "u = Slider(0, 4)",
+        "a = Slider(0, 6)",
+        "m = Minimize((a - (u + 1))^2, a)",
+        "b = 6",
+        "s = Slider(0, b)",
+        "q = Minimize((s - 3)^2, s)",
+        "k = 1",
+        "N = Minimize(k (m - q)^2, u)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 2.0 },
+        { "action": "set_number", "label": "k", "value": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 6.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "N": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 1.0 },
+          "N": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0000000000000004 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "q": { "type": "number", "defined": true, "value": 1.9999999416445915 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "N": { "type": "number", "defined": true, "value": 0.9999999416445914 }
+        }
+      ]
+    }
+  ]
+}

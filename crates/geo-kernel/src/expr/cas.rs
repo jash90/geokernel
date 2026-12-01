@@ -140,6 +140,14 @@ impl Op {
         )
     }
 
+    /// A rewrite of one argument whose result is a function.
+    pub(crate) fn is_rewrite(self) -> bool {
+        matches!(
+            self,
+            Self::Simplify | Self::Expand | Self::Factor | Self::IFactor
+        )
+    }
+
     pub(super) fn name(self) -> &'static str {
         NAMES
             .iter()

@@ -12,15 +12,6 @@ const EXPAND: &str = r#"[[ggbexpandarg:=%0],when(contains(ggbexpandarg,i),normal
 const FACTOR: &str = r#"[[ggbfacans:=%0],[if type(ggbfacans)==DOM_INT then ggbfacans:=unquote(ifactor(ggbfacans)); elif inString(string(simplify(ggbfacans)), "sqrt") then ggbfacans:=regroup(ggbfactor(ggbfacans,x,0,1)); else ggbfacans:=ggbfactor(lncollect(ggbfacans),x, 0, 1); fi],ggbfacans][2]"#;
 const IFACTOR: &str = "[[ggbfacans:=%0],[if type(ggbfacans)==DOM_INT then ggbfacans:=ifactor(ggbfacans); else L:=lvar(cZeros(ggbfacans)); ggbfacans:=when(size(L)>0, regroup(factor(ggbfacans,L)), ggbfactor(ggbfacans,x,1,1)); fi],ggbfacans][2]";
 
-impl Op {
-    pub(crate) fn is_giac_rewrite(self) -> bool {
-        matches!(
-            self,
-            Self::Simplify | Self::Expand | Self::Factor | Self::IFactor
-        )
-    }
-}
-
 fn template(op: Op) -> Option<&'static str> {
     Some(match op {
         Op::Simplify => SIMPLIFY,
@@ -105,7 +96,7 @@ pub(in crate::expr) fn function(
     op: Op,
     a: u32,
 ) -> Option<Option<FunctionResult>> {
-    if !op.is_giac_rewrite() || geo_giac::backend() == geo_giac::Backend::KernelOnly {
+    if !op.is_rewrite() || geo_giac::backend() == geo_giac::Backend::KernelOnly {
         return None;
     }
     let node = e.nodes[a as usize];
@@ -282,7 +273,7 @@ pub(crate) fn geometry(
     }
     let (name, args) = crate::script::split_call(text)?;
     let op = Op::named(name)?;
-    if !op.is_giac_rewrite() {
+    if !op.is_rewrite() {
         return None;
     }
     let [argument] = args[..] else {

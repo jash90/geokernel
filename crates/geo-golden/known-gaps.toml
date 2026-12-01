@@ -19,12 +19,6 @@
 
 # corners
 
-[[gap]]
-id = "corners-textbounds-006"
-reason = "when the text anchor becomes undefined, GeoGebra keeps the drawable corner at its previous position; the kernel has no stale value for an undefined parent (W1)"
-mismatches = ["1:Q"]
-undefined = true
-
 # georestclip
 
 [[gap]]
@@ -59,16 +53,6 @@ mismatches = ["1:b"]
 id = "algebralogic-logic-025"
 reason = "GeoFunction.isInRegion also reads stale GeoPoint x2D at point construction. In the headless harness, IsInRegion((3,0), f) reads x2D = 0 for f(x) = x < 1 and reports true. The kernel evaluates f at x = 3."
 mismatches = ["0:b"]
-
-[[gap]]
-id = "misc-optimize-009"
-reason = "The point-path locus holds the current optimum and agrees through the final wrap (a move-to). The recording then has two line-to samples at exactly the same coordinates, 151 samples against 149. AlgoLocusND inserts a closing point if the next step passes the start and the point is close, then inserts the restored point only if its coordinates differ from the last insertion. GeoLocus.insertPoint appends one point per call. The extra identical append is unexplained."
-mismatches = ["0:l"]
-
-[[gap]]
-id = "misc-optimize-010"
-reason = "The slider locus holds the current optimum and agrees through the final wrap (a move-to). The recording then has two line-to samples at exactly the same coordinates, 152 samples against 150. AlgoLocusSliderND inserts a closing point if the next step passes the start and the point is close, then inserts the restored point only if its coordinates differ from the last insertion. GeoLocus.insertPoint appends one point per call. The extra identical append is unexplained."
-mismatches = ["0:l"]
 
 # Discrete loci
 
@@ -665,11 +649,6 @@ failure = "expected up to three distinct solving variables"
 id = "cas-edge-015"
 reason = "Same as main: main's solver answers this input and its answer is kept unchanged, so that no input main answers changes; GeoGebra answers differently here. A follow-up for main's solver."
 mismatches = ["0:r1"]
-
-[[gap]]
-id = "cas-edge-018"
-reason = "Same as main: main's solver answers this input and its answer is kept unchanged, so that no input main answers changes; GeoGebra answers differently here. A follow-up for main's solver."
-mismatches = ["1:step"]
 
 [[gap]]
 id = "cas-edge-019"
@@ -2607,16 +2586,6 @@ mismatches = ["0:script line 6"]
 # Slider and optimizer update order
 
 [[gap]]
-id = "optimizerreview-locus-004"
-reason = "GeoGebra samples L as soon as the lower endpoint of s clamps it, while t's upper endpoint is still 4. The kernel resolves the slider values as each endpoint changes, then visits Q and L once in dependency order, after t's endpoint has reached 6. Both resample to the new endpoint when t moves."
-mismatches = ["1:L"]
-
-[[gap]]
-id = "optimizerreview-mixedmover-002"
-reason = "A nested optimizer final update refreshes q in GeoGebra before the point search reads its objective. The kernel refreshes optimizers on other movers after the outer search, so the trials still use q = 3."
-mismatches = ["2:N"]
-
-[[gap]]
 id = "optimizerreview-redefine-008"
 reason = "The upper endpoint reads its own slider through d. GeoGebra clamps a when b lowers that endpoint, both before and after reload in the recorded construction. During reload, the XML endpoint pass rejects the circular upper endpoint and retains the lower one (ConsElementXMLHandler.java:2647). The kernel has no cyclic listener edge and retains a = 3 and d = 6."
 mismatches = ["2:a", "2:d", "3:a", "3:d", "4:a", "4:d"]
@@ -3064,12 +3033,6 @@ reason = "GeoGebra fills A1 with ? and B1 with 0. geokernel rejects the entire f
 mismatches = ["0:spreadsheet"]
 
 # setops (cases/reference)
-
-[[gap]]
-id = "setops-function-001"
-reason = "A list in a function of x is not supported, so `f(x) = x ∈ l` is refused (DIFFERENCES.md). See DIFFERENCES.md."
-mismatches = ["0:script line 2"]
-failure = "a list in a function is not supported"
 
 [[gap]]
 id = "setops-region-001"

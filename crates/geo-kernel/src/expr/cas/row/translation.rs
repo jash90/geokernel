@@ -287,7 +287,7 @@ impl Translator<'_> {
             ("Solve" | "Solutions" | "NSolve" | "NSolutions", [arg, variable]) => {
                 giac::row_solve(name, &self.print(arg)?, &self.print(variable)?)
             }
-            (name, [arg]) if Op::named(name).is_some_and(Op::is_giac_rewrite) => {
+            (name, [arg]) if Op::named(name).is_some_and(Op::is_rewrite) => {
                 giac::rewrite::row_input(Op::named(name)?, &self.print(arg)?, index)
             }
             _ if is_feature_command(name) => self.cas_only_command(name, args, index),

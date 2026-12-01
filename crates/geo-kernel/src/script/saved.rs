@@ -18,6 +18,7 @@ pub enum Property {
     ResetTransposeFlags,
     ResetTransformOutputs,
     ResetDistributionCaches,
+    ResetTextBoxes,
     ImageAsset {
         name: Arc<str>,
         asset: Arc<RasterAsset>,
@@ -129,7 +130,8 @@ impl Property {
             | Self::ResetArcRecords
             | Self::ResetTransposeFlags
             | Self::ResetTransformOutputs
-            | Self::ResetDistributionCaches => None,
+            | Self::ResetDistributionCaches
+            | Self::ResetTextBoxes => None,
         }
     }
 
@@ -150,6 +152,10 @@ impl Property {
             Self::ResetTransformOutputs => c.apply_saved_transform_reset().map(|_| ()),
             Self::ResetDistributionCaches => {
                 c.reset_distribution_caches();
+                Ok(())
+            }
+            Self::ResetTextBoxes => {
+                c.reset_text_boxes();
                 Ok(())
             }
             Self::ImageAsset { name, asset } => c.register_image_asset(name.clone(), asset.clone()),
@@ -333,6 +339,7 @@ impl fmt::Display for Property {
             Self::ResetTransposeFlags => f.write_str("$resetTransposeFlags()"),
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
             Self::ResetDistributionCaches => f.write_str("$resetDistributionCaches()"),
+            Self::ResetTextBoxes => f.write_str("$resetTextBoxes()"),
             Self::ImageAsset { name, asset } => {
                 write!(f, "$imageAsset({}, _", encode_text(name))?;
                 for byte in asset.bytes() {
@@ -555,6 +562,9 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
     }
     if line == "$resetDistributionCaches()" {
         return Some(Ok(Property::ResetDistributionCaches));
+    }
+    if line == "$resetTextBoxes()" {
+        return Some(Ok(Property::ResetTextBoxes));
     }
     if !line.starts_with("$sliderBounds(")
         && !line.starts_with("$sliderAnimation(")

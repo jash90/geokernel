@@ -1510,10 +1510,6 @@ id = "cas-degree-004"
 agrees = true
 
 [[gap]]
-id = "cas-edge-018"
-agrees = true
-
-[[gap]]
 id = "cas-edge-022"
 agrees = true
 

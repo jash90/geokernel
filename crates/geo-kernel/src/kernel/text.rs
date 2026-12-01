@@ -107,7 +107,28 @@ impl Default for TextPresentation {
     }
 }
 
+/// The box of the drawable of a text as it was drawn last, in pixels, and
+/// the view that maps it (`Drawable.labelRectangle`, `GeoText.boundingBox`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct TextBox {
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+    view: [f64; 6],
+    /// Whether the text became undefined after this drawing.
+    stale: bool,
+}
+
 impl TextPresentation {
+    /// Whether the text keeps its place on the screen.
+    fn on_screen(self) -> bool {
+        matches!(
+            self.position,
+            TextPosition::Screen { .. } | TextPosition::ScreenPoint(_)
+        )
+    }
+
     /// Saved font multiplier converted to drawing points.
     pub fn drawing_size(self, base: f32) -> f32 {
         (f64::from(base) * self.size).floor().clamp(4.0, 256.0) as f32
@@ -353,23 +374,76 @@ impl Construction {
         Some(self.text_presentation(id)?.position)
     }
 
-    /// The world-coordinate corners of the headless text drawable, from
-    /// bottom left counter-clockwise.
-    pub(crate) fn text_corner(&self, id: Id, index: i32) -> Option<(f64, f64)> {
+    /// Records the box of the drawable of a text with a corner, as
+    /// `DrawText.update` does. An undefined text leaves it where it was, at
+    /// the pixel origin and empty when the text was never drawn.
+    pub(super) fn place_text(&mut self, id: Id) {
+        if let Some(drawn) = self.text_box(id) {
+            self.text_boxes.insert(id.0, drawn);
+            return;
+        }
+        if self
+            .text_presentation(id)
+            .is_none_or(|style| style.on_screen())
+        {
+            return;
+        }
+        let empty = self.empty_text_box();
+        let drawn = self.text_boxes.entry(id.0).or_insert(empty);
+        if !drawn.stale {
+            // A replay needs the edit that drew this box.
+            drawn.stale = true;
+            self.last_update_requires_replay = true;
+        }
+    }
+
+    fn empty_text_box(&self) -> TextBox {
+        TextBox {
+            view: self.view(),
+            stale: true,
+            ..TextBox::default()
+        }
+    }
+
+    /// A reload makes every drawable anew: an undefined text loses the box
+    /// of its last drawing. Returns whether a box changed.
+    pub fn reset_text_boxes(&mut self) -> bool {
+        let empty = self.empty_text_box();
+        let texts: Vec<usize> = self
+            .text_boxes
+            .iter()
+            .filter(|&(_, drawn)| drawn.stale && *drawn != empty)
+            .map(|(&i, _)| i)
+            .collect();
+        if texts.is_empty() {
+            return false;
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for i in texts {
+            self.text_boxes.insert(i, empty);
+            for child in self.children[i].iter() {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+        self.propagate_dirty(dirty, 0);
+        true
+    }
+
+    /// The box of a defined text in the plane, in the current view.
+    fn text_box(&self, id: Id) -> Option<TextBox> {
         const HEADLESS_FONT_SIZE: f64 = 12.0;
         const MARGIN: f64 = 3.0;
         let style = self.text_presentation(id)?;
-        if matches!(
-            style.position,
-            TextPosition::Screen { .. } | TextPosition::ScreenPoint(_)
-        ) {
+        if style.on_screen() {
             return None;
         }
         let text = self.text(id)?;
         if !crate::expr::IntersectionWork::new().charge(text.len() as u64) {
             return None;
         }
-        let [xmin, _, _, ymax, xs, ys] = self.view();
+        let view = self.view();
+        let [xmin, _, _, ymax, xs, ys] = view;
         let (x_zero, y_zero) = (-xmin * xs, ymax * ys);
         let (x, y) = style.pixel_anchor(self, |x, y| (x_zero + x * xs, y_zero - y * ys))?;
         let size = (HEADLESS_FONT_SIZE * style.size).max(4.0).trunc();
@@ -384,10 +458,32 @@ impl Construction {
                 0.0,
             )
             .map(f64::from);
-        let left = (x - MARGIN - x_zero) / xs;
-        let top = (y_zero - y + MARGIN + if style.latex { 0.0 } else { size }) / ys;
-        let right = left + width / xs;
-        let bottom = top - height / ys;
+        Some(TextBox {
+            left: x - MARGIN,
+            top: y - MARGIN - if style.latex { 0.0 } else { size },
+            width,
+            height,
+            view,
+            stale: false,
+        })
+    }
+
+    /// The world-coordinate corners of the headless text drawable, from
+    /// bottom left counter-clockwise.
+    pub(crate) fn text_corner(&self, id: Id, index: i32) -> Option<(f64, f64)> {
+        if self.text_presentation(id)?.on_screen() {
+            return None;
+        }
+        let drawn = match self.text_box(id) {
+            Some(drawn) => drawn,
+            None => self.text_boxes.get(&id.0).copied()?,
+        };
+        let [xmin, _, _, ymax, xs, ys] = drawn.view;
+        let (x_zero, y_zero) = (-xmin * xs, ymax * ys);
+        let left = (drawn.left - x_zero) / xs;
+        let top = (y_zero - drawn.top) / ys;
+        let right = left + drawn.width / xs;
+        let bottom = top - drawn.height / ys;
         let point = match index {
             1 => (left, bottom),
             2 => (right, bottom),
@@ -459,7 +555,11 @@ impl Construction {
         current.offset = props.offset.or(current.offset);
         let value_changed = template_changed
             && matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def));
-        if value_changed || self.has_text_corner(id) {
+        let has_corner = self.has_text_corner(id);
+        if has_corner {
+            self.place_text(id);
+        }
+        if value_changed || has_corner {
             self.propagate(id);
         }
         Ok(())

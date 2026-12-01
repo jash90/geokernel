@@ -1063,6 +1063,15 @@ impl Log {
                 .push(Op::SavedProperty(Box::new(Property::ResetTransformOutputs)));
         }
         self.reset_distribution_caches(c);
+        self.reset_text_boxes(c);
+    }
+
+    /// The reference draws every text anew when it reloads a construction.
+    pub(crate) fn reset_text_boxes(&mut self, c: &mut Construction) {
+        if c.reset_text_boxes() {
+            self.ops
+                .push(Op::SavedProperty(Box::new(Property::ResetTextBoxes)));
+        }
     }
 
     /// The reference rebuilds its algorithms from the XML when it reloads a

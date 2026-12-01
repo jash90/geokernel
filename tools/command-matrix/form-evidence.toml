@@ -6141,3 +6141,49 @@ cases = ["angle-lines-002", "axes-lines-001", "envelope-circle-001", "envelope-c
 command = "Parabola"
 form = "point,line"
 cases = ["angle-conic-002", "axes-conics-001", "conicforms-pole-002", "conicpaths-locus-002", "conicpaths-parabola-001"]
+
+# Forms whose last lines were closed with the openforms recordings.
+
+[[form]]
+command = "Corner"
+form = "text,number"
+cases = ["corners-text-001", "corners-textbounds-001", "corners-textbounds-006", "openforms-textanchor-001", "openforms-textanchor-004"]
+
+[[form]]
+command = "CurveCartesian"
+form = "number,number,number,number,number"
+cases = ["importgaps-curve-001", "matrixdilate-dilateleaves-013", "matrixdilate-dilatelist-008"]
+
+[[form]]
+command = "Distance"
+form = "point,path"
+cases = ["openforms-pathdistance-001"]
+difference = "geometry-command-arguments: `Distance(point, path)` and `Distance(path, point)`"
+
+[[form]]
+command = "If"
+form = "function,any,..."
+cases = ["algebralogic-logic-015", "calculus-piecewise-002", "calculus-piecewise-007", "calculus-piecewise-010", "logic-iffn-006", "logic-iffn-007", "logic-iffn-008", "logic-iffn-009"]
+
+[[form]]
+command = "Locus"
+form = "point,point"
+cases = ["misc-optimize-009", "openforms-locusoptimum-001", "openforms-locusoptimum-005", "canvas-reviewlocus-001"]
+difference = "numerical-function-analysis: `Locus(point, point)` of an optimum after its path point moved (`Locus(Q, P)` with `n = Minimize((a - x(P))^2, a)` in the chain of `Q`)"
+
+[[form]]
+command = "Point"
+form = "path,number"
+cases = ["openforms-pathparameter-001"]
+difference = "geometry-command-arguments: `Point(path)` and `Point(path, number)`"
+
+[[form]]
+command = "Segment"
+form = "point,point"
+cases = ["angle-lines-012", "optimizerreview-mixedmover-002"]
+
+[[form]]
+command = "Text"
+form = "any,point"
+cases = ["openforms-textpoint-001", "textformat-signatures-001"]
+difference = "text-objects-and-commands: `Text(any)`, `Text(any, boolean)`, `Text(any, point)`, `Text(any, point, boolean)`, `Text(any, point, boolean, boolean)`, `Text(any, point, boolean, boolean, number)`, `Text(any, point, boolean, boolean, number, number)`"
