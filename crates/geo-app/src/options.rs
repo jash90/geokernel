@@ -164,7 +164,11 @@ fn page(
                 let ratio = camera.yscale / camera.xscale;
                 ((ratio * 1e6).round() / 1e6).to_string()
             });
+            let locked = app.axes_ratio_locked();
             ui.push_id("ratio", |ui| {
+                if locked {
+                    ui.disable();
+                }
                 let (key, label) = (Key::Ratio, "Stosunek osi (x : y)");
                 let draft = &mut dialog.draft;
                 if field_input(ui, key, Input::Text, label, &mut value, previous, draft) {

@@ -301,17 +301,34 @@ impl App {
         {
             return Err(EditError::InvalidValue);
         }
-        self.view_request = Some(ViewRequest::Show(crate::view::Camera {
+        let mut camera = crate::view::Camera {
             cx: (xmin + xmax) / 2.0,
             cy: (ymin + ymax) / 2.0,
             xscale: scales[0],
             yscale: scales[1],
-        }));
+        };
+        // a locked ratio widens the narrower side about the centre
+        // (`updateBounds`), here rather than after the step is recorded
+        if let Some(ratio) = Plane::of(self.wb.options()).ratio {
+            camera.lock_ratio(ratio, limits);
+        }
+        self.view_request = Some(ViewRequest::Show(camera));
         Ok(())
     }
 
+    /// Whether the axes keep a ratio of their own (`isLockedAxesRatio`):
+    /// the ratio field is then disabled.
+    pub fn axes_ratio_locked(&self) -> bool {
+        Plane::of(self.wb.options()).ratio.is_some()
+    }
+
     /// Gives the axes a ratio (`setCoordSystem` of "xAxis : yAxis").
+    /// Refused while the ratio is locked, whose field the reference
+    /// disables.
     pub fn set_axes_ratio(&mut self, raw: &str) -> Result<(), EditError> {
+        if self.axes_ratio_locked() {
+            return Err(EditError::InvalidValue);
+        }
         let ratio = crate::options::ratio(raw).ok_or(EditError::InvalidValue)?;
         let mut camera = self.camera.ok_or(EditError::InvalidValue)?;
         let limits = self.rules.scale_limits;

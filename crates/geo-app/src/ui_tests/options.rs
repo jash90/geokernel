@@ -264,6 +264,16 @@ fn the_borders_of_the_view_and_the_ratio_move_the_camera() {
         (camera.yscale / camera.xscale - 0.5).abs() < 1e-9,
         "{camera:?}"
     );
+    // the locked ratio disables its field and keeps a border edit
+    assert!(h.state().axes_ratio_locked());
+    assert!(h.state_mut().set_axes_ratio("3").is_err());
+    assert!(h.state().view_request.is_none());
+    write(&mut h, "x min", "-6");
+    let camera = h.state().camera.unwrap();
+    assert!(
+        (camera.yscale / camera.xscale - 0.5).abs() < 1e-9,
+        "{camera:?}"
+    );
 }
 
 #[test]

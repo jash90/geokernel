@@ -93,7 +93,10 @@ mod tests {
     use crate::workbench::Workbench;
 
     fn directory(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("geokernel-{name}-{}", std::process::id()))
+        let dir = std::env::temp_dir().join(format!("geokernel-{name}-{}", std::process::id()));
+        // a persistent temporary directory may hold one of an earlier run
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
     }
 
     #[test]
