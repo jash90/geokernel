@@ -102,6 +102,7 @@ impl Workbench {
             log.protocol.follow(&draft);
         }
         self.begin_tool_use();
+        draft.carry_turtles_from(&self.construction, None);
         self.install_replay(draft, log);
         self.tool_use.as_mut().unwrap().changed = true;
         Ok(id)

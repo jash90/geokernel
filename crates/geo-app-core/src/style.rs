@@ -93,6 +93,7 @@ fn color_with(c: &Construction, id: Id, side: impl Fn(Id, Id) -> bool) -> Rgba {
         Kind::Sector => return palette::POLYGON,
         Kind::FunctionNVar if c.is_plane_inequality(id) => return palette::INEQUALITY,
         Kind::FunctionNVar => return palette::FUNCTION_NVAR,
+        Kind::Point if c.turtle(id).is_some() => return palette::CURVE,
         Kind::Point if c.coordinate_mode(id) == Some(CoordMode::Complex) => {
             return palette::COMPLEX;
         }

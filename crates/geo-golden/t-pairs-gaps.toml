@@ -1059,18 +1059,6 @@ reason = "the kernel refuses the input: unknown command `ClosestPointRegion`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1296"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `DataFunction`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1297"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `DataFunction`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1314"
 category = "unsupported-type"
 reason = "class `GeoLocus` has no schema object (unsupported-type); string `DelauneyTriangulation[{(1, 1), (2, 2), (3, 3), (4, 1 / 4), (5, 1 / 5)}]`"
@@ -1581,12 +1569,6 @@ reason = "the kernel refuses the input: unknown object `e1`; the method's step `
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1875"
-category = "text-formatting"
-reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `DataFunction[{}, {},x]`"
-mismatches = ["f"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1876"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `If[4 ≤ x ≤ 13, sin(x)]`"
@@ -1973,7 +1955,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:2543"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `DataFunction`"
+reason = "`Last` does not take a data function; the kernel refuses the input: unknown command `DataFunction`"
 mismatches = ["step"]
 
 [[gap]]
@@ -4744,15 +4726,15 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:828"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Button`"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoButton` has no schema object (unsupported-type)"
+mismatches = ["button1"]
 
 [[gap]]
 id = "commands/CommandsTest.java:829"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Button`"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoButton` has no schema object (unsupported-type)"
+mismatches = ["button2"]
 
 [[gap]]
 id = "commands/CommandsTest.java:864"

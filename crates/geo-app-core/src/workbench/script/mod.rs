@@ -891,7 +891,7 @@ impl Workbench {
         // a rename inside a drag keeps it: the drag is one undo step
         let gesture = self.gesture.take();
         let step = self.construction.step();
-        let restored = self.restore_state(log, false, Some(styles));
+        let restored = self.restore_renamed(log, false, Some(styles), Some((label, new)));
         self.gesture = gesture;
         restored?;
         self.construction.go_to_step(step);
@@ -911,6 +911,7 @@ impl Workbench {
         let id = self.object(source)?;
         let source_label = self.construction.label(id).to_owned();
         let kind = self.construction.kind(id);
+        let is_turtle = self.construction.turtle(id).is_some();
         let label = match label {
             Some(label) => label.trim().to_owned(),
             None => crate::labels::next_label(kind, |l| self.construction.id(l).is_some()),
@@ -918,6 +919,8 @@ impl Workbench {
         let point_label = geo_kernel::script::is_vector_label(&label);
         let value = self.read(&source_label)?;
         let line = match (kind, &value) {
+            // the copy of a turtle has no coordinates
+            (Kind::Point, _) if is_turtle => format!("{label} = $point(?, ?)"),
             (Kind::Point, value) => {
                 let (x, y) = value
                     .coordinates(&self.construction)

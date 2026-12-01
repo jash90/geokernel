@@ -5,6 +5,7 @@ use geo_app_core::app::Decor;
 use geo_app_core::view::{Camera, ScaleLimits};
 use geo_app_core::workbench::Workbench;
 use geo_import::export::ObjectStyle;
+use geo_kernel::kernel::turtle::TurtleStep;
 use geo_kernel::Kind;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -103,6 +104,9 @@ fn view_field(document: &Workbench, field: &str) -> Result<Value, String> {
         "axes" => json!([decor.axes, decor.axes]),
         "grid" => json!(decor.grid),
         "selected" => json!(document.script_selection()),
+        "background" => {
+            json!(geo_app_core::options::Opt::Background.color(document.options()))
+        }
         _ => return Err(format!("no field `{field}` of the view")),
     })
 }
@@ -116,7 +120,10 @@ fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value,
     let drawing = c.drawing_style(id);
     let line = style.line.unwrap_or_default();
     Ok(match field {
-        "color" => json!(drawing.color.or(style.color)),
+        "color" => json!(drawing.color.or(style.color).or_else(|| {
+            let color = geo_app_core::style::color(c, id);
+            c.turtle(id).map(|_| [color.r, color.g, color.b])
+        })),
         "alpha" => json!(style
             .alpha
             .unwrap_or_else(|| geo_app_core::style::fill_opacity(c, id))),
@@ -127,6 +134,8 @@ fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value,
             .point_size
             .or((c.kind(id) == Kind::Point).then_some(DEFAULT_POINT_SIZE))),
         "point_style" => json!(style.point_style),
+        // `GeoTurtle.getFillType`
+        "fill_type" if c.turtle(id).is_some() => json!("IMAGE"),
         "fill_type" => json!(FILL_TYPES[usize::from(style.fill.map_or(0, |fill| fill.pattern))]),
         "decoration" => json!(style.decoration.unwrap_or_default()),
         "start_style" | "end_style" => {
@@ -183,6 +192,44 @@ fn object_field(document: &Workbench, label: &str, field: &str) -> Result<Value,
         "dynamic_color" => json!(style
             .dynamic_color
             .map(|color| color.channels().map(str::to_owned).collect::<Vec<_>>())),
+        _ if field.starts_with("turtle_") => turtle_field(document, label, field)?,
         _ => return Err(format!("no field `{field}` of an object")),
     })
+}
+
+fn turtle_field(document: &Workbench, label: &str, field: &str) -> Result<Value, String> {
+    let c = document.construction();
+    let turtle = c
+        .id(label)
+        .and_then(|id| c.turtle(id))
+        .ok_or_else(|| format!("`{label}` is not a turtle"))?;
+    Ok(match field {
+        "turtle_commands" => turtle
+            .steps()
+            .iter()
+            .map(|step| match *step {
+                TurtleStep::Move { x, y, .. } => json!(["move", number(x), number(y)]),
+                TurtleStep::Turn { angle, .. } => json!(["turn", number(angle)]),
+                TurtleStep::Pen(down) => json!(["pen", down]),
+            })
+            .collect(),
+        "turtle_completed" => json!(turtle.completed()),
+        "turtle_progress" => number(turtle.progress()),
+        "turtle_angle" => number(turtle.turn_angle()),
+        "turtle_pen" => json!(turtle.pen_down()),
+        // no command changes it
+        "turtle_speed" => json!(1.0),
+        _ => return Err(format!("no field `{field}` of a turtle")),
+    })
+}
+
+/// A number, or its name when JSON has none for it.
+fn number(value: f64) -> Value {
+    if value.is_nan() {
+        json!("NaN")
+    } else if value.is_infinite() {
+        json!(if value > 0.0 { "Infinity" } else { "-Infinity" })
+    } else {
+        json!(value)
+    }
 }

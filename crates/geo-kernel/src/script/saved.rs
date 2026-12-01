@@ -59,6 +59,12 @@ pub enum Property {
         x: f64,
         y: f64,
     },
+    /// The coordinates of a turtle; its path is not saved.
+    TurtleCoords {
+        label: String,
+        x: f64,
+        y: f64,
+    },
     SliderBounds {
         label: String,
         bounds: [Option<String>; 2],
@@ -114,6 +120,7 @@ impl Property {
             | Self::ClosestCircleAngle { label, .. }
             | Self::OutlyingIntersections { label, .. }
             | Self::RegularVertex { label, .. }
+            | Self::TurtleCoords { label, .. }
             | Self::CellInput { label, .. }
             | Self::SliderBounds { label, .. }
             | Self::SliderLabel { label, .. }
@@ -203,6 +210,7 @@ impl Property {
             Self::RegularVertex { label, x, y } => c
                 .restore_regular_vertex(object(c, label)?, *x, *y)
                 .map_err(|e| e.to_string()),
+            Self::TurtleCoords { label, x, y } => c.restore_turtle(object(c, label)?, *x, *y),
             Self::SliderBounds { label, bounds } => {
                 let id = object(c, label)?;
                 let [min, max] = bounds;
@@ -422,6 +430,9 @@ impl fmt::Display for Property {
             Self::RegularVertex { label, x, y } => {
                 write!(f, "$regularVertex({}, {x:?}, {y:?})", encode_text(label))
             }
+            Self::TurtleCoords { label, x, y } => {
+                write!(f, "$turtleCoords({}, {x:?}, {y:?})", encode_text(label))
+            }
             Self::SliderBounds {
                 label,
                 bounds: [min, max],
@@ -572,6 +583,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$numberRounding(")
         && !line.starts_with("$sliderLabel(")
         && !line.starts_with("$sliderStyle(")
+        && !line.starts_with("$turtleCoords(")
         && !line.starts_with("$sliderIncrement(")
         && !line.starts_with("$checkboxStyle(")
         && !line.starts_with("$inputBoxStyle(")
@@ -683,6 +695,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
                 x: x.parse().map_err(|_| "invalid vertex x coordinate")?,
                 y: y.parse().map_err(|_| "invalid vertex y coordinate")?,
+            }),
+            ("$turtleCoords", [label, x, y]) => Ok(Property::TurtleCoords {
+                label: decode_text(label)?,
+                x: x.parse().map_err(|_| "invalid turtle x coordinate")?,
+                y: y.parse().map_err(|_| "invalid turtle y coordinate")?,
             }),
             ("$sliderBounds", [label, min, max]) => {
                 let bound = |field| (field != "_").then(|| decode_text(field)).transpose();

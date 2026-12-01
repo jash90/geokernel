@@ -26,6 +26,15 @@ pub(super) fn is_freehand(c: &Construction, f: Id) -> bool {
     matches!(c.def(f), Def::Calculus(CalculusDef::Freehand { .. }))
 }
 
+/// Whether the function `f` is a data function, whose call shows its
+/// operation.
+pub(super) fn is_data(c: &Construction, f: Id) -> bool {
+    matches!(
+        c.def(f),
+        Def::Calculus(CalculusDef::Data { .. } | CalculusDef::EmptyData)
+    )
+}
+
 /// Whether the text of the function's tree differs from its definition:
 /// it calls a function that has a tree of its own, or one that keeps it
 /// secret, or a line or a freehand function.
@@ -35,6 +44,7 @@ pub(super) fn calls_functions(c: &Construction, e: &Entry) -> bool {
             is_secret(c, f)
                 || c.kind(f) == Kind::Line
                 || is_freehand(c, f)
+                || is_data(c, f)
                 || crate::expr::function_object_entry(c, f).is_some()
         }
         _ => false,

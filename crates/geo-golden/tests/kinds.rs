@@ -401,6 +401,11 @@ const SAMPLE_CASES: &[&str] = &[
     "calculus-curvederivative-024",
     "calculus-curvederivative-025",
     "calculus-rootpower-002",
+    "buttons-click-001",
+    "buttons-click-002",
+    "buttons-click-003",
+    "buttons-reload-001",
+    "buttons-reload-002",
     "canvas-drawing-001",
     "canvas-listcircles-001",
     "canvas-listconicmembers-001",
@@ -1184,7 +1189,9 @@ fn every_kernel_kind_and_upstream_kind_has_a_row() {
             if !["yes", "partial", "no"].contains(&r[col].as_str()) {
                 errors.push(format!("row `{}`: {col} is `{}`", r["kind"], r[col]));
             }
-            if kk.is_empty() && !matches!(r["kind"].as_str(), "Axis" | "Formula") && r[col] != "no"
+            if kk.is_empty()
+                && !matches!(r["kind"].as_str(), "Axis" | "Formula" | "Turtle")
+                && r[col] != "no"
             {
                 errors.push(format!(
                     "row `{}` has no kernel kind but {col} is `{}`",
@@ -1603,6 +1610,58 @@ fn formula_is_latex_text_on_the_canvas_and_in_files() {
 }
 
 #[test]
+fn a_turtle_draws_and_goes_through_files() {
+    use geo_app_core::workbench::Workbench;
+    use geo_kernel::kernel::turtle::TurtleCommand;
+
+    let row = table().into_iter().find(|r| r["kind"] == "Turtle").unwrap();
+    assert_eq!(
+        CELLS.map(|col| row[col].as_str()),
+        ["yes", "yes", "yes", "yes", "no", "yes", "yes", "yes"]
+    );
+    let draw = code_only(&read("crates/geo-app/src/draw.rs"));
+    assert!(draw.contains("turtle::paint("));
+    let cases = model::load_all(&repo_root()).unwrap();
+    let case = cases
+        .iter()
+        .find(|case| case.id == "turtle-single-001")
+        .unwrap();
+    assert!(case.script.iter().any(|line| line == "T = Turtle()"));
+
+    let file = include_bytes!("../../../golden/ggb/saved/saved-turtle-001.xml");
+    let mut wb = Workbench::default();
+    wb.load_for_export(file, "turtle").unwrap();
+    let c = wb.construction();
+    let id = c.id("T").unwrap();
+    assert!(c.turtle(id).is_some());
+    assert_eq!(c.value(id), Value::Point { x: 2.0, y: 1.5 });
+    assert_eq!(text_grade(c, id), 2);
+    // only the path can be picked, and a file has no path
+    assert!(!pointer_hits(c, id));
+    let imported = geo_import::import(file).unwrap();
+    let mut moved = script::load(&imported.script.join("\n")).unwrap();
+    let walker = moved.id("T").unwrap();
+    moved
+        .command_turtle(walker, TurtleCommand::Forward(3.0))
+        .unwrap();
+    moved.set_animation_running(true);
+    for _ in 0..40 {
+        moved.animate(10.0);
+    }
+    assert!(pointer_hits(&moved, walker));
+    let frame = View::fit(c);
+    let shown = svg::render_visible(c, frame, 400, 300, |candidate| candidate == id);
+    let hidden = svg::render_visible(c, frame, 400, 300, |_| false);
+    assert_ne!(shown, hidden);
+    let bytes = wb.export_ggb(wb.file_view()).unwrap();
+    wb.load_for_export(&bytes, "turtle").unwrap();
+    let c = wb.construction();
+    let id = c.id("T").unwrap();
+    assert!(c.turtle(id).is_some());
+    assert_eq!(c.value(id), Value::Point { x: 2.0, y: 1.5 });
+}
+
+#[test]
 fn list_graphics_many_circles_share_the_curved_member_budget() {
     let c = script::load(&format!(
         "A = (0, 0)\nq = Circle(A, 100)\nbase = {{{}}}\nL = Dilate(base, 2)",
@@ -1643,6 +1702,7 @@ fn editor_tool_cells_match_the_toolbar() {
         ("Image", &["Image"][..]),
         ("Function", &["FunctionInspector", "FreehandFunction"][..]),
         ("Number", &["Slider"][..]),
+        ("Button", &["Button"][..]),
         ("Segment", &["Segment", "FreehandShape"][..]),
         ("Conic", &["Ellipse", "FreehandShape"][..]),
         ("Polygon", &["Polygon", "FreehandShape"][..]),

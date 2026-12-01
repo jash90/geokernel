@@ -753,6 +753,7 @@ impl Writer<'_> {
             // `AlgoLocusStroke` saves an empty command; the element holds the
             // points
             Def::PenStroke => return self.expression(id, "PenStroke[]"),
+            Def::Turtle => return self.command("Turtle", &[], outputs),
             Def::InputBox(link) => {
                 let args = link.map(|id| c.label(id)).into_iter().collect::<Vec<_>>();
                 return self.command("Textfield", &args, outputs);
@@ -798,6 +799,19 @@ impl Writer<'_> {
         }
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
             return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
+        }
+        // A data function is an expression in the reference, with the cells
+        // its lists have now.
+        if let Some(("DataFunction", inputs)) = &call {
+            let points = c
+                .data_function_points(id)
+                .or_else(|| c.inputs(id).find_map(|input| c.data_function_points(input)));
+            let [keys, values] = points
+                .ok_or_else(|| failure(format!("data function `{label}` has no lists")))?
+                .map(|cells| cells.into_iter().map(cell).collect::<Vec<_>>().join(", "));
+            let argument = syntax(inputs.get(2).copied().unwrap_or("x"))?;
+            let source = format!("{label}(x) = DataFunction[{{{keys}}}, {{{values}}},{argument}]");
+            return self.expression(id, &source);
         }
         if let Some((name, inputs)) = call {
             let name = if name == "$regularPolygon" {
@@ -947,6 +961,16 @@ impl Writer<'_> {
         self.xml.numbered("output", slots)?;
         self.xml.buffer.push_str("</command>\n");
         Ok(())
+    }
+}
+
+/// A cell of a saved list of numbers.
+fn cell(value: f64) -> String {
+    match value {
+        value if value.is_nan() => "?".into(),
+        value if value.is_infinite() && value > 0.0 => "∞".into(),
+        value if value.is_infinite() => "-∞".into(),
+        value => value.to_string(),
     }
 }
 

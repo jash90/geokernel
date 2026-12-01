@@ -73,6 +73,18 @@ impl Workbench {
         Ok(())
     }
 
+    /// Changes an option of the document inside the undo step of a script.
+    pub(super) fn script_option(&mut self, option: Opt, raw: &str) {
+        let mut options = (*self.options).clone();
+        if self.option_value(option) == raw || !option.set(&mut options, raw) {
+            return;
+        }
+        self.note_change();
+        self.options = Arc::new(options);
+        self.apply_options();
+        self.version += 1;
+    }
+
     /// Takes the options an undo state holds. The two that the states of
     /// the reference leave out stay as they are.
     pub(super) fn restore_options(&mut self, options: Arc<Options>) {

@@ -154,6 +154,21 @@ pub fn encloses(
 ) -> Option<bool> {
     let screen = |x: f64, y: f64| t.world_to_screen(x, y);
     Some(match c.value(id) {
+        // `DrawTurtle.isInside`: the path and the bounds of the animal
+        Value::Point { .. } if c.turtle(id).is_some() => {
+            let turtle = c.turtle(id)?;
+            *work_left = work_left.checked_sub(1 + turtle.drawn_steps() / 32)?;
+            let mut inside = true;
+            let pose = turtle.walk(screen, |from, to, _| {
+                inside = inside && holds(bounds, from) && holds(bounds, to);
+            });
+            let half = geo_kernel::kernel::turtle::drawing::IMAGE_SIZE / 2.0;
+            inside
+                && pose.is_some_and(|pose| {
+                    let (x, y) = pose.at;
+                    holds(bounds, (x - half, y - half)) && holds(bounds, (x + half, y + half))
+                })
+        }
         Value::Point { x, y } => disc_holds(t, bounds, (x, y), radius(c, palette, id)),
         Value::Segment { x1, y1, x2, y2 } => [(x1, y1), (x2, y2)]
             .iter()

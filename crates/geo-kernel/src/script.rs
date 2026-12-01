@@ -338,6 +338,10 @@ fn define_assignment(
             if let Some(("SlowPlot", args)) = split_call(rhs.trim()) {
                 return slow_plot(c, f, &args);
             }
+            // the form a file keeps
+            if let Some(("DataFunction", args)) = split_call(rhs.trim()) {
+                return analysis::data_function(c, f, &args).map(Some);
+            }
         }
         return crate::expr::define_function(c, f, rhs.trim(), of_y).map(Some);
     }
@@ -627,6 +631,23 @@ pub(crate) fn define_after_label(
     // (`CmdPenStroke` reads its arguments without resolving them)
     if let Some(("PenStroke", args)) = split_call(rhs) {
         return c.add_pen_stroke(name, &args).map(Some);
+    }
+    // `name = Turtle()` (`CmdTurtle`)
+    if let Some(("Turtle", args)) = split_call(rhs) {
+        return match args.as_slice() {
+            [""] | [] => c.add_turtle(name).map(Some),
+            _ => Err("`Turtle` takes no argument".into()),
+        };
+    }
+    // `name = Button()`, `name = Button("caption")` (`CmdButton`)
+    if let Some(("Button", args)) = split_call(rhs) {
+        let caption = match args.as_slice() {
+            [""] | [] => String::new(),
+            [text] => text_now(c, text)?,
+            _ => return Err(format!("`Button` does not take {} argument(s)", args.len())),
+        };
+        let caption = crate::kernel::control::encode_text(&caption);
+        return crate::kernel::control::define(c, name, "$button", &[&caption]).map(Some);
     }
     // `name = Maximize(expr, independent)` and `Minimize`: the dependent value
     // may be an inline arithmetic expression, which becomes a hidden
@@ -1237,6 +1258,18 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
         c.discard_since(start);
         Err(format!("nested `{command}` must produce a single object"))
     }
+}
+
+/// The value a text or a text expression has now.
+fn text_now(c: &mut Construction, text: &str) -> Result<String, String> {
+    let start = c.checkpoint();
+    let id = match c.id(text) {
+        Some(id) => Some(id),
+        None => define_resolved(c, "\0text", text)?,
+    };
+    let value = id.and_then(|id| c.text(id)).map(str::to_owned);
+    c.discard_since(start);
+    value.ok_or_else(|| format!("`{text}` is not a text"))
 }
 
 fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option<Id>, String> {

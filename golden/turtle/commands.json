@@ -1,0 +1,652 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-commands-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "color",
+            "alpha",
+            "visible",
+            "label_shown",
+            "thickness",
+            "fill_type",
+            "animating"
+          ],
+          "seen": {
+            "color": [
+              28,
+              28,
+              31
+            ],
+            "alpha": 0.0,
+            "visible": true,
+            "label_shown": true,
+            "thickness": 5,
+            "fill_type": "IMAGE",
+            "animating": true
+          }
+        },
+        { "action": "run", "line": "TurtleForward(T, 3)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleLeft(T, pi / 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 90.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleForward(T, 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 90.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleRight(T, 30°)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ],
+              [
+                "turn",
+                -0.5235987755982989
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 59.99999999999999,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleBack(T, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ],
+              [
+                "turn",
+                -0.5235987755982989
+              ],
+              [
+                "move",
+                2.5,
+                1.1339745962155614
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 59.99999999999999,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleUp(T)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ],
+              [
+                "turn",
+                -0.5235987755982989
+              ],
+              [
+                "move",
+                2.5,
+                1.1339745962155614
+              ],
+              [
+                "pen",
+                false
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 59.99999999999999,
+            "turtle_pen": false,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleForward(T, 4)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ],
+              [
+                "turn",
+                -0.5235987755982989
+              ],
+              [
+                "move",
+                2.5,
+                1.1339745962155614
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                4.5,
+                4.598076211353316
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 59.99999999999999,
+            "turtle_pen": false,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "TurtleDown(T)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ],
+              [
+                "turn",
+                -0.5235987755982989
+              ],
+              [
+                "move",
+                2.5,
+                1.1339745962155614
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                4.5,
+                4.598076211353316
+              ],
+              [
+                "pen",
+                true
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 59.99999999999999,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.5, "y": 1.1339745962155614 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.5, "y": 1.1339745962155614 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.5, "y": 1.1339745962155614 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.5, "y": 1.1339745962155614 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 4.5, "y": 4.598076211353316 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 4.5, "y": 4.598076211353316 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 4.5, "y": 4.598076211353316 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 4.5, "y": 4.598076211353316 }
+        }
+      ]
+    }
+  ]
+}

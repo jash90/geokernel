@@ -25,6 +25,7 @@ import org.geogebra.common.cas.view.CASInputHandler;
 import org.geogebra.common.cas.view.CASTable;
 import org.geogebra.common.cas.view.CASTableCellEditor;
 import org.geogebra.common.cas.view.CASView;
+import org.geogebra.common.awt.GColor;
 import org.geogebra.common.io.XMLStringBuilder;
 import org.geogebra.common.io.layout.DockPanelData;
 import org.geogebra.common.plugin.Event;
@@ -73,6 +74,7 @@ import org.geogebra.common.kernel.geos.GeoFunction;
 import org.geogebra.common.kernel.geos.GeoFunctionNVar;
 import org.geogebra.common.kernel.geos.GeoImage;
 import org.geogebra.common.kernel.geos.GeoText;
+import org.geogebra.common.kernel.geos.GeoTurtle;
 import org.geogebra.common.kernel.geos.AbsoluteScreenLocateable;
 import org.geogebra.common.kernel.geos.GeoInputBox;
 import org.geogebra.common.kernel.geos.GeoLine;
@@ -873,7 +875,65 @@ final class Session {
                 ((GeoNumeric) geo).getAnimationSpeed()) : null);
         all.put("input_link", geo instanceof GeoInputBox box && box.getLinkedGeo() != null
                 ? box.getLinkedGeo().getLabelSimple() : null);
+        if (geo instanceof GeoTurtle turtle) {
+            TurtleRecorder recorder = new TurtleRecorder();
+            for (GeoTurtle.TurtleCommand command : turtle.getTurtleCommandList()) {
+                command.draw(recorder);
+            }
+            all.put("turtle_commands", recorder.commands);
+            all.put("turtle_completed", (double) turtle.getNumberOfCompletedCommands());
+            all.put("turtle_progress", finiteOrName(turtle.getCurrentCommandProgress()));
+            all.put("turtle_angle", finiteOrName(turtle.getTurnAngle()));
+            all.put("turtle_pen", turtle.getPenDown());
+            all.put("turtle_speed", turtle.getSpeed());
+        }
         return all;
+    }
+
+    /** A number JSON can hold, or the name of one it cannot. */
+    private static Object finiteOrName(double value) {
+        return Double.isFinite(value) ? (Object) value : Double.toString(value);
+    }
+
+    /** The commands of a turtle as the drawing sees them. */
+    private static final class TurtleRecorder implements GeoTurtle.DrawState {
+        final List<Object> commands = new ArrayList<>();
+
+        @Override
+        public void setPen(boolean down) {
+            commands.add(List.of("pen", down));
+        }
+
+        @Override
+        public void setColor(GColor color) {
+            commands.add(List.of("color", color.toString()));
+        }
+
+        @Override
+        public void setThickness(int thickness) {
+            commands.add(List.of("thickness", (double) thickness));
+        }
+
+        @Override
+        public void move(GeoPointND point) {
+            commands.add(List.of("move", finiteOrName(point.getInhomX()),
+                    finiteOrName(point.getInhomY())));
+        }
+
+        @Override
+        public void partialMove(GeoPointND point, double progress) {
+            throw new IllegalStateException("a whole command is drawn");
+        }
+
+        @Override
+        public void turn(double angle) {
+            commands.add(List.of("turn", finiteOrName(angle)));
+        }
+
+        @Override
+        public void partialTurn(double angle, double progress) {
+            throw new IllegalStateException("a whole command is drawn");
+        }
     }
 
     private Map<String, Object> lookAtView() {
@@ -1203,7 +1263,9 @@ final class Session {
                                 && definition.endsWith("°)");
         // Restrictions with literal bounds can be independent conditional
         // functions; live bounds can keep the same operation dependent.
-        if (!definition.startsWith("Function(") && free != geo.isIndependent()) {
+        // A button reads its caption once and a data function has no parent.
+        boolean parentless = actual.equals("button") || definition.startsWith("DataFunction(");
+        if (!definition.startsWith("Function(") && !parentless && free != geo.isIndependent()) {
             throw new IllegalStateException("unexpected dependency state for: " + line);
         }
         if (actual.equals("locus")) {
@@ -1722,7 +1784,7 @@ final class Session {
 
     /**
      * The schema type an arithmetic expression must produce: a number, a
-     * function (it reads `x`), a boolean, or a point or vector, which
+     * function (it reads `x`), a boolean, a button, or a point or vector, which
      * GeoGebra decides by the label (`AlgebraProcessor.isVectorLabel`) and
      * not by the operands. A list selection takes the class of the element
      * it copies.
@@ -1736,6 +1798,7 @@ final class Session {
             case "text":
             case "boolean":
             case "list":
+            case "button":
                 return actual;
             case "point":
             case "vector":

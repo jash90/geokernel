@@ -226,6 +226,7 @@ pub const fn tool_caption(tool: Tool) -> &'static str {
         Tool::Slider => "Suwak",
         Tool::Checkbox => "Pole wyboru",
         Tool::InputBox => "Pole tekstowe",
+        Tool::Button => "Przycisk",
         Tool::Text => "Tekst",
         Tool::Locus => "Miejsce geometryczne",
         Tool::PenStroke => "Pióro",

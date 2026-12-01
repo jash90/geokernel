@@ -171,6 +171,10 @@ fn line_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> boo
 /// Shape preparation and vertex reads allowed across one hit query.
 pub(crate) const SHAPE_HIT_WORK: usize = 4096;
 
+/// The steps of a turtle's path one unit of the shape work pays for: one
+/// path as long as they come costs less than the whole work of a query.
+const TURTLE_STEPS_A_UNIT: usize = 32;
+
 struct ShapeWork {
     left: usize,
     refused: bool,
@@ -281,6 +285,21 @@ fn hit_with_work(
                 .then_some(HitType::Boundary)
                 .or_else(|| in_region(c, value, id, tr, p).then_some(HitType::Filling))
         }
+        // `DrawTurtle.hit`: the path, not the animal
+        Value::Point { .. } if c.turtle(id).is_some() => {
+            let turtle = c.turtle(id)?;
+            let cost = 1 + turtle.drawn_steps() / TURTLE_STEPS_A_UNIT;
+            let Some(left) = shape_work.left.checked_sub(cost) else {
+                shape_work.refused = true;
+                return None;
+            };
+            shape_work.left = left;
+            let mut met = false;
+            turtle.walk(to_screen, |a, b, _| {
+                met = met || segment_meets_square(a, b, p, t);
+            })?;
+            boundary(met)
+        }
         value @ (Value::Point { .. }
         | Value::Line { .. }
         | Value::Segment { .. }
@@ -378,6 +397,11 @@ fn hit_with_work(
         }
         Value::InputBox => {
             let [x, y, width, height] = c.input_box_rect(id);
+            ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
+                .then_some(HitType::Filling)
+        }
+        Value::Button => {
+            let [x, y, width, height] = c.button_rect(id);
             ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
                 .then_some(HitType::Filling)
         }
@@ -1195,6 +1219,29 @@ mod tests {
             100.0,
         );
         (c, t)
+    }
+
+    #[test]
+    fn a_turtle_is_hit_on_its_path() {
+        use geo_kernel::kernel::turtle::{TurtleCommand, MAX_TURTLE_COMMANDS};
+        let (_, t) = setup();
+        let mut c = geo_kernel::script::load("T = Turtle()").unwrap();
+        let id = c.id("T").unwrap();
+        c.command_turtle(id, TurtleCommand::Forward(3.0)).unwrap();
+        let at = |c: &Construction, p| hit(c, id, &t, p, 3.0, &mouse());
+        // nothing is played yet
+        assert_eq!(at(&c, (60.0, 50.0)), None);
+        c.set_animation_running(true);
+        for _ in 0..40 {
+            c.animate(10.0);
+        }
+        assert_eq!(at(&c, (60.0, 50.0)), Some(HitType::Boundary));
+        assert_eq!(at(&c, (60.0, 60.0)), None);
+        // the longest path still has an answer
+        while c.command_turtle(id, TurtleCommand::Pen(true)).unwrap() {}
+        c.animate(10.0);
+        assert!(c.turtle(id).unwrap().steps().len() >= MAX_TURTLE_COMMANDS);
+        assert_eq!(at(&c, (60.0, 50.0)), Some(HitType::Boundary));
     }
 
     fn label(c: &Construction, id: Option<Id>) -> Option<String> {

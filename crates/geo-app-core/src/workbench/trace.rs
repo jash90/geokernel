@@ -132,15 +132,29 @@ impl Workbench {
     /// Pauses all traces, or goes on with a row of the present values.
     pub fn pause_traces(&mut self, pause: bool) -> Result<(), String> {
         self.trace_step(|w| {
-            for id in w.traced_ids() {
-                let label = w.construction.label(id).to_owned();
-                w.change_trace(&label, |t| t.pause = pause);
-                if !pause {
-                    w.trace_row(id);
-                }
-            }
+            w.set_traces_paused(pause);
             Ok(())
         })
+    }
+
+    /// `pause_traces` inside the undo step of a script.
+    pub(super) fn script_pause_traces(&mut self, pause: bool) {
+        if self.traced_ids().is_empty() {
+            return;
+        }
+        self.note_change();
+        self.set_traces_paused(pause);
+        self.version += 1;
+    }
+
+    fn set_traces_paused(&mut self, pause: bool) {
+        for id in self.traced_ids() {
+            let label = self.construction.label(id).to_owned();
+            self.change_trace(&label, |t| t.pause = pause);
+            if !pause {
+                self.trace_row(id);
+            }
+        }
     }
 
     /// Deletes the cells that are not fixed, as one undo step, and lets the

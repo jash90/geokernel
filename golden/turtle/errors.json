@@ -1,0 +1,296 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-errors-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()",
+        "A = (1, 2)",
+        "a = 2",
+        "x1 = \"two\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Turtle(1)", "reported": true, "message": "Command Turtle:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aTurtle()" },
+        { "action": "run", "line": "Turtle(A)", "reported": true, "message": "Command Turtle:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aTurtle()" },
+        { "action": "run", "line": "u = Turtle(1, 2)", "reported": true, "message": "Command Turtle:\u000aIllegal number of arguments: 2\u000a\u000aSyntax:\u000aTurtle()" },
+        { "action": "run", "line": "TurtleForward()", "reported": true, "message": "Command TurtleForward:\u000aIllegal number of arguments: 0\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(T)", "reported": true, "message": "Command TurtleForward:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(T, 1, 2)", "reported": true, "message": "Command TurtleForward:\u000aIllegal number of arguments: 3\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(A, 1)", "reported": true, "message": "Command TurtleForward:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(T, A)", "reported": true, "message": "Command TurtleForward:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(T, x1)", "reported": true, "message": "Command TurtleForward:\u000aIllegal argument: Text x1\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(A)", "reported": true, "message": "Command TurtleForward:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(q, 1)", "reported": true, "message": "Please check your input :\u000aUndefined variable \u000aq " },
+        { "action": "run", "line": "TurtleForward(T, q)", "reported": true, "message": "Please check your input :\u000aUndefined variable \u000aq " },
+        { "action": "run", "line": "TurtleBack(T)", "reported": true, "message": "Command TurtleBack:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aTurtleBack( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleBack(T, A)", "reported": true, "message": "Command TurtleBack:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aTurtleBack( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleLeft(T)", "reported": true, "message": "Command TurtleLeft:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aTurtleLeft( <Turtle>, <Angle> )" },
+        { "action": "run", "line": "TurtleLeft(a, 1)", "reported": true, "message": "Command TurtleLeft:\u000aIllegal argument: Number a\u000a\u000aSyntax:\u000aTurtleLeft( <Turtle>, <Angle> )" },
+        { "action": "run", "line": "TurtleRight(T, A)", "reported": true, "message": "Command TurtleRight:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aTurtleRight( <Turtle>, <Angle> )" },
+        { "action": "run", "line": "TurtleRight()", "reported": true, "message": "Command TurtleRight:\u000aIllegal number of arguments: 0\u000a\u000aSyntax:\u000aTurtleRight( <Turtle>, <Angle> )" },
+        { "action": "run", "line": "TurtleUp()", "reported": true, "message": "Command TurtleUp:\u000aIllegal number of arguments: 0\u000a\u000aSyntax:\u000aTurtleUp( <Turtle> )" },
+        { "action": "run", "line": "TurtleUp(A)", "reported": true, "message": "Command TurtleUp:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aTurtleUp( <Turtle> )" },
+        { "action": "run", "line": "TurtleDown()", "reported": true, "message": "Command TurtleDown:\u000aIllegal number of arguments: 0\u000a\u000aSyntax:\u000aTurtleDown( <Turtle> )" },
+        { "action": "run", "line": "TurtleDown(a)", "reported": true, "message": "Command TurtleDown:\u000aIllegal argument: Number a\u000a\u000aSyntax:\u000aTurtleDown( <Turtle> )" },
+        { "action": "run", "line": "TurtleUp(T, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleDown(T, A, 2)", "reported": false, "message": null },
+        { "action": "run", "line": "SetTurtleSpeed(T, 2)", "reported": true, "message": "Unknown command : SetTurtleSpeed" },
+        { "action": "run", "line": "TurtleForward(Turtle(), 1)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(T, Length(x1))", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(T, T)", "reported": true, "message": "Command TurtleForward:\u000aIllegal argument: Point T\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleLeft(T, x(T))", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                3.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 171.88733853924697,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "x1": { "type": "text", "defined": true, "text": "two" }
+        }
+      ]
+    }
+  ]
+}

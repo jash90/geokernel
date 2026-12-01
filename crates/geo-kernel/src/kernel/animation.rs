@@ -447,6 +447,7 @@ impl Construction {
     pub fn is_animatable(&self, id: Id) -> bool {
         match self.free_scalar(id) {
             Some(_) => self.slider_bounds(id).iter().all(Option::is_some),
+            None if self.turtle(id).is_some() => true,
             None => self.is_point_on_path(id) && self.appearance(id).fixed != Some(true),
         }
     }
@@ -456,7 +457,7 @@ impl Construction {
     /// value; a point keeps the position it had. The timer is not touched.
     pub fn set_animation_playing(&mut self, id: Id, playing: bool) -> bool {
         let scalar = self.free_scalar(id);
-        if scalar.is_none() && !self.is_point_on_path(id) {
+        if scalar.is_none() && !self.is_point_on_path(id) && self.turtle(id).is_none() {
             return false;
         }
         let playing = playing && self.is_animatable(id);
@@ -809,6 +810,7 @@ impl Construction {
                 self.slider_step(id, frame_rate)
             }
             Some(Def::Path(PathDef::On { .. })) => self.point_step(id, frame_rate),
+            Some(Def::Turtle) => self.turtle_step(id, frame_rate),
             _ => false,
         }
     }

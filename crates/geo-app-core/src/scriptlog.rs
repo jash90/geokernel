@@ -549,6 +549,11 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             x: *x,
             y: *y,
         },
+        Property::TurtleCoords { label, x, y } => Property::TurtleCoords {
+            label: name(label),
+            x: *x,
+            y: *y,
+        },
         Property::CellInput { label, input } => Property::CellInput {
             label: name(label),
             input: input.clone(),
@@ -894,6 +899,9 @@ impl Log {
             }
             (Property::CheckboxStyle { label, .. }, Some(Op::SavedProperty(previous))) => {
                 matches!(previous.as_ref(), Property::CheckboxStyle { label: old, .. } if old == label)
+            }
+            (Property::TurtleCoords { label, .. }, Some(Op::SavedProperty(previous))) => {
+                matches!(previous.as_ref(), Property::TurtleCoords { label: old, .. } if old == label)
             }
             _ => false,
         };

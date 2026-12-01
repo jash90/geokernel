@@ -226,6 +226,16 @@ impl Workbench {
                 (Kind::Point, Value::Point { x, y }) => Ok(Arg::Point(x, y)),
                 (Kind::Vector, Value::Vector { x, y }) => Ok(Arg::Vector(x, y)),
                 (Kind::Text, _) => Ok(Arg::Text(c.text(id).unwrap_or_default().into())),
+                (Kind::List, _) => Arg::Object(id)
+                    .list(c)
+                    // what the definition made goes away with it
+                    .filter(|items| {
+                        items
+                            .iter()
+                            .all(|item| !matches!(item, Arg::Object(id) if id.index() >= before))
+                    })
+                    .map(Arg::List)
+                    .ok_or_else(|| format!("`{text}` cannot be read as a value")),
                 _ => Err(format!("`{text}` cannot be read as a value")),
             },
             Ok(None) => Err(format!("`{text}` made no object")),

@@ -10,6 +10,7 @@
 
 use super::color_names::named;
 use super::{argument_error, count_error, Command};
+use crate::options::Opt;
 use crate::workbench::script::args::Arg;
 use crate::workbench::Workbench;
 
@@ -53,9 +54,17 @@ fn set_color(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 
 fn set_background_color(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let (target, color) = match args {
-        // One or three arguments colour the view itself.
-        [_] | [_, _, _] => {
-            return Err("the background colour of the view cannot be set by a script".into())
+        // One or three arguments colour the view itself, whose colour has no
+        // opacity. The reference fails on a name it does not know.
+        [color] => {
+            let [r, g, b, _] = w.color_text(color)?.ok_or_else(|| argument_error(color))?;
+            w.script_option(Opt::Background, &format!("#{r:02X}{g:02X}{b:02X}"));
+            return Ok(());
+        }
+        rgb @ [_, _, _] => {
+            let [r, g, b] = w.color_channels(rgb)?;
+            w.script_option(Opt::Background, &format!("#{r:02X}{g:02X}{b:02X}"));
+            return Ok(());
         }
         [target, color] => (w.target(target)?, w.color_text(color)?),
         [target, rgb @ ..] if rgb.len() == 3 => {

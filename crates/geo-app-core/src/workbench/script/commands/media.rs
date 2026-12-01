@@ -7,8 +7,8 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! `PlaySound`, `ReadText` and `StartRecord`, which check their arguments
-//! and play, read and draw nothing here, and `SetSeed`.
+//! `PlaySound` and `ReadText`, which check their arguments and play and read
+//! nothing here, `StartRecord` and `SetSeed`.
 
 use super::{argument_error, count_error, Command};
 use crate::workbench::script::args::Arg;
@@ -34,13 +34,18 @@ pub(crate) const READ_TEXT: Command = Command {
     },
 };
 
-/// `pauseAllTraces`: no trace is drawn.
+/// `TraceManager.pauseAllTraces`: the traces to the spreadsheet go on or
+/// wait.
 pub(crate) const START_RECORD: Command = Command {
     name: "StartRecord",
-    run: |w, args| match args {
-        [] => Ok(()),
-        [record] => w.boolean_argument(record).map(drop),
-        _ => Err(count_error("StartRecord", "0 or 1")),
+    run: |w, args| {
+        let record = match args {
+            [] => true,
+            [record] => w.boolean_argument(record)?,
+            _ => return Err(count_error("StartRecord", "0 or 1")),
+        };
+        w.script_pause_traces(!record);
+        Ok(())
     },
 };
 

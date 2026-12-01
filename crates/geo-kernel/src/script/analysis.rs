@@ -37,6 +37,7 @@ pub(super) fn exec(c: &mut Construction, label: &str, rhs: &str) -> Option<Resul
                     .map_err(|e| e.to_string()),
             );
         }
+        "DataFunction" => return Some(data_function(c, label, &args)),
         // `Function(list)`: the freehand function of a list
         "Function" if args.len() == 1 => {
             return Some(argument(c, args[0], Kind::List).and_then(|list| {
@@ -234,6 +235,35 @@ pub(super) fn argument(c: &mut Construction, text: &str, kind: Kind) -> Result<I
             .ok_or_else(|| format!("missing argument `{text}`"));
     }
     Err(format!("expected a {kind}, got `{text}`"))
+}
+
+/// `CmdDataFunction`: no argument, two lists, or two lists and the
+/// expression that takes the place of `x`, which calls the function of the
+/// lists.
+pub(super) fn data_function(
+    c: &mut Construction,
+    label: &str,
+    args: &[&str],
+) -> Result<Id, String> {
+    let (xs, ys, value) = match *args {
+        [""] => {
+            let def = Def::Calculus(CalculusDef::EmptyData);
+            return c.add(label, def).map_err(|e| e.to_string());
+        }
+        [xs, ys] | [xs, ys, "x"] => (xs, ys, None),
+        [xs, ys, value] => (xs, ys, Some(value)),
+        _ => return Err("DataFunction needs two lists".into()),
+    };
+    let data = Def::Calculus(CalculusDef::Data {
+        xs: packed(argument(c, xs, Kind::List)?)?,
+        ys: packed(argument(c, ys, Kind::List)?)?,
+    });
+    let Some(value) = value else {
+        return c.add(label, data).map_err(|e| e.to_string());
+    };
+    let hidden = format!("\0arg{}", c.len());
+    let data = c.add(&hidden, data).map_err(|e| e.to_string())?;
+    expr::define_function_at(c, label, data, value)
 }
 
 fn restrict(c: &mut Construction, label: &str, args: &[&str], legacy: bool) -> Result<Id, String> {

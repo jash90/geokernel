@@ -1,0 +1,311 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "buttons-lines-001",
+      "group": "buttons",
+      "script": [
+        "n = 3",
+        "t = \"Text\"",
+        "b = Button()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "", "visible": true, "label_shown": true }
+        },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "", "visible": true, "label_shown": true }
+        },
+        { "action": "run", "line": "SetCaption(b, \"Other\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Other", "visible": true, "label_shown": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        }
+      ]
+    },
+    {
+      "id": "buttons-lines-002",
+      "group": "buttons",
+      "script": [
+        "n = 3",
+        "t = \"Text\"",
+        "b = Button(\"Start\")"
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Start", "visible": true, "label_shown": true }
+        },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Start", "visible": true, "label_shown": true }
+        },
+        { "action": "run", "line": "SetCaption(b, \"Other\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Other", "visible": true, "label_shown": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        }
+      ]
+    },
+    {
+      "id": "buttons-lines-003",
+      "group": "buttons",
+      "script": [
+        "n = 3",
+        "t = \"Text\"",
+        "b = Button(\"n is \" + n)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "n is 3", "visible": true, "label_shown": true }
+        },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "n is 3", "visible": true, "label_shown": true }
+        },
+        { "action": "run", "line": "SetCaption(b, \"Other\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Other", "visible": true, "label_shown": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        }
+      ]
+    },
+    {
+      "id": "buttons-lines-004",
+      "group": "buttons",
+      "script": [
+        "n = 3",
+        "t = \"Text\"",
+        "b = Button(t)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Text", "visible": true, "label_shown": true }
+        },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Text", "visible": true, "label_shown": true }
+        },
+        { "action": "run", "line": "SetCaption(b, \"Other\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Other", "visible": true, "label_shown": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "t": { "type": "text", "defined": true, "text": "Text" },
+          "b": { "type": "button", "defined": true }
+        }
+      ]
+    }
+  ]
+}

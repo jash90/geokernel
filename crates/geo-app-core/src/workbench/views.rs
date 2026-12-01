@@ -127,6 +127,8 @@ impl Workbench {
         if !self.shows_view(ViewId::First) {
             self.set_active_view(ViewId::Second);
         }
+        // Only now it is known which views draw a turtle.
+        self.reset_undrawn_turtles();
     }
 
     // objects

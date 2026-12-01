@@ -213,6 +213,7 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         | Tool::Slider
         | Tool::Checkbox
         | Tool::InputBox
+        | Tool::Button
         | Tool::CreateList
         | Tool::Text
         | Tool::PenStroke
@@ -572,6 +573,7 @@ pub(super) fn build(
         | Tool::Slider
         | Tool::Checkbox
         | Tool::InputBox
+        | Tool::Button
         | Tool::CreateList
         | Tool::Text
         | Tool::PenStroke
@@ -731,7 +733,9 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
         (Tool::Translate, _) => Hint::Vector,
         (Tool::ReflectCircle, 0) => Hint::Point,
         (Tool::ReflectCircle, _) => Hint::InversionCircle,
-        (Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Text, _) => Hint::PlaceControl,
+        (Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Button | Tool::Text, _) => {
+            Hint::PlaceControl
+        }
         (Tool::MoveView, _) => Hint::DragView,
         (Tool::ZoomIn, _) => Hint::ClickToZoomIn,
         (Tool::ZoomOut, _) => Hint::ClickToZoomOut,

@@ -66,7 +66,11 @@ impl<'a> Writer<'a> {
         let c = self.c;
         let label = c.label(id);
         let object_kind = c.kind(id);
-        let class = kind(object_kind);
+        let class = if c.turtle(id).is_some() {
+            "turtle"
+        } else {
+            kind(object_kind)
+        };
         if class.is_empty() {
             return Err(failure(format!(
                 "unsupported object `{label}` ({object_kind})"
@@ -250,7 +254,7 @@ impl<'a> Writer<'a> {
                 } else {
                     saved.line
                 };
-                if let Some(line) = line {
+                if let Some(line) = line.filter(|_| class != "turtle") {
                     // A tag the reader left early is written as far as it got.
                     let mut attrs = vec![("type", line.kind.to_string())];
                     if let Some(thickness) = line.thickness {
@@ -820,6 +824,10 @@ impl<'a> Writer<'a> {
                     ("geokernelRegion", &format!("{second} {third} {u} {v}")),
                 ],
             );
+        }
+        // the coordinates are all that is saved of a turtle
+        if let Some([x, y]) = c.turtle(id).map(|turtle| turtle.coords()) {
+            return self.xml.coords("coords", [x, y, 1.0]);
         }
         match c.stored_value(id) {
             Value::Point { x, y } | Value::NormalizedPointAtInfinity { x, y } => {

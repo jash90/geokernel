@@ -12,6 +12,7 @@ use crate::interact::TextMove;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::control::InputBoxStyle;
 use geo_kernel::kernel::text::TextPosition;
+use geo_kernel::kernel::turtle::TurtleCommand;
 use geo_kernel::script::saved::Property;
 use geo_kernel::{Id, Kind};
 
@@ -41,6 +42,9 @@ impl Workbench {
         let c = &self.construction;
         let label = c.label(id).to_owned();
         let kind = c.kind(id);
+        if c.turtle(id).is_some() {
+            return self.command_turtle(id, TurtleCommand::Coords(x, y));
+        }
         if c.is_movable(id) && matches!(kind, Kind::Point | Kind::Vector) {
             self.changed(&[id], |w| w.move_point(id, x, y));
             return Ok(());

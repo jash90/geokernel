@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "id": "saved-turtle-001",
+  "script": [
+    "a = 2",
+    "T = Turtle()",
+    "U = Turtle()",
+    "TurtleForward(T, a)",
+    "TurtleLeft(T, 90°)",
+    "TurtleForward(T, 1.5)"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 2.0 },
+    "T": { "type": "point", "defined": true, "x": 2.0, "y": 1.5 },
+    "U": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+  }
+}

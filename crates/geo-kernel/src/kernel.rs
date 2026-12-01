@@ -43,6 +43,7 @@ pub mod locus;
 mod protocol;
 mod slider;
 pub mod text;
+pub mod turtle;
 #[path = "algo/views.rs"]
 pub(crate) mod views;
 
@@ -551,6 +552,9 @@ pub enum Def {
     /// A pen stroke; its frozen points are kept by the construction (see
     /// [`Construction::stroke`]) and it reads no objects.
     PenStroke,
+    /// A turtle, a point that commands move; its state is kept by the
+    /// construction (see [`Construction::turtle`]).
+    Turtle,
     /// A free angle in radians, such as `c = 30°`: a number the user can
     /// change that `floor`, `ceil` and `round` treat in whole degrees
     /// (GeoGebra's independent `GeoAngle`).
@@ -768,6 +772,7 @@ impl Def {
             Def::Image(_) => Kind::Image,
             Def::Chart(d) => d.kind(),
             Def::PenStroke => Kind::PenStroke,
+            Def::Turtle => Kind::Point,
             Def::Angle(_)
             | Def::Measure(MeasureDef::Angle(..))
             | Def::Polygon(PolygonDef::Angle { .. }) => Kind::Angle,
@@ -879,6 +884,7 @@ impl Def {
             | Def::Image(_)
             | Def::Chart(_)
             | Def::PenStroke
+            | Def::Turtle
             | Def::Angle(_)
             | Def::Expr(_)
             | Def::Equation(_)
@@ -1217,6 +1223,8 @@ pub struct Construction {
     hidden_requests: Vec<Id>,
     /// The frozen points of the pen strokes.
     pub(crate) strokes: std::collections::BTreeMap<Id, algo::stroke::StrokeData>,
+    /// The paths of the turtles.
+    turtles: turtle::Turtles,
     slider_styles: std::collections::BTreeMap<Id, control::SliderStyle>,
     input_box_styles: std::collections::BTreeMap<Id, control::InputBoxStyle>,
     checkbox_styles: std::collections::BTreeMap<Id, control::CheckboxStyle>,
@@ -1612,6 +1620,7 @@ fn redefinable(def: Def) -> bool {
             | Def::Boolean(_)
             | Def::Angle(_)
             | Def::FreePoint { .. }
+            | Def::Turtle
             | Def::Vector(VectorDef::Free { .. })
             | Def::Expr(_)
             | Def::Measure(MeasureDef::Slope(_))
@@ -2252,6 +2261,9 @@ impl Construction {
                         style.line_thickness = 0;
                     }
                     Kind::Text => style.show_label = false,
+                    Kind::Point if self.turtle(id).is_some() => {
+                        style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
+                    }
                     Kind::Point
                     | Kind::Number
                     | Kind::Boolean
@@ -2551,6 +2563,7 @@ impl Construction {
         self.proof_intersections.truncate(at.proof_intersections);
         self.segment_carriers.split_off(&Id(at.len));
         self.strokes.split_off(&Id(at.len));
+        self.turtles.truncate(Id(at.len));
         self.animations.split_off(&Id(at.len));
         for animation in self.animations.values_mut() {
             animation.drop_speed_object_from(at.len);
@@ -3030,6 +3043,18 @@ impl Construction {
             self.forget_slider(id);
         }
 
+        if matches!((old, def), (Def::Turtle, Def::Turtle)) {
+            // the same definition: the turtle stays as it is
+            self.discard_since(checkpoint);
+            if let Some(scripts) = scripts {
+                self.object_scripts.insert(label.clone(), scripts);
+            }
+            self.by_label.insert(label, id);
+            return Ok(Some(id));
+        }
+        let turtle = self.turtles.remove(&new);
+        let turtle_animation = self.animations.get(&new).copied();
+
         let same_definition = expr::same_definition(self, old, def);
         let rebuilds_construction =
             !same_definition && self.replacement_rebuilds_construction(id, def);
@@ -3116,6 +3141,17 @@ impl Construction {
         if let Some(drawn) = text_box {
             self.text_boxes.insert(id.0, drawn);
         }
+        if matches!(old, Def::Turtle) {
+            self.turtles.remove(&id);
+            self.animations.remove(&id);
+        }
+        if let Some(turtle) = turtle {
+            self.turtles.insert(id, turtle);
+            match turtle_animation {
+                Some(animation) => self.animations.insert(id, animation),
+                None => self.animations.remove(&id),
+            };
+        }
         self.defs[id.0] = def;
         self.values[id.0] = self.store_point_coordinates(id.0, value);
         self.hints[id.0] = hint;
@@ -3183,6 +3219,7 @@ impl Construction {
         // construction, including retained geometry outside the edit.
         let rebuild_records = rebuilds_construction;
         if rebuild_records {
+            self.reload_turtles();
             for i in 0..self.len() {
                 if let Def::Expr(d) = self.defs[i] {
                     let lists = expr::reset_list_records(self, d);
@@ -4926,7 +4963,10 @@ impl Construction {
                     dirty.insert(self.evaluation_rank(child));
                 }
             }
-            if refresh_definitions {
+            // The readers of a data function do not follow its lists before
+            // the construction is made anew.
+            let unread = !rebuild_records && matches!(def, Def::Calculus(CalculusDef::Data { .. }));
+            if refresh_definitions && !unread {
                 // A rule can use the structure of an ancestor even when
                 // intermediate objects have exactly the same value.
                 for child in self.children[i].iter() {
@@ -5177,6 +5217,7 @@ impl Construction {
             // its slider listeners before the next endpoint is evaluated.
             if (!refresh_definitions
                 || def.kind() == Kind::Number && !self.saved_slider_bounds.is_empty())
+                && !unread
                 && self.enqueue_updated_children(
                     Id(i),
                     &mut dirty,
@@ -6342,7 +6383,8 @@ impl Construction {
             | Def::Boolean(_)
             | Def::Button
             | Def::InputBox(None)
-            | Def::PenStroke => Ok(()),
+            | Def::PenStroke
+            | Def::Turtle => Ok(()),
             Def::Chart(d) => d.check(self),
             Def::Prove(d) => d.check(self),
             Def::Image(list) => self.expect_list(list, POINT),
@@ -6552,6 +6594,9 @@ impl Construction {
                 .get(&Id(i))
                 .map_or(Value::Undefined, algo::stroke::StrokeData::value);
         }
+        if let Def::Turtle = def {
+            return self.turtle_value(Id(i));
+        }
         if let Def::Polygon(PolygonDef::RegularVertex { a, b, n, k }) = def {
             return algo::polygon::regular_vertex(self, a, b, n, k, self.values.get(i).copied())
                 .unwrap_or(Value::Undefined);
@@ -6614,6 +6659,8 @@ impl Construction {
             Def::Chart(d) => Some(d.compute(self).value),
             // the stroke keeps its value in its record (see `compute`)
             Def::PenStroke => None,
+            // and so does a turtle
+            Def::Turtle => None,
             Def::Image(list) => self
                 .list(list)
                 .iter()

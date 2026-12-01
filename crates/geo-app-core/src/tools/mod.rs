@@ -84,6 +84,7 @@ pub enum Tool {
     Slider,
     Checkbox,
     InputBox,
+    Button,
     Text,
     PenStroke,
     FreehandShape,
@@ -175,6 +176,7 @@ pub const GROUPS: &[&[Tool]] = &[
     &[
         Tool::Slider,
         Tool::Checkbox,
+        Tool::Button,
         Tool::InputBox,
         Tool::Text,
         Tool::Image,
@@ -227,6 +229,7 @@ impl Tool {
                 | Tool::Slider
                 | Tool::Checkbox
                 | Tool::InputBox
+                | Tool::Button
                 | Tool::CreateList
                 | Tool::Text
                 | Tool::PenStroke
@@ -264,6 +267,7 @@ pub(crate) fn locus_pick_is_valid(
 pub(crate) const MAX_RIGID_VERTICES: usize = 1000;
 
 pub const MAX_PLACED_TEXT_CHARS: usize = 4096;
+pub const MAX_BUTTON_SCRIPT_CHARS: usize = 4096;
 
 /// One click's contribution to a tool: an object of the construction (a
 /// point placed by the click is added before it is picked).
@@ -458,7 +462,7 @@ impl ToolState {
     pub fn begin_control(&mut self, at: (f64, f64)) {
         if matches!(
             self.tool,
-            Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Text
+            Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Button | Tool::Text
         ) && self.control_at.is_none()
         {
             self.control_at = Some(at);
@@ -551,6 +555,51 @@ impl ToolState {
                 position: [x as i32, y as i32],
                 ..InputBoxStyle::default()
             },
+        };
+        Outcome::Run(vec![definition, style.to_string()])
+    }
+
+    /// A button with a click script (`ButtonDialogModel.apply`).
+    pub fn finish_button(
+        &mut self,
+        caption: &str,
+        script: &str,
+        taken: impl Fn(&str) -> bool,
+    ) -> Outcome {
+        use geo_kernel::kernel::appearance::Appearance;
+        use geo_kernel::kernel::control::{
+            encode_scripts, encode_text, ControlScript, CLICK, GGBSCRIPT,
+        };
+        use geo_kernel::script::saved::Property;
+
+        if self.tool != Tool::Button {
+            return Outcome::Ignored;
+        }
+        let Some((x, y)) = self.control_at.take() else {
+            return Outcome::Ignored;
+        };
+        let label = crate::labels::next_numbered("button", taken);
+        // a script with calls of the applet is JavaScript: kept, never run
+        let language = match script.contains("ggbApplet.") {
+            true => "javascript",
+            false => GGBSCRIPT,
+        };
+        let scripts = (!script.trim().is_empty()).then(|| ControlScript {
+            language: language.to_owned(),
+            event: CLICK.to_owned(),
+            text: script.to_owned(),
+        });
+        let fields: Vec<String> = std::iter::once(encode_text(caption.trim()))
+            .chain(encode_scripts(scripts.as_slice()))
+            .collect();
+        let definition = format!("{label} = $button({})", fields.join(", "));
+        let style = Property::Appearance {
+            label,
+            style: Box::new(Appearance {
+                fixed: Some(true),
+                label_offset: [Some(x as i32), Some(y as i32)],
+                ..Appearance::default()
+            }),
         };
         Outcome::Run(vec![definition, style.to_string()])
     }

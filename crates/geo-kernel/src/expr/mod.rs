@@ -2857,13 +2857,17 @@ pub(crate) fn function_value(c: &Construction, f: Id, x: f64) -> Option<f64> {
 }
 
 /// Whether the function object `f` has no expression tree and answers by
-/// sampling: a chart function, a freehand function of a list, or a copy of
+/// sampling: a chart function, a freehand or data function of lists, or a copy of
 /// a list element.
 pub(crate) fn is_sampled_function(c: &Construction, f: Id) -> bool {
     let f = copied_object(c, f).unwrap_or(f);
     matches!(
         c.def(f),
-        Def::Chart(_) | Def::Calculus(crate::algo::calculus::CalculusDef::Freehand { .. })
+        Def::Chart(_)
+            | Def::Calculus(
+                crate::algo::calculus::CalculusDef::Freehand { .. }
+                    | crate::algo::calculus::CalculusDef::Data { .. }
+            )
     ) || matches!(c.def(f), Def::Expr(d) if entry(c, d).copies_element())
 }
 
@@ -3769,6 +3773,35 @@ pub(crate) fn define_function(
         parse::parse_function(c, rhs)?
     };
     function(c, name, parsed, of_y)
+}
+
+/// The function whose value is the one of `outer` at the expression `rhs`.
+pub(crate) fn define_function_at(
+    c: &mut Construction,
+    name: &str,
+    outer: Id,
+    rhs: &str,
+) -> Result<Id, String> {
+    let mut parsed = parse::parse_function(c, rhs)?;
+    parsed.nodes.push(Node::Apply(outer, parsed.root));
+    parsed.lits.push(Lit::default());
+    let root = parsed.nodes.len() - 1;
+    let (tys, depth, cost, vars) = types::check(c, &parsed.nodes, root as u32)?;
+    if depth[root] > parse::MAX_DEPTH {
+        return Err("the expression is nested too deeply".into());
+    }
+    if cost[root] > parse::MAX_COST {
+        return Err("the expression is too large to evaluate".into());
+    }
+    parsed.root = root as u32;
+    (parsed.depth, parsed.cost, parsed.vars) = (depth[root], cost[root], vars[root]);
+    parsed.tys = tys;
+    for reads in [&mut parsed.parents, &mut parsed.inputs] {
+        if !reads.contains(&outer) {
+            reads.push(outer);
+        }
+    }
+    function(c, name, parsed, false)
 }
 
 pub(crate) fn define_slow_plot(

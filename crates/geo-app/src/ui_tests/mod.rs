@@ -1058,6 +1058,44 @@ fn input_box_accepting_an_unchanged_angle_keeps_its_value() {
 }
 
 #[test]
+fn button_tool_places_a_button_with_its_script() {
+    let mut h = harness("a = 1");
+    h.state_mut().select_tool(Tool::Button);
+    click(
+        &mut h,
+        at(ALGEBRA_WIDTH + SPLITTER + 124.0, TOOLBAR_HEIGHT + 88.0),
+    );
+    for (label, text) in [
+        ("Podpis", "More"),
+        ("Skrypt po kliknięciu", "SetValue(a, a + 1)"),
+    ] {
+        h.get_by_label(label).click();
+        h.step();
+        h.input_mut().events.push(Event::Text(text.into()));
+        h.step();
+    }
+    h.get_by_label("OK").click();
+    h.run();
+    let app = h.state();
+    let c = app.wb.construction();
+    let button = c.id("button1").unwrap();
+    assert_eq!(c.kind(button), geo_kernel::Kind::Button);
+    assert_eq!(c.button_caption(button), "More");
+    assert_eq!(c.button_rect(button)[..2], [124.0, 88.0]);
+    assert_eq!(c.appearance(button).fixed, Some(true));
+    assert_eq!(
+        c.ggbscript("button1", "click").unwrap().text,
+        "SetValue(a, a + 1)"
+    );
+    assert_eq!(app.wb.undo_depth(), (1, 0));
+    let mut h = h;
+    h.state_mut().wb.set_scripts_allowed(true);
+    assert!(h.state_mut().wb.click("button1", None).unwrap());
+    let c = h.state().wb.construction();
+    assert_eq!(c.value(c.id("a").unwrap()), geo_kernel::Value::Number(2.0));
+}
+
+#[test]
 fn input_box_tool_places_a_control() {
     for link in [None, Some("a")] {
         let mut h = harness("a = 1");

@@ -616,6 +616,7 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
     let tool = app.tool.tool();
     let slider = tool == crate::tools::Tool::Slider;
     let input_box = tool == crate::tools::Tool::InputBox;
+    let button = tool == crate::tools::Tool::Button;
     let text = tool == crate::tools::Tool::Text;
     let mut confirm = false;
     let mut cancel = false;
@@ -660,10 +661,21 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
             let editor = egui::TextEdit::singleline(&mut app.control_fields[0]);
             let editor = if input_box {
                 editor.char_limit(geo_kernel::kernel::control::MAX_INPUT_BOX_CHARS)
+            } else if button {
+                editor.char_limit(geo_kernel::kernel::control::MAX_BUTTON_CHARS)
             } else {
                 editor
             };
             ui.add(editor).labelled_by(caption.id);
+            if button {
+                let script = ui.label("Skrypt po kliknięciu");
+                ui.add(
+                    egui::TextEdit::multiline(&mut app.control_fields[1])
+                        .char_limit(crate::tools::MAX_BUTTON_SCRIPT_CHARS)
+                        .desired_rows(4),
+                )
+                .labelled_by(script.id);
+            }
             if input_box {
                 let link = ui.label("Powiązany obiekt");
                 ui.add(
@@ -680,7 +692,7 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
                 && (!input_box || link.is_empty() || app.wb.construction().id(link).is_some())
                 && (!text || !app.control_fields[0].trim().is_empty());
             confirm = ui.add_enabled(enabled, egui::Button::new("OK")).clicked()
-                || (enabled && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+                || (enabled && !button && ui.input(|i| i.key_pressed(egui::Key::Enter)));
         });
     });
     if confirm {
@@ -690,6 +702,9 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
             app.tool.finish_slider(min, max, step, taken)
         } else if text {
             app.tool.finish_text(&app.control_fields[0], taken)
+        } else if button {
+            app.tool
+                .finish_button(&app.control_fields[0], &app.control_fields[1], taken)
         } else if input_box {
             let link = app.control_fields[1].trim();
             app.tool.finish_input_box(
@@ -700,8 +715,8 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
         } else {
             app.tool.finish_checkbox(&app.control_fields[0], taken)
         };
-        let clear_selection =
-            (text || input_box) && matches!(outcome, geo_app_core::tools::Outcome::Run(_));
+        let clear_selection = (text || input_box || button)
+            && matches!(outcome, geo_app_core::tools::Outcome::Run(_));
         app.apply_outcome(outcome);
         if clear_selection {
             app.select_only(None);

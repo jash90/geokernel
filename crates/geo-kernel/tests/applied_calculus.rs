@@ -1984,6 +1984,79 @@ fn the_text_of_a_function_that_calls_lines_and_freehand_functions_prints() {
     assert_eq!(text(&c, "t"), "x² + freehand(x)");
     // a vertical line is no function
     assert_eq!(text(&c, "u"), "x² + v(x)");
-    assert_eq!(text(&c, "o"), "x² + e(x)");
+    assert_eq!(text(&c, "o"), "x² + DataFunction[x]");
     assert_eq!(text(&c, "w"), "x^{2} + freehand(x)");
+}
+
+#[test]
+fn data_functions_take_the_values_between_their_keys() {
+    let c = load(
+        "f = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2})\na = f(3)\nb = f(1)\n\
+         g = DataFunction({1, 2, 4, 7}, {3, 5, 1, 2}, 2 x)\nd = g(1.5)\n\
+         k = Integral(f, 1, 4)\nt = Text(f)\nu = Text(g)\nv = FormulaText(g)\n\
+         e = DataFunction()\nw = e(1)\n\
+         s = DataFunction(Sequence(k, k, 1, 5000), Sequence(k^2, k, 1, 5000))\n\
+         z0 = s(4000.5)",
+    )
+    .unwrap();
+    close(num(&c, "a"), 3.0);
+    close(num(&c, "b"), 3.0);
+    close(num(&c, "d"), 3.0);
+    close(num(&c, "k"), 10.0);
+    assert_eq!(text(&c, "t"), "DataFunction[x]");
+    assert_eq!(text(&c, "u"), "DataFunction[2x]");
+    undefined(&c, "w");
+    close(num(&c, "z0"), (4000.0 * 4000.0 + 4001.0 * 4001.0) / 2.0);
+}
+
+#[test]
+fn readers_of_a_data_function_keep_their_values() {
+    let mut c =
+        load("n = 1\nf = DataFunction({0, n, 3}, {n, 2 n, 3})\na = f(1)\nb = f(1) + 0 n").unwrap();
+    let n = id(&c, "n");
+    c.set_number(n, 2.0).unwrap();
+    close(at(&c, "f", 1.0), 3.0);
+    close(num(&c, "a"), 2.0);
+    close(num(&c, "b"), 3.0);
+}
+
+#[test]
+fn a_hostile_key_list_of_a_data_function_is_bounded() {
+    let c = load(
+        "f = DataFunction(Join({0, 2}, Sequence(1, k, 1, 5000), {3}), Sequence(k, k, 1, 5003))\n\
+         a = f(2.5)\ng = DataFunction({1, 2}, n)",
+    );
+    assert!(c.is_err());
+    let c = load(
+        "f = DataFunction(Join({0, 2}, Sequence(1, k, 1, 5000), {3}), Sequence(k, k, 1, 5003))\n\
+         a = f(2.5)",
+    )
+    .unwrap();
+    undefined(&c, "a");
+    defined_function(&c, "f");
+}
+
+#[test]
+fn the_walk_over_the_keys_of_a_data_function_is_charged() {
+    use geo_kernel::expr::{with_evaluation_budget, work_done};
+    let mut c = load(
+        "f = DataFunction(Join({0, 2}, Sequence(1, k, 1, 4000), {3}), Sequence(k, k, 1, 4003))\n\
+         g = DataFunction(Sequence(k, k, 1, 4003), Sequence(k, k, 1, 4003))",
+    )
+    .unwrap();
+    let sample = |c: &Construction, label: &str| {
+        let before = work_done();
+        c.function_value(c.id(label).unwrap(), 1.5);
+        work_done() - before
+    };
+    assert!(sample(&c, "f") >= 1000);
+    assert!(sample(&c, "g") < 100);
+    // a caller with a budget stops after few samples
+    let f = c.id("f").unwrap();
+    let before = work_done();
+    with_evaluation_budget(10_000, || {
+        geo_kernel::script::exec(&mut c, "r = Roots(f, 0.1, 2.9)").ok();
+    });
+    assert!(c.function_value(f, 2.5).is_some());
+    assert!(work_done() - before < 100_000);
 }

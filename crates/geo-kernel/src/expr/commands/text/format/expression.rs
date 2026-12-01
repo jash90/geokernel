@@ -293,6 +293,9 @@ impl Format {
             Node::Apply(id, a) if self.expanded && super::expand::is_freehand(ctx.c, id) => {
                 format!("freehand({})", term(a, 0)?)
             }
+            Node::Apply(id, a) if self.expanded && super::expand::is_data(ctx.c, id) => {
+                Self::data_operation(&term(a, 0)?, self.latex)
+            }
             Node::Apply(id, a) => {
                 self.command(&Self::label(ctx.c.label(id), self.latex), &[term(a, 0)?])
             }
