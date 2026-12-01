@@ -466,6 +466,7 @@ pub(crate) struct Saved {
     defs: Vec<(usize, Def)>,
     paths: Vec<(usize, PathState)>,
     closest_angles: BTreeMap<usize, f64>,
+    text_boxes: Vec<(usize, crate::kernel::text::TextBox)>,
     conics: Vec<(usize, crate::algo::conic_nd::ConicData)>,
     arcs: Vec<(usize, crate::algo::arc::ArcData)>,
     discrete: Vec<(usize, LocusData)>,
@@ -482,6 +483,7 @@ impl Saved {
             defs: Vec::with_capacity(ids.len()),
             paths: Vec::new(),
             closest_angles: BTreeMap::new(),
+            text_boxes: Vec::new(),
             conics: Vec::new(),
             arcs: Vec::new(),
             discrete: Vec::new(),
@@ -500,6 +502,9 @@ impl Saved {
             s.defs.push((i, def));
             if let Some(&angle) = c.closest_circle_parameters.get(&i) {
                 s.closest_angles.insert(i, angle);
+            }
+            if let Some(&drawn) = c.text_boxes.get(&i) {
+                s.text_boxes.push((i, drawn));
             }
             if let Def::Point(PointDef::InequalityVertex { owner, .. }) = c.defs[i] {
                 s.inequality_helpers
@@ -568,6 +573,7 @@ impl Saved {
             c.paths[slot].1 = st;
         }
         Self::restore_values(c, &self.values, &self.closest_angles);
+        c.text_boxes.extend(self.text_boxes.iter().copied());
         for (slot, data) in self.discrete {
             c.loci[slot].1 = data;
         }
@@ -598,6 +604,7 @@ impl Saved {
             }
         }
         Self::restore_values(c, &self.values, &self.closest_angles);
+        c.text_boxes.extend(self.text_boxes.iter().copied());
         for (slot, st) in self.paths {
             c.paths[slot].1 = st;
         }
@@ -1588,6 +1595,30 @@ impl<M: Moving> Run<'_, M> {
             || !intervals_intersect(min_y, max_y, v.far_ymin[i], v.far_ymax[i])
     }
 
+    /// `Q` for the copy's position with the optimizers of the chain searched,
+    /// which keep their optimum in every other sample.
+    fn optimized(&mut self, c: &mut Construction, copy: &M) -> Option<(f64, f64)> {
+        let kept: Vec<_> = self
+            .chain
+            .iter()
+            .filter(|&&i| matches!(c.defs[i], Def::Optimize(_)))
+            .map(|&i| (i, c.values[i]))
+            .collect();
+        copy.apply(c);
+        for &i in self.chain {
+            match c.defs[i] {
+                Def::Optimize(d) => c.values[i] = crate::algo::optimize::search(c, d, None),
+                Def::Number(_) => {}
+                _ => recompute(c, i),
+            }
+        }
+        let q = c.point(self.q);
+        for (i, value) in kept {
+            c.values[i] = value;
+        }
+        q.filter(|_| crate::expr::work_done() < crate::expr::work_deadline())
+    }
+
     /// `pcopyUpdateCascade`: `Q` for the copy's position, from the cache
     /// when the parameter is one of the last three; the first defined point
     /// starts the locus there.
@@ -1754,7 +1785,36 @@ fn sample<M: Moving>(
         let line_to = run.distance_small(v, either);
         run.insert(v, line_to);
     }
+    // An optimizer of the copy moves the live number it searches over, so
+    // the first sample updates this locus again while it is being sampled:
+    // the points above are those of that inner run. The outer run goes on
+    // with the optimum of its first sample, where the inner one left the
+    // mover, at the start with no step left.
+    if v.0.is_finite() && v.1.is_finite() && moves_live_number(c, chain) {
+        if let Some(first) = run.optimized(c, &copy) {
+            let line_to = run.distance_small(first, either);
+            run.insert(first, line_to);
+            run.mover.bigger();
+            if !run.mover.has_next() && run.distance_small(run.start_q, either) {
+                let start_q = run.start_q;
+                run.insert(start_q, true);
+            }
+            if v.0 != run.last.0 || v.1 != run.last.1 {
+                let line_to = run.distance_small(v, either);
+                run.insert(v, line_to);
+            }
+        }
+    }
     locus_from_points(run.points)
+}
+
+/// Whether a sample runs a `Maximize` or `Minimize` over a number outside
+/// the copy.
+fn moves_live_number(c: &Construction, chain: &[usize]) -> bool {
+    chain.iter().any(|&i| {
+        matches!(c.defs[i], Def::Optimize(d)
+            if d.updates_construction(c) && !chain.contains(&d.independent.0))
+    })
 }
 
 pub(crate) fn locus_from_points(points: Vec<LocusPoint>) -> LocusData {

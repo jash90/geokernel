@@ -1,0 +1,445 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "openforms-listtest-001",
+      "group": "openforms",
+      "script": [
+        "l = {1, 2, 3}",
+        "f(x) = x ∈ l",
+        "g(x) = If(x ∈ l, 1, 0)",
+        "h(x) = If(x ∈ {1, 4, 9}, x^2, -x)",
+        "k(x) = g(x) + h(x)",
+        "b = f(2)",
+        "d = f(2.5)",
+        "n = g(3)",
+        "m = h(4)",
+        "o = h(5)",
+        "p = k(1)",
+        "A = (2, g(2))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "l = {4, 5}" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 1.0],
+              [2.0, 1.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 1.0],
+              [2.0, 1.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 8.0],
+              [-4.0, 4.0],
+              [-2.0, 2.0],
+              [-1.0, 1.0],
+              [-0.5, 0.5],
+              [0.0, -0.0],
+              [0.5, -0.5],
+              [1.0, 1.0],
+              [2.0, -2.0],
+              [4.0, 16.0],
+              [8.0, -8.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 8.0],
+              [-4.0, 4.0],
+              [-2.0, 2.0],
+              [-1.0, 1.0],
+              [-0.5, 0.5],
+              [0.0, 0.0],
+              [0.5, -0.5],
+              [1.0, 2.0],
+              [2.0, -1.0],
+              [4.0, 16.0],
+              [8.0, -8.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "m": { "type": "number", "defined": true, "value": 16.0 },
+          "o": { "type": "number", "defined": true, "value": -5.0 },
+          "p": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 1.0],
+              [8.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 1.0],
+              [8.0, 0.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 8.0],
+              [-4.0, 4.0],
+              [-2.0, 2.0],
+              [-1.0, 1.0],
+              [-0.5, 0.5],
+              [0.0, -0.0],
+              [0.5, -0.5],
+              [1.0, 1.0],
+              [2.0, -2.0],
+              [4.0, 16.0],
+              [8.0, -8.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 8.0],
+              [-4.0, 4.0],
+              [-2.0, 2.0],
+              [-1.0, 1.0],
+              [-0.5, 0.5],
+              [0.0, 0.0],
+              [0.5, -0.5],
+              [1.0, 1.0],
+              [2.0, -2.0],
+              [4.0, 17.0],
+              [8.0, -8.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 16.0 },
+          "o": { "type": "number", "defined": true, "value": -5.0 },
+          "p": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "openforms-listtest-002",
+      "group": "openforms",
+      "script": [
+        "a = 2",
+        "l = {a, a + 1, 2a}",
+        "f(x) = If(x ∈ l, a, -1)",
+        "u = f(2)",
+        "v = f(3)",
+        "w = f(6)",
+        "s = Sum(Sequence(f(i), i, 1, 8))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 3.0 },
+        { "action": "set_number", "label": "a", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1.0],
+              [-4.0, -1.0],
+              [-2.0, -1.0],
+              [-1.0, -1.0],
+              [-0.5, -1.0],
+              [0.0, -1.0],
+              [0.5, -1.0],
+              [1.0, -1.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, -1.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 2.0 },
+          "v": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": -1.0 },
+          "s": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1.0],
+              [-4.0, -1.0],
+              [-2.0, -1.0],
+              [-1.0, -1.0],
+              [-0.5, -1.0],
+              [0.0, -1.0],
+              [0.5, -1.0],
+              [1.0, -1.0],
+              [2.0, -1.0],
+              [4.0, 3.0],
+              [8.0, -1.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": -1.0 },
+          "v": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "number", "defined": true, "value": 3.0 },
+          "s": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1.0],
+              [-4.0, -1.0],
+              [-2.0, -1.0],
+              [-1.0, -1.0],
+              [-0.5, -1.0],
+              [0.0, -1.0],
+              [0.5, -1.0],
+              [1.0, 1.0],
+              [2.0, 1.0],
+              [4.0, -1.0],
+              [8.0, -1.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": -1.0 },
+          "w": { "type": "number", "defined": true, "value": -1.0 },
+          "s": { "type": "number", "defined": true, "value": -4.0 }
+        }
+      ]
+    },
+    {
+      "id": "openforms-listtest-003",
+      "group": "openforms",
+      "script": [
+        "f(x) = If(2 ∈ {x, 1}, 5, 7)",
+        "g(x) = If(x ∈ {}, 5, 7)",
+        "u = f(2)",
+        "v = f(3)",
+        "w = g(1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.0],
+              [-4.0, 7.0],
+              [-2.0, 7.0],
+              [-1.0, 7.0],
+              [-0.5, 7.0],
+              [0.0, 7.0],
+              [0.5, 7.0],
+              [1.0, 7.0],
+              [2.0, 5.0],
+              [4.0, 7.0],
+              [8.0, 7.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 7.0],
+              [-4.0, 7.0],
+              [-2.0, 7.0],
+              [-1.0, 7.0],
+              [-0.5, 7.0],
+              [0.0, 7.0],
+              [0.5, 7.0],
+              [1.0, 7.0],
+              [2.0, 7.0],
+              [4.0, 7.0],
+              [8.0, 7.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 5.0 },
+          "v": { "type": "number", "defined": true, "value": 7.0 },
+          "w": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    },
+    {
+      "id": "openforms-listtest-004",
+      "group": "openforms",
+      "script": [
+        "l = {1, 2, 3}",
+        "a = 2",
+        "f(x) = If({x, 1} ⊆ l, 1, 0)",
+        "g(x) = If(l ⊂ {1, 2, 3, x}, 1, 0)",
+        "u = f(2)",
+        "v = f(4)",
+        "w = g(2)",
+        "j = g(4)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 1.0],
+              [2.0, 1.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 1.0],
+              [-2.0, 1.0],
+              [-1.0, 1.0],
+              [-0.5, 1.0],
+              [0.0, 1.0],
+              [0.5, 1.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 0.0 },
+          "w": { "type": "number", "defined": true, "value": 0.0 },
+          "j": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    }
+  ]
+}

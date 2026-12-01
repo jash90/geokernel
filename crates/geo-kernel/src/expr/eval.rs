@@ -2831,13 +2831,33 @@ impl<const M: bool> Ctx<'_, M> {
     /// once. `None` when the evaluation is past its bounds.
     #[inline(never)]
     fn set_test(&self, op: Bin, a: u32, b: u32) -> Option<bool> {
-        let lists = self.lists?;
+        let Some(lists) = self.lists else {
+            return self.function_set_test(op, a, b);
+        };
         let mark = lists.len();
         let found = self.find_in_sets(op, a, b);
         if !lists.over() {
             // the result is a boolean: what it built is dropped
             lists.truncate(mark);
         }
+        found
+    }
+
+    /// [`Ctx::set_test`] in a function, whose samples have no scratch buffer:
+    /// the thread keeps one, so that sampling allocates nothing.
+    fn function_set_test(&self, op: Bin, a: u32, b: u32) -> Option<bool> {
+        thread_local! {
+            static SCRATCH: RefCell<Vec<Slot>> = const { RefCell::new(Vec::new()) };
+        }
+        let lists = Lists::new(SCRATCH.take());
+        let found = Ctx {
+            lists: Some(&lists),
+            ..*self
+        }
+        .find_in_sets(op, a, b);
+        let mut arena = lists.into_arena();
+        arena.clear();
+        SCRATCH.replace(arena);
         found
     }
 

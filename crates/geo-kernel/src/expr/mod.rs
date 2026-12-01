@@ -1212,7 +1212,11 @@ impl Entry {
             }
             _ => false,
         });
-        let lists = reads_list(&p.nodes, &p.tys);
+        let reads_list = reads_list(&p.nodes, &p.tys);
+        // a set test scans its list at every sample
+        let inverts = inverts || function && reads_list;
+        // a function builds no list of its own: each set test has a scratch
+        let lists = reads_list && !(function && only_set_tests(&p.nodes, &p.tys));
         let has_if_algorithm = !function
             && p.nodes
                 .iter()
@@ -1577,6 +1581,21 @@ fn reads_list(nodes: &[Node], tys: &[Ty]) -> bool {
     nodes.iter().any(is_list_node) || tys.iter().any(|t| matches!(t, Ty::List(_)))
 }
 
+/// Whether the only lists of a tree are list objects and literals without
+/// nested lists, and only `∈`, `⊆` and `⊂` read them (`f(x) = x ∈ l`); also
+/// true without any list.
+fn only_set_tests(nodes: &[Node], tys: &[Ty]) -> bool {
+    let is_list = |i: u32| matches!(tys[i as usize], Ty::List(_));
+    nodes.iter().enumerate().all(|(i, node)| match node {
+        Node::Bin(op, ..) if op.is_set_test() => true,
+        Node::Obj(_) => true,
+        Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
+        node => {
+            !is_list_node(node) && !is_list(i as u32) && children(node).all(|child| !is_list(child))
+        }
+    })
+}
+
 /// The commands that expressions compute themselves; `Length` and `Sum`
 /// also of a list.
 pub(crate) use commands::polynomial::division_list;
@@ -1663,7 +1682,8 @@ pub(crate) fn retype(c: &mut Construction, readers: &[Id]) {
             let Ok((tys, ..)) = types::check_line_calls(c, &e.nodes, e.root, e.function) else {
                 continue;
             };
-            let lists = reads_list(&e.nodes, &tys);
+            let lists =
+                reads_list(&e.nodes, &tys) && !(e.function && only_set_tests(&e.nodes, &tys));
             let e = &mut c.exprs.entries[index as usize];
             e.tys = tys;
             e.lists = lists;
@@ -1951,7 +1971,7 @@ fn reparse(
         return None;
     }
     if uses_var && kind != Kind::Function && vars[r] != 0
-        || kind == Kind::Function && reads_list(&nodes, &tys)
+        || kind == Kind::Function && !only_set_tests(&nodes, &tys)
     {
         return None;
     }
@@ -3783,12 +3803,10 @@ pub(crate) fn define_parametric_coordinate(
     parameter: &str,
 ) -> Result<Id, String> {
     let parsed = parse::parse_parameter(c, rhs, parameter)?;
-    #[cfg(feature = "giac")]
-    if cas::giac_admits()
-        && parsed
-            .nodes
-            .iter()
-            .any(|node| matches!(node, Node::Cas(op, ..) if op.is_giac_rewrite()))
+    if parsed
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::Cas(op, ..) if op.is_rewrite()))
     {
         // CmdCurveCartesian checks for GeoNumberValue after resolving the
         // local parameter. These commands return a function.
@@ -3890,7 +3908,7 @@ fn function(
             "name the polynomial division result before using it in another function".into(),
         );
     }
-    if reads_list(&parsed.nodes, &parsed.tys) {
+    if !only_set_tests(&parsed.nodes, &parsed.tys) {
         return Err("a list in a function is not supported".into());
     }
     add_parsed(c, name, parsed, Kind::Function, AngleStyle::Unbounded, of_y)

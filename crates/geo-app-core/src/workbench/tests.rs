@@ -3162,3 +3162,63 @@ fn image_dimension_limit_applies_below_the_raster_memory_limit() {
     let error = geo_kernel::kernel::image::RasterAsset::decode(png).unwrap_err();
     assert_eq!(error, "image dimensions exceed the limit");
 }
+
+#[test]
+fn the_kept_corner_of_an_undefined_text_survives_replay_until_a_reload() {
+    let mut w = Workbench::from_script(concat!(
+        "n = 1\nA = (sqrt(n), 0)\nt = Text(\"hi\", A)\nP = Corner(t, 1)\n",
+        "B = (0, n)\ns = \"fixed\"\n$textProperties(s, -, -, -, -, -, screen, 5, 5)\n",
+        "Q = Corner(s, 1)\na = 0",
+    ))
+    .unwrap();
+    let corner = |w: &Workbench| {
+        let c = w.construction();
+        match c.value(c.id("P").unwrap()) {
+            Value::Point { x, y } => Some((x, y)),
+            _ => None,
+        }
+    };
+    let set = |w: &mut Workbench, label: &str, v: f64| {
+        let id = w.construction().id(label).unwrap();
+        assert!(w.set_number(id, v));
+    };
+    let markers = |text: &str| text.matches("$resetTextBoxes()").count();
+    set(&mut w, "n", 4.0);
+    let kept = corner(&w);
+    assert!(kept.is_some());
+    for i in 1..100 {
+        set(&mut w, "n", -f64::from(i));
+        assert_eq!(corner(&w), kept);
+    }
+    let text = w.snapshot_text();
+    assert!(text.matches("SetValue(n").count() <= 3, "{text}");
+    assert_eq!(markers(&text), 0);
+    let strict = Workbench::from_script(&text).unwrap();
+    assert_eq!(corner(&strict), kept);
+
+    // a reload draws the text anew
+    let mut reopened = Workbench::default();
+    assert!(reopened.restore_text(&text).unwrap().is_empty());
+    let empty = corner(&reopened);
+    assert!(empty.is_some() && empty != kept);
+    let saved = reopened.snapshot_text();
+    assert_eq!(markers(&saved), 1);
+    for _ in 0..2 {
+        assert!(reopened.restore_text(&saved).unwrap().is_empty());
+        assert_eq!(reopened.snapshot_text(), saved);
+        assert_eq!(corner(&reopened), empty);
+    }
+
+    // an undo reloads the construction
+    for _ in 0..3 {
+        set(&mut w, "a", 1.0);
+        assert!(w.undo());
+        assert_eq!(corner(&w), empty);
+        assert!(w.redo());
+        assert_eq!(corner(&w), empty);
+        assert_eq!(markers(&w.snapshot_text()), 1);
+        assert!(w.undo());
+    }
+    set(&mut w, "n", 4.0);
+    assert_eq!(corner(&w), kept);
+}

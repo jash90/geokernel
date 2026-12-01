@@ -1270,6 +1270,8 @@ pub struct Construction {
     normalized_directions: BTreeSet<usize>,
     /// The last valid parameter of each closest point on a circle.
     closest_circle_parameters: BTreeMap<usize, f64>,
+    /// Where the drawable of each text was drawn last (see `place_text`).
+    text_boxes: BTreeMap<usize, text::TextBox>,
     line_conic_outputs: Vec<LineConicOutput>,
     tangent_outputs: Vec<TangentOutput>,
     /// Most recently added output for each pair owns its solver state.
@@ -2677,6 +2679,7 @@ impl Construction {
         self.homogeneous_points.split_off(&at.len);
         self.normalized_directions.split_off(&at.len);
         self.closest_circle_parameters.split_off(&at.len);
+        self.text_boxes.split_off(&at.len);
         self.tangent_outputs.truncate(
             self.tangent_outputs
                 .partition_point(|output| output.owner < at.len),
@@ -3041,6 +3044,7 @@ impl Construction {
         let hint = self.hints[new.0];
         let path = self.path_state(new);
         let closest_angle = self.closest_circle_parameters.remove(&new.0);
+        let text_box = self.text_boxes.remove(&new.0);
         let mut source = self.remove_construction_source(new);
         if matches!(old, Def::Number(_))
             && matches!(def, Def::Expr(d) if d.kind() == Kind::Number && expr::undefined_literal(self, d))
@@ -3095,6 +3099,10 @@ impl Construction {
         self.closest_circle_parameters.remove(&id.0);
         if let Some(angle) = closest_angle {
             self.closest_circle_parameters.insert(id.0, angle);
+        }
+        self.text_boxes.remove(&id.0);
+        if let Some(drawn) = text_box {
+            self.text_boxes.insert(id.0, drawn);
         }
         self.defs[id.0] = def;
         self.values[id.0] = self.store_point_coordinates(id.0, value);
@@ -3182,6 +3190,16 @@ impl Construction {
             {
                 dirty.insert(self.evaluation_rank(Id(i)));
             }
+            // every drawable is made anew
+            let mut boxes = std::mem::take(&mut self.text_boxes);
+            boxes.retain(|&i, _| {
+                let corner = self.has_text_corner(Id(i));
+                if corner {
+                    dirty.insert(self.evaluation_rank(Id(i)));
+                }
+                !corner
+            });
+            self.text_boxes = boxes;
         }
         // Childless replacement keeps the reference's existing proof helpers.
         if rebuilds_construction {
@@ -3847,6 +3865,9 @@ impl Construction {
             ) | Def::Measure(MeasureDef::AxisStep { .. })
         ) {
             self.view_readers.push(id.0);
+        }
+        if def.kind() == Kind::Text {
+            self.place_text(id);
         }
         if reads_step || matches!(element, ProtocolEntry::Element(_)) {
             self.update_protocol();
@@ -4656,12 +4677,13 @@ impl Construction {
             if changed {
                 clamped_slider = true;
                 self.remove_construction_source(child);
-                if let Some(transient) = transient
-                    .as_deref_mut()
-                    .filter(|_| !self.values[child.0].is_defined())
-                {
+                let notify = !self.values[child.0].is_defined()
+                    || !refresh_definitions && self.samples_bounded_slider();
+                if let Some(transient) = transient.as_deref_mut().filter(|_| notify) {
                     // Notify readers while the slider is undefined, before
-                    // a pending update of its other endpoint can recover it.
+                    // a pending update of its other endpoint can recover it,
+                    // and while a locus still samples another slider between
+                    // the endpoints it had.
                     for dependent in self.children[child.0].iter() {
                         if transient.len == 0 {
                             transient.fit(self.len());
@@ -4681,6 +4703,15 @@ impl Construction {
         clamped_slider
     }
 
+    /// Whether a locus samples a slider whose endpoints are numbers of the
+    /// construction.
+    fn samples_bounded_slider(&self) -> bool {
+        self.loci.iter().any(|&(i, _)| {
+            matches!(self.defs[i], Def::Locus(LocusDef::Slider { slider, .. })
+                if self.saved_slider_bounds.contains_key(&slider))
+        })
+    }
+
     /// After restoring its mover, AlgoOptimize updates the construction
     /// while its own recursion guard is set. The local search already
     /// handles peers on this mover. Refresh the optimizers on other movers
@@ -4692,18 +4723,44 @@ impl Construction {
         mode: &mut Propagation<'_>,
         within_budget: &mut dyn FnMut() -> bool,
     ) -> Value {
-        const MAX_OPTIMIZERS: usize = 256;
-        let value = algo::optimize::record(self, owner, d);
-        if self.optimizer_final_update.is_some()
-            || self.optimizers.is_empty()
-            || !d.updates_construction(self)
-        {
-            return value;
+        if self.optimizer_final_update.is_some() || !d.updates_construction(self) {
+            return algo::optimize::record(self, owner, d);
         }
+        // The first trial runs the optimizers of the objective, whose own
+        // final updates reach the optimizers on other movers.
+        if self.optimizers.len() >= 2 {
+            let nested = locus::chain(self, d.dependent, d.independent)
+                .into_iter()
+                .find_map(|i| match self.defs[i] {
+                    Def::Optimize(inner) if inner.updates_construction(self) => Some(inner),
+                    _ => None,
+                });
+            if let Some(inner) = nested {
+                let movers = [inner.independent, d.independent];
+                self.refresh_optimizers(owner, &movers, mode, within_budget);
+            }
+        }
+        let value = algo::optimize::record(self, owner, d);
+        if let Some(slot) = self.values.get_mut(owner.0) {
+            *slot = value;
+        }
+        self.refresh_optimizers(owner, &[d.independent], mode, within_budget);
+        value
+    }
+
+    /// Recomputes the optimizers, except `owner` and those on `movers`.
+    fn refresh_optimizers(
+        &mut self,
+        owner: Id,
+        movers: &[Id],
+        mode: &mut Propagation<'_>,
+        within_budget: &mut dyn FnMut() -> bool,
+    ) {
+        const MAX_OPTIMIZERS: usize = 256;
         let mut dirty = DirtySet::default();
         for &id in self.optimizers.iter().take(MAX_OPTIMIZERS) {
             if id != owner
-                && matches!(self.def(id), Def::Optimize(other) if other.independent != d.independent)
+                && matches!(self.def(id), Def::Optimize(other) if !movers.contains(&other.independent))
             {
                 if dirty.len == 0 {
                     dirty.fit(self.len());
@@ -4712,10 +4769,7 @@ impl Construction {
             }
         }
         if dirty.len == 0 {
-            return value;
-        }
-        if let Some(slot) = self.values.get_mut(owner.0) {
-            *slot = value;
+            return;
         }
         let end = expr::work_done().saturating_add(expr::MAX_EVALUATION_WORK);
         self.optimizer_final_update = Some((owner, end));
@@ -4734,7 +4788,6 @@ impl Construction {
         });
         self.last_update_requires_replay |= requires_replay;
         self.optimizer_final_update = None;
-        value
     }
 
     fn propagate_dirty(&mut self, dirty: DirtySet, from: usize) -> usize {
@@ -5293,9 +5346,13 @@ impl Construction {
         } else {
             value
         };
+        let has_corner = d.kind() == Kind::Text && self.has_text_corner(Id(i));
+        if has_corner {
+            self.place_text(Id(i));
+        }
         let record_changed = revision.is_some() && revision != expr::list_record_revision(self, d);
         self.last_update_requires_replay |= record_changed | expr::take_distribution_history(self);
-        changed || record_changed || d.kind() == Kind::Text && self.has_text_corner(Id(i))
+        changed || record_changed || has_corner
     }
 
     /// Recomputes the conic record of object `i` from its previous record;
