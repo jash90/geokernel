@@ -1,8 +1,9 @@
 use super::*;
 use crate::geom::Rgba;
 use crate::properties::{EditError, Field, Input, MAX_EDIT_TARGETS};
+use geo_import::export::ObjectStyle;
 use geo_kernel::kernel::angle::AngleStyle;
-use geo_kernel::kernel::appearance::Playback;
+use geo_kernel::kernel::appearance::{FillStyle, Playback};
 use geo_kernel::kernel::control::{resolve_label_mode, NumberRounding};
 use geo_kernel::kernel::text::TextFont;
 use geo_kernel::kernel::EquationForm;
@@ -10,6 +11,33 @@ use geo_kernel::kernel::EquationForm;
 const MAX_INPUT: usize = 2048;
 const MAX_PROPAGATION: usize = 8192;
 const LINE_TYPES: [i32; 5] = [0, 10, 15, 20, 30];
+
+/// The fill in effect as the record a dialog edit keeps
+/// (`GeoElement.appendObjectColorXML` decides what is written): the angle
+/// and the distance of a pattern only. Inverse filling is kept when it is
+/// off too, so that it wins over the value the file saved. The symbol stays on the object whatever the pattern is, as
+/// `fillSymbol` does in the reference, and is written with symbols only.
+fn fill_record(fill: &crate::fill::Fill) -> FillStyle {
+    FillStyle {
+        pattern: fill.pattern.code(),
+        hatch: fill
+            .pattern
+            .is_hatch()
+            .then_some([fill.angle, fill.distance]),
+        symbol: fill.symbol.clone(),
+        inverse: Some(fill.inverse),
+    }
+}
+
+/// The most the angle slider of a pattern reaches (`FillingPanelD`): only
+/// 0 and 45 where the tile has no mismatches but at those.
+fn hatch_angle_max(pattern: crate::hatching::Pattern) -> i32 {
+    use crate::hatching::Pattern;
+    match pattern {
+        Pattern::Crosshatched | Pattern::Chessboard | Pattern::Weaving => 45,
+        _ => 180,
+    }
+}
 
 fn hex([r, g, b]: [u8; 3]) -> String {
     format!("#{r:02X}{g:02X}{b:02X}")
@@ -62,6 +90,7 @@ impl Workbench {
         let a = c.appearance(id);
         let label = c.label(id);
         let saved = self.file_object_styles.get(label);
+        let saved_style = saved.map(AsRef::as_ref);
         let drawing = c.drawing_style(id);
         let slider = c.slider_style(id);
         let checkbox = c.checkbox_style(id);
@@ -172,6 +201,27 @@ impl Workbench {
                 .angle_radius
                 .or_else(|| saved.and_then(|s| s.arc_size))
                 .unwrap_or(30)
+                .to_string(),
+            FillType => crate::fill::fill(c, saved_style, id)
+                .map_or(0, |fill| u32::from(fill.pattern.code()))
+                .to_string(),
+            FillInverse => crate::fill::fill(c, saved_style, id)
+                .is_some_and(|fill| fill.inverse)
+                .to_string(),
+            HatchAngle => crate::fill::fill(c, saved_style, id)
+                .map_or(crate::fill::Fill::DEFAULT_ANGLE, |fill| fill.angle)
+                .to_string(),
+            HatchDistance => crate::fill::fill(c, saved_style, id)
+                .map_or(crate::fill::Fill::DEFAULT_DISTANCE, |fill| fill.distance)
+                .to_string(),
+            FillSymbol => crate::fill::fill(c, saved_style, id)
+                .and_then(|fill| fill.symbol)
+                .unwrap_or_default(),
+            AngleDecoration => a
+                .decoration
+                .or_else(|| saved.and_then(|s| u8::try_from(s.decoration?).ok()))
+                .unwrap_or_default()
+                .min(7)
                 .to_string(),
             ImageInterpolate => image.is_some_and(|im| im.style.interpolate).to_string(),
             InputLength => c.input_box_style(id).length.to_string(),
@@ -305,6 +355,18 @@ impl Workbench {
             })
             .unwrap_or(false)
     }
+
+    /// The presentation the document's file saved for `label`, before any
+    /// edit of the dialog.
+    pub(crate) fn saved_style(&self, label: &str) -> Option<&ObjectStyle> {
+        self.file_object_styles.get(label).map(AsRef::as_ref)
+    }
+
+    /// Brings the fields of an open dialog up to date with the document
+    /// (what its objects are, and what their fills show).
+    pub fn refresh_properties(&self, dialog: &mut crate::properties::Dialog) {
+        dialog.refresh_with(&self.construction, &self.file_object_styles);
+    }
 }
 
 enum Change<'a> {
@@ -378,7 +440,7 @@ impl Workbench {
                 .construction
                 .id(label)
                 .ok_or(EditError::MissingTarget)?;
-            if !field.supports(&self.construction, id)
+            if !field.supports_with(&self.construction, self.saved_style(label), id)
                 || (field == Visible && self.log.condition_source(label).is_some())
             {
                 return Err(EditError::InvalidValue);
@@ -637,6 +699,69 @@ impl Workbench {
                 appearance.line_opacity = Some((f64::from(integral) * 255.0 / 100.0).round() as i32)
             }
             AngleRadius => appearance.angle_radius = Some(integral),
+            // The fill in effect, changed, is kept as a whole record.
+            FillType => {
+                let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
+                fill.pattern =
+                    crate::hatching::Pattern::from_code(integral as u8).ok_or(invalid)?;
+                // `FillingModel.updateGeoFillType`: symbols start as a dollar.
+                if fill.pattern == crate::hatching::Pattern::Symbols && fill.symbol.is_none() {
+                    fill.symbol = Some("$".into());
+                }
+                appearance.fill = Some(fill_record(&fill));
+            }
+            FillInverse => {
+                let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
+                fill.inverse = checked;
+                appearance.fill = Some(fill_record(&fill));
+            }
+            HatchAngle => {
+                let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
+                if integral > hatch_angle_max(fill.pattern) {
+                    return Err(invalid);
+                }
+                fill.angle = integral;
+                appearance.fill = Some(fill_record(&fill));
+            }
+            HatchDistance => {
+                let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
+                // The distance slider starts at 10 for symbols.
+                if integral
+                    < if fill.pattern == crate::hatching::Pattern::Symbols {
+                        10
+                    } else {
+                        5
+                    }
+                {
+                    return Err(invalid);
+                }
+                fill.distance = integral;
+                appearance.fill = Some(fill_record(&fill));
+            }
+            FillSymbol => {
+                // One character, as the symbol chooser offers; an empty
+                // one changes nothing there (`applyUnicode`).
+                let mut symbol = raw.chars();
+                if symbol.next().is_none() || symbol.next().is_some() {
+                    return Err(invalid);
+                }
+                let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
+                fill.symbol = Some(raw.to_owned());
+                appearance.fill = Some(fill_record(&fill));
+            }
+            AngleDecoration => {
+                appearance.decoration = Some(integral as u8);
+                // `DecoAngleModel.apply`: the arc grows until the marks can
+                // be drawn (`AngleArcSizeModel.getMinSizeForDecoration`).
+                let least = if matches!(integral, 1 | 2) { 20 } else { 10 };
+                let arc = appearance
+                    .angle_radius
+                    .or_else(|| self.saved_style(label).and_then(|s| s.arc_size))
+                    .unwrap_or(30);
+                if arc < least {
+                    appearance.angle_radius = Some(least);
+                }
+            }
             Tooltip => appearance.tooltip = Some(integral),
             LabelX | LabelY => {
                 appearance.label_offset[usize::from(field == LabelY)] = Some(integral)

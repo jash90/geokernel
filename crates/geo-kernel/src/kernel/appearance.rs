@@ -18,6 +18,7 @@ pub struct Appearance {
     pub line_type: Option<i32>,
     pub line_opacity: Option<i32>,
     pub fill_opacity: Option<f64>,
+    pub fill: Option<FillStyle>,
     pub text_background: Option<[u8; 4]>,
     pub angle_radius: Option<i32>,
     pub right_angle: Option<bool>,
@@ -42,6 +43,21 @@ impl Appearance {
     pub fn label_mode(&self) -> Option<i32> {
         self.label_mode.map(|mode| if mode == 4 { 9 } else { mode })
     }
+}
+
+/// The interior pattern of an object, as the fill attributes of `<objColor>`
+/// save it (`fillType`, `hatchAngle`, `hatchDistance`, `fillSymbol`,
+/// `inverseFill`). A dialog edit stores the whole record as it is in effect.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FillStyle {
+    /// 0 plain, 1 hatched, 2 cross-hatched, 3 chessboard, 4 dotted,
+    /// 5 honeycomb, 6 brick, 7 weaving, 8 symbols.
+    pub pattern: u8,
+    /// The angle in degrees and the distance in pixels of a hatch.
+    pub hatch: Option<[i32; 2]>,
+    pub symbol: Option<String>,
+    pub inverse: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -110,6 +126,7 @@ static DEFAULT: Appearance = Appearance {
     line_type: None,
     line_opacity: None,
     fill_opacity: None,
+    fill: None,
     text_background: None,
     angle_radius: None,
     right_angle: None,

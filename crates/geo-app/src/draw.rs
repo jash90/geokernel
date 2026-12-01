@@ -42,7 +42,11 @@ const LABEL_FONT: f32 = 16.0;
 
 mod appearance;
 pub(crate) mod charts;
+mod fill;
+mod hatch;
 pub(crate) mod image;
+mod region;
+mod scan;
 mod text;
 
 /// What the picture needs besides the construction.
@@ -207,6 +211,10 @@ pub fn paint_with_list_budget(
         rects.borrow_mut().clear();
     }
     let charts = charts::Frame::new(painter, rect, c, t, scene.generation);
+    hatch::cache(painter)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .begin_frame();
     let mut curves = None;
     let mut regions_left = 2;
     for layer in c.drawing_layers() {
@@ -278,11 +286,92 @@ fn paint_layer<'c>(
             })
     };
     let fill_color = |id: Id| {
-        let alpha = c
-            .dynamic_fill_opacity(id)
-            .unwrap_or_else(|| style::fill_opacity(c, id));
+        let alpha = geo_app_core::fill::opacity(c, scene.palette.imported_style(id), id);
         color(id).gamma_multiply(alpha.clamp(0.0, 1.0) as f32)
     };
+    // Whether anything asks for an interior fill of `id`: read before the
+    // fill is resolved, which walks the members of a list.
+    let may_fill = |id: Id| {
+        let a = c.appearance(id);
+        a.fill_opacity.is_some_and(|v| v > 0.0)
+            || a.fill.as_ref().is_some_and(|f| f.pattern != 0)
+            || a.dynamic.channels[3].is_some()
+            || scene.palette.imported_style(id).is_some_and(|s| {
+                s.alpha.is_some_and(|v| v > 0.0)
+                    || s.fill.as_ref().is_some_and(|f| f.pattern != 0)
+                    || s.dynamic_color.as_ref().is_some_and(|d| d.alpha.is_some())
+            })
+            || matches!(
+                c.kind(id),
+                Kind::Polygon | Kind::Angle | Kind::Sector | Kind::Image
+            )
+    };
+    // The interior fill in effect for an object, when it paints anything.
+    let bounds = fill::Bounds::of(rect);
+    let anchor = fill::Anchor::new(origin, painter.ctx().pixels_per_point());
+    let tiles = hatch::cache(painter);
+    // What the files of the objects saved, where a dialog edit may replace it.
+    let saved_decoration = |id: Id| {
+        scene
+            .palette
+            .imported_style(id)
+            .and_then(|style| style.decoration)
+    };
+    let saved_ends = |id: Id| {
+        scene.palette.imported_style(id).map_or([None; 2], |style| {
+            style.ends.map(|end| end.map(|end| end as u8))
+        })
+    };
+    let saved_inverse = |id: Id| {
+        scene
+            .palette
+            .imported_style(id)
+            .and_then(|style| style.fill.as_deref())
+            .and_then(|fill| fill.inverse)
+            .unwrap_or(false)
+    };
+    let interior = |id: Id| -> Option<(geo_app_core::fill::Fill, f64)> {
+        may_fill(id).then_some(())?;
+        let saved = scene.palette.imported_style(id);
+        let fill = geo_app_core::fill::fill(c, saved, id)?;
+        let opacity = geo_app_core::fill::opacity(c, saved, id);
+        fill.paints(opacity).then_some((fill, opacity))
+    };
+    let look = |id: Id, fill: &geo_app_core::fill::Fill, opacity: f64| {
+        let color = color(id);
+        if !fill.pattern.is_hatch() {
+            return fill::Look::plain(color, opacity);
+        }
+        // `Drawable.fill`: the region in white at the opacity of the fill,
+        // then the pattern in the object's colour.
+        let paper = if (scene.ghost)(id) {
+            Color32::WHITE.gamma_multiply(0.3)
+        } else {
+            Color32::WHITE
+        };
+        let stroke = line_width(c, id, CURVE_WIDTH);
+        let pattern =
+            tiles
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(painter.ctx(), fill, stroke);
+        fill::Look {
+            plain: fill::faded(paper, opacity),
+            tint: color,
+            pattern,
+        }
+    };
+    let paint_region =
+        |id: Id, region: fill::Region, fill: &geo_app_core::fill::Fill, opacity: f64| {
+            let look = look(id, fill, opacity);
+            // Only a kind the reference fills inversely (`isInverseFillable`).
+            let triangles = if fill.inverse && geo_app_core::fill::is_inverse_fillable(c, id) {
+                region.outside(bounds)
+            } else {
+                region.covering(bounds)
+            };
+            fill::paint(painter, &anchor, &triangles, &look);
+        };
     let curve = |id: Id| Stroke::new(line_width(c, id, CURVE_WIDTH), stroke_color(id));
     let line = |id: Id, points| {
         appearance::line(
@@ -331,7 +420,15 @@ fn paint_layer<'c>(
                 }
                 return false;
             }
-            !scene.cull || near_view(c, id, t, w, h) || (scene.label_offset)(id).is_some()
+            !scene.cull
+                || near_view(c, id, t, w, h)
+                || (scene.label_offset)(id).is_some()
+                || (may_fill(id)
+                    && c.appearance(id)
+                        .fill
+                        .as_ref()
+                        .and_then(|fill| fill.inverse)
+                        .unwrap_or_else(|| saved_inverse(id)))
         })
         .collect();
     let mut labels: Vec<Label<'c>> =
@@ -453,6 +550,25 @@ fn paint_layer<'c>(
             0.0
         };
         let end = angle.start + angle.sweep;
+        // A pattern covers the sector in the object's colour over white.
+        let pattern = interior(id).filter(|(fill, _)| fill.pattern.is_hatch());
+        let paint_sector = |points: &[Pos2]| {
+            if let Some((fill, opacity)) = &pattern {
+                let outline: Vec<fill::Point> = points
+                    .iter()
+                    .map(|&q| (f64::from(q.x - origin.x), f64::from(q.y - origin.y)))
+                    .collect();
+                if let Some(region) = fill::Region::fan(
+                    outline,
+                    (
+                        f64::from(points[0].x - origin.x),
+                        f64::from(points[0].y - origin.y),
+                    ),
+                ) {
+                    paint_region(id, region, fill, *opacity);
+                }
+            }
+        };
         if angle.is_right() && c.appearance(id).right_angle.unwrap_or(true) {
             let side = radius * std::f32::consts::FRAC_1_SQRT_2;
             let points = vec![
@@ -467,7 +583,15 @@ fn paint_layer<'c>(
                     Stroke::new(8.0, col.gamma_multiply(highlight)),
                 ));
             }
-            painter.add(Shape::convex_polygon(points, fill, stroke));
+            match &pattern {
+                Some(_) => {
+                    paint_sector(&points);
+                    painter.add(Shape::closed_line(points, stroke));
+                }
+                None => {
+                    painter.add(Shape::convex_polygon(points, fill, stroke));
+                }
+            }
         } else {
             // About 0.25 px maximum deviation at the default radius.
             let n = (angle.sweep / 0.25).ceil().max(1.0) as usize;
@@ -476,16 +600,20 @@ fn paint_layer<'c>(
             points.extend(
                 (0..=n).map(|i| at(angle.start + angle.sweep * i as f64 / n as f64, radius)),
             );
-            let mut mesh = Mesh::default();
-            mesh.vertices.reserve(points.len());
-            mesh.indices.reserve(3 * n);
-            for &point in &points {
-                mesh.colored_vertex(point, fill);
+            if pattern.is_some() {
+                paint_sector(&points);
+            } else {
+                let mut mesh = Mesh::default();
+                mesh.vertices.reserve(points.len());
+                mesh.indices.reserve(3 * n);
+                for &point in &points {
+                    mesh.colored_vertex(point, fill);
+                }
+                for i in 1..=n as u32 {
+                    mesh.add_triangle(0, i, i + 1);
+                }
+                painter.add(Shape::mesh(mesh));
             }
-            for i in 1..=n as u32 {
-                mesh.add_triangle(0, i, i + 1);
-            }
-            painter.add(Shape::mesh(mesh));
             if highlight > 0.0 {
                 painter.add(Shape::closed_line(
                     points.clone(),
@@ -493,6 +621,33 @@ fn paint_layer<'c>(
                 ));
             }
             painter.add(Shape::closed_line(points, stroke));
+            // The decoration of an angle not shown as a right angle
+            // (`DrawAngle.update`): an edit, else what the file saved.
+            let marks = c
+                .appearance(id)
+                .decoration
+                .or_else(|| {
+                    scene
+                        .palette
+                        .imported_style(id)
+                        .and_then(|style| u8::try_from(style.decoration?).ok())
+                })
+                .unwrap_or(0)
+                .min(7);
+            if marks != 0 {
+                appearance::angle_marks(
+                    painter,
+                    &at,
+                    angle.start,
+                    angle.sweep,
+                    f64::from(radius),
+                    c.drawing_style(id).line_thickness,
+                    stroke,
+                    stroke_color(id),
+                    (t.xscale(), t.yscale()),
+                    marks,
+                );
+            }
         }
         let mid = at(half, radius / 1.7) - origin;
         labels.push(label(
@@ -524,15 +679,25 @@ fn paint_layer<'c>(
                 .iter()
                 .map(|&(x, y)| origin + vec2(x as f32, y as f32))
                 .collect();
-            let mut mesh = Mesh::default();
-            let fill = fill_color(id);
-            for &p in &points {
-                mesh.colored_vertex(p, fill);
+            // A pattern, or an inverse fill, covers other triangles.
+            match interior(id).filter(|(fill, _)| fill.pattern.is_hatch() || fill.inverse) {
+                Some((fill, opacity)) => {
+                    if let Some(region) = fill::Region::closed(pts) {
+                        paint_region(id, region, &fill, opacity);
+                    }
+                }
+                None => {
+                    let mut mesh = Mesh::default();
+                    let fill = fill_color(id);
+                    for &p in &points {
+                        mesh.colored_vertex(p, fill);
+                    }
+                    for [a, b, d] in shape::triangulate(&pts) {
+                        mesh.add_triangle(a as u32, b as u32, d as u32);
+                    }
+                    painter.add(Shape::mesh(mesh));
+                }
             }
-            for [a, b, d] in shape::triangulate(&pts) {
-                mesh.add_triangle(a as u32, b as u32, d as u32);
-            }
-            painter.add(Shape::mesh(mesh));
             painter.add(Shape::closed_line(points, curve(id)));
         } else {
             // An undefined vertex leaves a gap.
@@ -555,6 +720,12 @@ fn paint_layer<'c>(
         if let Value::Circle { cx, cy, r } = c.value(id) {
             if !r.is_finite() {
                 continue;
+            }
+            // The inside of a filled circle lies under its outline.
+            if let Some((fill, opacity)) = interior(id) {
+                if let Some(region) = fill::Region::circle((cx, cy, r), t, bounds) {
+                    paint_region(id, region, &fill, opacity);
+                }
             }
             paint_circle(painter, rect, t, (cx, cy, r), curve(id), &mut |pos| {
                 labels.push(label(
@@ -592,6 +763,13 @@ fn paint_layer<'c>(
             else {
                 continue;
             };
+            // The inside of a filled conic, part or curve lies under its
+            // stroke.
+            if let Some((fill, opacity)) = interior(id) {
+                for region in curve_regions(c, id, drawn.paths(), origin, t, bounds) {
+                    paint_region(id, region, &fill, opacity);
+                }
+            }
             if !drawn.mesh.is_empty() {
                 let idx = painter.add(Shape::Mesh(drawn.mesh.clone()));
                 if drawn.mesh_transform != TSTransform::IDENTITY {
@@ -684,15 +862,10 @@ fn paint_layer<'c>(
             let [a, b] = [p(x1, y1), p(x2, y2)];
             line(id, [a, b]);
             let props = c.appearance(id);
-            if props.segment_ends != [None; 2] || props.decoration.is_some() {
-                appearance::segment_marks(
-                    painter,
-                    a,
-                    b,
-                    curve(id),
-                    props.segment_ends,
-                    props.decoration.unwrap_or(0),
-                );
+            let ends = segment_ends(props.segment_ends, saved_ends(id));
+            let marks = segment_decoration(props.decoration, saved_decoration(id));
+            if ends != [None; 2] || marks != 0 {
+                appearance::segment_marks(painter, a, b, curve(id), ends, marks);
             }
             let pos = labelpos::segment_label(screen(x1, y1), screen(x2, y2), 12.0);
             labels.push(label(
@@ -735,6 +908,32 @@ fn paint_layer<'c>(
         ));
     }
     if c.has_loci() {
+        // The inside of a filled locus lies under its stroke: its runs,
+        // closed, as one path.
+        for &id in &ids {
+            let Some((fill, opacity)) = matches!(c.value(id), Value::Locus { .. })
+                .then(|| interior(id))
+                .flatten()
+            else {
+                continue;
+            };
+            let Some(locus) = c.locus(id).filter(|l| l.defined) else {
+                continue;
+            };
+            let mut runs: Vec<Vec<fill::Point>> = vec![Vec::new()];
+            for point in geo_app_core::hit::canvas_locus_samples(&locus.points) {
+                if !point.line_to {
+                    runs.push(Vec::new());
+                }
+                let at = p(point.x, point.y);
+                if let Some(run) = runs.last_mut() {
+                    run.push((f64::from(at.x - origin.x), f64::from(at.y - origin.y)));
+                }
+            }
+            if let Some(region) = fill::Region::path(runs) {
+                paint_region(id, region, &fill, opacity);
+            }
+        }
         paint_loci(
             painter,
             c,
@@ -861,6 +1060,10 @@ fn paint_layer<'c>(
         } else if let Value::List { .. } = value {
             use std::ops::ControlFlow;
             if let Some(list) = c.elements(id).filter(|_| *list_items_left > 0) {
+                // `GeoList` hands its fill and its decoration to the
+                // members it draws itself.
+                let inside = interior(id);
+                let marks = segment_decoration(c.appearance(id).decoration, saved_decoration(id));
                 list.canvas_members(list_items_left, |member| {
                     if member.object.is_some() {
                         return ControlFlow::Continue(());
@@ -876,10 +1079,20 @@ fn paint_layer<'c>(
                             painter.arrow(p(0.0, 0.0), p(x, y) - p(0.0, 0.0), curve(id));
                         }
                         Value::Circle { cx, cy, r } => {
+                            if let Some((fill, opacity)) = &inside {
+                                if let Some(region) = fill::Region::circle((cx, cy, r), t, bounds) {
+                                    paint_region(id, region, fill, *opacity);
+                                }
+                            }
                             paint_circle(painter, rect, t, (cx, cy, r), curve(id), &mut |_| {});
                         }
                         Value::Conic { .. } => {
                             if let Some(conic) = member.conic(c) {
+                                if let Some((fill, opacity)) = &inside {
+                                    if let Some(region) = fill::Region::ellipse(&conic, t, bounds) {
+                                        paint_region(id, region, fill, *opacity);
+                                    }
+                                }
                                 let frame = geo_kernel::plot::Frame::fit(t.view(), w, h);
                                 let plot = geo_kernel::plot::conic::plot(&conic, &frame);
                                 let place = |(x, y)| {
@@ -902,6 +1115,22 @@ fn paint_layer<'c>(
                                 }
                                 if let Some(at) = plot.dot {
                                     painter.circle_filled(place(at), 0.5 * CURVE_WIDTH, color(id));
+                                }
+                            }
+                        }
+                        Value::Segment { .. } => {
+                            if let Some(ends) = member.straight_endpoints(t.view()) {
+                                let [a, b] = ends.map(|(x, y)| p(x, y));
+                                painter.line_segment([a, b], curve(id));
+                                if marks != 0 {
+                                    appearance::segment_marks(
+                                        painter,
+                                        a,
+                                        b,
+                                        curve(id),
+                                        [None; 2],
+                                        marks,
+                                    );
                                 }
                             }
                         }
@@ -1048,6 +1277,61 @@ fn paint_layer<'c>(
         if let Some(rects) = rects.as_mut() {
             rects.push((id, r.translate(-origin.to_vec2()).core()));
         }
+    }
+}
+
+/// The decoration of a segment (`<decoration type=>`): a dialog edit, else
+/// what its file saved.
+fn segment_decoration(edited: Option<u8>, saved: Option<i32>) -> u8 {
+    edited
+        .or_else(|| saved.and_then(|decoration| u8::try_from(decoration).ok()))
+        .unwrap_or(0)
+        .min(6)
+}
+
+/// The styles of the two ends of a segment: a dialog edit, else what its
+/// file saved.
+fn segment_ends(edited: [Option<u8>; 2], saved: [Option<u8>; 2]) -> [Option<u8>; 2] {
+    std::array::from_fn(|i| edited[i].or(saved[i]))
+}
+
+/// The regions a fill covers on a conic, a conic part or a curve: the
+/// ellipse of a circle or an ellipse (`DrawConic`), the segment of an arc
+/// or the pie of a sector (`DrawConicPart`), and otherwise the plotted
+/// polylines, closed, as one path. `paths` are the polylines on the screen.
+fn curve_regions(
+    c: &Construction,
+    id: Id,
+    paths: impl Iterator<Item = Vec<Pos2>>,
+    origin: Pos2,
+    t: &ViewTransform,
+    bounds: fill::Bounds,
+) -> Vec<fill::Region> {
+    let local = |p: Pos2| (f64::from(p.x - origin.x), f64::from(p.y - origin.y));
+    let closed = |paths: Vec<Vec<Pos2>>| {
+        fill::Region::path(
+            paths
+                .into_iter()
+                .map(|path| path.into_iter().map(local).collect())
+                .collect(),
+        )
+        .into_iter()
+        .collect()
+    };
+    let paths: Vec<Vec<Pos2>> = paths.collect();
+    match c.value(id) {
+        Value::Conic { .. } => match c.conic(id) {
+            Some(d) if matches!(d.ty, ConicType::Hyperbola | ConicType::Parabola) => closed(paths),
+            Some(d) => fill::Region::ellipse(&d, t, bounds).into_iter().collect(),
+            None => Vec::new(),
+        },
+        Value::Arc { .. } | Value::Sector { .. } => c
+            .arc(id)
+            .and_then(|part| fill::Region::part(&part, t, bounds))
+            .into_iter()
+            .collect(),
+        Value::Curve { .. } => closed(paths),
+        _ => Vec::new(),
     }
 }
 

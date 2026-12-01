@@ -115,8 +115,10 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                     app.view.as_ref().map(|(_, view)| view),
                 )
                 .err();
-            if error.is_none() && matches!(field, Field::Anchor | Field::TextLatex) {
-                dialog.refresh_fields(app.wb.construction());
+            if error.is_none()
+                && matches!(field, Field::Anchor | Field::TextLatex | Field::FillType)
+            {
+                app.wb.refresh_properties(&mut dialog);
             }
             dialog.error = dialog.error.or(error);
             ctx.request_repaint();
@@ -140,7 +142,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             {
                 if app.undo() {
                     dialog.draft = None;
-                    dialog.refresh_fields(app.wb.construction());
+                    app.wb.refresh_properties(&mut dialog);
                 }
                 ctx.request_repaint();
             }
@@ -150,7 +152,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             {
                 if app.redo() {
                     dialog.draft = None;
-                    dialog.refresh_fields(app.wb.construction());
+                    app.wb.refresh_properties(&mut dialog);
                 }
                 ctx.request_repaint();
             }

@@ -1,0 +1,259 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoList.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoConic.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoConicPart.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoCurveCartesian.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoLocusND.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoFunction.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
+//! Interior fills: which objects have one (`isFillable`), the fill in
+//! effect for an object, and the opacity it paints with.
+
+use crate::hatching::Pattern;
+use geo_import::export::ObjectStyle;
+use geo_kernel::expr::Element;
+use geo_kernel::kernel::appearance::FillStyle;
+use geo_kernel::{Construction, Id, Kind};
+
+/// The fill in effect for an object: what a dialog edited, else what its
+/// file saved, else the defaults of `GeoElement`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fill {
+    pub pattern: Pattern,
+    /// `hatchingAngle`, in degrees.
+    pub angle: i32,
+    /// `hatchingDistance`, in pixels.
+    pub distance: i32,
+    /// `fillSymbol`.
+    pub symbol: Option<String>,
+    /// `inverseFill`.
+    pub inverse: bool,
+}
+
+impl Fill {
+    pub const DEFAULT_ANGLE: i32 = 45;
+    pub const DEFAULT_DISTANCE: i32 = 10;
+
+    /// Whether the window paints the region with `opacity` (`isFilled`).
+    pub fn paints(&self, opacity: f64) -> bool {
+        self.pattern.is_hatch() || opacity > 0.0
+    }
+}
+
+fn kind_fillable(kind: Kind) -> bool {
+    use geo_kernel::Kind as K;
+    // `GeoPolygon`, `GeoNumeric` of an angle, `GeoConic` (a part inherits
+    // it), `GeoCurveCartesian` and `GeoLocusND`. A function of x is
+    // fillable only as an inequality, which has its own kind here.
+    matches!(
+        kind,
+        K::Polygon | K::Angle | K::Circle | K::Conic | K::Arc | K::Sector | K::Curve | K::Locus
+    )
+}
+
+/// `GeoList.isFillable`: some element is fillable and not every element is
+/// named. A named element is drawn as its own object.
+fn list_fillable(c: &Construction, id: Id) -> bool {
+    let Some(list) = c.elements(id) else {
+        return false;
+    };
+    (0..list.len()).any(|k| {
+        matches!(list.get(k), Some(Element::Value(kind, _)) if kind_fillable(kind))
+            && list.object(k).is_none()
+    })
+}
+
+/// Whether the dialog offers a fill to `id` (`GeoElement.isFillable`).
+pub fn is_fillable(c: &Construction, id: Id) -> bool {
+    match c.kind(id) {
+        Kind::List => list_fillable(c, id),
+        kind => kind_fillable(kind),
+    }
+}
+
+/// Whether the dialog offers inverse filling to `id` (`isInverseFillable`).
+pub fn is_inverse_fillable(c: &Construction, id: Id) -> bool {
+    use geo_kernel::Kind as K;
+    matches!(
+        c.kind(id),
+        K::Polygon | K::Circle | K::Conic | K::Curve | K::Locus
+    )
+}
+
+/// The fill in effect for `id`, or `None` when it cannot be filled. `saved`
+/// is the presentation of its file.
+pub fn fill(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<Fill> {
+    if !is_fillable(c, id) {
+        return None;
+    }
+    let edited: Option<&FillStyle> = c.appearance(id).fill.as_ref();
+    let saved: Option<&geo_import::export::Fill> = saved.and_then(|style| style.fill.as_deref());
+    let pattern = edited.map_or_else(|| saved.map_or(0, |fill| fill.pattern), |fill| fill.pattern);
+    Some(Fill {
+        pattern: Pattern::from_code(pattern)?,
+        angle: edited
+            .and_then(|fill| fill.hatch)
+            .or_else(|| saved.and_then(|fill| fill.hatch))
+            .map_or(Fill::DEFAULT_ANGLE, |hatch| hatch[0]),
+        distance: edited
+            .and_then(|fill| fill.hatch)
+            .or_else(|| saved.and_then(|fill| fill.hatch))
+            .map_or(Fill::DEFAULT_DISTANCE, |hatch| hatch[1]),
+        symbol: edited
+            .and_then(|fill| fill.symbol.clone())
+            .or_else(|| saved.and_then(|fill| fill.symbol.clone())),
+        inverse: edited
+            .and_then(|fill| fill.inverse)
+            .or_else(|| saved.and_then(|fill| fill.inverse))
+            .unwrap_or(false),
+    })
+}
+
+/// The opacity of the interior fill (`getAlphaValue`): its dynamic channel,
+/// a dialog edit, the value the file saved, else the default of the kind.
+pub fn opacity(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> f64 {
+    if let Some(alpha) = c.dynamic_fill_opacity(id) {
+        return alpha;
+    }
+    c.appearance(id)
+        .fill_opacity
+        .or_else(|| saved.and_then(|style| style.alpha))
+        .unwrap_or_else(|| crate::style::fill_opacity(c, id))
+        .clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn construction() -> Construction {
+        geo_kernel::script::load(
+            "A = (0, 0)\nB = (4, 0)\nC = (1, 3)\nq = Polygon(A, B, C)\ns = Segment(A, B)\n\
+             k = Circle(A, B)\ne = Ellipse(A, C, B)\narc = CircularArc(A, B, C)\n\
+             sector = CircularSector(A, B, C)\nα = Angle(B, A, C)\nf(x) = x^2\n\
+             loop = Curve(cos(u), sin(u), u, 0, 2π)\n\
+             k1 = Circle((1, 1), 0.5)\nk2 = Circle((3, 1), 0.5)\nL = Dilate({k1, k2}, 1)\n\
+             M = {k, e}\nN = {1, 2}\n",
+        )
+        .unwrap()
+    }
+
+    fn fillable(c: &Construction, label: &str) -> bool {
+        is_fillable(c, c.id(label).unwrap())
+    }
+
+    #[test]
+    fn the_fillable_kinds_follow_the_reference() {
+        let c = construction();
+        for label in [
+            "q", "s", "k", "e", "arc", "sector", "α", "f", "loop", "L", "M", "N", "A",
+        ] {
+            assert_eq!(
+                fillable(&c, label),
+                matches!(
+                    label,
+                    "q" | "k" | "e" | "arc" | "sector" | "α" | "loop" | "L"
+                ),
+                "{label}"
+            );
+        }
+        for label in ["q", "k", "e", "loop", "sector", "α", "L"] {
+            assert_eq!(
+                is_inverse_fillable(&c, c.id(label).unwrap()),
+                matches!(label, "q" | "k" | "e" | "loop"),
+                "{label}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_effective_fill_takes_the_edit_then_the_file_then_the_defaults() {
+        use geo_kernel::kernel::appearance::FillStyle;
+        let mut c = construction();
+        let q = c.id("q").unwrap();
+        let saved = |pattern: u8, hatch: Option<[i32; 2]>, symbol: Option<&str>, inverse: bool| {
+            Some(ObjectStyle {
+                fill: Some(Box::new(geo_import::export::Fill {
+                    pattern,
+                    hatch,
+                    symbol: symbol.map(str::to_owned),
+                    inverse: Some(inverse),
+                })),
+                ..Default::default()
+            })
+        };
+        // A plain polygon: the defaults.
+        assert_eq!(
+            fill(&c, None, q),
+            Some(Fill {
+                pattern: Pattern::Standard,
+                angle: 45,
+                distance: 10,
+                symbol: None,
+                inverse: false,
+            })
+        );
+        // What the file saved.
+        let file = saved(5, Some([30, 12]), None, true);
+        assert_eq!(
+            fill(&c, file.as_ref(), q),
+            Some(Fill {
+                pattern: Pattern::Honeycomb,
+                angle: 30,
+                distance: 12,
+                symbol: None,
+                inverse: true,
+            })
+        );
+        // A dialog edit changes what it names: the type, and the symbol a
+        // pattern of symbols starts with (`updateGeoFillType`). The angle,
+        // the distance and the inversion the file saved stay in effect.
+        let mut appearance = c.appearance(q).clone();
+        appearance.fill = Some(FillStyle {
+            pattern: 8,
+            hatch: None,
+            symbol: Some("$".into()),
+            inverse: None,
+        });
+        c.set_appearance(q, appearance).unwrap();
+        assert_eq!(
+            fill(&c, file.as_ref(), q),
+            Some(Fill {
+                pattern: Pattern::Symbols,
+                angle: 30,
+                distance: 12,
+                symbol: Some("$".into()),
+                inverse: true,
+            })
+        );
+        // An image fill is not a pattern the window paints.
+        assert_eq!(
+            fill(&c, saved(9, None, None, false).as_ref(), c.id("k").unwrap()),
+            None
+        );
+        // Objects that cannot be filled.
+        assert!(fill(&c, None, c.id("s").unwrap()).is_none());
+        assert!(fill(&c, None, c.id("f").unwrap()).is_none());
+        assert!(fill(&c, None, c.id("N").unwrap()).is_none());
+    }
+
+    #[test]
+    fn the_opacity_takes_the_edit_then_the_file_then_the_default() {
+        use geo_kernel::script::load;
+        let c =
+            load("A = (0, 0)\nB = (4, 0)\nC = (1, 3)\nq = Polygon(A, B, C)\nk = Circle(A, B)\n")
+                .unwrap();
+        let (q, k) = (c.id("q").unwrap(), c.id("k").unwrap());
+        assert_eq!(opacity(&c, None, q), crate::style::FILL_OPACITY);
+        assert_eq!(opacity(&c, None, k), 0.0);
+        let file = ObjectStyle {
+            alpha: Some(0.5),
+            ..Default::default()
+        };
+        assert_eq!(opacity(&c, Some(&file), q), 0.5);
+        assert_eq!(opacity(&c, Some(&file), k), 0.5);
+    }
+}
