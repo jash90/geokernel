@@ -30,6 +30,7 @@
 //! answers.
 
 mod conditions;
+mod formula;
 mod groebner;
 mod int;
 mod poly;
@@ -40,11 +41,13 @@ use std::cell::Cell;
 use crate::algo::{predicate::PredicateDef, Group};
 use crate::expr::Slot;
 use crate::kernel::{Construction, Id, Kind, Value};
-use poly::{Order, Poly};
-
 /// The work allowance of one proof, in term operations weighted by the
 /// size of the coefficients involved.
 const PROOF_WORK: u64 = 30_000_000;
+
+pub(crate) use groebner::basis as groebner_basis;
+pub(crate) use int::Int;
+pub(crate) use poly::{Mono, Order, Poly};
 
 /// A work counter. Every operation charges it; an exhausted budget makes the
 /// computation give up.
@@ -74,6 +77,13 @@ pub enum Outcome {
     /// True; for `ProveDetails`, under these conditions, sorted as the
     /// reference lists them.
     True(Vec<String>),
+    /// True under these conditions of a formula over segments. Those that
+    /// are equations of quantities are the same in the relation tool, which
+    /// localizes the geometric ones.
+    TrueFormula {
+        texts: Vec<String>,
+        geometric: bool,
+    },
     /// True, but a nondegeneracy condition has no geometric reading.
     TrueUnreadable,
     /// True on some components of the configuration only.
@@ -93,6 +103,7 @@ pub(crate) enum Question {
 }
 
 pub(crate) use translate::IntersectionTranslations;
+pub(crate) use translate::{shared_point, symbolic_intersection};
 
 /// Decides `statement`, a Boolean object of `c`.
 fn decide(
@@ -139,11 +150,6 @@ impl translate::System {
         if !details {
             return Some(Outcome::True(Vec::new()));
         }
-        // The reference words the conditions of a formula from its CAS's
-        // factorization of the rewritten polynomial.
-        if self.arithmetic {
-            return None;
-        }
         let mut texts = Vec::new();
         if fixed_two {
             texts.push(conditions::equal_text(
@@ -155,6 +161,20 @@ impl translate::System {
         match self.best_reading(c, &elimination, &substitutions, budget)? {
             None => return Some(Outcome::TrueUnreadable),
             Some(found) => texts.extend(found),
+        }
+        // The reference words the conditions of a formula from the
+        // factorization of its CAS's quotient and adds those of the
+        // elimination ideal.
+        if let Some(formula) = &self.formula {
+            let thesis = self.thesis_factors();
+            let [extended] = thesis.as_slice() else {
+                return None;
+            };
+            let geometric = !texts.is_empty();
+            texts.extend(formula.conditions(c, extended, budget)?);
+            texts.sort_by(|a, b| condition_order(a, b));
+            texts.dedup();
+            return Some(Outcome::TrueFormula { texts, geometric });
         }
         texts.sort_by(|a, b| condition_order(a, b));
         texts.dedup();
@@ -493,9 +513,10 @@ impl ProveDef {
             self.details_value(&outcome)
         } else {
             let value = match outcome {
-                Outcome::True(_) | Outcome::TrueUnreadable | Outcome::TrueOnComponents => {
-                    Value::Bool(true)
-                }
+                Outcome::True(_)
+                | Outcome::TrueFormula { .. }
+                | Outcome::TrueUnreadable
+                | Outcome::TrueOnComponents => Value::Bool(true),
                 Outcome::False => Value::Bool(false),
                 Outcome::Unknown | Outcome::Undecided => Value::Undefined,
             };
@@ -521,6 +542,12 @@ impl ProveDef {
             Outcome::True(texts) => {
                 if self.relation && !texts.is_empty() {
                     // The relation tool can render localized conditions.
+                    return (Value::Undefined, Vec::new());
+                }
+                (vec![Slot::boolean(true)], texts.clone(), false)
+            }
+            Outcome::TrueFormula { texts, geometric } => {
+                if self.relation && *geometric {
                     return (Value::Undefined, Vec::new());
                 }
                 (vec![Slot::boolean(true)], texts.clone(), false)
@@ -1009,6 +1036,52 @@ mod tests {
     }
 
     #[test]
+    fn proves_a_statement_on_an_intersection_with_a_focal_conic() {
+        // The statement's polynomial is a hypothesis of the intersection;
+        // the elimination ideal is the unit ideal, under the condition that
+        // the two fixed foci differ.
+        for (conic, point) in [("Ellipse", "(0, 2)"), ("Hyperbola", "(1.5, 0)")] {
+            let script = format!(
+                "F = (-2, 0)\nG = (2, 0)\nT = {point}\nk = {conic}(F, G, T)\nA = (-4, 1)\n\
+                 B = (4, 1)\ns = Line(A, B)\nP = Intersect(s, k, 1)\nb = AreCollinear(A, B, P)"
+            );
+            assert_eq!(
+                outcome(&script, Question::Prove),
+                Outcome::True(Vec::new()),
+                "{conic}"
+            );
+            assert_eq!(
+                outcome(&script, Question::Details),
+                Outcome::True(vec!["AreEqual[F,G]".into()]),
+                "{conic}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_focal_conic_of_another_current_type_leaves_the_proof_unknown() {
+        // T on the focal segment makes the ellipse a double line, and a
+        // point through T on it lies on the focal line: the hyperbola is
+        // empty.
+        for (conic, point) in [("Ellipse", "(-1, 0)"), ("Hyperbola", "(0, 3)")] {
+            let script = format!(
+                "F = (-2, 0)\nG = (2, 0)\nT = {point}\nk = {conic}(F, G, T)\nA = (-4, 1)\n\
+                 B = (4, 1)\ns = Line(A, B)\nP = Intersect(s, k, 1)\nb = AreCollinear(A, B, P)"
+            );
+            assert_eq!(
+                outcome(&script, Question::Prove),
+                Outcome::Unknown,
+                "{conic}"
+            );
+            assert_eq!(
+                outcome(&script, Question::Details),
+                Outcome::Unknown,
+                "{conic}"
+            );
+        }
+    }
+
+    #[test]
     fn proves_formulas_over_segments_without_their_conditions() {
         let tri = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nM = Midpoint(A, B)\n\
             s = Segment(A, M)\nt = Segment(A, B)";
@@ -1022,8 +1095,87 @@ mod tests {
         );
         assert_eq!(
             outcome(&format!("{tri}\nb = 2s == t"), Question::Details),
+            formula_conditions(&[])
+        );
+    }
+
+    fn formula_conditions(texts: &[&str]) -> Outcome {
+        Outcome::TrueFormula {
+            texts: texts.iter().map(|text| (*text).into()).collect(),
+            geometric: false,
+        }
+    }
+
+    #[test]
+    fn a_formula_keeps_the_conditions_of_the_elimination_ideal() {
+        let centroid = "A = (0, 0)\nB = (5, 1)\nC = (2, 4)\nD = Midpoint(B, C)\n\
+                        E = Midpoint(A, C)\nf = Line(A, D)\ng = Line(B, E)\n\
+                        G = Intersect(f, g)\ns = Segment(G, D)\nt = Segment(A, G)\n";
+        for (formula, texts) in [
+            ("2s == t", vec!["AreCollinear[A,B,C]"]),
+            ("2s + t == 0", vec!["AreCollinear[A,B,C]", "s * 2 = t"]),
+        ] {
+            assert_eq!(
+                outcome(&format!("{centroid}b = {formula}"), Question::Details),
+                Outcome::TrueFormula {
+                    texts: texts.into_iter().map(String::from).collect(),
+                    geometric: true,
+                },
+                "{formula}"
+            );
+        }
+        // The relation tool localizes the geometric condition.
+        let c = crate::script::load(&format!("{centroid}b = 2s == t\nr = ProveDetails(b, true)"))
+            .unwrap();
+        assert_eq!(c.value(c.id("r").unwrap()), Value::Undefined);
+    }
+
+    #[test]
+    fn a_segment_that_cancels_out_leaves_the_formula_undecided() {
+        let iso = "A = (0, 0)\nB = (4, 0)\nf = PerpendicularBisector(A, B)\nP = Point(f)\n\
+                   s = Segment(P, A)\nt = Segment(P, B)\n";
+        assert_eq!(
+            outcome(&format!("{iso}b = s + t == s"), Question::Prove),
             Outcome::Undecided
         );
+    }
+
+    #[test]
+    fn words_the_conditions_of_a_formula() {
+        // The quotient of the extended polynomial by the formula is a
+        // constant, or has terms of one sign only.
+        let perpendicular = "A = (0, 0)\nB = (5, 1)\nf = Line(A, B)\n\
+                             g = PerpendicularLine(A, f)\nC = Point(g)\na = Segment(B, C)\n\
+                             b1 = Segment(A, C)\nc1 = Segment(A, B)\n";
+        assert_eq!(
+            outcome(
+                &format!("{perpendicular}b = a^2 == b1^2 + c1^2"),
+                Question::Details
+            ),
+            formula_conditions(&[])
+        );
+        // The lengths are squared: s + t == 0 and s == -t hold where s = t,
+        // the condition the reference words from the quotient.
+        let iso = "A = (0, 0)\nB = (4, 0)\nf = PerpendicularBisector(A, B)\nP = Point(f)\n\
+                   s = Segment(P, A)\nt = Segment(P, B)\n";
+        for formula in ["s + t == 0", "s == -t"] {
+            assert_eq!(
+                outcome(&format!("{iso}b = {formula}"), Question::Details),
+                formula_conditions(&["s = t"]),
+                "{formula}"
+            );
+        }
+        assert_eq!(
+            outcome(&format!("{iso}b = s - t == 0"), Question::Details),
+            formula_conditions(&[])
+        );
+        // The relation tool does not localize an equation of quantities.
+        let c = crate::script::load(&format!(
+            "{iso}b = s + t == 0\nq = ProveDetails(b)\nr = ProveDetails(b, true)"
+        ))
+        .unwrap();
+        assert_eq!(c.value(c.id("q").unwrap()), c.value(c.id("r").unwrap()));
+        assert_eq!(c.value(c.id("q").unwrap()), Value::List { len: 2 });
     }
 
     #[test]

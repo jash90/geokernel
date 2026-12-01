@@ -500,7 +500,7 @@ pub(in crate::expr) fn format_number_with_template(value: f64, latex: bool) -> S
     out
 }
 
-pub(in crate::expr) fn superscript(s: &str) -> Option<String> {
+pub(crate) fn superscript(s: &str) -> Option<String> {
     const DIGITS: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
     s.chars()
         .map(|c| match c {

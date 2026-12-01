@@ -1,0 +1,1328 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "locusequation-carrier-001",
+      "group": "locusequation",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5000000000000001, "y": 1.5000000000000002 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-5.0, -8.0, 8.0],
+              [-4.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0]
+            ],
+            "equation": "4x² - 4x + 8y² - 8y = 5",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 1.0000000000000002 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 2.0],
+              [-2.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² - 2x + 2y² = 1",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-002",
+      "group": "locusequation",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (1.5, 0)",
+        "k = Hyperbola(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-28.0, 36.0, 63.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [1.5, 1.3228756555322954],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 1.25, "y": 0.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [71.0, -144.0, 144.0],
+              [112.0, 0.0, 0.0],
+              [-112.0, 0.0, 0.0]
+            ],
+            "equation": "-112x² + 112x + 144y² - 144y = -71",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-28.0, 36.0, 63.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [1.5, 1.3228756555322954],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.75, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-49.0, 0.0, 144.0],
+              [224.0, 0.0, 0.0],
+              [-112.0, 0.0, 0.0]
+            ],
+            "equation": "-112x² + 224x + 144y² = 49",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-003",
+      "group": "locusequation",
+      "script": [
+        "D = (-3, -1)",
+        "E = (3, -1)",
+        "d = Line(D, E)",
+        "F = (0, 1)",
+        "k = Parabola(F, d)",
+        "P = Point(k)",
+        "Q = (0, 2)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "D": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "E": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [36.0, 0.0, 0.0, -0.0, -0.0, -72.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [2.0, -2.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 2y = -2",
+            "input_form": false
+          }
+        },
+        {
+          "D": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "E": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [36.0, 0.0, 0.0, -0.0, -0.0, -72.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 1.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [13.0, -8.0],
+              [-4.0, 0.0],
+              [4.0, 0.0]
+            ],
+            "equation": "4x² - 4x - 8y = -13",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-004",
+      "group": "locusequation",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "g = Line(F, P)",
+        "n = PerpendicularLine(P, g)",
+        "S = (0, 1)",
+        "h = Line(S, P)",
+        "M = Intersect(n, h)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0000000000000004, "b": 2.0, "c": -4.000000000000001 },
+          "n": { "type": "line", "defined": true, "a": -2.0, "b": -2.0000000000000004, "c": 4.000000000000002 },
+          "S": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0000000000000004, "b": 1.731912112470987E-16, "c": -1.731912112470987E-16 },
+          "M": { "type": "point", "defined": true, "x": 1.7319121124709866E-16, "y": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-64.0, 256.0, -368.0, 192.0, 32.0, -64.0, 16.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [-48.0, 80.0, 6.0, -60.0, 22.0, 0.0, 0.0],
+              [32.0, -32.0, -8.0, 8.0, 0.0, 0.0, 0.0],
+              [-9.0, -14.0, 11.0, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "2x⁶ + 4x⁵ y - 4x⁵ + 11x⁴ y² - 14x⁴ y - 9x⁴ + 8x³ y³ - 8x³ y² - 32x³ y + 32x³ + 22x² y⁴ - 60x² y³ + 6x² y² + 80x² y - 48x² + 16y⁶ - 64y⁵ + 32y⁴ + 192y³ - 368y² + 256y = 64",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-005",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "A = (0, 3)",
+        "s = CircularArc(O, R, A)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 2.5685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [7.0, 4.0, -4.0],
+              [4.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0]
+            ],
+            "equation": "-4x² + 4x - 4y² + 4y = -7",
+            "input_form": false
+          }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 2.5685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [5.0, 0.0, -4.0],
+              [8.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0]
+            ],
+            "equation": "-4x² + 8x - 4y² = -5",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-006",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "A = (0, 3)",
+        "s = CircularSector(O, R, A)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 7.0685834705770345,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 7.0685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [7.0, 4.0, -4.0],
+              [4.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0]
+            ],
+            "equation": "-4x² + 4x - 4y² + 4y = -7",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-007",
+      "group": "locusequation",
+      "script": [
+        "k: x^2 + y^2 = 9",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 2.0, "y": 0.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-7.0, -4.0, 4.0],
+              [-4.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0]
+            ],
+            "equation": "4x² - 4x + 4y² - 4y = 7",
+            "input_form": false
+          }
+        },
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-5.0, 0.0, 4.0],
+              [-8.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0]
+            ],
+            "equation": "4x² - 8x + 4y² = 5",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-008",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Segment(A, B)",
+        "P = Point(g)",
+        "F = (2, 3)",
+        "M = Midpoint(P, F)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "segment", "defined": true, "x1": -3.0, "y1": -1.0, "x2": 3.0, "y2": -1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0]
+            ],
+            "equation": "y = 1",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "segment", "defined": true, "x1": -3.0, "y1": -1.0, "x2": 3.0, "y2": -1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 1.0]
+            ],
+            "equation": "y = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-009",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Ray(A, B)",
+        "P = Point(g)",
+        "F = (2, 3)",
+        "M = Midpoint(P, F)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "ray", "defined": true, "x": -3.0, "y": -1.0, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 1.0]
+            ],
+            "equation": "y = 1",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "ray", "defined": true, "x": -3.0, "y": -1.0, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 1.0]
+            ],
+            "equation": "y = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-010",
+      "group": "locusequation",
+      "script": [
+        "k: x^2 / 3 + y^2 + x y / 7 = 1.1",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.3333333333333333, 1.0, -1.1, 0.07142857142857142, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.8375677272414352, 1.0448629719653035],
+            "eigenvectors": [
+              [0.9944351195722647, -0.1053508090206015],
+              [0.1053508090206015, 0.9944351195722647]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.1100771594122149, "y": 1.0390484344629485 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5550385797061075, "y": 1.0195242172314742 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [1881.0, -21429.0, 20000.0],
+              [-8095.0, 2858.0, 0.0],
+              [6666.0, 0.0, 0.0]
+            ],
+            "equation": "6666x² + 2858x y - 8095x + 20000y² - 21429y = -1881",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-011",
+      "group": "locusequation",
+      "script": [
+        "k: 0.333 x^2 + 2 y^2 = 1.00001",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.333, 2.0, -1.00001, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.7329261475992084, 0.7071103167116147],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0611112299080621E-16, "y": 0.7071103167116147 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.8535551583558074 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [1333.0, -8000.0, 8000.0],
+              [-1332.0, 0.0, 0.0],
+              [1332.0, 0.0, 0.0]
+            ],
+            "equation": "1332x² - 1332x + 8000y² - 8000y = -1333",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-012",
+      "group": "locusequation",
+      "script": [
+        "k: 0.005 x^2 + 2 y^2 = 1",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.005, 2.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [14.142135623730951, 0.7071067811865476],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 8.659560562354933E-16, "y": 0.7071067811865476 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5000000000000004, "y": 0.8535533905932737 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [201.0, -1600.0, 1600.0],
+              [-4.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0]
+            ],
+            "equation": "4x² - 4x + 1600y² - 1600y = -201",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-013",
+      "group": "locusequation",
+      "script": [
+        "F = (-2, 0)",
+        "G = (1, 1)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "move", "label": "T", "x": 0.5, "y": 2.5 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [36.000000000000014, 68.00000000000001, -112.00000000000006, -12.0, 24.000000000000007, -40.00000000000001],
+            "midpoint": [-0.5000000000000001, 0.5000000000000001],
+            "half_axes": [2.1213203435596424, 1.4142135623730951],
+            "eigenvectors": [
+              [0.9486832980505138, 0.31622776601683794],
+              [-0.31622776601683794, 0.9486832980505138]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.33412209694173656, "y": -0.6835803111569952 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.6670610484708683, "y": 0.15820984442150238 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -24.0, 17.0],
+              [0.0, -6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² - 6x y + 17y² - 24y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [36.000000000000014, 68.00000000000001, -112.00000000000006, -12.0, 24.000000000000007, -40.00000000000001],
+            "midpoint": [-0.5000000000000001, 0.5000000000000001],
+            "half_axes": [2.1213203435596424, 1.4142135623730951],
+            "eigenvectors": [
+              [0.9486832980505138, 0.31622776601683794],
+              [-0.31622776601683794, 0.9486832980505138]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.33412209694173656, "y": -0.6835803111569952 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.1670610484708683, "y": -0.3417901555784976 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, -4.0, 17.0],
+              [-12.0, -6.0, 0.0],
+              [9.0, 0.0, 0.0]
+            ],
+            "equation": "9x² - 6x y - 12x + 17y² - 4y = 4",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "T": { "type": "point", "defined": true, "x": 0.5, "y": 2.5 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [68.72135954999581, 100.72135954999581, -375.2461179749812, -12.0, 40.360679774997905, -56.360679774997905],
+            "midpoint": [-0.5, 0.5],
+            "half_axes": [2.558336368008464, 2.011239660476776],
+            "eigenvectors": [
+              [0.9486832980505138, 0.31622776601683794],
+              [-0.31622776601683794, 0.9486832980505138]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.6007394578519376, "y": -1.2117475407803364 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.3003697289259688, "y": -0.6058737703901682 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2618033.0, -1294428.0, 4028856.0],
+              [-3883284.0, -960000.0, 0.0],
+              [2748856.0, 0.0, 0.0]
+            ],
+            "equation": "2748856x² - 960000x y - 3883284x + 4028856y² - 1294428y = 2618033",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-014",
+      "group": "locusequation",
+      "script": [
+        "F = (-2.1, 0.3)",
+        "G = (2.2, 0.7)",
+        "T = (0.1, 1.9)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 },
+        { "action": "move", "label": "T", "x": 0.5, "y": 2.5 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.1, "y": 0.3 },
+          "G": { "type": "point", "defined": true, "x": 2.2, "y": 0.7 },
+          "T": { "type": "point", "defined": true, "x": 0.1, "y": 1.9 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [31.676109278707084, 104.99610927870711, -178.92414686658879, -6.880000000000001, 1.85619453606465, -52.154054639353554],
+            "midpoint": [0.04999999999999988, 0.5],
+            "half_axes": [2.5694857131183264, 1.3927515320110735],
+            "eigenvectors": [
+              [0.9957012159921018, 0.09262336892949781],
+              [-0.09262336892949781, 0.9957012159921018]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.06078751838241593, "y": -0.8962705644535389 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.530393759191208, "y": 0.05186471777323054 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [222919.0, -3005403.0, 2099922.0],
+              [-458798.0, -275200.0, 0.0],
+              [633522.0, 0.0, 0.0]
+            ],
+            "equation": "633522x² - 275200x y - 458798x + 2099922y² - 3005403y = -222919",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.1, "y": 0.3 },
+          "G": { "type": "point", "defined": true, "x": 2.2, "y": 0.7 },
+          "T": { "type": "point", "defined": true, "x": 0.1, "y": 1.9 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [31.676109278707084, 104.99610927870711, -178.92414686658879, -6.880000000000001, 1.85619453606465, -52.154054639353554],
+            "midpoint": [0.04999999999999988, 0.5],
+            "half_axes": [2.5694857131183264, 1.3927515320110735],
+            "eigenvectors": [
+              [0.9957012159921018, 0.09262336892949781],
+              [-0.09262336892949781, 0.9957012159921018]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.06078751838241593, "y": -0.8962705644535389 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.030393759191208, "y": -0.44813528222676946 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-596445.0, -1535762.0, 4199844.0],
+              [-2459840.0, -550400.0, 0.0],
+              [1267044.0, 0.0, 0.0]
+            ],
+            "equation": "1267044x² - 550400x y - 2459840x + 4199844y² - 1535762y = 596445",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.1, "y": 0.3 },
+          "G": { "type": "point", "defined": true, "x": 2.2, "y": 0.7 },
+          "T": { "type": "point", "defined": true, "x": 0.5, "y": 2.5 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.42044767120953, 137.74044767120955, -517.3707683012777, -6.880000000000001, 0.21897761643952673, -68.52622383560477],
+            "midpoint": [0.04999999999999994, 0.4999999999999999],
+            "half_axes": [2.940880476906635, 1.996566547713999],
+            "eigenvectors": [
+              [0.9957012159921018, 0.09262336892949784],
+              [-0.09262336892949784, 0.9957012159921018]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.09958848842251825, "y": -1.4984368869342934 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.049794244211259, "y": -0.7492184434671467 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-651413.0, -547662.0, 1377404.0],
+              [-1286218.0, -137600.0, 0.0],
+              [644204.0, 0.0, 0.0]
+            ],
+            "equation": "644204x² - 137600x y - 1286218x + 1377404y² - 547662y = 651413",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-015",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Ray(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "h = Line(A, P)",
+        "n = PerpendicularLine(P, h)",
+        "m = Line(F, P)",
+        "q = PerpendicularLine(F, m)",
+        "M = Intersect(n, q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "ray", "defined": true, "x": -3.0, "y": -1.0, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 3.0 },
+          "n": { "type": "line", "defined": true, "a": -3.0, "b": 0.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": 3.0, "b": 0.0, "c": -0.0 },
+          "q": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": -6.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [6.0, -3.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 3y = -6",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-016",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "h = Line(A, P)",
+        "n = PerpendicularLine(P, h)",
+        "m = Line(F, P)",
+        "q = PerpendicularLine(F, m)",
+        "M = Intersect(n, q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 3.0 },
+          "n": { "type": "line", "defined": true, "a": -3.0, "b": 0.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": 3.0, "b": 0.0, "c": -0.0 },
+          "q": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": -6.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [6.0, -3.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 3y = -6",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-017",
+      "group": "locusequation",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Segment(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "h = Line(A, P)",
+        "n = PerpendicularLine(P, h)",
+        "m = Line(F, P)",
+        "q = PerpendicularLine(F, m)",
+        "M = Intersect(n, q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "segment", "defined": true, "x1": -3.0, "y1": -1.0, "x2": 3.0, "y2": -1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 3.0 },
+          "n": { "type": "line", "defined": true, "a": -3.0, "b": 0.0, "c": 0.0 },
+          "m": { "type": "line", "defined": true, "a": 3.0, "b": 0.0, "c": -0.0 },
+          "q": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": -6.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [6.0, -3.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 3y = -6",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-018",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "s = CircumcircularArc(R, A, O)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 9.996486610856325,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.497787143782138,
+            "end": 3.9269908169872414,
+            "arc_length": 9.996486610856325,
+            "area": 12.852875205865555,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.4999999999999999 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, 5.0, -2.0],
+              [5.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "-2x² + 5x - 2y² + 5y = 4",
+            "input_form": false
+          }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 9.996486610856325,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.497787143782138,
+            "end": 3.9269908169872414,
+            "arc_length": 9.996486610856325,
+            "area": 12.852875205865555,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": -1.1102230246251565E-16 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-5.0, 3.0, -2.0],
+              [7.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "-2x² + 7x - 2y² + 3y = 5",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-carrier-019",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "s = Semicircle(R, A)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "M = Midpoint(P, Q)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.66432440723755,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 2.356194490192345,
+            "end": 5.497787143782138,
+            "arc_length": 6.66432440723755,
+            "area": 7.068583470577036,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "M": { "type": "point", "defined": true, "x": 0.5, "y": 0.4999999999999999 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, 5.0, -2.0],
+              [5.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "-2x² + 5x - 2y² + 5y = 4",
+            "input_form": false
+          }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.66432440723755,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 2.356194490192345,
+            "end": 5.497787143782138,
+            "arc_length": 6.66432440723755,
+            "area": 7.068583470577036,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": -1.1102230246251565E-16 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-5.0, 3.0, -2.0],
+              [7.0, 0.0, 0.0],
+              [-2.0, 0.0, 0.0]
+            ],
+            "equation": "-2x² + 7x - 2y² + 3y = 5",
+            "input_form": false
+          }
+        }
+      ]
+    }
+  ]
+}

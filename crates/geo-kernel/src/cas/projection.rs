@@ -11,7 +11,7 @@ pub(crate) const PLANE_Y: usize = PLANE_X + 1;
 const VARIABLES: usize = PLANE_Y + 1;
 
 /// Auxiliary variables precede Cartesian x and y in the elimination order.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PlanePolynomial(Equation<VARIABLES>);
 
 impl PlanePolynomial {
@@ -52,6 +52,11 @@ impl PlanePolynomial {
         Some(Self(product))
     }
 
+    /// The terms with their variable exponents.
+    pub(crate) fn terms(&self) -> impl Iterator<Item = (&[u8; VARIABLES], &Rat)> {
+        self.0.iter()
+    }
+
     pub(crate) fn derivative(&self, index: usize, work: &mut Work<'_>) -> Option<Self> {
         work.spend(self.0.len())?;
         let mut derivative = Equation::new();
@@ -67,12 +72,13 @@ impl PlanePolynomial {
     }
 }
 
-pub(crate) fn project_plane(
-    equations: Vec<PlanePolynomial>,
-    precision: i64,
+/// The generators of the elimination ideal of `equations` in the Cartesian
+/// variables, from a lexicographic basis.
+pub(crate) fn eliminate_plane(
+    equations: &[PlanePolynomial],
     work: &mut Work<'_>,
-) -> Option<Poly> {
-    let equations = equations.into_iter().map(|p| p.0).collect::<Vec<_>>();
+) -> Option<Vec<Poly>> {
+    let equations = equations.iter().map(|p| p.0.clone()).collect::<Vec<_>>();
     let basis = basis(&equations, work)?;
     let mut plane = Vec::new();
     for polynomial in basis {
@@ -91,6 +97,16 @@ pub(crate) fn project_plane(
             ));
         }
     }
+    Some(plane)
+}
+
+/// The curve of the generators `plane` of an elimination ideal in the
+/// Cartesian variables, from any elimination.
+pub(crate) fn project_eliminated(
+    plane: Vec<Poly>,
+    precision: i64,
+    work: &mut Work<'_>,
+) -> Option<Poly> {
     let Some(generator) = plane
         .iter()
         .min_by_key(|p| p.0.last_key_value().map(|(key, _)| *key))
@@ -107,12 +123,89 @@ pub(crate) fn project_plane(
             return discrete_projection(plane, precision, work);
         }
     }
+    // A generator without a repeated factor needs no factorization.
+    if certified_square_free(generator) {
+        return Some(generator.clone().primitive(work)?.1);
+    }
     let (_, factors) = super::factor_poly(generator, work)?;
     let mut square_free = Poly::constant(Rat::ONE);
     for (factor, _) in factors {
         square_free = square_free.mul(&factor, work)?;
     }
     Some(square_free.primitive(work)?.1)
+}
+
+/// Whether `poly` is proven to have no repeated factor. The other
+/// variables are replaced by small multiples of the main one plus a
+/// nonzero constant, which keeps the total degree: then no factor turned
+/// constant, so every repeated factor survives, and a square-free
+/// substitution certifies the polynomial. A line through a singular point
+/// of the curve repeats a root, so several lines are tried, within a work
+/// allowance of their own: running out of it certifies nothing.
+fn certified_square_free(poly: &Poly) -> bool {
+    let mut degree = [0u32; 3];
+    let mut total = 0u32;
+    for power in poly.0.keys() {
+        for (variable, &exponent) in power.iter().enumerate() {
+            degree[variable] = degree[variable].max(u32::from(exponent));
+        }
+        total = total.max(power.iter().map(|&e| u32::from(e)).sum());
+    }
+    if total as usize > super::factor::GCD_MAX_DEGREE {
+        return false;
+    }
+    let Some(main) = (0..3).max_by_key(|&v| (degree[v], 3 - v)) else {
+        return false;
+    };
+    let mut work = Work::new(&|_| true);
+    for constant in [1i128, 2, 3, -1, -2, -3, 4, 5, -4, -5] {
+        for slope in [0i128, 1, -1, 2, -2, 3, -3] {
+            let line = (main, total as usize, slope, constant);
+            if square_free_on(poly, line, &mut work) == Some(true) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Whether `poly`, with its variables other than `main` replaced, keeps its
+/// total degree and has no repeated root.
+fn square_free_on(
+    poly: &Poly,
+    (main, total, slope, constant): (usize, usize, i128, i128),
+    work: &mut Work<'_>,
+) -> Option<bool> {
+    let shift = Rat::new(constant, 1)?;
+    let mut coefficients = vec![Rat::ZERO; total + 1];
+    for (power, coefficient) in &poly.0 {
+        // The term with its other variables replaced: a polynomial in the
+        // main variable, (multiple * x + shift) to each exponent.
+        let mut replaced = vec![Rat::ONE];
+        let others = (0..3).filter(|&v| v != main);
+        for (variable, rank) in others.zip(1u32..) {
+            let multiple = Rat::new(slope.checked_pow(rank)?, 1)?;
+            for _ in 0..power[variable] {
+                work.spend(replaced.len())?;
+                let mut next = vec![Rat::ZERO; replaced.len() + 1];
+                for (index, value) in replaced.iter().enumerate() {
+                    next[index] = next[index].add(value.mul(shift)?)?;
+                    next[index + 1] = next[index + 1].add(value.mul(multiple)?)?;
+                }
+                replaced = next;
+            }
+        }
+        work.spend(replaced.len())?;
+        for (offset, value) in replaced.iter().enumerate() {
+            let target = coefficients.get_mut(usize::from(power[main]) + offset)?;
+            *target = target.add(value.mul(*coefficient)?)?;
+        }
+    }
+    if coefficients.last() == Some(&Rat::ZERO) {
+        return Some(false);
+    }
+    let (_, factors) = super::factor::square_free(&coefficients, work)?;
+    Some(factors.iter().all(|(_, multiplicity)| *multiplicity == 1))
 }
 
 fn discrete_projection(plane: Vec<Poly>, precision: i64, work: &mut Work<'_>) -> Option<Poly> {

@@ -492,4 +492,41 @@ for line in ("g", "Line(A, B)"):
         mv("D", 1, 3), {"action": "undo"},
     ])
 
+# A conic of another type than ellipse or hyperbola leaves the proof unknown.
+for conic, point in (("Ellipse", "(-1, 0)"), ("Hyperbola", "(0, 3)")):
+    proof("focalconic", ["F = (-2, 0)", "G = (2, 0)", f"T = {point}",
+                         f"k = {conic}(F, G, T)", "A = (-4, 1)", "B = (4, 1)",
+                         "s = Line(A, B)", "P = Intersect(s, k, 1)"],
+          "AreCollinear(A, B, P)")
+proof("focalconic", ["F = (-2, 0)", "G = (2, 0)", "T = (0, 2)", "k = Ellipse(F, G, T)",
+                     "A = (-4, 1)", "B = (4, 1)", "s = Line(A, B)", "P = Intersect(s, k, 1)",
+                     "Q = Intersect(s, k, 2)", "M = Midpoint(P, Q)"],
+      "AreCollinear(A, B, M)")
+
+# Formulas over segments. The side of each term of a condition that is an
+# equation of segments follows a hash set, so these have none.
+ISOSCELES = ["A = (0, 0)", "B = (4, 0)", "f = PerpendicularBisector(A, B)", "P = Point(f)",
+             "s = Segment(P, A)", "t = Segment(P, B)"]
+proof("formula", ISOSCELES, "s^2 - t^2 == 0")
+MEDIAN = ["A = (0, 0)", "B = (5, 1)", "M = Midpoint(A, B)", "s = Segment(A, M)",
+          "t = Segment(A, B)"]
+for statement in ("2s - t == 0", "t == 2s", "3t == 6s", "(2s - t) (2s + t) == 0"):
+    proof("formula", MEDIAN, statement)
+proof("formula", ["A = (0, 0)", "B = (5, 1)", "M = Midpoint(A, B)", "s = Segment(A, M)",
+                  "t = Segment(M, B)", "u = Segment(A, B)"], "4 s t == u^2")
+TRIANGLE = ["A = (0, 0)", "B = (5, 1)", "C = (2, 4)"]
+proof("formula", TRIANGLE + [
+    "D = Midpoint(B, C)", "E = Midpoint(A, C)", "f = Line(A, D)", "g = Line(B, E)",
+    "G = Intersect(f, g)", "s = Segment(G, D)", "t = Segment(A, G)"], "2s == t")
+ALTITUDE = TRIANGLE + [
+    "a = Line(B, C)", "h = PerpendicularLine(A, a)", "H = Intersect(h, a)",
+    "s = Segment(A, H)", "t = Segment(B, H)", "u = Segment(A, B)", "v = Segment(A, C)",
+    "w = Segment(H, C)"]
+proof("formula", ALTITUDE, "u^2 == s^2 + t^2")
+proof("formula", ALTITUDE, "u^2 - t^2 == v^2 - w^2")
+proof("formula", TRIANGLE + [
+    "f = Line(A, B)", "g = Line(A, C)", "h = Line(C, f)", "k = Line(B, g)",
+    "D = Intersect(h, k)", "s = Segment(A, D)", "t = Segment(B, C)", "u = Segment(A, B)",
+    "v = Segment(A, C)"], "s^2 + t^2 == 2u^2 + 2v^2")
+
 cases.write()

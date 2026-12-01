@@ -1,0 +1,1493 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "envelope-carrier-001",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Segment(A, B)",
+        "P = Point(g)",
+        "F = (0, 1)",
+        "b = PerpendicularBisector(P, F)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 0.0, "y": -1.0 },
+        { "action": "move", "label": "F", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "segment", "defined": true, "x1": -3.0, "y1": -1.0, "x2": 3.0, "y2": -1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": -2.0, "c": -0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -4.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 4y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "segment", "defined": true, "x1": -3.0, "y1": -1.0, "x2": 3.0, "y2": -1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "b": { "type": "line", "defined": false },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "segment", "defined": true, "x1": -3.0, "y1": -1.0, "x2": 3.0, "y2": -1.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "b": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [4.0, -6.0],
+              [-2.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 2x - 6y = -4",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-002",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Ray(A, B)",
+        "P = Point(g)",
+        "F = (0, 1)",
+        "b = PerpendicularBisector(P, F)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 0.0, "y": -1.0 },
+        { "action": "move", "label": "F", "x": 1.0, "y": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "ray", "defined": true, "x": -3.0, "y": -1.0, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": -2.0, "c": -0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -4.0],
+              [0.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 4y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "ray", "defined": true, "x": -3.0, "y": -1.0, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "b": { "type": "line", "defined": false },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0],
+              [1.0]
+            ],
+            "equation": "x = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "ray", "defined": true, "x": -3.0, "y": -1.0, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "b": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [4.0, -6.0],
+              [-2.0, 0.0],
+              [1.0, 0.0]
+            ],
+            "equation": "x² - 2x - 6y = -4",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-003",
+      "group": "envelope",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": -0.9999999999999998, "b": 1.0000000000000004, "c": -1.0000000000000009 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-36.0, -96.0, 44.0, 36.0, 39.0, 10.0, 3.0],
+              [-96.0, -176.0, -28.0, -24.0, 2.0, -2.0, 0.0],
+              [16.0, 88.0, -112.0, -20.0, 19.0, 0.0, 0.0],
+              [152.0, 160.0, 4.0, -8.0, 0.0, 0.0, 0.0],
+              [-16.0, -64.0, 40.0, 0.0, 0.0, 0.0, 0.0],
+              [-80.0, -8.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [28.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "28x⁶ - 8x⁵ y - 80x⁵ + 40x⁴ y² - 64x⁴ y - 16x⁴ - 8x³ y³ + 4x³ y² + 160x³ y + 152x³ + 19x² y⁴ - 20x² y³ - 112x² y² + 88x² y + 16x² - 2x y⁵ + 2x y⁴ - 24x y³ - 28x y² - 176x y - 96x + 3y⁶ + 10y⁵ + 39y⁴ + 36y³ + 44y² - 96y = 36",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "line", "defined": true, "a": -1.9999999999999998, "b": 2.0000000000000004, "c": -1.1102230246251565E-15 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 16.0, 0.0, 8.0, 0.0, 1.0],
+              [0.0, 0.0, 32.0, 0.0, 8.0, 0.0, 0.0],
+              [-16.0, 0.0, -32.0, 0.0, 5.0, 0.0, 0.0],
+              [-16.0, 0.0, -12.0, 0.0, 0.0, 0.0, 0.0],
+              [44.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0],
+              [-24.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "4x⁶ - 24x⁵ + 8x⁴ y² + 44x⁴ - 12x³ y² - 16x³ + 5x² y⁴ - 32x² y² - 16x² + 8x y⁴ + 32x y² + y⁶ + 8y⁴ + 16y² = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-004",
+      "group": "envelope",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (1.5, 0)",
+        "k = Hyperbola(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-28.0, 36.0, 63.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [1.5, 1.3228756555322954],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": 0.5, "b": -1.0, "c": -0.125 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-3600.0, -53760.0, -159176.0, 288064.0, -288913.0, 90608.0, -8624.0],
+              [-53760.0, -339968.0, 746816.0, -699392.0, 147952.0, -6272.0, 0.0],
+              [347336.0, 118464.0, -203618.0, 108768.0, 26096.0, 0.0, 0.0],
+              [-340288.0, -87040.0, 125152.0, 16128.0, 0.0, 0.0, 0.0],
+              [177455.0, 26352.0, -24336.0, 0.0, 0.0, 0.0, 0.0],
+              [-47376.0, -10368.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [6480.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "6480x⁶ - 10368x⁵ y - 47376x⁵ - 24336x⁴ y² + 26352x⁴ y + 177455x⁴ + 16128x³ y³ + 125152x³ y² - 87040x³ y - 340288x³ + 26096x² y⁴ + 108768x² y³ - 203618x² y² + 118464x² y + 347336x² - 6272x y⁵ + 147952x y⁴ - 699392x y³ + 746816x y² - 339968x y - 53760x - 8624y⁶ + 90608y⁵ - 288913y⁴ + 288064y³ - 159176y² - 53760y = 3600",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-28.0, 36.0, 63.0, 0.0, -0.0, -0.0],
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [1.5, 1.3228756555322954],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "line", "defined": true, "a": -0.5, "b": 0.0, "c": 0.875 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [59248.0, 0.0, 42168.0, 0.0, 9975.0, 0.0, 784.0],
+              [-353280.0, 0.0, -166272.0, 0.0, -19488.0, 0.0, 0.0],
+              [552520.0, 0.0, 125102.0, 0.0, -1232.0, 0.0, 0.0],
+              [-380544.0, 0.0, -24128.0, 0.0, 0.0, 0.0, 0.0],
+              [129463.0, 0.0, -720.0, 0.0, 0.0, 0.0, 0.0],
+              [-21024.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [1296.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "1296x⁶ - 21024x⁵ - 720x⁴ y² + 129463x⁴ - 24128x³ y² - 380544x³ - 1232x² y⁴ + 125102x² y² + 552520x² - 19488x y⁴ - 166272x y² - 353280x + 784y⁶ + 9975y⁴ + 42168y² = -59248",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-005",
+      "group": "envelope",
+      "script": [
+        "D = (-3, -1)",
+        "E = (3, -1)",
+        "d = Line(D, E)",
+        "F = (0, 1)",
+        "k = Parabola(F, d)",
+        "P = Point(k)",
+        "Q = (0, 2)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "D": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "E": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [36.0, 0.0, 0.0, -0.0, -0.0, -72.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": -2.0, "c": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [256.0, -768.0, 832.0, -384.0, 68.0, -4.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [160.0, -240.0, 84.0, -2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [27.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "27x⁴ - 2x² y³ + 84x² y² - 240x² y + 160x² - 4y⁵ + 68y⁴ - 384y³ + 832y² - 768y = -256",
+            "input_form": false
+          }
+        },
+        {
+          "D": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "E": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [36.0, 0.0, 0.0, -0.0, -0.0, -72.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "b": { "type": "line", "defined": true, "a": -1.0, "b": -3.0, "c": 5.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [1960.0, -3976.0, 2960.0, -968.0, 130.0, -6.0],
+              [-952.0, 1296.0, -536.0, 64.0, -2.0, 0.0],
+              [528.0, -524.0, 128.0, -2.0, 0.0, 0.0],
+              [-80.0, 36.0, 0.0, 0.0, 0.0, 0.0],
+              [27.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "27x⁴ + 36x³ y - 80x³ - 2x² y³ + 128x² y² - 524x² y + 528x² - 2x y⁴ + 64x y³ - 536x y² + 1296x y - 952x - 6y⁵ + 130y⁴ - 968y³ + 2960y² - 3976y = -1960",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-006",
+      "group": "envelope",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "j = Circle(P, Q)",
+        "c = Envelope(j, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "j": { "type": "circle", "defined": true, "cx": 1.731912112470987E-16, "cy": 2.0000000000000004, "r": 1.4142135623730951 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-44.0, 32.0, -20.0, 0.0, 1.0],
+              [64.0, 0.0, 0.0, 0.0, 0.0],
+              [-36.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 36x² + 64x + y⁴ - 20y² + 32y = 44",
+            "input_form": false
+          }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "j": { "type": "circle", "defined": true, "cx": 1.731912112470987E-16, "cy": 2.0000000000000004, "r": 2.8284271247461903 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-112.0, 0.0, -24.0, 0.0, 1.0],
+              [128.0, 0.0, 0.0, 0.0, 0.0],
+              [-40.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 40x² + 128x + y⁴ - 24y² = 112",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-007",
+      "group": "envelope",
+      "script": [
+        "F = (-2, 0)",
+        "G = (2, 0)",
+        "T = (0, 2)",
+        "k = Ellipse(F, G, T)",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "g = Line(F, P)",
+        "n = PerpendicularLine(P, g)",
+        "c = Envelope(n, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [64.00000000000001, 128.00000000000003, -512.0000000000003, 0.0, -0.0, -0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.8284271247461907, 2.0000000000000004],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.731912112470987E-16, "y": 2.0000000000000004 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -2.0000000000000004, "b": 2.0, "c": -4.000000000000001 },
+          "n": { "type": "line", "defined": true, "a": -2.0, "b": -2.0000000000000004, "c": 4.000000000000002 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-512.0, 0.0, 192.0, 0.0, 84.0, 0.0, 1.0],
+              [0.0, 0.0, 288.0, 0.0, -36.0, 0.0, 0.0],
+              [320.0, 0.0, -80.0, 0.0, 5.0, 0.0, 0.0],
+              [0.0, 0.0, -40.0, 0.0, 0.0, 0.0, 0.0],
+              [-64.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "4x⁶ + 8x⁴ y² - 64x⁴ - 40x³ y² + 5x² y⁴ - 80x² y² + 320x² - 36x y⁴ + 288x y² + y⁶ + 84y⁴ + 192y² = 512",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-008",
+      "group": "envelope",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "A = (0, 3)",
+        "s = CircularArc(O, R, A)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 2.5685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": 2.0, "b": -1.0, "c": -3.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-49.0, -28.0, 32.0],
+              [-28.0, -8.0, 0.0],
+              [32.0, 0.0, 0.0]
+            ],
+            "equation": "32x² - 8x y - 28x + 32y² - 28y = 49",
+            "input_form": false
+          }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 2.5685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-25.0, 0.0, 36.0],
+              [-40.0, 0.0, 0.0],
+              [20.0, 0.0, 0.0]
+            ],
+            "equation": "20x² - 40x + 36y² = 25",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-009",
+      "group": "envelope",
+      "script": [
+        "k: x^2 + y^2 = 9",
+        "P = Point(k)",
+        "Q = (1, 1)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": 2.0, "b": -1.0, "c": -3.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-49.0, -28.0, 32.0],
+              [-28.0, -8.0, 0.0],
+              [32.0, 0.0, 0.0]
+            ],
+            "equation": "32x² - 8x y - 28x + 32y² - 28y = 49",
+            "input_form": false
+          }
+        },
+        {
+          "k": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -9.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -2.5 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-25.0, 0.0, 36.0],
+              [-40.0, 0.0, 0.0],
+              [20.0, 0.0, 0.0]
+            ],
+            "equation": "20x² - 40x + 36y² = 25",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-010",
+      "group": "envelope",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "s = CircumcircularArc(R, A, O)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 9.996486610856325,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.497787143782138,
+            "end": 3.9269908169872414,
+            "arc_length": 9.996486610856325,
+            "area": 12.852875205865555,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": -1.0, "b": -1.0000000000000002, "c": 1.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [32.0, -40.0, 17.0],
+              [-40.0, -2.0, 0.0],
+              [17.0, 0.0, 0.0]
+            ],
+            "equation": "17x² - 2x y - 40x + 17y² - 40y = -32",
+            "input_form": false
+          }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 9.996486610856325,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.497787143782138,
+            "end": 3.9269908169872414,
+            "arc_length": 9.996486610856325,
+            "area": 12.852875205865555,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "line", "defined": true, "a": -2.0, "b": -2.220446049250313E-16, "c": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [56.0, -24.0, 9.0],
+              [-64.0, 6.0, 0.0],
+              [17.0, 0.0, 0.0]
+            ],
+            "equation": "17x² + 6x y - 64x + 9y² - 24y = -56",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-011",
+      "group": "envelope",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "s = Semicircle(R, A)",
+        "P = Point(s)",
+        "Q = (1, 1)",
+        "b = PerpendicularBisector(P, Q)",
+        "c = Envelope(b, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 2.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.66432440723755,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 2.356194490192345,
+            "end": 5.497787143782138,
+            "arc_length": 6.66432440723755,
+            "area": 7.068583470577036,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "b": { "type": "line", "defined": true, "a": -1.0, "b": -1.0000000000000002, "c": 1.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [32.0, -40.0, 17.0],
+              [-40.0, -2.0, 0.0],
+              [17.0, 0.0, 0.0]
+            ],
+            "equation": "17x² - 2x y - 40x + 17y² - 40y = -32",
+            "input_form": false
+          }
+        },
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.66432440723755,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 2.356194490192345,
+            "end": 5.497787143782138,
+            "arc_length": 6.66432440723755,
+            "area": 7.068583470577036,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -2.220446049250313E-16 },
+          "Q": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "b": { "type": "line", "defined": true, "a": -2.0, "b": -2.220446049250313E-16, "c": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [56.0, -24.0, 9.0],
+              [-64.0, 6.0, 0.0],
+              [17.0, 0.0, 0.0]
+            ],
+            "equation": "17x² + 6x y - 64x + 9y² - 24y = -56",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-012",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = CircularArc(P, F, D)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 18.257369241989117,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 1.373400766945016,
+            "arc_length": 18.257369241989117,
+            "area": 28.268576471105504,
+            "midpoint": [0.0, -1.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [64.0, -32.0, -12.0, 4.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [20.0, 4.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² + 4x² y + 20x² + y⁴ + 4y³ - 12y² - 32y = -64",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 0.19619016080567614,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.3258176636680326,
+            "end": 1.373400766945016,
+            "arc_length": 0.19619016080567614,
+            "area": 1.5260782303892426E-4,
+            "midpoint": [0.0, -1.0],
+            "half_axes": [4.123105625617661, 4.123105625617661],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [260.0, -56.0, -24.0, 4.0, 1.0],
+              [-72.0, -8.0, -4.0, 0.0, 0.0],
+              [40.0, 4.0, 2.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ - 4x³ + 2x² y² + 4x² y + 40x² - 4x y² - 8x y - 72x + y⁴ + 4y³ - 24y² - 56y = -260",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-013",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = CircumcircularArc(P, F, D)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 5.286396096886928,
+            "conic_type": "circle",
+            "orientation": "negative",
+            "start": 2.4805494847391065,
+            "end": 3.4078447027407184,
+            "arc_length": 5.286396096886928,
+            "area": 2.0685472925261954,
+            "midpoint": [5.5, 0.5],
+            "half_axes": [5.70087712549569, 5.70087712549569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [276.0, -468.0, 277.0, -64.0, 4.0],
+              [-312.0, 108.0, 24.0, 0.0, 0.0],
+              [-168.0, -64.0, 8.0, 0.0, 0.0],
+              [24.0, 0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "4x⁴ + 24x³ + 8x² y² - 64x² y - 168x² + 24x y² + 108x y - 312x + 4y⁴ - 64y³ + 277y² - 468y = -276",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-014",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = CircumcircularSector(F, P, D)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 95.68640554654716,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 2.875340604438868,
+            "end": 2.4805494847391065,
+            "arc_length": 33.569011729305515,
+            "area": 95.68640554654716,
+            "midpoint": [5.5, 0.5],
+            "half_axes": [5.70087712549569, 5.70087712549569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [276.0, -468.0, 277.0, -64.0, 4.0],
+              [-312.0, 108.0, 24.0, 0.0, 0.0],
+              [-168.0, -64.0, 8.0, 0.0, 0.0],
+              [24.0, 0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "4x⁴ + 24x³ + 8x² y² - 64x² y - 168x² + 24x y² + 108x y - 312x + 4y⁴ - 64y³ + 277y² - 468y = -276",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-015",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = CircumcircularArc(F, D, P)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 32.783926959708985,
+            "conic_type": "circle",
+            "orientation": "negative",
+            "start": 3.4078447027407184,
+            "end": 2.875340604438868,
+            "arc_length": 32.783926959708985,
+            "area": 101.6985696442632,
+            "midpoint": [5.5, 0.5],
+            "half_axes": [5.70087712549569, 5.70087712549569],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [276.0, -468.0, 277.0, -64.0, 4.0],
+              [-312.0, 108.0, 24.0, 0.0, 0.0],
+              [-168.0, -64.0, 8.0, 0.0, 0.0],
+              [24.0, 0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "4x⁴ + 24x³ + 8x² y² - 64x² y - 168x² + 24x y² + 108x y - 312x + 4y⁴ - 64y³ + 277y² - 468y = -276",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-016",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = Semicircle(P, F)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 4.71238898038469,
+            "arc_length": 4.71238898038469,
+            "area": 3.5342917352885173,
+            "midpoint": [0.0, 0.5],
+            "half_axes": [1.5, 1.5],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [4.0, 4.0, -3.0, -2.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, -2.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 2x² y + 5x² + y⁴ - 2y³ - 3y² + 4y = -4",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.476559171707595,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.3258176636680326,
+            "end": 4.4674103172578254,
+            "arc_length": 6.476559171707595,
+            "area": 6.675884388878311,
+            "midpoint": [0.5, 1.0],
+            "half_axes": [2.0615528128088303, 2.0615528128088303],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [20.0, 8.0, 0.0, -4.0, 1.0],
+              [-24.0, 8.0, -4.0, 0.0, 0.0],
+              [16.0, -4.0, 2.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ - 4x³ + 2x² y² - 4x² y + 16x² - 4x y² + 8x y - 24x + y⁴ - 4y³ + 8y = -20",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-017",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = Semicircle(F, P)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 1.0, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 4.71238898038469,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 3.5342917352885173,
+            "midpoint": [0.0, 0.5],
+            "half_axes": [1.5, 1.5],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [4.0, 4.0, -3.0, -2.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [5.0, -2.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² - 2x² y + 5x² + y⁴ - 2y³ - 3y² + 4y = -4",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.476559171707595,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 4.4674103172578254,
+            "end": 1.3258176636680323,
+            "arc_length": 6.476559171707595,
+            "area": 6.675884388878311,
+            "midpoint": [0.5, 1.0],
+            "half_axes": [2.0615528128088303, 2.0615528128088303],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [20.0, 8.0, 0.0, -4.0, 1.0],
+              [-24.0, 8.0, -4.0, 0.0, 0.0],
+              [16.0, -4.0, 2.0, 0.0, 0.0],
+              [-4.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ - 4x³ + 2x² y² - 4x² y + 16x² - 4x y² + 8x y - 24x + y⁴ - 4y³ + 8y = -20",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-018",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = CircularSector(P, F, D)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 27.386053862983676,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 1.373400766945016,
+            "arc_length": 18.257369241989117,
+            "area": 27.386053862983676,
+            "midpoint": [0.0, -1.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [64.0, -32.0, -12.0, 4.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [20.0, 4.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ + 2x² y² + 4x² y + 20x² + y⁴ + 4y³ - 12y² - 32y = -64",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "envelope-carrier-019",
+      "group": "envelope",
+      "script": [
+        "A = (-3, -1)",
+        "B = (3, -1)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "F = (0, 2)",
+        "D = (1, 4)",
+        "s = CircularArc(F, P, D)",
+        "c = Envelope(s, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -3.0, "y": -1.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": 6.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 8.03383513376696,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 4.71238898038469,
+            "end": 1.1071487177940904,
+            "arc_length": 8.03383513376696,
+            "area": 10.038291520900628,
+            "midpoint": [0.0, 2.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-5.0, -4.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² - 4y = 5",
+            "input_form": false
+          }
+        }
+      ]
+    }
+  ]
+}
