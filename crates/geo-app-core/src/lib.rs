@@ -12,6 +12,7 @@ pub mod app;
 pub mod arc;
 pub mod camera;
 pub mod cas;
+pub mod commands;
 pub mod defaults;
 pub mod describe;
 pub mod dock;
@@ -55,6 +56,7 @@ pub mod undo;
 pub mod view;
 pub mod view_state;
 pub mod views;
+pub mod window;
 pub mod workbench;
 
 #[cfg(test)]

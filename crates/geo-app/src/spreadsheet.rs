@@ -465,6 +465,7 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: Option<Address>) -> O
     let font = FontId::proportional(13.0);
     let layout = app.wb.spreadsheet_grid();
     let view = layout.layout;
+    let checkboxes = view.special_editor && app.wb.spreadsheet_shows_values();
     let header_width = if view.row_header { HEADER_WIDTH } else { 0.0 };
     let header_height = if view.column_header {
         HEADER_HEIGHT
@@ -648,14 +649,13 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: Option<Address>) -> O
                     let response =
                         ui.interact(hit, ui.make_persistent_id((column, row)), Sense::click());
                     let active = selection.contains(address);
-                    let shown = app.wb.spreadsheet_display(address);
+                    let shown = app.wb.spreadsheet_cell_text(address);
                     let format = layout
                         .formats
                         .as_ref()
                         .map_or_else(CellFormat::default, |formats| formats.get(address));
                     let id = c.spreadsheet_cell(address);
-                    let boolean =
-                        id.filter(|&id| view.special_editor && c.kind(id) == Kind::Boolean);
+                    let boolean = id.filter(|&id| checkboxes && c.kind(id) == Kind::Boolean);
                     let free = boolean.and_then(|_| free_boolean(c, address));
                     let response = match id {
                         Some(_) if view.tooltips => response.on_hover_ui(|ui| {

@@ -10,7 +10,8 @@ use eframe::egui::{
 };
 use geo_app_core::properties::Field;
 use geo_app_core::protocol::{
-    self, CaptionEdit, Column, ProtocolRow, StepMove, PLAY_DELAYS, PLAY_DELAY_STEP,
+    self, CaptionEdit, Column, ProtocolRow, StepMove, NAVIGATION_VIEWS, PLAY_DELAYS,
+    PLAY_DELAY_STEP,
 };
 use geo_app_core::text::{label, Label};
 
@@ -107,12 +108,8 @@ fn options_menu(app: &mut App, ui: &mut Ui) -> bool {
             });
         }
         ui.separator();
-        let mut on = app.navigation_bar();
-        if ui
-            .checkbox(&mut on, "Pasek nawigacji pod rysunkiem")
-            .clicked()
-        {
-            app.show_navigation_bar(on);
+        for (view, caption) in NAVIGATION_VIEWS.into_iter().zip(NAVIGATION_CAPTIONS) {
+            navigation_check(app, ui, view, caption);
         }
         let mut on = bar.play_button;
         if ui.checkbox(&mut on, "Przycisk odtwarzania").clicked() {
@@ -210,6 +207,35 @@ fn glyph_button(ui: &mut Ui, glyph: Glyph, enabled: bool, tip: &'static str) -> 
     };
     paint_glyph(ui.painter(), glyph, response.rect.center(), color);
     response.on_hover_text(tip).clicked()
+}
+
+/// The captions of `NAVIGATION_VIEWS`.
+const NAVIGATION_CAPTIONS: [&str; 3] = [
+    "Pasek nawigacji pod rysunkiem",
+    "Pasek nawigacji pod drugim rysunkiem",
+    "Pasek nawigacji pod arkuszem",
+];
+
+/// Whether `view` has a navigation bar.
+pub(crate) fn navigation_check(app: &mut App, ui: &mut Ui, view: i32, caption: &str) {
+    let mut on = app.navigation_bar_of(view);
+    if ui.checkbox(&mut on, caption).clicked() {
+        app.show_navigation_bar_of(view, on);
+    }
+}
+
+/// Draws the navigation bar of `view` at the bottom of `body`, if it has one;
+/// returns what is left.
+pub(crate) fn navigation_under(app: &mut App, ui: &mut Ui, view: i32, body: Rect) -> Rect {
+    if !app.navigation_bar_of(view) {
+        return body;
+    }
+    let mut bar = body;
+    bar.min.y = bar.max.y - BAR_HEIGHT.min(bar.height());
+    crate::app::region(app, ui, bar, &format!("navigation{view}"), |app, ui| {
+        navigation(app, ui, true)
+    });
+    Rect::from_min_max(body.min, pos2(body.right(), bar.top()))
 }
 
 /// The navigation bar: of the protocol, or `under_drawing`.

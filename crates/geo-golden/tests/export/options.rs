@@ -10,7 +10,6 @@ use std::io::Read as _;
 const EVERY: &str = r##"<geogebra format="5.0" app="classic"><gui>
 <window width="900" height="700"/>
 <show algebraView="true" spreadsheetView="false" auxiliaryObjects="true" algebraInput="true" cmdList="false"/>
-<settings ignoreDocument="false" showTitleBar="true" allowStyleBar="true"/>
 <labelingStyle val="2"/><font size="20"/><graphicsSettings javaLatexFonts="false"/>
 <consProtColumns col0="true" col1="true" col2="false" col3="true" col4="false" col5="true" col6="false" col7="true"/>
 <consProtocol useColors="false" addIcons="true" showOnlyBreakpoints="true"/>
@@ -92,7 +91,7 @@ fn options(xml: &str) -> BTreeMap<String, String> {
     values
 }
 
-fn entry(archive: &[u8], name: &str) -> String {
+pub(super) fn entry(archive: &[u8], name: &str) -> String {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
     let mut text = String::new();
     zip.by_name(name)
@@ -148,7 +147,11 @@ fn options_of_the_program_are_in_no_document() {
     let xml = EVERY
         .replace(
             "<labelingStyle",
-            r#"<menuFont size="24"/><tooltipSettings language="pl" timeout="5"/><labelingStyle"#,
+            r#"<menuFont size="24"/><tooltipSettings language="pl" timeout="5"/><settings ignoreDocument="true" showTitleBar="false" allowStyleBar="false"/><labelingStyle"#,
+        )
+        .replace(
+            "<construction/>",
+            r#"<keyboard width="500" height="200" opacity="0.5" show="true"/><construction/>"#,
         )
         .replace(
             "rightAngleStyle",
@@ -175,6 +178,8 @@ fn options_of_the_program_are_in_no_document() {
             "allowShowMouseCoords",
             "allowToolTips",
             "localization",
+            "<settings",
+            "keyboard",
         ] {
             assert!(!text.contains(name), "{name}");
         }
@@ -286,11 +291,25 @@ fn geogebra_reads_the_same_options_from_an_export() {
     assert!(differences.is_empty(), "{}", differences.join("\n"));
 }
 
+/// The reader takes no style of the cells without one of the algebra view.
+#[test]
+fn the_descriptions_of_the_cells_bring_those_of_the_algebra_view() {
+    let mut wb = Workbench::default();
+    wb.set_option(Opt::SpreadsheetStyle, "2").unwrap();
+    let written = options(&entry(&wb.export_ggb(None).unwrap(), "geogebra.xml"));
+    let style = |name: &str| written[&format!("kernel.algebraStyle.{name}")].clone();
+    assert_eq!(
+        (style("val"), style("spreadsheet")),
+        ("3".into(), "2".into())
+    );
+}
+
 /// Another value than the one a new document has.
 fn other_value(option: Opt) -> &'static str {
     use Opt::*;
     match option {
-        PointCapturing | AngleUnit | Coordinates | AlgebraStyle | AxesLine | GridLine => "2",
+        PointCapturing | AngleUnit | Coordinates | AlgebraStyle | SpreadsheetStyle | AxesLine
+        | GridLine => "2",
         Rounding => "11",
         Labeling | RightAngle | FontSize => "3",
         GridType | AlgebraSort | XTicks | Tooltips | TooltipTimeout | GuiFontSize => "0",
@@ -305,7 +324,11 @@ fn other_value(option: Opt) -> &'static str {
         Continuity | AxesBold | LabelSerif | LabelBold | LabelItalic | XPositive | XStick
         | YPositive | YStick | GridBold | Auxiliary | MouseCoordinates | LocalizedDigits => "true",
         PathParameters | XShow | XNumbers | XSelectable | YShow | YNumbers | YSelectable
-        | LocalizedLabels => "false",
+        | LocalizedLabels | TitleBar | StyleBar => "false",
+        IgnoreDocument | KeyboardShow => "true",
+        KeyboardLanguage => "3",
+        KeyboardWidth | KeyboardHeight => "321",
+        KeyboardOpacity => "0.5",
     }
 }
 

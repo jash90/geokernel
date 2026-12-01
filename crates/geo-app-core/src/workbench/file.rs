@@ -134,6 +134,28 @@ impl Workbench {
         )
     }
 
+    /// What the sheet shows in a cell: the value, or the definition of a cell
+    /// that has one when the option says so. A description is a definition
+    /// here, as in the algebra view (`SpreadsheetCellRendererD`).
+    pub fn spreadsheet_cell_text(&self, address: geo_kernel::spreadsheet::Address) -> String {
+        let c = self.construction();
+        if !self.spreadsheet_shows_values() {
+            let dependent = c
+                .spreadsheet_cell(address)
+                .filter(|&id| !c.def(id).is_free());
+            if let Some(input) = dependent.and_then(|_| c.spreadsheet_input(address)) {
+                return input.strip_prefix('=').unwrap_or(&input).to_owned();
+            }
+        }
+        self.spreadsheet_display(address)
+    }
+
+    /// The cells show values; only then they have checkboxes.
+    pub fn spreadsheet_shows_values(&self) -> bool {
+        use crate::options::Opt;
+        Opt::SpreadsheetStyle.code(self.options_at()) == 0
+    }
+
     pub fn spreadsheet_display(&self, address: geo_kernel::spreadsheet::Address) -> String {
         self.construction.spreadsheet_display_with_angle_unit(
             address,

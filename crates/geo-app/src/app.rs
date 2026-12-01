@@ -5,7 +5,7 @@
 use crate::algebra;
 use crate::geom::{ToCore, ToEgui};
 use crate::keyboard;
-use crate::layout::Regions;
+use crate::layout::{Frame, Regions};
 use crate::theme;
 use crate::toolbar;
 use eframe::egui::{self, Rect, Stroke, Ui, UiBuilder};
@@ -43,12 +43,14 @@ pub(crate) fn show_document(app: &mut App, ctx: &egui::Context) {
     app.properties = None;
     app.options = None;
     app.property_selection.clear();
-    app.show_cas = app.wb.cas_visible_on_open();
-    app.show_spreadsheet = app
-        .wb
-        .spreadsheet_view()
-        .and_then(|view| view.visible)
-        .unwrap_or(false);
+    if !app.wb.ignores_layout() {
+        app.show_cas = app.wb.cas_visible_on_open();
+        app.show_spreadsheet = app
+            .wb
+            .spreadsheet_view()
+            .and_then(|view| view.visible)
+            .unwrap_or(false);
+    }
     app.save_error = None;
     app.cancel_cas_edit();
     app.protocol = Default::default();
@@ -179,7 +181,13 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
 }
 
 /// Runs `f` in a child ui that covers exactly `rect`.
-fn region(app: &mut App, ui: &mut Ui, rect: Rect, salt: &str, f: impl FnOnce(&mut App, &mut Ui)) {
+pub(crate) fn region(
+    app: &mut App,
+    ui: &mut Ui,
+    rect: Rect,
+    salt: &str,
+    f: impl FnOnce(&mut App, &mut Ui),
+) {
     let mut child = ui.new_child(
         UiBuilder::new()
             .id_salt(salt)
@@ -215,7 +223,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         app.spreadsheet_focus = app.show_spreadsheet;
     }
     crate::protocol::play(app, &ctx);
-    let mut regions = Regions::new(ui.max_rect().core(), app.keyboard.open, &app.metrics);
+    theme::follow_font_size(&ctx, crate::options::gui_font_size(app));
+    let frame = Frame::new(&app.wb.bars(), app.input_error.is_some());
+    let window = ui.max_rect().core();
+    let mut regions = Regions::framed(window, app.keyboard.open, &app.metrics, &frame);
     let panels = crate::views::arrange(app, ui, &mut regions);
     let navigation = (panels.is_none() && app.navigation_bar()).then(|| {
         let mut bar = regions.graphics.egui();
@@ -248,7 +259,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             if app.protocol_open() {
                 crate::protocol::show(app, ui);
             } else if app.show_spreadsheet {
-                crate::spreadsheet::show(app, ui);
+                crate::views::spreadsheet(app, ui);
             } else if app.show_cas {
                 crate::cas::show(app, ui);
             } else {
@@ -267,6 +278,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     if let Some(rect) = regions.keyboard {
         region(app, ui, rect.egui(), "keyboard", keyboard::show);
     }
+    crate::window::show(app, ui);
     // Last, so that its drop-downs are above the views.
     region(app, ui, regions.toolbar.egui(), "toolbar", |app, ui| {
         toolbar::show(app, ui)
@@ -283,6 +295,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     crate::properties::show(app, ui);
     crate::options::show(app, ui);
     app.track_changes();
+    crate::tips::dismiss(app, &ctx);
 }
 
 fn save_dialog(app: &mut App, ctx: &egui::Context) {

@@ -4,6 +4,7 @@
 
 use crate::app::App;
 use crate::geom::{ToCore, ToEgui};
+use crate::protocol::navigation_under;
 use crate::{algebra, canvas, theme};
 use eframe::egui::{self, vec2, CursorIcon, Id, Pos2, Rect, Sense, Stroke, Ui, UiBuilder};
 use geo_app_core::dock::{self, perspective::Perspective, Places};
@@ -79,19 +80,22 @@ pub(crate) fn menu(app: &mut App, ui: &mut Ui) {
         }
     }
     ui.separator();
-    ui.menu_button("Układ okna", |ui| {
-        for (perspective, caption) in [
-            (Perspective::Graphing, "Algebra i grafika"),
-            (Perspective::Geometry, "Geometria"),
-            (Perspective::Spreadsheet, "Arkusz i grafika"),
-            (Perspective::Cas, "CAS i grafika"),
-        ] {
-            if ui.button(caption).clicked() {
-                let _ = app.wb.set_perspective(perspective.code());
-                ui.close();
-            }
+    ui.menu_button("Układ okna", |ui| perspectives(app, ui));
+}
+
+/// The perspectives of the program.
+pub(crate) fn perspectives(app: &mut App, ui: &mut Ui) {
+    for (perspective, caption) in [
+        (Perspective::Graphing, "Algebra i grafika"),
+        (Perspective::Geometry, "Geometria"),
+        (Perspective::Spreadsheet, "Arkusz i grafika"),
+        (Perspective::Cas, "CAS i grafika"),
+    ] {
+        if ui.button(caption).clicked() {
+            let _ = app.wb.set_perspective(perspective.code());
+            ui.close();
         }
-    });
+    }
 }
 
 /// Makes the graphics view under a press of this frame the active one.
@@ -140,10 +144,11 @@ pub(crate) fn arrange(app: &mut App, ui: &Ui, regions: &mut Regions) -> Option<P
     let places = dock::places(layout, area);
     activate(app, ui, &places);
     let active = app.wb.active_view();
+    let titles = titles(app, &places);
     let content = |panel: i32| {
         places
             .panel(panel)
-            .map(|rect| content_of(rect.egui(), places.panels.len() < 2).core())
+            .map(|rect| content_of(rect.egui(), titles).core())
     };
     let nothing = geo_app_core::geom::Rect::ZERO;
     regions.graphics = content(active.panel()).unwrap_or(nothing);
@@ -152,9 +157,15 @@ pub(crate) fn arrange(app: &mut App, ui: &Ui, regions: &mut Regions) -> Option<P
     Some(places)
 }
 
+/// Whether the panels have title bars: a panel alone has none, nor has any
+/// when the option is off (`DockPanelD.updateTitleBarIfNecessary`).
+fn titles(app: &App, places: &Places) -> bool {
+    places.panels.len() >= 2 && app.wb.shows_title_bars()
+}
+
 /// The panel without its title bar.
-fn content_of(rect: Rect, alone: bool) -> Rect {
-    if alone {
+fn content_of(rect: Rect, titles: bool) -> Rect {
+    if !titles {
         return rect;
     }
     let top = (rect.top() + TITLE).min(rect.bottom());
@@ -174,35 +185,35 @@ fn child(ui: &mut Ui, rect: Rect, salt: impl std::hash::Hash + std::fmt::Debug) 
 
 /// Draws the panels, the graphics views last.
 pub(crate) fn show(app: &mut App, ui: &mut Ui, places: &Places) {
-    let alone = places.panels.len() < 2;
+    let titles = titles(app, places);
     let second_shown = places.panel(dock::GRAPHICS_2).is_some();
     if !second_shown {
         app.wb.publish_views(None);
     }
     for &(panel, rect) in &places.panels {
         let rect = rect.egui();
-        if !alone {
+        if titles {
             title(app, ui, places, panel, rect);
         }
-        let body = content_of(rect, alone);
+        let body = content_of(rect, titles);
         let mut ui = child(ui, body, ("panel", panel));
         match panel {
             dock::ALGEBRA => algebra::show(app, &mut ui),
-            dock::SPREADSHEET => crate::spreadsheet::show(app, &mut ui),
+            dock::SPREADSHEET => spreadsheet(app, &mut ui),
             dock::CAS => crate::cas::show(app, &mut ui),
             dock::PROTOCOL => crate::protocol::show(app, &mut ui),
             _ => {}
         }
     }
-    graphics(app, ui, places, alone);
+    graphics(app, ui, places, titles);
     dividers(app, ui, places);
 }
 
-fn graphics(app: &mut App, ui: &mut Ui, places: &Places, alone: bool) {
+fn graphics(app: &mut App, ui: &mut Ui, places: &Places, titles: bool) {
     let mut drawn: Vec<(ViewId, Rect)> = ViewId::ALL
         .into_iter()
         .filter_map(|view| {
-            let body = content_of(places.panel(view.panel())?.egui(), alone);
+            let body = content_of(places.panel(view.panel())?.egui(), titles);
             Some((view, body))
         })
         .collect();
@@ -213,12 +224,12 @@ fn graphics(app: &mut App, ui: &mut Ui, places: &Places, alone: bool) {
         canvas::show_none(app, ui);
         return;
     };
-    let body = navigation(app, ui, view, body);
+    let body = navigation_under(app, ui, view.panel(), body);
     drawing_of(ui.ctx(), view);
     let mut first = child(ui, body, ("graphics", view.index()));
     canvas::show_with(app, &mut first, |app, _| {
         for (view, body) in drawn {
-            let body = navigation(app, ui, view, body);
+            let body = navigation_under(app, ui, view.panel(), body);
             drawing_of(ui.ctx(), view);
             let mut ui = child(ui, body, ("graphics", view.index()));
             let before = app.turn_to(view);
@@ -229,16 +240,16 @@ fn graphics(app: &mut App, ui: &mut Ui, places: &Places, alone: bool) {
     drawing_of(ui.ctx(), ViewId::First);
 }
 
-/// The navigation bar under the first view; returns what is left.
-fn navigation(app: &mut App, ui: &mut Ui, view: ViewId, body: Rect) -> Rect {
-    if view != ViewId::First || !app.navigation_bar() {
-        return body;
+/// The spreadsheet with its navigation bar.
+pub(crate) fn spreadsheet(app: &mut App, ui: &mut Ui) {
+    let body = ui.max_rect();
+    let left = navigation_under(app, ui, dock::SPREADSHEET, body);
+    if left == body {
+        crate::spreadsheet::show(app, ui);
+    } else {
+        let mut ui = child(ui, left, "spreadsheet");
+        crate::spreadsheet::show(app, &mut ui);
     }
-    let mut bar = body;
-    bar.min.y = bar.max.y - crate::protocol::BAR_HEIGHT.min(bar.height());
-    let mut ui = child(ui, bar, "navigation");
-    crate::protocol::navigation(app, &mut ui, true);
-    Rect::from_min_max(body.min, egui::pos2(body.right(), bar.top()))
 }
 
 /// Draws the only view of the default window.

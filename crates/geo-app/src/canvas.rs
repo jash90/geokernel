@@ -501,29 +501,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         Target::Object(id)
     };
     app.hovered = response.hover_pos().and_then(|p| pick_at(app, to_local(p)));
-    let tooltips = Opt::Tooltips.code(app.wb.options_for(Opt::Tooltips)) != 2;
-    if let Some(id) = app.hovered.filter(|_| tooltips) {
-        let c = app.wb.construction();
-        match c.appearance(id).tooltip {
-            Some(1) => {
-                response.clone().on_hover_text(format!(
-                    "{} = {}",
-                    c.label(id),
-                    crate::describe::object_text(c, id)
-                ));
-            }
-            Some(3) => {
-                response
-                    .clone()
-                    .on_hover_text(c.object_caption(id).as_ref());
-            }
-            Some(4) => {
-                if let Some(value) = c.next_cell_tooltip(id) {
-                    response.clone().on_hover_text(value.as_ref());
-                }
-            }
-            _ => {}
-        }
+    if let Some(id) = app.hovered {
+        crate::tips::object(app, &response, id);
     }
 
     // Remember what the user saw when the button went down (the area may
@@ -2454,6 +2433,11 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
 /// The toggle in the top right corner and, when open, the bar with the view
 /// settings to its left.
 fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
+    if !app.wb.allows_style_bars() {
+        return;
+    }
+    // without title bars the style bars stay open
+    let open = app.style_bar || !app.wb.shows_title_bars();
     let toggle = Rect::from_min_size(pos2(rect.right() - 44.0, rect.top()), vec2(44.0, 40.0));
     let response = floating::square_button(
         ui,
@@ -2461,7 +2445,7 @@ fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
         "style_bar",
         toggle,
         Icon::StyleBar,
-        app.style_bar,
+        open,
     );
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Button, true, text::label(Label::StyleBar))
@@ -2469,7 +2453,7 @@ fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
     if response.on_hover_text("Pasek stylu").clicked() {
         app.style_bar = !app.style_bar;
     }
-    if !app.style_bar {
+    if !open {
         return;
     }
     if let Some(id) = app

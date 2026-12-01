@@ -39,6 +39,7 @@
 //!   `convert::expression_line` adapts saved syntax for the kernel parser.
 
 pub mod archive;
+pub mod bars;
 pub mod convert;
 pub mod defaults;
 pub mod export;

@@ -535,7 +535,7 @@ impl Writer<'_> {
         self.kept_options(Section::Gui, &["font"])?;
         let layout = self.presentation.layout.clone();
         if let Some(layout) = &layout {
-            self.layout(layout)?;
+            layout::write(&mut self.xml, layout)?;
         } else if perspectives {
             let cas_visible = self.presentation.cas_visible.unwrap_or(false);
             let sheet_visible = sheet_visible.unwrap_or(false);
@@ -575,9 +575,9 @@ impl Writer<'_> {
                     ],
                 )?;
             }
-            self.xml
-                .buffer
-                .push_str("</views></perspective></perspectives>\n");
+            self.xml.buffer.push_str("</views>\n");
+            layout::missing_bars(&mut self.xml, &[])?;
+            self.xml.buffer.push_str("</perspective></perspectives>\n");
         }
         if let Some(size) = font {
             self.xml.tag("font", &[("size", &size.to_string())])?;

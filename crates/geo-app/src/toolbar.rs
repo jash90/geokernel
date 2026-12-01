@@ -11,14 +11,29 @@ use eframe::egui::{
 };
 use geo_app_core::metrics::Metrics;
 use geo_app_core::text::{self, Label};
+use geo_app_core::window::Edge;
 
 const FIRST_LEFT: f32 = 5.0;
 const ITEM_HEIGHT: f32 = 44.0;
 /// The room the undo, redo and menu buttons take at the right.
 const RIGHT_BUTTONS: f32 = 146.0;
 
+/// A toolbar at the left or the right side of the window.
+fn vertical(bar: Rect) -> bool {
+    bar.height() > bar.width()
+}
+
 /// The rectangle of group button `i` in the strip `bar`.
 pub fn button_rect(bar: Rect, i: usize, m: &Metrics) -> Rect {
+    if vertical(bar) {
+        return Rect::from_min_size(
+            pos2(
+                bar.center().x - m.toolbar_button / 2.0,
+                bar.top() + FIRST_LEFT + m.toolbar_pitch * i as f32,
+            ),
+            vec2(m.toolbar_button, m.toolbar_button),
+        );
+    }
     Rect::from_min_size(
         pos2(
             bar.left() + FIRST_LEFT + m.toolbar_pitch * i as f32,
@@ -30,6 +45,9 @@ pub fn button_rect(bar: Rect, i: usize, m: &Metrics) -> Rect {
 
 /// Centres of the undo, redo and menu buttons at the right of `bar`.
 pub fn right_buttons(bar: Rect) -> [egui::Pos2; 3] {
+    if vertical(bar) {
+        return [126.0, 86.0, 32.0].map(|from| pos2(bar.center().x, bar.bottom() - from));
+    }
     let y = bar.center().y;
     [
         pos2(bar.right() - 126.0, y),
@@ -42,11 +60,26 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let bar = ui.max_rect();
     let painter = ui.painter().clone();
     painter.rect_filled(bar, 0.0, theme::TOOLBAR_BG);
-    painter.hline(
-        bar.x_range(),
-        bar.bottom() - 0.5,
-        Stroke::new(1.0, theme::BORDER),
-    );
+    edge_line(app, &painter, bar);
+    if app.wb.bars().toolbar {
+        groups(app, ui, bar);
+    }
+    buttons(app, ui, bar);
+}
+
+/// The line between the toolbar and the rest of the window.
+fn edge_line(app: &App, painter: &egui::Painter, bar: Rect) {
+    let stroke = Stroke::new(1.0, theme::BORDER);
+    let bars = app.wb.bars();
+    match Edge::of(bars.toolbar_position) {
+        Edge::Left if bars.toolbar => painter.vline(bar.right() - 0.5, bar.y_range(), stroke),
+        Edge::Right if bars.toolbar => painter.vline(bar.left() + 0.5, bar.y_range(), stroke),
+        Edge::Bottom if bars.toolbar => painter.hline(bar.x_range(), bar.top() + 0.5, stroke),
+        _ => painter.hline(bar.x_range(), bar.bottom() - 0.5, stroke),
+    };
+}
+
+fn groups(app: &mut App, ui: &mut Ui, bar: Rect) {
     // With a profile that adapts to narrow windows (touch), the tool groups
     // scroll sideways when they do not fit beside the buttons at the right;
     // otherwise (always on the desktop) they are laid out straight into the
@@ -54,7 +87,20 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let custom = usize::from(crate::tool_dialog::in_toolbar(app).next().is_some());
     let strip = FIRST_LEFT + app.metrics.toolbar_pitch * (GROUPS.len() + custom) as f32;
     let room = bar.width() - RIGHT_BUTTONS;
-    if app.metrics.portrait_below > 0.0 && strip > room && room > 0.0 {
+    if vertical(bar) && strip > bar.height() - RIGHT_BUTTONS {
+        // a toolbar at the side scrolls in every profile
+        let room = (bar.height() - RIGHT_BUTTONS).max(0.0);
+        let area = Rect::from_min_size(bar.min, vec2(bar.width(), room));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).id_salt("groups"));
+        child.set_clip_rect(area.intersect(ui.clip_rect()));
+        egui::ScrollArea::vertical()
+            .id_salt("groups")
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .show(&mut child, |ui| {
+                let (inner, _) = ui.allocate_exact_size(vec2(bar.width(), strip), Sense::hover());
+                group_buttons(app, ui, inner);
+            });
+    } else if app.metrics.portrait_below > 0.0 && strip > room && room > 0.0 {
         let area = Rect::from_min_size(bar.min, vec2(room, bar.height()));
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).id_salt("groups"));
         child.set_clip_rect(area.intersect(ui.clip_rect()));
@@ -68,6 +114,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     } else {
         group_buttons(app, ui, bar);
     }
+}
+
+/// Undo, redo and the main menu.
+fn buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
     let [undo, redo, menu] = right_buttons(bar);
     if flat_button(
         ui,

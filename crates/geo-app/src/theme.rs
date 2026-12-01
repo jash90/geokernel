@@ -47,6 +47,38 @@ pub const KEY_TAB_ACTIVE: Color32 = Color32::from_rgb(0x98, 0x8c, 0xf7);
 
 pub const MARKER_CELL: f32 = 57.0;
 
+/// The size of the texts of the window.
+const BODY: f32 = 16.0;
+
+fn text_sizes(ctx: &egui::Context, body: f32) {
+    ctx.all_styles_mut(|style| {
+        for (text, size) in [
+            (TextStyle::Body, BODY),
+            (TextStyle::Button, 15.0),
+            (TextStyle::Small, 11.0),
+        ] {
+            let font = FontId::new(size * body / BODY, FontFamily::Proportional);
+            style.text_styles.insert(text, font);
+        }
+    });
+}
+
+/// Gives the menus and the dialogs the size the program's option says
+/// (`AppD.setGUIFontSize`); `None` is the size of the theme.
+pub(crate) fn follow_font_size(ctx: &egui::Context, body: Option<f32>) {
+    let id = egui::Id::unique("gui_font_size");
+    let now = ctx.data(|data| data.get_temp::<f32>(id));
+    if now != body {
+        text_sizes(ctx, body.unwrap_or(BODY));
+        ctx.data_mut(|data| match body {
+            Some(size) => {
+                data.insert_temp(id, size);
+            }
+            None => data.remove::<f32>(id),
+        });
+    }
+}
+
 /// Installs the light theme and the text sizes.
 pub fn apply(ctx: &egui::Context) {
     ctx.set_theme(egui::ThemePreference::Light);
@@ -61,18 +93,8 @@ pub fn apply(ctx: &egui::Context) {
     v.widgets.hovered.bg_fill = HOVER_ROW;
     ctx.set_visuals_of(egui::Theme::Dark, v.clone());
     ctx.set_visuals_of(egui::Theme::Light, v);
+    text_sizes(ctx, BODY);
     ctx.all_styles_mut(|style| {
-        style
-            .text_styles
-            .insert(TextStyle::Body, FontId::new(16.0, FontFamily::Proportional));
-        style.text_styles.insert(
-            TextStyle::Button,
-            FontId::new(15.0, FontFamily::Proportional),
-        );
-        style.text_styles.insert(
-            TextStyle::Small,
-            FontId::new(11.0, FontFamily::Proportional),
-        );
         style.spacing.item_spacing = egui::vec2(6.0, 4.0);
         // The fade takes its colour from the parent, which our regions do not set.
         style.spacing.scroll.fade.strength = 0.0;

@@ -36,6 +36,9 @@ pub(crate) struct Views {
     /// The panels are not those of the default window.
     arranged: bool,
     layout_changes: u64,
+    /// The panels before the document was replaced, for a window that
+    /// ignores those of files.
+    kept: Option<(Option<Arc<Layout>>, bool)>,
     /// The area the panels share, as the window reports it.
     area: Option<dock::Size>,
 }
@@ -104,6 +107,18 @@ impl Workbench {
         self.views.parked.camera
     }
 
+    /// The views of a new document.
+    pub(super) fn reset_views(&mut self) {
+        let Views {
+            layout,
+            arranged,
+            area,
+            ..
+        } = std::mem::take(&mut self.views);
+        self.views.area = area;
+        self.views.kept = self.ignores_layout().then_some((layout, arranged));
+    }
+
     /// The view of a file that the document is not at.
     pub(super) fn load_views(
         &mut self,
@@ -112,8 +127,16 @@ impl Workbench {
         styles: &FileObjectStyles,
     ) {
         self.views.parked.file_view = second;
-        self.views.arranged = layout.as_ref().is_some_and(|layout| !is_default(layout));
-        self.views.layout = layout.map(Arc::new);
+        match self.views.kept.take() {
+            Some((layout, arranged)) => {
+                self.views.layout = layout;
+                self.views.arranged = arranged;
+            }
+            None => {
+                self.views.arranged = layout.as_ref().is_some_and(|layout| !is_default(layout));
+                self.views.layout = layout.map(Arc::new);
+            }
+        }
         self.views.layout_changes += 1;
         let mut members = Members::default();
         for (label, style) in styles.iter() {
@@ -349,13 +372,20 @@ impl Workbench {
             (dock::SPREADSHEET, spreadsheet),
             (dock::PROTOCOL, protocol),
         ];
-        self.layout()
-            .filter(|layout| {
-                switches
-                    .iter()
-                    .all(|&(panel, shown)| shown.is_none_or(|on| layout.is_visible(panel) == on))
-            })
-            .cloned()
+        let layout = self.layout()?;
+        if switches
+            .iter()
+            .all(|&(panel, shown)| shown.is_none_or(|on| layout.is_visible(panel) == on))
+        {
+            return Some(layout.clone());
+        }
+        // the bars stay with the panels of the window
+        let left = [dock::PROTOCOL, dock::SPREADSHEET, dock::CAS]
+            .into_iter()
+            .find(|panel| switches.contains(&(*panel, Some(true))))
+            .unwrap_or(dock::ALGEBRA);
+        let shown = dock::initial(Some(left), INITIAL_ALGEBRA, self.panels_area());
+        (!layout.bars.is_empty()).then(|| dock::perspective::apply(Some(layout), shown))
     }
 
     /// The panels of the document.
@@ -391,6 +421,16 @@ impl Workbench {
             if Some(&layout) != self.layout() {
                 self.set_layout(Some(layout));
             }
+        }
+    }
+
+    /// Changes the bars. The panels stay those of the default window if
+    /// they are.
+    pub(super) fn set_layout_bars(&mut self, change: impl FnOnce(&mut Layout)) {
+        let mut layout = self.layout_or_initial();
+        change(&mut layout);
+        if self.views.layout.is_some() || !layout.bars.is_empty() {
+            self.views.layout = Some(Arc::new(layout));
         }
     }
 

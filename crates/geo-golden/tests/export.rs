@@ -22,6 +22,8 @@ use std::process::Command;
 mod options;
 #[path = "export/views.rs"]
 mod views;
+#[path = "export/window.rs"]
+mod window;
 
 // Existing Java goldens, with an explicit step where the reloaded state matters.
 const GOLDEN_CASES: &[(&str, usize)] = &[
