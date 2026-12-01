@@ -204,6 +204,15 @@ impl Camera {
         }
     }
 
+    /// Shows more along one axis until `yscale` is `ratio` times `xscale`
+    /// (`EuclidianView.updateBounds`).
+    pub fn lock_ratio(&mut self, ratio: f64, limits: ScaleLimits) {
+        if (self.yscale - ratio * self.xscale).abs() > 1e-9 * self.yscale {
+            self.xscale = limits.clamp(self.xscale.min(self.yscale / ratio));
+            self.yscale = limits.clamp(self.xscale * ratio);
+        }
+    }
+
     /// Recenter a file's saved pixel origin at the actual canvas size.
     pub fn from_file(view: crate::workbench::FileView, limits: ScaleLimits) -> Option<Camera> {
         let cx = (f64::from(view.size[0]) / 2.0 - view.origin[0]) / view.scale[0];

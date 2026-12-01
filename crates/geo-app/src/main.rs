@@ -4,6 +4,7 @@
 
 use eframe::egui;
 use geo_app::{cli, Metrics, Window, Workbench};
+use geo_app_core::preferences::Store;
 
 const SCRIPT: &str = include_str!("../../../examples/triangle.geo");
 
@@ -31,8 +32,12 @@ fn main() -> eframe::Result {
             std::process::exit(2);
         }
     };
-    let (script, touch) = match command {
-        cli::Command::Run { script, touch } => (script, touch),
+    let (script, touch, preferences) = match command {
+        cli::Command::Run {
+            script,
+            touch,
+            preferences,
+        } => (script, touch, preferences.map(Store::new)),
         cli::Command::Help => {
             println!("{}", cli::USAGE);
             return Ok(());
@@ -49,12 +54,21 @@ fn main() -> eframe::Result {
         }
         Some(path) => {
             let mut wb = Workbench::default();
+            if let Some(store) = &preferences {
+                wb.set_preferences(store.load());
+            }
             let result = cli::load_into(&mut wb, &path);
             let source_path = result.is_ok().then_some(path);
             (wb, result.err(), source_path)
         }
         None => match Workbench::from_script(SCRIPT) {
-            Ok(wb) => (wb, None, None),
+            Ok(mut wb) => {
+                if let Some(store) = &preferences {
+                    wb.set_preferences(store.load());
+                    wb.take_preferred_options();
+                }
+                (wb, None, None)
+            }
             Err(e) => {
                 eprintln!("cannot load the built-in script: {e}");
                 std::process::exit(1);
@@ -78,7 +92,9 @@ fn main() -> eframe::Result {
                 Metrics::desktop()
             };
             Ok(Box::new(
-                Window::new(cc, wb, load_error, metrics).with_source_path(source_path),
+                Window::new(cc, wb, load_error, metrics)
+                    .with_source_path(source_path)
+                    .with_preferences(preferences),
             ))
         }),
     )

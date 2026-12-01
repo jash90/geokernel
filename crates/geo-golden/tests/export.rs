@@ -18,6 +18,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
+#[path = "export/options.rs"]
+mod options;
+
 // Existing Java goldens, with an explicit step where the reloaded state matters.
 const GOLDEN_CASES: &[(&str, usize)] = &[
     ("algebralogic-logic-019", 0),
@@ -2874,7 +2877,8 @@ fn chart_images_obey_the_raster_entry_limit_and_report_missing_assets() {
     assert!(!geo_import::archive::extract_xml(&export)
         .unwrap()
         .contains(r#"key="barImage""#));
-    assert_eq!(zip::ZipArchive::new(Cursor::new(export)).unwrap().len(), 1);
+    // the document and its default styles, and no image
+    assert_eq!(zip::ZipArchive::new(Cursor::new(export)).unwrap().len(), 2);
 }
 
 const RASTER_BUDGET_FILE: &str = "saved-export-raster-budget-001.ggb";

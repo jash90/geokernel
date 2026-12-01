@@ -63,7 +63,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             let (mut top, mut skipped) = (0.0, 0.0);
             let mut keep = None;
             let mut formulas = None;
-            for row in rows {
+            for row in app.wb.shown_rows() {
                 if !app.wb.at_step(row.id) {
                     continue;
                 }

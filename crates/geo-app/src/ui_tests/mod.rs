@@ -15,6 +15,7 @@ mod chrome;
 mod fit_line;
 mod gestures;
 mod ggbscript;
+mod options;
 mod pointer;
 mod properties;
 mod protocol;

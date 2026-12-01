@@ -4,7 +4,7 @@ use crate::workbench::Workbench;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "usage: geokernel-app [--touch] [script.geo | file.ggb] | --version\n  --touch  larger hit areas and buttons, as on a touch screen";
+pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb] | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept";
 
 /// What the command line asked for.
 #[derive(Debug, PartialEq, Eq)]
@@ -14,6 +14,8 @@ pub enum Command {
         script: Option<PathBuf>,
         /// Use the touch profile (larger targets) instead of the mouse one.
         touch: bool,
+        /// The directory with the preferences.
+        preferences: Option<PathBuf>,
     },
     Help,
     Version,
@@ -24,11 +26,17 @@ pub enum Command {
 pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, String> {
     let mut script = None;
     let mut touch = false;
-    for arg in args {
+    let mut preferences = None;
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("-h" | "--help") => return Ok(Command::Help),
             Some("--version") => return Ok(Command::Version),
             Some("--touch") => touch = true,
+            Some("--preferences") => {
+                let directory = args.next().ok_or("expected a directory")?;
+                preferences = Some(PathBuf::from(directory));
+            }
             Some(a) if a.starts_with('-') && a.len() > 1 => {
                 return Err(format!("unknown option `{a}`"));
             }
@@ -36,7 +44,11 @@ pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, 
             _ => script = Some(PathBuf::from(arg)),
         }
     }
-    Ok(Command::Run { script, touch })
+    Ok(Command::Run {
+        script,
+        touch,
+        preferences,
+    })
 }
 
 fn file_name(path: &Path) -> String {
@@ -70,7 +82,8 @@ mod tests {
             parse(&[]),
             Ok(Command::Run {
                 script: None,
-                touch: false
+                touch: false,
+                preferences: None,
             })
         );
     }
@@ -81,7 +94,8 @@ mod tests {
             parse(&["a.geo"]),
             Ok(Command::Run {
                 script: Some(PathBuf::from("a.geo")),
-                touch: false
+                touch: false,
+                preferences: None,
             })
         );
     }
@@ -95,9 +109,23 @@ mod tests {
             parse_args([raw.clone()]),
             Ok(Command::Run {
                 script: Some(PathBuf::from(raw)),
-                touch: false
+                touch: false,
+                preferences: None,
             })
         );
+    }
+
+    #[test]
+    fn the_preferences_have_a_directory() {
+        assert_eq!(
+            parse(&["--preferences", "dir", "a.geo"]),
+            Ok(Command::Run {
+                script: Some(PathBuf::from("a.geo")),
+                touch: false,
+                preferences: Some(PathBuf::from("dir")),
+            })
+        );
+        assert!(parse(&["--preferences"]).is_err());
     }
 
     #[test]
@@ -106,14 +134,16 @@ mod tests {
             parse(&["--touch", "a.geo"]),
             Ok(Command::Run {
                 script: Some(PathBuf::from("a.geo")),
-                touch: true
+                touch: true,
+                preferences: None,
             })
         );
         assert_eq!(
             parse(&["--touch"]),
             Ok(Command::Run {
                 script: None,
-                touch: true
+                touch: true,
+                preferences: None,
             })
         );
     }

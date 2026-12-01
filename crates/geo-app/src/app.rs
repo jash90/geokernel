@@ -26,6 +26,7 @@ fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
         Ok(()) => {
             app.load_error = None;
             app.properties = None;
+            app.options = None;
             app.property_selection.clear();
             app.show_cas = app.wb.cas_visible_on_open();
             app.show_spreadsheet = app
@@ -216,7 +217,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         open(app, &ctx, &path);
     }
     app.sync_spreadsheet_document();
-    if app.properties.is_none() {
+    let _format = geo_app_core::describe::in_format(app.wb.number_format());
+    if !app.modal() {
         shortcuts(app, &ctx);
     }
     // A press in the graphics view puts the keyboard away.
@@ -285,6 +287,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     image_dialog(app, &ctx);
     function_inspector(app, &ctx);
     crate::properties::show(app, ui);
+    crate::options::show(app, ui);
 }
 
 fn save_dialog(app: &mut App, ctx: &egui::Context) {
@@ -501,11 +504,10 @@ fn save_to(app: &App, path: &Path) -> Result<(), String> {
             ],
             origin: [x - f64::from(rect.left()), y - f64::from(rect.top())],
             scale: [transform.xscale(), transform.yscale()],
-            axes: app
-                .wb
-                .file_view()
-                .filter(|view| view.axes.into_iter().any(|axis| axis) == app.decor.axes)
-                .map_or([app.decor.axes; 2], |view| view.axes),
+            axes: match app.decor.axes {
+                true => geo_app_core::options::Plane::of(app.wb.options()).shown_axes(),
+                false => [false; 2],
+            },
             grid: app.decor.grid,
         }
     });

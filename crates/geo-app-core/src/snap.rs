@@ -68,6 +68,15 @@ pub struct Snap {
     step: Option<(f64, f64)>,
     /// The half-width of the capturing box, as a fraction of the step.
     fraction: f64,
+    grid: Grid,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Grid {
+    Cartesian,
+    Isometric,
+    /// The angle between two rays.
+    Polar(f64),
 }
 
 impl Snap {
@@ -75,6 +84,7 @@ impl Snap {
     pub const OFF: Snap = Snap {
         step: None,
         fraction: 0.0,
+        grid: Grid::Cartesian,
     };
 
     /// Capturing at `xscale` / `yscale` pixels per unit, on while
@@ -91,6 +101,32 @@ impl Snap {
                 ticks::numbering_step(yscale, metrics.numbering_px),
             )),
             fraction: metrics.grid_capture,
+            grid: Grid::Cartesian,
+        }
+    }
+
+    /// Capturing as the options of the document say: its mode (0 off, 1 on,
+    /// 2 only crossings, 3 on while the grid or the axes are shown), its
+    /// grid and the distances of that.
+    pub fn with_options(
+        metrics: &Metrics,
+        scales: [f64; 2],
+        grid_or_axes: bool,
+        mode: usize,
+        plane: &crate::options::Plane,
+    ) -> Snap {
+        if mode == 0 || (mode == 3 && !grid_or_axes) {
+            return Snap::OFF;
+        }
+        let [x, y] = plane.grid_steps(plane.numbering(scales, metrics.numbering_px));
+        Snap {
+            step: Some((x, y)),
+            fraction: if mode == 2 { 1.0 } else { metrics.grid_capture },
+            grid: match plane.grid {
+                1 => Grid::Isometric,
+                2 => Grid::Polar(plane.grid_angle),
+                _ => Grid::Cartesian,
+            },
         }
     }
 
@@ -115,6 +151,17 @@ impl Snap {
     /// both branches. No cleaning.
     pub fn capture(&self, (x, y): (f64, f64), offset: (f64, f64)) -> (f64, f64) {
         let (x, y) = (x + offset.0, y + offset.1);
+        if let Some((step, _)) = self.step {
+            let captured = match self.grid {
+                Grid::Cartesian => None,
+                Grid::Isometric => Some(self.isometric((x, y), step)),
+                Grid::Polar(angle) => Some(self.polar((x, y), step, angle)),
+            };
+            if let Some(captured) = captured {
+                let (x, y) = captured.unwrap_or((x, y));
+                return (x - offset.0, y - offset.1);
+            }
+        }
         if let Some((step_x, step_y)) = self.step {
             let (gx, gy) = (round_to_scale(x, step_x), round_to_scale(y, step_y));
             if (gx - x).abs() < step_x * self.fraction && (gy - y).abs() < step_y * self.fraction {
@@ -122,6 +169,38 @@ impl Snap {
             }
         }
         (x - offset.0, y - offset.1)
+    }
+
+    /// Two rectangular grids, one between the rows of the other.
+    fn isometric(&self, (x, y): (f64, f64), step: f64) -> Option<(f64, f64)> {
+        let root3 = 3.0f64.sqrt();
+        let row = java_round(2.0 * (y - round_to_scale(y, step)).abs() / step);
+        let shift = if row == 0.0 { 0.0 } else { step / 2.0 };
+        let (across, up) = (x / root3 - shift, y - shift);
+        let (gx, gy) = (round_to_scale(across, step), round_to_scale(up, step));
+        let reach = step * self.fraction;
+        ((gx - across).abs() < reach && (gy - up).abs() < reach)
+            .then_some(((gx + shift) * root3, gy + shift))
+    }
+
+    /// The crossings of circles and rays.
+    fn polar(&self, (x, y): (f64, f64), step: f64, between: f64) -> Option<(f64, f64)> {
+        let r = x.hypot(y);
+        let circle = round_to_scale(r, step);
+        let angle = y.atan2(x);
+        let mut off = angle % between;
+        if off > between / 2.0 {
+            off -= between;
+        } else if off < -between / 2.0 {
+            off += between;
+        }
+        let reach = step * self.fraction;
+        (self.fraction > 0.5 || ((r - circle).abs() < reach && (r * off).abs() < reach)).then(
+            || {
+                let (sin, cos) = (angle - off).sin_cos();
+                (circle * cos, circle * sin)
+            },
+        )
     }
 }
 
@@ -131,6 +210,48 @@ mod tests {
 
     fn standard() -> Snap {
         Snap::new(&Metrics::desktop(), 50.0, 50.0, true)
+    }
+
+    fn with(options: &[(crate::options::Opt, &str)], shown: bool) -> Snap {
+        let mut document = geo_import::options::Options::default();
+        for (option, value) in options {
+            assert!(option.set(&mut document, value));
+        }
+        let mode = crate::options::Opt::PointCapturing.code(&document);
+        let plane = crate::options::Plane::of(&document);
+        Snap::with_options(&Metrics::desktop(), [50.0, 50.0], shown, mode, &plane)
+    }
+
+    fn near(a: (f64, f64), b: (f64, f64)) {
+        assert!(
+            (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9,
+            "{a:?} {b:?}"
+        );
+    }
+
+    #[test]
+    fn the_options_say_how_points_are_captured() {
+        use crate::options::Opt::{GridType, GridX, GridY, PointCapturing};
+        assert_eq!(with(&[], true), standard());
+        assert_eq!(with(&[], false), Snap::OFF);
+        assert_eq!(with(&[(PointCapturing, "0")], true), Snap::OFF);
+        assert_eq!(with(&[(PointCapturing, "1")], false), standard());
+        near(
+            with(&[(PointCapturing, "2")], false).apply((2.4, 3.6)),
+            (2.0, 4.0),
+        );
+        let own = with(&[(GridX, "0.5"), (GridY, "2")], true);
+        near(own.apply((1.45, 3.9)), (1.5, 4.0));
+        // the crossings of three families of lines
+        let root3 = 3.0f64.sqrt();
+        let isometric = with(&[(GridType, "1")], true);
+        near(isometric.apply((root3 + 0.05, 2.05)), (root3, 2.0));
+        near(isometric.apply((root3 * 1.5, 0.52)), (root3 * 1.5, 0.5));
+        near(isometric.apply((0.8, 0.0)), (0.8, 0.0));
+        let polar = with(&[(GridType, "2")], true);
+        near(polar.apply((0.02, 1.95)), (0.0, 2.0));
+        near(polar.apply((root3 + 0.02, 1.01)), (root3, 1.0));
+        near(polar.apply((1.5, 0.3)), (1.5, 0.3));
     }
 
     #[test]

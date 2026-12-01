@@ -7,6 +7,7 @@
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh ggb [sample step [zip step]]
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh saved
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh export-snapshot [--lenient] <directory>
+#   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh options-snapshot <directory>
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh reload <file.xml> <label>...
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh tpairs [type]
 #   GEOGEBRA_SRC=<path to a GeoGebra checkout> tools/ggb-harness/harness.sh text-canvas
@@ -30,6 +31,8 @@
 # `export-snapshot` loads every .ggb in a directory and writes a snapshot beside it.
 #          Anything GeoGebra reports while loading stops the run; with `--lenient`
 #          the reports are recorded in the snapshot and loading goes on.
+# `options-snapshot` loads every .ggb in a directory, runs the lines of the .txt beside
+#          it and writes the options, the default styles and the new elements.
 # `tpairs` replays the upstream test methods of golden/t-pairs/scripts.jsonl and
 #          writes what GeoGebra returns for every step to golden/t-pairs/verified.jsonl.
 # `editor-tools` records the Classic pointer editor-tool replay fixture.
@@ -268,6 +271,10 @@ case "$cmd" in
     exec java "${java_opts[@]}" -Xms32m -Xmx512m -Djava.awt.headless=true -cp "$build/classes:$(classpath)" \
       geokernel.harness.ExportSnapshot "$@"
     ;;
+  options-snapshot)
+    exec java "${java_opts[@]}" -Xms32m -Xmx512m -Djava.awt.headless=true -cp "$build/classes:$(classpath)" \
+      geokernel.harness.OptionsSnapshot "$@"
+    ;;
   reload)
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.Reload "$@"
@@ -306,7 +313,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|reload|tpairs|editor-tools|protocol|text-canvas|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|text-canvas|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

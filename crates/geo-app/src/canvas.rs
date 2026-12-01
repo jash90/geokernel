@@ -15,6 +15,7 @@ use crate::view::{self, Camera};
 use eframe::egui::{self, pos2, vec2, Rect, Sense, Stroke, Ui};
 use geo_app_core::app::InputBoxEdit;
 use geo_app_core::camera;
+use geo_app_core::options::Opt;
 use geo_app_core::rectangle::Rectangle;
 use geo_app_core::text::{self, Label};
 use geo_kernel::kernel::{Id, Kind, Value};
@@ -100,7 +101,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     });
     let owned = starts.map(|p| {
         p.is_some_and(|p| {
-            app.properties.is_none()
+            !app.modal()
                 && rect.contains(p)
                 && ui.ctx().layer_id_at(p) == Some(response.layer_id)
                 && !app.overlays.contains(p.core())
@@ -152,6 +153,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         let t = was.map(|c| c.transform(w, h));
         app.camera = Some(match request {
             Some(ViewRequest::Standard) => Camera::STANDARD,
+            Some(ViewRequest::Show(camera)) => camera,
             Some(ViewRequest::Fit) => {
                 let c = app.wb.construction();
                 t.as_ref()
@@ -173,7 +175,10 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         // (`setViewShowAllObjects(storeUndo)` / `setStandardView(true)`),
         // never the view a document opens with.
         if let (Some(before), Some(now)) = (was, app.camera) {
-            if matches!(request, Some(ViewRequest::Fit | ViewRequest::Standard)) {
+            if matches!(
+                request,
+                Some(ViewRequest::Fit | ViewRequest::Standard | ViewRequest::Show(_))
+            ) {
                 app.wb.set_camera(now);
                 app.wb.record_view_step(before);
             }
@@ -460,7 +465,8 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         Target::Object(id)
     };
     app.hovered = response.hover_pos().and_then(|p| pick_at(app, to_local(p)));
-    if let Some(id) = app.hovered {
+    let tooltips = Opt::Tooltips.code(app.wb.options_for(Opt::Tooltips)) != 2;
+    if let Some(id) = app.hovered.filter(|_| tooltips) {
         let c = app.wb.construction();
         match c.appearance(id).tooltip {
             Some(1) => {
@@ -609,6 +615,9 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
 
     // Which axis the press sits on, within the press's reach
     // (`HitDetector.addXAxis` / `addYAxis`: `< threshold`).
+    let ratio_locked = geo_app_core::options::Plane::of(app.wb.options())
+        .ratio
+        .is_some();
     let axis_under = |pt: &ViewTransform, (sx, sy): (f64, f64)| -> Option<bool> {
         let (ox, oy) = pt.world_to_screen(0.0, 0.0);
         let reach = press_reach.threshold;
@@ -651,7 +660,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         }
         // A press on an axis with the view-move tool, or with Shift held
         // (`mousePressedTranslatedView`): the drag rescales that axis.
-        if let Some(x_axis) = axis_under(&pt, (sx, sy)) {
+        if let Some(x_axis) = axis_under(&pt, (sx, sy)).filter(|_| !ratio_locked) {
             if tool == Tool::MoveView || (modifiers_pan && tool != Tool::Delete) {
                 let (wx, wy) = pt.screen_to_world(sx, sy);
                 axis = Some(camera::AxisDrag {
@@ -1146,6 +1155,9 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         ui.ctx().set_cursor_icon(c);
     }
 
+    if let Some(ratio) = geo_app_core::options::Plane::of(app.wb.options()).ratio {
+        cam.lock_ratio(ratio, app.rules.scale_limits);
+    }
     app.camera = Some(cam);
     let t = cam.transform(w, h);
     sample_loci(app, ui, t);
@@ -1155,12 +1167,20 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     if fed.released {
         app.press_view = None;
     }
-    painter.rect_filled(rect, 0.0, theme::WHITE);
+    let plane = geo_app_core::options::Plane::of(app.wb.options());
+    painter.rect_filled(rect, 0.0, grid::background(&plane));
     let c = app.wb.construction();
     let visible = |id: Id| (show_all && app.wb.at_step(id)) || app.wb.is_visible(id);
     let ghost = |id: Id| show_all && !app.wb.is_visible(id);
     draw::image::paint_background(&painter, rect, c, &t, &visible, &ghost);
-    grid::paint(&painter, rect, &t, app.decor, app.metrics.numbering_px);
+    grid::paint(
+        &painter,
+        rect,
+        &t,
+        app.decor,
+        &plane,
+        app.metrics.numbering_px,
+    );
     let mut input_boxes = std::mem::take(&mut app.input_box_rects);
     input_boxes.clear();
     let input_boxes = std::cell::RefCell::new(input_boxes);
@@ -1201,6 +1221,22 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         painter.add(egui::Shape::line(samples, Stroke::new(2.0, theme::TEXT)));
     }
     preview(app, &painter, rect, &t, response.hover_pos());
+    let coordinates = Opt::MouseCoordinates;
+    if let Some(p) = response
+        .hover_pos()
+        .filter(|_| coordinates.is_on(app.wb.options_for(coordinates)))
+    {
+        let at = p - rect.min;
+        let world = t.screen_to_world(f64::from(at.x), f64::from(at.y));
+        let (x, y) = app.snap(t.xscale(), t.yscale()).apply(world);
+        painter.text(
+            p + vec2(15.0, 15.0),
+            egui::Align2::LEFT_BOTTOM,
+            crate::describe::coordinates(x, y),
+            egui::FontId::proportional(12.0),
+            theme::MUTED,
+        );
+    }
     // The rectangle the drag pulls out (`updateSelectionRectangle`): the
     // zoom in tool's, snapped to the view's ratio when it is near it; a
     // selection rectangle once the pointer went far enough for it.
@@ -1235,7 +1271,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
 /// document are allowed.
 fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
     app.button_overlays.clear();
-    let active = app.tool.tool() == Tool::Move && app.properties.is_none() && app.wb.has_scripts();
+    let active = app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
     let mut buttons: Vec<(Id, String, egui::Pos2)> = Vec::new();
     {
         let c = app.wb.construction();
@@ -1662,7 +1698,7 @@ fn click(app: &mut App, t: &ViewTransform, pos: (f64, f64), hit: Option<Id>) {
         // the script of an input box runs when its text is submitted.
         if let Some(label) = label.filter(|label| {
             let c = app.wb.construction();
-            app.properties.is_none() && c.id(label).is_some_and(|id| c.kind(id) != Kind::InputBox)
+            !app.modal() && c.id(label).is_some_and(|id| c.kind(id) != Kind::InputBox)
         }) {
             let _ = app.wb.click(&label, None);
         }

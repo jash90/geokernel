@@ -170,7 +170,7 @@ pub(super) fn point(painter: &Painter, pos: Pos2, color: Color32, radius: f32, s
     }
 }
 
-pub(super) fn line(painter: &Painter, points: [Pos2; 2], stroke: Stroke, style: i32) {
+pub(crate) fn line(painter: &Painter, points: [Pos2; 2], stroke: Stroke, style: i32) {
     let (dash, gap) = match style {
         10 => (5.0, 4.0),
         15 => (11.0, 6.0),

@@ -4,6 +4,7 @@
 use crate::geom::Rgba;
 use crate::palette;
 use geo_kernel::algo::measure::MeasureDef;
+use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::polygon::PolygonDef;
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 
@@ -19,7 +20,7 @@ pub const DEPENDENT_POINT_RADIUS: f64 = 4.0;
 /// it.
 #[inline]
 pub fn point_radius(c: &Construction, imported: Option<i32>, id: Id) -> f64 {
-    let default = if c.def(id).is_free() {
+    let default = if c.def(id).is_free() || is_bound(c.def(id)) {
         f64::from(FREE_POINT_RADIUS)
     } else {
         DEPENDENT_POINT_RADIUS
@@ -28,6 +29,28 @@ pub fn point_radius(c: &Construction, imported: Option<i32>, id: Id) -> f64 {
         .point_size
         .or(imported)
         .map_or(default, |size| size.clamp(1, 9) as f64)
+}
+
+/// The opacity of a line nothing was said about, from 0 to 255; `None` for
+/// an object that is drawn in full.
+pub fn line_opacity(c: &Construction, id: Id) -> Option<i32> {
+    let full = match c.kind(id) {
+        Kind::Point | Kind::Text | Kind::FunctionNVar | Kind::Boolean => true,
+        Kind::Function => matches!(c.def(id), Def::Chart(_)),
+        _ => false,
+    };
+    (!full).then_some(DEFAULT_LINE_OPACITY)
+}
+
+const DEFAULT_LINE_OPACITY: i32 = 178;
+
+/// Whether `def` is a point the pointer drags along a path or in a region.
+fn is_bound(def: Def) -> bool {
+    use geo_kernel::algo::path::PathDef;
+    matches!(
+        def,
+        Def::Path(PathDef::On { .. } | PathDef::OnParam { .. } | PathDef::InRegion { .. })
+    )
 }
 
 /// How strongly the inside of a polygon and the sector of an angle are
@@ -65,8 +88,19 @@ fn color_with(c: &Construction, id: Id, side: impl Fn(Id, Id) -> bool) -> Rgba {
     if def.kind() == Kind::Angle {
         return palette::ANGLE;
     }
+    match def.kind() {
+        Kind::List => return palette::ANGLE,
+        Kind::Sector => return palette::POLYGON,
+        Kind::FunctionNVar if c.is_plane_inequality(id) => return palette::INEQUALITY,
+        Kind::FunctionNVar => return palette::FUNCTION_NVAR,
+        Kind::Point if c.coordinate_mode(id) == Some(CoordMode::Complex) => {
+            return palette::COMPLEX;
+        }
+        _ => {}
+    }
     match (c.value(id), def) {
         (Value::Point { .. }, def) if def.is_free() => palette::FREE_POINT,
+        (Value::Point { .. }, def) if is_bound(def) => palette::BOUND_POINT,
         (Value::Point { .. }, _) => palette::DEPENDENT_POINT,
         (Value::Polygon { .. }, _) => palette::POLYGON,
         (_, Def::Polygon(PolygonDef::RegularSide { .. })) => palette::POLYGON,

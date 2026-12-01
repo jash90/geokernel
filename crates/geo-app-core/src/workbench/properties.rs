@@ -169,7 +169,7 @@ impl Workbench {
             PointSize => a
                 .point_size
                 .or_else(|| saved.and_then(|s| s.point_size))
-                .unwrap_or(5)
+                .unwrap_or(crate::style::point_radius(c, None, id) as i32)
                 .to_string(),
             PointStyle => a
                 .point_style
@@ -194,6 +194,7 @@ impl Workbench {
                 let alpha = a
                     .line_opacity
                     .or_else(|| saved.and_then(|s| s.line?.opacity))
+                    .or_else(|| crate::style::line_opacity(c, id))
                     .unwrap_or(255);
                 show((f64::from(alpha) * 100.0 / 255.0).round())
             }
@@ -458,90 +459,9 @@ impl Workbench {
         }
         let before = self.state(self.copy(&self.log));
         let old_len = self.construction.len();
+        self.row_order_at = None;
         for (id, label, change) in changes {
-            let result = match change {
-                Change::Saved(property) => property.apply(&mut self.construction).map(|_| {
-                    let appearance = self.construction.appearance(id);
-                    let mark = match (&property, field) {
-                        (Property::DrawingStyle { .. }, Layer) if !appearance.edited_layer => {
-                            Some(Layer)
-                        }
-                        (Property::DrawingStyle { .. }, Thickness)
-                            if !appearance.edited_thickness =>
-                        {
-                            Some(Thickness)
-                        }
-                        (Property::SliderStyle { .. }, _) if !appearance.edited_slider => {
-                            Some(SliderWidth)
-                        }
-                        (Property::CheckboxStyle { .. }, _) if !appearance.edited_checkbox => {
-                            Some(CheckboxFixed)
-                        }
-                        _ => None,
-                    };
-                    self.log.record_saved_property(property);
-                    if let Some(mark) = mark {
-                        let mut style = appearance.clone();
-                        match mark {
-                            Layer => style.edited_layer = true,
-                            Thickness => style.edited_thickness = true,
-                            SliderWidth => style.edited_slider = true,
-                            _ => style.edited_checkbox = true,
-                        }
-                        self.construction
-                            .set_appearance(id, style.clone())
-                            .expect("the file projection does not change a color channel");
-                        self.log.record_saved_property(Property::Appearance {
-                            label: label.to_owned(),
-                            style: Box::new(style),
-                        });
-                    }
-                }),
-                Change::Angle(style) => self
-                    .construction
-                    .set_angle_style(id, style)
-                    .map(|_| {
-                        self.log
-                            .record_set(label, crate::scriptlog::Setting::AngleStyle(style))
-                    })
-                    .map_err(|error| error.to_string()),
-                Change::Text(mut overrides) => {
-                    let anchor = match overrides.position {
-                        Some(TextPosition::Point(point) | TextPosition::ScreenPoint(point)) => {
-                            self.construction.label(point).to_owned()
-                        }
-                        _ => String::new(),
-                    };
-                    let position = overrides.position.take().map(|position| {
-                        position
-                            .try_map_point(|_| Ok::<_, std::convert::Infallible>(anchor.as_str()))
-                            .unwrap()
-                    });
-                    let text = TextProperties {
-                        label,
-                        overrides: TextOverrides {
-                            position,
-                            latex: overrides.latex,
-                            font: overrides.font,
-                            offset: overrides.offset,
-                        },
-                    };
-                    text.apply(&mut self.construction)
-                        .map(|_| self.log.record_text_properties(text))
-                }
-                Change::Visibility(shown) => {
-                    if shown {
-                        self.log.hidden.remove(label);
-                    } else {
-                        self.log.hidden.insert(label.to_owned());
-                    }
-                    Ok(())
-                }
-                Change::Condition(source) => {
-                    self.log
-                        .edit_condition(&mut self.construction, label, source)
-                }
-            };
+            let result = self.apply_property(id, label, field, change);
             if result.is_err() {
                 let _ = self.restore(before.log);
                 return Err(EditError::InvalidValue);
@@ -553,6 +473,113 @@ impl Workbench {
         self.version += 1;
         self.record_undo(before);
         Ok(())
+    }
+
+    /// Makes one prepared change and writes it to the journal.
+    fn apply_property(
+        &mut self,
+        id: Id,
+        label: &str,
+        field: Field,
+        change: Change<'_>,
+    ) -> Result<(), String> {
+        use Field::*;
+        match change {
+            Change::Saved(property) => property.apply(&mut self.construction).map(|_| {
+                let appearance = self.construction.appearance(id);
+                let mark = match (&property, field) {
+                    (Property::DrawingStyle { .. }, Layer) if !appearance.edited_layer => {
+                        Some(Layer)
+                    }
+                    (Property::DrawingStyle { .. }, Thickness) if !appearance.edited_thickness => {
+                        Some(Thickness)
+                    }
+                    (Property::SliderStyle { .. }, _) if !appearance.edited_slider => {
+                        Some(SliderWidth)
+                    }
+                    (Property::CheckboxStyle { .. }, _) if !appearance.edited_checkbox => {
+                        Some(CheckboxFixed)
+                    }
+                    _ => None,
+                };
+                self.log.record_saved_property(property);
+                if let Some(mark) = mark {
+                    let mut style = appearance.clone();
+                    match mark {
+                        Layer => style.edited_layer = true,
+                        Thickness => style.edited_thickness = true,
+                        SliderWidth => style.edited_slider = true,
+                        _ => style.edited_checkbox = true,
+                    }
+                    self.construction
+                        .set_appearance(id, style.clone())
+                        .expect("the file projection does not change a color channel");
+                    self.log.record_saved_property(Property::Appearance {
+                        label: label.to_owned(),
+                        style: Box::new(style),
+                    });
+                }
+            }),
+            Change::Angle(style) => self
+                .construction
+                .set_angle_style(id, style)
+                .map(|_| {
+                    self.log
+                        .record_set(label, crate::scriptlog::Setting::AngleStyle(style))
+                })
+                .map_err(|error| error.to_string()),
+            Change::Text(mut overrides) => {
+                let anchor = match overrides.position {
+                    Some(TextPosition::Point(point) | TextPosition::ScreenPoint(point)) => {
+                        self.construction.label(point).to_owned()
+                    }
+                    _ => String::new(),
+                };
+                let position = overrides.position.take().map(|position| {
+                    position
+                        .try_map_point(|_| Ok::<_, std::convert::Infallible>(anchor.as_str()))
+                        .unwrap()
+                });
+                let text = TextProperties {
+                    label,
+                    overrides: TextOverrides {
+                        position,
+                        latex: overrides.latex,
+                        font: overrides.font,
+                        offset: overrides.offset,
+                    },
+                };
+                text.apply(&mut self.construction)
+                    .map(|_| self.log.record_text_properties(text))
+            }
+            Change::Visibility(shown) => {
+                if shown {
+                    self.log.hidden.remove(label);
+                } else {
+                    self.log.hidden.insert(label.to_owned());
+                }
+                Ok(())
+            }
+            Change::Condition(source) => {
+                self.log
+                    .edit_condition(&mut self.construction, label, source)
+            }
+        }
+    }
+
+    /// Gives one property of an object that was just made its default
+    /// value. A value the object cannot have is left out.
+    pub(super) fn style_property(&mut self, id: Id, field: Field, raw: &str) {
+        let label = self.construction.label(id).to_owned();
+        if !field.supports_with(&self.construction, None, id)
+            // the colour drawn now is not worth looking through the polygons
+            || field != Field::Color && self.property_value(id, field) == raw
+        {
+            return;
+        }
+        if let Ok(change) = self.prepare_property(id, &label, field, raw, None) {
+            let _ = self.apply_property(id, &label, field, change);
+        }
     }
 
     fn prepare_property<'a>(

@@ -2255,6 +2255,10 @@ impl Construction {
                     | Kind::InputBox
                     | Kind::Image => {}
                     Kind::Function if matches!(self.def(id), Def::Chart(_)) => {}
+                    Kind::Polygon | Kind::Locus => {
+                        style.show_label = false;
+                        style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
+                    }
                     _ => style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS,
                 }
             }

@@ -632,6 +632,9 @@ fn imported_equation_rows_keep_the_saved_form_through_replay() {
     let saved = include_bytes!("../../../../golden/ggb/saved/saved-text-equations-001.xml");
     let mut w = Workbench::default();
     w.load_bytes(saved, "saved equation forms").unwrap();
+    // the file asks for the values alone
+    w.set_option(crate::options::Opt::AlgebraStyle, "3")
+        .unwrap();
     let expected = [
         ("l", "y = 2 x + 1"),
         ("p", "y = 2 x² - x + 1"),

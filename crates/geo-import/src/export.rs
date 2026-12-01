@@ -6,8 +6,10 @@
 
 mod element;
 mod live;
+pub(crate) mod options;
 mod protocol;
 
+use crate::options::Section;
 use crate::{archive, Settings};
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::algo::polygon::PolygonDef;
@@ -23,8 +25,9 @@ pub struct Definition<'a> {
     pub outputs: &'a [String],
 }
 
-/// Raster entries that fit beside the construction and spreadsheet metadata.
-pub const MAX_INSERTED_IMAGE_ASSETS: usize = archive::MAX_ZIP_ENTRIES - 2;
+/// Raster entries that fit beside the construction, the default styles and the
+/// spreadsheet metadata.
+pub const MAX_INSERTED_IMAGE_ASSETS: usize = archive::MAX_ZIP_ENTRIES - 3;
 
 /// The primary graphics view in file coordinates (origin relative to the view).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,6 +60,9 @@ pub struct Presentation<'a> {
     pub cas_visible: Option<bool>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
     pub protocol: crate::protocol::ProtocolSettings,
+    /// Options outside the construction that have no field of their own.
+    pub options: crate::options::Options,
+    pub defaults: crate::defaults::Defaults,
     /// Colours of the objects that have no saved style.
     pub colors: BTreeMap<&'a str, [u8; 3]>,
     /// Fill opacity the application draws those objects with, from 0 to 1.
@@ -405,8 +411,9 @@ pub fn ggb<'a>(
     }
     writer.xml.buffer.push_str("</construction>\n</geogebra>\n");
     let spreadsheet = spreadsheet_metadata(construction, writer.xml.items)?;
+    let defaults = options::defaults_xml(&presentation.defaults)?;
     if writer.xml.buffer.len() as u64 > archive::MAX_XML_BYTES
-        || writer.images.len() + 1 + usize::from(spreadsheet.is_some()) > archive::MAX_ZIP_ENTRIES
+        || writer.images.len() + 2 + usize::from(spreadsheet.is_some()) > archive::MAX_ZIP_ENTRIES
     {
         return Err(failure("construction exceeds the import archive limits"));
     }
@@ -435,6 +442,7 @@ pub fn ggb<'a>(
         write(crate::spreadsheet::METADATA_FILE, metadata.as_bytes())?;
     }
     write(archive::XML_FILE, writer.xml.buffer.as_bytes())?;
+    write(crate::defaults::FILE, defaults.as_bytes())?;
     zip.finish()
         .map(Cursor::into_inner)
         .map_err(|e| failure(e.to_string()))
@@ -503,10 +511,12 @@ impl Writer<'_> {
         let perspectives = self.presentation.cas_visible.is_some()
             || sheet_visible.is_some()
             || protocol.visible.is_some();
-        let gui = font.is_some() || perspectives || protocol.in_gui();
+        let gui =
+            font.is_some() || perspectives || protocol.in_gui() || self.has_options(Section::Gui);
         if gui {
             self.xml.buffer.push_str("<gui>\n");
         }
+        self.kept_options(Section::Gui, &["font"])?;
         if perspectives {
             let cas_visible = self.presentation.cas_visible.unwrap_or(false);
             let sheet_visible = sheet_visible.unwrap_or(false);
@@ -589,19 +599,29 @@ impl Writer<'_> {
                 ("yscale", &sy.to_string()),
             ],
         )?;
-        self.xml.tag(
+        self.option(
+            Section::View,
             "evSettings",
+            None,
             &[
                 ("axes", flag(axes[0] && axes[1])),
                 ("grid", flag(grid)),
                 ("gridIsBold", "false"),
-                ("gridType", "0"),
+                ("gridType", "3"),
                 ("pointCapturing", "3"),
+                ("rightAngleStyle", "1"),
             ],
+            &["axes", "grid"],
+        )?;
+        self.kept_options(
+            Section::View,
+            &["size", "coordSystem", "evSettings", "axis"],
         )?;
         for (i, show) in axes.into_iter().enumerate() {
-            self.xml.tag(
+            self.option(
+                Section::View,
                 "axis",
+                Some(i),
                 &[
                     ("id", &i.to_string()),
                     ("show", flag(show)),
@@ -610,10 +630,17 @@ impl Writer<'_> {
                     ("tickStyle", "1"),
                     ("showNumbers", "true"),
                 ],
+                &["id", "show"],
             )?;
         }
         let settings = &self.presentation.settings;
         self.xml.buffer.push_str("</euclidianView>\n");
+        self.second_view()?;
+        if self.has_options(Section::Algebra) {
+            self.xml.open("algebraView", &[])?;
+            self.kept_options(Section::Algebra, &[])?;
+            self.xml.close("algebraView");
+        }
         if let Some(sheet) = sheet {
             self.xml.open("spreadsheetView", &[])?;
             for entry in &sheet.settings {
@@ -629,7 +656,13 @@ impl Writer<'_> {
         }
         self.xml.buffer.push_str("<kernel>\n");
         self.xml.val("continuous", flag(settings.continuous))?;
-        self.xml.val("usePathAndRegionParameters", "true")?;
+        self.option(
+            Section::Kernel,
+            "usePathAndRegionParameters",
+            None,
+            &[("val", "true")],
+            &[],
+        )?;
         if let Some(figures) = settings.significant_figures {
             self.xml.val("significantfigures", &figures.to_string())?;
         } else {
@@ -639,6 +672,16 @@ impl Writer<'_> {
         self.xml.val(
             "angleUnit",
             settings.angle_unit.as_deref().unwrap_or("degree"),
+        )?;
+        self.kept_options(
+            Section::Kernel,
+            &[
+                "continuous",
+                "usePathAndRegionParameters",
+                "decimals",
+                "significantfigures",
+                "angleUnit",
+            ],
         )?;
         // an animation that runs starts again when the file is opened
         if self.c.is_animating() {

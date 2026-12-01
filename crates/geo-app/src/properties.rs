@@ -83,6 +83,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                             field_input(
                                 ui,
                                 field,
+                                field.input(),
                                 field.label_for(app.wb.construction(), id),
                                 &mut value,
                                 previous_draft.as_ref(),
@@ -177,7 +178,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
 /// With the entire scene already in that buffer, appending even one dialog
 /// shape would double its allocation. Preserve the modal's input layer but
 /// append its paint to the scene when nothing needs to draw between them.
-fn append_to_scene(ctx: &egui::Context, scene: LayerId, modal: LayerId) {
+pub(crate) fn append_to_scene(ctx: &egui::Context, scene: LayerId, modal: LayerId) {
     if ctx.layer_transform_to_global(scene).is_some()
         || ctx.layer_transform_to_global(modal).is_some()
     {
@@ -213,15 +214,17 @@ fn append_to_scene(ctx: &egui::Context, scene: LayerId, modal: LayerId) {
     });
 }
 
-fn field_input(
+/// One input of a dialog. The answer is whether `value` is a new one.
+pub(crate) fn field_input<K: Copy + PartialEq>(
     ui: &mut Ui,
-    field: Field,
+    field: K,
+    input: Input,
     label: &str,
     value: &mut String,
-    previous_draft: Option<&(Field, String)>,
-    next_draft: &mut Option<(Field, String)>,
+    previous_draft: Option<&(K, String)>,
+    next_draft: &mut Option<(K, String)>,
 ) -> bool {
-    if matches!(field.input(), Input::Check) {
+    if matches!(input, Input::Check) {
         let mut checked = value == "true";
         if ui.checkbox(&mut checked, label).changed() {
             *value = checked.to_string();
@@ -231,7 +234,7 @@ fn field_input(
     }
     ui.horizontal(|ui| {
         let label = ui.label(label);
-        if let Input::Choice(choices) = field.input() {
+        if let Input::Choice(choices) = input {
             let current = value.parse::<usize>().unwrap_or(0).min(choices.len() - 1);
             let mut chosen = None;
             ComboBox::from_id_salt("choice")

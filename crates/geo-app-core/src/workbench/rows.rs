@@ -20,6 +20,7 @@
 
 use super::{Row, Workbench};
 use crate::describe;
+use crate::options::Opt;
 use crate::scriptlog::{GrownOutputs, Log};
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 #[cfg(test)]
@@ -336,6 +337,61 @@ fn still_fits(
         && (key.2.is_none() || row.value.as_deref() == Some(&describe::object_text(c, id)))
 }
 
+/// The place of a kind among the groups of the algebra view, which are in
+/// the order of their names.
+fn kind_group(kind: Kind) -> i32 {
+    const NAMES: &[(Kind, &str)] = &[
+        (Kind::Point, "Punkt"),
+        (Kind::Number, "Liczba"),
+        (Kind::Angle, "Kąt"),
+        (Kind::Line, "Prosta"),
+        (Kind::Ray, "Półprosta"),
+        (Kind::Segment, "Odcinek"),
+        (Kind::Vector, "Wektor"),
+        (Kind::Circle, "Stożkowa"),
+        (Kind::Conic, "Stożkowa"),
+        (Kind::Function, "Funkcja"),
+        (Kind::FunctionNVar, "Funkcja wielu zmiennych"),
+        (Kind::Polygon, "Wielokąt"),
+        (Kind::PolyLine, "Łamana"),
+        (Kind::List, "Lista"),
+        (Kind::Text, "Tekst"),
+        (Kind::Image, "Obraz"),
+        (Kind::Locus, "Miejsce geometryczne"),
+    ];
+    let name = |kind| {
+        NAMES
+            .iter()
+            .find(|(known, _)| *known == kind)
+            .map_or("Z", |(_, name)| *name)
+    };
+    let name = name(kind);
+    NAMES.iter().filter(|(_, other)| *other < name).count() as i32
+}
+
+/// Numbers within labels compare as numbers: `A_2` before `A_{10}`.
+fn compare_labels(a: &str, b: &str) -> std::cmp::Ordering {
+    let split = |label: &str| {
+        let digits = label
+            .trim_end_matches('}')
+            .bytes()
+            .rev()
+            .take_while(u8::is_ascii_digit)
+            .count();
+        let stem = label.trim_end_matches('}').len() - digits;
+        let number = label[stem..]
+            .trim_end_matches('}')
+            .parse::<u64>()
+            .unwrap_or(0);
+        (stem, number)
+    };
+    let ((stem_a, number_a), (stem_b, number_b)) = (split(a), split(b));
+    a[..stem_a]
+        .cmp(&b[..stem_b])
+        .then(number_a.cmp(&number_b))
+        .then_with(|| a.cmp(b))
+}
+
 /// Puts the value parts into `row`, whose definition part is in place: a
 /// free number's head ends at the `=`, a free object shows its value in the
 /// head, a dependent one on the second line. Returns whether a text or the
@@ -355,12 +411,34 @@ fn set_value(row: &mut Row, text: String, free_number: Option<f64>) -> bool {
         changed |= row.value.is_some();
         row.value = None;
     } else if row.free {
-        let head = format!("{} = {text}", row.label);
+        let head = if row.kind == Kind::Point {
+            format!("{}{text}", describe::point_sign(&row.label))
+        } else {
+            format!("{} = {text}", row.label)
+        };
         changed |= row.head != head;
         row.head = head;
     } else {
-        changed |= row.value.as_deref() != Some(text.as_str());
-        row.value = Some(text);
+        match describe::algebra_style() {
+            // the value alone, as a free object has it
+            0 => {
+                let head = match row.kind {
+                    Kind::Point => format!("{}{text}", describe::point_sign(&row.label)),
+                    _ => format!("{} = {text}", row.label),
+                };
+                changed |= row.head != head || row.value.is_some();
+                row.head = head;
+                row.value = None;
+            }
+            1 | 2 => {
+                changed |= row.value.is_some();
+                row.value = None;
+            }
+            _ => {
+                changed |= row.value.as_deref() != Some(text.as_str());
+                row.value = Some(text);
+            }
+        }
     }
     changed
 }
@@ -399,6 +477,7 @@ impl Workbench {
         if self.rows_at == Some(now) {
             return;
         }
+        let _format = describe::in_format(self.rows_format);
         let replaced = self.rows_at.is_none_or(|(r, _)| r != self.rebuilds);
         let mut changed = false;
         if replaced {
@@ -448,6 +527,68 @@ impl Workbench {
             self.rows_built += 1;
         }
         self.rows_at = Some(now);
+        self.order_rows(replaced);
+    }
+
+    /// The rows the algebra view shows, in its order.
+    pub fn shown_rows(&self) -> impl Iterator<Item = &Row> {
+        let all = match self.row_order {
+            None => self.rows.as_slice(),
+            Some(_) => &[],
+        };
+        all.iter().chain(
+            self.row_order
+                .iter()
+                .flatten()
+                .filter_map(|&at| self.rows.get(at as usize)),
+        )
+    }
+
+    /// Orders the rows as the document asks (`AlgebraView.SortMode`) and
+    /// leaves out its auxiliary objects. A change of values alone keeps the
+    /// order.
+    fn order_rows(&mut self, replaced: bool) {
+        let now = (self.rows.len(), self.styles_changed);
+        if !replaced && self.row_order_at == Some(now) {
+            return;
+        }
+        self.row_order_at = Some(now);
+        let mode = Opt::AlgebraSort.code(&self.options);
+        let with_auxiliary = Opt::Auxiliary.is_on(&self.options);
+        let c = &self.construction;
+        let auxiliary = |id: Id| {
+            c.appearance(id).auxiliary.unwrap_or_else(|| {
+                self.file_object_styles
+                    .get(c.label(id))
+                    .and_then(|style| style.auxiliary)
+                    .unwrap_or(false)
+            })
+        };
+        let mut order: Vec<u32> = (0..self.rows.len() as u32)
+            .filter(|&at| with_auxiliary || !auxiliary(self.rows[at as usize].id))
+            .collect();
+        if mode == 3 {
+            self.row_order = (order.len() != self.rows.len()).then_some(order);
+            return;
+        }
+        let group = |id: Id| match mode {
+            0 if auxiliary(id) => 2,
+            0 => i32::from(!is_free(c, id)),
+            1 => kind_group(c.kind(id)),
+            _ => i32::from(c.drawing_style(id).layer),
+        };
+        let mut keys: Vec<(i32, u32)> = order
+            .iter()
+            .map(|&at| (group(self.rows[at as usize].id), at))
+            .collect();
+        keys.sort_by(|a, b| {
+            let label = |at: u32| self.rows[at as usize].label.as_str();
+            a.0.cmp(&b.0)
+                .then_with(|| compare_labels(label(a.1), label(b.1)))
+        });
+        order.clear();
+        order.extend(keys.into_iter().map(|(_, at)| at));
+        self.row_order = Some(order);
     }
 
     /// After the construction was rebuilt or replaced: a row for every
