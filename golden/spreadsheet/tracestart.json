@@ -1,0 +1,87 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-tracestart-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ],
+          "cells": {},
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "n",
+          "traces": {
+            "n": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "n" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ],
+          "traces": {
+            "n": { "column1": 0, "column2": 0, "row1": 0, "row2": 9999, "tracing_row": 1, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "n", "A2": "2" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 2.0 }
+          }
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "start_row",
+          "value": 3,
+          "traces": {
+            "n": { "column1": 0, "column2": 0, "row1": 2, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "n", "A3": "n" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ],
+          "traces": {
+            "n": { "column1": 0, "column2": 0, "row1": 2, "row2": 9999, "tracing_row": 1, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "n", "A2": "4", "A3": "n" },
+          "outputs": {
+            "n": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

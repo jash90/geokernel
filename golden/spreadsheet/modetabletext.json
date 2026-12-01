@@ -1,0 +1,335 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-modetabletext-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "table_text",
+          "cell": "A1",
+          "target": "B3",
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}, {A3, B3}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\textcolor{#1C1C1F}{3}&\\textcolor{#1C1C1F}{-5} \\\\ \\hline \\end{array}}" }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "20",
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}, {A3, B3}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "1", "A2": "20", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{20}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\textcolor{#1C1C1F}{3}&\\textcolor{#1C1C1F}{-5} \\\\ \\hline \\end{array}}" }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}, {A3, B3}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\textcolor{#1C1C1F}{3}&\\textcolor{#1C1C1F}{-5} \\\\ \\hline \\end{array}}" }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}, {A3, B3}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{4} \\\\ \\hline \\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{7} \\\\ \\hline \\textcolor{#1C1C1F}{3}&\\textcolor{#1C1C1F}{-5} \\\\ \\hline \\end{array}}" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modetabletext-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "table_text",
+          "cell": "A1",
+          "target": "B3",
+          "transpose": true,
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, A2, A3}, {B1, B2, B3}}, \"|_lll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|l|}\\hline \\textcolor{#1C1C1F}{1}&\\textcolor{#1C1C1F}{2}&\\textcolor{#1C1C1F}{3} \\\\ \\hline \\textcolor{#1C1C1F}{4}&\\textcolor{#1C1C1F}{7}&\\textcolor{#1C1C1F}{-5} \\\\ \\hline \\end{array}}" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modetabletext-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "table_text",
+          "cell": "A1",
+          "target": "B2",
+          "by_value": true,
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{1, 4}, {2, 7}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline 1&4 \\\\ \\hline 2&7 \\\\ \\hline \\end{array}}" }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9",
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{1, 4}, {2, 7}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "9", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline 1&4 \\\\ \\hline 2&7 \\\\ \\hline \\end{array}}" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modetabletext-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "name",
+          "cells": { "A1": "name" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "x",
+          "cells": { "A1": "name", "B1": "x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "p",
+          "cells": { "A1": "name", "A2": "p", "B1": "x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=1/3",
+          "cells": { "A1": "name", "A2": "p", "B1": "x", "B2": "0.33" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "table_text",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "text1"
+          ],
+          "definitions": { "text1": "TableText({{A1, B1}, {A2, B2}}, \"|_ll\")" },
+          "shown": { "text1": true },
+          "cells": { "A1": "name", "A2": "p", "B1": "x", "B2": "0.33" },
+          "outputs": {
+            "text1": { "type": "text", "defined": true, "text": "{\\begin{array}{|l|l|}\\hline \\textcolor{#1C1C1F}{name}&\\textcolor{#1C1C1F}{x} \\\\ \\hline \\textcolor{#1C1C1F}{p}&\\textcolor{#1C1C1F}{0.33} \\\\ \\hline \\end{array}}" }
+          }
+        }
+      ]
+    }
+  ]
+}

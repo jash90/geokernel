@@ -67,6 +67,41 @@ impl<T: Clone> Chain<T> {
         self.head.as_deref().map(|n| &n.item)
     }
 
+    pub fn pop(&mut self) -> Option<T> {
+        let node = self.head.take()?;
+        self.len -= 1;
+        Some(match Arc::try_unwrap(node) {
+            Ok(mut node) => {
+                self.head = node.prev.take();
+                node.item
+            }
+            Err(shared) => {
+                self.head = shared.prev.clone();
+                shared.item.clone()
+            }
+        })
+    }
+
+    /// Changes items from the newest on. The closure returns whether to
+    /// keep the item and whether to go on.
+    pub fn update_tail(&mut self, mut change: impl FnMut(&mut T) -> (bool, bool)) {
+        let mut tail = Vec::new();
+        let mut more = true;
+        while more {
+            let Some(mut item) = self.pop() else {
+                break;
+            };
+            let (keep, next) = change(&mut item);
+            more = next;
+            if keep {
+                tail.push(item);
+            }
+        }
+        for item in tail.into_iter().rev() {
+            self.push(item);
+        }
+    }
+
     /// Replaces the last item (one new node; copies keep the old one).
     pub fn replace_last(&mut self, item: T) {
         if let Some(node) = self.head.take() {

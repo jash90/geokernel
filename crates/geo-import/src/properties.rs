@@ -159,6 +159,10 @@ impl Properties {
         }
     }
 
+    pub(crate) fn tag(&self, name: &str) -> Option<&Tag> {
+        self.tags.iter().find(|tag| tag.name == name)
+    }
+
     pub(crate) fn for_class(&self, class: &str) -> &[Tag] {
         if self.class == class {
             &self.tags
@@ -169,7 +173,7 @@ impl Properties {
 }
 
 impl Tag {
-    fn attr(&self, name: &str) -> Option<&str> {
+    pub(crate) fn attr(&self, name: &str) -> Option<&str> {
         self.attributes
             .iter()
             .find_map(|(key, value)| (*key == name).then_some(value.as_str()))

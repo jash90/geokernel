@@ -320,6 +320,9 @@ impl Workbench {
             let mut before = group.before;
             self.keep_view_before(&mut before);
             if changed {
+                if let Some(base) = self.take_trace_base() {
+                    before.log = base;
+                }
                 self.undo.record(before);
             } else {
                 before.view_only = true;
@@ -453,6 +456,7 @@ impl Workbench {
         self.version += 1;
         let label = |id: Id| self.construction.label(id).to_owned();
         let moved: Vec<String> = moved.into_iter().map(label).collect();
+        self.trace_frame();
         if let Some(deferred) = &mut self.scripting.deferred {
             if deferred.len() < MAX_DEFERRED {
                 deferred.push(Deferred::Frame(moved));
@@ -478,6 +482,11 @@ impl Workbench {
         if !self.construction.is_animating() {
             self.forget_frame_step();
         }
+    }
+
+    /// Whether the frames of the animation join the undo step on top.
+    pub(crate) fn frames_join_a_step(&self) -> bool {
+        self.scripting.frame_step
     }
 
     /// The animation run ended: the next one has a step of its own.

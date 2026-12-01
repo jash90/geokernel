@@ -1,0 +1,598 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-modepolyline-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "polyline",
+          "cell": "A1",
+          "target": "B3",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "20",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "20", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 20.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [20.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 40.04403610835615
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepolyline-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "polyline",
+          "cell": "A1",
+          "target": "B3",
+          "right_to_left": true,
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(B1, A1)", "B": "(B2, A2)", "C": "(B3, A3)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+            "B": { "type": "point", "defined": true, "x": 7.0, "y": 2.0 },
+            "C": { "type": "point", "defined": true, "x": -5.0, "y": 3.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [4.0, 1.0],
+                [7.0, 2.0],
+                [-5.0, 3.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepolyline-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "polyline",
+          "cell": "A1",
+          "target": "B3",
+          "by_value": true,
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "9", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepolyline-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "6",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "polyline",
+          "cell": "A1",
+          "target": "C2",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(A1, A2)", "B": "(B1, B2)", "C": "(C1, C2)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": 7.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 5.0],
+                [2.0, 6.0],
+                [3.0, 7.0]
+              ],
+              "length": 2.8284271247461903
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepolyline-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "polyline",
+          "cell": "A1",
+          "target": "B3",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "f": "Polyline({A, B, C})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            }
+          }
+        },
+        {
+          "action": "create",
+          "mode": "polyline",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "f",
+            "D",
+            "E",
+            "g"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "f": "Polyline({A, B, C})", "D": "(A1, B1)", "E": "(A2, B2)", "g": "Polyline({D, E})" },
+          "shown": { "A": true, "B": true, "C": true, "f": true, "D": true, "E": true, "g": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "f": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0],
+                [3.0, -5.0]
+              ],
+              "length": 15.203872238960676
+            },
+            "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "E": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "g": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [1.0, 4.0],
+                [2.0, 7.0]
+              ],
+              "length": 3.1622776601683795
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

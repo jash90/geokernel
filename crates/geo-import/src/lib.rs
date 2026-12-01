@@ -79,7 +79,10 @@ pub struct CasOutputOptions {
 
 pub mod protocol;
 mod spreadsheet;
-pub use spreadsheet::{SpreadsheetGrid, SpreadsheetView};
+mod trace;
+pub use spreadsheet::{CellAlign, CellBorders, CellFormat, CellFormats};
+pub use spreadsheet::{SheetLayout, SpreadsheetGrid, SpreadsheetView};
+pub use trace::SpreadsheetTrace;
 
 /// The result of importing a file.
 #[derive(Clone, Debug, Default, PartialEq)]

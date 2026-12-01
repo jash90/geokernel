@@ -427,10 +427,10 @@ mod tests {
 
     fn pair_table(source: &str, end: &str) -> PairedSummary {
         let construction = script::load(source).unwrap();
-        let mut analysis = Analysis::new_paired(Selection {
-            anchor: Address::parse("B2").unwrap(),
-            end: Address::parse(end).unwrap(),
-        })
+        let mut analysis = Analysis::new_paired(Selection::cells(
+            Address::parse("B2").unwrap(),
+            Address::parse(end).unwrap(),
+        ))
         .unwrap();
         let summary = analysis.refresh_paired(&construction).unwrap();
         PairedSummary {
@@ -445,10 +445,10 @@ mod tests {
             "B2 = 2\nB3 = 4\nB4 = 6\nB5 = 8\nC2 = 10\nC3 = \"label\"\nC5 = 14\nD2 = 90°\nD4 = 5\nE2 = 9\nF2 = 0/0\nG2 = 1/0\nG3 = 4\nH2 = -1/0\nH3 = 5",
         )
         .unwrap();
-        let mut analysis = Analysis::new_multiple(Selection {
-            anchor: Address::parse("H5").unwrap(),
-            end: Address::parse("B2").unwrap(),
-        })
+        let mut analysis = Analysis::new_multiple(Selection::cells(
+            Address::parse("H5").unwrap(),
+            Address::parse("B2").unwrap(),
+        ))
         .unwrap();
         let rows = analysis.refresh_multiple(&construction).unwrap();
         assert_eq!(rows.len(), 7);
@@ -471,19 +471,13 @@ mod tests {
         let first = Address::parse("A1").unwrap();
         for end in ["B1", "A2", "D100"] {
             assert!(matches!(
-                Analysis::new_multiple(Selection {
-                    anchor: first,
-                    end: Address::parse(end).unwrap(),
-                }),
+                Analysis::new_multiple(Selection::cells(first, Address::parse(end).unwrap())),
                 Err(AnalysisError::SampleRange),
             ));
         }
 
-        let mut analysis = Analysis::new_multiple(Selection {
-            anchor: first,
-            end: Address::parse("B2").unwrap(),
-        })
-        .unwrap();
+        let mut analysis =
+            Analysis::new_multiple(Selection::cells(first, Address::parse("B2").unwrap())).unwrap();
         let only_one = script::load("A1 = 2\nA2 = 4").unwrap();
         let both = script::load("A1 = 2\nA2 = 4\nB1 = 9").unwrap();
         assert!(matches!(
@@ -515,10 +509,10 @@ mod tests {
     #[test]
     fn paired_columns_drop_missing_or_text_cells_before_joining_axes() {
         let mut construction = script::load("B2 = 2\nB3 = 3\nB4 = 4\nC2 = 20\nC4 = 40").unwrap();
-        let mut analysis = Analysis::new_paired(Selection {
-            anchor: Address::parse("C4").unwrap(),
-            end: Address::parse("B2").unwrap(),
-        })
+        let mut analysis = Analysis::new_paired(Selection::cells(
+            Address::parse("C4").unwrap(),
+            Address::parse("B2").unwrap(),
+        ))
         .unwrap();
         let first = analysis.refresh_paired(&construction).unwrap();
         assert_eq!(first.pairs, [[2.0, 20.0], [3.0, 40.0]]);
@@ -567,10 +561,10 @@ mod tests {
     #[test]
     fn undefined_numeric_pair_clears_the_summary_without_shifting_the_axes() {
         let mut construction = script::load("B2 = 2\nB3 = 3\nC2 = 20\nC3 = 30").unwrap();
-        let mut analysis = Analysis::new_paired(Selection {
-            anchor: Address::parse("B2").unwrap(),
-            end: Address::parse("C3").unwrap(),
-        })
+        let mut analysis = Analysis::new_paired(Selection::cells(
+            Address::parse("B2").unwrap(),
+            Address::parse("C3").unwrap(),
+        ))
         .unwrap();
         assert_eq!(
             analysis.refresh_paired(&construction).unwrap().pairs.len(),
@@ -589,10 +583,10 @@ mod tests {
     #[test]
     fn undefined_singleton_keeps_the_statistics_table() {
         let construction = script::load("B2 = 0 / 0\nC2 = 20").unwrap();
-        let mut analysis = Analysis::new_paired(Selection {
-            anchor: Address::parse("B2").unwrap(),
-            end: Address::parse("C3").unwrap(),
-        })
+        let mut analysis = Analysis::new_paired(Selection::cells(
+            Address::parse("B2").unwrap(),
+            Address::parse("C3").unwrap(),
+        ))
         .unwrap();
         for axis in 0..2 {
             let summary = analysis.refresh_paired(&construction).unwrap();
@@ -609,10 +603,7 @@ mod tests {
     #[test]
     fn pairing_stops_at_the_selection_budget() {
         let anchor = Address::parse("A1").unwrap();
-        let select = |end| Selection {
-            anchor,
-            end: Address::parse(end).unwrap(),
-        };
+        let select = |end| Selection::cells(anchor, Address::parse(end).unwrap());
         assert_eq!(
             Analysis::new_paired(select("B128")).unwrap().cell_count(),
             256

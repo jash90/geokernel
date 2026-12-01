@@ -1,21 +1,37 @@
 //! Spreadsheet surface. Only rows and columns intersecting the clip are built.
 
 use crate::{theme, App};
+use eframe::egui::scroll_area::ScrollBarVisibility;
 use eframe::egui::{
     pos2, vec2, Align2, FontId, Key, Rect, Role, ScrollArea, Sense, Stroke, TextEdit, TextStyle,
     Ui, UiBuilder, WidgetInfo,
 };
-use geo_app_core::spreadsheet::{Analysis, AnalysisError, SampleSummary, SAMPLE_STATISTIC_INDICES};
+use geo_app_core::spreadsheet::{
+    fill_target, free_boolean, Analysis, AnalysisError, CellAlign, CellFormat, SampleSummary,
+    Selection, SelectionKind, SAMPLE_STATISTIC_INDICES,
+};
 use geo_app_core::text::{label, Label};
+use geo_kernel::kernel::{Kind, Value};
 use geo_kernel::spreadsheet::{Address, MAX_COLUMNS, MAX_INPUT_BYTES, MAX_ROWS};
 use geo_kernel::Construction;
+
+mod cell;
+mod keys;
+mod modes;
+mod trace;
 
 const HEADER_HEIGHT: f32 = 24.0;
 const HEADER_WIDTH: f32 = 32.0;
 
 enum GridAction {
     Select(Address, bool),
+    /// A drag over the cells; `true` at its end.
+    Range(Selection, bool),
     Fill(Address),
+    FillDown,
+    Toggle(Address),
+    /// The block menu; `None` keeps the selection.
+    Menu(Option<Selection>, eframe::egui::Pos2),
 }
 
 pub(crate) fn show(app: &mut App, ui: &mut Ui) {
@@ -35,26 +51,31 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
         .selection
         .bounds();
     let paired = first.column != last.column && first.row != last.row;
-    let (launch, multiple, close) = if Analysis::available() {
-        ui.horizontal_wrapped(|ui| {
-            let title = if paired {
-                "Analiza dwóch zmiennych"
+    let (launch, multiple, close) = ui
+        .horizontal_wrapped(|ui| {
+            let buttons = if Analysis::available() {
+                let title = if paired {
+                    "Analiza dwóch zmiennych"
+                } else {
+                    "Analiza jednej zmiennej"
+                };
+                let launch = ui.button("Analiza");
+                launch.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
+                let launch = launch.on_hover_text(title).clicked();
+                let multiple = ui.button("Próby");
+                let title = "Analiza wielu prób";
+                multiple.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
+                let multiple = multiple.on_hover_text(title).clicked();
+                // Reserve the close slot so opening the summary cannot move the grid.
+                let close = ui.add_visible(analysis_open, eframe::egui::Button::new("×"));
+                let close = analysis_open && {
+                    let title = "Zamknij podsumowanie";
+                    close.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
+                    close.on_hover_text(title).clicked()
+                };
+                (launch, multiple, close)
             } else {
-                "Analiza jednej zmiennej"
-            };
-            let launch = ui.button("Analiza");
-            launch.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
-            let launch = launch.on_hover_text(title).clicked();
-            let multiple = ui.button("Próby");
-            let title = "Analiza wielu prób";
-            multiple.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
-            let multiple = multiple.on_hover_text(title).clicked();
-            // Reserve the close slot so opening the summary cannot move the grid.
-            let close = ui.add_visible(analysis_open, eframe::egui::Button::new("×"));
-            let close = analysis_open && {
-                let title = "Zamknij podsumowanie";
-                close.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
-                close.on_hover_text(title).clicked()
+                (false, false, false)
             };
             ui.heading(label(Label::SpreadsheetView));
             let editor = app
@@ -62,13 +83,11 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
                 .as_mut()
                 .expect("spreadsheet selection");
             ui.checkbox(&mut editor.range_extension_armed, "Zaznacz zakres");
-            (launch, multiple, close)
+            buttons
         })
-        .inner
-    } else {
-        ui.heading(label(Label::SpreadsheetView));
-        (false, false, false)
-    };
+        .inner;
+    modes::dialog(app, ui);
+    trace::dialog(app, ui);
     crate::app::file_notices(app, ui);
 
     let editor = app
@@ -77,14 +96,25 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
         .expect("spreadsheet selection");
     let selected = editor.selected;
     let focus = std::mem::take(&mut editor.focus);
-    let error = editor.error.as_deref();
     let input_id = ui.make_persistent_id("spreadsheet_input");
     if focus {
         ui.memory_mut(|memory| memory.request_focus(input_id));
     }
+    keys::handle(app, ui, input_id);
+    let selected = app
+        .spreadsheet_editor
+        .as_ref()
+        .map_or(selected, |editor| editor.selected);
     let response = ui
         .horizontal(|ui| {
             ui.label(selected.label());
+            modes::menus(app, ui);
+            keys::menu(app, ui);
+            trace::button(app, ui);
+            let editor = app
+                .spreadsheet_editor
+                .as_mut()
+                .expect("spreadsheet selection");
             let mut text = TextEdit::load_state(ui.ctx(), input_id).unwrap_or_default();
             if focus {
                 use eframe::egui::text::{CCursor, CCursorRange};
@@ -99,14 +129,25 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
                     .id(input_id)
                     .hint_text(label(Label::SpreadsheetInput))
                     .char_limit(MAX_INPUT_BYTES)
+                    // Tab moves along the row; Escape leaves the sheet.
+                    .lock_focus(true)
                     .desired_width(f32::INFINITY),
             )
         })
         .inner;
     response
         .widget_info(|| WidgetInfo::labeled(Role::TextInput, true, label(Label::SpreadsheetInput)));
+    if response.clicked() || response.drag_started() {
+        if let Some(editor) = &mut app.spreadsheet_editor {
+            editor.editing = true;
+        }
+    }
     let enter = (response.has_focus() || response.lost_focus())
         && ui.input(|input| input.key_pressed(Key::Enter));
+    let error = app
+        .spreadsheet_editor
+        .as_ref()
+        .and_then(|editor| editor.error.as_deref());
     if let Some(error) = error {
         ui.colored_label(
             theme::ERROR,
@@ -129,7 +170,10 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
         None
     };
     let clicked = if sheet.width() > HEADER_WIDTH && sheet.height() > HEADER_HEIGHT {
-        let reveal = std::mem::take(&mut app.spreadsheet_editor.as_mut().unwrap().reveal);
+        let editor = app.spreadsheet_editor.as_mut().unwrap();
+        let end = std::mem::take(&mut editor.reveal_end).then_some(editor.selection.end);
+        let active = std::mem::take(&mut editor.reveal).then_some(editor.selected);
+        let reveal = end.or(active);
         let mut grid_ui = ui.new_child(UiBuilder::new().id_salt("sheet").max_rect(sheet));
         grid_ui.set_clip_rect(sheet);
         grid(app, &mut grid_ui, selected, reveal)
@@ -147,6 +191,7 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
             let _ = analysis.refresh_active(construction);
         }
     }
+    keys::popup(app, ui);
     if enter {
         app.submit_spreadsheet_input();
         ui.ctx().request_repaint();
@@ -162,14 +207,46 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui) {
         ui.ctx().request_repaint();
     } else if let Some(action) = clicked {
         match action {
-            GridAction::Select(address, true) => app.extend_spreadsheet_selection(address),
+            GridAction::Select(address, true) => {
+                app.extend_spreadsheet_selection(address);
+                app.finish_spreadsheet_function();
+            }
             GridAction::Select(address, false) => {
-                app.cancel_spreadsheet_range_extension();
-                if app.commit_spreadsheet_input() {
-                    app.select_spreadsheet_cell(address);
+                let keep = app
+                    .spreadsheet_editor
+                    .as_ref()
+                    .is_some_and(|editor| editor.auto_target.is_some());
+                if keep {
+                    app.select_spreadsheet_range(Selection::cells(address, address));
+                    app.finish_spreadsheet_function();
+                } else {
+                    app.cancel_spreadsheet_range_extension();
+                    if app.commit_spreadsheet_input() {
+                        app.select_spreadsheet_cell(address);
+                    }
                 }
             }
-            GridAction::Fill(target) => app.drag_spreadsheet_cell(selected, target),
+            GridAction::Range(selection, finished) => {
+                let same = app.spreadsheet_selection().is_some_and(|old| {
+                    (old.anchor, old.end, old.kind)
+                        == (selection.anchor, selection.end, selection.kind)
+                });
+                if !same {
+                    app.select_spreadsheet_range(selection);
+                }
+                if finished {
+                    app.finish_spreadsheet_function();
+                }
+            }
+            GridAction::Fill(target) => app.fill_spreadsheet(target),
+            GridAction::FillDown => app.fill_spreadsheet_down(),
+            GridAction::Toggle(address) => app.toggle_spreadsheet_cell(address),
+            GridAction::Menu(selection, at) => {
+                if let Some(selection) = selection {
+                    app.select_spreadsheet_range(selection);
+                }
+                keys::open_popup(ui, at);
+            }
         }
         ui.ctx().request_repaint();
     }
@@ -375,30 +452,45 @@ fn show_statistic_rows(ui: &mut Ui, c: &Construction, names: &[&str], rows: &[f6
     });
 }
 
-fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridAction> {
+fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: Option<Address>) -> Option<GridAction> {
     let mut clicked = None;
     let c = app.wb.construction();
     let editor = app.spreadsheet_editor.as_ref().unwrap();
     let selection = editor.selection;
-    let extend = Analysis::available()
-        && ui.input(|input| {
-            input.modifiers.shift || (editor.range_extension_armed && input.modifiers.is_none())
-        });
+    let extend = ui.input(|input| {
+        input.modifiers.shift || (editor.range_extension_armed && input.modifiers.is_none())
+    });
+    // A finger scrolls the sheet; a mouse selects and scrolls by the wheel.
+    let mouse = !ui.input(|input| input.has_touch_screen());
     let font = FontId::proportional(13.0);
     let layout = app.wb.spreadsheet_grid();
+    let view = layout.layout;
+    let header_width = if view.row_header { HEADER_WIDTH } else { 0.0 };
+    let header_height = if view.column_header {
+        HEADER_HEIGHT
+    } else {
+        0.0
+    };
+    // egui hides the bars of both directions or of none.
+    let bars = if view.horizontal_bar || view.vertical_bar {
+        ScrollBarVisibility::VisibleWhenNeeded
+    } else {
+        ScrollBarVisibility::AlwaysHidden
+    };
     ScrollArea::both()
         .id_salt("spreadsheet_grid")
+        .scroll_bar_visibility(bars)
         .auto_shrink([false, false])
         .min_scrolled_height(0.0)
         .animated(false)
         .show_viewport(ui, |ui, viewport| {
             let origin = ui.cursor().min;
             ui.set_min_size(vec2(
-                HEADER_WIDTH + layout.columns.edge(MAX_COLUMNS),
-                HEADER_HEIGHT + layout.rows.edge(MAX_ROWS),
+                header_width + layout.columns.edge(MAX_COLUMNS),
+                header_height + layout.rows.edge(MAX_ROWS),
             ));
-            let col_at = |x: f32| layout.columns.cell_at(x - HEADER_WIDTH);
-            let row_at = |y: f32| layout.rows.cell_at(y - HEADER_HEIGHT);
+            let col_at = |x: f32| layout.columns.cell_at(x - header_width);
+            let row_at = |y: f32| layout.rows.cell_at(y - header_height);
             let cols = col_at(viewport.left())..=col_at(viewport.right());
             let rows = row_at(viewport.top())..=row_at(viewport.bottom());
             let cell_rect = |column: u16, row: u16| {
@@ -406,14 +498,15 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
                 let top = layout.rows.edge(row - 1);
                 let right = layout.columns.edge(column);
                 let bottom = layout.rows.edge(row);
-                let body = origin + vec2(HEADER_WIDTH, HEADER_HEIGHT);
+                let body = origin + vec2(header_width, header_height);
                 Rect::from_min_max(body + vec2(left, top), body + vec2(right, bottom))
             };
             let clip = ui.clip_rect();
-            let selected_rect = cell_rect(selected.column, selected.row);
-            if reveal && !clip.contains_rect(selected_rect) {
-                ui.scroll_to_rect(selected_rect, None);
-                ui.ctx().request_repaint();
+            if let Some(cell) = reveal.map(|cell| cell_rect(cell.column, cell.row)) {
+                if !clip.contains_rect(cell) {
+                    ui.scroll_to_rect(cell, None);
+                    ui.ctx().request_repaint();
+                }
             }
             let header_y = clip.top();
             let header_x = clip.left();
@@ -421,7 +514,7 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
             painter.rect_filled(
                 Rect::from_min_size(
                     pos2(clip.left(), header_y),
-                    vec2(clip.width(), HEADER_HEIGHT),
+                    vec2(clip.width(), header_height),
                 ),
                 0.0,
                 theme::TOOLBAR_BG,
@@ -429,15 +522,15 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
             painter.rect_filled(
                 Rect::from_min_size(
                     pos2(header_x, clip.top()),
-                    vec2(HEADER_WIDTH, clip.height()),
+                    vec2(header_width, clip.height()),
                 ),
                 0.0,
                 theme::TOOLBAR_BG,
             );
             for column in cols.clone() {
                 let header = cell_rect(column, 1);
-                let pos = pos2(header.center().x, header_y + HEADER_HEIGHT / 2.0);
-                if pos.x >= header_x + HEADER_WIDTH {
+                let pos = pos2(header.center().x, header_y + header_height / 2.0);
+                if view.column_header && pos.x >= header_x + header_width {
                     painter.text(
                         pos,
                         Align2::CENTER_CENTER,
@@ -446,13 +539,69 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
                         theme::MUTED,
                     );
                 }
+                let hit =
+                    Rect::from_x_y_ranges(header.x_range(), header_y..=header_y + header_height)
+                        .intersect(Rect::everything_right_of(header_x + header_width));
+                let address = Address { column, row: 1 };
+                let kind = SelectionKind::Columns;
+                let name = || format!("Kolumna {}", Address::column_name(column));
+                if let Some(action) = header_action(ui, hit, selection, address, kind, name) {
+                    clicked = Some(action);
+                }
             }
-            let body = Rect::from_min_max(clip.min + vec2(HEADER_WIDTH, HEADER_HEIGHT), clip.max);
+            let corner = Rect::from_min_size(clip.min, vec2(header_width, header_height));
+            let response = ui.interact(corner, ui.make_persistent_id("select_all"), Sense::click());
+            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Zaznacz wszystko"));
+            if response.clicked() {
+                clicked = Some(GridAction::Range(
+                    Selection {
+                        kind: SelectionKind::All,
+                        ..Selection::cells(
+                            Address { column: 1, row: 1 },
+                            Address {
+                                column: MAX_COLUMNS,
+                                row: MAX_ROWS,
+                            },
+                        )
+                    },
+                    true,
+                ));
+            }
+            let body = Rect::from_min_max(clip.min + vec2(header_width, header_height), clip.max);
             let painter = painter.with_clip_rect(body);
+            if mouse {
+                let response = ui.interact(body, ui.make_persistent_id("cells"), Sense::drag());
+                let at = |pos: eframe::egui::Pos2| {
+                    let delta = body.clamp(pos) - origin;
+                    Address::new(col_at(delta.x), row_at(delta.y))
+                };
+                let ends =
+                    ui.input(|input| input.pointer.press_origin().zip(input.pointer.latest_pos()));
+                // A press that has not moved yet is a click on its cell.
+                let moved = response.id.with("moved");
+                if response.dragged() && ui.input(|input| input.pointer.is_decidedly_dragging()) {
+                    ui.data_mut(|data| data.insert_temp(moved, true));
+                    if let Some((anchor, end)) = ends.and_then(|(a, b)| at(a).zip(at(b))) {
+                        clicked = Some(GridAction::Range(Selection::cells(anchor, end), false));
+                    }
+                } else if response.drag_stopped()
+                    && ui
+                        .data_mut(|data| data.remove_temp::<bool>(moved))
+                        .is_some()
+                {
+                    clicked = Some(GridAction::Range(selection, true));
+                }
+            }
             let (first, last) = selection.bounds();
-            let highlight = cell_rect(first.column, first.row)
-                .union(cell_rect(last.column, last.row))
-                .intersect(body);
+            let mut highlight =
+                cell_rect(first.column, first.row).union(cell_rect(last.column, last.row));
+            if matches!(selection.kind, SelectionKind::Columns | SelectionKind::All) {
+                (highlight.min.y, highlight.max.y) = (body.min.y, body.max.y);
+            }
+            if matches!(selection.kind, SelectionKind::Rows | SelectionKind::All) {
+                (highlight.min.x, highlight.max.x) = (body.min.x, body.max.x);
+            }
+            let highlight = highlight.intersect(body);
             if highlight.is_positive() {
                 painter.rect_filled(highlight, 0.0, theme::TOOLBAR_BG);
             }
@@ -471,14 +620,23 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
                     painter.hline(body.x_range(), row_rect.bottom() - 0.5, edge);
                 }
                 let y = row_rect.center().y;
-                if y >= header_y + HEADER_HEIGHT {
+                if view.row_header && y >= header_y + header_height {
                     ui.painter().text(
-                        pos2(header_x + HEADER_WIDTH / 2.0, y),
+                        pos2(header_x + header_width / 2.0, y),
                         Align2::CENTER_CENTER,
                         row.to_string(),
                         font.clone(),
                         theme::MUTED,
                     );
+                }
+                let hit =
+                    Rect::from_x_y_ranges(header_x..=header_x + header_width, row_rect.y_range())
+                        .intersect(Rect::everything_below(body.top()));
+                let address = Address { column: 1, row };
+                let kind = SelectionKind::Rows;
+                let name = || format!("Wiersz {row}");
+                if let Some(action) = header_action(ui, hit, selection, address, kind, name) {
+                    clicked = Some(action);
                 }
                 for column in cols.clone() {
                     let address = Address { column, row };
@@ -491,49 +649,111 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
                         ui.interact(hit, ui.make_persistent_id((column, row)), Sense::click());
                     let active = selection.contains(address);
                     let shown = app.wb.spreadsheet_display(address);
+                    let format = layout
+                        .formats
+                        .as_ref()
+                        .map_or_else(CellFormat::default, |formats| formats.get(address));
+                    let id = c.spreadsheet_cell(address);
+                    let boolean =
+                        id.filter(|&id| view.special_editor && c.kind(id) == Kind::Boolean);
+                    let free = boolean.and_then(|_| free_boolean(c, address));
+                    let response = match id {
+                        Some(_) if view.tooltips => response.on_hover_ui(|ui| {
+                            let input = c.spreadsheet_input(address).unwrap_or_default();
+                            ui.label(match input.strip_prefix('=') {
+                                Some(formula) => format!("{} = {formula}", address.label()),
+                                None => format!("{}: {input}", address.label()),
+                            });
+                        }),
+                        _ => response,
+                    };
                     response.widget_info(|| {
                         let mut info =
                             WidgetInfo::selected(Role::Button, true, active, address.label());
                         info.current_text_value = Some(shown.clone());
                         info
                     });
-                    if response.clicked() {
+                    if response.clicked() && free.is_some() && !extend {
+                        clicked = Some(GridAction::Toggle(address));
+                    } else if response.clicked() {
                         clicked = Some(GridAction::Select(address, extend));
+                    } else if response.secondary_clicked() {
+                        let keep = selection.contains(address);
+                        clicked = response.interact_pointer_pos().map(|at| {
+                            let cell = Selection::cells(address, address);
+                            GridAction::Menu((!keep).then_some(cell), at)
+                        });
                     }
-                    if !shown.is_empty()
-                        && rect.right() <= body.right() + 2.0
-                        && rect.center().y <= body.bottom() - 5.0
-                    {
-                        painter.with_clip_rect(hit).text(
-                            pos2(rect.right() - 5.0, rect.center().y),
-                            Align2::RIGHT_CENTER,
-                            shown,
-                            font.clone(),
-                            theme::TEXT,
-                        );
+                    let painter = painter.with_clip_rect(hit);
+                    cell::background(&painter, rect, format, active);
+                    if let Some(id) = boolean {
+                        let checked = c.value(id) == Value::Number(1.0);
+                        cell::checkbox(&painter, rect.center(), checked, free.is_some());
+                    } else if !shown.is_empty() && rect.center().y <= body.bottom() - 5.0 {
+                        let text = id.is_some_and(|id| c.kind(id) == Kind::Text);
+                        let align = format.align.unwrap_or(if text {
+                            CellAlign::Left
+                        } else {
+                            CellAlign::Right
+                        });
+                        // a number cut at its start would read as another one
+                        if align == CellAlign::Left || rect.right() <= body.right() + 2.0 {
+                            cell::text(&painter, rect, shown, &font, align, format);
+                        }
                     }
+                    cell::borders(&painter, rect, format);
                 }
             }
-            if c.spreadsheet_cell(selected).is_some() {
-                let corner = selected_rect.right_bottom() - vec2(5.0, 5.0);
+            if let Some(waiting) = editor.auto_target {
+                let frame = cell_rect(waiting.target.column, waiting.target.row).intersect(body);
+                if frame.is_positive() {
+                    painter.rect_stroke(
+                        frame,
+                        0.0,
+                        Stroke::new(1.5, theme::MUTED),
+                        eframe::egui::StrokeKind::Inside,
+                    );
+                }
+            }
+            let (first, last) = selection.bounds();
+            let fillable = selection.kind == SelectionKind::Cells
+                && (first != last || c.spreadsheet_cell(selected).is_some());
+            if fillable {
+                let corner = cell_rect(last.column, last.row).right_bottom() - vec2(5.0, 5.0);
                 let handle = Rect::from_center_size(corner, vec2(8.0, 8.0));
                 if body.contains_rect(handle) {
                     let response = ui.interact(
                         handle,
                         ui.make_persistent_id("spreadsheet_fill_handle"),
-                        Sense::drag(),
+                        Sense::click_and_drag(),
                     );
                     response.widget_info(|| {
                         WidgetInfo::labeled(Role::Button, true, label(Label::SpreadsheetFill))
                     });
-                    if response.drag_stopped() {
-                        if let Some(pos) =
-                            ui.ctx().pointer_latest_pos().filter(|p| body.contains(*p))
-                        {
+                    let pointed = ui
+                        .ctx()
+                        .pointer_latest_pos()
+                        .filter(|pos| body.contains(*pos))
+                        .and_then(|pos| {
                             let delta = pos - origin;
-                            if let Some(target) = Address::new(col_at(delta.x), row_at(delta.y)) {
-                                clicked = Some(GridAction::Fill(target));
-                            }
+                            Address::new(col_at(delta.x), row_at(delta.y))
+                        });
+                    if response.double_clicked() {
+                        clicked = Some(GridAction::FillDown);
+                    } else if response.drag_stopped() {
+                        clicked = pointed.map(GridAction::Fill);
+                    } else if response.dragged() {
+                        if let Some((from, to)) = pointed.and_then(|to| fill_target(selection, to))
+                        {
+                            let target = cell_rect(from.column, from.row)
+                                .union(cell_rect(to.column, to.row))
+                                .intersect(body);
+                            painter.rect_stroke(
+                                target,
+                                0.0,
+                                Stroke::new(1.5, theme::MUTED),
+                                eframe::egui::StrokeKind::Inside,
+                            );
                         }
                     }
                     painter.rect_filled(handle, 1.0, theme::TEXT);
@@ -541,4 +761,37 @@ fn grid(app: &App, ui: &mut Ui, selected: Address, reveal: bool) -> Option<GridA
             }
         });
     clicked
+}
+
+/// A header selects its column or row, and Shift the ones up to it.
+fn header_action(
+    ui: &Ui,
+    hit: Rect,
+    selection: Selection,
+    address: Address,
+    kind: SelectionKind,
+    name: impl Fn() -> String,
+) -> Option<GridAction> {
+    if !hit.is_positive() {
+        return None;
+    }
+    let id = ui.make_persistent_id(("header", address.column, address.row, kind as u8));
+    let response = ui.interact(hit, id, Sense::click());
+    let active = selection.kind == SelectionKind::All
+        || (selection.kind == kind && selection.contains(address));
+    response.widget_info(|| WidgetInfo::selected(Role::Button, true, active, name()));
+    let one = Selection {
+        kind,
+        ..Selection::cells(address, address)
+    };
+    if response.clicked() {
+        let extend = ui.input(|input| input.modifiers.shift) && selection.kind == kind;
+        let anchor = if extend { selection.anchor } else { address };
+        return Some(GridAction::Range(Selection { anchor, ..one }, true));
+    }
+    if response.secondary_clicked() {
+        let at = response.interact_pointer_pos()?;
+        return Some(GridAction::Menu((!active).then_some(one), at));
+    }
+    None
 }

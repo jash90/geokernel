@@ -383,6 +383,8 @@ final class Session {
         Set<String> observed = new TreeSet<>();
         Set<String> observedVisibility = new TreeSet<>();
         TabularRange analysisRange = null;
+        SpreadsheetModes modes = null;
+        SpreadsheetTraces traces = null;
         try {
             for (Object entry : actions) {
                 Map<?, ?> action = (Map<?, ?>) entry;
@@ -446,7 +448,20 @@ final class Session {
                             throw new IllegalArgumentException("expected a finite row or column of at most 256 cells");
                         }
                     }
-                    default -> throw new IllegalArgumentException("unknown spreadsheet action: " + action);
+                    default -> {
+                        if (((String) action.get("action")).startsWith("trace")) {
+                            traces = traces == null ? new SpreadsheetTraces(app) : traces;
+                            if (traces.apply(action)) {
+                                break;
+                            }
+                        }
+                        if (modes == null) {
+                            modes = new SpreadsheetModes(app);
+                        }
+                        if (!modes.apply(action)) {
+                            throw new IllegalArgumentException("unknown spreadsheet action: " + action);
+                        }
+                    }
                 }
                 Map<String, Object> outputs = new LinkedHashMap<>();
                 for (String label : observed) {
@@ -473,6 +488,16 @@ final class Session {
                         visible.put(label, kernel.lookupLabel(label).isEuclidianVisible());
                     }
                     step.put("visible", visible);
+                }
+                if (traces != null) {
+                    traces.record(step);
+                }
+                if (modes != null) {
+                    modes.record(step);
+                    for (Object label : (List<?>) step.get("labels")) {
+                        GeoElement geo = kernel.lookupLabel((String) label);
+                        outputs.put((String) label, describe(geo, schemaType(geo)));
+                    }
                 }
                 step.put("cells", spreadsheetCells(kernel.getConstruction()));
                 step.put("outputs", outputs);

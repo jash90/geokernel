@@ -1,0 +1,219 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-blockimport-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9",
+          "cells": { "A1": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D9",
+          "input": "3",
+          "cells": { "A1": "9", "D9": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "=D9",
+          "cells": { "A1": "9", "D9": "3", "E1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "import",
+          "input": "1,2\u000a3,4\u000a",
+          "csv": true,
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "E1": "D9" },
+          "shown": {},
+          "cells": { "A1": "9", "D9": "3", "E1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "import",
+          "input": "a\u0009b\u000a1\u00092,5\u000a",
+          "csv": true,
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "a", "A2": "1", "B1": "b", "B2": "2.5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "import",
+          "input": "a;b\u000a1;2\u000a",
+          "csv": true,
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "a;b", "A2": "1;2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9",
+          "cells": { "A1": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "8",
+          "cells": { "A1": "9", "B1": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C5",
+          "input": "7",
+          "cells": { "A1": "9", "B1": "8", "C5": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "9", "B1": "8", "C5": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "import",
+          "input": "1,2\u000a3,4",
+          "csv": true,
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "import",
+          "input": "name,\"x, y\"\u000a\"c\",0.5\u000a",
+          "csv": true,
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "name", "A2": "c", "B1": "x, y", "B2": "0.5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9",
+          "cells": { "A1": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "import",
+          "input": "\u000a",
+          "csv": true,
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

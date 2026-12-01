@@ -19,6 +19,7 @@ mod look;
 pub mod model;
 pub mod replay;
 pub mod report;
+mod sheet;
 pub mod table;
 pub mod tpairs;
 

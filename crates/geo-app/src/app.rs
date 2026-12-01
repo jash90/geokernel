@@ -18,6 +18,10 @@ use std::path::Path;
 
 /// Opens a script or construction file into the window.
 fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
+    if geo_app_core::spreadsheet::is_table_file(path) {
+        app.import_spreadsheet_file(path);
+        return;
+    }
     match crate::cli::load_into(&mut app.wb, path) {
         Ok(()) => {
             app.load_error = None;
@@ -118,6 +122,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         app.input_box_edit = None;
         app.gesture.stop();
         app.cancel_spreadsheet_range_extension();
+        app.cancel_spreadsheet_function();
     }
     if app.protocol.menu_open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         return;

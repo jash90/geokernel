@@ -521,6 +521,12 @@ impl<'a> Writer<'a> {
         if let Some(properties) = saved.and_then(|s| s.preserved.as_deref()) {
             self.properties(id, properties, class, false)?;
         }
+        let trace = self.presentation.traces.as_ref();
+        if let Some(trace) = trace.and_then(|traces| traces.get(c.label(id))) {
+            let attributes = trace.attributes();
+            let attributes: Vec<_> = attributes.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            self.xml.tag("spreadsheetTrace", &attributes)?;
+        }
         self.xml.buffer.push_str("</element>\n");
         Ok(())
     }
@@ -537,6 +543,7 @@ impl<'a> Writer<'a> {
                 && (tag.name == "eigenvectors") == before_matrix
                 // the coordinate style of the construction is written by `coordinate_style`
                 && tag.name != "coordStyle"
+                && (tag.name != "spreadsheetTrace" || self.presentation.traces.is_none())
         }) {
             self.property(id, tag)?;
         }

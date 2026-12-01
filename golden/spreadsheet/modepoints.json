@@ -1,0 +1,940 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-modepoints-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B3",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": -5.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "20",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "20", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 20.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 20.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": -5.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": -5.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "C": "(A3, B3)", "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": -5.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B3",
+          "right_to_left": true,
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "A": "(B1, A1)", "B": "(B2, A2)", "C": "(B3, A3)", "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+            "B": { "type": "point", "defined": true, "x": 7.0, "y": 2.0 },
+            "C": { "type": "point", "defined": true, "x": -5.0, "y": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+                { "type": "point", "defined": true, "x": 7.0, "y": 2.0 },
+                { "type": "point", "defined": true, "x": -5.0, "y": 3.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "-5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B3",
+          "by_value": true,
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": -5.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "9", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "-5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": -5.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": -5.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "2", "C1": "3", "D1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "C1": "3", "D1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "6",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "D1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7", "D1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "8",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7", "D1": "4", "D2": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "D2",
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, A2)", "B": "(B1, B2)", "C": "(C1, C2)", "D": "(D1, D2)", "l1": "{A, B, C, D}" },
+          "shown": { "A": true, "B": true, "C": true, "D": true, "l1": true },
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7", "D1": "4", "D2": "8" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": 7.0 },
+            "D": { "type": "point", "defined": true, "x": 4.0, "y": 8.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 6.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": 7.0 },
+                { "type": "point", "defined": true, "x": 4.0, "y": 8.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "6",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "C2",
+          "right_to_left": true,
+          "labels": [
+            "A",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "A": "(A2, A1)", "B": "(B2, B1)", "C": "(C2, C1)", "l1": "{A, B, C}" },
+          "shown": { "A": true, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "5", "B1": "2", "B2": "6", "C1": "3", "C2": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+            "B": { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+            "C": { "type": "point", "defined": true, "x": 7.0, "y": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+                { "type": "point", "defined": true, "x": 6.0, "y": 2.0 },
+                { "type": "point", "defined": true, "x": 7.0, "y": 3.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "3", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "4",
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "l1": "{A, B}" },
+          "shown": { "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+                { "type": "point", "defined": true, "x": 3.0, "y": 4.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "text",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B3": "text" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "5",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "text" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B4",
+          "input": "6",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "text", "B4": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B5",
+          "labels": [
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A4, B4)", "l1": "{A, B}" },
+          "shown": { "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "5", "B1": "4", "B3": "text", "B4": "6" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "B": { "type": "point", "defined": true, "x": 5.0, "y": 6.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 5.0, "y": 6.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=45°",
+          "cells": { "A1": "1", "B1": "45°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "45°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "B1": "45°", "B2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "A",
+            "B",
+            "l1"
+          ],
+          "definitions": { "A": "(A1, B1)", "B": "(A2, B2)", "l1": "{A, B}" },
+          "shown": { "A": true, "B": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "45°", "B2": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.7853981633974483 },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 0.7853981633974483 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-modepoints-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": [
+            "A"
+          ],
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "list1 = {1}",
+          "observe": [
+            "list1"
+          ],
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+            "list1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "A",
+            "list1",
+            "B",
+            "C",
+            "l1"
+          ],
+          "definitions": { "B": "(A1, B1)", "C": "(A2, B2)", "l1": "{B, C}" },
+          "shown": { "A": true, "list1": false, "B": true, "C": true, "l1": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+            "list1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 }
+              ]
+            },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "C": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "create",
+          "mode": "list_of_points",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [
+            "A",
+            "list1",
+            "B",
+            "C",
+            "l1",
+            "D",
+            "E",
+            "l2"
+          ],
+          "definitions": { "B": "(A1, B1)", "C": "(A2, B2)", "l1": "{B, C}", "D": "(A1, B1)", "E": "(A2, B2)", "l2": "{D, E}" },
+          "shown": { "A": true, "list1": false, "B": true, "C": true, "l1": true, "D": true, "E": true, "l2": true },
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+            "list1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 }
+              ]
+            },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "C": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            },
+            "D": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+            "E": { "type": "point", "defined": true, "x": 2.0, "y": 7.0 },
+            "l2": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 7.0 }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

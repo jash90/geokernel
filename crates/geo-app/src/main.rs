@@ -43,6 +43,10 @@ fn main() -> eframe::Result {
         }
     };
     let (wb, load_error, source_path) = match script {
+        // the window imports it
+        Some(path) if geo_app_core::spreadsheet::is_table_file(&path) => {
+            (Workbench::default(), None, Some(path))
+        }
         Some(path) => {
             let mut wb = Workbench::default();
             let result = cli::load_into(&mut wb, &path);

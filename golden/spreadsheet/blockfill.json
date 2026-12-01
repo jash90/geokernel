@@ -1,0 +1,1768 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-blockfill-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1",
+          "cells": { "A1": "2", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=$A1+A$1+$A$1",
+          "cells": { "A1": "2", "B1": "3", "C1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "10",
+          "cells": { "A1": "2", "A2": "10", "B1": "3", "C1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "20",
+          "cells": { "A1": "2", "A2": "10", "A3": "20", "B1": "3", "C1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "C1",
+          "at": "B2",
+          "at_end": "C3",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1", "C1": "$A1 + A$1 + $A$1", "B2": "A2 + 1", "C2": "$A2 + A$1 + $A$1", "B3": "A3 + 1", "C3": "$A3 + A$1 + $A$1" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "10", "A3": "20", "B1": "3", "B2": "11", "B3": "21", "C1": "6", "C2": "14", "C3": "24" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "11",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1", "C1": "$A1 + A$1 + $A$1", "B2": "A2 + 1", "C2": "$A2 + A$1 + $A$1", "B3": "A3 + 1", "C3": "$A3 + A$1 + $A$1" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "11", "A3": "20", "B1": "3", "B2": "12", "B3": "21", "C1": "6", "C2": "15", "C3": "24" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1", "C1": "$A1 + A$1 + $A$1", "B2": "A2 + 1", "C2": "$A2 + A$1 + $A$1", "B3": "A3 + 1", "C3": "$A3 + A$1 + $A$1" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "10", "A3": "20", "B1": "3", "B2": "11", "B3": "21", "C1": "6", "C2": "14", "C3": "24" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1", "C1": "$A1 + A$1 + $A$1" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "10", "A3": "20", "B1": "3", "C1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1", "C1": "$A1 + A$1 + $A$1", "B2": "A2 + 1", "C2": "$A2 + A$1 + $A$1", "B3": "A3 + 1", "C3": "$A3 + A$1 + $A$1" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "10", "A3": "20", "B1": "3", "B2": "11", "B3": "21", "C1": "6", "C2": "14", "C3": "24" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1",
+          "cells": { "A1": "2", "A2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=$A1+A$1",
+          "cells": { "A1": "2", "A2": "3", "A3": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A2",
+          "target": "A3",
+          "at": "B2",
+          "at_end": "C3",
+          "labels": [],
+          "definitions": { "A2": "A1 + 1", "A3": "$A1 + A$1", "B2": "B1 + 1", "B3": "$A1 + B$1", "C2": "C1 + 1", "C3": "$A1 + C$1" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "3", "A3": "4", "B2": "?", "B3": "?", "C2": "?", "C3": "?" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "2",
+          "cells": { "A4": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B4",
+          "input": "=A4+1",
+          "cells": { "A4": "2", "B4": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "7",
+          "cells": { "A3": "7", "A4": "2", "B4": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "B4",
+          "target": "B4",
+          "at": "B2",
+          "at_end": "B3",
+          "labels": [],
+          "definitions": { "B4": "A4 + 1", "B2": "A2 + 1", "B3": "A3 + 1" },
+          "shown": {},
+          "cells": { "A3": "7", "A4": "2", "B2": "?", "B3": "8", "B4": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "2",
+          "cells": { "D1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=D1+1",
+          "cells": { "D1": "2", "D2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "5",
+          "cells": { "C1": "5", "D1": "2", "D2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "D2",
+          "target": "D2",
+          "at": "B2",
+          "at_end": "C2",
+          "labels": [],
+          "definitions": { "D2": "D1 + 1", "B2": "B1 + 1", "C2": "C1 + 1" },
+          "shown": {},
+          "cells": { "B2": "?", "C1": "5", "C2": "6", "D1": "2", "D2": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5",
+          "cells": { "A1": "1", "A2": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "9",
+          "cells": { "A1": "1", "A2": "5", "A3": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A3",
+          "at": "A4",
+          "at_end": "A6",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "5", "A3": "9", "A4": "9", "A5": "9", "A6": "9" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "1",
+          "cells": { "A4": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "5",
+          "cells": { "A4": "1", "A5": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "9",
+          "cells": { "A4": "1", "A5": "5", "A6": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A4",
+          "target": "A6",
+          "at": "A1",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "1", "A3": "1", "A4": "1", "A5": "5", "A6": "9" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "10",
+          "cells": { "A1": "1", "A2": "3", "B1": "10" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9",
+          "cells": { "A1": "1", "A2": "3", "B1": "10", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B2",
+          "at": "A3",
+          "at_end": "B6",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "5", "A4": "7", "A5": "9", "A6": "11", "B1": "10", "B2": "9", "B3": "8", "B4": "7", "B5": "6", "B6": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "7",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "7", "A3": "5", "A4": "7", "A5": "9", "A6": "11", "B1": "10", "B2": "9", "B3": "8", "B4": "7", "B5": "6", "B6": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "5", "A4": "7", "A5": "9", "A6": "11", "B1": "10", "B2": "9", "B3": "8", "B4": "7", "B5": "6", "B6": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "10", "B2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "5", "A4": "7", "A5": "9", "A6": "11", "B1": "10", "B2": "9", "B3": "8", "B4": "7", "B5": "6", "B6": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "1",
+          "cells": { "A5": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "3",
+          "cells": { "A5": "1", "A6": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A5",
+          "target": "A6",
+          "at": "A1",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "-7", "A2": "-5", "A3": "-3", "A4": "-1", "A5": "1", "A6": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "3",
+          "cells": { "A1": "1", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B1",
+          "at": "C1",
+          "at_end": "F1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "B1": "3", "C1": "5", "D1": "7", "E1": "9", "F1": "11" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "1",
+          "cells": { "E1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "F1",
+          "input": "4",
+          "cells": { "E1": "1", "F1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "E1",
+          "target": "F1",
+          "at": "A1",
+          "at_end": "D1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "-11", "B1": "-8", "C1": "-5", "D1": "-2", "E1": "1", "F1": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "0.1",
+          "cells": { "A1": "0.1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "0.35",
+          "cells": { "A1": "0.1", "A2": "0.35" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "0.1", "A2": "0.35", "A3": "0.6", "A4": "0.85", "A5": "1.1" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1^2",
+          "cells": { "A1": "2", "A2": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5",
+          "labels": [],
+          "definitions": { "A2": "A1²" },
+          "shown": {},
+          "cells": { "A1": "2", "A2": "4", "A3": "6", "A4": "8", "A5": "10" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3",
+          "labels": [],
+          "definitions": { "A2": "A1²" },
+          "shown": {},
+          "cells": { "A1": "3", "A2": "9", "A3": "6", "A4": "8", "A5": "10" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=(2,5)",
+          "cells": { "A1": "(1, 2)", "A2": "(2, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "(1, 2)", "A2": "(2, 5)", "A3": "(3, 8)", "A4": "(4, 11)", "A5": "(5, 14)" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=2x",
+          "cells": { "A1": "x²", "A2": "2x" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "x²", "A2": "2x", "A3": "2 * 2x - x²", "A4": "2 (2 * 2x - x²) - 2x" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "={1,2}",
+          "cells": { "A1": "{1, 2}" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={3,5}",
+          "cells": { "A1": "{1, 2}", "A2": "{3, 5}" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "{1, 2}", "A2": "{3, 5}", "A3": "{3, 5}", "A4": "{3, 5}", "A5": "{3, 5}" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={4,5}",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "{1, 2}", "A2": "{4, 5}", "A3": "{3, 5}", "A4": "{3, 5}", "A5": "{3, 5}" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "{1, 2}", "A2": "{3, 5}", "A3": "{3, 5}", "A4": "{3, 5}", "A5": "{3, 5}" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Vector((1,2))",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=Vector((2,5))",
+          "cells": { "A1": "(1, 2)", "A2": "(2, 5)" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": { "A1": "Vector((1, 2))", "A2": "Vector((2, 5))", "A3": "Vector((2, 5))", "A4": "Vector((2, 5))" },
+          "shown": {},
+          "cells": { "A1": "(1, 2)", "A2": "(2, 5)", "A3": "(2, 5)", "A4": "(2, 5)" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "={{1,2},{3,4}}",
+          "cells": { "A1": "{{1, 2}, {3, 4}}" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={{2,2},{5,4}}",
+          "cells": { "A1": "{{1, 2}, {3, 4}}", "A2": "{{2, 2}, {5, 4}}" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "{{1, 2}, {3, 4}}", "A2": "{{2, 2}, {5, 4}}", "A3": "{{2, 2}, {5, 4}}", "A4": "{{2, 2}, {5, 4}}" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "t",
+          "cells": { "A1": "1", "A2": "t" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "t", "A3": "t", "A4": "t" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B2",
+          "at": "A3",
+          "at_end": "B4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "2", "A4": "2", "B1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "50",
+          "cells": { "A1": "1", "A2": "2", "A4": "50" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "A4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A4": "50" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A6",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "50" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "50",
+          "cells": { "A1": "1", "A3": "50" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A3": "50" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A5",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "1", "A3": "50", "A4": "1", "A5": "1" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "9",
+          "cells": { "A1": "1", "A2": "2", "A3": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=A3+1",
+          "cells": { "A1": "1", "A2": "2", "A3": "9", "B3": "10" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": { "B3": "A3 + 1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "A4": "4", "B3": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B3": "A3 + 1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "9", "B3": "10" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9",
+          "cells": { "A1": "1", "A2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A2+1",
+          "cells": { "A1": "1", "A2": "9", "B2": "10" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": { "B2": "A2 + 1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "1", "A3": "1", "B2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B2": "A2 + 1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "9", "B2": "10" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A1+1",
+          "cells": { "B2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3",
+          "cells": { "A1": "3", "B2": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "B2",
+          "target": "B2",
+          "at": "B1",
+          "at_end": "B1",
+          "labels": [],
+          "definitions": { "B2": "A1 + 1", "B1": "A1 + 1" },
+          "shown": {},
+          "cells": { "A1": "3", "B1": "4", "B2": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "=B1+A1",
+          "cells": { "C2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3",
+          "cells": { "A1": "3", "C2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5",
+          "cells": { "A1": "3", "B1": "5", "C2": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "C2",
+          "target": "C2",
+          "at": "B2",
+          "at_end": "B2",
+          "labels": [],
+          "definitions": { "C2": "B1 + A1", "B2": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "3", "B1": "5", "B2": "8", "C2": "8" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc",
+          "cells": { "A1": "abc" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"x\" + B1",
+          "cells": { "A1": "abc", "A2": "x?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "abc", "A2": "x4", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "C1",
+          "at_end": "C1",
+          "labels": [],
+          "definitions": { "A2": "\"x\" + B1" },
+          "shown": {},
+          "cells": { "A1": "abc", "A2": "x4", "B1": "4", "C1": "abc" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A2",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4",
+          "labels": [],
+          "definitions": { "A2": "\"x\" + B1", "A3": "\"x\" + B2", "A4": "\"x\" + B3" },
+          "shown": {},
+          "cells": { "A1": "abc", "A2": "x4", "A3": "x?", "A4": "x?", "B1": "4", "C1": "abc" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=\"12\"",
+          "cells": { "A1": "12" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "12", "A2": "12", "A3": "12" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=true",
+          "cells": { "A1": "(1, 2)", "B1": "true" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "={1,2}",
+          "cells": { "A1": "(1, 2)", "B1": "true", "C1": "{1, 2}" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=x^2+1",
+          "cells": { "A1": "(1, 2)", "B1": "true", "C1": "{1, 2}", "D1": "x² + 1" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "D1",
+          "at": "A2",
+          "at_end": "D3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "(1, 2)", "A2": "(1, 2)", "A3": "(1, 2)", "B1": "true", "B2": "true", "B3": "true", "C1": "{1, 2}", "C2": "{1, 2}", "C3": "{1, 2}", "D1": "x² + 1", "D2": "x² + 1", "D3": "x² + 1" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=45°",
+          "cells": { "A1": "45°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "45°",
+          "cells": { "A1": "45°", "B1": "45°" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B1",
+          "at": "A2",
+          "at_end": "B3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "45°", "A2": "45°", "A3": "45°", "B1": "45°", "B2": "45°", "B3": "45°" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1.23456789012345",
+          "cells": { "A1": "1.23" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1.23", "A2": "1.23" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=Sum(A1:A2)",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "B1",
+          "at": "B2",
+          "at_end": "B2",
+          "labels": [],
+          "definitions": { "B1": "Sum(A1:A2)", "B2": "Sum(A2:A3)" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "3", "B2": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "10",
+          "labels": [],
+          "definitions": { "B1": "Sum(A1:A2)", "B2": "Sum(A2:A3)" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "10", "B1": "3", "B2": "12" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "={A1,A2}",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "{1, 2}" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "B1",
+          "at": "B2",
+          "at_end": "B2",
+          "labels": [],
+          "definitions": { "B1": "{A1, A2}", "B2": "{A2, A3}" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "{1, 2}", "B2": "{2, 3}" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=3x",
+          "cells": { "A1": "x²", "A2": "3x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1(2)",
+          "cells": { "A1": "x²", "A2": "3x", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "B1",
+          "at": "B2",
+          "at_end": "B2",
+          "labels": [],
+          "definitions": { "B1": "A1(2)", "B2": "A2(2)" },
+          "shown": {},
+          "cells": { "A1": "x²", "A2": "3x", "B1": "4", "B2": "6" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3",
+          "cells": { "A1": "1", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=(A1+C1)/2",
+          "cells": { "A1": "1", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "C1",
+          "at": "A2",
+          "at_end": "C3",
+          "labels": [],
+          "definitions": { "B1": "(A1 + C1) / 2", "B2": "(A2 + C2) / 2", "B3": "(A3 + C3) / 2" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "1", "A3": "1", "B1": "2", "B2": "2", "B3": "2", "C1": "3", "C2": "3", "C3": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3",
+          "cells": { "A1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "3", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": [
+            "A"
+          ],
+          "cells": { "A1": "3", "B1": "4" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5",
+          "cells": { "A1": "3", "A2": "5", "B1": "4" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "6",
+          "cells": { "A1": "3", "A2": "5", "B1": "4", "B2": "6" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Circle(A, A1)",
+          "cells": { "A1": "3", "A2": "5", "B1": "4", "B2": "6", "C1": "(x - 1)² + (y - 1)² = 9" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Sum({A1, B1})",
+          "cells": { "A1": "3", "A2": "5", "B1": "4", "B2": "6", "C1": "(x - 1)² + (y - 1)² = 9", "D1": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        },
+        {
+          "action": "fill",
+          "cell": "C1",
+          "target": "D1",
+          "at": "C2",
+          "at_end": "D2",
+          "labels": [
+            "A"
+          ],
+          "definitions": { "C1": "Circle(A, A1)", "D1": "Sum({A1, B1})", "C2": "Circle(A, A2)", "D2": "Sum({A2, B2})" },
+          "shown": { "A": true },
+          "cells": { "A1": "3", "A2": "5", "B1": "4", "B2": "6", "C1": "(x - 1)² + (y - 1)² = 9", "C2": "(x - 1)² + (y - 1)² = 25", "D1": "7", "D2": "11" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B1",
+          "at": "A2",
+          "at_end": "B3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B1": "4", "B2": "4", "B3": "4" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

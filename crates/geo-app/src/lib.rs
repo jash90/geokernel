@@ -88,9 +88,15 @@ impl Window {
         Window(app)
     }
 
-    /// Sets the source path used to seed the Save As dialog.
+    /// Sets the source path used to seed the Save As dialog. A table is
+    /// imported into the sheet instead.
     pub fn with_source_path(mut self, path: Option<std::path::PathBuf>) -> Self {
-        self.0.source_path = path;
+        match path {
+            Some(path) if geo_app_core::spreadsheet::is_table_file(&path) => {
+                self.0.import_spreadsheet_file(&path);
+            }
+            path => self.0.source_path = path,
+        }
         self
     }
 }

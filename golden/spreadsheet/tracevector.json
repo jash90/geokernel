@@ -1,0 +1,73 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-tracevector-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "v = Vector(A)",
+          "observe": [
+            "v"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "v",
+          "traces": {
+            "v": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(v)", "B1": "y(v)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              3,
+              4
+            ]
+          ],
+          "traces": {
+            "v": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 1, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(v)", "A2": "3", "B1": "y(v)", "B2": "4" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+            "v": { "type": "vector", "defined": true, "x": 3.0, "y": 4.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

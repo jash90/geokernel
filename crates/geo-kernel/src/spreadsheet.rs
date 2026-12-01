@@ -92,6 +92,31 @@ impl Reference {
         })
     }
 
+    /// `RelativeCopy.updateCellNameWithOffset`: a part that leaves the sheet
+    /// stays, and so does a column that would become the first one.
+    fn copied(self, columns: i32, rows: i32) -> Self {
+        let column = i32::from(self.address.column) + columns;
+        let row = i32::from(self.address.row) + rows;
+        let mut address = self.address;
+        if !self.fixed_column && (2..=i32::from(MAX_COLUMNS)).contains(&column) {
+            address.column = column as u16;
+        }
+        if !self.fixed_row && (1..=i32::from(MAX_ROWS)).contains(&row) {
+            address.row = row as u16;
+        }
+        Self { address, ..self }
+    }
+
+    fn text(self) -> String {
+        format!(
+            "{}{}{}{}",
+            if self.fixed_column { "$" } else { "" },
+            Address::column_name(self.address.column),
+            if self.fixed_row { "$" } else { "" },
+            self.address.row,
+        )
+    }
+
     fn shifted(self, columns: i16, rows: i16) -> Option<String> {
         let column = if self.fixed_column { 0 } else { columns };
         let row = if self.fixed_row { 0 } else { rows };
@@ -209,7 +234,11 @@ impl Construction {
                 self.format_display_number(length)
             }
             Value::Polygon { area } | Value::Sector { area } => self.format_display_number(area),
-            value => scalar_source(self, value, true).unwrap_or_else(|_| "?".into()),
+            value => scalar_source(self, value, true)
+                .ok()
+                .filter(|_| !matches!(self.kind(id), Kind::Function | Kind::FunctionNVar))
+                .or_else(|| self.object_text(id))
+                .unwrap_or_else(|| "?".into()),
         }
     }
 
@@ -273,6 +302,146 @@ impl Construction {
                 .map(Cow::Borrowed)
                 .unwrap_or_else(|| Cow::Owned(self.spreadsheet_value(id, false))),
         )
+    }
+}
+
+impl Construction {
+    /// A literal that has the present value of a cell, exactly, or with the
+    /// digits the sheet shows. `None` for kinds that have no literal.
+    pub fn spreadsheet_literal(&self, address: Address, rounded: bool) -> Option<String> {
+        self.object_literal(self.spreadsheet_cell(address)?, rounded)
+    }
+
+    /// The same for any object.
+    pub fn object_literal(&self, id: Id, rounded: bool) -> Option<String> {
+        let mut budget = MAX_SOURCE_BYTES;
+        if let Some(list) = self.elements(id) {
+            let format = if rounded {
+                Format::Degrees
+            } else {
+                Format::Source
+            };
+            return list_source(self, list, &mut budget, format).ok();
+        }
+        if let Some(text) = self.text(id) {
+            return Some(quoted(text));
+        }
+        match self.value(id) {
+            Value::Number(n) if self.kind(id) == Kind::Angle && n.is_finite() => {
+                let degrees = n.to_degrees();
+                Some(format!(
+                    "{}°",
+                    if rounded {
+                        self.format_display_number(degrees)
+                    } else {
+                        literal_number(degrees)
+                    }
+                ))
+            }
+            value => scalar_source(self, value, rounded).ok(),
+        }
+    }
+}
+
+impl Construction {
+    /// What a copy of the object a number of columns and rows away is
+    /// defined by: the value of a free object, or the definition with its
+    /// cell references moved (`RelativeCopy.doCopyNoStoringUndoInfo0`).
+    pub fn relative_source(&self, id: Id, columns: i32, rows: i32) -> Option<String> {
+        let free = self.def(id).is_free() || self.is_independent_text(id);
+        match self.construction_source(id).filter(|_| !free) {
+            Some(source) => map_references(source, |reference| {
+                Some(reference.copied(columns, rows).text())
+            })
+            .ok(),
+            None => {
+                let source = self.object_literal(id, false)?;
+                Some(if self.kind(id) == Kind::Vector {
+                    format!("Vector({source})")
+                } else {
+                    source
+                })
+            }
+        }
+    }
+}
+
+/// `source` with the cell references moved. The ends of a range stay: the
+/// reference reads a range by its addresses.
+pub fn move_references(
+    source: &str,
+    to: impl Fn(Address) -> Option<Address>,
+) -> Result<String, String> {
+    let tokens = expr::lex::tokens(source)?;
+    let mut moved = String::new();
+    let mut at = 0;
+    for (i, token) in tokens.iter().enumerate() {
+        let expr::lex::Tok::Name { text, .. } = &token.tok else {
+            continue;
+        };
+        let Some(reference) = Reference::parse(text) else {
+            continue;
+        };
+        let colon = |j: Option<usize>| {
+            j.and_then(|j| tokens.get(j))
+                .is_some_and(|t| matches!(t.tok, expr::lex::Tok::Colon))
+        };
+        let other = |j: Option<usize>| {
+            j.and_then(|j| tokens.get(j)).is_some_and(|t| {
+                matches!(&t.tok, expr::lex::Tok::Name { text, .. } if Reference::parse(text).is_some())
+            })
+        };
+        if (colon(Some(i + 1)) && other(Some(i + 2)))
+            || (colon(i.checked_sub(1)) && other(i.checked_sub(2)))
+        {
+            continue;
+        }
+        if let Some(address) = to(reference.address) {
+            moved.push_str(&source[at..token.start]);
+            moved.push_str(
+                &Reference {
+                    address,
+                    ..reference
+                }
+                .text(),
+            );
+            at = token.end;
+        }
+    }
+    moved.push_str(&source[at..]);
+    Ok(moved)
+}
+
+fn map_references(
+    source: &str,
+    to: impl Fn(Reference) -> Option<String>,
+) -> Result<String, String> {
+    let mut mapped = String::new();
+    let mut at = 0;
+    for token in expr::lex::tokens(source)? {
+        let expr::lex::Tok::Name { text, .. } = &token.tok else {
+            continue;
+        };
+        if let Some(replacement) = Reference::parse(text).and_then(&to) {
+            mapped.push_str(&source[at..token.start]);
+            mapped.push_str(&replacement);
+            at = token.end;
+        }
+    }
+    mapped.push_str(&source[at..]);
+    Ok(mapped)
+}
+
+/// The text between the quotes of a stored cell edit, if `source` is one.
+pub fn stored_input(source: &str) -> Option<String> {
+    let encoded = source.trim().strip_prefix("$cell(")?.strip_suffix(')')?;
+    let tokens = expr::lex::tokens(encoded).ok()?;
+    match &tokens[..] {
+        [expr::lex::Token {
+            tok: expr::lex::Tok::Text(input),
+            ..
+        }] => Some(input.to_string()),
+        _ => None,
     }
 }
 
@@ -929,6 +1098,11 @@ fn element_source(
             Ok(source)
         }
     }
+}
+
+/// The source of a number, exactly.
+pub fn literal(number: f64) -> String {
+    literal_number(number)
 }
 
 fn literal_number(number: f64) -> String {

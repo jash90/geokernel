@@ -531,6 +531,35 @@ result has a null value and a `non_finite` string (`NaN`, `Infinity`, or
 headlessly and checks construction membership after their temporary
 objects are removed. This action models the confirmed source in Classic.
 
+The toolbar modes and the block edits take the selection from `cell` to
+`target`. A `create` gives the `mode` (`list`, `list_of_points`, `matrix`,
+`table_text` or `polyline`) and the dialog's choices `by_value`,
+`by_column`, `right_to_left` and `transpose`. An `auto` gives the function
+`mode` (`sum`, `mean`, `count`, `min` or `max`) and `shift`; an
+`auto_target` fills the cell `at` from the selection. A `fix` fixes the
+cell. These steps also record `labels`, the objects that are not cells in
+construction order, `definitions` of the dependent objects, `shown`, the
+visibility of the labelled objects, and from then on `outputs` of all of
+them. The modes run on the shared processors of the reference.
+
+A `fill` drags the fill handle of the selection over the cells from `at` to
+`at_end`. `copy`, `cut` and `delete` act on the selection; a copy or a cut
+records the text of the `clipboard`. A `paste` writes the copied cells, or
+the text in `input`, at the selection. `insert_left`, `insert_right`,
+`insert_above`, `insert_below`, `delete_columns` and `delete_rows` move the
+cells beside the selection. An `import` without a cell replaces the sheet
+with the table in `input`; `csv` picks the reader of a comma separated file.
+
+A `trace` starts to trace `object`, at `start_column` and `start_row`
+(numbered from zero) when they are given. A `trace_option` sets the option
+`mode` (`column_reset`, `row_limit`, `show_label`, `trace_list`, `copy`,
+`start_row` or `rows`) to `value`. `trace_erase`, `trace_remove` and
+`trace_pause` (with `value`) act on the traces. A `trace_move` drags
+`object` through `samples` in one drag; a `trace_animate` moves a number
+through them as animation frames. The first of these steps and those after
+it record `traces`, the attributes of the `<spreadsheetTrace>` element of
+each traced object without the defaults.
+
 Each action records `cells`, the occupied canonical addresses mapped to
 the strings drawn by the reference spreadsheet. An absent cell is absent
 from this map. The strings are compared exactly, including rounding and

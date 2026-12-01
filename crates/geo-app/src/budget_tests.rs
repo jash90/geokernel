@@ -1504,6 +1504,40 @@ fn a_thousand_spreadsheet_cells_fit_the_frame_budget() {
 }
 
 #[test]
+fn a_traced_drag_does_not_grow_past_its_row_limit() {
+    use geo_app_core::spreadsheet::TraceOption;
+    let mut w = Window::with("n = Slider(0, 100, 1)\nm = n^2", String::new());
+    w.app.show_spreadsheet = true;
+    for label in ["n", "m"] {
+        w.app.wb.add_trace(label, None).unwrap();
+        for option in [TraceOption::Rows(10), TraceOption::RowLimit(true)] {
+            w.app.wb.set_trace_option(label, option).unwrap();
+        }
+    }
+    w.app.wb.begin_gesture();
+    let mut frame = |value: u32| {
+        let n = w.app.wb.construction().id("n").unwrap();
+        assert!(w.app.wb.set_number(n, f64::from(value)));
+        w.step(Vec::new());
+        w.step(Vec::new())
+    };
+    for value in 1..=20 {
+        frame(value);
+    }
+    let full = frame(21);
+    for value in 22..=60 {
+        frame(value);
+    }
+    let later = frame(61);
+    assert!(
+        later.allocs <= full.allocs + full.allocs / 10,
+        "{full:?} {later:?}"
+    );
+    assert_eq!(w.app.wb.construction().spreadsheet_cells().count(), 22);
+    w.app.wb.end_gesture();
+}
+
+#[test]
 fn spreadsheet_analysis_fits_the_frame_budget() {
     use geo_kernel::spreadsheet::Address;
 

@@ -18,6 +18,7 @@ use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::text::Properties as TextProperties;
 use geo_kernel::script::{find_top_level, BoundaryOutputs};
+pub use sheet::{SheetChange, SheetLine};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
@@ -110,6 +111,10 @@ pub struct Workbench {
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
     tool_use: Option<ToolUse>,
+    /// The journal before the rows that animation frames traced.
+    trace_base: Option<Log>,
+    /// The point or number moved last.
+    trace_moved: Option<String>,
     /// The camera of the drawing, as the window last reported it for the
     /// undo steps (see `set_camera`).
     camera: Option<Camera>,
@@ -352,6 +357,8 @@ impl Workbench {
         self.undo.clear();
         self.gesture = None;
         self.tool_use = None;
+        self.trace_base = None;
+        self.trace_moved = None;
         self.camera = None;
         self.restored_view = None;
         self.script_view = Default::default();
@@ -780,6 +787,9 @@ impl Workbench {
             }
         };
         if snapshot {
+            for trace in Arc::make_mut(&mut kept.traces).values_mut() {
+                trace.needs_reset = false;
+            }
             kept.reset_snapshot_records(&mut c);
             kept.reset_inequality_helpers(&mut c);
         }
@@ -809,6 +819,9 @@ impl Workbench {
         // with its label moved.
         kept.hidden.retain(|l| c.id(l).is_some());
         kept.protocol.breakpoints.retain(|l| c.id(l).is_some());
+        if kept.traces.keys().any(|l| c.id(l).is_none()) {
+            Arc::make_mut(&mut kept.traces).retain(|l, _| c.id(l).is_some());
+        }
         self.label_offsets.retain(|l, _| c.id(l).is_some());
         Self::prune_file_object_styles(&mut self.file_object_styles, &c);
         self.file_slider_animation.retain(|l, _| c.id(l).is_some());
@@ -954,6 +967,9 @@ impl Workbench {
             return self.cancel_tool_use();
         }
         let mut current = self.state(self.copy(&self.log));
+        if let Some(base) = self.take_trace_base() {
+            current.log = base;
+        }
         // A view-only step holds the very journal the document has, so the
         // state kept for redo is view-only too: it never replays either.
         current.view_only = self.undo.undo_is_view_only(|s| s.view_only);
@@ -1038,6 +1054,7 @@ impl Workbench {
     pub fn end_gesture(&mut self) {
         self.gesture = None;
         self.forget_view_before_drag();
+        self.release_trace();
     }
 
     /// Ends the drag in progress keeping its changes but not its undo step
@@ -1047,6 +1064,7 @@ impl Workbench {
         if self.gesture.take().is_some_and(|g| g.committed) {
             self.undo.discard_last();
         }
+        self.release_trace();
     }
 
     /// Whether a drag's gesture is open (its moves become its one undo
@@ -1234,12 +1252,15 @@ impl Workbench {
         }
     }
 
-    fn record_undo(&mut self, before: UndoState) {
+    fn record_undo(&mut self, mut before: UndoState) {
         self.finish_style_edits();
         if self.in_script_group && self.gesture.as_ref().is_none_or(|g| g.committed) {
             // The group of a script records its one step when it ends, and
             // a drag that has recorded its step covers what scripts change.
             return;
+        }
+        if let Some(base) = self.take_trace_base() {
+            before.log = base;
         }
         self.undo.record(before);
     }
@@ -1304,6 +1325,8 @@ impl Workbench {
             self.grow_boundary_outputs(std::iter::once(id));
         }
         self.version += 1;
+        self.trace_updates(&[id]);
+        self.trace_moved = Some(label);
         self.fire_update(&[id]);
         self.end_group(group);
         true
@@ -1425,6 +1448,8 @@ impl Workbench {
             self.grow_boundary_outputs(positions.iter().map(|&(id, _, _)| id));
         }
         self.version += 1;
+        let moved: Vec<Id> = positions.iter().map(|&(id, _, _)| id).collect();
+        self.trace_updates(&moved);
         self.fire_update(&positions.iter().map(|&(id, _, _)| id).collect::<Vec<_>>());
         self.end_group(group);
         true
@@ -1605,6 +1630,8 @@ impl Workbench {
             self.grow_boundary_outputs(std::iter::once(id));
         }
         self.version += 1;
+        self.trace_updates(&[id]);
+        self.trace_moved = Some(label);
         self.fire_update(&[id]);
         self.end_group(group);
         true
@@ -1643,6 +1670,7 @@ impl Workbench {
         let changed = self.construction.animate(frame_rate);
         if changed {
             self.version += 1;
+            self.trace_frame();
         }
         changed
     }
@@ -1668,6 +1696,7 @@ impl Workbench {
             self.grow_boundary_outputs(std::iter::once(id));
         }
         self.version += 1;
+        self.trace_updates(&[id]);
         self.fire_update(&[id]);
         self.end_group(group);
         true
@@ -1684,7 +1713,11 @@ mod properties;
 mod protocol;
 mod rows;
 mod script;
+mod sheet;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 #[cfg(test)]
 mod tests;
+mod trace;
+#[cfg(test)]
+mod trace_tests;
 mod vector_polygon;

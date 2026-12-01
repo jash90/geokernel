@@ -1,0 +1,342 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-blockdelete-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A3": "A1 + A2", "B3": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=C1",
+          "cells": { "A1": "1", "A2": "2", "C1": "3", "D1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "C1": "A1 + A2", "D1": "C1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "C1": "3", "D1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=Sum(A1:A2)",
+          "cells": { "A1": "1", "A2": "2", "B1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "B1": "Sum(A1:A2)" },
+          "shown": {},
+          "cells": { "A1": "1", "B1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B1": "Sum(A1:A2)" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "B1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=(A1,2)",
+          "cells": { "A1": "1", "A2": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "s = Segment(A2, (0, 0))",
+          "observe": [],
+          "cells": { "A1": "1", "A2": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "delete",
+          "cell": "C1",
+          "target": "D4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

@@ -24,6 +24,24 @@ impl Construction {
         Format::new(false).equation::<false>(self, id, None)
     }
 
+    /// The value string of a function, or of an object with an equation.
+    pub(crate) fn object_text(&self, id: Id) -> Option<String> {
+        let format = Format::new(false);
+        let entry = match self.def(id) {
+            Def::Expr(def) if matches!(def.kind(), Kind::Function | Kind::FunctionNVar) => {
+                expr::entry(self, def)
+            }
+            Def::Calculus(d) if d.has_record() => expr::function_object_entry(self, id)?,
+            _ => return format.equation::<false>(self, id, None),
+        };
+        let meter = Lists::new(Vec::new());
+        let ctx = Ctx {
+            meter: Some(&meter),
+            ..Ctx::<true>::new(self, entry, &Env::None)
+        };
+        format.object_value(&ctx, id)
+    }
+
     /// The body of a function's tree in LaTeX, without its variables.
     fn function_body(&self, entry: &Entry) -> Option<String> {
         let meter = Lists::new(Vec::new());
