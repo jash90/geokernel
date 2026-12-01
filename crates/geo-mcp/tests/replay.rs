@@ -672,27 +672,6 @@ fn our_definition(d: &str, st: &Value) -> String {
     d.to_owned()
 }
 
-/// The conic Area tool exposes the numeric measurement without the reference's
-/// text and anchor. Polygon Area has no numeric output and is compared as recorded.
-fn supported_conic_area_outcome(observed: &Value) -> Option<Value> {
-    let mut expected = observed.clone();
-    let created = expected.get_mut("created")?.as_array_mut()?;
-    if !created.iter().any(|object| object["type"] == "numeric") {
-        return None;
-    }
-    created.retain(|object| object["type"] == "numeric");
-    for measure in created {
-        let definition = measure["definition"].as_str().unwrap();
-        let input = definition
-            .strip_prefix("Area(")
-            .unwrap()
-            .strip_suffix(')')
-            .unwrap();
-        measure["label"] = json!(format!("area{}", input.replace(['_', '{', '}'], "")));
-    }
-    Some(expected)
-}
-
 /// What a replay ended with: the state before and after, how many undo
 /// steps it added, and the differences already found mid-way.
 struct Outcome {
@@ -1363,6 +1342,29 @@ fn ours_expected(name: &str, observed: &Value) -> Value {
     }
 }
 
+/// A measuring tool's text in the Polish menu: the reference records the
+/// English caption (`CircumferenceOfA`, `PerimeterOfA`, `ArcLengthOfA`,
+/// `AreaOfA`), the app writes the Polish one before the same subject and
+/// value. The reference's `Perimeter of %0` of a polygon puts a space before
+/// its vertex names.
+fn same_measure_text(actual: &Value, reference: &Value) -> bool {
+    const CAPTIONS: [(&str, &str); 4] = [
+        ("Circumference of ", "Obwód "),
+        ("Perimeter of ", "Obwód "),
+        ("Arc Length of ", "Długość łuku "),
+        ("Area of ", "Pole "),
+    ];
+    let (Some(actual), Some(reference)) = (actual.as_str(), reference.as_str()) else {
+        return false;
+    };
+    CAPTIONS.iter().any(|(english, polish)| {
+        matches!(
+            (reference.strip_prefix(english), actual.strip_prefix(polish)),
+            (Some(r), Some(a)) if r.trim_start() == a
+        )
+    })
+}
+
 fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mut Vec<String>) {
     let reference = reference.as_object().unwrap();
     let mut expected: Vec<_> = reference
@@ -1413,6 +1415,7 @@ fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mu
         if matches!(kind, "text" | "input_box")
             && geo.get("text").is_some()
             && actual["value"] != geo["text"]
+            && !same_measure_text(&actual["value"], &geo["text"])
         {
             diffs.push(format!(
                 "{when}: {name} has text {}, reference {}",
@@ -1953,17 +1956,14 @@ fn the_observed_pointer_scenarios_replay() {
         ));
         captured_passes += usize::from(!scenarios().any(|scenario| scenario["name"] == name));
     }
-    assert_eq!((captured_passes, recaptured, bounded), (59, 5, 4));
+    assert_eq!((captured_passes, recaptured, bounded), (74, 5, 4));
     for s in scenarios() {
         let name = s["name"].as_str().unwrap();
         assert!(
             s["source"].as_str().is_some(),
             "{name}: missing observation source"
         );
-        let area_outcome = (s["tool_mode"] == 49)
-            .then(|| supported_conic_area_outcome(&s["expected"]))
-            .flatten();
-        let expected = area_outcome.as_ref().unwrap_or(&s["expected"]);
+        let expected = &s["expected"];
         let status = match part(name) {
             None => {
                 failed.push(name.to_owned());
@@ -2053,7 +2053,7 @@ fn the_observed_pointer_scenarios_replay() {
     assert_eq!((replayed, ours), (107, 4), "scenarios replayed");
     let unique_replayed = replayed + ours + captured_passes;
     let unique_scenarios = names.len() + captures.len() - recaptured;
-    assert_eq!((unique_replayed, unique_scenarios), (170, 174));
+    assert_eq!((unique_replayed, unique_scenarios), (185, 189));
     println!(
         "{replayed} reference cases, {ours} application expectations, 0 skipped; \
          {unique_replayed} unique replays, {bounded} over the shape cap"

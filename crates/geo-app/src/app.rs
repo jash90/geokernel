@@ -591,6 +591,19 @@ fn number_dialog(app: &mut App, ctx: &egui::Context) {
         if parsed.is_none() {
             ui.colored_label(theme::ERROR, text::label(Label::NotANumber));
         }
+        if app.tool.tool() == crate::tools::Tool::Rotate {
+            // `AngleInputDialogD`: counterclockwise unless chosen otherwise.
+            ui.radio_value(
+                &mut app.rotate_clockwise,
+                false,
+                "W kierunku przeciwnym do ruchu wskazówek zegara",
+            );
+            ui.radio_value(
+                &mut app.rotate_clockwise,
+                true,
+                "zgodnie z ruchem wskazówek zegara",
+            );
+        }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if ui.button("Anuluj").clicked() {
@@ -607,6 +620,13 @@ fn number_dialog(app: &mut App, ctx: &egui::Context) {
     }
     match answer {
         Some(Some(v)) => {
+            // `DialogManager.rotateObject` turns the clockwise angle into
+            // `-(angle)`.
+            let v = if app.tool.tool() == crate::tools::Tool::Rotate && app.rotate_clockwise {
+                -v
+            } else {
+                v
+            };
             let outcome = {
                 let c = app.wb.construction();
                 app.tool.finish_number(v, &|l| c.id(l).is_some())
@@ -640,19 +660,28 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
         ui.set_min_width(240.0);
         ui.heading(tool.caption());
         if slider {
-            // `rbNumber` / `rbInteger` set the interval of their kind.
+            // `rbNumber` / `rbAngle` / `rbInteger` set the interval of their
+            // kind; an angle's is typed in degrees.
             ui.horizontal(|ui| {
-                let mut integer = app.slider_integer;
-                ui.radio_value(&mut integer, false, "Liczba");
-                ui.radio_value(&mut integer, true, "Liczba całkowita");
-                if integer != app.slider_integer {
-                    app.slider_integer = integer;
-                    let (min, max, step) = if integer {
-                        crate::tools::SliderOptions::INTEGER
-                    } else {
-                        crate::tools::SliderOptions::NUMBER
+                let current = (app.slider_integer, app.slider_angle);
+                let mut kind = current;
+                ui.radio_value(&mut kind, (false, false), "Liczba");
+                ui.radio_value(&mut kind, (false, true), "Kąt");
+                ui.radio_value(&mut kind, (true, false), "Liczba całkowita");
+                if kind != current {
+                    (app.slider_integer, app.slider_angle) = kind;
+                    let (min, max, step) = match kind {
+                        (true, _) => crate::tools::SliderOptions::INTEGER,
+                        (_, true) => crate::tools::SliderOptions::ANGLE_DEGREES,
+                        _ => crate::tools::SliderOptions::NUMBER,
                     };
                     app.control_fields = [min, max, step].map(|v| v.to_string());
+                    let width = if app.slider_angle {
+                        crate::tools::SliderOptions::ANGLE_WIDTH
+                    } else {
+                        crate::tools::SliderOptions::default().width
+                    };
+                    app.slider_width = width.to_string();
                 }
             });
             egui::Grid::new("slider_fields").show(ui, |ui| {
@@ -676,13 +705,16 @@ fn control_dialog(app: &mut App, ctx: &egui::Context) {
                 parse_number(&app.slider_width),
             ) {
                 if min < max && step > 0.0 && width > 0.0 {
+                    let angle = app.slider_angle;
+                    let unit = |v: f64| if angle { v.to_radians() } else { v };
                     numbers = Some(crate::tools::SliderOptions {
-                        min,
-                        max,
-                        step,
+                        min: unit(min),
+                        max: unit(max),
+                        step: unit(step),
                         width,
                         fixed: app.slider_fixed,
                         integer: app.slider_integer,
+                        angle,
                     });
                 }
             }

@@ -188,7 +188,7 @@ const SCENARIOS: &[Scenario] = &[
         expect: &[
             ("A", Kind::Point, "(1, -1)"),
             ("B", Kind::Point, "(2, -2)"),
-            ("α", Kind::Number, "3.141592653589793"),
+            ("α", Kind::Number, "-3.141592653589793"),
             ("A'", Kind::Point, "Rotate(A, α, B)"),
         ],
         points: &[("A'", 3.0, -3.0)],
@@ -287,7 +287,7 @@ const SCENARIOS: &[Scenario] = &[
             ("A", Kind::Point, "(1, -1)"),
             ("B", Kind::Point, "(2, -1)"),
             ("C", Kind::Point, "(2, -2)"),
-            ("α", Kind::Number, "3.141592653589793"),
+            ("α", Kind::Number, "-3.141592653589793"),
             ("A'", Kind::Point, "Rotate(A, α, C)"),
             ("B'", Kind::Point, "Rotate(B, α, C)"),
         ],
@@ -312,7 +312,7 @@ const SCENARIOS: &[Scenario] = &[
             ("A", Kind::Point, "(1, -1)"),
             ("B", Kind::Point, "(3, -2)"),
             ("C", Kind::Point, "(3, -3)"),
-            ("α", Kind::Number, "4.71238898038469"),
+            ("α", Kind::Number, "-4.71238898038469"),
             ("A'", Kind::Point, "Rotate(A, α, C)"),
             ("B'", Kind::Point, "Rotate(B, α, C)"),
         ],
@@ -341,7 +341,7 @@ const SCENARIOS: &[Scenario] = &[
             ("g", Kind::Segment, "Segment((2,-2),(1,-2),t1)"),
             ("h", Kind::Segment, "Segment((1,-2),(1,-1),t1)"),
             ("A", Kind::Point, "(3, -3)"),
-            ("α", Kind::Number, "4.71238898038469"),
+            ("α", Kind::Number, "-4.71238898038469"),
             ("t1'", Kind::Polygon, "Rotate(t1, α, A)"),
         ],
         points: &[],
@@ -366,7 +366,7 @@ const SCENARIOS: &[Scenario] = &[
             ("c", Kind::Circle, "Circle((1, -1), 0.5)"),
             ("d", Kind::Circle, "Circle((3, -1), 0.5)"),
             ("A", Kind::Point, "(2, -2)"),
-            ("α", Kind::Number, "3.141592653589793"),
+            ("α", Kind::Number, "-3.141592653589793"),
             ("c'", Kind::Circle, "Rotate(c, α, A)"),
             ("d'", Kind::Circle, "Rotate(d, α, A)"),
         ],
@@ -716,6 +716,16 @@ fn run(s: &Scenario, h: &mut Harness<'_, App>) -> Vec<String> {
             "{}: the number dialog did not open",
             s.name
         );
+        // Upstream's headless dialog rotates clockwise
+        // (`DialogManagerNoGui.getClockwise()`).
+        if h.state().tool.tool() == Tool::Rotate {
+            h.get_by_role_and_label(
+                egui::accesskit::Role::RadioButton,
+                "zgodnie z ruchem wskazówek zegara",
+            )
+            .click();
+            h.run();
+        }
         h.state_mut().number_text = text.into();
         h.key_press(egui::Key::Enter);
         h.run();

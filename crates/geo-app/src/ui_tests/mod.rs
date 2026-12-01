@@ -12,6 +12,7 @@ use geo_app_core::metrics::Metrics;
 use geo_app_core::toolbar::Item;
 use geo_kernel::kernel::Value;
 
+mod angle_slider;
 mod chrome;
 mod clipboard;
 mod custom_tools;
@@ -19,6 +20,7 @@ mod files;
 mod fit_line;
 mod gestures;
 mod ggbscript;
+mod measure_texts;
 mod modes;
 mod options;
 mod pointer;

@@ -247,7 +247,8 @@ impl Property {
             }
             Self::SliderStyle { label, style } => {
                 let id = object(c, label)?;
-                if !matches!(c.def(id), crate::Def::Number(_)) {
+                // a free angle is a slider too (`GeoAngle` is a `GeoNumeric`)
+                if !matches!(c.def(id), crate::Def::Number(_) | crate::Def::Angle(_)) {
                     return Err("slider style needs a free number".into());
                 }
                 c.set_slider_style(id, style.clone());

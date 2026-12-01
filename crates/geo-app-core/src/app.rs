@@ -215,6 +215,11 @@ pub struct App {
     /// The slider dialog's choices beside its interval: an integer slider,
     /// the width of the track (text) and whether the slider is fixed.
     pub slider_integer: bool,
+    /// An angle slider (`rbAngle`), its interval typed in degrees.
+    pub slider_angle: bool,
+    /// The rotation dialog's clockwise choice (`AngleInputDialogD`:
+    /// `rbClockWise`); each dialog starts counterclockwise.
+    pub rotate_clockwise: bool,
     pub slider_width: String,
     pub slider_fixed: bool,
     pub control_focus: bool,
@@ -445,6 +450,8 @@ impl App {
             number_text: String::new(),
             control_fields: Default::default(),
             slider_integer: false,
+            slider_angle: false,
+            rotate_clockwise: false,
             slider_width: String::new(),
             slider_fixed: false,
             control_focus: false,
@@ -927,6 +934,7 @@ impl App {
             Outcome::RigidCopy(_) => unreachable!("polygon copy resolves its view before applying"),
             Outcome::AskNumber(request) => {
                 self.number_text = crate::describe::n2(request.default);
+                self.rotate_clockwise = false;
                 self.tool_error = None;
             }
             Outcome::Delete(label) => {

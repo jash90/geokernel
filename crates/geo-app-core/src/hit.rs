@@ -364,7 +364,9 @@ fn hit_with_work(
         // `DrawInequality.hit`: the region at the pointer or 4 px beside it.
         // A numeric function of two variables is no region and is not hit.
         Value::FunctionNVar if c.is_plane_inequality(id) => region_hit(c, id, tr, p),
-        Value::Number(_) if c.kind(id) == Kind::Angle => {
+        // A free angle with an interval is a slider (`DrawSlider` draws a
+        // `GeoAngle` as it draws a `GeoNumeric`).
+        Value::Number(_) if c.kind(id) == Kind::Angle && !is_slider(c, id) => {
             let angle = c.angle_geometry(id)?;
             let center = to_screen(angle.center.0, angle.center.1);
             angle
@@ -376,7 +378,7 @@ fn hit_with_work(
                 )
                 .then_some(HitType::Filling)
         }
-        Value::Number(_) if c.kind(id) == Kind::Number => {
+        Value::Number(_) if c.kind(id) == Kind::Number || is_slider(c, id) => {
             let slider =
                 c.slider_geometry(id, (tr.xscale(), tr.yscale()), |(x, y)| to_screen(x, y))?;
             if knob_hit(slider, p, t) {
@@ -1027,6 +1029,18 @@ pub(crate) fn polygon_boundary(
         .copied()
         .zip(points.iter().copied().cycle().skip(1));
     pairs.any(|(a, b)| segment_meets_square(a, b, pos, reach.threshold))
+}
+
+/// Whether `id` is drawn as a slider: a number, or a free angle with an
+/// interval.
+pub fn is_slider(c: &Construction, id: Id) -> bool {
+    match c.kind(id) {
+        Kind::Number => c.slider_interval(id).is_some(),
+        Kind::Angle => {
+            matches!(c.def(id), geo_kernel::Def::Angle(_)) && c.slider_interval(id).is_some()
+        }
+        _ => false,
+    }
 }
 
 fn type_priority(kind: Kind) -> u8 {

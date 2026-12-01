@@ -107,4 +107,14 @@ cases.case("implicit", [
     "q = Translate(k, u)",
 ], [mv("A", 2, 0), setn("n", -0.5), mv("B", -1, 4)])
 
+# The inversion of an implicit curve substitutes the rational map in the
+# reference's own order (GeoImplicitCurve.mirror(GeoConicND), plugInRatPoly)
+# and prints the equation of the coefficients; the circle is at the origin
+# and off it.
+cases.case("implicit", [
+    pt("O", 0, 0), num("r", 2), "c = Circle(O, r)", "k = Circle((5, 5), 2)",
+    "m: x^4 + y^4 = 16", "w: x^3 - 3x + 1 = y^2", "e: x^2 y + y = 1",
+    "a = Reflect(m, c)", "b = Reflect(w, c)", "d = Reflect(w, k)", "g = Reflect(e, k)",
+], [mv("O", 1, -1), setn("r", 3), mv("O", 0.5, 0.25)])
+
 cases.write()

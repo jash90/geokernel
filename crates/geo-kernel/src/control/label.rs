@@ -97,7 +97,11 @@ impl Construction {
             resolve_label_mode(mode, 1)
         } {
             1 => Cow::Borrowed(name),
-            2 => return Cow::Owned(self.format_display_number(value)),
+            2 => {
+                let mut out = String::new();
+                self.write_slider_value(&mut out, id, value);
+                return Cow::Owned(out);
+            }
             3 => return caption(),
             9 => caption(),
             _ => return Cow::Borrowed(name),
@@ -111,8 +115,19 @@ impl Construction {
             Cow::Owned(prefix) => prefix,
         };
         out.push_str(" = ");
-        self.number_rounding.write(&mut out, value);
+        self.write_slider_value(&mut out, id, value);
         Cow::Owned(out)
+    }
+
+    /// The value of a slider as its label shows it: an angle in degrees
+    /// (`GeoAngle.toValueString`).
+    fn write_slider_value(&self, out: &mut String, id: Id, value: f64) {
+        if self.kind(id) == crate::Kind::Angle {
+            self.number_rounding.write(out, value.to_degrees());
+            out.push('°');
+        } else {
+            self.number_rounding.write(out, value);
+        }
     }
 
     pub fn checkbox_caption(&self, id: Id) -> Cow<'_, str> {

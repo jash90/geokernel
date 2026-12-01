@@ -19,6 +19,7 @@
 
 mod custom;
 pub mod freehand;
+pub mod measure;
 mod recipe;
 
 pub(crate) use recipe::{cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair};
@@ -334,6 +335,8 @@ pub struct SliderOptions {
     pub width: f64,
     pub fixed: bool,
     pub integer: bool,
+    /// An angle slider (`rbAngle`): `min`, `max` and `step` in radians.
+    pub angle: bool,
 }
 
 impl SliderOptions {
@@ -342,6 +345,11 @@ impl SliderOptions {
     /// The interval of a number slider (`GeoNumeric.DEFAULT_SLIDER_MIN`,
     /// `_MAX`, `_INCREMENT`).
     pub const NUMBER: (f64, f64, f64) = (-5.0, 5.0, 0.1);
+    /// The interval of an angle slider in degrees (`GeoAngle.DEFAULT_SLIDER_MIN_ANGLE`,
+    /// `_MAX_ANGLE`, `_INCREMENT_ANGLE`).
+    pub const ANGLE_DEGREES: (f64, f64, f64) = (0.0, 360.0, 1.0);
+    /// `GeoNumeric.DEFAULT_SLIDER_WIDTH_PIXEL_ANGLE`.
+    pub const ANGLE_WIDTH: f64 = 180.0;
 }
 
 impl Default for SliderOptions {
@@ -355,6 +363,7 @@ impl Default for SliderOptions {
             width: 200.0,
             fixed: false,
             integer: false,
+            angle: false,
         }
     }
 }
@@ -563,7 +572,8 @@ impl ToolState {
         )
     }
 
-    /// The slider of the dialog (`SliderDialogD`): a number or an integer
+    /// The slider of the dialog (`SliderDialogD`): a number, an angle
+    /// (`rbAngle`: a free angle named `α`, `β`, ... at 45°) or an integer
     /// (`rbInteger`: named `n`, `i`, `j`, ...), its interval and increment,
     /// the width of its track in pixels and whether it is fixed.
     pub fn finish_slider_with(
@@ -581,6 +591,7 @@ impl ToolState {
             width,
             fixed,
             integer,
+            angle,
         } = options;
         if self.tool != Tool::Slider
             || !(min.is_finite() && max.is_finite() && min < max && step.is_finite() && step > 0.0)
@@ -591,13 +602,32 @@ impl ToolState {
         let Some(position) = self.control_at.take() else {
             return Outcome::Ignored;
         };
-        let label = if integer {
+        let label = if angle {
+            crate::labels::next_greek(taken)
+        } else if integer {
             crate::labels::next_integer_label(taken)
         } else {
             next_label(Kind::Number, taken)
         };
-        let value = 1.0_f64.clamp(min, max);
-        let definition = format!("{label} = $slider({value}, {min}, {max})");
+        let mut lines = Vec::with_capacity(3);
+        if angle {
+            // `angle.setValue(45 * Math.PI / 180)`, an unbounded angle style
+            let value = (45.0 * std::f64::consts::PI / 180.0).clamp(min, max);
+            lines.push(format!(
+                "{label} = $saved({value:?} rad, {}°)",
+                value.to_degrees()
+            ));
+            lines.push(
+                Property::SliderBounds {
+                    label: label.clone(),
+                    bounds: [Some(format!("{min:?}")), Some(format!("{max:?}"))],
+                }
+                .to_string(),
+            );
+        } else {
+            let value = 1.0_f64.clamp(min, max);
+            lines.push(format!("{label} = $slider({value}, {min}, {max})"));
+        }
         let style = Property::SliderStyle {
             label,
             style: SliderStyle {
@@ -608,7 +638,8 @@ impl ToolState {
                 ..SliderStyle::default()
             },
         };
-        Outcome::Run(vec![definition, style.to_string()])
+        lines.push(style.to_string());
+        Outcome::Run(lines)
     }
 
     pub fn finish_checkbox(&mut self, caption: &str, taken: impl Fn(&str) -> bool) -> Outcome {

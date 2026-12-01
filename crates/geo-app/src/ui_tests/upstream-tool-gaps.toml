@@ -8,11 +8,6 @@
 # scenario and drop the entry.
 
 [[gap]]
-id = "rotateByAngleToolMultiplePointsToNewPoint"
-category = "dialog"
-reason = "both points are box-selected and rotated around the new point C, but upstream's headless dialog rotates clockwise (`DialogManagerNoGui.getClockwise()` is true), so its 270deg images are the window's counterclockwise 90deg ones"
-
-[[gap]]
 id = "rotateByAngleToolObjectToExistingPoint"
 category = "kernel"
 reason = "the tool rotates the polygon as upstream does and names no image sides, but the sides f, g, h of a polygon with unnamed vertices print their definition as the polygon's (`Polygon((1,-1),(2,-2),(1,-2))`) where upstream prints `Segment((1,-1),(2,-2),t1)`"
