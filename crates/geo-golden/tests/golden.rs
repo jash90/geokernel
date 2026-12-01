@@ -334,6 +334,8 @@ fn apply_desktop_expectations(cases: &mut [model::Case]) {
 
     let intel_mac = cfg!(all(target_os = "macos", target_arch = "x86_64"));
     let windows = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+    // The rebuilt arm64 Giac gives the Intel macOS transcript byte for byte.
+    let arm64_mac = cfg!(all(target_os = "macos", target_arch = "aarch64"));
     if intel_mac {
         let point = desktop_snapshot(cases, "misc-maximizepoint-015", 0, "M");
         assert!(matches!(point, Point { .. }));
@@ -343,7 +345,7 @@ fn apply_desktop_expectations(cases: &mut [model::Case]) {
             y: 3.9999999494079943,
         };
     }
-    if !(intel_mac || windows) || !geo_kernel::giac_backend_active() {
+    if !(intel_mac || arm64_mac || windows) || !geo_kernel::giac_backend_active() {
         return;
     }
 

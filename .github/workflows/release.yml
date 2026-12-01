@@ -10,6 +10,8 @@ on:
       - Cargo.lock
       - tools/giac/fetch*.sh
       - tools/giac/build-arm64.sh
+      - tools/giac/dependency-bundle.py
+      - tools/giac/dependency-build/**
       - tools/giac/source-offer*.txt
       - docs/releases/1.0.md
       - crates/geo-app/src/cli.rs
@@ -44,13 +46,13 @@ on:
         options: [both, appimage, deb]
         default: both
       giac_source_url:
-        description: HTTPS URL of the pinned Giac 70507 publisher archive
+        description: HTTPS URL of the Giac 70507 publisher archive (empty uses the pinned codeload URL)
         type: string
       giac_source_sha256:
-        description: SHA-256 of the Giac 70507 publisher archive
+        description: SHA-256 of the Giac 70507 publisher archive (empty uses the pinned digest)
         type: string
       giac_macos_arm64_url:
-        description: HTTPS URL of a Giac library rebuilt by tools/giac/build-arm64.sh (empty keeps macOS GPL on Intel only)
+        description: HTTPS URL of the Giac library rebuilt by tools/giac/build-arm64.sh (empty uses the giac-70507-r1 release asset)
         type: string
       giac_macos_arm64_sha256:
         description: SHA-256 of the rebuilt library; it must equal the macOS arm64 pin in crates/geo-giac
@@ -71,12 +73,17 @@ env:
   PRODUCT_NAME: ${{ inputs.product || 'geokernel' }}
   APP_IDENTIFIER: ${{ inputs.identifier || 'org.example.geokernel' }}
   LINUX_FORMATS: ${{ inputs.linux_formats || 'both' }}
-  GIAC_SOURCE_URL: ${{ github.event_name != 'pull_request' && (inputs.giac_source_url || vars.GIAC_SOURCE_URL) || '' }}
-  GIAC_SOURCE_SHA256: ${{ github.event_name != 'pull_request' && (inputs.giac_source_sha256 || vars.GIAC_SOURCE_SHA256) || '' }}
-  GIAC_DEPENDENCY_SOURCE_URL: ${{ vars.GIAC_DEPENDENCY_SOURCE_URL }}
-  GIAC_DEPENDENCY_SOURCE_SHA256: ${{ vars.GIAC_DEPENDENCY_SOURCE_SHA256 }}
-  GIAC_MACOS_ARM64_URL: ${{ github.event_name != 'pull_request' && (inputs.giac_macos_arm64_url || vars.GIAC_MACOS_ARM64_URL) || '' }}
-  GIAC_MACOS_ARM64_SHA256: ${{ github.event_name != 'pull_request' && (inputs.giac_macos_arm64_sha256 || vars.GIAC_MACOS_ARM64_SHA256) || '' }}
+  # GPL build inputs (docs/release.md). The defaults are the pinned publisher
+  # source and the assets of the giac-70507-r1 release, which
+  # tools/giac/dependency-bundle.py and tools/giac/build-arm64.sh reproduce.
+  # Dispatch inputs and repository variables override them. Pull requests
+  # build the EUPL rows only.
+  GIAC_SOURCE_URL: ${{ github.event_name != 'pull_request' && (inputs.giac_source_url || vars.GIAC_SOURCE_URL || 'https://codeload.github.com/geogebra/giac/tar.gz/19a710aea9d528afa272ea582f3283f242e17af3') || '' }}
+  GIAC_SOURCE_SHA256: ${{ github.event_name != 'pull_request' && (inputs.giac_source_sha256 || vars.GIAC_SOURCE_SHA256 || 'a7f63cf3cd19040b81be7e35ccf0a396d2b2d9629a6db902c47529cf95ef6e36') || '' }}
+  GIAC_DEPENDENCY_SOURCE_URL: ${{ github.event_name != 'pull_request' && (vars.GIAC_DEPENDENCY_SOURCE_URL || format('{0}/{1}/releases/download/giac-70507-r1/giac-70507-dependency-source.tar.gz', github.server_url, github.repository)) || '' }}
+  GIAC_DEPENDENCY_SOURCE_SHA256: ${{ github.event_name != 'pull_request' && (vars.GIAC_DEPENDENCY_SOURCE_SHA256 || 'a7e271626b33779226c5e6d8c8bf12a3b44ae8afde749453d6b2b87f323de479') || '' }}
+  GIAC_MACOS_ARM64_URL: ${{ github.event_name != 'pull_request' && (inputs.giac_macos_arm64_url || vars.GIAC_MACOS_ARM64_URL || format('{0}/{1}/releases/download/giac-70507-r1/libjavagiac-arm64.jnilib', github.server_url, github.repository)) || '' }}
+  GIAC_MACOS_ARM64_SHA256: ${{ github.event_name != 'pull_request' && (inputs.giac_macos_arm64_sha256 || vars.GIAC_MACOS_ARM64_SHA256 || '6a67d4fef5d15d029c1b2011c94fd113293b85510ce1d747f4bdedc16047ecfa') || '' }}
 
 jobs:
   plan:
@@ -87,6 +94,8 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       matrix: ${{ steps.plan.outputs.matrix }}
       giac: ${{ steps.plan.outputs.giac }}
+      gpl: ${{ steps.plan.outputs.gpl }}
+      arm64: ${{ steps.plan.outputs.arm64 }}
       publish: ${{ steps.plan.outputs.publish }}
       commit: ${{ steps.plan.outputs.commit }}
       macos_sign: ${{ steps.plan.outputs.macos_sign }}
@@ -130,14 +139,23 @@ jobs:
           fi
           arm64=false
           if [ -n "$GIAC_MACOS_ARM64_URL" ] || [ -n "$GIAC_MACOS_ARM64_SHA256" ]; then
-            # Opt-in only: fails unless the loader pins the rebuilt library.
-            python3 tools/release/packaging_release.py arm64-gate
-            arm64=true
-            rebuilt='The macOS arm64 GPL package uses Giac rebuilt from source by tools/giac/build-arm64.sh.'
-            if [ "$gpl" = true ]; then
-              giac="$giac $rebuilt"
+            # The gate refuses a library the loader does not pin; the download
+            # proves the asset exists before any package job needs it.
+            library="$RUNNER_TEMP/libjavagiac-arm64.jnilib"
+            if python3 tools/release/packaging_release.py arm64-gate &&
+              curl --fail --silent --show-error --location --retry 2 --proto '=https' \
+                --proto-redir '=https' --output "$library" -- "$GIAC_MACOS_ARM64_URL" &&
+              echo "$GIAC_MACOS_ARM64_SHA256  $library" | sha256sum --check --strict; then
+              arm64=true
+              rebuilt='The macOS arm64 GPL package uses Giac rebuilt from source by tools/giac/build-arm64.sh.'
+              if [ "$gpl" = true ]; then
+                giac="$giac $rebuilt"
+              else
+                giac="Included for macOS arm64 only. $rebuilt The x86_64 GPL packages need the verified Giac and GMP/MPFR sources."
+              fi
             else
-              giac="Included for macOS arm64 only. $rebuilt The x86_64 GPL packages need the verified Giac and GMP/MPFR sources."
+              echo '::warning::The rebuilt macOS arm64 Giac library failed verification; its GPL package is omitted.'
+              giac="$giac The macOS arm64 GPL package is omitted: the rebuilt Giac library failed verification."
             fi
           fi
           echo "$giac" >> "$GITHUB_STEP_SUMMARY"
@@ -150,6 +168,8 @@ jobs:
               echo "windows_sign=$WINDOWS_SIGN"
             fi
             echo "giac=$giac"
+            echo "gpl=$gpl"
+            echo "arm64=$arm64"
             echo "publish=$PUBLISH"
             printf 'matrix='
             python3 tools/release/release_matrix.py "$gpl" "$arm64"
@@ -258,6 +278,24 @@ jobs:
           pattern: package-*
           path: dist
           merge-multiple: true
+      - name: Attach the Giac build inputs
+        if: needs.plan.outputs.gpl == 'true' || needs.plan.outputs.arm64 == 'true'
+        env:
+          GPL: ${{ needs.plan.outputs.gpl }}
+          ARM64: ${{ needs.plan.outputs.arm64 }}
+        run: |
+          attach() {
+            curl --fail --silent --show-error --location --retry 2 --proto '=https' \
+              --proto-redir '=https' --output "dist/$1" -- "$2"
+            echo "$3  dist/$1" | sha256sum --check --strict
+            echo "- Attached \`$1\`, SHA-256 \`$3\`." >> dist/status-giac-inputs.md
+          }
+          if [ "$GPL" = true ]; then
+            attach giac-70507-dependency-source.tar.gz "$GIAC_DEPENDENCY_SOURCE_URL" "$GIAC_DEPENDENCY_SOURCE_SHA256"
+          fi
+          if [ "$ARM64" = true ]; then
+            attach libjavagiac-arm64.jnilib "$GIAC_MACOS_ARM64_URL" "$GIAC_MACOS_ARM64_SHA256"
+          fi
       - name: Write release notes and checksums
         env:
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
@@ -321,6 +359,14 @@ jobs:
             cd dist
             sha256sum --check SHA256SUMS
           )
+          # The attached Giac build inputs must still be the pinned ones.
+          pinned() {
+            if [ -e "dist/$1" ]; then
+              echo "$2  dist/$1" | sha256sum --check --strict
+            fi
+          }
+          pinned giac-70507-dependency-source.tar.gz "$GIAC_DEPENDENCY_SOURCE_SHA256"
+          pinned libjavagiac-arm64.jnilib "$GIAC_MACOS_ARM64_SHA256"
           gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "geokernel $VERSION" --notes-file dist/RELEASE-NOTES.md
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false

@@ -30,6 +30,10 @@ the version the pinned reference loads and the Java harness already downloads
 | Windows x86_64 | `.../javagiac-70507-natives-windows-amd64.jar` | `javagiac64.dll` (needs only the system C runtime) |
 | Android (arm64-v8a, armeabi-v7a, x86, x86_64) | `org/geogebra/giac-android/70507/giac-android-70507.aar` | `jni/<abi>/libjavagiac.so` with `libc++_shared.so` |
 
+On macOS arm64 the application uses the same Giac 70507 source rebuilt by
+`tools/giac/build-arm64.sh`, not the publisher's `libjavagiac-arm64.jnilib`
+(see [macOS arm64 crash](#macos-arm64-crash)).
+
 Web builds of the reference use a JavaScript build of Giac; that is out of
 scope here.
 
@@ -107,7 +111,10 @@ Before loading, the crate checks the file's SHA-256 against the pinned
 Giac 70507 build for the platform (Linux x86_64, macOS arm64 and x86_64,
 Windows x86_64, the four Android ABIs) and refuses anything else with
 `Error::Integrity`; `tools/giac/fetch.sh` checks the jar, the extracted
-library and any cached copy against the same values. A null handle from Giac
+library and any cached copy against the same values. The macOS arm64 pin
+is the rebuilt library
+`6a67d4fef5d15d029c1b2011c94fd113293b85510ce1d747f4bdedc16047ecfa`, which
+`fetch.sh` downloads from the `giac-70507-r1` release asset. A null handle from Giac
 is an error, never passed back to it.
 
 ### Backends and failures
@@ -329,7 +336,7 @@ Evidence as of 2026-11-24:
 | Platform | Check | Result |
 | --- | --- | --- |
 | Linux x86_64 | `giac-linux` | The previous CI run passed both golden checks. The job now also gates the Linux transcript. |
-| macOS arm64 | Local replay and golden replay | Both reproduced the Giac 70507 fault on 2026-11-24. A native Giac package requires a fixed upstream build. |
+| macOS arm64 | `giac-macos-arm64` on `macos-latest` | The publisher's library reproduced the Giac 70507 fault on 2026-11-24. The rebuilt library matched all 1,966 exchanges (`cas-exchanges-macos-arm64.jsonl`, the Intel transcript byte for byte) and passed the golden data with the Intel allow-list locally on 2026-12-02. |
 | macOS x86_64 | `giac-macos` on `macos-15-intel` | The local Intel run passed both golden checks and matched all 1,966 exchanges. |
 | Windows x86_64 | `giac-windows` on `windows-latest` | The complete Wine recording matched all 1,966 outputs from the previous hosted replay. |
 | Android | AAR extraction and host unit tests | Pinned AAR verified and both libraries extracted for all four ABIs. Directory resolution and refusal tests passed. Emulator replay pending. |
@@ -358,14 +365,17 @@ register state and memory faults in the crash reports. See the [Apple ARM64 ABI]
 and the [GMP fault report](https://gnats.netbsd.org/60904).
 
 The fix belongs in
-the published arm64 library's GMP build. The native Apple Silicon Giac
-variant is unavailable until a fixed upstream build exists. The macOS GPL
-archive and the `giac-macos` job use the x86_64 library from the universal
-jar.
+the published arm64 library's GMP build. Until upstream publishes one, the
+application pins a library rebuilt from the same Giac source with GMP built
+without assembly (see
+[Rebuilding Giac on Apple Silicon](#rebuilding-giac-on-apple-silicon)). The
+`giac-macos-arm64` job tests it; the `giac-macos` job still tests the
+publisher's Intel library, which the Intel GPL package ships.
 
 ### Desktop golden allow-lists
 
-The Giac-enabled allow-lists on Intel macOS and Windows both use
+The Giac-enabled allow-lists on macOS (Intel, and arm64 with the rebuilt
+library) and Windows all use
 [the 165 list permutations in 45 CAS cases](../crates/geo-golden/desktop-giac-orders.json).
 Each row names a case, snapshot step, and object label and gives the
 zero-based permutation of its expected elements. The original 146 entries
@@ -423,8 +433,8 @@ The manual **Package desktop builds** workflow uploads the unsigned
 Windows x86_64, and macOS x86_64. It contains the CLI, desktop app, `NOTICE`,
 `LICENSE`, and `REVISION`.
 
-The GPL-3.0-or-later variant is pending complete corresponding source
-for the bundled dependencies. Its dispatch inputs, `giac_source_url`
+This workflow builds no GPL archive; the GPL packages come from the
+release workflow below. Its dispatch inputs, `giac_source_url`
 and `giac_source_sha256`, identify the Giac tree. GeoGebra's [release repository][javagiac-70507] publishes the
 70507 binaries. The source is in GeoGebra's Giac mirror at
 [commit `19a710aea9d5`][giac-mirror-70507], whose SVN import records
@@ -444,10 +454,12 @@ application's source archive and `SOURCE-OFFER.txt`.
 The mirror contains prebuilt GMP and MPFR archives for the desktop
 targets. GeoGebra documents its [Linux build][linux-deps] (GMP 6.0.0a,
 MPFR 3.1.2) and [Intel macOS build][mac-deps] (GMP 5.1.2, MPFR 3.1.2).
-The [Windows dependency update][win-deps] supplies the binary archives.
-The packaging workflow stops before building the GPL variant until the
-exact corresponding GMP and MPFR sources and build instructions for
-the bundled binaries can be verified and supplied with it.
+The [Windows dependency update][win-deps] supplies the binary archives
+(GMP 6.3.0, MPFR 4.2.1). The version strings in the archives and the
+MPFR 3 or 4 messages in each shipped library agree with these versions;
+`tools/giac/dependency-build/<platform>.md` records the evidence. The
+release workflow ships the GNU source of those versions in the dependency
+bundle described below.
 
 [javagiac-70507]: https://repo.geogebra.net/releases/fr/ujf-grenoble/javagiac/70507/
 [giac-mirror-70507]: https://github.com/geogebra/giac/commit/19a710aea9d528afa272ea582f3283f242e17af3
@@ -471,24 +483,30 @@ notes and `SHA256SUMS`. To publish, manually dispatch the workflow on the
 default branch or the existing release tag, select the matching version
 and set `publish` to true. The tag and the packaged commit must match.
 
-For GPL packages, the Giac URL and pinned SHA-256 can be supplied at
-dispatch or through the repository variables `GIAC_SOURCE_URL` and
-`GIAC_SOURCE_SHA256`. The repository owner must also verify that the
-complete GMP and MPFR source and build instructions correspond to the
-bundled libraries. Put them in a gzip-compressed tar archive with these
-entries for each of `linux-x86_64`, `macos-x86_64` and `windows-x86_64`:
+For GPL packages the workflow uses the pinned Giac source URL and
+SHA-256 by default; a dispatch input or the repository variables
+`GIAC_SOURCE_URL` and `GIAC_SOURCE_SHA256` override them. The GMP and MPFR
+source comes from the dependency bundle that
+`tools/giac/dependency-bundle.py` builds from the GNU release archives,
+each checked against a pinned SHA-256 and shipped with its GNU signature.
+The bundle is a gzip-compressed tar archive with these entries for each
+of `linux-x86_64`, `macos-arm64`, `macos-x86_64` and `windows-x86_64`:
 
-- `<platform>/gmp/` with the complete GMP source files.
-- `<platform>/mpfr/` with the complete MPFR source files.
-- `<platform>/BUILD.md` with the build instructions and provenance.
+- `<platform>/gmp/` with the GMP release archive and its signature.
+- `<platform>/mpfr/` with the MPFR release archive and its signature.
+- `<platform>/BUILD.md` with the build instructions and provenance, from
+  `tools/giac/dependency-build/`.
 
-Set the archive's HTTPS URL and SHA-256 as the repository variables
-`GIAC_DEPENDENCY_SOURCE_URL` and `GIAC_DEPENDENCY_SOURCE_SHA256`. The
-workflow checks both archives before adding the GPL build matrix and
-includes them alongside the combined-work notice and application source
-in every GPL package. The library remains byte-identical to the verified
-publisher build. The publisher's Intel macOS library is unsigned and
-signing it would change its pinned SHA-256. The macOS Giac packages are
+The script writes the same bytes on every machine and refuses any result
+other than the pinned SHA-256. The bundle is an asset of the
+`giac-70507-r1` GitHub release, and the workflow downloads it from there
+by default (see [release.md](release.md#giac-build-inputs)). The workflow
+checks both archives before adding the GPL build matrix, includes them
+alongside the combined-work notice and application source in every
+x86_64 GPL package, and attaches the bundle to the version's release.
+Each library remains byte-identical to its pinned build. The
+publisher's Intel macOS library is unsigned, and signing either macOS
+library would change its pinned SHA-256. The macOS Giac packages are
 therefore unsigned and un-notarized.
 
 Signing defaults to off. To enable it, select `macos_sign` or
@@ -547,8 +565,10 @@ macOS fixture. It writes transcripts and the candidate's library digest
 to the new output directory. Rust bridge and installer acceptance use
 their respective verification steps.
 
-The application loader accepts only the pinned digest, so shipping the
-rebuilt library needs the macOS `aarch64` pin in
-`crates/geo-giac/src/native.rs` to change. The release workflow takes the
-hosted library through `giac_macos_arm64_url` and `giac_macos_arm64_sha256`
-and refuses it until the pin matches; see [release.md](release.md).
+The application loader accepts only the pinned digest. The macOS
+`aarch64` pin in `crates/geo-giac/src/native.rs` is the rebuilt library
+`6a67d4fe…`, and that library is the `libjavagiac-arm64.jnilib` asset of
+the `giac-70507-r1` release. `tools/giac/fetch.sh` and the release
+workflow download it from there; the workflow's `arm64-gate` refuses any
+other digest. A rebuild that gives different bytes needs a new pin, a new
+replay transcript and a new asset release; see [release.md](release.md).

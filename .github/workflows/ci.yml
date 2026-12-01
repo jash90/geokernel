@@ -92,7 +92,9 @@ jobs:
   # The optional Giac backend (docs/cas-giac.md): the binding replays the
   # recorded Giac exchanges and the golden data runs with the feature on
   # against known-gaps-giac.toml. Giac 70507 comes from the reference's own
-  # release repository; its SHA-256 is pinned in tools/giac/fetch.sh.
+  # release repository; its SHA-256 is pinned in tools/giac/fetch.sh. On
+  # Apple Silicon fetch.sh takes the library rebuilt by build-arm64.sh from
+  # the giac-70507-r1 release asset instead.
   giac-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -148,8 +150,12 @@ jobs:
       matrix:
         include:
           - job: giac-macos
-            # Giac 70507 on Apple Silicon has the GMP fault in docs/cas-giac.md.
+            # The publisher's Intel library, shipped in the Intel GPL package.
             os: macos-15-intel
+          - job: giac-macos-arm64
+            # The rebuilt library: the publisher's arm64 build has the GMP
+            # fault in docs/cas-giac.md.
+            os: macos-latest
           - job: giac-windows
             os: windows-latest
     runs-on: ${{ matrix.os }}
@@ -213,6 +219,8 @@ jobs:
           fixture=tools/giac/cas-exchanges-macos-intel.jsonl
           if [ "$RUNNER_OS" = Windows ]; then
             fixture=tools/giac/cas-exchanges-windows.jsonl
+          elif [ "$RUNNER_ARCH" = ARM64 ]; then
+            fixture=tools/giac/cas-exchanges-macos-arm64.jsonl
           fi
           cargo run -p geo-giac --features giac --example replay -- "$fixture"
 
