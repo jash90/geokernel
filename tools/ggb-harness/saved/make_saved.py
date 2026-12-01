@@ -964,6 +964,30 @@ case("datafunction", ["l = {1, 2, 4, 7}", "m = {3, 5, 1, 2}", "f = DataFunction(
                       "g = DataFunction({0, 1}, {2, 3})", "h = DataFunction(l, m, 2 x)", "b = h(1.5)",
                       "e = DataFunction()"], [])
 
+# Controls of the properties window: the forms of the equation of a ray,
+# the form a line was typed in, square and diamond ends of segments, the
+# line style of a list of segments, the script an input box runs when it
+# changes, and a renamed point.
+case("property-window", [
+    "A = (0, 1)", "B = (1, 3)", "C = (2, 0)", "r = Ray(A, B)", "q = Ray(B, C)",
+    "l: 2x + 3y = 6", "s = Segment(A, C)", "t = Segment(B, C)",
+], [
+    {"action": "line_style", "label": "r", "form": "GENERAL"},
+    {"action": "line_style", "label": "q", "form": "EXPLICIT"},
+    {"action": "line_style", "label": "l", "form": "USER"},
+    st("s", ends=["SQUARE_OUTLINE", "SQUARE"]),
+    st("t", ends=["DIAMOND_OUTLINE", "DIAMOND"]),
+])
+case("property-window", [
+    "L = {Segment((0, 0), (1, 1)), Segment((1, 0), (2, 2))}", "a = 2",
+    "field = InputBox(a)", "A = (1, 2)", "B = (3, 1)", "M = Midpoint(A, B)",
+], [
+    st("L", line=[20, 6], line_opacity=100),
+    {"action": "object_script", "label": "field", "event": "EDITOR_KEY_TYPED",
+     "language": "GGBSCRIPT", "text": "SetValue(a, 5)"},
+    {"action": "rename", "label": "M", "name": "Mid"},
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

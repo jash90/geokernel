@@ -23,6 +23,7 @@ mod modes;
 mod options;
 mod pointer;
 mod properties;
+mod property_window;
 mod protocol;
 mod spreadsheet;
 mod tangents;

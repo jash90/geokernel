@@ -3,6 +3,7 @@
 use super::{Construction, Id};
 use crate::expr;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -39,7 +40,8 @@ pub struct Appearance {
     /// `<ordering val=>`, the order of the whiteboard's layer manager.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ordering: Option<f64>,
-    /// Element tags a file saved that have no field of their own.
+    /// Element tags a file saved that have no field of their own, kept for
+    /// a snapshot. `file_tags` edits them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_tags: Option<SavedTags>,
     /// `<algebra labelVisible=>`.
@@ -51,6 +53,19 @@ pub struct Appearance {
     /// The `<animation>` a file saved for an object that is no slider.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_animation: Option<SavedAnimation>,
+    /// Whether an intersection point draws only the parts of its lines
+    /// near it (`<showTrimmed>`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_trimmed: Option<bool>,
+    /// Whether a slope field draws arrows (`drawArrow` of `<lineStyle>`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub draw_arrows: Option<bool>,
+    /// Element tags of the file without a live field that the properties
+    /// window edited, by name: the attributes in effect, none when the
+    /// edit removed the tag. An edit wins over the tag of the same name the
+    /// file saved (`saved_tags`).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub file_tags: BTreeMap<String, Vec<(String, String)>>,
     pub edited_layer: bool,
     pub edited_thickness: bool,
     pub edited_slider: bool,
@@ -220,6 +235,9 @@ static DEFAULT: Appearance = Appearance {
     algebra_label: None,
     fixed_size: None,
     saved_animation: None,
+    show_trimmed: None,
+    draw_arrows: None,
+    file_tags: BTreeMap::new(),
     edited_layer: false,
     edited_thickness: false,
     edited_slider: false,

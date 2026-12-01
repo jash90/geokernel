@@ -23,6 +23,27 @@ const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 /// longer than that.
 const APPEARANCE_LIMIT: usize = 32_768;
 
+/// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
+/// file saved rather than the whole line. False when it still does not fit.
+pub(super) fn fit_appearance(
+    label: &str,
+    style: &mut geo_kernel::kernel::appearance::Appearance,
+) -> bool {
+    use geo_kernel::script::saved::Property;
+    let fits = |style: &geo_kernel::kernel::appearance::Appearance| {
+        let line = Property::Appearance {
+            label: label.to_owned(),
+            style: Box::new(style.clone()),
+        };
+        line.to_string().len() <= APPEARANCE_LIMIT
+    };
+    if fits(style) {
+        return true;
+    }
+    style.saved_tags = None;
+    fits(style)
+}
+
 impl Workbench {
     /// Replaces the whole document with a file's contents: a saved
     /// construction (zip or XML, found by its contents, not its name) or a
@@ -167,20 +188,8 @@ impl Workbench {
                 mode: a.mode,
                 playing: a.playing,
             });
-            // `$objectAppearance` refuses a style over 32 KiB: drop the
-            // opaque tags of such a file rather than the whole line.
-            let fits = |a: &geo_kernel::kernel::appearance::Appearance| {
-                let line = Property::Appearance {
-                    label: label.to_string(),
-                    style: Box::new(a.clone()),
-                };
-                line.to_string().len() <= APPEARANCE_LIMIT
-            };
-            if !fits(&appearance) {
-                appearance.saved_tags = None;
-                if !fits(&appearance) {
-                    continue;
-                }
+            if !fit_appearance(label, &mut appearance) {
+                continue;
             }
             let property = Property::Appearance {
                 label: label.to_string(),
@@ -668,6 +677,15 @@ impl Workbench {
             }
             if let Some(index) = edited.selected_index {
                 style.set_selected_index(index);
+            }
+            style.show_trimmed = edited.show_trimmed.or(style.show_trimmed);
+            if let Some(arrows) = edited.draw_arrows {
+                style.line.get_or_insert_with(Default::default).draw_arrow = Some(arrows);
+            }
+            // tags of another kind are left out, as the writer does
+            let class = export::element_class(c.kind(id));
+            for (name, attributes) in &edited.file_tags {
+                style.set_preserved_tag(class, name, attributes);
             }
             // The track of a slider is its background colour.
             let track = edited.slider_track_color.map(|[r, g, b]| [r, g, b, 255]);
@@ -2367,5 +2385,184 @@ mod presentation_tests {
         let kept = back.construction.appearance(id);
         assert_eq!(kept.ordering, Some(3.5));
         assert!(kept.saved_tags.is_none());
+    }
+
+    /// An input box with a font and an alignment the file saved.
+    fn styled_field() -> Workbench {
+        let file = r#"<geogebra format="5.0"><construction>
+<expression label="a" exp="1"/>
+<element type="numeric" label="a"><value val="1"/></element>
+<command name="InputBox"><input a0="a"/><output a0="field"/></command>
+<element type="textfield" label="field">
+  <show object="true" label="true"/><length val="10"/>
+  <font serif="false" sizeM="1.5" size="6" style="0"/><textAlign val="center"/>
+</element>
+</construction></geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(file.as_bytes(), "construction.xml").unwrap();
+        wb
+    }
+
+    /// The document itself, reopened from its snapshot, where the file's
+    /// tags are the ones the snapshot kept.
+    fn and_reopened(wb: Workbench) -> [Workbench; 2] {
+        let mut back = Workbench::default();
+        assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        [wb, back]
+    }
+
+    fn edit(wb: &mut Workbench, field: crate::properties::Field, value: &str) {
+        wb.edit_property(&["field".to_owned()], field, value, None)
+            .unwrap();
+    }
+
+    /// The `<tag` lines the archive writes for the input box.
+    fn field_tags(wb: &Workbench, tag: &str) -> Vec<String> {
+        let saved = xml(&wb.export_ggb(None).unwrap());
+        let (_, field) = saved.split_once(r#"label="field""#).unwrap();
+        let field = field.split("</element>").next().unwrap();
+        field
+            .lines()
+            .filter(|line| line.contains(&format!("<{tag} ")))
+            .map(|line| line.trim().to_owned())
+            .collect()
+    }
+
+    /// The tags of an object at the limit of an appearance record give way
+    /// to an edit, as they do when a file is loaded.
+    #[test]
+    fn an_edit_of_a_record_at_its_limit_leaves_the_kept_tags_out() {
+        use crate::properties::Field::{TextAlign, TextSize};
+        use geo_kernel::script::saved::Property;
+        let load = |typed: usize| {
+            let typed = "1".repeat(typed);
+            let file = format!(
+                r#"<geogebra format="5.0"><construction>
+<expression label="a" exp="1"/>
+<element type="numeric" label="a"><value val="1"/></element>
+<command name="InputBox"><input a0="a"/><output a0="field"/></command>
+<element type="textfield" label="field">
+  <length val="10"/><tempUserInput display="{typed}" eval="{typed}"/><trace val="true"/>
+</element>
+</construction></geogebra>"#
+            );
+            let mut wb = Workbench::default();
+            wb.load_bytes(file.as_bytes(), "construction.xml").unwrap();
+            let id = wb.construction.id("field").unwrap();
+            let style = wb.construction.appearance(id).clone();
+            let line = Property::Appearance {
+                label: "field".to_owned(),
+                style: Box::new(style),
+            };
+            (wb, line.to_string().len())
+        };
+        let (_, short) = load(1000);
+        let (_, long) = load(2000);
+        let typed = 1000 + (APPEARANCE_LIMIT - 4 - short) * 1000 / (long - short);
+        let (mut wb, length) = load(typed);
+        assert!(
+            (APPEARANCE_LIMIT - 8..=APPEARANCE_LIMIT).contains(&length),
+            "{length}"
+        );
+        let id = wb.construction.id("field").unwrap();
+        assert!(wb.construction.appearance(id).saved_tags.is_some());
+        edit(&mut wb, TextAlign, "2");
+        edit(&mut wb, TextSize, "200");
+        assert!(wb.construction.appearance(id).saved_tags.is_none());
+        // the session still writes the file's tags
+        assert_eq!(field_tags(&wb, "tempUserInput").len(), 1);
+        let mut back = Workbench::default();
+        assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        let id = back.construction.id("field").unwrap();
+        assert_eq!(back.property_value(id, TextAlign), "2");
+        assert_eq!(back.property_value(id, TextSize), "200");
+        assert_eq!(back.construction.appearance(id).trace, Some(true));
+    }
+
+    #[test]
+    fn an_edited_file_tag_is_written_once() {
+        use crate::properties::Field::TextAlign;
+        let mut edited = styled_field();
+        edit(&mut edited, TextAlign, "2");
+        for wb in [styled_field(), edited].into_iter().flat_map(and_reopened) {
+            assert_eq!(field_tags(&wb, "textAlign").len(), 1);
+            assert_eq!(field_tags(&wb, "font").len(), 1);
+        }
+        // an edit made after the snapshot reopened
+        let [_, mut back] = and_reopened(styled_field());
+        edit(&mut back, TextAlign, "2");
+        assert_eq!(
+            field_tags(&back, "textAlign"),
+            [r#"<textAlign val="right"/>"#]
+        );
+    }
+
+    #[test]
+    fn an_edit_wins_over_the_tag_the_file_saved() {
+        use crate::properties::Field::{TextAlign, TextSize};
+        let mut wb = styled_field();
+        let id = wb.construction.id("field").unwrap();
+        assert_eq!(wb.property_value(id, TextAlign), "1");
+        assert_eq!(wb.property_value(id, TextSize), "150");
+        edit(&mut wb, TextAlign, "2");
+        edit(&mut wb, TextSize, "200");
+        for wb in and_reopened(wb) {
+            let id = wb.construction.id("field").unwrap();
+            assert_eq!(wb.property_value(id, TextAlign), "2");
+            assert_eq!(wb.property_value(id, TextSize), "200");
+            assert_eq!(
+                field_tags(&wb, "textAlign"),
+                [r#"<textAlign val="right"/>"#]
+            );
+            let font = field_tags(&wb, "font");
+            assert!(
+                matches!(&font[..], [font] if font.contains(r#"sizeM="2""#)),
+                "{font:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_tag_the_window_removes_leaves_the_file() {
+        use crate::properties::Field::TextAlign;
+        let mut wb = styled_field();
+        // left is the default, which the reference leaves out
+        edit(&mut wb, TextAlign, "0");
+        for wb in and_reopened(wb) {
+            let id = wb.construction.id("field").unwrap();
+            assert_eq!(wb.property_value(id, TextAlign), "0");
+            assert!(field_tags(&wb, "textAlign").is_empty());
+            assert_eq!(field_tags(&wb, "font").len(), 1);
+        }
+        let [_, mut back] = and_reopened(styled_field());
+        edit(&mut back, TextAlign, "0");
+        assert!(field_tags(&back, "textAlign").is_empty());
+    }
+
+    #[test]
+    fn a_saved_file_reopens_with_its_loaded_and_its_edited_tags() {
+        use crate::properties::Field::{TextAlign, TextSize};
+        let mut wb = styled_field();
+        edit(&mut wb, TextAlign, "2");
+        for saved in and_reopened(wb) {
+            let mut reloaded = Workbench::default();
+            reloaded
+                .load_bytes(&saved.export_ggb(None).unwrap(), "saved.ggb")
+                .unwrap();
+            for wb in and_reopened(reloaded) {
+                let id = wb.construction.id("field").unwrap();
+                // the font as loaded, the alignment as edited
+                assert_eq!(wb.property_value(id, TextSize), "150");
+                assert_eq!(wb.property_value(id, TextAlign), "2");
+                assert_eq!(
+                    field_tags(&wb, "textAlign"),
+                    [r#"<textAlign val="right"/>"#]
+                );
+                assert_eq!(
+                    field_tags(&wb, "font"),
+                    [r#"<font serif="false" sizeM="1.5" size="6" style="0"/>"#]
+                );
+            }
+        }
     }
 }

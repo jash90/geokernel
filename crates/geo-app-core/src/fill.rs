@@ -60,14 +60,17 @@ fn kind_fillable(kind: Kind) -> bool {
 }
 
 /// `GeoList.isFillable`: some element is fillable and not every element is
-/// named. A named element is drawn as its own object.
+/// named. A named element is drawn as its own object; a command inside the
+/// list makes an internal one, which has no name.
 fn list_fillable(c: &Construction, id: Id) -> bool {
     let Some(list) = c.elements(id) else {
         return false;
     };
     (0..list.len()).any(|k| {
         matches!(list.get(k), Some(Element::Value(kind, _)) if kind_fillable(kind))
-            && list.object(k).is_none()
+            && list
+                .object(k)
+                .is_none_or(|object| crate::scriptlog::is_internal(c, object))
     })
 }
 

@@ -113,6 +113,8 @@ impl Workbench {
             }
         };
         match field {
+            Name => label.to_owned(),
+            Definition => self.definition(label).unwrap_or_default().to_owned(),
             Caption => a
                 .caption
                 .as_deref()
@@ -134,6 +136,11 @@ impl Workbench {
                 .to_string()
             }
             Animating => playback(c, id).playing.to_string(),
+            Trace => a
+                .trace
+                .or_else(|| saved.and_then(|s| s.trace))
+                .unwrap_or(false)
+                .to_string(),
             Fixed => a
                 .fixed
                 .or_else(|| saved.and_then(|s| s.fixed))
@@ -245,7 +252,7 @@ impl Workbench {
                 a.segment_ends[i]
                     .or_else(|| saved.and_then(|s| s.ends[i].map(|e| e as u8)))
                     .unwrap_or_default()
-                    .min(7)
+                    .min(11)
                     .to_string()
             }
             VectorArrow => a
@@ -259,9 +266,23 @@ impl Workbench {
                 .unwrap_or_default()
                 .min(6)
                 .to_string(),
+            TextSize | TextBold | TextItalic | TextSerif if c.kind(id) != Kind::Text => {
+                let (serif, size, style) = self.control_font(id);
+                match field {
+                    TextSize => show(size * 100.0),
+                    TextBold => (style & 1 != 0).to_string(),
+                    TextItalic => (style & 2 != 0).to_string(),
+                    // an input box switches the font of its content
+                    _ if c.kind(id) == Kind::InputBox => {
+                        (self.file_tag(id, "contentSerif", "val") == Some("true")).to_string()
+                    }
+                    _ => serif.to_string(),
+                }
+            }
             TextSize => show(text.size * 100.0),
             TextBold => text.bold.to_string(),
             TextItalic => text.italic.to_string(),
+            TextSerif => text.serif.to_string(),
             TextLatex => text.latex.to_string(),
             SliderKnob => show(slider.knob_size.unwrap_or(5.0)),
             Absolute => if c.slider_default_slot(id).is_some() {
@@ -325,6 +346,8 @@ impl Workbench {
             LineEquation => match c.equation_form(id) {
                 Some(EquationForm::Explicit) => "1",
                 Some(EquationForm::Parametric(_)) => "2",
+                Some(EquationForm::General) => "3",
+                Some(EquationForm::User) => "4",
                 _ => "0",
             }
             .to_owned(),
@@ -334,6 +357,43 @@ impl Workbench {
                 _ => "0",
             }
             .to_owned(),
+            TrimmedLines => a
+                .show_trimmed
+                .or_else(|| saved.and_then(|s| s.show_trimmed))
+                .unwrap_or(false)
+                .to_string(),
+            DrawArrows => a
+                .draw_arrows
+                .or_else(|| saved.and_then(|s| s.line.as_ref()?.draw_arrow))
+                .unwrap_or(false)
+                .to_string(),
+            ButtonFixedSize => self.button_fixed(id).to_string(),
+            ListAsCombo | ShowOnAxis | Symbolic => {
+                let name = match field {
+                    ListAsCombo => "comboBox",
+                    ShowOnAxis => "showOnAxis",
+                    _ => "symbolic",
+                };
+                (self.file_tag(id, name, "val") == Some("true")).to_string()
+            }
+            // `GeoFunction` writes the flag every time, on by default
+            SimplifyCoefficients => {
+                (self.file_tag(id, "simplifyCoefficients", "val") != Some("false")).to_string()
+            }
+            SlopeTriangleSize => self
+                .file_tag(id, "slopeTriangleSize", "val")
+                .and_then(|size| size.parse::<i32>().ok())
+                .unwrap_or(1)
+                .to_string(),
+            TextAlign => match self.file_tag(id, "textAlign", "val") {
+                Some("center") => "1",
+                Some("right") => "2",
+                _ => "0",
+            }
+            .to_owned(),
+            ButtonWidth | ButtonHeight => {
+                self.button_size(id)[usize::from(field == ButtonHeight)].to_string()
+            }
             SliderMin | SliderMax => c.slider_bound_sources(id)[usize::from(field == SliderMax)]
                 .clone()
                 .unwrap_or_default(),
@@ -386,16 +446,116 @@ impl Workbench {
             .unwrap_or(false)
     }
 
+    /// What the dialog offers beside the kind of the object, which depends
+    /// on the document: `isFixable` leaves out a visible checkbox, slider or
+    /// drawing of a number, and a checkbox with a condition to show it.
+    pub(crate) fn offers_to(&self, field: Field, id: Id) -> bool {
+        let c = &self.construction;
+        match (field, c.kind(id)) {
+            (Field::Fixed, Kind::Boolean) => {
+                let checkbox = matches!(c.def(id), geo_kernel::Def::Boolean(_));
+                !(checkbox && self.is_visible(id))
+                    && self.log.condition_source(c.label(id)).is_none()
+            }
+            (Field::Fixed, Kind::Number) => !(c.has_slider_bounds(id) && self.is_visible(id)),
+            (Field::Fixed, Kind::Angle) => !self.is_visible(id),
+            (Field::ButtonWidth | Field::ButtonHeight, _) => self.button_fixed(id),
+            _ => true,
+        }
+    }
+
+    /// Gives the object `label` the name the name field of the properties
+    /// holds (`ObjectNameModel.applyNameChange`), as one undo step.
+    pub fn rename_object(&mut self, label: &str, name: &str) -> Result<(), String> {
+        self.finish_style_edits();
+        self.cancel_tool_use();
+        let group = self.begin_group();
+        let result = self.rename(label, name);
+        self.end_group(group);
+        result
+    }
+
     /// The presentation the document's file saved for `label`, before any
     /// edit of the dialog.
     pub fn saved_style(&self, label: &str) -> Option<&ObjectStyle> {
         self.file_object_styles.get(label).map(AsRef::as_ref)
     }
 
+    /// The attribute `key` of the element tag `name` the object keeps
+    /// without a live field, edits of the window included.
+    pub fn file_tag(&self, id: Id, name: &str, key: &str) -> Option<&str> {
+        self.file_tags(id).attr(name, key)
+    }
+
+    fn file_tags(&self, id: Id) -> geo_import::FileTags<'_> {
+        let label = self.construction.label(id);
+        crate::properties::file_tags(&self.construction, self.saved_style(label), id)
+    }
+
+    /// The `<font>` of a button, an input box or a list: whether it is
+    /// serif, its size as a multiple of the default, and its style (1 bold,
+    /// 2 italic).
+    fn control_font(&self, id: Id) -> (bool, f64, i32) {
+        let font = self.file_tags(id).widget_font();
+        let size = font
+            .map(|font| font.multiplier)
+            .filter(|size| size.is_finite() && *size > 0.0)
+            .unwrap_or(1.0);
+        font.map_or((false, size, 0), |font| (font.serif, size, font.style))
+    }
+
+    /// Whether the button `id` has a fixed size (`handleDimensions`).
+    fn button_fixed(&self, id: Id) -> bool {
+        self.file_tags(id).button_fixed_size().0
+    }
+
+    /// `GeoText.appendFontTag`: no tag for the default font, and the size in
+    /// points estimated from the font size of the interface.
+    fn font_tag(&self, serif: bool, size: f64, style: i32) -> Vec<(String, String)> {
+        if !serif && size == 1.0 && style == 0 {
+            return Vec::new();
+        }
+        let base = f64::from(self.file_settings.gui_font_size.unwrap_or(12));
+        let points = base * size - base;
+        let points = if points > 0.0 {
+            points.ceil()
+        } else {
+            points.floor()
+        };
+        vec![
+            ("serif".to_owned(), serif.to_string()),
+            ("sizeM".to_owned(), size.to_string()),
+            ("size".to_owned(), (points as i64).to_string()),
+            ("style".to_owned(), style.to_string()),
+        ]
+    }
+
+    /// The width and height of a button: the fixed size it keeps, else the
+    /// size that fits its caption.
+    fn button_size(&self, id: Id) -> [i32; 2] {
+        let [_, _, width, height] = self.construction.button_rect(id);
+        let fitted = [width.round() as i32, height.round() as i32];
+        let fixed = |key, at: usize| {
+            self.file_tag(id, "dimensions", key)
+                .and_then(|value| value.parse::<f64>().ok())
+                .filter(|value| value.is_finite())
+                .map_or(fitted[at], |value| value.round() as i32)
+        };
+        [fixed("width", 0), fixed("height", 1)]
+    }
+
     /// Brings the fields of an open dialog up to date with the document
     /// (what its objects are, and what their fills show).
     pub fn refresh_properties(&self, dialog: &mut crate::properties::Dialog) {
         dialog.refresh_with(&self.construction, &self.file_object_styles);
+        let ids: Vec<_> = dialog
+            .targets()
+            .iter()
+            .filter_map(|label| self.construction.id(label))
+            .collect();
+        dialog
+            .fields
+            .retain(|&field| ids.iter().all(|&id| self.offers_to(field, id)));
     }
 }
 
@@ -428,6 +588,26 @@ impl Workbench {
             return Err(EditError::InvalidValue);
         }
         use Field::*;
+        if matches!(field, Name | Definition) {
+            let [label] = labels else {
+                return Err(EditError::InvalidValue);
+            };
+            let id = self
+                .construction
+                .id(label)
+                .ok_or(EditError::MissingTarget)?;
+            if !field.supports(&self.construction, id) {
+                return Err(EditError::InvalidValue);
+            }
+            let result = if field == Name {
+                self.rename_object(label, raw)
+            } else if raw == self.property_value(id, Definition) {
+                Ok(())
+            } else {
+                self.run_line(&format!("{label} = {raw}"))
+            };
+            return result.map_err(|_| EditError::InvalidValue);
+        }
         // the animation of a turtle is not saved, so it is no change to undo
         let mut others = Vec::new();
         let labels = if field == Animating && self.construction.turtles().next().is_some() {
@@ -473,6 +653,7 @@ impl Workbench {
             | TextSize
             | TextBold
             | TextItalic
+            | TextSerif
             | TextLatex
             | OutlyingIntersections => labels.len(),
             Absolute | PositionX | PositionY => labels
@@ -498,6 +679,7 @@ impl Workbench {
                 .id(label)
                 .ok_or(EditError::MissingTarget)?;
             if !field.supports_with(&self.construction, self.saved_style(label), id)
+                || !self.offers_to(field, id)
                 || (field == Visible && self.log.condition_source(label).is_some())
             {
                 return Err(EditError::InvalidValue);
@@ -568,6 +750,15 @@ impl Workbench {
         change: Change<'_>,
     ) -> Result<(), String> {
         use Field::*;
+        let change = match change {
+            Change::Saved(Property::Appearance { label, mut style }) => {
+                if !super::file::fit_appearance(&label, &mut style) {
+                    return Err("object appearance is too large".to_owned());
+                }
+                Change::Saved(Property::Appearance { label, style })
+            }
+            change => change,
+        };
         match change {
             Change::Saved(property) => property.apply(&mut self.construction).map(|_| {
                 let appearance = self.construction.appearance(id);
@@ -739,7 +930,24 @@ impl Workbench {
         }
         let text = c.text_presentation(id);
         let mut text_changes = TextOverrides::default();
+        let mut tags: Vec<(&str, Vec<(String, String)>)> = Vec::new();
+        let mut set_tag = |name: &'static str, attributes: &[(&str, String)]| {
+            let attributes = attributes
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), value.clone()))
+                .collect();
+            tags.push((name, attributes));
+        };
+        let on = |checked: bool| {
+            if checked {
+                vec![("val", "true".to_owned())]
+            } else {
+                Vec::new()
+            }
+        };
         match field {
+            // `edit_property` renames and redefines by itself
+            Name | Definition => return Err(invalid),
             Visible => return Ok(Change::Visibility(checked)),
             InFirstView => return Ok(Change::View(ViewId::First, checked)),
             InSecondView => return Ok(Change::View(ViewId::Second, checked)),
@@ -761,6 +969,8 @@ impl Workbench {
             LineEquation | ConicEquation => {
                 let form = match (field, integral) {
                     (LineEquation, 1) => EquationForm::Explicit,
+                    (LineEquation, 3) => EquationForm::General,
+                    (LineEquation, 4) => EquationForm::User,
                     (LineEquation | ConicEquation, 2) => EquationForm::Parametric("t".to_owned()),
                     (ConicEquation, 1) => EquationForm::Specific,
                     _ => EquationForm::Implicit,
@@ -799,7 +1009,10 @@ impl Workbench {
             }
             Thickness => {
                 if integral == 0
-                    && !matches!(c.kind(id), Kind::Polygon | Kind::Sector | Kind::Angle)
+                    && !matches!(
+                        c.kind(id),
+                        Kind::Polygon | Kind::Sector | Kind::Angle | Kind::PieChart
+                    )
                 {
                     return Err(invalid);
                 }
@@ -815,6 +1028,7 @@ impl Workbench {
             }
             LabelMode => appearance.label_mode = Some(if integral == 4 { 9 } else { integral }),
             Fixed => appearance.fixed = Some(checked),
+            Trace => appearance.trace = Some(checked),
             Auxiliary => appearance.auxiliary = Some(checked),
             Selectable => appearance.selection_allowed = Some(checked),
             RightAngle => appearance.right_angle = Some(checked),
@@ -929,7 +1143,22 @@ impl Workbench {
                 }
                 appearance.playback = Some(value);
             }
-            TextSize | TextBold | TextItalic => {
+            TextSerif if c.kind(id) == Kind::InputBox => {
+                set_tag("contentSerif", &[("val", checked.to_string())]);
+            }
+            TextSize | TextBold | TextItalic | TextSerif if text.is_none() => {
+                let (mut serif, mut size, mut style) = self.control_font(id);
+                let bit = if field == TextBold { 1 } else { 2 };
+                match field {
+                    TextSize => size = numeric / 100.0,
+                    TextSerif => serif = checked,
+                    _ if checked => style |= bit,
+                    _ => style &= !bit,
+                }
+                let tag = self.font_tag(serif, size, style);
+                appearance.file_tags.insert("font".to_owned(), tag);
+            }
+            TextSize | TextBold | TextItalic | TextSerif => {
                 let text = text.ok_or(invalid)?;
                 let mut font = TextFont {
                     size: text.size,
@@ -941,9 +1170,61 @@ impl Workbench {
                     TextSize => font.size = numeric / 100.0,
                     TextBold => font.bold = checked,
                     TextItalic => font.italic = checked,
+                    TextSerif => font.serif = checked,
                     _ => unreachable!("font properties only"),
                 }
                 text_changes.font = Some(font);
+            }
+            TrimmedLines => appearance.show_trimmed = Some(checked),
+            DrawArrows => appearance.draw_arrows = Some(checked),
+            // flags the reference writes only when they are on
+            ListAsCombo | ShowOnAxis => {
+                let name = if field == ListAsCombo {
+                    "comboBox"
+                } else {
+                    "showOnAxis"
+                };
+                set_tag(name, &on(checked));
+            }
+            Symbolic => {
+                set_tag("symbolic", &on(checked));
+                // `GeoInputBox` writes the font of its content beside it
+                if checked
+                    && c.kind(id) == Kind::InputBox
+                    && self.file_tag(id, "contentSerif", "val").is_none()
+                {
+                    set_tag("contentSerif", &[("val", "false".to_owned())]);
+                }
+            }
+            SimplifyCoefficients => {
+                set_tag("simplifyCoefficients", &[("val", checked.to_string())]);
+            }
+            // `slopeTriangleSize` only above 1
+            SlopeTriangleSize => {
+                let size = (integral > 1).then(|| ("val", integral.to_string()));
+                set_tag("slopeTriangleSize", size.as_slice());
+            }
+            // `textAlign` only when it is not left
+            TextAlign => {
+                let align = ["center", "right"].get((integral - 1) as usize);
+                let align = align.map(|align| ("val", (*align).to_owned()));
+                set_tag("textAlign", align.as_slice());
+            }
+            // `GeoButton` writes `<dimensions>` with a fixed size only
+            ButtonFixedSize | ButtonWidth | ButtonHeight => {
+                let mut size = self.button_size(id);
+                match field {
+                    ButtonWidth => size[0] = integral,
+                    ButtonHeight => size[1] = integral,
+                    _ => {}
+                }
+                let fixed = field != ButtonFixedSize || checked;
+                set_tag("fixedSize", &on(fixed));
+                let dimensions = [
+                    ("width", size[0].clamp(24, 500).to_string()),
+                    ("height", size[1].clamp(24, 500).to_string()),
+                ];
+                set_tag("dimensions", if fixed { &dimensions[..] } else { &[] });
             }
             TextLatex => text_changes.latex = Some(checked),
             Anchor => {
@@ -1054,6 +1335,9 @@ impl Workbench {
             }
         }
 
+        for (name, attributes) in tags {
+            appearance.file_tags.insert(name.to_owned(), attributes);
+        }
         if drawing != c.drawing_style(id) {
             return saved(Property::DrawingStyle {
                 label: label_owned(),
