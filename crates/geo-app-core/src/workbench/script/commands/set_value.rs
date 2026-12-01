@@ -100,9 +100,9 @@ impl Workbench {
                 if def.is_free() {
                     self.changed(&[id], |w| w.set_boolean(id, b));
                 } else {
-                    // The checkbox of the toolbar makes a free boolean.
+                    // The checkbox of the toolbar makes a free boolean; its
+                    // definition delivers the update event.
                     self.define(&format!("{label} = $checkBox({b}, _)"))?;
-                    self.fire_update(&[id]);
                 }
                 Ok(())
             }

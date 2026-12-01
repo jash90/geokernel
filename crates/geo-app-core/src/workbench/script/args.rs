@@ -4,7 +4,7 @@
 
 use super::{Workbench, MAX_DEPTH};
 use geo_kernel::expr::Element;
-use geo_kernel::{Construction, Def, Id, Kind, Value};
+use geo_kernel::{Construction, Id, Kind, Value};
 
 /// The longest text read as one argument.
 pub(crate) const MAX_ARGUMENT_BYTES: usize = 4096;
@@ -216,18 +216,12 @@ impl Workbench {
         });
         let c = &self.construction;
         let argument = match defined {
-            Ok(Some(id)) => match c.def(id) {
-                Def::Number(_) | Def::Angle(_) | Def::AngleObject(_) => {
-                    Ok(Arg::Number(number_of(c, id)))
-                }
-                Def::Boolean(_) => Ok(Arg::Boolean(matches!(c.value(id), Value::Bool(true)))),
-                Def::FreePoint { x, y } => Ok(Arg::Point(x, y)),
-                Def::Vector(geo_kernel::algo::vector::VectorDef::Free { x, y }) => {
-                    Ok(Arg::Vector(x, y))
-                }
-                _ if c.kind(id) == Kind::Text => {
-                    Ok(Arg::Text(c.text(id).unwrap_or_default().into()))
-                }
+            Ok(Some(id)) => match (c.kind(id), c.value(id)) {
+                (kind, _) if kind.is_number() => Ok(Arg::Number(number_of(c, id))),
+                (Kind::Boolean, value) => Ok(Arg::Boolean(value == Value::Bool(true))),
+                (Kind::Point, Value::Point { x, y }) => Ok(Arg::Point(x, y)),
+                (Kind::Vector, Value::Vector { x, y }) => Ok(Arg::Vector(x, y)),
+                (Kind::Text, _) => Ok(Arg::Text(c.text(id).unwrap_or_default().into())),
                 _ => Err(format!("`{text}` cannot be read as a value")),
             },
             Ok(None) => Err(format!("`{text}` made no object")),

@@ -24,7 +24,9 @@
 //! (`GeoElement.updateCascade` notifies each). While an update script runs,
 //! no other update script starts; when one fails, update scripts stay
 //! blocked for the document (`App.setBlockUpdateScripts`). `RunUpdateScript`
-//! and `RunClickScript` run their script whatever the block.
+//! and `RunClickScript` run their script whatever the block; as in the
+//! reference, an update script that `RunUpdateScript` ran to its end lifts
+//! the block, also the one of a script that is still running.
 //!
 //! A script must end: a text longer than [`MAX_SCRIPT_BYTES`] does not run,
 //! one event runs at most [`MAX_LINES`] lines, nests at most [`MAX_DEPTH`]

@@ -211,6 +211,51 @@ fn the_scripts_of_a_document_block_updates_after_an_error_until_it_is_loaded_aga
 }
 
 #[test]
+fn a_computed_argument_is_read_by_its_value() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "a = 3\nb = false\nA = (1, 2)\nP = (0, 0)\nv = (1, 1)\nw = Vector(A)",
+    );
+    let value = |wb: &Workbench, label: &str| {
+        wb.construction()
+            .value(wb.construction().id(label).unwrap())
+    };
+    for (line, label, expected) in [
+        ("SetValue(b, true)", "b", Value::Bool(true)),
+        ("SetValue(b, a > 5)", "b", Value::Bool(false)),
+        ("SetValue(b, a > 2)", "b", Value::Bool(true)),
+        ("SetValue(b, false)", "b", Value::Bool(false)),
+        (
+            "SetValue(P, A + (1, 0))",
+            "P",
+            Value::Point { x: 2.0, y: 2.0 },
+        ),
+        (
+            "SetValue(P, (x(A), 7))",
+            "P",
+            Value::Point { x: 1.0, y: 7.0 },
+        ),
+        ("SetValue(v, 2 w)", "v", Value::Vector { x: 2.0, y: 4.0 }),
+    ] {
+        wb.run_command(line)
+            .unwrap_or_else(|e| panic!("{line}: {e}"));
+        assert_eq!(value(&wb, label), expected, "{line}");
+    }
+}
+
+#[test]
+fn a_boolean_set_by_a_script_runs_its_update_script_once() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 0\nb = true\nB = (0, 0)");
+    wb.attach_script("b", "update", "SetValue(n, n + 1)")
+        .unwrap();
+    wb.attach_script("B", "click", "SetValue(b, 2)").unwrap();
+    assert!(wb.click("B", None).unwrap());
+    assert_eq!(number(&wb, "n"), 1.0);
+}
+
+#[test]
 fn rename_writes_the_journal_again() {
     let mut wb = Workbench::default();
     allowed(
@@ -516,4 +561,31 @@ fn a_rename_or_deletion_inside_a_drag_is_one_step() {
     let c = wb.construction();
     assert_eq!(c.value(c.id("A").unwrap()), Value::Point { x: 0.0, y: 0.0 });
     assert!(c.id("n").is_some());
+}
+
+#[test]
+fn script_lines_inside_a_drag_are_one_step() {
+    for script in ["c = x(A)", "SetValue(t, \"moved \" + x(A))"] {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, "c = 0\nt = \"a\"\nA = (0, 0)");
+        wb.attach_script("A", "update", script).unwrap();
+        let depth = wb.undo_depth().0;
+        let drag = |wb: &mut Workbench| {
+            wb.begin_gesture();
+            for i in 1..=4 {
+                let a = wb.construction().id("A").unwrap();
+                assert!(wb.move_point(a, f64::from(i), 0.0));
+            }
+        };
+        let before = wb.snapshot_text();
+        drag(&mut wb);
+        wb.cancel_gesture();
+        assert_eq!(wb.undo_depth().0, depth, "{script}");
+        assert_eq!(wb.snapshot_text(), before, "{script}");
+        drag(&mut wb);
+        wb.end_gesture();
+        assert_eq!(wb.undo_depth(), (depth + 1, 0), "{script}");
+        assert!(wb.undo());
+        assert_eq!(wb.snapshot_text(), before, "{script}");
+    }
 }

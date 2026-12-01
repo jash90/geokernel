@@ -1186,8 +1186,9 @@ impl Workbench {
 
     fn record_undo(&mut self, before: UndoState) {
         self.finish_style_edits();
-        if self.in_script_group && self.gesture.is_none() {
-            // The group of a script records its one step when it ends.
+        if self.in_script_group && self.gesture.as_ref().is_none_or(|g| g.committed) {
+            // The group of a script records its one step when it ends, and
+            // a drag that has recorded its step covers what scripts change.
             return;
         }
         self.undo.record(before);
