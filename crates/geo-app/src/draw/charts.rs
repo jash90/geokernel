@@ -25,8 +25,20 @@ struct Key {
     scale: [f64; 2],
     color: Color32,
     thickness: u8,
+    /// The alpha of the slices of a pie (`ChartFilling.fill`).
+    fill: u8,
+    /// The line type of the rays and the rim of a pie.
+    line_type: i32,
     pixels_per_point: f32,
     options: TessellationOptions,
+}
+
+/// The saved presentation a chart is drawn with besides its colour.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Style {
+    /// The fill opacity, from 0 to 1.
+    pub opacity: f64,
+    pub line_type: i32,
 }
 
 struct Entry {
@@ -110,6 +122,7 @@ impl<'a> Frame<'a> {
         id: Id,
         chart: &ChartData,
         color: Color32,
+        style: Style,
     ) -> Option<Pos2> {
         let DrawingStyle {
             line_thickness,
@@ -121,6 +134,8 @@ impl<'a> Frame<'a> {
             scale: [self.view.xscale(), self.view.yscale()],
             color,
             thickness: line_thickness,
+            fill: (255.0 * style.opacity.clamp(0.0, 1.0)) as u8,
+            line_type: style.line_type,
             pixels_per_point: self.pixels_per_point,
             options: self.options,
         };
@@ -135,6 +150,20 @@ impl<'a> Frame<'a> {
             .world_to_screen(drawing.origin.0, drawing.origin.1);
         let offset = self.rect.min.to_vec2() + vec2(x as f32, y as f32);
         let bounds = drawing.bounds.translate(offset);
+        if self.rect.intersects(bounds) && super::dash::is_dashed(style.line_type) {
+            if let Some(pie) = &chart.pie {
+                let (cx, cy) = self.view.world_to_screen(pie.center.0, pie.center.1);
+                let center = self.rect.min + vec2(cx as f32, cy as f32);
+                let radius = vec2(
+                    (pie.radius * self.view.xscale()) as f32,
+                    (pie.radius * self.view.yscale()) as f32,
+                );
+                let stroke = Stroke::new(f32::from(line_thickness) * 0.5, color);
+                pie_outline(center, radius, pie, |points, closed| {
+                    super::dash::path(self.painter, points, closed, stroke, style.line_type);
+                });
+            }
+        }
         if self.rect.intersects(bounds) {
             match &drawing.drawing {
                 Drawing::Mesh(mesh) if !mesh.is_empty() => {
@@ -327,9 +356,11 @@ fn pie_mesh(
         let (sin, cos) = (std::f64::consts::TAU * turn).sin_cos();
         center + vec2(cos as f32 * radius.x, sin as f32 * radius.y)
     };
+    // `ChartFilling.fill`: the colour of the bar at the alpha of the chart
+    let alpha = f32::from(key.fill) / 255.0 * f32::from(key.color.a()) / 255.0;
     for (index, turn, fraction) in pie.slices().filter(|&(_, _, fraction)| fraction > 0.0) {
         let [r, g, b] = Pie::slice_color(index);
-        let color = Color32::from_rgb(r, g, b).gamma_multiply(f32::from(key.color.a()) / 255.0);
+        let color = Color32::from_rgb(r, g, b).gamma_multiply(alpha);
         let first = mesh.vertices.len() as u32;
         let steps = (fraction * f64::from(radius.max_elem()).sqrt() * 5.0)
             .ceil()
@@ -345,7 +376,8 @@ fn pie_mesh(
             }
         }
     }
-    if stroke.width > 0.0 {
+    // a dashed outline is drawn on every frame (`Frame::draw`)
+    if stroke.width > 0.0 && !super::dash::is_dashed(key.line_type) {
         for (_, turn, fraction) in pie.slices() {
             let end = turn + fraction;
             if end.is_finite() {
@@ -355,6 +387,28 @@ fn pie_mesh(
         tess.tessellate_shape(Shape::ellipse_stroke(center, radius, stroke), mesh);
     }
     Some(center + radius * std::f32::consts::FRAC_1_SQRT_2)
+}
+
+/// The rays between the slices of a pie and its rim (`DrawPieChart.draw`),
+/// handed to `stroke` as polylines on the screen.
+fn pie_outline(center: Pos2, radius: Vec2, pie: &Pie, mut stroke: impl FnMut(Vec<Pos2>, bool)) {
+    if !center.is_finite() || !radius.is_finite() || radius.min_elem() <= 0.0 {
+        return;
+    }
+    for (_, turn, fraction) in pie.slices() {
+        let end = turn + fraction;
+        if end.is_finite() {
+            let (sin, cos) = (std::f64::consts::TAU * end).sin_cos();
+            stroke(
+                vec![
+                    center,
+                    center + vec2(cos as f32 * radius.x, sin as f32 * radius.y),
+                ],
+                false,
+            );
+        }
+    }
+    stroke(super::dash::ellipse(center, radius.x, radius.y), true);
 }
 
 #[cfg(test)]
@@ -374,6 +428,8 @@ mod tests {
             scale: [50.0; 2],
             color: Color32::BLACK,
             thickness: 3,
+            fill: 255,
+            line_type: 0,
             pixels_per_point: 1.0,
             options: TessellationOptions::default(),
         };
@@ -422,7 +478,16 @@ mod tests {
                 let painter = ui.ctx().layer_painter(egui::LayerId::background());
                 let frame = Frame::new(&painter, canvas, c, view, 0).unwrap();
                 let id = c.id("chart").unwrap();
-                frame.draw(c, id, c.chart(id).unwrap(), Color32::GREEN);
+                frame.draw(
+                    c,
+                    id,
+                    c.chart(id).unwrap(),
+                    Color32::GREEN,
+                    Style {
+                        opacity: 1.0,
+                        line_type: 0,
+                    },
+                );
             });
             out.textures_delta.clear();
             out.shapes

@@ -60,6 +60,22 @@ impl Construction {
         Some(format!("({}, {})", values.next()??, values.next()??))
     }
 
+    /// The parameter the Cartesian curve `id` is written in
+    /// (`VarString.getVarString` of a curve).
+    pub fn curve_parameter(&self, id: Id) -> Option<&str> {
+        let Def::Measure(MeasureDef::CartesianCurve {
+            coordinates: [x, _],
+            ..
+        }) = self.def(id)
+        else {
+            return None;
+        };
+        let Def::Expr(def) = self.def(Id(x as usize)) else {
+            return None;
+        };
+        expr::curve_parameter(expr::source_entry(self, def))
+    }
+
     /// The name the variable of the function `id` prints as; the names of
     /// several are `u, v`.
     pub fn function_variable(&self, id: Id) -> Option<&str> {

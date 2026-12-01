@@ -1059,6 +1059,13 @@ pub(crate) fn freeze_line_start(c: &mut Construction, path: Id, owner: Id) {
 }
 
 impl Construction {
+    /// The start point of the line `line` (`GeoLine.getStartPoint`), the
+    /// one an algorithm gave it or a locus froze on it.
+    pub fn line_start_point(&self, line: Id) -> Option<(f64, f64)> {
+        let (x, y, z) = line_start(self, line)?;
+        Some((x / z, y / z))
+    }
+
     /// The start points a locus froze on lines without one, as
     /// `(label, x, y, owner)` in the order they were frozen: the state of the
     /// lines that a rebuild can carry over (GeoGebra keeps the installed

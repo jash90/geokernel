@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "id": "saved-painting-002",
+  "script": [
+    "A = (1, 1)",
+    "B = (3, 2)",
+    "g = Line(A, B)",
+    "m = Slope(g)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+    "B": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+    "g": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": -1.0 },
+    "m": { "type": "number", "defined": true, "value": 0.5 }
+  }
+}
