@@ -1934,6 +1934,8 @@ pub use script::get_time::set_local_offset;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod text_rounding_tests;
 mod trace;
 #[cfg(test)]
 mod trace_tests;

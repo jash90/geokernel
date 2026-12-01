@@ -221,6 +221,7 @@ fn move_property(
         }
         Property::DrawingStyle { label, .. }
         | Property::EquationForm { label, .. }
+        | Property::TextRounding { label, .. }
         | Property::ClosestCircleAngle { label, .. }
         | Property::OutlyingIntersections { label, .. }
         | Property::RegularVertex { label, .. }

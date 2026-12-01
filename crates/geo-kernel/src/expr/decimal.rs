@@ -728,6 +728,14 @@ impl Dec {
         }
     }
 
+    /// The sign, the digits from the most significant one, and the
+    /// exponent of the last digit; zero has no digits.
+    pub(crate) fn parts(&self) -> (bool, Vec<u8>, i64) {
+        let mut digits = self.digits();
+        digits.reverse();
+        (self.neg && !digits.is_empty(), digits, self.exp)
+    }
+
     /// `setScale(scale, HALF_UP)`: rounded to `scale` decimal places.
     pub(crate) fn set_scale_half_up(&self, scale: i64) -> Option<Dec> {
         count_op();

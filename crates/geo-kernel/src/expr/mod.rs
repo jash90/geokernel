@@ -2524,7 +2524,12 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
         return (current(c, d), true);
     }
     if d.kind == Kind::Text {
-        let (result, transforms) = eval::text_root(c, entry(c, d), c.text_latex_override(id));
+        let (result, transforms) = eval::text_root(
+            c,
+            entry(c, d),
+            c.text_latex_override(id),
+            c.text_rounding(id),
+        );
         let e = &mut c.exprs.entries[d.index as usize];
         e.nested_transforms.extend(transforms);
         let old = match &e.extra {
@@ -2725,7 +2730,7 @@ pub(crate) fn current(c: &Construction, d: ExprDef) -> Value {
         };
     }
     if d.kind == Kind::Text {
-        return if eval::text_root(c, entry(c, d), None).0.text.is_some() {
+        return if eval::text_root(c, entry(c, d), None, None).0.text.is_some() {
             Value::Text
         } else {
             Value::Undefined

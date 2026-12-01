@@ -365,7 +365,11 @@ impl Construction {
                 }
             }
         }
+        let rounding_changed = style.input_rounding != self.appearance(id).input_rounding;
         self.appearances.insert(id, style);
+        if rounding_changed {
+            self.refresh_text_rounding(id);
+        }
         Ok(())
     }
 

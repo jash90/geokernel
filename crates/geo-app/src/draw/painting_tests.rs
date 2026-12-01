@@ -246,7 +246,7 @@ fn a_slope_field_saved_with_arrows_draws_their_heads() {
         );
     }
     // without the flag there are none
-    let plain = load(
+    let mut plain = load(
         &String::from_utf8_lossy(include_bytes!(
             "../../../../golden/ggb/saved/saved-slope-arrows-001.xml"
         ))
@@ -254,9 +254,27 @@ fn a_slope_field_saved_with_arrows_draws_their_heads() {
         .into_bytes(),
     );
     let none = segments(&frame(&plain));
-    assert!(!strokes
-        .iter()
-        .any(|[_, b]| none.iter().any(|&[p, q]| near(p, *b) || near(q, *b))));
+    let tipped = |drawn: &[[Pos2; 2]]| {
+        strokes
+            .iter()
+            .any(|[_, b]| drawn.iter().any(|&[p, q]| near(p, *b) || near(q, *b)))
+    };
+    assert!(!tipped(&none));
+    // the window's check box draws them and takes them away again
+    let edit = |wb: &mut crate::workbench::Workbench, checked: &str| {
+        wb.edit_property(
+            &["field".into()],
+            geo_app_core::properties::Field::DrawArrows,
+            checked,
+            None,
+        )
+        .unwrap();
+    };
+    edit(&mut plain, "true");
+    assert!(tipped(&segments(&frame(&plain))));
+    let mut saved = wb;
+    edit(&mut saved, "false");
+    assert!(!tipped(&segments(&frame(&saved))));
 }
 
 /// `DrawParametricCurve.updateLabel`: the name-and-value label of a curve

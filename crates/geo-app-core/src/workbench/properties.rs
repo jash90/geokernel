@@ -993,6 +993,7 @@ impl Workbench {
                         latex: overrides.latex,
                         font: overrides.font,
                         offset: overrides.offset,
+                        rounding: overrides.rounding,
                     },
                 };
                 text.apply(&mut self.construction)

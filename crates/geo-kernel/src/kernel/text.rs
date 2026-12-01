@@ -209,6 +209,9 @@ pub struct TextOverrides<P = Id> {
     pub latex: Option<bool>,
     pub font: Option<TextFont>,
     pub offset: Option<[i32; 2]>,
+    /// The rounding of the numbers in a dependent text (`<decimals>`,
+    /// `<significantfigures>`).
+    pub rounding: Option<super::control::NumberRounding>,
 }
 
 impl<P> Default for TextOverrides<P> {
@@ -218,6 +221,7 @@ impl<P> Default for TextOverrides<P> {
             latex: None,
             font: None,
             offset: None,
+            rounding: None,
         }
     }
 }
@@ -506,6 +510,34 @@ impl Construction {
         self.text_presentations.get(&id)?.latex
     }
 
+    /// The rounding of a dependent text's numbers: the one the properties
+    /// window set, else the saved one (`GeoText.getStringTemplate`). A free
+    /// text has none (`GeoText.setPrintDecimals` needs a parent algorithm).
+    pub fn text_rounding(&self, id: Id) -> Option<super::control::NumberRounding> {
+        // a text being created has no definition yet, nor a rounding
+        if !self.is_text(id) || self.is_independent_text(id) {
+            return None;
+        }
+        self.appearance(id)
+            .input_rounding
+            .or_else(|| self.text_presentations.get(&id)?.rounding)
+    }
+
+    fn is_text(&self, id: Id) -> bool {
+        self.defs
+            .get(id.0)
+            .is_some_and(|def| def.kind() == Kind::Text)
+    }
+
+    /// Prints a text again after its rounding changed.
+    pub(super) fn refresh_text_rounding(&mut self, id: Id) {
+        if self.is_text(id)
+            && matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def))
+        {
+            self.propagate(id);
+        }
+    }
+
     pub(crate) fn apply_text_properties(
         &mut self,
         id: Id,
@@ -551,11 +583,13 @@ impl Construction {
             }
         }
         let current = self.text_presentations.entry(id).or_default();
-        let template_changed = props.latex.is_some() && props.latex != current.latex;
+        let template_changed = props.latex.is_some() && props.latex != current.latex
+            || props.rounding.is_some() && props.rounding != current.rounding;
         current.position = props.position.or(current.position);
         current.latex = props.latex.or(current.latex);
         current.font = props.font.or(current.font);
         current.offset = props.offset.or(current.offset);
+        current.rounding = props.rounding.or(current.rounding);
         let value_changed = template_changed
             && matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def));
         let has_corner = self.has_text_corner(id);

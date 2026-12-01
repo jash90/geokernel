@@ -13,11 +13,12 @@ mod expand;
 mod expression;
 mod object;
 
-use super::{format_angle, format_number_with_template, format_value, TextOp, MAX_TEXT_BYTES};
+use super::{format_number_with_template, format_value, TextOp, MAX_TEXT_BYTES};
 use crate::algo::polygon::{Count, PolygonDef};
 use crate::algo::vector::VectorDef;
 use crate::expr::eval::{Ctx, Env, Val};
 use crate::expr::{self, Entry, Node, Slot, Ty};
+use crate::kernel::control::NumberRounding;
 use crate::kernel::{Def, Id, Kind, Value};
 
 pub(in crate::expr::commands) fn function_has_value<const M: bool>(
@@ -153,7 +154,7 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
             .get(2)
             .is_some_and(|&i| matches!(ctx.full(i).val, Val::B(true, _)));
     // AlgoText switches the flag after formatting its content.
-    let format = Format::new(formula || ctx.text_latex());
+    let format = Format::new(formula || ctx.text_latex()).rounded(ctx.text_rounding);
     let text_input = ctx.e.tys[input as usize] == Ty::Text;
     let anchor_defined = |i| match ctx.node(i) {
         Node::Obj(id) => ctx.c.stored_value(id).is_defined(),
@@ -262,25 +263,35 @@ struct Format {
     /// The tree is an expanded one (`expand::expanded`): a call that stayed
     /// is of a function that keeps its tree secret.
     expanded: bool,
+    rounding: Option<NumberRounding>,
 }
 
 pub(super) fn object_value<const M: bool>(ctx: &Ctx<'_, M>, id: Id, latex: bool) -> Option<String> {
-    Format::new(latex).object_value(ctx, id)
+    Format::new(latex)
+        .rounded(ctx.text_rounding)
+        .object_value(ctx, id)
 }
 
 pub(super) fn list_value<const M: bool>(ctx: &Ctx<'_, M>, i: u32, latex: bool) -> Option<String> {
-    Format::new(latex).list(ctx, ctx.list(i), 0)
+    Format::new(latex)
+        .rounded(ctx.text_rounding)
+        .list(ctx, ctx.list(i), 0)
 }
 
-pub(super) fn coordinates(x: f64, y: f64, latex: bool) -> String {
-    let format = Format::new(latex);
+pub(super) fn coordinates(x: f64, y: f64, latex: bool, rounding: Option<NumberRounding>) -> String {
+    let format = Format::new(latex).rounded(rounding);
     format.pair(&format.number(x), &format.number(y))
 }
 
 /// A complex number as a value: `GeoVec2D.toString` in the style
 /// `COORD_COMPLEX`.
-pub(super) fn complex_coordinates(x: f64, y: f64, latex: bool) -> String {
-    Format::new(latex).complex_value(x, y)
+pub(super) fn complex_coordinates(
+    x: f64,
+    y: f64,
+    latex: bool,
+    rounding: Option<NumberRounding>,
+) -> String {
+    Format::new(latex).rounded(rounding).complex_value(x, y)
 }
 
 /// A point or a vector in the coordinate style `style` (`GeoVec2D.toString`).
@@ -299,7 +310,17 @@ impl Format {
             latex,
             simplify_coefficients: false,
             expanded: false,
+            rounding: None,
         }
+    }
+
+    /// The numbers in the rounding of a text, when it has its own.
+    fn rounded(self, rounding: Option<NumberRounding>) -> Self {
+        Self { rounding, ..self }
+    }
+
+    fn angle(self, value: f64) -> String {
+        super::format_angle_in(value, self.rounding)
     }
 
     fn parenthesize(self, value: impl std::fmt::Display) -> String {
@@ -331,7 +352,10 @@ impl Format {
         match x {
             f64::INFINITY if self.latex => r"\infty".into(),
             f64::NEG_INFINITY if self.latex => r"-\infty".into(),
-            _ => format_number_with_template(x, self.latex),
+            _ => match self.rounding {
+                Some(rounding) => super::rounding::number(x, self.latex, rounding),
+                None => format_number_with_template(x, self.latex),
+            },
         }
     }
 
@@ -420,7 +444,7 @@ impl Format {
             Some(CoordMode::Polar) => self.parenthesize(format_args!(
                 "{}; {}",
                 self.number(crate::expr::eval::length(x, y)),
-                super::format_angle(y.atan2(x))
+                self.angle(y.atan2(x))
             )),
             _ => self.pair(&self.number(x), &self.number(y)),
         }
@@ -441,7 +465,7 @@ impl Format {
             Value::Vector { x, y }
                 if self.latex && style == Some(crate::algo::point::CoordMode::Polar) =>
             {
-                Format::new(false).point(x, y, style)
+                Format::new(false).rounded(self.rounding).point(x, y, style)
             }
             Value::Point { x, y } | Value::Vector { x, y } if style.is_some() => {
                 self.point(x, y, style)
@@ -456,7 +480,7 @@ impl Format {
             Value::Vector { x, y } => self.vector(x, y),
             Value::Circle { cx, cy, r } => self.circle(cx, cy, r),
             Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => self.line(a, b, c, None),
-            Value::Number(value) if kind == Kind::Angle => format_angle(value),
+            Value::Number(value) if kind == Kind::Angle => self.angle(value),
             Value::Number(value) => self.number(value),
             // `GeoConicPart.toValueString`: the number in the template
             Value::Arc { length: value } | Value::Sector { area: value } => self.number(value),
@@ -493,7 +517,7 @@ impl Format {
             Ty::Num(1) => {
                 let value = ctx.full_number(i);
                 Some(if value.is_finite() {
-                    format_angle(value)
+                    self.angle(value)
                 } else {
                     self.number(value)
                 })

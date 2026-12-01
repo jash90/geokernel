@@ -71,6 +71,15 @@ impl Construction {
         Some(text)
     }
 
+    /// The digits of the kernel's scientific format (`Kernel.sf`): its
+    /// significant figures, else the five it starts with.
+    pub(crate) fn kernel_significant_figures(&self) -> u32 {
+        match self.number_rounding {
+            NumberRounding::SignificantFigures(figures) => figures.clamp(1, 15),
+            NumberRounding::Decimals(_) => 5,
+        }
+    }
+
     pub fn format_display_number(&self, value: f64) -> String {
         let mut out = String::new();
         self.number_rounding.write(&mut out, value);
@@ -246,6 +255,12 @@ impl NumberRounding {
     }
 
     fn write(self, out: &mut String, value: f64) {
+        self.write_in_width(out, value, 16);
+    }
+
+    /// `value` as a `ScientificFormat` of `max_width` prints it with
+    /// significant figures: 16 for the kernel's, 20 for a text's template.
+    pub(crate) fn write_in_width(self, out: &mut String, value: f64, max_width: i32) {
         match value {
             _ if value.is_nan() => out.push('?'),
             f64::INFINITY => out.push('∞'),
@@ -269,7 +284,7 @@ impl NumberRounding {
                         scientific = format!("{above:.precision$e}");
                         position = decimal_position(&scientific);
                     }
-                    if !(digits as i32 - 15..=16).contains(&position) {
+                    if !(digits as i32 + 1 - max_width..=max_width).contains(&position) {
                         write_scientific(out, &scientific, false);
                         return;
                     }
