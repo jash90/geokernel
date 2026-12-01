@@ -1,0 +1,1564 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptstyles-fill-001",
+      "group": "scriptstyles",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 6)",
+        "C = (5, 0)",
+        "s = Segment(A, B)",
+        "q = Polygon({A, B, C})",
+        "k = Circle(A, B)",
+        "a = Slider(0, 10)",
+        "t = \"text\"",
+        "b = true",
+        "L = {1, 2}",
+        "g = Angle(A, B, C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "SetFilling(q, 0.4)\u000aSetDecoration(q, 2)" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha",
+            "fill_type"
+          ],
+          "seen": { "alpha": 0.4, "fill_type": "CROSSHATCHED" }
+        },
+        { "action": "run", "line": "SetFilling(q, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": 1.0 }
+        },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha",
+            "fill_type"
+          ],
+          "seen": { "alpha": 0.4000000059604645, "fill_type": "CROSSHATCHED" }
+        },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha",
+            "fill_type"
+          ],
+          "seen": { "alpha": 1.0, "fill_type": "CROSSHATCHED" }
+        },
+        { "action": "reload" },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha",
+            "fill_type"
+          ],
+          "seen": { "alpha": 1.0, "fill_type": "CROSSHATCHED" }
+        },
+        { "action": "run", "line": "SetFilling(q, 1.5)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": 1.0 }
+        },
+        { "action": "run", "line": "SetFilling(q, -0.5)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": 1.0 }
+        },
+        { "action": "run", "line": "SetFilling(q, \"x\")", "reported": true, "message": "Command SetFilling:\u000aIllegal argument: Text \"x\"\u000a\u000aSyntax:\u000aSetFilling( <Object>, <Number> )" },
+        { "action": "run", "line": "SetFilling(q)", "reported": true, "message": "Command SetFilling:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aSetFilling( <Object>, <Number> )" },
+        { "action": "run", "line": "SetDecoration(s, 3)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "decoration"
+          ],
+          "seen": { "decoration": 3 }
+        },
+        { "action": "run", "line": "SetDecoration(s, -2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "decoration"
+          ],
+          "seen": { "decoration": 0 }
+        },
+        { "action": "run", "line": "SetDecoration(g, 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "g",
+          "fields": [
+            "decoration"
+          ],
+          "seen": { "decoration": 2 }
+        },
+        { "action": "run", "line": "SetDecoration(q, 8)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "fill_type"
+          ],
+          "seen": { "fill_type": "STANDARD" }
+        },
+        { "action": "run", "line": "SetDecoration(q, 7)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "fill_type"
+          ],
+          "seen": { "fill_type": "WEAVING" }
+        },
+        { "action": "run", "line": "SetDecoration(q, 20)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "fill_type"
+          ],
+          "seen": { "fill_type": "STANDARD" }
+        },
+        { "action": "run", "line": "SetDecoration(k, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "k",
+          "fields": [
+            "fill_type"
+          ],
+          "seen": { "fill_type": "HATCH" }
+        },
+        { "action": "run", "line": "SetDecoration(A, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "A",
+          "fields": [
+            "fill_type",
+            "decoration"
+          ],
+          "seen": { "fill_type": "STANDARD", "decoration": 0 }
+        },
+        { "action": "run", "line": "SetDecoration(s, 2, 11)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "start_style",
+            "end_style"
+          ],
+          "seen": { "start_style": "ARROW", "end_style": "DIAMOND" }
+        },
+        { "action": "reload" },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "start_style",
+            "end_style"
+          ],
+          "seen": { "start_style": "ARROW", "end_style": "DIAMOND" }
+        },
+        { "action": "run", "line": "SetDecoration(s, 12, -1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "start_style",
+            "end_style"
+          ],
+          "seen": { "start_style": "DEFAULT", "end_style": "DEFAULT" }
+        },
+        { "action": "run", "line": "SetDecoration(q, 2, 3)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "q",
+          "fields": [
+            "fill_type"
+          ],
+          "seen": { "fill_type": "STANDARD" }
+        },
+        { "action": "run", "line": "SetDecoration(s, \"x\")", "reported": true, "message": "Command SetDecoration:\u000aIllegal argument: Text \"x\"\u000a\u000aSyntax:\u000aSetDecoration( <Object>, <Number> )\u000aSetDecoration( <Segment>, <Number>, <Number>)" },
+        { "action": "run", "line": "SetDecoration(s, 1, \"x\")", "reported": true, "message": "Command SetDecoration:\u000aIllegal argument: Text \"x\"\u000a\u000aSyntax:\u000aSetDecoration( <Object>, <Number> )\u000aSetDecoration( <Segment>, <Number>, <Number>)" },
+        { "action": "run", "line": "SetDecoration(s)", "reported": true, "message": "Command SetDecoration:\u000aIllegal number of arguments: 1\u000a\u000aSyntax:\u000aSetDecoration( <Object>, <Number> )\u000aSetDecoration( <Segment>, <Number>, <Number>)" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+          "q": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [4.0, 6.0],
+              [5.0, 0.0]
+            ],
+            "area": 11.0,
+            "signed_area": -11.0
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "g": { "type": "angle", "defined": true, "value": 0.8086497862079113 }
+        }
+      ]
+    }
+  ]
+}

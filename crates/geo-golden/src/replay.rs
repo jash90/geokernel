@@ -62,7 +62,9 @@ pub fn replay(case: &Case) -> CaseOutcome {
                     | Step::Reload
                     | Step::SetScript { .. }
                     | Step::Click { .. }
+                    | Step::DragEnd { .. }
                     | Step::Run { .. }
+                    | Step::Look { .. }
             )
         })
     {
@@ -182,6 +184,7 @@ fn replay_document(case: &Case) -> CaseOutcome {
     }
     // The reference harness runs the scripts of its cases.
     document.set_scripts_allowed(true);
+    crate::look::open_default_view(&mut document);
     for (i, (step, snapshot)) in case.steps.iter().zip(&case.snapshots).enumerate() {
         let id = |label: &str| document.construction().id(label);
         let result = match step {
@@ -279,6 +282,23 @@ fn replay_document(case: &Case) -> CaseOutcome {
                         )
                     })
             }
+            Step::DragEnd { label, reported } => {
+                document.notice = None;
+                match document.construction().id(label) {
+                    Some(id) => {
+                        document.begin_gesture();
+                        document.end_drag(Some(id), true);
+                        check_reported(
+                            document.notice.is_some(),
+                            document.notice.as_deref(),
+                            *reported,
+                            "drag_end",
+                            label,
+                        )
+                    }
+                    None => Err(format!("unknown object `{label}`")),
+                }
+            }
             Step::Run { line, reported } => {
                 document.notice = None;
                 let failed = document.run_command(line).is_err();
@@ -290,9 +310,14 @@ fn replay_document(case: &Case) -> CaseOutcome {
                     line,
                 )
             }
-            Step::Animation { .. } | Step::Animate { .. } => {
-                Err("unexpected animation in a deletion case".into())
+            Step::Look { label, seen } => crate::look::check(&document, label.as_deref(), seen),
+            Step::Animate { frames, fps } => {
+                for _ in 0..*frames {
+                    document.animate(fps.unwrap_or(30.0));
+                }
+                Ok(())
             }
+            Step::Animation { .. } => Err("unexpected animation in a deletion case".into()),
         };
         if let Err(error) = result {
             out.mismatches
@@ -840,9 +865,11 @@ fn compare_snapshot(
 fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, String> {
     match step {
         Step::Initial | Step::Append { .. } => Ok(None),
-        Step::SetScript { .. } | Step::Click { .. } | Step::Run { .. } => {
-            unreachable!("document step")
-        }
+        Step::SetScript { .. }
+        | Step::Click { .. }
+        | Step::DragEnd { .. }
+        | Step::Run { .. }
+        | Step::Look { .. } => unreachable!("document step"),
         Step::AnchorText { label, point } => script::exec(
             c,
             &format!("$textProperties({label}, -, -, -, -, -, point, {point})"),

@@ -17,7 +17,7 @@ const LINE_TYPES: [i32; 5] = [0, 10, 15, 20, 30];
 /// and the distance of a pattern only. Inverse filling is kept when it is
 /// off too, so that it wins over the value the file saved. The symbol stays on the object whatever the pattern is, as
 /// `fillSymbol` does in the reference, and is written with symbols only.
-fn fill_record(fill: &crate::fill::Fill) -> FillStyle {
+pub(super) fn fill_record(fill: &crate::fill::Fill) -> FillStyle {
     FillStyle {
         pattern: fill.pattern.code(),
         hatch: fill
@@ -63,7 +63,7 @@ fn playback(c: &Construction, id: Id) -> Playback {
     c.animation(id).map_or(
         Playback {
             speed: 1.0,
-            mode: 1,
+            mode: c.default_animation_mode(id).code(),
             playing: false,
         },
         |a| Playback {

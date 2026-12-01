@@ -1,0 +1,362 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/CoordSystemAnimation.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/EuclidianView.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
+//! The view as scripts see and change it: the camera, the axes, the grid and
+//! the selection. The window reports what it shows and takes over what a
+//! script set; without a window the document keeps it all the same.
+
+use super::{UndoState, Workbench};
+use crate::app::Decor;
+use crate::view::{Bounds, Camera, ScaleLimits};
+
+/// The size a view has before a window reports one (`EuclidianSettings`).
+const DEFAULT_SIZE: (f64, f64) = (800.0, 600.0);
+
+/// `CoordSystemAnimation.MAX_STEPS`.
+const MAX_STEPS: u32 = 15;
+/// The steps of a zoom by a command (`CmdZoomIn`).
+const ZOOM_STEPS: u32 = 4;
+
+/// What scripts change of the view, and what the window has yet to take.
+#[derive(Default)]
+pub(crate) struct ScriptView {
+    size: Option<(f64, f64)>,
+    decor: Option<Decor>,
+    restored_decor: Option<Decor>,
+    selection: Option<Vec<String>>,
+    selected: Vec<String>,
+    /// A script set the camera and the window has not taken it over.
+    waits: bool,
+    /// The view before the scripts of the open step changed it.
+    before: Option<(Camera, Decor)>,
+    decor_changed: bool,
+    /// The view before the scripts of the open drag changed it.
+    drag_before: Option<(Camera, Decor)>,
+}
+
+impl ScriptView {
+    pub(crate) fn waits(&self) -> bool {
+        self.waits
+    }
+
+    pub(crate) fn taken(&mut self) {
+        self.waits = false;
+    }
+
+    pub(super) fn touched(&self) -> bool {
+        self.before.is_some()
+    }
+}
+
+/// The origin in pixels and the scales (`xZero`, `yZero`, `xscale`, `yscale`).
+#[derive(Clone, Copy)]
+struct CoordSystem {
+    x_zero: f64,
+    y_zero: f64,
+    xscale: f64,
+    yscale: f64,
+}
+
+impl Workbench {
+    /// The size of the drawing in pixels, as the window reports it.
+    pub fn set_view_size(&mut self, width: f64, height: f64) {
+        if width >= 1.0 && height >= 1.0 {
+            self.script_view.size = Some((width, height));
+        }
+    }
+
+    /// The axes and the grid, as the window reports them.
+    pub fn set_decor(&mut self, decor: Decor) {
+        if self.script_view.restored_decor.is_none() {
+            self.script_view.decor = Some(decor);
+        }
+    }
+
+    /// The axes and the grid the view shows.
+    pub fn decor(&self) -> Decor {
+        self.script_view
+            .decor
+            .unwrap_or_else(|| Decor::for_document(self))
+    }
+
+    /// The axes and the grid that a script, an undo or a redo set, once: the
+    /// window takes them over.
+    pub fn take_restored_decor(&mut self) -> Option<Decor> {
+        self.script_view.restored_decor.take()
+    }
+
+    /// The labels that a script selected, once: the window takes them over.
+    pub fn take_script_selection(&mut self) -> Option<Vec<String>> {
+        self.script_view.selection.take()
+    }
+
+    /// The labels that the last `SelectObjects` selected.
+    pub fn script_selection(&self) -> &[String] {
+        &self.script_view.selected
+    }
+
+    /// Whether the window has to draw again to show what a script set.
+    pub fn view_change_waits(&self) -> bool {
+        let view = &self.script_view;
+        view.waits || view.restored_decor.is_some() || view.selection.is_some()
+    }
+
+    /// The camera of the view: the window's, or what a script, an undo or
+    /// the file set.
+    pub fn current_view(&self) -> Camera {
+        self.restored_view
+            .or(self.camera)
+            .or_else(|| {
+                let file = self.file_view?;
+                Camera::from_file(file, ScaleLimits::OURS)
+            })
+            .unwrap_or(Camera::STANDARD)
+    }
+
+    /// The size of the view in pixels (`getWidth`, `getHeight`).
+    pub fn view_size(&self) -> (f64, f64) {
+        self.script_view.size.unwrap_or_else(|| {
+            self.file_view.map_or(DEFAULT_SIZE, |view| {
+                (f64::from(view.size[0]), f64::from(view.size[1]))
+            })
+        })
+    }
+
+    pub(crate) fn restore_decor(&mut self, decor: Option<Decor>) {
+        if let Some(decor) = decor {
+            self.script_view.decor = Some(decor);
+            self.script_view.restored_decor = Some(decor);
+        }
+    }
+
+    /// A script is about to change the view: the open drag, or the step of
+    /// the script, brings it back.
+    fn begin_view_change(&mut self) {
+        if self.gesture.is_some() {
+            self.note_change();
+            let now = (self.current_view(), self.decor());
+            self.script_view.drag_before.get_or_insert(now);
+        }
+        if self.script_view.before.is_none() {
+            self.script_view.before = Some((self.current_view(), self.decor()));
+        }
+    }
+
+    /// A drag begins or ends: what its scripts did to the view stays.
+    pub(crate) fn forget_view_before_drag(&mut self) {
+        self.script_view.drag_before = None;
+    }
+
+    /// The drag is taken back, and what its scripts did to the view with it.
+    pub(crate) fn restore_view_before_drag(&mut self) {
+        if let Some((camera, decor)) = self.script_view.drag_before.take() {
+            self.camera = Some(camera);
+            self.restored_view = Some(camera);
+            self.script_view.waits = true;
+            self.restore_decor(Some(decor));
+        }
+    }
+
+    /// Writes the view before the change into the step that undoes it.
+    pub(super) fn keep_view_before(&mut self, state: &mut UndoState) {
+        let decor_changed = std::mem::take(&mut self.script_view.decor_changed);
+        if let Some((camera, decor)) = self.script_view.before.take() {
+            state.camera.get_or_insert(camera);
+            if decor_changed {
+                state.decor.get_or_insert(decor);
+            }
+        }
+    }
+
+    /// The same for a step that has been recorded.
+    pub(super) fn keep_view_in_last_step(&mut self) {
+        let decor_changed = std::mem::take(&mut self.script_view.decor_changed);
+        if let Some((camera, decor)) = self.script_view.before.take() {
+            if let Some(state) = self.undo.last_mut() {
+                state.camera.get_or_insert(camera);
+                if decor_changed {
+                    state.decor.get_or_insert(decor);
+                }
+            }
+        }
+    }
+
+    fn set_script_camera(&mut self, camera: Camera) {
+        if camera != self.current_view() {
+            self.begin_view_change();
+            self.camera = Some(camera);
+            self.restored_view = Some(camera);
+            self.script_view.waits = true;
+        }
+    }
+
+    /// Shows or hides the axes and the grid (`setShowAxes`, `showGrid`).
+    pub(super) fn set_script_decor(&mut self, decor: Decor) {
+        let now = self.decor();
+        if (now.axes, now.grid) != (decor.axes, decor.grid) {
+            self.begin_view_change();
+            self.script_view.decor_changed = true;
+            self.restore_decor(Some(decor));
+        }
+    }
+
+    /// `SelectionManager.setSelectedGeos` with the objects of these labels.
+    pub(super) fn set_script_selection(&mut self, labels: Vec<String>) {
+        self.script_view.selected.clone_from(&labels);
+        self.script_view.selection = Some(labels);
+    }
+
+    fn coord_system(&self) -> CoordSystem {
+        let camera = self.current_view();
+        let (width, height) = self.view_size();
+        CoordSystem {
+            x_zero: 0.5 * width - camera.cx * camera.xscale,
+            y_zero: 0.5 * height + camera.cy * camera.yscale,
+            xscale: camera.xscale,
+            yscale: camera.yscale,
+        }
+    }
+
+    /// `EuclidianView.setCoordSystem`: a scale out of bounds is refused.
+    fn set_coord_system(&mut self, view: CoordSystem) {
+        let limits = ScaleLimits::OURS;
+        let allowed = |scale: f64| scale >= limits.min && scale <= limits.max;
+        if !allowed(view.xscale) || !allowed(view.yscale) {
+            return;
+        }
+        let (width, height) = self.view_size();
+        let (cx, cy) = (
+            (0.5 * width - view.x_zero) / view.xscale,
+            (view.y_zero - 0.5 * height) / view.yscale,
+        );
+        if cx.is_finite() && cy.is_finite() {
+            self.set_script_camera(Camera {
+                cx,
+                cy,
+                xscale: view.xscale,
+                yscale: view.yscale,
+            });
+        }
+    }
+
+    /// `EuclidianView.zoom` about a pixel with its animation at once: a step
+    /// whose scale is refused leaves the one before it.
+    fn zoom_pixel(&mut self, px: f64, py: f64, factor: f64) {
+        let old = self.coord_system();
+        let (dx, dy) = (old.x_zero - px, old.y_zero - py);
+        let add = (old.xscale * factor - old.xscale) / f64::from(ZOOM_STEPS);
+        for step in 1..=ZOOM_STEPS {
+            let by = if step == ZOOM_STEPS {
+                old.xscale * factor / old.xscale
+            } else {
+                1.0 + f64::from(step) * add / old.xscale
+            };
+            let now = self.coord_system();
+            self.set_coord_system(CoordSystem {
+                x_zero: px + dx * by,
+                y_zero: py + dy * by,
+                xscale: old.xscale * by,
+                yscale: old.xscale * by * (now.yscale / now.xscale),
+            });
+        }
+    }
+
+    /// `ZoomIn` and `ZoomOut` about the middle of the view.
+    pub(super) fn zoom_middle(&mut self, factor: f64) {
+        let (width, height) = self.view_size();
+        self.zoom_pixel(0.5 * width, 0.5 * height, factor);
+    }
+
+    /// `ZoomIn` and `ZoomOut` about a point.
+    pub(super) fn zoom_about(&mut self, factor: f64, (x, y): (f64, f64)) {
+        let view = self.coord_system();
+        self.zoom_pixel(
+            view.x_zero + x * view.xscale,
+            view.y_zero - y * view.yscale,
+            factor,
+        );
+    }
+
+    /// `setXminObject` and the other bounds: an empty interval is ignored.
+    pub(super) fn show_bounds(&mut self, bounds: Bounds) {
+        if bounds.xmin < bounds.xmax && bounds.ymin < bounds.ymax {
+            let (width, height) = self.view_size();
+            let xscale = width / (bounds.xmax - bounds.xmin);
+            let yscale = height / (bounds.ymax - bounds.ymin);
+            self.set_coord_system(CoordSystem {
+                x_zero: -xscale * bounds.xmin,
+                y_zero: yscale * bounds.ymax,
+                xscale,
+                yscale,
+            });
+        }
+    }
+
+    /// `setStandardView`: scales further apart than the thousandth part
+    /// become equal.
+    pub(super) fn show_standard_view(&mut self) {
+        let (width, height) = self.view_size();
+        let now = self.coord_system();
+        let ratio = now.yscale / now.xscale;
+        let standard = crate::view::STANDARD_SCALE;
+        self.set_coord_system(CoordSystem {
+            x_zero: 0.5 * width,
+            y_zero: 0.5 * height,
+            xscale: standard,
+            yscale: if (ratio - 1.0).abs() > 0.001 {
+                standard
+            } else {
+                standard * ratio
+            },
+        });
+    }
+
+    /// `translateCoordSystemInPixels`.
+    pub(super) fn pan_view(&mut self, dx: i32, dy: i32) {
+        let mut view = self.coord_system();
+        view.x_zero += f64::from(dx);
+        view.y_zero += f64::from(dy);
+        self.set_coord_system(view);
+    }
+
+    /// `EuclidianView.centerView`.
+    pub(super) fn center_view(&mut self, (cx, cy): (f64, f64)) {
+        if cx.is_finite() && cy.is_finite() {
+            self.set_script_camera(Camera {
+                cx,
+                cy,
+                ..self.current_view()
+            });
+        }
+    }
+
+    /// `EuclidianView.zoomAxesRatio` with its animation at once.
+    pub(super) fn zoom_axes_ratio(&mut self, ratio_x: f64, ratio_y: f64) {
+        let old = self.coord_system();
+        let x_axis = ratio_y == 1.0 && ratio_x != 1.0;
+        let (from, to) = if x_axis {
+            (old.xscale, old.yscale / ratio_x)
+        } else {
+            (old.yscale, old.xscale * ratio_x / ratio_y)
+        };
+        let add = (to - from) / f64::from(MAX_STEPS);
+        for step in 1..=MAX_STEPS {
+            let scale = if step == MAX_STEPS {
+                to
+            } else {
+                from * (1.0 + f64::from(step) * add / from)
+            };
+            let mut view = self.coord_system();
+            if x_axis {
+                view.xscale = scale;
+            } else {
+                view.yscale = scale;
+            }
+            self.set_coord_system(view);
+        }
+    }
+}

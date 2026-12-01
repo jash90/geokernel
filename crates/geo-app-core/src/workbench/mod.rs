@@ -80,6 +80,8 @@ struct UndoState {
     cas_only: bool,
     camera: Option<Camera>,
     view_only: bool,
+    /// The axes and the grid before the step, when a script changed them.
+    decor: Option<crate::app::Decor>,
 }
 
 #[derive(Default)]
@@ -114,6 +116,8 @@ pub struct Workbench {
     /// The camera an undo or redo step restored, for the window to take
     /// over (see `take_restored_view`).
     restored_view: Option<Camera>,
+    /// What scripts change of the view (see `script/view.rs`).
+    script_view: script::view::ScriptView,
     /// A problem to tell the user (for example a failed rebuild).
     pub notice: Option<String>,
     /// The labels moved away from their place, by object label: the offset
@@ -253,6 +257,7 @@ impl Workbench {
             cas_only: false,
             camera: self.camera,
             view_only: false,
+            decor: None,
         }
     }
 
@@ -349,6 +354,7 @@ impl Workbench {
         self.tool_use = None;
         self.camera = None;
         self.restored_view = None;
+        self.script_view = Default::default();
         self.notice = None;
         self.in_script_group = false;
         self.version += 1;
@@ -952,6 +958,9 @@ impl Workbench {
         // state kept for redo is view-only too: it never replays either.
         current.view_only = self.undo.undo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.undo_is_view_only(|s| s.cas_only);
+        if self.undo.undo_is_view_only(|s| s.decor.is_some()) {
+            current.decor = Some(self.decor());
+        }
         let Some(prev) = self.undo.undo(current) else {
             return false;
         };
@@ -969,6 +978,8 @@ impl Workbench {
     /// document has, so it needs none — and the camera it names is handed
     /// to the window. On error the document stays as it was.
     fn step_back(&mut self, next: UndoState) -> Result<(), String> {
+        // the step of a playing animation may be the one taken back
+        self.forget_frame_step();
         if next.view_only || next.cas_only {
             self.notice = None;
         } else {
@@ -976,6 +987,8 @@ impl Workbench {
         }
         self.cas = next.cas;
         self.restored_view = next.camera.filter(|c| Some(*c) != self.camera);
+        self.camera = next.camera.or(self.camera);
+        self.restore_decor(next.decor);
         Ok(())
     }
 
@@ -990,6 +1003,9 @@ impl Workbench {
         // As in `undo`: the way back over a view-only step is view-only.
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.redo_is_view_only(|s| s.cas_only);
+        if self.undo.redo_is_view_only(|s| s.decor.is_some()) {
+            current.decor = Some(self.decor());
+        }
         let Some(next) = self.undo.redo(current) else {
             return false;
         };
@@ -1011,6 +1027,7 @@ impl Workbench {
     pub fn begin_gesture(&mut self) {
         self.finish_style_edits();
         self.cancel_tool_use();
+        self.forget_view_before_drag();
         self.gesture = Some(Gesture {
             snapshot: self.copy(&self.log),
             file_object_styles: self.file_object_styles.clone(),
@@ -1020,6 +1037,7 @@ impl Workbench {
 
     pub fn end_gesture(&mut self) {
         self.gesture = None;
+        self.forget_view_before_drag();
     }
 
     /// Ends the drag in progress keeping its changes but not its undo step
@@ -1042,7 +1060,10 @@ impl Workbench {
     /// that every undo step carries the view it began from (the reference
     /// app's undo state holds the view settings, spec F3).
     pub fn set_camera(&mut self, camera: Camera) {
-        self.camera = Some(camera);
+        // The window has yet to take over the view a script set.
+        if !self.script_view.waits() {
+            self.camera = Some(camera);
+        }
     }
 
     /// The camera as the window last reported it.
@@ -1069,6 +1090,7 @@ impl Workbench {
     /// The camera that an undo or redo step restored, once: the window
     /// takes it over as the view it draws.
     pub fn take_restored_view(&mut self) -> Option<Camera> {
+        self.script_view.taken();
         self.restored_view.take()
     }
 
@@ -1078,6 +1100,7 @@ impl Workbench {
             return;
         };
         self.forget_deferred_scripts();
+        self.restore_view_before_drag();
         if g.committed {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
@@ -1604,14 +1627,19 @@ impl Workbench {
     /// keeps every slider where it is; playing goes on from there.
     pub fn set_animation_running(&mut self, running: bool) {
         self.construction.set_animation_running(running);
+        self.forget_frame_step();
         self.version += 1;
     }
 
     /// One animation frame of the playing sliders at `frame_rate` frames per
     /// second (`AnimationManager.sliderStep`). The values are not journaled,
-    /// as the reference does not store animation frames as undo steps.
+    /// as the reference does not store animation frames as undo steps; what
+    /// the update scripts of a frame change is (see `frame_events`).
     /// Returns whether a value changed.
     pub fn animate(&mut self, frame_rate: f64) -> bool {
+        if self.scripts_run() {
+            return self.animate_with_scripts(frame_rate);
+        }
         let changed = self.construction.animate(frame_rate);
         if changed {
             self.version += 1;
@@ -1656,7 +1684,7 @@ mod properties;
 mod protocol;
 mod rows;
 mod script;
-pub use script::Consent;
+pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 #[cfg(test)]
 mod tests;
 mod vector_polygon;

@@ -1,0 +1,105 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptevents-failed-001",
+      "group": "scriptevents",
+      "script": [
+        "A = (1, 2)",
+        "n = 0",
+        "m = 0",
+        "C = (5, 5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "dragEnd", "text": "SetValue(q, 1)\u000aSetValue(n, n + 1)" },
+        { "action": "set_script", "label": "n", "event": "update", "text": "SetValue(m, m + 10)" },
+        { "action": "set_script", "label": "C", "event": "click", "text": "SetValue(n, 50)" },
+        { "action": "run", "line": "SetValue(n, 3)", "reported": false, "message": null },
+        { "action": "drag_end", "label": "A", "reported": true, "message": "Error in script at line 1 (called from A)\u000aPlease check your input :\u000aUndefined variable \u000aq " },
+        { "action": "run", "line": "SetValue(n, 4)", "reported": false, "message": null },
+        { "action": "drag_end", "label": "A", "reported": false, "message": null },
+        { "action": "click", "label": "C", "reported": false, "message": null },
+        { "action": "run", "line": "RunUpdateScript(n)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(n, 5)", "reported": false, "message": null },
+        { "action": "drag_end", "label": "A", "reported": true, "message": "Error in script at line 1 (called from A)\u000aPlease check your input :\u000aUndefined variable \u000aq " }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 50.0 },
+          "m": { "type": "number", "defined": true, "value": 10.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 50.0 },
+          "m": { "type": "number", "defined": true, "value": 20.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "m": { "type": "number", "defined": true, "value": 30.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "m": { "type": "number", "defined": true, "value": 30.0 },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 5.0 }
+        }
+      ]
+    }
+  ]
+}

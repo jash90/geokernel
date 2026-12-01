@@ -472,19 +472,23 @@ impl Construction {
         true
     }
 
+    /// The type of the animation of an object that had none
+    /// (`getAnimationType`): `GeoPoint` is increasing by default.
+    pub fn default_animation_mode(&self, id: Id) -> AnimationMode {
+        if self.is_point_on_path(id) {
+            AnimationMode::Increasing
+        } else {
+            AnimationMode::Oscillating
+        }
+    }
+
     /// The animation of an object that had none: the reference's defaults,
     /// with the increment and the speed the `Slider` command or a file gave.
     /// A new number has an automatic increment; a free angle has the fixed
     /// increment of the default angle, one degree.
     pub(super) fn fresh_animation(&mut self, id: Id) -> Animation {
         let angle = self.free_scalar(id) == Some(true);
-        let mode = if self.is_point_on_path(id) {
-            // `GeoPoint` is increasing by default
-            AnimationMode::Increasing
-        } else {
-            AnimationMode::Oscillating
-        };
-        let mut animation = Animation::playing(PI / 180.0, mode);
+        let mut animation = Animation::playing(PI / 180.0, self.default_animation_mode(id));
         // setting a property does not start the animation
         animation.playing = false;
         animation.auto_step = !angle;
@@ -740,6 +744,12 @@ impl Construction {
     /// (`AnimationManager.sliderStep`). Returns whether a value changed;
     /// nothing moves while the timer is off or a file is saved.
     pub fn animate(&mut self, frame_rate: f64) -> bool {
+        self.animate_each(frame_rate, |_| ())
+    }
+
+    /// [`Self::animate`], telling `moved` every object whose value the frame
+    /// changed, in the order of the frame.
+    pub fn animate_each(&mut self, frame_rate: f64, mut moved: impl FnMut(Id)) -> bool {
         if self.saving || !self.animation_running {
             return false;
         }
@@ -761,7 +771,10 @@ impl Construction {
         playing.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
         let mut changed = false;
         for &(_, id) in &playing {
-            changed |= self.animation_step(id, frame_rate);
+            if self.animation_step(id, frame_rate) {
+                changed = true;
+                moved(id);
+            }
         }
         // the timer stops with the last playing object
         if !self.animations.values().any(|a| a.playing) {

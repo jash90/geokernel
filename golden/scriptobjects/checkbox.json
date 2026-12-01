@@ -1,0 +1,512 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptobjects-checkbox-001",
+      "group": "scriptobjects",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 6)",
+        "n = 3",
+        "t = \"text\"",
+        "b = true",
+        "l = {1, 2, 3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "Checkbox()\u000ac = Checkbox(\"Show\")" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "Show", "visible": true, "label_shown": true }
+        },
+        { "action": "run", "line": "d = Checkbox({A, B})", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "A",
+          "fields": [
+            "condition"
+          ],
+          "seen": { "condition": "d" }
+        },
+        {
+          "action": "look",
+          "label": "d",
+          "fields": [
+            "visible",
+            "label_shown",
+            "caption"
+          ],
+          "seen": { "visible": true, "label_shown": true, "caption": "" }
+        },
+        { "action": "run", "line": "e_1 = Checkbox(\"Both\", {A, n, B})", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "A",
+          "fields": [
+            "condition"
+          ],
+          "seen": { "condition": "e_1" }
+        },
+        {
+          "action": "look",
+          "label": "n",
+          "fields": [
+            "condition"
+          ],
+          "seen": { "condition": "e_1" }
+        },
+        {
+          "action": "look",
+          "label": "e_1",
+          "fields": [
+            "visible",
+            "label_shown",
+            "caption"
+          ],
+          "seen": { "visible": true, "label_shown": true, "caption": "Both" }
+        },
+        { "action": "run", "line": "SetValue(e_1, false)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "A",
+          "fields": [
+            "visible"
+          ],
+          "seen": { "visible": false }
+        },
+        { "action": "run", "line": "b = Checkbox(\"Again\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "label_shown"
+          ],
+          "seen": { "caption": "Again", "label_shown": true }
+        },
+        { "action": "run", "line": "Checkbox(1)", "reported": true, "message": "Command Checkbox:\u000aIllegal argument: Number 1\u000a\u000aSyntax:\u000aCheckbox( )\u000aCheckbox( <Caption> )\u000aCheckbox( <List> )\u000aCheckbox( <Caption>, <List> )" },
+        { "action": "run", "line": "Checkbox(\"x\", A)", "reported": true, "message": "Command Checkbox:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aCheckbox( )\u000aCheckbox( <Caption> )\u000aCheckbox( <List> )\u000aCheckbox( <Caption>, <List> )" },
+        { "action": "run", "line": "Checkbox(A, {A})", "reported": true, "message": "Command Checkbox:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aCheckbox( )\u000aCheckbox( <Caption> )\u000aCheckbox( <List> )\u000aCheckbox( <Caption>, <List> )" },
+        { "action": "run", "line": "Checkbox(\"x\", {A}, 1)", "reported": true, "message": "Command Checkbox:\u000aIllegal number of arguments: 3\u000a\u000aSyntax:\u000aCheckbox( )\u000aCheckbox( <Caption> )\u000aCheckbox( <List> )\u000aCheckbox( <Caption>, <List> )" },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e_1": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    }
+  ]
+}

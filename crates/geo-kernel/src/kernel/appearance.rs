@@ -30,6 +30,8 @@ pub struct Appearance {
     pub image_background: Option<bool>,
     pub image_interpolate: Option<bool>,
     pub playback: Option<Playback>,
+    /// Whether the object leaves a trace.
+    pub trace: Option<bool>,
     pub input_rounding: Option<super::control::NumberRounding>,
     pub edited_layer: bool,
     pub edited_thickness: bool,
@@ -138,6 +140,7 @@ static DEFAULT: Appearance = Appearance {
     image_background: None,
     image_interpolate: None,
     playback: None,
+    trace: None,
     input_rounding: None,
     edited_layer: false,
     edited_thickness: false,
@@ -229,7 +232,13 @@ impl Construction {
         if style.playback != self.appearance(id).playback {
             if let Some(playback) = style.playback {
                 use super::animation::{Animation, AnimationMode};
-                let step = self.slider_style(id).step;
+                // the increment is the one of the slider, also when its
+                // command gave it
+                let increment = match self.animations.get(&id) {
+                    Some(&animation) => animation,
+                    None => self.fresh_animation(id),
+                };
+                let step = (!increment.auto_step).then_some(increment.step);
                 let mode = AnimationMode::from_code(i64::from(playback.mode));
                 let mut animation = Animation::saved(step, playback.speed, mode, playback.playing);
                 // A speed object is not a value of the dialog: it stays

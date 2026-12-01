@@ -228,12 +228,33 @@ public final class GoldenGenerator {
                     outStep.put("message", reported ? session.scriptMessage() : null);
                     break;
                 }
+                case "drag_end": {
+                    // The event the controller sends when a drag of the object ends.
+                    String label = (String) step.get("label");
+                    outStep.put("label", label);
+                    boolean reported = session.dragEnd(label);
+                    outStep.put("reported", reported);
+                    outStep.put("message", reported ? session.scriptMessage() : null);
+                    break;
+                }
                 case "run": {
                     String line = (String) step.get("line");
                     outStep.put("line", line);
                     boolean reported = session.runScriptLine(line);
                     outStep.put("reported", reported);
                     outStep.put("message", reported ? session.scriptMessage() : null);
+                    break;
+                }
+                case "look": {
+                    // The named presentation fields of an object, or of the first view
+                    // when no label is given.
+                    String label = (String) step.get("label");
+                    List<?> fields = (List<?>) step.get("fields");
+                    if (label != null) {
+                        outStep.put("label", label);
+                    }
+                    outStep.put("fields", fields);
+                    outStep.put("seen", session.look(label, fields));
                     break;
                 }
                 case "add":
@@ -337,11 +358,11 @@ public final class GoldenGenerator {
                     throw new IllegalArgumentException("unknown action " + action);
             }
             if (outStep.size() != step.size()
-                    + (Set.of("slider_animation").contains(action) ? 1 : 0)
-                    + (Set.of("click", "run").contains(action) ? 2 : 0)) {
+                    + (Set.of("slider_animation", "look").contains(action) ? 1 : 0)
+                    + (Set.of("click", "drag_end", "run").contains(action) ? 2 : 0)) {
                 throw new IllegalArgumentException("unexpected fields in step " + step);
             }
-            if (undo && i > 0 && !Set.of("undo", "redo", "reload").contains(action)) {
+            if (undo && i > 0 && !Set.of("undo", "redo", "reload", "look").contains(action)) {
                 session.kernel().storeUndoInfo();
             }
             session.trackScriptedObjects();

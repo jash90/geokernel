@@ -793,6 +793,13 @@ impl Log {
             .map(|condition| condition.source.as_str())
     }
 
+    /// Each object with a visibility condition and the boolean it reads.
+    pub(crate) fn condition_booleans(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.conditions
+            .iter()
+            .map(|(label, condition)| (label.as_str(), condition.boolean.as_str()))
+    }
+
     pub(crate) fn set_condition(
         &mut self,
         c: &mut Construction,

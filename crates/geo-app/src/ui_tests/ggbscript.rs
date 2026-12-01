@@ -243,3 +243,62 @@ fn a_control_may_delete_itself() {
     undo(&mut h);
     assert_eq!(numbers(&h, ["a"]), [1.0]);
 }
+
+fn open_scripts(h: &mut egui_kittest::Harness<'_, crate::app::App>, label: &str) {
+    let id = h.state().wb.construction().id(label).unwrap();
+    h.state_mut().open_properties(id);
+    h.run();
+    h.get_by_label("Skrypty").click();
+    h.run();
+}
+
+#[test]
+fn the_properties_edit_a_script_as_one_undo_step() {
+    let mut h = harness("a = 1\nA = (1, 1)");
+    open_scripts(&mut h, "A");
+    h.get_by_label("Skrypt GeoGebry").focus();
+    h.run();
+    h.input_mut()
+        .events
+        .push(egui::Event::Text("SetValue(a, 5)".into()));
+    h.run();
+    assert!(!h.state().wb.has_scripts());
+    h.get_by_label("Zapisz skrypt").click();
+    h.run();
+    let text = |h: &egui_kittest::Harness<'_, crate::app::App>| {
+        let c = h.state().wb.construction();
+        c.ggbscript("A", CLICK).map(|script| script.text.clone())
+    };
+    assert_eq!(text(&h).as_deref(), Some("SetValue(a, 5)"));
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    // A script written here waits for the consent like one of a file.
+    assert_eq!(h.state().wb.script_consent(), Consent::Undecided);
+    h.get_by_label("Cofnij zmianę").click();
+    h.run();
+    assert_eq!(text(&h), None);
+    h.get_by_label("Ponów zmianę").click();
+    h.run();
+    assert_eq!(text(&h).as_deref(), Some("SetValue(a, 5)"));
+    h.state_mut().wb.set_scripts_allowed(true);
+    h.state_mut().wb.click("A", None).unwrap();
+    assert_eq!(numbers(&h, ["a"]), [5.0]);
+}
+
+#[test]
+fn a_javascript_script_is_only_shown() {
+    let fields = ["A", "javascript", CLICK, "alert(1)"]
+        .map(encode_text)
+        .join(", ");
+    let mut h = harness(&format!("a = 1\nA = (1, 1)\n$objectScripts({fields})"));
+    open_scripts(&mut h, "A");
+    h.get_by_label("Skrypt JavaScript nie jest uruchamiany.");
+    assert!(h.query_by_label("Zapisz skrypt").is_none());
+    assert!(h
+        .state_mut()
+        .wb
+        .edit_script("A", CLICK, "SetValue(a, 2)")
+        .is_err());
+    h.state_mut().wb.set_scripts_allowed(true);
+    assert!(!h.state_mut().wb.click("A", None).unwrap());
+    assert_eq!(numbers(&h, ["a"]), [1.0]);
+}

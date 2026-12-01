@@ -388,6 +388,7 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                 Tab::Style => "Styl",
                 Tab::Position => "Położenie",
                 Tab::Advanced => "Zaawansowane",
+                Tab::Scripting => "Skrypty",
             };
             pick(&mut h, tab);
             let before = h.state().wb.property_value(id, field);

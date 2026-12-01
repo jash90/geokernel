@@ -1,0 +1,72 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptobjects-slidervalue-001",
+      "group": "scriptobjects",
+      "script": [
+        "m = 4",
+        "k = 2 m",
+        "A = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "s = Slider(2, 8, 1, 1, 100)" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        { "action": "run", "line": "m = Slider(0, 3, 1, 1, 100)", "reported": false, "message": null },
+        { "action": "run", "line": "c = Slider(5, 2, 1, 1, 100)", "reported": false, "message": null },
+        { "action": "run", "line": "x_1 = Slider(m, k, 1, 1, 100)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(m, 1)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "k": { "type": "number", "defined": true, "value": 8.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "k": { "type": "number", "defined": true, "value": 8.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "k": { "type": "number", "defined": true, "value": 8.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": false }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": false },
+          "x_1": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": false },
+          "x_1": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    }
+  ]
+}

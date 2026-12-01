@@ -1,0 +1,273 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptobjects-textfield-001",
+      "group": "scriptobjects",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, 6)",
+        "n = 3",
+        "t = \"text\"",
+        "b = true",
+        "l = {1, 2, 3}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "Textfield()\u000aInputBox(n)" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        { "action": "run", "line": "f = Textfield(t)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "f",
+          "fields": [
+            "input_link"
+          ],
+          "seen": { "input_link": "t" }
+        },
+        { "action": "run", "line": "InputBox(n + 1)", "reported": true, "message": "Command InputBox:\u000aIllegal argument: Number n + 1\u000a\u000aSyntax:\u000aInputBox( <Linked Object> )" },
+        { "action": "run", "line": "InputBox(2)", "reported": true, "message": "Command InputBox:\u000aIllegal argument: Number 2\u000a\u000aSyntax:\u000aInputBox( <Linked Object> )" },
+        { "action": "run", "line": "InputBox(n, t)", "reported": true, "message": "Command InputBox:\u000aIllegal number of arguments: 2\u000a\u000aSyntax:\u000aInputBox( <Linked Object> )" },
+        { "action": "run", "line": "g = InputBox(A)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "g",
+          "fields": [
+            "input_link"
+          ],
+          "seen": { "input_link": "A" }
+        },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" },
+          "g": { "type": "input_box", "defined": true, "text": "(1, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" },
+          "g": { "type": "input_box", "defined": true, "text": "(1, 2)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "t": { "type": "text", "defined": true, "text": "text" },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "InputBox1": { "type": "input_box", "defined": true, "text": "" },
+          "InputBox2": { "type": "input_box", "defined": true, "text": "3" },
+          "f": { "type": "input_box", "defined": true, "text": "text" },
+          "g": { "type": "input_box", "defined": true, "text": "(1, 2)" }
+        }
+      ]
+    }
+  ]
+}

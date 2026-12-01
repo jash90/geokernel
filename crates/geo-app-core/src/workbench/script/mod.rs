@@ -26,7 +26,15 @@
 //! blocked for the document (`App.setBlockUpdateScripts`). `RunUpdateScript`
 //! and `RunClickScript` run their script whatever the block; as in the
 //! reference, an update script that `RunUpdateScript` ran to its end lifts
-//! the block, also the one of a script that is still running.
+//! the block, also the one of a script that is still running. The end of a
+//! drag runs the drag-end script of the dragged object within the step of
+//! the drag, under the same block as an update script. The change script
+//! of an input box is kept and never runs: the reference runs it only in
+//! its symbolic editor.
+//!
+//! The objects an animation frame moves are updated too. The frames store
+//! no undo step; what their scripts change is journaled, and is one step
+//! for the whole animation run ([`Workbench::frame_events`]).
 //!
 //! A script must end: a text longer than [`MAX_SCRIPT_BYTES`] does not run,
 //! one event runs at most [`MAX_LINES`] lines, nests at most [`MAX_DEPTH`]
@@ -35,12 +43,16 @@
 
 mod args;
 mod commands;
+mod edit;
 #[cfg(test)]
 mod tests;
+pub(crate) mod view;
+
+pub use edit::{ObjectScript, EVENTS};
 
 use super::{UndoState, Workbench};
 use args::Arg;
-use geo_kernel::kernel::control::{CLICK, GGBSCRIPT, UPDATE};
+use geo_kernel::kernel::control::{CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::split_comment;
 use geo_kernel::{Id, Kind, Value};
@@ -82,6 +94,7 @@ impl Consent {
 enum Event {
     Click,
     Update,
+    DragEnd,
 }
 
 impl Event {
@@ -89,7 +102,14 @@ impl Event {
         match self {
             Self::Click => CLICK,
             Self::Update => UPDATE,
+            Self::DragEnd => DRAG_END,
         }
+    }
+
+    /// Whether the block of update scripts holds for the event
+    /// (`GeoScriptRunner.sendEvent`).
+    fn blocked(self) -> bool {
+        self != Self::Click
     }
 }
 
@@ -122,6 +142,10 @@ pub(crate) struct Scripting {
     /// The events of a window frame that holds object ids: they run when
     /// the frame is done ([`Workbench::run_deferred_scripts`]).
     deferred: Option<Vec<Deferred>>,
+    /// The events of an animation frame run.
+    in_frame: bool,
+    /// The step of the animation run is recorded.
+    frame_step: bool,
 }
 
 /// An event that waits for the end of the frame.
@@ -130,6 +154,10 @@ enum Deferred {
     Update(Vec<String>),
     /// A click with the argument of its script.
     Click(String, Option<String>),
+    /// A drag of this object ended; whether the drag recorded its step.
+    DragEnd(String, bool),
+    /// An animation frame moved these objects.
+    Frame(Vec<String>),
 }
 
 /// The events one frame keeps.
@@ -205,14 +233,21 @@ impl Workbench {
     }
 
     /// Makes `text` the GGB script of the object `label` for `event`
-    /// (`click` or `update`), replacing its script for that event; an
+    /// (`click`, `update`, `dragEnd` or `change`), replacing its script for that event; an
     /// empty text removes it. One undo step.
     pub fn attach_script(&mut self, label: &str, event: &str, text: &str) -> Result<(), String> {
-        if !matches!(
-            event,
-            CLICK | UPDATE | geo_kernel::kernel::control::DRAG_END
-        ) {
+        if !matches!(event, CLICK | UPDATE | DRAG_END | CHANGE) {
             return Err(format!("unknown script event `{event}`"));
+        }
+        let id = self
+            .construction
+            .id(label)
+            .ok_or_else(|| format!("unknown object `{label}`"))?;
+        if event == CHANGE && self.construction.kind(id) != Kind::InputBox {
+            return Err("only an input box has a change script".into());
+        }
+        if event == CLICK && !self.takes_click_script(id) {
+            return Err("numbers and booleans have no click script".into());
         }
         if text.len() > MAX_SCRIPT_BYTES {
             return Err("the script is too long".into());
@@ -278,10 +313,18 @@ impl Workbench {
             return;
         };
         self.in_script_group = false;
-        if self.gesture.is_none()
-            && (self.version != group.version || self.rebuilds != group.rebuilds)
-        {
-            self.undo.record(group.before);
+        let changed = self.version != group.version || self.rebuilds != group.rebuilds;
+        if self.gesture.is_some() {
+            self.keep_view_in_last_step();
+        } else if changed || self.script_view.touched() {
+            let mut before = group.before;
+            self.keep_view_before(&mut before);
+            if changed {
+                self.undo.record(before);
+            } else {
+                before.view_only = true;
+                self.undo.record_view(before, |s| s.view_only);
+            }
         }
     }
 
@@ -289,6 +332,7 @@ impl Workbench {
     pub(crate) fn abandon_group(&mut self, group: Option<Group>) {
         if group.is_some() {
             self.in_script_group = false;
+            self.keep_view_in_last_step();
         }
     }
 
@@ -325,14 +369,120 @@ impl Workbench {
             }
             return;
         }
-        for target in &changed {
+        // An object whose visibility condition was updated is told after the
+        // boolean (`GeoBoolean.update`).
+        let conditioned: Vec<(String, String)> = self
+            .log
+            .condition_booleans()
+            .filter(|(label, _)| {
+                self.construction
+                    .ggbscript(label, Event::Update.name())
+                    .is_some()
+            })
+            .map(|(label, boolean)| (label.to_owned(), boolean.to_owned()))
+            .collect();
+        let dependents = self.dependents(roots);
+        for target in changed
+            .iter()
+            .chain(dependents.iter().filter(|label| !changed.contains(label)))
+        {
             self.dispatch(Event::Update, target, None, false);
-        }
-        for target in self.dependents(roots) {
-            if !changed.contains(&target) {
-                self.dispatch(Event::Update, &target, None, false);
+            for (label, boolean) in &conditioned {
+                if boolean == target {
+                    self.dispatch(Event::Update, label, None, false);
+                }
             }
         }
+    }
+
+    /// Whether the document has scripts that the user allowed.
+    pub(crate) fn scripts_run(&self) -> bool {
+        self.scripting.consent == Consent::Allowed && self.construction.has_ggbscripts()
+    }
+
+    /// Ends the drag in progress, of the object `dragged` when one was
+    /// dragged, and runs its drag-end script
+    /// (`EuclidianController.wrapMouseReleasedND`). The script belongs to
+    /// the step of the drag; after a drag that keeps no step (`keep_step`)
+    /// or moved nothing it is a step of its own.
+    pub fn end_drag(&mut self, dragged: Option<Id>, keep_step: bool) {
+        let dragged = dragged
+            .filter(|id| self.scripts_run() && id.index() < self.construction.len())
+            .map(|id| self.construction.label(id).to_owned())
+            .filter(|label| self.construction.ggbscript(label, DRAG_END).is_some());
+        let stepped = keep_step && self.gesture.as_ref().is_some_and(|g| g.committed);
+        if keep_step {
+            self.end_gesture();
+        } else {
+            self.end_gesture_without_step();
+        }
+        let Some(label) = dragged else {
+            return;
+        };
+        if let Some(deferred) = &mut self.scripting.deferred {
+            if deferred.len() < MAX_DEFERRED {
+                deferred.push(Deferred::DragEnd(label, stepped));
+            }
+            return;
+        }
+        self.in_last_step(stepped, |wb| {
+            wb.dispatch(Event::DragEnd, &label, None, false)
+        });
+    }
+
+    /// Runs `events` as a part of the last step, or with a step of their own.
+    fn in_last_step(&mut self, last: bool, events: impl FnOnce(&mut Self)) {
+        if !last || self.in_script_group {
+            events(self);
+            return;
+        }
+        self.in_script_group = true;
+        events(self);
+        self.in_script_group = false;
+        self.keep_view_in_last_step();
+    }
+
+    /// One animation frame of a document whose scripts run.
+    pub(crate) fn animate_with_scripts(&mut self, frame_rate: f64) -> bool {
+        let mut moved = Vec::new();
+        self.construction
+            .animate_each(frame_rate, |id| moved.push(id));
+        if moved.is_empty() {
+            return false;
+        }
+        self.version += 1;
+        let label = |id: Id| self.construction.label(id).to_owned();
+        let moved: Vec<String> = moved.into_iter().map(label).collect();
+        if let Some(deferred) = &mut self.scripting.deferred {
+            if deferred.len() < MAX_DEFERRED {
+                deferred.push(Deferred::Frame(moved));
+            }
+        } else {
+            self.frame_events(&moved);
+        }
+        true
+    }
+
+    /// The update events of the objects an animation frame moved. What the
+    /// scripts of all frames of an animation run change is one undo step,
+    /// recorded by the first frame whose scripts change something: undo
+    /// gives the document before it, and the animation plays on with a step
+    /// for what its scripts change from then on. The frames that follow a
+    /// change by hand join the step on top.
+    fn frame_events(&mut self, moved: &[String]) {
+        self.scripting.in_frame = true;
+        let top = self.start();
+        self.fire_update_labels(moved);
+        self.finish(top);
+        self.scripting.in_frame = false;
+        if !self.construction.is_animating() {
+            self.forget_frame_step();
+        }
+    }
+
+    /// The animation run ended: the next one has a step of its own.
+    pub(crate) fn forget_frame_step(&mut self) {
+        self.scripting.frame_step = false;
     }
 
     /// From here to [`Self::run_deferred_scripts`] events wait: a script may
@@ -354,25 +504,50 @@ impl Workbench {
         let Some(events) = self.scripting.deferred.take().filter(|e| !e.is_empty()) else {
             return;
         };
-        let group = if matches!(events[0], Deferred::Update(_)) {
-            // the change has recorded its step
-            self.in_script_group = true;
-            None
-        } else {
-            self.begin_group()
-        };
-        let top = self.start();
-        for event in events {
-            match event {
-                Deferred::Update(labels) => self.fire_update_labels(&labels),
-                Deferred::Click(label, argument) => {
-                    self.dispatch(Event::Click, &label, argument.as_deref(), false);
+        // Every frame of an animation joins the step of its run, and the
+        // other events of the window frame are one run.
+        let (frames, events): (Vec<_>, Vec<_>) = events
+            .into_iter()
+            .partition(|event| matches!(event, Deferred::Frame(_)));
+        if !events.is_empty() {
+            // the change or the drag has recorded its step, unless the drag
+            // kept none
+            let stepped = matches!(events[0], Deferred::Update(_) | Deferred::DragEnd(_, true))
+                && !events
+                    .iter()
+                    .any(|event| matches!(event, Deferred::DragEnd(_, false)));
+            let group = if stepped {
+                self.in_script_group = true;
+                None
+            } else {
+                self.begin_group()
+            };
+            let top = self.start();
+            for event in events {
+                match event {
+                    Deferred::Update(labels) | Deferred::Frame(labels) => {
+                        self.fire_update_labels(&labels);
+                    }
+                    Deferred::Click(label, argument) => {
+                        self.dispatch(Event::Click, &label, argument.as_deref(), false);
+                    }
+                    Deferred::DragEnd(label, _) => {
+                        self.dispatch(Event::DragEnd, &label, None, false);
+                    }
                 }
             }
+            self.finish(top);
+            if group.is_none() {
+                self.keep_view_in_last_step();
+            }
+            self.in_script_group = false;
+            self.end_group(group);
         }
-        self.finish(top);
-        self.in_script_group = false;
-        self.end_group(group);
+        for frame in frames {
+            if let Deferred::Frame(moved) = frame {
+                self.frame_events(&moved);
+            }
+        }
     }
 
     /// The labels of the objects that depend on `roots`, in creation order.
@@ -403,6 +578,11 @@ impl Workbench {
         if self.scripting.consent != Consent::Allowed {
             return;
         }
+        // `GeoElement.setScript` keeps no click script of these objects.
+        let id = self.construction.id(target);
+        if event == Event::Click && id.is_some_and(|id| !self.takes_click_script(id)) {
+            return;
+        }
         let Some(text) = self
             .construction
             .ggbscript(target, event.name())
@@ -410,24 +590,39 @@ impl Workbench {
         else {
             return;
         };
-        if event == Event::Update && self.scripting.block_updates && !always {
+        if event.blocked() && self.scripting.block_updates && !always {
             return;
         }
+        if self.scripting.in_frame && !self.in_script_group {
+            let state = |wb: &Self| (wb.version, wb.rebuilds, wb.camera, wb.undo.depth());
+            let before = state(self);
+            let last = self.scripting.frame_step;
+            self.in_last_step(last, |wb| wb.run_event(event, target, &text, argument));
+            // within a drag the step is the one of the drag, which a cancel
+            // takes back
+            self.scripting.frame_step |= self.gesture.is_none() && state(self) != before;
+        } else {
+            self.run_event(event, target, &text, argument);
+        }
+    }
+
+    /// Runs the script `text` of `target` for `event`.
+    fn run_event(&mut self, event: Event, target: &str, text: &str, argument: Option<&str>) {
         let top = self.start();
         if text.len() > MAX_SCRIPT_BYTES {
             self.fail(event, "the script is too long to run");
         } else if self.enter(target) {
             // A click and what it triggers are one step (`handleClick`).
             let group = self.begin_group();
-            // No other update script starts while this one runs.
-            if event == Event::Update {
+            // No update script starts while this one runs.
+            if event.blocked() {
                 self.scripting.block_updates = true;
             }
-            let ok = self.run_text(&text, target, argument);
+            let ok = self.run_text(text, target, argument);
             self.leave();
             self.end_group(group);
-            // A failed update script leaves them blocked.
-            if event == Event::Update {
+            // A failed one leaves them blocked.
+            if event.blocked() {
                 self.scripting.block_updates = !ok;
             }
         }
@@ -480,7 +675,7 @@ impl Workbench {
             run.stop = true;
             run.errors.push(message.to_owned());
         }
-        if event == Event::Update {
+        if event.blocked() {
             self.scripting.block_updates = true;
         }
     }

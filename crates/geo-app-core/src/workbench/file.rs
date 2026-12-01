@@ -430,6 +430,16 @@ impl Workbench {
         export::ggb(c, definitions, &presentation)
     }
 
+    /// The style a saved file would give the object, the edits included.
+    pub fn exported_style(&self, label: &str) -> Option<export::ObjectStyle> {
+        let presentation = self.export_presentation(None);
+        let (edited, _) = self.edited_file_styles(&presentation);
+        edited
+            .get(label)
+            .cloned()
+            .or_else(|| presentation.object_styles.get(label).map(|s| (*s).clone()))
+    }
+
     fn edited_file_styles(
         &self,
         presentation: &Presentation<'_>,
@@ -507,6 +517,7 @@ impl Workbench {
             }
             style.point_style = edited.point_style.or(style.point_style);
             style.decoration = edited.decoration.map(i32::from).or(style.decoration);
+            style.trace = edited.trace.or(style.trace);
             style.head_style = edited.vector_arrow.map(u8::from).or(style.head_style);
             if edited.line_type.is_some()
                 || edited.line_opacity.is_some()
@@ -534,6 +545,10 @@ impl Workbench {
                         "arrow_filled",
                         "circle_outline",
                         "circle",
+                        "square_outline",
+                        "square",
+                        "diamond_outline",
+                        "diamond",
                     ];
                     style.ends[i] = names
                         .get(usize::from(*value))

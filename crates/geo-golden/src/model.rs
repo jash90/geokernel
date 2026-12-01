@@ -232,11 +232,31 @@ pub enum Step {
         label: String,
         reported: bool,
     },
+    /// The end of a drag of the object runs its drag-end script.
+    DragEnd {
+        label: String,
+        reported: bool,
+    },
     /// One command as a script of the document runs it.
     Run {
         line: String,
         reported: bool,
     },
+    /// The presentation of an object, or of the view without a label.
+    Look {
+        label: Option<String>,
+        seen: std::collections::BTreeMap<String, serde_json::Value>,
+    },
+}
+
+/// Whether a script of the case can make, delete or rename objects.
+fn runs_scripts(steps: &[Step]) -> bool {
+    steps.iter().any(|step| {
+        matches!(
+            step,
+            Step::Click { .. } | Step::DragEnd { .. } | Step::Run { .. }
+        )
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -269,6 +289,8 @@ struct RawStep {
     text: Option<String>,
     reported: Option<bool>,
     message: Option<String>,
+    fields: Option<Vec<String>>,
+    seen: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     #[serde(rename = "type")]
     animation_type: Option<f64>,
     speed: Option<String>,
@@ -292,16 +314,21 @@ impl<'de> Deserialize<'de> for Step {
                 "only `add`, `append`, `reject`, `redefine` and `run` take `line`",
             ));
         }
-        if !matches!(raw.action.as_str(), "click" | "run")
+        if !matches!(raw.action.as_str(), "click" | "drag_end" | "run")
             && (raw.reported.is_some() || raw.message.is_some())
         {
             return Err(D::Error::custom(
-                "only `click` and `run` take `reported` and `message`",
+                "only `click`, `drag_end` and `run` take `reported` and `message`",
             ));
         }
         if raw.action != "set_script" && (raw.event.is_some() || raw.text.is_some()) {
             return Err(D::Error::custom(
                 "only `set_script` takes `event` and `text`",
+            ));
+        }
+        if raw.action != "look" && (raw.fields.is_some() || raw.seen.is_some()) {
+            return Err(D::Error::custom(
+                "only step `look` takes `fields` and `seen`",
             ));
         }
         if raw.action != "reject" && raw.error.is_some() {
@@ -475,9 +502,9 @@ impl<'de> Deserialize<'de> for Step {
                     ));
                 }
                 let event = raw.event.ok_or_else(|| need("event"))?;
-                if event != "click" && event != "update" {
+                if !matches!(event.as_str(), "click" | "update" | "dragEnd" | "change") {
                     return Err(D::Error::custom(
-                        "step `set_script` needs event `click` or `update`",
+                        "step `set_script` needs event `click`, `update`, `dragEnd` or `change`",
                     ));
                 }
                 Ok(Step::SetScript {
@@ -486,13 +513,18 @@ impl<'de> Deserialize<'de> for Step {
                     text: raw.text.ok_or_else(|| need("text"))?,
                 })
             }
-            "click" => {
+            action @ ("click" | "drag_end") => {
                 if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
-                    return Err(D::Error::custom("step `click` takes only `label`"));
+                    return Err(D::Error::custom(format!(
+                        "step `{action}` takes only `label`"
+                    )));
                 }
-                Ok(Step::Click {
-                    label: raw.label.ok_or_else(|| need("label"))?,
-                    reported: raw.reported.ok_or_else(|| need("reported"))?,
+                let label = raw.label.ok_or_else(|| need("label"))?;
+                let reported = raw.reported.ok_or_else(|| need("reported"))?;
+                Ok(if action == "click" {
+                    Step::Click { label, reported }
+                } else {
+                    Step::DragEnd { label, reported }
                 })
             }
             "run" => {
@@ -503,6 +535,27 @@ impl<'de> Deserialize<'de> for Step {
                 Ok(Step::Run {
                     line: raw.line.ok_or_else(|| need("line"))?,
                     reported: raw.reported.ok_or_else(|| need("reported"))?,
+                })
+            }
+            "look" => {
+                if raw.x.is_some() || raw.y.is_some() || raw.value.is_some() {
+                    return Err(D::Error::custom(
+                        "step `look` takes only `label`, `fields` and `seen`",
+                    ));
+                }
+                let fields = raw.fields.ok_or_else(|| need("fields"))?;
+                let seen = raw.seen.ok_or_else(|| need("seen"))?;
+                if fields.is_empty()
+                    || fields.len() != seen.len()
+                    || fields.iter().any(|name| !seen.contains_key(name))
+                {
+                    return Err(D::Error::custom(
+                        "step `look` needs one value for each field",
+                    ));
+                }
+                Ok(Step::Look {
+                    label: raw.label,
+                    seen,
                 })
             }
             "animate" => {
@@ -664,6 +717,7 @@ pub enum ExpectedData {
     },
     Number(f64),
     Image,
+    Button,
     Curve {
         start: f64,
         end: f64,
@@ -1134,6 +1188,7 @@ impl TryFrom<RawObject> for Expected {
             "text" => (Kind::Text, &["text"]),
             "input_box" => (Kind::InputBox, &["text"]),
             "image" => (Kind::Image, &[]),
+            "button" => (Kind::Button, &[]),
             "relation" => (Kind::Text, &["reports"]),
             "polygon" => (Kind::Polygon, &["vertices", "area", "signed_area"]),
             "piechart" => (Kind::PieChart, &["center", "radius", "fractions"]),
@@ -1400,6 +1455,7 @@ impl TryFrom<RawObject> for Expected {
             },
             Kind::Number | Kind::Angle => ExpectedData::Number(f("value")),
             Kind::Image => ExpectedData::Image,
+            Kind::Button => ExpectedData::Button,
             Kind::Curve => {
                 let samples = curve_samples()?;
                 check_curve_parameters(f("start"), f("end"), &samples)?;
@@ -1938,7 +1994,20 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 previous_keys = Some(keys);
             }
             // A script makes, deletes and renames objects as it likes.
-            Some(_) if matches!(&case.steps[i], Step::Click { .. } | Step::Run { .. }) => {
+            Some(_)
+                if matches!(
+                    &case.steps[i],
+                    Step::Click { .. }
+                        | Step::DragEnd { .. }
+                        | Step::Run { .. }
+                        | Step::Animate { .. }
+                        | Step::Undo
+                        | Step::Redo
+                        | Step::Reload
+                        | Step::Move { .. }
+                        | Step::SetNumber { .. }
+                ) && runs_scripts(&case.steps) =>
+            {
                 previous_keys = Some(keys);
             }
             Some(previous) if matches!(&case.steps[i], Step::Delete { .. }) => {
@@ -2504,7 +2573,7 @@ fn atoms(d: &ExpectedData) -> Vec<Atom<'_>> {
         ExpectedData::Segment { x1, y1, x2, y2 } => out.extend([N(*x1), N(*y1), N(*x2), N(*y2)]),
         ExpectedData::Circle { cx, cy, r } => out.extend([N(*cx), N(*cy), N(*r)]),
         ExpectedData::Number(v) => out.push(N(*v)),
-        ExpectedData::Image => {}
+        ExpectedData::Image | ExpectedData::Button => {}
         ExpectedData::Bool(b) => out.push(Atom::Flag(Some(*b))),
         ExpectedData::Ray { x, y, a, b, c } => out.extend([N(*x), N(*y), N(*a), N(*b), N(*c)]),
         ExpectedData::Text(t) => out.push(Atom::Text(t)),

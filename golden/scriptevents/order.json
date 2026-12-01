@@ -1,0 +1,84 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptevents-order-001",
+      "group": "scriptevents",
+      "script": [
+        "a = Slider(0, 5, 0.01, 1)",
+        "b = Slider(0, 5, 0.1, 2)",
+        "s = a + b",
+        "n = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "a", "event": "update", "text": "SetValue(n, 2 n)" },
+        { "action": "set_script", "label": "b", "event": "update", "text": "SetValue(n, n + 3)" },
+        { "action": "set_script", "label": "s", "event": "update", "text": "SetValue(n, n - s)" },
+        { "action": "run", "line": "StartAnimation(a, b)", "reported": false, "message": null },
+        { "action": "animate", "frames": 1.0 },
+        { "action": "animate", "frames": 4.0 },
+        { "action": "run", "line": "StartAnimation(a, false)", "reported": false, "message": null },
+        { "action": "animate", "frames": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.02 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "number", "defined": true, "value": 0.02 },
+          "n": { "type": "number", "defined": true, "value": 1.98 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.08 },
+          "b": { "type": "number", "defined": true, "value": 0.2 },
+          "s": { "type": "number", "defined": true, "value": 0.28 },
+          "n": { "type": "number", "defined": true, "value": 83.42 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.08 },
+          "b": { "type": "number", "defined": true, "value": 0.2 },
+          "s": { "type": "number", "defined": true, "value": 0.28 },
+          "n": { "type": "number", "defined": true, "value": 83.42 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.08 },
+          "b": { "type": "number", "defined": true, "value": 0.3 },
+          "s": { "type": "number", "defined": true, "value": 0.38 },
+          "n": { "type": "number", "defined": true, "value": 86.04 }
+        }
+      ]
+    }
+  ]
+}

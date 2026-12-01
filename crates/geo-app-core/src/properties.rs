@@ -21,15 +21,17 @@ pub enum Tab {
     Style,
     Position,
     Advanced,
+    Scripting,
 }
 
 impl Tab {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Basic,
         Self::Color,
         Self::Style,
         Self::Position,
         Self::Advanced,
+        Self::Scripting,
     ];
 }
 
