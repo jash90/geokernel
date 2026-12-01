@@ -793,8 +793,8 @@ mod export_path_tests {
             source.with_file_name("my.v2-copy.ggb").to_string_lossy()
         );
         assert_eq!(
-            default_save_path(Some(Path::new("worksheets/my.v2"))),
-            Path::new("worksheets/my.v2.ggb").to_string_lossy()
+            default_save_path(Some(&Path::new("worksheets").join("my.v2"))),
+            Path::new("worksheets").join("my.v2.ggb").to_string_lossy()
         );
     }
 }
