@@ -170,6 +170,10 @@ impl Workbench {
             return Err("the argument is too long".into());
         }
         if let Some(value) = self.construction.numeric_value(text) {
+            // a list with texts in it is read by the definition alone
+            if value.is_nan() && text.contains('"') {
+                return Ok(self.evaluate(text).unwrap_or(Arg::Number(value)));
+            }
             return Ok(Arg::Number(value));
         }
         if let Some(inner) = text

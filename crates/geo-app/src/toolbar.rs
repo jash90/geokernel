@@ -217,6 +217,10 @@ fn main_menu(app: &mut App, button: &Response) {
                 app.save_path = Some(crate::app::default_save_path(app.source_path.as_deref()));
                 ui.close();
             }
+            if ui.button("Eksportuj animowany GIF…").clicked() {
+                crate::gif_export::open(app);
+                ui.close();
+            }
         });
         let protocol = app.protocol_open();
         let view = if app.show_cas && !protocol {

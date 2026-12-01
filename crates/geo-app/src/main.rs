@@ -25,6 +25,7 @@ fn print_version() {
 }
 
 fn main() -> eframe::Result {
+    geo_app::local_time::install();
     let command = match cli::parse_args(std::env::args_os().skip(1)) {
         Ok(c) => c,
         Err(e) => {
@@ -38,6 +39,16 @@ fn main() -> eframe::Result {
             touch,
             preferences,
         } => (script, touch, preferences.map(Store::new)),
+        cli::Command::ExportAnimation { script, export } => {
+            let mut wb = Workbench::default();
+            let result = cli::load_into(&mut wb, &script)
+                .and_then(|()| geo_app::gif_export::export(wb, &export));
+            if let Err(error) = result {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
         cli::Command::Help => {
             println!("{}", cli::USAGE);
             return Ok(());

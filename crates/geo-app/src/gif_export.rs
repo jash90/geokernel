@@ -1,0 +1,395 @@
+// Parts translated from GeoGebra, commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+// source/desktop/desktop/src/main/java/org/geogebra/desktop/export/AnimationExportDialogD.java
+// source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/app/GeoGebraFrame.java
+// source/shared/common/src/main/java/org/geogebra/common/euclidian/EuclidianView.java
+// Copyright (c) GeoGebra GmbH. Licensed under the EUPL 1.2.
+
+//! The export of an animated GIF: the picture of the drawing, the job that
+//! writes one frame a call, the dialog and the command line.
+
+use crate::gif::{Encoder, Frame};
+use crate::raster::{Canvas, Textures};
+use crate::{canvas, theme};
+use eframe::egui::{self, pos2, vec2, Rect};
+use geo_app_core::animation_export::{self, Dialog, Frames, Job, Progress};
+use geo_app_core::app::App;
+use geo_app_core::text::{self, Label};
+use geo_app_core::workbench::Workbench;
+use geo_kernel::Value;
+use std::fs::File;
+use std::io::BufWriter;
+use std::path::{Path, PathBuf};
+
+/// The size of the drawing where a file gives none (the reference's view).
+const DEFAULT_SIZE: (u32, u32) = (800, 600);
+
+/// The part of the drawing a picture shows, in its whole pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Area {
+    x: f64,
+    y: f64,
+    pub width: usize,
+    pub height: usize,
+}
+
+/// `getExportWidth` and `getExportHeight`: the rectangle the points
+/// `Export_1` and `Export_2` span, else the whole view.
+fn area(app: &App, (w, h): (f32, f32)) -> Area {
+    let whole = Area {
+        x: 0.0,
+        y: 0.0,
+        width: w as usize,
+        height: h as usize,
+    };
+    let c = app.wb.construction();
+    let point = |names: [&str; 2]| {
+        let id = names.into_iter().find_map(|name| c.id(name))?;
+        match c.value(id) {
+            Value::Point { x, y } if x.is_finite() && y.is_finite() => Some((x, y)),
+            _ => None,
+        }
+    };
+    let (Some(one), Some(two), Some(camera)) = (
+        point(["Export_1", "Export_{1}"]),
+        point(["Export_2", "Export_{2}"]),
+        app.camera,
+    ) else {
+        return whole;
+    };
+    let t = camera.transform(f64::from(w), f64::from(h));
+    let (x1, y1) = t.world_to_screen(one.0.min(two.0), one.1.max(two.1));
+    let (x2, y2) = t.world_to_screen(one.0.max(two.0), one.1.min(two.1));
+    Area {
+        x: x1,
+        y: y1,
+        // a size out of range is refused by the caller
+        width: (x2 - x1 + 2.0) as usize,
+        height: (y2 - y1 + 2.0) as usize,
+    }
+}
+
+/// Draws the view with its own egui context, so that the window and its
+/// caches stay as they are.
+pub(crate) struct ViewRenderer {
+    ctx: egui::Context,
+    textures: Textures,
+    canvas: Canvas,
+    view: (f32, f32),
+    area: Area,
+    time: f64,
+}
+
+impl ViewRenderer {
+    /// A renderer of a view of `view` pixels; the caller has checked the area.
+    fn new(view: (f32, f32), area: Area) -> Self {
+        let ctx = egui::Context::default();
+        theme::apply(&ctx);
+        Self {
+            ctx,
+            textures: Textures::default(),
+            canvas: Canvas::new(area.width, area.height),
+            view,
+            area,
+            time: 0.0,
+        }
+    }
+
+    /// The picture of the drawing as it is: what the window paints without
+    /// the selection, the pointer and the widgets over it.
+    pub(crate) fn render(&mut self, app: &mut App) -> &Frame {
+        self.time += 1.0;
+        let size = vec2(self.area.width as f32, self.area.height as f32);
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)),
+            time: Some(self.time),
+            ..Default::default()
+        };
+        let rect = Rect::from_min_size(
+            pos2(-self.area.x as f32, -self.area.y as f32),
+            vec2(self.view.0, self.view.1),
+        );
+        let overlays = std::mem::take(&mut app.button_overlays);
+        let sampled = app.locus_sample_time.take();
+        let mut out = self
+            .ctx
+            .run_ui(input, |ui| canvas::paint_picture(app, ui, rect));
+        app.button_overlays = overlays;
+        app.locus_sample_time = sampled;
+        self.textures.set(&mut out.textures_delta);
+        let primitives = self.ctx.tessellate(out.shapes, 1.0);
+        self.canvas.draw(&primitives, &self.textures);
+        self.textures.free(&mut out.textures_delta);
+        self.canvas.frame()
+    }
+}
+
+/// An export that writes into a file beside the target, which takes its
+/// place when it is complete.
+pub(crate) struct GifJob {
+    label: String,
+    frames: Frames,
+    total: usize,
+    renderer: ViewRenderer,
+    encoder: Option<Encoder<BufWriter<File>>>,
+    part: PathBuf,
+    target: PathBuf,
+    replace: bool,
+}
+
+impl GifJob {
+    /// Starts the export of the slider `label` into `target`. The timer
+    /// stops; nothing else changes yet.
+    pub(crate) fn start(
+        app: &mut App,
+        label: &str,
+        view: (f32, f32),
+        delay: u32,
+        repeat: bool,
+        target: &Path,
+        replace: bool,
+    ) -> Result<GifJob, String> {
+        let id = app
+            .wb
+            .construction()
+            .id(label)
+            .filter(|&id| animation_export::is_slider(app.wb.construction(), id))
+            .ok_or_else(|| format!("„{label}” nie jest suwakiem."))?;
+        let frames = app
+            .wb
+            .export_frames(id)
+            .map_err(|e| e.message().to_owned())?;
+        let area = area(app, view);
+        frames
+            .check_size(area.width, area.height)
+            .map_err(|e| e.message().to_owned())?;
+        if !replace && target.exists() {
+            return Err(format!("Plik już istnieje: {}", target.display()));
+        }
+        let mut part = target.as_os_str().to_owned();
+        part.push(".part");
+        let part = PathBuf::from(part);
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&part)
+            .map_err(|e| format!("{}: {e}", part.display()))?;
+        let mut job = GifJob {
+            label: label.to_owned(),
+            total: frames.len(),
+            frames,
+            renderer: ViewRenderer::new(view, area),
+            encoder: None,
+            part,
+            target: target.to_owned(),
+            replace,
+        };
+        let out = BufWriter::new(file);
+        let encoder = Encoder::new(out, area.width, area.height, delay, repeat);
+        job.encoder = Some(encoder.map_err(|e| e.to_string())?);
+        Ok(job)
+    }
+
+    fn finish(&mut self) -> Result<(), String> {
+        let Some(mut encoder) = self.encoder.take() else {
+            return Ok(());
+        };
+        let done = encoder.finish().and_then(|()| {
+            drop(encoder);
+            if !self.replace && self.target.exists() {
+                return Err(std::io::ErrorKind::AlreadyExists.into());
+            }
+            std::fs::rename(&self.part, &self.target)
+        });
+        done.map_err(|e| {
+            let _ = std::fs::remove_file(&self.part);
+            format!("{}: {e}", self.target.display())
+        })
+    }
+}
+
+impl Job for GifJob {
+    fn advance(&mut self, app: &mut App) -> Result<Progress, String> {
+        let Some(value) = self.frames.next() else {
+            self.finish()?;
+            return Ok(Progress::Done);
+        };
+        // a script may have rebuilt the construction
+        let id = app
+            .wb
+            .construction()
+            .id(&self.label)
+            .ok_or_else(|| format!("„{}” już nie istnieje.", self.label))?;
+        app.wb.set_export_frame(id, value);
+        if let Some(camera) = app.take_script_view() {
+            app.camera = Some(camera);
+        }
+        let frame = self.renderer.render(app);
+        if let Some(encoder) = &mut self.encoder {
+            encoder.add(frame).map_err(|e| e.to_string())?;
+        }
+        let written = self.total - self.frames.len();
+        Ok(Progress::Written(written as f32 / self.total as f32))
+    }
+}
+
+/// An export that did not end leaves no file.
+impl Drop for GifJob {
+    fn drop(&mut self) {
+        if self.encoder.take().is_some() {
+            let _ = std::fs::remove_file(&self.part);
+        }
+    }
+}
+
+/// The path with the extension of a GIF file.
+fn gif_path(path: &Path) -> PathBuf {
+    let is_gif = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("gif"));
+    if is_gif {
+        return path.to_owned();
+    }
+    let mut name = path.as_os_str().to_owned();
+    name.push(".gif");
+    PathBuf::from(name)
+}
+
+/// Opens the dialog (`AnimationExportDialogD`).
+pub(crate) fn open(app: &mut App) {
+    let path = match app.source_path.as_deref() {
+        Some(path) => path.with_extension("gif"),
+        None => PathBuf::from("animacja.gif"),
+    };
+    if app.wb.is_animating() {
+        app.wb.set_animation_running(false);
+    }
+    let dialog = Dialog::open(&app.wb, path.display().to_string());
+    app.animation_export = Some(dialog);
+}
+
+/// Shows the dialog and writes one frame while an export runs.
+pub(crate) fn dialog(app: &mut App, ctx: &egui::Context) {
+    let Some(mut dialog) = app.animation_export.take() else {
+        return;
+    };
+    let running = dialog.job.is_some();
+    let response = egui::Modal::new(egui::Id::unique("export-gif")).show(ctx, |ui| {
+        ui.set_min_width(360.0);
+        ui.heading("Eksport animowanego GIF-a");
+        let ready = !dialog.sliders.is_empty() && !running;
+        if dialog.sliders.is_empty() {
+            ui.label("Konstrukcja nie ma suwaka z przedziałem.");
+        }
+        ui.add_enabled_ui(ready, |ui| {
+            let Dialog {
+                sliders, selected, ..
+            } = &mut dialog;
+            let shown = sliders.get(*selected).map_or("", String::as_str);
+            egui::ComboBox::from_label("Suwak")
+                .selected_text(shown)
+                .show_ui(ui, |ui| {
+                    for (i, label) in sliders.iter().enumerate() {
+                        ui.selectable_value(selected, i, label);
+                    }
+                });
+            ui.horizontal(|ui| {
+                let caption = ui.label("Czas między klatkami (ms)");
+                ui.add(egui::TextEdit::singleline(&mut dialog.delay).desired_width(70.0))
+                    .labelled_by(caption.id);
+            });
+            ui.checkbox(&mut dialog.repeat, "W pętli");
+            let caption = ui.label(text::label(Label::SavePath));
+            ui.add(egui::TextEdit::singleline(&mut dialog.path).desired_width(340.0))
+                .labelled_by(caption.id);
+        });
+        if running {
+            ui.add(egui::ProgressBar::new(dialog.progress).show_percentage());
+        }
+        if let Some(error) = &dialog.error {
+            ui.colored_label(egui::Color32::DARK_RED, error);
+        }
+        ui.horizontal(|ui| {
+            let enabled = ready && !dialog.path.trim().is_empty();
+            (
+                ui.add_enabled(enabled, egui::Button::new("Eksportuj"))
+                    .clicked(),
+                ui.button(text::label(Label::Cancel)).clicked(),
+            )
+        })
+        .inner
+    });
+    let (export, cancel) = response.inner;
+    if cancel || response.should_close() {
+        // the job goes with the dialog, and its unfinished file
+        return;
+    }
+    if export {
+        dialog.progress = 0.0;
+        dialog.error = None;
+        match start(app, &dialog) {
+            Ok(job) => dialog.job = Some(Box::new(job)),
+            Err(error) => dialog.error = Some(error),
+        }
+        ctx.request_repaint();
+    } else if let Some(mut job) = dialog.job.take() {
+        match job.advance(app) {
+            Ok(Progress::Written(part)) => {
+                dialog.progress = part;
+                dialog.job = Some(job);
+                ctx.request_repaint();
+            }
+            Ok(Progress::Done) => return,
+            Err(error) => dialog.error = Some(error),
+        }
+    }
+    app.animation_export = Some(dialog);
+}
+
+fn start(app: &mut App, dialog: &Dialog) -> Result<GifJob, String> {
+    let delay = animation_export::delay(&dialog.delay)
+        .ok_or("Czas między klatkami musi być dodatnią liczbą całkowitą.")?;
+    let label = dialog.slider().ok_or("Nie wybrano suwaka.")?.to_owned();
+    let (rect, _) = app.view.ok_or("Widok nie jest gotowy.")?;
+    let path = gif_path(Path::new(dialog.path.trim()));
+    let view = (rect.width(), rect.height());
+    GifJob::start(app, &label, view, delay, dialog.repeat, &path, false)
+}
+
+/// What the command line asked for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommandLine {
+    pub target: PathBuf,
+    pub slider: String,
+    pub delay: u32,
+    pub repeat: bool,
+}
+
+/// `checkCommandLineExport`: writes the animation of a document without a
+/// window. An existing file is replaced.
+pub fn export(wb: Workbench, command: &CommandLine) -> Result<(), String> {
+    let mut app = App::new(wb, None);
+    let size = app
+        .wb
+        .file_view()
+        .map_or(DEFAULT_SIZE, |view| (view.size[0], view.size[1]));
+    let limit = animation_export::MAX_SIDE as u32;
+    if size.0 == 0 || size.1 == 0 || size.0.max(size.1) > limit {
+        return Err(animation_export::FrameError::TooLarge.message().to_owned());
+    }
+    let view = (size.0 as f32, size.1 as f32);
+    app.camera = Some(canvas::opening_camera(&mut app, view));
+    let mut job = GifJob::start(
+        &mut app,
+        &command.slider,
+        view,
+        command.delay,
+        command.repeat,
+        &command.target,
+        true,
+    )?;
+    while job.advance(&mut app)? != Progress::Done {}
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

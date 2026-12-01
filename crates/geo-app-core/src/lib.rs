@@ -7,6 +7,7 @@
 //! `ticks`, `errors`) live here, on the plain screen types of `geom`. The
 //! `geo-app` crate turns them into egui calls.
 
+pub mod animation_export;
 pub mod app;
 pub mod arc;
 pub mod camera;

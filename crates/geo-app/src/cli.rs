@@ -1,10 +1,11 @@
 //! Command-line arguments and script file loading.
 
+use crate::gif_export::CommandLine;
 use crate::workbench::Workbench;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb] | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept";
+pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb] | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept\n  --exportAnimation=file.gif --slider=name [--delay=ms] [--loop=false]  write an animated GIF of the file and exit";
 
 /// What the command line asked for.
 #[derive(Debug, PartialEq, Eq)]
@@ -17,9 +18,18 @@ pub enum Command {
         /// The directory with the preferences.
         preferences: Option<PathBuf>,
     },
+    /// Write an animated GIF of the file, with no window.
+    ExportAnimation {
+        script: PathBuf,
+        export: CommandLine,
+    },
     Help,
     Version,
 }
+
+/// The time between frames where the command line gives none, in
+/// milliseconds.
+const DEFAULT_DELAY: u32 = 10;
 
 /// Parses the arguments after the program name. A path need not be valid
 /// Unicode.
@@ -27,6 +37,7 @@ pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, 
     let mut script = None;
     let mut touch = false;
     let mut preferences = None;
+    let mut options = ExportOptions::default();
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.to_str() {
@@ -37,6 +48,7 @@ pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, 
                 let directory = args.next().ok_or("expected a directory")?;
                 preferences = Some(PathBuf::from(directory));
             }
+            Some(a) if options.take(a)? => {}
             Some(a) if a.starts_with('-') && a.len() > 1 => {
                 return Err(format!("unknown option `{a}`"));
             }
@@ -44,11 +56,63 @@ pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, 
             _ => script = Some(PathBuf::from(arg)),
         }
     }
+    // without both options the window opens (`checkCommandLineExport`)
+    if let (Some(target), Some(slider)) = (options.target, options.slider) {
+        let script = script.ok_or("--exportAnimation needs a file to open")?;
+        let target = PathBuf::from(target);
+        let gif = |e: &std::ffi::OsStr| e.eq_ignore_ascii_case("gif");
+        if !target.extension().is_some_and(gif) {
+            return Err("--exportAnimation writes .gif files only".into());
+        }
+        let export = CommandLine {
+            target,
+            slider,
+            delay: options.delay.unwrap_or(DEFAULT_DELAY),
+            repeat: options.repeat.unwrap_or(true),
+        };
+        return Ok(Command::ExportAnimation { script, export });
+    }
     Ok(Command::Run {
         script,
         touch,
         preferences,
     })
+}
+
+/// The options of the export of an animation (`GeoGebraFrame`).
+#[derive(Default)]
+struct ExportOptions {
+    target: Option<String>,
+    slider: Option<String>,
+    delay: Option<u32>,
+    repeat: Option<bool>,
+}
+
+impl ExportOptions {
+    /// Whether `arg` is one of the options.
+    fn take(&mut self, arg: &str) -> Result<bool, String> {
+        let Some((name, value)) = arg.split_once('=') else {
+            return Ok(false);
+        };
+        match name {
+            "--exportAnimation" => self.target = Some(value.to_owned()),
+            "--slider" => self.slider = Some(value.to_owned()),
+            "--delay" => {
+                let delay = geo_app_core::animation_export::delay(value)
+                    .ok_or_else(|| format!("`{value}` is not a delay"))?;
+                self.delay = Some(delay);
+            }
+            "--loop" => self.repeat = Some(value != "false"),
+            // a GIF has no resolution
+            "--dpi" => {
+                value
+                    .parse::<i32>()
+                    .map_err(|_| format!("`{value}` is not a resolution"))?;
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
 }
 
 fn file_name(path: &Path) -> String {
@@ -146,6 +210,44 @@ mod tests {
                 preferences: None,
             })
         );
+    }
+
+    #[test]
+    fn the_export_options_need_each_other_and_a_file() {
+        let full = parse(&["--exportAnimation=out.gif", "--slider=a", "in.ggb"]);
+        assert_eq!(
+            full,
+            Ok(Command::ExportAnimation {
+                script: PathBuf::from("in.ggb"),
+                export: CommandLine {
+                    target: PathBuf::from("out.gif"),
+                    slider: "a".into(),
+                    delay: 10,
+                    repeat: true,
+                },
+            })
+        );
+        let args = ["--delay=40", "--loop=false", "--dpi=300", "in.ggb"];
+        let options = [&["--exportAnimation=o.GIF", "--slider=b"], &args[..]].concat();
+        match parse(&options) {
+            Ok(Command::ExportAnimation { export, .. }) => {
+                assert_eq!((export.delay, export.repeat), (40, false));
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(
+            parse(&["--exportAnimation=out.gif", "in.ggb"]),
+            Ok(Command::Run { .. })
+        ));
+        for bad in [
+            &["--exportAnimation=out.gif", "--slider=a"][..],
+            &["--exportAnimation=out.png", "--slider=a", "in.ggb"],
+            &["--delay=0", "in.ggb"],
+            &["--dpi=x", "in.ggb"],
+            &["--other=1", "in.ggb"],
+        ] {
+            assert!(parse(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

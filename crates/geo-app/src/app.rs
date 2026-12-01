@@ -131,6 +131,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
     if app.tool.asking().is_some()
         || app.tool.control_request().is_some()
         || app.image_request.is_some()
+        || app.animation_export.is_some()
     {
         return;
     }
@@ -180,6 +181,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         }) {
             app.view_request = Some(ViewRequest::Fit);
         }
+        crate::move_keys::handle(app, ctx);
         // Ctrl + plus / equals zooms in, Ctrl + minus out, by the wheel
         // factor about the last pointer position (`GlobalKeyDispatcher`;
         // spec D14). The drawing applies it, with the view's own area.
@@ -284,6 +286,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     relation_dialog(app, &ctx);
     control_dialog(app, &ctx);
     save_dialog(app, &ctx);
+    crate::gif_export::dialog(app, &ctx);
     image_dialog(app, &ctx);
     function_inspector(app, &ctx);
     crate::properties::show(app, ui);

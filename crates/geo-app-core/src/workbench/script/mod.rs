@@ -44,6 +44,7 @@
 mod args;
 mod commands;
 mod edit;
+pub(crate) mod get_time;
 #[cfg(test)]
 mod tests;
 pub(crate) mod view;
@@ -817,7 +818,8 @@ impl Workbench {
     /// construction line as the input bar runs it.
     fn script_line(&mut self, line: &str) -> Result<(), String> {
         let (body, _) = split_comment(line);
-        let line = body.trim();
+        let line = self.with_time(body.trim().to_owned())?;
+        let line = line.as_str();
         if line.is_empty() {
             return Ok(());
         }

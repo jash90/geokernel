@@ -15,18 +15,25 @@ mod curves;
 mod draw;
 mod floating;
 mod geom;
+mod gif;
+pub mod gif_export;
 mod grid;
 mod icons;
 mod keyboard;
 mod latex;
+pub mod local_time;
+mod move_keys;
 mod options;
+mod play_button;
 mod properties;
 mod protocol;
+mod raster;
 mod script_editor;
 mod spreadsheet;
 mod theme;
 mod tool_icons;
 mod toolbar;
+mod trace;
 
 #[cfg(test)]
 mod animation_tests;
@@ -53,7 +60,11 @@ mod list_tests;
 #[cfg(any(test, feature = "headless"))]
 pub mod headless;
 #[cfg(test)]
+mod move_key_tests;
+#[cfg(test)]
 mod render_tests;
+#[cfg(test)]
+mod trace_tests;
 #[cfg(test)]
 mod ui_bench;
 #[cfg(test)]

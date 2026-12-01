@@ -249,6 +249,11 @@ pub struct App {
     pub key_zoom: Option<f64>,
     /// A text field had the keyboard in the previous frame.
     pub was_typing: bool,
+    /// The undo depth the last key on the selected objects left, while keys
+    /// stay down: their changes are one step.
+    pub key_run: Option<(usize, usize)>,
+    /// The dialog that exports an animated GIF.
+    pub animation_export: Option<crate::animation_export::Dialog>,
     /// Where the labels were painted in the last frame, in the area's
     /// coordinates and painting order (the buffer is reused).
     pub label_rects: RefCell<Vec<(Id, Rect)>>,
@@ -419,6 +424,8 @@ impl App {
             rectangle: None,
             key_zoom: None,
             was_typing: false,
+            key_run: None,
+            animation_export: None,
             label_rects: RefCell::new(Vec::new()),
             text_rects: RefCell::new(Vec::new()),
             input_box_rects: Vec::new(),
@@ -560,6 +567,20 @@ impl App {
         }
         self.prune_property_selection();
         true
+    }
+
+    /// The labels of the selected objects, in construction order.
+    pub fn selected_labels(&self) -> Vec<String> {
+        let c = self.wb.construction();
+        let mut ids: Vec<Id> = self
+            .property_selection
+            .iter()
+            .filter_map(|label| c.id(label))
+            .chain(self.wb.selected.filter(|id| id.index() < c.len()))
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids.into_iter().map(|id| c.label(id).to_owned()).collect()
     }
 
     fn prune_property_selection(&mut self) {
