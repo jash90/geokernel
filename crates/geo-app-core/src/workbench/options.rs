@@ -11,7 +11,7 @@ use geo_kernel::kernel::control::NumberRounding;
 impl Workbench {
     /// The options of the document.
     pub fn options(&self) -> &Options {
-        &self.options
+        self.options_at()
     }
 
     /// The options of the program. No document keeps them.
@@ -22,10 +22,10 @@ impl Workbench {
     /// Where `option` is read: a document that brings an option of the
     /// program along decides it, as in the reference.
     pub fn options_for(&self, option: Opt) -> &Options {
-        if option.is_of_program() && !option.is_set(&self.options) {
+        if option.is_of_program() && !option.is_set(self.options()) {
             &self.program
         } else {
-            &self.options
+            self.options()
         }
     }
 
@@ -45,14 +45,14 @@ impl Workbench {
                 return Err(EditError::InvalidValue);
             }
             // what the document brought along no longer decides
-            let mut options = (*self.options).clone();
+            let mut options = self.options().clone();
             option.remove(&mut options);
             self.program = Arc::new(program);
-            self.options = Arc::new(options);
+            self.take_options_at(options);
             self.version += 1;
             return Ok(());
         }
-        let mut options = (*self.options).clone();
+        let mut options = self.options().clone();
         if !option.set(&mut options, raw) {
             return Err(EditError::InvalidValue);
         }
@@ -61,11 +61,11 @@ impl Workbench {
         }
         // the labeling of new objects is no part of an undo state
         if option == Opt::Labeling || option == Opt::FontSize {
-            self.options = Arc::new(options);
+            self.take_options_at(options);
         } else {
             let mut before = self.state(self.copy(&self.log));
             before.cas_only = true;
-            self.options = Arc::new(options);
+            self.take_options_at(options);
             self.record_undo(before);
         }
         self.apply_options();
@@ -88,7 +88,7 @@ impl Workbench {
                 option.set(&mut options, &value);
             }
         }
-        self.options = Arc::new(options);
+        self.take_options(Arc::new(options));
         self.apply_options();
         self.version += 1;
     }
@@ -160,7 +160,7 @@ impl Workbench {
 
     /// Gives an empty document the options new documents have.
     pub fn take_preferred_options(&mut self) {
-        self.options = self.preferred.clone();
+        self.take_options(self.preferred.clone());
         self.apply_options();
         self.version += 1;
     }
@@ -173,7 +173,7 @@ impl Workbench {
         }
         let mut before = self.state(self.copy(&self.log));
         before.cas_only = true;
-        self.options = Arc::default();
+        self.take_options(Arc::default());
         self.program = Arc::default();
         self.preferred = Arc::default();
         self.defaults = Arc::default();

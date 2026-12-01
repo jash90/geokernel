@@ -365,3 +365,24 @@ fn a_paste_at_an_earlier_step_follows_that_step() {
     let again = Workbench::from_script(&w.snapshot_text()).unwrap();
     assert_eq!(order(&again), order(&w));
 }
+
+#[test]
+fn a_copy_keeps_the_views_of_its_objects() {
+    use crate::views::ViewId;
+    let mut w = wb("A = (1, 1)\nB = (2, 2)\ns = Segment(A, B)\n");
+    w.set_perspective("GD").unwrap();
+    let id = |w: &Workbench, label: &str| w.construction().id(label).unwrap();
+    let ids = [id(&w, "A"), id(&w, "s")];
+    w.set_in_view(&ids, ViewId::Second, true);
+    w.set_in_view(&ids[..1], ViewId::First, false);
+    let mut clipboard = copy(&w, &["A", "B", "s"]);
+    assert!(w.set_active_view(ViewId::Second));
+    let views = |w: &Workbench, label: &str| ViewId::ALL.map(|v| w.in_view(id(w, label), v));
+    for _ in 0..2 {
+        let pasted = paste(&mut w, &mut clipboard);
+        assert_eq!(pasted.len(), 3);
+        for (label, old) in pasted.iter().zip(clipboard.labels().to_vec()) {
+            assert_eq!(views(&w, label), views(&w, &old), "{label}");
+        }
+    }
+}

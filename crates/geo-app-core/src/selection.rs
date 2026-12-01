@@ -177,14 +177,14 @@ impl App {
     /// is selected.
     pub fn select_next(&mut self, back: bool) -> bool {
         let c = self.wb.construction();
-        let algebra = !self.show_cas && !self.show_spreadsheet;
+        let algebra = self.shows_panel(crate::dock::ALGEBRA);
         let full: Vec<Id> = if algebra {
             self.wb.object_ids().collect()
         } else {
             self.tab_order().unwrap_or_else(|| self.objects_by_label())
         };
         let selectable =
-            |id: &Id| self.wb.selection_allowed(*id) && (algebra || self.wb.is_visible(*id));
+            |id: &Id| self.wb.selection_allowed(*id) && (algebra || self.wb.is_seen(*id));
         let mut order: Vec<Id> = full.iter().copied().filter(selectable).collect();
         let selected = self.selected_ids();
         let Some(&last) = selected.last() else {

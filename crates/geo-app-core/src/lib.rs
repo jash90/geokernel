@@ -14,6 +14,7 @@ pub mod camera;
 pub mod cas;
 pub mod defaults;
 pub mod describe;
+pub mod dock;
 pub mod editor;
 pub mod errors;
 pub mod fill;
@@ -31,6 +32,7 @@ pub mod layout;
 pub mod metrics;
 pub mod options;
 pub mod palette;
+pub mod panels;
 pub mod preferences;
 pub mod properties;
 pub mod protocol;
@@ -48,6 +50,8 @@ pub mod toolpress;
 pub mod tools;
 pub mod undo;
 pub mod view;
+pub mod view_state;
+pub mod views;
 pub mod workbench;
 
 #[cfg(test)]

@@ -530,7 +530,14 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
     // The fields of a pattern show only once the fill is one, and the
     // dialog was opened while the fills were plain:
     // `fill_fields_follow_the_pattern_through_the_dialog` edits them.
-    let elsewhere = [Field::FillSymbol, Field::HatchAngle, Field::HatchDistance];
+    // The views of an object show with the second view (`views`).
+    let elsewhere = [
+        Field::FillSymbol,
+        Field::HatchAngle,
+        Field::HatchDistance,
+        Field::InFirstView,
+        Field::InSecondView,
+    ];
     let missing: Vec<_> = Field::ALL
         .iter()
         .filter(|&&field| !covered.contains(&field) && !elsewhere.contains(&field))

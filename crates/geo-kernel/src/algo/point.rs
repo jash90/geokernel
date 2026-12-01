@@ -190,10 +190,12 @@ pub(crate) fn parse_view_corner(
 }
 
 fn view_corner(c: &Construction, view: Option<Count>, index: Count) -> Option<Value> {
-    if view.is_some_and(|v| v.value(c) != 1.0) {
-        return None;
-    }
-    let [xmin, xmax, ymin, ymax, xs, ys] = c.view();
+    // Every other number means the second view (`AlgoDrawingPadCorner`).
+    let [xmin, xmax, ymin, ymax, xs, ys] = if view.is_some_and(|v| v.value(c) != 1.0) {
+        c.second_view()?
+    } else {
+        c.view()
+    };
     let (left, right, bottom, top) = (
         xmin - 1.0 / xs,
         xmax + 1.0 / xs,

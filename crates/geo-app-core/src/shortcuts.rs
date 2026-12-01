@@ -12,6 +12,7 @@
 //! reference with what it does here, or why it does nothing.
 
 use crate::app::{App, ViewRequest};
+use crate::dock;
 use crate::options::Opt;
 use geo_kernel::{Id, Value};
 
@@ -123,7 +124,6 @@ pub enum Action {
     Delete,
     Leave,
     FocusInput,
-    ToggleProtocol,
     /// The next way the Algebra view describes objects.
     NextAlgebraStyle,
     /// Erases the traces; the window draws them.
@@ -137,9 +137,8 @@ pub enum Action {
     StandardView,
     ZoomIn,
     ZoomOut,
-    ToggleCas,
-    ToggleSpreadsheet,
-    ShowAlgebra,
+    /// Shows or hides a panel of the window (`crate::dock`).
+    TogglePanel(i32),
     /// Opens the Save As dialog; the window does it.
     Save,
     /// Moves the view: fractions of its width and height.
@@ -241,13 +240,16 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::plain(ContextMenu), Missing(CONTEXT)),
     // handleCtrlKeys, with the accelerators of the menus
     any(Chord::ctrl('1'), Missing(FONT)),
-    any(Chord::ctrl('1').shift(), Missing("second graphics view")),
+    any(Chord::ctrl('1').shift(), Does(TogglePanel(dock::GRAPHICS))),
     any(Chord::ctrl('2'), Missing(FONT)),
-    any(Chord::ctrl('2').shift(), Missing("second graphics view")),
+    any(
+        Chord::ctrl('2').shift(),
+        Does(TogglePanel(dock::GRAPHICS_2)),
+    ),
     any(Chord::ctrl('3'), Missing(FONT)),
     any(Chord::ctrl('3').shift(), Missing("3D graphics view")),
     any(Chord::ctrl('A'), Does(SelectAll)),
-    any(Chord::ctrl('A').shift(), Does(ShowAlgebra)),
+    any(Chord::ctrl('A').shift(), Does(TogglePanel(dock::ALGEBRA))),
     any(
         Chord::ctrl('B').shift(),
         Missing("copying the document as Base64"),
@@ -272,9 +274,9 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::ctrl('I'), Does(InvertSelection)),
     any(Chord::ctrl('J'), Does(SelectAncestors)),
     any(Chord::ctrl('J').shift(), Does(SelectDescendants)),
-    any(Chord::ctrl('K').shift(), Does(ToggleCas)),
+    any(Chord::ctrl('K').shift(), Does(TogglePanel(dock::CAS))),
     any(Chord::ctrl('L'), Does(SelectCurrentLayer)),
-    any(Chord::ctrl('L').shift(), Does(ToggleProtocol)),
+    any(Chord::ctrl('L').shift(), Does(TogglePanel(dock::PROTOCOL))),
     any(Chord::ctrl('M'), Does(StandardView)),
     any(Chord::ctrl('M').shift(), Missing(EXPORT)),
     any(Chord::ctrl('N'), Missing(WINDOWS)),
@@ -287,7 +289,10 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::ctrl('Q').shift(), Does(SelectDescendants)),
     any(Chord::ctrl('R'), Missing(RECOMPUTE)),
     any(Chord::ctrl('S'), Does(Save)),
-    any(Chord::ctrl('S').shift(), Does(ToggleSpreadsheet)),
+    any(
+        Chord::ctrl('S').shift(),
+        Does(TogglePanel(dock::SPREADSHEET)),
+    ),
     any(Chord::ctrl('T').shift(), Missing(EXPORT)),
     any(Chord::ctrl('U').shift(), Missing(EXPORT)),
     any(Chord::ctrl('V'), Does(Paste)),
@@ -589,7 +594,6 @@ impl App {
                 }
             }
             FocusInput => self.focus_input = true,
-            ToggleProtocol => self.toggle_protocol_view(),
             NextAlgebraStyle => return self.next_algebra_style(),
             Refresh => self.trace_erasures += 1,
             SelectNext => return self.select_next(false),
@@ -607,17 +611,7 @@ impl App {
             StandardView => self.view_request = Some(ViewRequest::Standard),
             ZoomIn => self.key_zoom = Some(crate::camera::KEY_ZOOM_FACTOR),
             ZoomOut => self.key_zoom = Some(1.0 / crate::camera::KEY_ZOOM_FACTOR),
-            ToggleCas => self.toggle_cas_view(),
-            ToggleSpreadsheet => self.toggle_spreadsheet_view(),
-            ShowAlgebra => {
-                self.show_protocol(false);
-                if self.show_cas {
-                    self.toggle_cas_view();
-                }
-                if self.show_spreadsheet {
-                    self.toggle_spreadsheet_view();
-                }
-            }
+            TogglePanel(panel) => self.toggle_panel(panel),
             // The window knows the path a document is saved to.
             Save | PanView | StretchView => return false,
         }

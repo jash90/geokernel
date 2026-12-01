@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.0.507.0" app="classic" platform="d" id="x">
+<gui><window width="1200" height="800"/>
+<perspectives><perspective id="tmp"><panes><pane location="" divider="0.5" orientation="1"/></panes>
+<views><view id="1" toolbar="" visible="true" inframe="false" stylebar="true" location="3" size="600" window="100,100,600,400"/>
+<view id="16" toolbar="" visible="true" inframe="false" stylebar="true" location="1" size="600" window="100,100,600,400"/>
+<view id="2" visible="false" inframe="false" stylebar="true" location="3,3" size="250" window="100,100,250,400"/></views>
+<toolbar show="false" items="0 1 | 2" position="3" help="true"/><input show="false" cmd="false" top="false"/><dockBar show="true" east="true"/></perspective></perspectives></gui>
+<euclidianView><viewNumber viewNo="1"/><size width="800" height="600"/><coordSystem xZero="200" yZero="300" scale="50" yscale="50"/><evSettings axes="true" grid="true" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" gridType="3"/><axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/><axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/></euclidianView>
+<euclidianView><viewNumber viewNo="2"/><size width="800" height="600"/><coordSystem xZero="400" yZero="100" scale="100" yscale="100"/><evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" gridType="3"/><axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/><axis id="1" show="false" label="" unitLabel="" tickStyle="1" showNumbers="true"/></euclidianView>
+<kernel><continuous val="false"/><decimals val="2"/><angleUnit val="degree"/><algebraStyle val="0"/><coordStyle val="0"/></kernel>
+<construction title="" author="" date="">
+<element type="point" label="P"><show object="true" label="true" ev="3"/><coords x="1" y="2" z="1"/></element>
+<element type="point" label="Q"><show object="true" label="true"/><coords x="-1" y="1" z="1"/></element>
+<element type="point" label="R"><show object="true" label="true" ev="2"/><coords x="2" y="0.5" z="1"/></element>
+</construction></geogebra>

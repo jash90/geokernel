@@ -317,7 +317,7 @@ impl Workbench {
         let changed = self.version != group.version || self.rebuilds != group.rebuilds;
         if self.gesture.is_some() {
             self.keep_view_in_last_step();
-        } else if changed || self.script_view.touched() {
+        } else if changed || self.script_view.touched() || self.other_view_touched() {
             let mut before = group.before;
             self.keep_view_before(&mut before);
             if changed {

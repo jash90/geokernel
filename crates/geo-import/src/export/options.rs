@@ -149,7 +149,8 @@ impl Writer<'_> {
     }
 
     pub(super) fn second_view(&mut self) -> Result<(), ExportError> {
-        if !self.has_options(Section::SecondView) {
+        let view = self.presentation.second_view;
+        if !self.has_options(Section::SecondView) && view.is_none() {
             return Ok(());
         }
         self.xml.open("euclidianView", &[])?;
@@ -157,15 +158,88 @@ impl Writer<'_> {
         let options = &self.presentation.options;
         let style = options.get(Section::View, "evSettings", None, "rightAngleStyle");
         let kept = options.section(Section::SecondView);
-        if let Some(tag) = kept.tag("evSettings", None) {
+        if let Some(view) = view {
+            let style = style.unwrap_or("1").to_owned();
+            self.live_second_view(view, &style)?;
+        } else if let Some(tag) = kept.tag("evSettings", None) {
             // the reader takes the style of the last view for all
             let mut tag = tag.clone();
             tag.set("rightAngleStyle", Some(style.unwrap_or("1").into()));
             let attributes = document_attributes(Section::SecondView, &tag);
             self.xml.tag(tag.name, &attributes)?;
         }
-        self.kept_options(Section::SecondView, &["evSettings"])?;
+        let live: &[&str] = match view {
+            Some(_) => &["size", "coordSystem", "evSettings", "axis"],
+            None => &["evSettings"],
+        };
+        self.kept_options(Section::SecondView, live)?;
         self.xml.close("euclidianView");
+        Ok(())
+    }
+
+    /// The tags of the second view that the live document decides.
+    fn live_second_view(
+        &mut self,
+        view: crate::export::View,
+        right_angle: &str,
+    ) -> Result<(), ExportError> {
+        let [width, height] = view.size;
+        let [x, y] = view.origin;
+        let [sx, sy] = view.scale;
+        let numbers = [x, y, sx, sy];
+        if width == 0
+            || height == 0
+            || !numbers.iter().all(|n| n.is_finite())
+            || sx <= 0.0
+            || sy <= 0.0
+        {
+            return Err(failure("invalid graphics view"));
+        }
+        let flag = |on| if on { "true" } else { "false" };
+        let (width, height) = (width.to_string(), height.to_string());
+        self.xml
+            .tag("size", &[("width", &width), ("height", &height)])?;
+        let [x, y, sx, sy] = numbers.map(|n| n.to_string());
+        self.xml.tag(
+            "coordSystem",
+            &[
+                ("xZero", &x),
+                ("yZero", &y),
+                ("scale", &sx),
+                ("yscale", &sy),
+            ],
+        )?;
+        self.option(
+            Section::SecondView,
+            "evSettings",
+            None,
+            &[
+                ("axes", flag(view.axes[0] && view.axes[1])),
+                ("grid", flag(view.grid)),
+                ("gridIsBold", "false"),
+                ("gridType", "3"),
+                ("pointCapturing", "3"),
+                // the reader takes the style of the last view for all
+                ("rightAngleStyle", right_angle),
+            ],
+            &["axes", "grid", "rightAngleStyle"],
+        )?;
+        for (i, show) in view.axes.into_iter().enumerate() {
+            self.option(
+                Section::SecondView,
+                "axis",
+                Some(i),
+                &[
+                    ("id", &i.to_string()),
+                    ("show", flag(show)),
+                    ("label", ""),
+                    ("unitLabel", ""),
+                    ("tickStyle", "1"),
+                    ("showNumbers", "true"),
+                ],
+                &["id", "show"],
+            )?;
+        }
         Ok(())
     }
 }

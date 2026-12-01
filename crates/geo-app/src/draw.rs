@@ -1552,8 +1552,9 @@ fn paint_loci(
     generation: u64,
 ) {
     let ctx = painter.ctx();
+    let cache_id = crate::views::cache_id(ctx, "geo_loci");
     let cache = ctx.data_mut(|d| {
-        d.get_temp_mut_or_default::<Arc<Mutex<LocusCache>>>(eframe::egui::Id::unique("geo_loci"))
+        d.get_temp_mut_or_default::<Arc<Mutex<LocusCache>>>(cache_id)
             .clone()
     });
     let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());

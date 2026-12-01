@@ -24,11 +24,17 @@ const ZOOM_STEPS: u32 = 4;
 /// What scripts change of the view, and what the window has yet to take.
 #[derive(Default)]
 pub(crate) struct ScriptView {
+    side: ViewSide,
+    selection: Option<Vec<String>>,
+    selected: Vec<String>,
+}
+
+/// What belongs to one of the graphics views.
+#[derive(Default)]
+pub(crate) struct ViewSide {
     size: Option<(f64, f64)>,
     decor: Option<Decor>,
     restored_decor: Option<Decor>,
-    selection: Option<Vec<String>>,
-    selected: Vec<String>,
     /// A script set the camera and the window has not taken it over.
     waits: bool,
     /// The view before the scripts of the open step changed it.
@@ -40,15 +46,54 @@ pub(crate) struct ScriptView {
 
 impl ScriptView {
     pub(crate) fn waits(&self) -> bool {
-        self.waits
+        self.side.waits
     }
 
     pub(crate) fn taken(&mut self) {
-        self.waits = false;
+        self.side.waits = false;
     }
 
     pub(super) fn touched(&self) -> bool {
+        self.side.before.is_some()
+    }
+
+    pub(crate) fn take_before(&mut self) -> Option<(Camera, Option<Decor>)> {
+        self.side.take_before()
+    }
+
+    pub(crate) fn side(&self) -> &ViewSide {
+        &self.side
+    }
+
+    /// Brings in what belongs to the other view.
+    pub(crate) fn swap(&mut self, other: &mut ViewSide) {
+        std::mem::swap(&mut self.side, other);
+    }
+}
+
+impl ViewSide {
+    /// Whether the window has to draw its view again.
+    pub(crate) fn waits(&self) -> bool {
+        self.waits || self.restored_decor.is_some()
+    }
+
+    pub(crate) fn size(&self) -> Option<(f64, f64)> {
+        self.size
+    }
+
+    pub(crate) fn decor(&self) -> Option<Decor> {
+        self.decor
+    }
+
+    pub(crate) fn touched(&self) -> bool {
         self.before.is_some()
+    }
+
+    /// The view before the open step, once, when its scripts changed it.
+    pub(crate) fn take_before(&mut self) -> Option<(Camera, Option<Decor>)> {
+        let decor_changed = std::mem::take(&mut self.decor_changed);
+        let (camera, decor) = self.before.take()?;
+        Some((camera, decor_changed.then_some(decor)))
     }
 }
 
@@ -65,20 +110,21 @@ impl Workbench {
     /// The size of the drawing in pixels, as the window reports it.
     pub fn set_view_size(&mut self, width: f64, height: f64) {
         if width >= 1.0 && height >= 1.0 {
-            self.script_view.size = Some((width, height));
+            self.script_view.side.size = Some((width, height));
         }
     }
 
     /// The axes and the grid, as the window reports them.
     pub fn set_decor(&mut self, decor: Decor) {
-        if self.script_view.restored_decor.is_none() {
-            self.script_view.decor = Some(decor);
+        if self.script_view.side.restored_decor.is_none() {
+            self.script_view.side.decor = Some(decor);
         }
     }
 
     /// The axes and the grid the view shows.
     pub fn decor(&self) -> Decor {
         self.script_view
+            .side
             .decor
             .unwrap_or_else(|| Decor::for_document(self))
     }
@@ -86,7 +132,7 @@ impl Workbench {
     /// The axes and the grid that a script, an undo or a redo set, once: the
     /// window takes them over.
     pub fn take_restored_decor(&mut self) -> Option<Decor> {
-        self.script_view.restored_decor.take()
+        self.script_view.side.restored_decor.take()
     }
 
     /// The labels that a script selected, once: the window takes them over.
@@ -102,7 +148,7 @@ impl Workbench {
     /// Whether the window has to draw again to show what a script set.
     pub fn view_change_waits(&self) -> bool {
         let view = &self.script_view;
-        view.waits || view.restored_decor.is_some() || view.selection.is_some()
+        view.side.waits() || view.selection.is_some() || self.other_view_waits()
     }
 
     /// The camera of the view: the window's, or what a script, an undo or
@@ -119,7 +165,7 @@ impl Workbench {
 
     /// The size of the view in pixels (`getWidth`, `getHeight`).
     pub fn view_size(&self) -> (f64, f64) {
-        self.script_view.size.unwrap_or_else(|| {
+        self.script_view.side.size.unwrap_or_else(|| {
             self.file_view.map_or(DEFAULT_SIZE, |view| {
                 (f64::from(view.size[0]), f64::from(view.size[1]))
             })
@@ -128,8 +174,8 @@ impl Workbench {
 
     pub(crate) fn restore_decor(&mut self, decor: Option<Decor>) {
         if let Some(decor) = decor {
-            self.script_view.decor = Some(decor);
-            self.script_view.restored_decor = Some(decor);
+            self.script_view.side.decor = Some(decor);
+            self.script_view.side.restored_decor = Some(decor);
         }
     }
 
@@ -139,48 +185,40 @@ impl Workbench {
         if self.gesture.is_some() {
             self.note_change();
             let now = (self.current_view(), self.decor());
-            self.script_view.drag_before.get_or_insert(now);
+            self.script_view.side.drag_before.get_or_insert(now);
         }
-        if self.script_view.before.is_none() {
-            self.script_view.before = Some((self.current_view(), self.decor()));
+        if self.script_view.side.before.is_none() {
+            self.script_view.side.before = Some((self.current_view(), self.decor()));
         }
     }
 
     /// A drag begins or ends: what its scripts did to the view stays.
     pub(crate) fn forget_view_before_drag(&mut self) {
-        self.script_view.drag_before = None;
+        self.script_view.side.drag_before = None;
     }
 
     /// The drag is taken back, and what its scripts did to the view with it.
     pub(crate) fn restore_view_before_drag(&mut self) {
-        if let Some((camera, decor)) = self.script_view.drag_before.take() {
+        if let Some((camera, decor)) = self.script_view.side.drag_before.take() {
             self.camera = Some(camera);
             self.restored_view = Some(camera);
-            self.script_view.waits = true;
+            self.script_view.side.waits = true;
             self.restore_decor(Some(decor));
         }
     }
 
-    /// Writes the view before the change into the step that undoes it.
+    /// Writes the views before the change into the step that undoes it.
     pub(super) fn keep_view_before(&mut self, state: &mut UndoState) {
-        let decor_changed = std::mem::take(&mut self.script_view.decor_changed);
-        if let Some((camera, decor)) = self.script_view.before.take() {
-            state.camera.get_or_insert(camera);
-            if decor_changed {
-                state.decor.get_or_insert(decor);
-            }
+        for (view, (camera, decor)) in self.take_views_before() {
+            state.keep_view(view, camera, decor);
         }
     }
 
     /// The same for a step that has been recorded.
     pub(super) fn keep_view_in_last_step(&mut self) {
-        let decor_changed = std::mem::take(&mut self.script_view.decor_changed);
-        if let Some((camera, decor)) = self.script_view.before.take() {
+        for (view, (camera, decor)) in self.take_views_before() {
             if let Some(state) = self.undo.last_mut() {
-                state.camera.get_or_insert(camera);
-                if decor_changed {
-                    state.decor.get_or_insert(decor);
-                }
+                state.keep_view(view, camera, decor);
             }
         }
     }
@@ -190,16 +228,16 @@ impl Workbench {
             self.begin_view_change();
             self.camera = Some(camera);
             self.restored_view = Some(camera);
-            self.script_view.waits = true;
+            self.script_view.side.waits = true;
         }
     }
 
     /// Shows or hides the axes and the grid (`setShowAxes`, `showGrid`).
-    pub(super) fn set_script_decor(&mut self, decor: Decor) {
+    pub(crate) fn set_script_decor(&mut self, decor: Decor) {
         let now = self.decor();
         if (now.axes, now.grid) != (decor.axes, decor.grid) {
             self.begin_view_change();
-            self.script_view.decor_changed = true;
+            self.script_view.side.decor_changed = true;
             self.restore_decor(Some(decor));
         }
     }

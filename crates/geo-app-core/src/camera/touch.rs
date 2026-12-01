@@ -77,7 +77,7 @@ impl TouchTarget {
         }
         let pick = |pos| {
             hit::pick(c, t, pos, &reach, None, |id| {
-                app.wb.is_visible(id) && c.appearance(id).selection_allowed.unwrap_or(true)
+                app.wb.is_drawn(id) && c.appearance(id).selection_allowed.unwrap_or(true)
             })
         };
         let id = pick(a)?;

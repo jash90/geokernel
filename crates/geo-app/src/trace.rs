@@ -105,8 +105,9 @@ fn add_shape(shape: &Shape, tessellator: &mut Tessellator, out: &mut Mesh) {
 }
 
 fn traces(painter: &Painter) -> Arc<Mutex<Traces>> {
+    let id = crate::views::cache_id(painter.ctx(), "geo_traces");
     painter.ctx().data_mut(|data| {
-        data.get_temp_mut_or_default::<Arc<Mutex<Traces>>>(EguiId::unique("geo_traces"))
+        data.get_temp_mut_or_default::<Arc<Mutex<Traces>>>(id)
             .clone()
     })
 }
@@ -156,7 +157,7 @@ pub(crate) fn paint(app: &App, painter: &Painter, rect: Rect, t: &ViewTransform)
 /// elements of one more frame.
 fn drawing(app: &App, painter: &Painter, rect: Rect, t: &ViewTransform) -> Vec<ClippedShape> {
     let layer = LayerId::new(Order::Background, EguiId::unique("trace-probe"));
-    let visible = |id: Id| app.wb.is_visible(id) && app.wb.is_traced(id);
+    let visible = |id: Id| app.wb.is_drawn(id) && app.wb.is_traced(id);
     draw::paint_with_list_budget(
         &painter.clone().with_layer_id(layer),
         rect,

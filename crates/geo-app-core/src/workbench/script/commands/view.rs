@@ -10,11 +10,12 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
-//! The commands that change the graphics view. There is one view; the
-//! others of the reference have no drawing here.
+//! The commands that change a graphics view, the active one but for those
+//! that name theirs. The 3D view has no drawing here.
 
 use super::{argument_error, count_error, Command};
 use crate::view::Bounds;
+use crate::views::ViewId;
 use crate::workbench::script::args::Arg;
 use crate::workbench::Workbench;
 use geo_kernel::Kind;
@@ -50,9 +51,11 @@ pub(crate) const SET_AXES_RATIO: Command = Command {
 pub(crate) const SHOW_AXES: Command = Command {
     name: "ShowAxes",
     run: |w, args| {
-        if let Some(axes) = shown("ShowAxes", w, args)? {
-            let decor = crate::app::Decor { axes, ..w.decor() };
-            w.set_script_decor(decor);
+        if let Some((view, axes)) = shown("ShowAxes", w, args)? {
+            w.with_view(view, |w| {
+                let decor = crate::app::Decor { axes, ..w.decor() };
+                w.set_script_decor(decor);
+            });
         }
         Ok(())
     },
@@ -61,9 +64,11 @@ pub(crate) const SHOW_AXES: Command = Command {
 pub(crate) const SHOW_GRID: Command = Command {
     name: "ShowGrid",
     run: |w, args| {
-        if let Some(grid) = shown("ShowGrid", w, args)? {
-            let decor = crate::app::Decor { grid, ..w.decor() };
-            w.set_script_decor(decor);
+        if let Some((view, grid)) = shown("ShowGrid", w, args)? {
+            w.with_view(view, |w| {
+                let decor = crate::app::Decor { grid, ..w.decor() };
+                w.set_script_decor(decor);
+            });
         }
         Ok(())
     },
@@ -72,6 +77,11 @@ pub(crate) const SHOW_GRID: Command = Command {
 pub(crate) const SET_ACTIVE_VIEW: Command = Command {
     name: "SetActiveView",
     run: set_active_view,
+};
+
+pub(crate) const SET_PERSPECTIVE: Command = Command {
+    name: "SetPerspective",
+    run: set_perspective,
 };
 
 /// The arguments, all read before any is checked (`resArgs`).
@@ -200,36 +210,71 @@ fn set_axes_ratio(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
-/// The argument of `ShowAxes` and `ShowGrid`; `None` is a view that has no
-/// drawing.
-fn shown(command: &str, w: &mut Workbench, args: &[&str]) -> Result<Option<bool>, String> {
+/// The view and the argument of `ShowAxes` and `ShowGrid`; `None` is a view
+/// that has no drawing.
+fn shown(
+    command: &str,
+    w: &mut Workbench,
+    args: &[&str],
+) -> Result<Option<(ViewId, bool)>, String> {
+    let active = w.active_view();
     match args {
-        [] => Ok(Some(true)),
-        [value] => Ok(Some(w.boolean_argument(value)?)),
+        [] => Ok(Some((active, true))),
+        [value] => Ok(Some((active, w.boolean_argument(value)?))),
         [view, value] => {
             let view = w.number_argument(view)?;
             let value = w.boolean_argument(value)?;
-            Ok((view as i32 == 1).then_some(value))
+            Ok(match view as i32 {
+                1 => Some((ViewId::First, value)),
+                2 => Some((ViewId::Second, value)),
+                _ => None,
+            })
         }
         _ => Err(count_error(command, "0, 1 or 2")),
     }
 }
 
-/// The drawing is the only view commands act on, so it is the active one.
+/// A view that is not shown cannot be the active one.
 fn set_active_view(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let [view] = args else {
         return Err(count_error("SetActiveView", "1"));
     };
     let read = w.read(view)?;
-    if let Some(number) = read.number(&w.construction) {
-        return match number as i32 {
-            2 | -1 => Err("there is no such view".to_owned()),
-            _ => Ok(()),
-        };
+    let asked = if let Some(number) = read.number(&w.construction) {
+        match number as i32 {
+            1 => ViewId::First,
+            2 => ViewId::Second,
+            -1 => return Err("there is no such view".to_owned()),
+            _ => return Ok(()),
+        }
+    } else {
+        match read.text(&w.construction).as_deref() {
+            Some("G") => ViewId::First,
+            Some("D") => ViewId::Second,
+            Some("T" | "S" | "A" | "C") => {
+                return Err("this view has no commands of its own".into())
+            }
+            Some(_) => return Ok(()),
+            None => return Err(argument_error(view)),
+        }
+    };
+    if w.set_active_view(asked) || asked == ViewId::First {
+        Ok(())
+    } else {
+        Err("there is no such view".to_owned())
     }
-    match read.text(&w.construction).as_deref() {
-        Some("D" | "T" | "S" | "A" | "C") => Err("this view has no commands of its own".into()),
-        Some(_) => Ok(()),
-        None => Err(argument_error(view)),
+}
+
+fn set_perspective(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
+    let [code] = args else {
+        return Err(count_error("SetPerspective", "1"));
+    };
+    let read = w.read(code)?;
+    if let Some(number) = read.number(&w.construction) {
+        return w.set_perspective(&number.to_string());
+    }
+    match read.text(&w.construction) {
+        Some(text) => w.set_perspective(&text),
+        None => Err(argument_error(code)),
     }
 }

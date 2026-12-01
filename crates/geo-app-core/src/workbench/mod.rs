@@ -83,6 +83,9 @@ struct UndoState {
     view_only: bool,
     /// The axes and the grid before the step, when a script changed them.
     decor: Option<crate::app::Decor>,
+    /// The view the camera and the decor are of, and those of the other.
+    view: crate::views::ViewId,
+    other: (Option<Camera>, Option<crate::app::Decor>),
     options: Arc<geo_import::options::Options>,
 }
 
@@ -142,6 +145,8 @@ pub struct Workbench {
     restored_view: Option<Camera>,
     /// What scripts change of the view (see `script/view.rs`).
     script_view: script::view::ScriptView,
+    /// The two graphics views and the panels (see `views.rs`).
+    views: views::Views,
     /// A problem to tell the user (for example a failed rebuild).
     pub notice: Option<String>,
     /// The labels moved away from their place, by object label: the offset
@@ -282,6 +287,8 @@ impl Workbench {
             camera: self.camera,
             view_only: false,
             decor: None,
+            view: self.view_at(),
+            other: (self.other_camera(), None),
             options: self.options.clone(),
         }
     }
@@ -374,7 +381,8 @@ impl Workbench {
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
         self.protocol_settings = Default::default();
-        self.options = self.preferred.clone();
+        self.views = Default::default();
+        self.take_options(self.preferred.clone());
         self.apply_options();
         self.selected = None;
         self.undo.clear();
@@ -694,6 +702,7 @@ impl Workbench {
                         );
                         self.log.apply_hidden_requests(&mut self.construction);
                         if added {
+                            self.put_new_objects_in_view(before);
                             self.style_new_objects(before);
                         }
                         if let Some(first) = first.filter(|_| added) {
@@ -846,6 +855,7 @@ impl Workbench {
         // with its label moved.
         kept.hidden.retain(|l| c.id(l).is_some());
         kept.protocol.breakpoints.retain(|l| c.id(l).is_some());
+        kept.views.retain(|l| c.id(l).is_some());
         if kept.traces.keys().any(|l| c.id(l).is_none()) {
             Arc::make_mut(&mut kept.traces).retain(|l, _| c.id(l).is_some());
         }
@@ -1002,9 +1012,7 @@ impl Workbench {
         // state kept for redo is view-only too: it never replays either.
         current.view_only = self.undo.undo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.undo_is_view_only(|s| s.cas_only);
-        if self.undo.undo_is_view_only(|s| s.decor.is_some()) {
-            current.decor = Some(self.decor());
-        }
+        self.keep_decor(&mut current, |undo, has| undo.undo_is_view_only(has));
         let Some(prev) = self.undo.undo(current) else {
             return false;
         };
@@ -1031,9 +1039,7 @@ impl Workbench {
         }
         self.cas = next.cas;
         self.restore_options(next.options);
-        self.restored_view = next.camera.filter(|c| Some(*c) != self.camera);
-        self.camera = next.camera.or(self.camera);
-        self.restore_decor(next.decor);
+        self.restore_views(next.view, (next.camera, next.decor), next.other);
         Ok(())
     }
 
@@ -1048,9 +1054,7 @@ impl Workbench {
         // As in `undo`: the way back over a view-only step is view-only.
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.redo_is_view_only(|s| s.cas_only);
-        if self.undo.redo_is_view_only(|s| s.decor.is_some()) {
-            current.decor = Some(self.decor());
-        }
+        self.keep_decor(&mut current, |undo, has| undo.redo_is_view_only(has));
         let Some(next) = self.undo.redo(current) else {
             return false;
         };
@@ -1758,3 +1762,4 @@ mod trace;
 #[cfg(test)]
 mod trace_tests;
 mod vector_polygon;
+mod views;

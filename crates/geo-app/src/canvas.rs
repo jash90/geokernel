@@ -18,6 +18,7 @@ use geo_app_core::camera;
 use geo_app_core::options::Opt;
 use geo_app_core::rectangle::Rectangle;
 use geo_app_core::text::{self, Label};
+use geo_app_core::views::{view_window, ViewId};
 use geo_kernel::kernel::{Id, Kind, Value};
 
 /// The zoom of the buttons over the drawing (`EuclidianView
@@ -37,8 +38,25 @@ thread_local! {
 }
 
 pub fn show(app: &mut App, ui: &mut Ui) {
+    show_with(app, ui, |_, _| {});
+}
+
+/// A frame that draws no graphics view.
+pub(crate) fn show_none(app: &mut App, ui: &mut Ui) {
+    app.wb.defer_scripts();
+    let _ = app.take_script_view();
+    animate_sliders(app, ui);
+    app.wb.run_deferred_scripts();
+    app.animation_frame_start = None;
+    app.view = None;
+    forget_stale_ids(app);
+}
+
+/// Draws the active view, then `others` in the same frame.
+pub(crate) fn show_with(app: &mut App, ui: &mut Ui, others: impl FnOnce(&mut App, &mut Ui)) {
     app.wb.defer_scripts();
     show_frame(app, ui);
+    others(app, ui);
     app.wb.run_deferred_scripts();
     // The work of an animation frame, its step, the drawing of the view and
     // its update scripts: the pacing of the next frame reads it
@@ -49,12 +67,16 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     forget_stale_ids(app);
 }
 
-fn show_frame(app: &mut App, ui: &mut Ui) {
+/// Draws the view the document is at.
+pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
+    let active = app.wb.active_view() == app.view_at();
     let size = ui.available_size();
     let (response, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = response.rect;
     // Keep the return target registered while the inspector is open.
-    if app.properties.is_some() || ui.memory(|m| m.has_focus(crate::properties::canvas_id())) {
+    if active
+        && (app.properties.is_some() || ui.memory(|m| m.has_focus(crate::properties::canvas_id())))
+    {
         let focus = ui.interact(
             rect,
             crate::properties::canvas_id(),
@@ -101,7 +123,8 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     });
     let owned = starts.map(|p| {
         p.is_some_and(|p| {
-            !app.modal()
+            active
+                && !app.modal()
                 && rect.contains(p)
                 && ui.ctx().layer_id_at(p) == Some(response.layer_id)
                 && !app.overlays.contains(p.core())
@@ -157,9 +180,17 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
             Some(ViewRequest::Fit) => {
                 let c = app.wb.construction();
                 t.as_ref()
-                    .and_then(|t| Camera::fit_drawn(c, t, w, h, app.rules.scale_limits))
+                    .and_then(|t| {
+                        Camera::fit_drawn_of(c, t, (w, h), app.rules.scale_limits, |id| {
+                            app.wb.in_current_view(id)
+                        })
+                    })
                     .unwrap_or_else(|| {
-                        let bounds = camera_bounds(app, |_| true, &mut list_items_left);
+                        let bounds = camera_bounds(
+                            app,
+                            |id| app.wb.in_current_view(id),
+                            &mut list_items_left,
+                        );
                         Camera::fit(bounds, w, h, app.rules.scale_limits)
                     })
             }
@@ -424,7 +455,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     // pointer's type): the hover is the mouse's; a press is its pointer's.
     let hover_reach = hit::Reach::of(&app.metrics, false);
     let press_reach = hit::Reach::of(&app.metrics, gesture.touch_press());
-    let shown = |app: &App, id: Id| (show_all && app.wb.at_step(id)) || app.wb.is_visible(id);
+    let shown = |app: &App, id: Id| (show_all && app.wb.is_of_view(id)) || app.wb.is_drawn(id);
 
     // What the pointer is over (for highlighting and for picking).
     let pick_at = |app: &App, pos: (f64, f64)| -> Option<Id> {
@@ -1166,7 +1197,9 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     app.camera = Some(cam);
     let t = cam.transform(w, h);
     sample_loci(app, ui, t);
-    animate_sliders(app, ui);
+    if active {
+        animate_sliders(app, ui);
+    }
     let mut also_selected = std::mem::take(&mut app.selection_buffer);
     app.fill_selection(&mut also_selected);
     // Whoever got the press (this area, a button over it, a dialog), it
@@ -1177,8 +1210,8 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     let plane = geo_app_core::options::Plane::of(app.wb.options());
     painter.rect_filled(rect, 0.0, grid::background(&plane));
     let c = app.wb.construction();
-    let visible = |id: Id| (show_all && app.wb.at_step(id)) || app.wb.is_visible(id);
-    let ghost = |id: Id| show_all && !app.wb.is_visible(id);
+    let visible = |id: Id| (show_all && app.wb.is_of_view(id)) || app.wb.is_drawn(id);
+    let ghost = |id: Id| show_all && !app.wb.is_drawn(id);
     draw::image::paint_background(&painter, rect, c, &t, &visible, &ghost);
     grid::paint(
         &painter,
@@ -1214,7 +1247,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         &mut list_items_left,
     );
     let input_boxes = input_boxes.into_inner();
-    if !submit_before_slider {
+    if active && !submit_before_slider {
         input_box_editor(app, ui, rect, &input_boxes, input_box_click, &starts);
     }
     app.input_box_rects = input_boxes;
@@ -1287,7 +1320,7 @@ pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect) {
     let plane = geo_app_core::options::Plane::of(app.wb.options());
     painter.rect_filled(rect, 0.0, grid::background(&plane));
     let c = app.wb.construction();
-    let visible = |id: Id| app.wb.is_visible(id);
+    let visible = |id: Id| app.wb.is_drawn(id);
     let ghost = |_: Id| false;
     draw::image::paint_background(&painter, rect, c, &t, &visible, &ghost);
     grid::paint(
@@ -1353,7 +1386,7 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
     {
         let c = app.wb.construction();
         for id in c.ids() {
-            if c.kind(id) != Kind::Button || !app.wb.is_visible(id) {
+            if c.kind(id) != Kind::Button || !app.wb.is_drawn(id) {
                 continue;
             }
             let (x, y) = app.wb.label_offset(id).unwrap_or_default();
@@ -1435,11 +1468,14 @@ fn initial_camera(
     let (w, h) = (f64::from(rect.width()), f64::from(rect.height()));
     let limits = app.rules.scale_limits;
     let Some(saved) = app.wb.file_view() else {
-        let bounds = camera_bounds(app, |_| true, list_items_left);
+        if app.view_at() == ViewId::Second {
+            return Camera::STANDARD;
+        }
+        let bounds = camera_bounds(app, |id| app.wb.in_current_view(id), list_items_left);
         return Camera::initial(bounds, w, h, limits);
     };
     let c = app.wb.construction();
-    let visible = |id| app.wb.is_visible(id);
+    let visible = |id| app.wb.is_drawn(id);
     if let Some(camera) = Camera::from_file(saved, limits) {
         let t = camera.transform(w, h);
         // Probe the saved view with the actual object renderer once at open.
@@ -1486,7 +1522,7 @@ fn initial_camera(
         }
     }
     let bounds = camera_bounds(app, visible, list_items_left)
-        .or_else(|| camera_bounds(app, |_| true, list_items_left));
+        .or_else(|| camera_bounds(app, |id| app.wb.in_current_view(id), list_items_left));
     Camera::fit(bounds, w, h, limits)
 }
 
@@ -1541,13 +1577,17 @@ fn sample_loci(app: &mut App, ui: &Ui, t: ViewTransform) {
     // The view-dependent objects (`Corner`, `AxisStepX`) follow the view on
     // every change, like GeoGebra's `euclidianViewUpdate`; `set_view` skips
     // an unchanged window, so this is one comparison per frame.
+    if app.view_at() == ViewId::Second {
+        sample_second_view(app, ui, t);
+        return;
+    }
     app.wb.set_view(t);
     let c = app.wb.construction();
     if !c.has_loci() {
         return;
     }
     let now = ui.input(|i| i.time);
-    if let Some([xmin, xmax, ymin, ymax, xscale, yscale]) = c.locus_view() {
+    if let Some([xmin, xmax, ymin, ymax, xscale, yscale]) = c.first_locus_view() {
         // The sampler already covers half a view past each edge.
         let (mx, my) = ((xmax - xmin) * 0.5, (ymax - ymin) * 0.5);
         let v = t.view();
@@ -1571,6 +1611,28 @@ fn sample_loci(app: &mut App, ui: &Ui, t: ViewTransform) {
     }
     app.wb.set_locus_view(t);
     app.locus_sample_time = Some(now);
+}
+
+/// The objects that read the second view follow it; with loci, which follow
+/// it too, as often as theirs.
+fn sample_second_view(app: &mut App, ui: &Ui, t: ViewTransform) {
+    let now = ui.input(|i| i.time);
+    let c = app.wb.construction();
+    let moved = c.second_view() != Some(view_window(&t));
+    if moved && c.has_loci() && c.second_view().is_some() {
+        if let Some(last) = app.locus_sample_time {
+            let remaining = LOCUS_SAMPLE_INTERVAL - (now - last);
+            if remaining > 0.0 {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_secs_f64(remaining));
+                return;
+            }
+        }
+    }
+    if moved {
+        app.locus_sample_time = Some(now);
+    }
+    app.wb.publish_views(Some(t));
 }
 
 /// What a press of the move tool takes hold of.
@@ -1926,7 +1988,7 @@ fn rectangle_list_hits(
     for id in c.ids() {
         *work_left = work_left.checked_sub(1)?;
         if c.kind(id) != Kind::List
-            && app.wb.is_visible(id)
+            && app.wb.is_drawn(id)
             && geo_app_core::rectangle::encloses(c, &palette, id, t, bounds, work_left)?
         {
             hits.push(id);
@@ -2074,7 +2136,7 @@ fn input_box_editor(
         .map(|id| (id, input_box_rect(c, id, canvas).core()));
     let next = clicked
         .flatten()
-        .filter(|&id| app.wb.is_visible(id) && editable_input_box(c, id).is_some());
+        .filter(|&id| app.wb.is_drawn(id) && editable_input_box(c, id).is_some());
     let tab = active.is_some() && ui.input(|i| i.key_pressed(egui::Key::Tab));
     let enter = active.is_some() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     let mut focused = None;
@@ -2316,7 +2378,7 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
     ]);
     // The play button of the reference sits in the lower left corner while
     // a slider animates (`needToShowAnimationButton`): it pauses and plays.
-    if app.wb.has_animation() {
+    if app.wb.has_animation() && app.wb.active_view() == app.view_at() {
         let running = app.wb.is_animating();
         if crate::play_button::in_drawing(ui, &mut app.overlays, rect, running) {
             app.wb.set_animation_running(!running);
@@ -2334,9 +2396,13 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
             // (`setViewShowAllObjects(true, ...)`).
             Icon::Fit => {
                 let t = cam.transform(w, h);
-                if let Some(fit) =
-                    Camera::fit_drawn(app.wb.construction(), &t, w, h, app.rules.scale_limits)
-                {
+                if let Some(fit) = Camera::fit_drawn_of(
+                    app.wb.construction(),
+                    &t,
+                    (w, h),
+                    app.rules.scale_limits,
+                    |id| app.wb.in_current_view(id),
+                ) {
                     let before = *cam;
                     *cam = fit;
                     app.wb.set_camera(*cam);
@@ -2373,6 +2439,9 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
     // The hint of the move tool is for a pointer that cannot hover; any
     // other tool shows its hint with a button that leaves it.
     let other_tool = app.tool.tool() != Tool::Move;
+    if app.wb.active_view() != app.view_at() {
+        return;
+    }
     let tip = other_tool || !app.metrics.hover;
     if let Some(notice) = app.wb.notice.clone() {
         let lift = if tip { 66.0 } else { 0.0 };

@@ -10,10 +10,16 @@ fn chord(event: &Event) -> Option<Chord> {
     let (key, modifiers) = match event {
         Event::Key {
             key,
+            physical_key,
             pressed: true,
             modifiers,
             ..
-        } => (table_key(*key)?, *modifiers),
+        } => {
+            // Shift makes another character of a digit.
+            let digit = physical_key
+                .filter(|key| modifiers.shift && matches!(key.name().as_bytes(), [b'0'..=b'9']));
+            (table_key(digit.unwrap_or(*key))?, *modifiers)
+        }
         // Where the key is depends on the keyboard; the character counts.
         Event::Text(text) if text == "/" => (Key::Char('/'), Modifiers::NONE),
         _ => return None,

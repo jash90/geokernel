@@ -129,6 +129,8 @@ impl Workbench {
             if self.log.hidden.contains(c.label(from)) {
                 self.log.hidden.insert(label.clone());
             }
+            let views = self.log.views.get(c.label(from));
+            self.log.views.set(&label, views);
             let style = c.drawing_style(from);
             if style == Default::default() || style == c.drawing_style(to) {
                 continue;

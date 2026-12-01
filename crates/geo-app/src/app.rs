@@ -3,7 +3,6 @@
 //! `geo_app_core::app`.
 
 use crate::algebra;
-use crate::canvas;
 use crate::geom::{ToCore, ToEgui};
 use crate::keyboard;
 use crate::layout::Regions;
@@ -17,7 +16,7 @@ use std::io::Write;
 use std::path::Path;
 
 /// Opens a script or construction file into the window.
-fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
+pub(crate) fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
     if geo_app_core::spreadsheet::is_table_file(path) {
         app.import_spreadsheet_file(path);
         return;
@@ -47,6 +46,7 @@ fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
                 }
             });
             app.source_path = Some(path.into());
+            app.reset_views();
             if app.wb.file_view().is_some() {
                 app.decor = geo_app_core::app::Decor::for_document(&app.wb);
             }
@@ -203,7 +203,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     crate::protocol::play(app, &ctx);
     let mut regions = Regions::new(ui.max_rect().core(), app.keyboard.open, &app.metrics);
-    let navigation = app.navigation_bar().then(|| {
+    let panels = crate::views::arrange(app, ui, &mut regions);
+    let navigation = (panels.is_none() && app.navigation_bar()).then(|| {
         let mut bar = regions.graphics.egui();
         bar.min.y = bar.max.y - crate::protocol::BAR_HEIGHT.min(bar.height());
         regions.graphics.max.y = bar.min.y;
@@ -214,30 +215,37 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let painter = ui.painter().clone();
     // The root ui of a real window has no fill of its own.
     painter.rect_filled(ui.max_rect(), 0.0, theme::WHITE);
-    painter.rect_filled(splitter, 0.0, theme::TOOLBAR_BG);
-    if regions.portrait {
+    if panels.is_some() {
+        // the panels have bars of their own
+    } else if regions.portrait {
+        painter.rect_filled(splitter, 0.0, theme::TOOLBAR_BG);
         for y in [splitter.top() + 0.5, splitter.bottom() - 0.5] {
             painter.hline(splitter.x_range(), y, Stroke::new(1.0, theme::BORDER));
         }
     } else {
+        painter.rect_filled(splitter, 0.0, theme::TOOLBAR_BG);
         for x in [splitter.left() + 0.5, splitter.right() - 0.5] {
             painter.vline(x, splitter.y_range(), Stroke::new(1.0, theme::BORDER));
         }
     }
-    region(app, ui, regions.algebra.egui(), "algebra", |app, ui| {
-        if app.protocol_open() {
-            crate::protocol::show(app, ui);
-        } else if app.show_spreadsheet {
-            crate::spreadsheet::show(app, ui);
-        } else if app.show_cas {
-            crate::cas::show(app, ui);
-        } else {
-            algebra::show(app, ui);
-        }
-    });
-    region(app, ui, regions.graphics.egui(), "graphics", |app, ui| {
-        canvas::show(app, ui)
-    });
+    if let Some(places) = &panels {
+        crate::views::show(app, ui, places);
+    } else {
+        region(app, ui, regions.algebra.egui(), "algebra", |app, ui| {
+            if app.protocol_open() {
+                crate::protocol::show(app, ui);
+            } else if app.show_spreadsheet {
+                crate::spreadsheet::show(app, ui);
+            } else if app.show_cas {
+                crate::cas::show(app, ui);
+            } else {
+                algebra::show(app, ui);
+            }
+        });
+        region(app, ui, regions.graphics.egui(), "graphics", |app, ui| {
+            crate::views::show_single(app, ui)
+        });
+    }
     if let Some(rect) = navigation {
         region(app, ui, rect, "navigation", |app, ui| {
             crate::protocol::navigation(app, ui, true)
@@ -466,7 +474,7 @@ pub(crate) fn default_save_path(source: Option<&Path>) -> String {
     path.to_string_lossy().into_owned()
 }
 
-fn save_to(app: &App, path: &Path) -> Result<(), String> {
+pub(crate) fn save_to(app: &App, path: &Path) -> Result<(), String> {
     let view = app.view.map(|(rect, transform)| {
         let (x, y) = transform.world_to_screen(0.0, 0.0);
         FileView {
@@ -474,7 +482,7 @@ fn save_to(app: &App, path: &Path) -> Result<(), String> {
                 (rect.width().round() as u32).max(1),
                 (rect.height().round() as u32).max(1),
             ],
-            origin: [x - f64::from(rect.left()), y - f64::from(rect.top())],
+            origin: [x, y],
             scale: [transform.xscale(), transform.yscale()],
             axes: match app.decor.axes {
                 true => geo_app_core::options::Plane::of(app.wb.options()).shown_axes(),

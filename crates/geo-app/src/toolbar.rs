@@ -225,33 +225,9 @@ fn main_menu(app: &mut App, button: &Response) {
         ui.menu_button(text::label(Label::Edit), |ui| {
             crate::shortcuts::edit_menu(app, ui)
         });
-        let protocol = app.protocol_open();
-        let view = if app.show_cas && !protocol {
-            Label::AlgebraView
-        } else {
-            Label::CasView
-        };
-        if ui.button(text::label(view)).clicked() {
-            app.toggle_cas_view();
-            ui.close();
-        }
-        let view = if app.show_spreadsheet && !protocol {
-            Label::AlgebraView
-        } else {
-            Label::SpreadsheetView
-        };
-        if ui.button(text::label(view)).clicked() {
-            app.toggle_spreadsheet_view();
-            ui.close();
-        }
-        let view = if protocol {
-            Label::AlgebraView
-        } else {
-            Label::ProtocolView
-        };
-        if ui.button(text::label(view)).clicked() {
-            app.toggle_protocol_view();
-            ui.close();
+        ui.menu_button("Widok", |ui| crate::views::menu(app, ui));
+        if app.wb.arranged().is_none() {
+            left_panels(app, ui);
         }
         let mut navigation = app.navigation_bar();
         let caption = text::label(Label::ProtocolNavigation);
@@ -283,4 +259,36 @@ fn main_menu(app: &mut App, button: &Response) {
             ui.close();
         }
     });
+}
+
+/// The panels that take the place left of the drawing in the default window.
+fn left_panels(app: &mut App, ui: &mut egui::Ui) {
+    let protocol = app.protocol_open();
+    let view = if app.show_cas && !protocol {
+        Label::AlgebraView
+    } else {
+        Label::CasView
+    };
+    if ui.button(text::label(view)).clicked() {
+        app.toggle_cas_view();
+        ui.close();
+    }
+    let view = if app.show_spreadsheet && !protocol {
+        Label::AlgebraView
+    } else {
+        Label::SpreadsheetView
+    };
+    if ui.button(text::label(view)).clicked() {
+        app.toggle_spreadsheet_view();
+        ui.close();
+    }
+    let view = if protocol {
+        Label::AlgebraView
+    } else {
+        Label::ProtocolView
+    };
+    if ui.button(text::label(view)).clicked() {
+        app.toggle_protocol_view();
+        ui.close();
+    }
 }

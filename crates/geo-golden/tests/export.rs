@@ -20,6 +20,8 @@ use std::process::Command;
 
 #[path = "export/options.rs"]
 mod options;
+#[path = "export/views.rs"]
+mod views;
 
 // Existing Java goldens, with an explicit step where the reloaded state matters.
 const GOLDEN_CASES: &[(&str, usize)] = &[
@@ -1318,6 +1320,8 @@ fn new_object(kind: &str, property: &str) -> Option<Value> {
     Some(match (kind, property) {
         (_, "shown") => json!(true),
         (_, "layer") => json!(0),
+        // The first graphics view.
+        (_, "views") => json!(0),
         (_, "condition") => Value::Null,
         ("InputBox", "label_offset") => json!([30, 30]),
         ("InputBox", "input_length") => json!(20),

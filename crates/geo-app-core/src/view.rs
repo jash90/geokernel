@@ -290,6 +290,17 @@ impl Camera {
         height: f64,
         limits: ScaleLimits,
     ) -> Option<Camera> {
+        Camera::fit_drawn_of(c, t, (width, height), limits, |_| true)
+    }
+
+    /// [`Camera::fit_drawn`] of the objects of one view.
+    pub fn fit_drawn_of(
+        c: &Construction,
+        t: &ViewTransform,
+        (width, height): (f64, f64),
+        limits: ScaleLimits,
+        of_view: impl Fn(Id) -> bool,
+    ) -> Option<Camera> {
         let mut b = Bounds {
             xmin: f64::INFINITY,
             ymin: f64::INFINITY,
@@ -301,7 +312,7 @@ impl Camera {
             b.grow(t.screen_to_world(x0, 0.0).0, t.screen_to_world(0.0, y0).1);
             b.grow(t.screen_to_world(x1, 0.0).0, t.screen_to_world(0.0, y1).1);
         };
-        for id in c.ids() {
+        for id in c.ids().filter(|&id| of_view(id)) {
             match c.value(id) {
                 // `DrawPoint.getBounds`: a whole-pixel rectangle of the
                 // point's screen position (the reference truncates the

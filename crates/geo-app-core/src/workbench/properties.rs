@@ -1,6 +1,7 @@
 use super::*;
 use crate::geom::Rgba;
 use crate::properties::{EditError, Field, Input, MAX_EDIT_TARGETS};
+use crate::views::ViewId;
 use geo_import::export::ObjectStyle;
 use geo_kernel::kernel::angle::AngleStyle;
 use geo_kernel::kernel::appearance::{FillStyle, Playback};
@@ -118,6 +119,8 @@ impl Workbench {
                 .unwrap_or_default()
                 .to_owned(),
             Visible => self.is_visible(id).to_string(),
+            InFirstView => self.in_view(id, ViewId::First).to_string(),
+            InSecondView => self.in_view(id, ViewId::Second).to_string(),
             ShowLabel => drawing.show_label.to_string(),
             LabelMode => {
                 let default = i32::from(c.kind(id) == Kind::Angle || c.has_slider_bounds(id));
@@ -389,6 +392,7 @@ enum Change<'a> {
     Angle(AngleStyle),
     Text(TextOverrides),
     Visibility(bool),
+    View(ViewId, bool),
     Condition(&'a str),
 }
 
@@ -574,6 +578,10 @@ impl Workbench {
                 }
                 Ok(())
             }
+            Change::View(view, member) => {
+                self.log.set_in_view(label, view, member);
+                Ok(())
+            }
             Change::Condition(source) => {
                 self.log
                     .edit_condition(&mut self.construction, label, source)
@@ -659,6 +667,8 @@ impl Workbench {
         let mut text_changes = TextOverrides::default();
         match field {
             Visible => return Ok(Change::Visibility(checked)),
+            InFirstView => return Ok(Change::View(ViewId::First, checked)),
+            InSecondView => return Ok(Change::View(ViewId::Second, checked)),
             Condition => return Ok(Change::Condition(raw)),
             AngleInterval => return Ok(Change::Angle(AngleStyle::from_xml(integral))),
             OutlyingIntersections => {
