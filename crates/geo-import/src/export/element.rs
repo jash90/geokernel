@@ -502,12 +502,12 @@ impl<'a> Writer<'a> {
             // A point on a path the construction animates: the tag the
             // reference writes for a point that moves along its path.
             let mode = a.mode.code().to_string();
-            // the increment the point was given, or the reference's "1" for
-            // a point that has none
-            let step = if a.auto_step {
-                "1".to_owned()
-            } else {
-                number(a.step)
+            // the increment the point was given as typed, else as a
+            // number, or the reference's "1" for a point that has none
+            let step = match animation.and_then(|animation| animation.step.clone()) {
+                Some(step) => step,
+                None if a.auto_step => "1".to_owned(),
+                None => number(a.step),
             };
             let mut attrs = vec![("step", step.as_str())];
             let saved_speed = number(a.speed);

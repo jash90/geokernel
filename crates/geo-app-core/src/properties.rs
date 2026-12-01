@@ -11,6 +11,7 @@
 //! Inspector tabs and the selection captured when the inspector opens.
 
 use crate::workbench::Workbench;
+use geo_kernel::kernel::image::ImagePlacement;
 use geo_kernel::{Construction, Def, Id, Kind};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -101,7 +102,8 @@ impl Dialog {
             let single = self.targets.len() == 1;
             let offered = |field: Field| {
                 (!field.is_location() || self.fields.contains(&field))
-                    && (single || !matches!(field, Field::Name | Field::Definition))
+                    && (single
+                        || !matches!(field, Field::Name | Field::Definition | Field::TextContent))
             };
             self.fields = Field::ALL
                 .iter()
@@ -190,7 +192,9 @@ const SEGMENT_ENDS: [&str; 12] = [
 fields! {
     Name, Basic, "Nazwa", Text;
     Definition, Basic, "Definicja", Text;
+    TextContent, Basic, "Tekst", Text;
     Caption, Basic, "Podpis", Text;
+    DynamicCaption, Basic, "Tekst jako podpis", Text;
     Visible, Basic, "Pokaż obiekt", Check;
     ShowLabel, Basic, "Pokaż etykietę", Check;
     LabelMode, Basic, "Treść etykiety", Choice(&["Nazwa", "Nazwa i wartość", "Wartość", "Podpis", "Podpis i wartość"]);
@@ -244,6 +248,12 @@ fields! {
     Anchor, Position, "Punkt zaczepienia", Text;
     PositionX, Position, "Położenie X", Number(-1e9, 1e9);
     PositionY, Position, "Położenie Y", Number(-1e9, 1e9);
+    StartPoint, Position, "Punkt początkowy", Text;
+    ImageCorner1, Position, "Róg 1", Text;
+    ImageCorner2, Position, "Róg 2", Text;
+    ImageCorner4, Position, "Róg 4", Text;
+    ImageCenter, Position, "Środek", Text;
+    CenterImage, Position, "Wyśrodkuj obraz", Check;
     LabelX, Position, "Przesunięcie etykiety X (px)", Integer(-32768, 32767);
     LabelY, Position, "Przesunięcie etykiety Y (px)", Integer(-32768, 32767);
     Condition, Advanced, "Warunek wyświetlania", Text;
@@ -267,6 +277,8 @@ fields! {
     SliderFixed, Advanced, "Zablokuj położenie suwaka", Check;
     SliderRandom, Advanced, "Losowe wartości suwaka", Check;
     SliderStep, Advanced, "Krok suwaka", Number(0.0, 1e9);
+    AnimationStep, Advanced, "Przyrost", Text;
+    VerticalIncrement, Advanced, "Przyrost pionowy", Text;
     AnimationSpeed, Advanced, "Prędkość animacji", Number(-100.0, 100.0);
     DecimalPlaces, Advanced, "Miejsca po przecinku", Integer(0, 15);
     SignificantFigures, Advanced, "Cyfry znaczące", Integer(1, 15);
@@ -346,6 +358,13 @@ impl Field {
         let control = matches!(kind, K::InputBox | K::Button);
         let angle = kind == K::Angle && c.angle_style(id).is_some_and(|s| s.xml_code() < 3);
         let image = kind == K::Image && c.image(id).is_some();
+        // where a raw image is: on the screen, or by its corners or centre
+        let placement = c.image(id).map(|image| image.placement);
+        let on_screen = matches!(placement, Some(ImagePlacement::Screen(_)));
+        let centered = matches!(
+            placement,
+            Some(ImagePlacement::World { centered: true, .. })
+        );
         let unanchored_text = text
             && c.text_position(id).is_some_and(|position| {
                 use geo_kernel::kernel::text::TextPosition;
@@ -410,11 +429,23 @@ impl Field {
                         )
                     })
             });
+        // `isInherentlyMoveable`: a free point or vector, a point on a path
+        let moves_by_itself = !turtle
+            && match kind {
+                K::Point => c.def(id).is_free() || c.is_point_on_path(id),
+                K::Vector => c.def(id).is_free(),
+                _ => false,
+            };
         match self {
             // `ObjectNameModel`: one object at a time (`Workbench::offers`);
             // the definition of every object but a free text
             Name => true,
             Definition => !c.is_independent_text(id),
+            // `TextEditPanel` for a free text; the field has one line, so a
+            // text with a line break keeps its own editor
+            TextContent => {
+                c.is_independent_text(id) && !c.text(id).unwrap_or_default().contains('\n')
+            }
             // `ObjectNameModel`: every object but a text
             Caption => label || (drawable && matches!(kind, K::Image | K::Locus | K::PenStroke)),
             Visible | Condition | Selectable | Layer | Tooltip | InFirstView | InSecondView => {
@@ -422,7 +453,28 @@ impl Field {
             }
             // `isLabelShowable`: a locus shows its label
             ShowLabel => label || (drawable && matches!(kind, K::Locus | K::PenStroke)),
-            LabelMode | LabelX | LabelY => label,
+            // `AnimationStepProperty` and `VerticalStepProperty`: an object
+            // that moves by itself (`needsAnimationAttributes`) and is no
+            // slider, which has a step of its own
+            AnimationStep => moves_by_itself && kind != K::Number && kind != K::Angle,
+            VerticalIncrement => moves_by_itself && kind == K::Point,
+            // `DynamicCaptionPanelD`: any object takes a text as its caption
+            DynamicCaption => drawable,
+            LabelMode => label,
+            // the offset of an image, and of a text at a start point, which
+            // `GeoText` writes there only
+            LabelX | LabelY => {
+                label
+                    || image
+                    || text
+                        && c.text_position(id).is_some_and(|position| {
+                            use geo_kernel::kernel::text::TextPosition;
+                            matches!(
+                                position,
+                                TextPosition::Point(_) | TextPosition::ScreenPoint(_)
+                            )
+                        })
+            }
             // `isFixable`: a dependent boolean is not; a visible checkbox,
             // slider or number drawing neither (`Workbench::offers_to`)
             Fixed => kind != K::Boolean || c.reads(id).is_empty(),
@@ -561,14 +613,39 @@ impl Field {
             // angle marks; a segment, or a list that hands them to its
             // segments (`GeoList` is a `SegmentProperties`).
             AngleDecoration => angle,
+            // and `TextOptionsModel.hasRounding`: a dependent text
             DecimalPlaces | SignificantFigures => {
                 matches!(c.def(id), Def::InputBox(Some(link)) if c.kind(link).is_number())
+                    || (text && !c.is_independent_text(id))
             }
             SegmentStart | SegmentEnd => kind == K::Segment,
             SegmentDecoration => matches!(kind, K::Segment | K::List),
             VectorArrow => kind == K::Vector,
-            Absolute => unanchored_text || slider,
-            PositionX | PositionY => slider || checkbox || unanchored_text || kind == K::InputBox,
+            // `AbsoluteScreenLocationModel`: not a centred image
+            Absolute => unanchored_text || slider || (image && !centered),
+            PositionX | PositionY => {
+                slider
+                    || checkbox
+                    || unanchored_text
+                    || matches!(kind, K::InputBox | K::Button)
+                    || on_screen
+            }
+            // `ImageCornerModel`: the corners of an image placed in the
+            // world, or its centre; `CenterImageModel`: such an image
+            ImageCorner1 | ImageCorner2 | ImageCorner4 => image && !on_screen && !centered,
+            ImageCenter => centered,
+            // `StartPointModel`: a locateable object that is not an image,
+            // not `Vector(A, B)` and not placed on the screen; a text has
+            // its own anchor field
+            StartPoint => {
+                kind == K::List
+                    || (kind == K::Vector
+                        && !matches!(
+                            c.def(id),
+                            Def::Vector(geo_kernel::algo::vector::VectorDef::Between(..))
+                        ))
+            }
+            CenterImage => image && !on_screen,
             // `LineEqnModel.isValid`: a GeoLine, a ray too
             LineEquation => matches!(kind, K::Line | K::Ray),
             ConicEquation => matches!(kind, K::Circle | K::Conic | K::Arc | K::Sector),

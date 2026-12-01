@@ -1918,6 +1918,7 @@ mod editor;
 mod file;
 #[cfg(test)]
 mod fill_tests;
+mod image_placement;
 mod images;
 pub mod keys;
 mod options;

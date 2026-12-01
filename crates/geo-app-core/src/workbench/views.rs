@@ -202,7 +202,7 @@ impl Workbench {
     pub(crate) fn offers(&self, field: crate::properties::Field, ids: &[Id]) -> bool {
         use crate::properties::Field;
         // the name and the definition of one object at a time
-        if matches!(field, Field::Name | Field::Definition) {
+        if matches!(field, Field::Name | Field::Definition | Field::TextContent) {
             return ids.len() == 1;
         }
         !field.is_location()

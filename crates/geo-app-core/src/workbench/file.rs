@@ -682,6 +682,11 @@ impl Workbench {
             if let Some(arrows) = edited.draw_arrows {
                 style.line.get_or_insert_with(Default::default).draw_arrow = Some(arrows);
             }
+            // the window's caption text replaces the saved one; none removes it
+            if edited.file_tags.contains_key(crate::style::DYNAMIC_CAPTION) {
+                style.dynamic_caption =
+                    crate::style::dynamic_caption(c, None, id).map(str::to_owned);
+            }
             // tags of another kind are left out, as the writer does
             let class = export::element_class(c.kind(id));
             for (name, attributes) in &edited.file_tags {
@@ -783,7 +788,16 @@ impl Workbench {
                     animations.insert(
                         label,
                         export::SliderAnimation {
-                            step: (!animation.auto_step).then(|| animation.step.to_string()),
+                            // the step the window gave an object that is
+                            // no slider
+                            step: edited
+                                .saved_animation
+                                .as_ref()
+                                .filter(|_| !c.has_slider_bounds(id))
+                                .and_then(|saved| saved.step.clone())
+                                .or_else(|| {
+                                    (!animation.auto_step).then(|| animation.step.to_string())
+                                }),
                             speed: Some(
                                 c.animation_speed_source(id)
                                     .unwrap_or_else(|| animation.speed.to_string()),
@@ -1401,7 +1415,7 @@ mod tests {
     }
 
     /// The saved files of the golden set, and those of them that do not load.
-    const GOLDEN_FILES: usize = 56;
+    const GOLDEN_FILES: usize = 57;
     const GOLDEN_FILES_NOT_LOADED: &[&str] = &[];
 
     #[test]

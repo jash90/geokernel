@@ -8,6 +8,30 @@ use geo_kernel::algo::point::CoordMode;
 use geo_kernel::algo::polygon::PolygonDef;
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 
+/// The element tag a caption from a text is kept in when the properties
+/// window chose it.
+pub const DYNAMIC_CAPTION: &str = "dynamicCaption";
+
+/// The name of the text whose content is the caption of `id`
+/// (`<dynamicCaption>`): the edit of the window over what the file saved
+/// (`saved`); a text that is gone is none.
+pub fn dynamic_caption<'a>(
+    c: &'a Construction,
+    saved: Option<&'a geo_import::export::ObjectStyle>,
+    id: Id,
+) -> Option<&'a str> {
+    let name = match c.appearance(id).file_tags.get(DYNAMIC_CAPTION) {
+        Some(edit) => edit
+            .iter()
+            .find(|(key, _)| key == "val")
+            .map(|(_, val)| val.as_str()),
+        None => saved?.dynamic_caption.as_deref(),
+    }?;
+    c.id(name)
+        .is_some_and(|text| c.kind(text) == Kind::Text)
+        .then_some(name)
+}
+
 /// The drawn radius of a free point, in points (point size 5).
 pub const FREE_POINT_RADIUS: f32 = 5.0;
 
@@ -211,6 +235,13 @@ impl<'a> Palette<'a> {
     /// Presentation retained from the source file, before any local edits.
     pub fn imported_style(&self, id: Id) -> Option<&'a geo_import::export::ObjectStyle> {
         self.file_styles?.get(self.c.label(id)).map(AsRef::as_ref)
+    }
+
+    /// The content of the text that takes the place of the label of `id`:
+    /// the text the properties window chose, else the one the file saved.
+    pub fn dynamic_caption(&self, id: Id) -> Option<&'a str> {
+        let text = dynamic_caption(self.c, self.imported_style(id), id)?;
+        Some(self.c.text(self.c.id(text)?).unwrap_or_default())
     }
 
     /// Text fill from a local edit or an imported style. Zero alpha clears it.
