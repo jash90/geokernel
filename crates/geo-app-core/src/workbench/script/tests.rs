@@ -1327,3 +1327,21 @@ fn a_turtle_script_stops_at_the_bounds() {
     assert!(wb.run_command("U = Turtle()").is_ok());
     assert!(wb.construction().turtle(id).unwrap().steps().len() <= full);
 }
+
+#[test]
+fn ticking_animating_on_a_turtle_starts_the_timer() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1");
+    wb.run_command("T = Turtle()").unwrap();
+    wb.run_command("TurtleForward(T, 2)").unwrap();
+    wb.run_command("StartAnimation(T, false)").unwrap();
+    assert!(!wb.construction().animation_running());
+    wb.edit_property(
+        &["T".to_owned()],
+        crate::properties::Field::Animating,
+        "true",
+        None,
+    )
+    .unwrap();
+    assert!(wb.construction().animation_running());
+}

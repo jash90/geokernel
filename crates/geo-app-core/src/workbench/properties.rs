@@ -418,11 +418,19 @@ impl Workbench {
         // the animation of a turtle is not saved, so it is no change to undo
         let mut others = Vec::new();
         let labels = if field == Animating && self.construction.turtles().next().is_some() {
+            let playing = raw == "true";
+            let mut turtles = false;
             for label in labels {
                 let turtle = self.construction.id(label);
-                if !turtle.is_some_and(|id| self.set_turtle_animating(id, raw == "true")) {
+                if turtle.is_some_and(|id| self.set_turtle_animating(id, playing)) {
+                    turtles = true;
+                } else {
                     others.push(label.clone());
                 }
+            }
+            // Ticking the box starts the timer (`AnimatingModel.applyChanges`).
+            if turtles && playing {
+                self.set_animation_running(true);
             }
             if others.is_empty() {
                 return Ok(());
