@@ -119,7 +119,9 @@ pub enum Request {
     Layout(Layout, Option<ViewSettings>),
     /// `<perspective>`.
     Xml,
-    /// The dialog of the toolbar, the exam, the search.
+    /// The dialog that changes the toolbar (`AppD.showCustomizeToolbarGUI`).
+    Toolbar,
+    /// The search, which only the web app opens.
     Other,
     /// A text that names a panel the application does not have, or no
     /// panel at all.
@@ -145,8 +147,15 @@ fn panel_of(code: &str) -> Option<i32> {
 
 /// `GgbAPI.setPerspective` and `PerspectiveDecoder.decode`.
 pub fn read(code: &str) -> Request {
-    if code.starts_with("search:") || code.starts_with("customize:") || code == "exam" {
+    if code.starts_with("customize:") {
+        return Request::Toolbar;
+    }
+    if code.starts_with("search:") {
         return Request::Other;
+    }
+    // the welcome of the exam mode is shown by the web app only
+    if code == "exam" {
+        return Request::Nothing;
     }
     if let Some(name) = code.strip_prefix(['+', '-']) {
         return match panel_of(name).filter(|id| super::PANELS.contains(id)) {
@@ -380,7 +389,9 @@ mod tests {
         assert_eq!(read("+D"), Request::Panel(GRAPHICS_2, true));
         assert_eq!(read("-A"), Request::Panel(ALGEBRA, false));
         assert_eq!(read("+T"), Request::Nothing);
-        assert_eq!(read("exam"), Request::Other);
+        assert_eq!(read("exam"), Request::Nothing);
+        assert_eq!(read("customize:"), Request::Toolbar);
+        assert_eq!(read("search:circle"), Request::Other);
         let deep = "(".repeat(5000);
         assert_eq!(read(&deep), Request::Nothing);
     }

@@ -125,6 +125,10 @@ impl Workbench {
                         return self.define(&format!("{label} = ?"));
                     }
                     Kind::Point => return self.define(&format!("{label} = (?, ?)")),
+                    Kind::Function => {
+                        let variable = self.construction.function_variable(id).unwrap_or("x");
+                        return self.define(&format!("{label}({variable}) = ?"));
+                    }
                     _ => {}
                 }
             }

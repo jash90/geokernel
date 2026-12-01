@@ -338,3 +338,25 @@ fn a_button_keeps_its_saved_size_and_font() {
         "{large:?} {plain:?}"
     );
 }
+
+#[test]
+fn a_typed_set_perspective_opens_the_toolbar_dialog_and_exam_does_nothing() {
+    let mut h = harness("a = 1");
+    for (line, opens) in [
+        ("SetPerspective(\"exam\")", false),
+        ("SetPerspective(\"customize:\")", true),
+    ] {
+        h.state_mut().input = line.into();
+        h.state_mut().submit_input();
+        h.run();
+        assert_eq!(h.state().input_error, None, "{line}");
+        assert_eq!(
+            matches!(
+                h.state().tool_dialog,
+                Some(geo_app_core::tool_dialog::Dialog::Toolbar(_))
+            ),
+            opens,
+            "{line}"
+        );
+    }
+}

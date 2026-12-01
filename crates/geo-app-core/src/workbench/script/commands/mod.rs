@@ -135,6 +135,30 @@ pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), Stri
     copy_free_object::construct(w, line)
 }
 
+/// Whether a line typed in the input bar is one of these commands, or a
+/// construction only this table makes (a control, a slider, a free copy).
+pub(crate) fn typed(line: &str) -> bool {
+    let (label, rhs) = match find_top_level(line, '=') {
+        Some(at) => (Some(&line[..at]), line[at + 1..].trim()),
+        None => (None, line),
+    };
+    let Some((name, _)) = super::call(rhs) else {
+        return false;
+    };
+    let is = |other: &str| name.eq_ignore_ascii_case(other);
+    (label.is_none() && lookup(name).is_some())
+        || [
+            "CopyFreeObject",
+            "Button",
+            "Checkbox",
+            "Textfield",
+            "InputBox",
+        ]
+        .into_iter()
+        .any(is)
+        || is("Slider")
+}
+
 /// `argErr`: the message of an argument that does not fit.
 pub(crate) fn argument_error(argument: &str) -> String {
     format!("illegal argument `{argument}`")

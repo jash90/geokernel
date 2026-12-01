@@ -38,6 +38,10 @@ pub(crate) fn menu(app: &mut App, ui: &mut Ui) {
 }
 
 pub(crate) fn show(app: &mut App, ctx: &egui::Context) {
+    // `SetPerspective("customize:")` of a script (`AppD.showCustomizeToolbarGUI`)
+    if app.wb.take_toolbar_dialog_request() && app.tool_dialog.is_none() {
+        app.tool_dialog = Some(Dialog::Toolbar(Box::new(Customize::new(app))));
+    }
     let Some(mut dialog) = app.tool_dialog.take() else {
         return;
     };

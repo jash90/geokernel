@@ -1,0 +1,44 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcommands-deleteheld-001",
+      "group": "scriptcommands",
+      "script": [
+        "d = 5",
+        "e = d + 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "A1 = e * 2", "reported": false, "message": null },
+        { "action": "run", "line": "SetFixed(A1, true)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(e)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(d, 6)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "d": { "type": "number", "defined": true, "value": 5.0 },
+          "e": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 5.0 },
+          "e": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 5.0 },
+          "e": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 5.0 },
+          "e": { "type": "number", "defined": false }
+        },
+        {
+          "d": { "type": "number", "defined": true, "value": 6.0 },
+          "e": { "type": "number", "defined": true, "value": 7.0 }
+        }
+      ]
+    }
+  ]
+}

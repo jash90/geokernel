@@ -159,6 +159,8 @@ pub struct Workbench {
     views: views::Views,
     /// A problem to tell the user (for example a failed rebuild).
     pub notice: Option<String>,
+    /// `SetPerspective("customize:")` asked for the toolbar dialog.
+    toolbar_dialog_asked: bool,
     /// The labels moved away from their place, by object label: the offset
     /// in pixels (`GeoElement.labelOffsetX/Y`). A label drag is no undo step
     /// (`moveLabel`), so they are kept outside the journal: undo leaves them,
@@ -466,6 +468,11 @@ impl Workbench {
             return Ok(());
         }
         let line = self.with_time(line)?;
+        if let Some(result) = self.typed_command(&line) {
+            result?;
+            self.history.push(input.trim());
+            return Ok(());
+        }
         // The label is chosen once the open tool use is taken back, so that
         // it does not skip the labels of its points.
         let line = self.outside_tool_use(|w| {

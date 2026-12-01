@@ -45,6 +45,7 @@ python3 tools/ggb-harness/cases/make_randomslider.py  # rewrite cases/randomslid
 python3 tools/ggb-harness/cases/make_scriptviews.py   # rewrite cases/scriptviews.json (view commands of scripts)
 python3 tools/ggb-harness/cases/make_scriptobjects.py   # rewrite cases/scriptobjects.json (control, slider and list commands of scripts)
 python3 tools/ggb-harness/cases/make_scriptevents.py   # rewrite cases/scriptevents.json (drag-end and animation events of scripts)
+python3 tools/ggb-harness/cases/make_scriptcommands.py   # rewrite cases/scriptcommands.json (Delete, SetValue, SetCoords and Slider effects)
 python3 tools/ggb-harness/cases/make_animationsteps.py  # rewrite cases/animationsteps.json
 python3 -I tools/extract-t-pairs/extract_t_pairs.py \
     --source "$GEOGEBRA_SRC" --out golden/t-pairs   # re-extract the upstream pairs
