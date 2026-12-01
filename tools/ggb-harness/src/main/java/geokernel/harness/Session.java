@@ -2165,9 +2165,33 @@ final class Session {
                     return "arc";
                 case "sector":
                     return "sector";
+                // a polygon, a polyline, a function and a curve give a
+                // curve; a vector is not ConicMirrorable and stays an
+                // undefined vector (AlgoMirror)
+                case "polygon":
+                case "polyline":
+                case "function":
+                case "curve":
+                    return "curve";
+                case "vector":
+                    return "vector";
+                case "implicit":
+                    return "implicit";
                 default:
                     throw new IllegalStateException("inversion of a "
                             + schemaType(source) + " is not recorded: " + definition);
+            }
+        }
+        // a function stays a function under a translation, a dilation and
+        // a mirror in a point; otherwise the image is the curve of its
+        // graph (AlgoTransformation.getResultTemplate)
+        if (source instanceof GeoFunction && !(source instanceof GeoFunctionNVar)) {
+            List<String> args = arguments(definition);
+            GeoElement by = args.size() > 1 ? objects.get(args.get(1).trim()) : null;
+            boolean keeps = "Translate".equals(cmd) || "Dilate".equals(cmd)
+                    || ("Mirror".equals(cmd) || "Reflect".equals(cmd)) && by instanceof GeoPoint;
+            if (!keeps) {
+                return "curve";
             }
         }
         return schemaType(source);
@@ -2223,11 +2247,8 @@ final class Session {
                 || !(transformedSource(definition) instanceof GeoPolygon)) {
             return false;
         }
-        if (isInverse(definition)) {
-            throw new IllegalStateException(
-                    "inversion of a polygon is not recorded: " + definition);
-        }
-        return true;
+        // an inverted polygon is one curve
+        return !isInverse(definition);
     }
 
     /**
@@ -2291,7 +2312,10 @@ final class Session {
         }
         if ("ray".equals(source)) {
             AlgoElement parent = transformedSource(definition).getParentAlgorithm();
-            if (parent instanceof AlgoJoinPointsRay) {
+            // the images of the points only when both have names
+            // (Transform.transform, isAllEndpointsLabelsSet)
+            if (parent instanceof AlgoJoinPointsRay
+                    && ((GeoRay) transformed).isAllEndpointsLabelsSet()) {
                 return 3;
             }
             if (parent instanceof AlgoRayPointVector) {

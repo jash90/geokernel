@@ -502,6 +502,43 @@ fn the_wider_kinds_make_the_reference_commands() {
             &[("u", Vector), ("v", Vector)],
             "u' = Translate(u, v)",
         ),
+        // a function's image takes the indexed label even as a curve
+        // (`Transform.transformedGeoLabel`)
+        (
+            Tool::ReflectLine,
+            &[("q", Function), ("g", Line)],
+            "q_1 = Reflect(q, g)",
+        ),
+        (
+            Tool::Translate,
+            &[("q", Function), ("u", Vector)],
+            "q_1 = Translate(q, u)",
+        ),
+        (
+            Tool::ReflectPoint,
+            &[("k", Curve), ("A", Point)],
+            "k' = Reflect(k, A)",
+        ),
+        (
+            Tool::ReflectCircle,
+            &[("t1", Polygon), ("c", Circle)],
+            "t1' = Reflect(t1, c)",
+        ),
+        (
+            Tool::ReflectLine,
+            &[("pic", Image), ("g", Line)],
+            "pic' = Reflect(pic, g)",
+        ),
+        (
+            Tool::Translate,
+            &[("pic", Image), ("u", Vector)],
+            "pic' = Translate(pic, u)",
+        ),
+        (
+            Tool::ReflectPoint,
+            &[("m", ImplicitCurve), ("A", Point)],
+            "m' = Reflect(m, A)",
+        ),
     ];
     for (tool, picks, want) in cases {
         assert_eq!(run(*tool, picks), [*want], "{tool:?} {picks:?}");
@@ -512,12 +549,31 @@ fn the_wider_kinds_make_the_reference_commands() {
         ["u = Vector(A, B)", "l1' = Translate(l1, u)"]
     );
     // A function is a direction (`Lineable2D`); still refused: a curve
-    // with a line, a polygon in an inversion.
+    // with a line, a text in a transformation (not `Transformable`).
     assert!(ToolState::new(Tool::Parallel).accepts_object("q", Function));
     let mut s = ToolState::new(Tool::Tangents);
     s.click(obj("q", Function), (0.0, 0.0), &none);
     assert!(!s.accepts_object("g", Line));
-    assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("t1", Polygon));
+    for tool in [
+        Tool::ReflectPoint,
+        Tool::ReflectLine,
+        Tool::ReflectCircle,
+        Tool::Rotate,
+        Tool::Dilate,
+        Tool::Translate,
+    ] {
+        assert!(
+            !ToolState::new(tool).accepts_object("text1", Text),
+            "{tool:?}"
+        );
+    }
+    // An image is transformed but not inverted (`mirrorAtCircle`:
+    // `removeImages`).
+    assert!(ToolState::new(Tool::Rotate).accepts_object("pic", Image));
+    assert!(ToolState::new(Tool::Dilate).accepts_object("pic", Image));
+    assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("pic", Image));
+    assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("u", Vector));
+    assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("m", ImplicitCurve));
     // The dilation's centre is an existing point (`dilateFromPoint` makes
     // none); the translation makes a point only as the vector's end.
     let mut s = ToolState::new(Tool::Dilate);

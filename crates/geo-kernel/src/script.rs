@@ -134,6 +134,7 @@ mod analysis;
 pub mod equation;
 pub mod image;
 pub mod saved;
+mod single_image;
 pub mod text;
 pub mod tools;
 
@@ -659,6 +660,9 @@ pub(crate) fn define_after_label(
     let rhs = inline.as_deref().unwrap_or(rhs);
     if let Some(result) = with_saved_arguments(c, rhs, |c, call| define_after_label(c, name, call))
     {
+        return result;
+    }
+    if let Some(result) = single_image::define(c, name, rhs) {
         return result;
     }
     // `name = SetConstructionStep(n)` runs the script too: a scripting
@@ -1420,6 +1424,9 @@ fn text_now(c: &mut Construction, text: &str) -> Result<String, String> {
 }
 
 fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option<Id>, String> {
+    if let Some(result) = crate::expr::equation::implicit::exec_transform(c, name, rhs) {
+        return result;
+    }
     if rhs.starts_with('$') {
         if let Some((form @ ("$checkBox" | "$button" | "$inputBox"), args)) = split_call(rhs) {
             return crate::kernel::control::define(c, name, form, &args).map(Some);
@@ -2420,10 +2427,18 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         }
         ("Circle", [_, _]) => &[(0, Kind::Point)],
         ("Rotate", [_, _] | [_, _, _]) => &[(1, Kind::Number)],
-        ("Dilate", [src, _]) if is_kind(src, Kind::Curve) || is_kind(src, Kind::Image) => {
+        ("Dilate", [src, _])
+            if [Kind::Curve, Kind::Image, Kind::ImplicitCurve]
+                .iter()
+                .any(|&k| is_kind(src, k)) =>
+        {
             &[(1, Kind::Number)]
         }
-        ("Dilate", [src, _, _]) if is_kind(src, Kind::Curve) || is_kind(src, Kind::Image) => {
+        ("Dilate", [src, _, _])
+            if [Kind::Curve, Kind::Image, Kind::ImplicitCurve]
+                .iter()
+                .any(|&k| is_kind(src, k)) =>
+        {
             &[(1, Kind::Number), (2, Kind::Point)]
         }
         // the calculus commands: their number and boolean positions, in

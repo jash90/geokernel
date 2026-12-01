@@ -1,0 +1,70 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "transformleftovers-curve-001",
+      "group": "transformleftovers",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 1)",
+        "u = Vector((1, 1))",
+        "l = Line(A, B)",
+        "c = Circle((0, 0), 3)",
+        "cu = Curve(cos(t), sin(t) + 1, t, 0, 3)",
+        "d = Translate(cu, u)",
+        "e = Reflect(cu, A)",
+        "g = Reflect(cu, l)",
+        "h = Rotate(cu, 90°, A)",
+        "k = Reflect(cu, c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 0.0 },
+        { "action": "move", "label": "B", "x": 4.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -5.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "cu": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "g": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "h": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "k": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "cu": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "g": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "h": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "k": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 8.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "cu": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "e": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "g": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "h": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "k": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 }
+        }
+      ]
+    }
+  ]
+}

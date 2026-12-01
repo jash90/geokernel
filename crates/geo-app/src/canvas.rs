@@ -592,6 +592,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             && app.label_at(local).is_none()
             && matches!(target(app, &pt, local), Target::Object(id) if ids.contains(&id))
     };
+    // a press ends the move tool's kept rectangle
+    if fed.owned.is_some() {
+        app.kept_rectangle = None;
+    }
     let earlier_multiple = app.press_multiple;
     if let (true, Some(pos)) = (move_tool, fed.owned) {
         app.press_multiple = !modifiers_pan && press_on_selection(app, pos);

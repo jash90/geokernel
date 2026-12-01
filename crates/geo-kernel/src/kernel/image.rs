@@ -301,9 +301,13 @@ pub struct RasterImage {
     pub style: ImageStyle,
 }
 
+/// A copy of an image whose corners an algorithm maps (`GeoImage.mirror`,
+/// `rotate`, `dilate`, `translate`, `matrixTransform`): a dilation, a
+/// rotation or a mirror in a point or a line, a translation, or a matrix.
 #[derive(Clone, Copy)]
 enum ImageTransform {
-    Dilate(TransformDef),
+    Map(TransformDef),
+    Translate { source: Id, by: Id },
     Matrix { source: Id, matrix: Id },
 }
 
@@ -311,10 +315,24 @@ impl ImageTransform {
     fn of(def: Def) -> Option<Self> {
         match def {
             Def::Transform(
-                d @ TransformDef::Dilate {
+                d @ (TransformDef::Dilate {
                     kind: Kind::Image, ..
-                },
-            ) => Some(Self::Dilate(d)),
+                }
+                | TransformDef::Rotate {
+                    kind: Kind::Image, ..
+                }
+                | TransformDef::MirrorPoint {
+                    kind: Kind::Image, ..
+                }
+                | TransformDef::MirrorLine {
+                    kind: Kind::Image, ..
+                }),
+            ) => Some(Self::Map(d)),
+            Def::Vector(VectorDef::Translate {
+                kind: Kind::Image,
+                src,
+                by,
+            }) => Some(Self::Translate { source: src, by }),
             Def::Vector(VectorDef::ApplyMatrix {
                 kind: Kind::Image,
                 src,
@@ -329,8 +347,8 @@ impl ImageTransform {
 
     fn source(self) -> Id {
         match self {
-            Self::Dilate(def) => source_of(&def),
-            Self::Matrix { source, .. } => source,
+            Self::Map(def) => source_of(&def),
+            Self::Translate { source, .. } | Self::Matrix { source, .. } => source,
         }
     }
 }
@@ -488,13 +506,17 @@ impl Construction {
         }
         let screen = self.image(source)?.placement.is_screen();
         match transform {
-            ImageTransform::Dilate(dilation) if !screen => {
-                let map = dilation.map(self)?;
+            ImageTransform::Map(def) if !screen => {
+                let map = def.map(self)?;
                 frame = frame.map(|[x, y]| {
                     let (x, y) = map.point(x, y);
                     [x, y]
                 });
             }
+            ImageTransform::Translate { by, .. } if !screen => match self.value(by) {
+                Value::Vector { x: dx, y: dy } => frame = frame.map(|[x, y]| [x + dx, y + dy]),
+                _ => return None,
+            },
             ImageTransform::Matrix { matrix, .. } => {
                 if let Some(map) = self.elements(matrix).and_then(Matrix::read) {
                     if !screen {
@@ -507,7 +529,8 @@ impl Construction {
                     frame.defined = false;
                 }
             }
-            ImageTransform::Dilate(_) => {}
+            // a screen image keeps its place (`initTransformPoints`)
+            ImageTransform::Map(_) | ImageTransform::Translate { .. } => {}
         }
         Some(frame)
     }
@@ -761,9 +784,38 @@ impl Construction {
             1..=4 => 4 - index as usize,
             _ => return None,
         };
+        // A translated centred image keeps only its centre
+        // (`initTransformPointForCenter`): its other corners are new
+        // points without coordinates.
+        if index != 1 && self.translated_centred(id) {
+            return None;
+        }
         let [_, _, _, _, xs, ys] = self.locus_view().unwrap_or(super::locus::HEADLESS_VIEW);
         let [x, y] = self.image_frame(id, [xs, ys], MAX_TRANSFORM_DEPTH)?.quad()[i];
         (x.is_finite() && y.is_finite()).then_some(Value::Point { x, y })
+    }
+
+    /// Whether `id` is the translation of a centred image, or of such a
+    /// translation (`GeoImage.translate` keeps it centred).
+    fn translated_centred(&self, mut id: Id) -> bool {
+        let mut translated = false;
+        for _ in 0..MAX_TRANSFORM_DEPTH {
+            match ImageTransform::of(self.def(id)) {
+                Some(ImageTransform::Translate { source, .. }) => {
+                    translated = true;
+                    id = source;
+                }
+                Some(_) => return false,
+                None => {
+                    return translated
+                        && matches!(
+                            self.image(id).map(|image| image.placement),
+                            Some(ImagePlacement::World { centered: true, .. })
+                        )
+                }
+            }
+        }
+        false
     }
 
     fn image_frame(&self, id: Id, [xscale, yscale]: [f64; 2], depth: usize) -> Option<ImageFrame> {
@@ -840,6 +892,57 @@ fn delta(to: [f64; 2], from: [f64; 2]) -> [f64; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `GeoImage.mirror`, `rotate` and `translate` map the corners of a
+    /// world image and leave a screen image in its place.
+    #[test]
+    fn images_are_mirrored_rotated_and_translated() {
+        let mut png = Vec::new();
+        let mut encoder = png::Encoder::new(&mut png, 12, 8);
+        encoder.set_color(png::ColorType::Rgb);
+        encoder
+            .write_header()
+            .unwrap()
+            .write_image_data(&[0; 12 * 8 * 3])
+            .unwrap();
+        let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let name = format!("_{}", hex(b"sample.png"));
+        let script = format!(
+            "$imageAsset({name}, _{})\nA = (2, 3)\nB = (5, 3)\nO = (0, 0)\nl: y = 0\n\
+             u = Vector((1, 1))\n\
+             im = $image({name}, 1, false, true, _, world(false, false, point(_{}), point(_{}), _))\n\
+             fixed = $image({name}, 1, false, true, _, screen(12, 18))\n\
+             a = Reflect(im, O)\nb = Reflect(im, l)\nc = Rotate(im, 90°, A)\n\
+             d = Translate(im, u)\ne = Translate(fixed, u)\nf = Mirror(fixed, O)\n\
+             P = Corner(a, 1)\nQ = Corner(b, 3)\nR = Corner(c, 2)\nS = Corner(d, 1)\n\
+             T = Corner(e, 1)",
+            hex(&png),
+            hex(b"A"),
+            hex(b"B"),
+        );
+        let mut c = crate::script::load(&script).unwrap();
+        for label in ["a", "b", "c", "d", "e", "f"] {
+            assert_eq!(c.kind(c.id(label).unwrap()), Kind::Image, "{label}");
+        }
+        let near = |c: &Construction, label, x: f64, y: f64| {
+            let (px, py) = c.point(c.id(label).unwrap()).unwrap();
+            assert!(
+                (px - x).abs() < 1e-9 && (py - y).abs() < 1e-9,
+                "{label}: {px}, {py}"
+            );
+        };
+        near(&c, "P", -2.0, -3.0);
+        near(&c, "Q", 5.0, -5.0);
+        near(&c, "R", 2.0, 6.0);
+        near(&c, "S", 3.0, 4.0);
+        // a screen image has no corners in the plane
+        assert!(!c.value(c.id("T").unwrap()).is_defined());
+        // the images follow the corners of the source
+        c.move_point(c.id("A").unwrap(), 1.0, 3.0).unwrap();
+        near(&c, "S", 2.0, 4.0);
+        // no inversion of an image
+        assert!(crate::script::exec(&mut c, "g = Reflect(im, Circle(O, 1))").is_err());
+    }
 
     #[test]
     fn archive_budget_charges_decode_work_once_per_raster() {

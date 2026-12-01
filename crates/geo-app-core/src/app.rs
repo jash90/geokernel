@@ -267,6 +267,11 @@ pub struct App {
     /// zoom in tool's, or the selection rectangle of a tool that takes what
     /// it encloses (`rectangle::Rectangle`).
     pub rectangle: Option<crate::rectangle::Rectangle>,
+    /// The move tool's selection rectangle that selected objects, still
+    /// shown until the next press: a transformation or the fit line tool
+    /// chosen meanwhile takes it as its input (`setMode` with
+    /// `usesSelectionRectangleAsInput`), with the view it was drawn in.
+    pub kept_rectangle: Option<(crate::interact::ViewTransform, crate::rectangle::Selection)>,
     /// The zoom factor the keyboard asked for (Ctrl + plus / minus), about
     /// the last pointer position (spec D14).
     pub key_zoom: Option<f64>,
@@ -467,6 +472,7 @@ impl App {
             touch_target: None,
             axis: None,
             rectangle: None,
+            kept_rectangle: None,
             key_zoom: None,
             key_view: None,
             was_typing: false,
@@ -612,6 +618,7 @@ impl App {
         if !self.wb.delete(id) {
             return false;
         }
+        self.kept_rectangle = None;
         self.prune_property_selection();
         true
     }
@@ -656,6 +663,7 @@ impl App {
     /// in progress ends unfinished: its pending points go
     /// (`EuclidianController.initNewMode`).
     pub fn select_tool(&mut self, tool: Tool) {
+        let kept = self.kept_rectangle.take();
         self.reset_tool();
         self.property_selection.clear();
         match tool {
@@ -664,6 +672,9 @@ impl App {
                 None => self.tool.set_tool(Tool::Move),
             },
             tool => self.tool.set_tool(tool),
+        }
+        if let Some((t, selection)) = kept {
+            self.take_kept_rectangle(tool, &t, &selection);
         }
         if tool == Tool::ShowHideLabel {
             if let Some(id) = self.wb.selected.take() {
@@ -690,6 +701,8 @@ impl App {
         self.tool_press = None;
         // A rectangle the tool was dragging out is abandoned with it.
         self.rectangle = None;
+        // So is the move tool's kept rectangle (Escape, redo).
+        self.kept_rectangle = None;
         self.wb.cancel_tool_use();
         // An eraser stroke stops here (the reference's drag goes to the new
         // mode's handler); what it deleted so far stays as one undo step
@@ -710,6 +723,7 @@ impl App {
             return true;
         }
         if self.wb.undo() {
+            self.kept_rectangle = None;
             self.prune_property_selection();
             self.cancel_cas_edit();
             self.reload_spreadsheet_selection();

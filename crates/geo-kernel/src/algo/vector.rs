@@ -101,6 +101,7 @@ const TRANSLATABLE: &[Kind] = &[
     Kind::Vector,
     Kind::Polygon,
     Kind::PolyLine,
+    Kind::Image,
 ];
 
 fn only(kind: Kind) -> &'static [Kind] {
@@ -743,6 +744,9 @@ impl Group for VectorDef {
             VectorDef::LineVector(p, v) => line_value(raw_along(point(c, p)?, vector(c, v)?)),
             VectorDef::OrthoLineVector(p, v) => line_value(raw_ortho(c, p, v)?),
             VectorDef::Translate { src, by, kind } => {
+                if kind == Kind::Image {
+                    return c.transformed_image_value(Def::Vector(*self));
+                }
                 let (dx, dy) = match vector(c, by) {
                     Some(v) => v,
                     // `transformPoly` builds a polyline from the images of its

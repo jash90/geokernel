@@ -39,20 +39,12 @@ fn tangent_curve(k: Option<Kind>) -> bool {
     matches!(k, Some(Kind::Function | Kind::Curve | Kind::ImplicitCurve))
 }
 
-/// What the kernel inverts in a circle.
+/// What the inversion takes (`mirrorAtCircle`: the transformable objects
+/// but images), as far as the kernel inverts it: no vector, whose image
+/// the reference leaves undefined and whose command it rejects, and no
+/// implicit curve, which the kernel does not invert.
 fn invertible(k: Option<Kind>) -> bool {
-    matches!(
-        k,
-        Some(
-            Kind::Point
-                | Kind::Line
-                | Kind::Segment
-                | Kind::Circle
-                | Kind::Conic
-                | Kind::Arc
-                | Kind::Sector
-        )
-    )
+    !matches!(k, Some(Kind::Image | Kind::Vector | Kind::ImplicitCurve)) && transformable(k)
 }
 
 /// What the reflections, rotations, dilations and translations accept
@@ -73,6 +65,10 @@ fn transformable(k: Option<Kind>) -> bool {
                 | Kind::Sector
                 | Kind::PolyLine
                 | Kind::Polygon
+                | Kind::Function
+                | Kind::Curve
+                | Kind::Image
+                | Kind::ImplicitCurve
         )
     )
 }
@@ -350,7 +346,7 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         },
         // The dilation makes no point (`dilateFromPoint`).
         Tool::Dilate => match n {
-            0 => transformable(cand) || cand == Some(Kind::Function),
+            0 => transformable(cand),
             1 => existing_point(cand),
             _ => false,
         },

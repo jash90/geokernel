@@ -216,6 +216,7 @@ impl App {
     /// The document of the window was just loaded from `path`, or is new.
     pub fn document_loaded(&mut self, path: Option<&Path>) {
         self.files.changed = false;
+        self.kept_rectangle = None;
         // The first frame may still arrange the panels.
         self.files.seen = None;
         self.files.written = None;

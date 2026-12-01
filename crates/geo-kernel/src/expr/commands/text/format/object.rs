@@ -347,6 +347,10 @@ impl Format {
                 return Some("?".into());
             }
             if c.equation_form(id) == Some(&EquationForm::User) {
+                // the image of a transformation has no definition to print
+                if expr::equation::implicit::is_image(c, id) {
+                    return Some(String::new());
+                }
                 #[cfg(feature = "giac")]
                 if let Some(text) = expr::equation::implicit::giac_equation(c, id) {
                     return Some(text.to_owned());

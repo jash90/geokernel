@@ -21,7 +21,7 @@ reason = "the tool rotates the polygon as upstream does and names no image sides
 [[gap]]
 id = "fitLineForPointsSelectedBeforeModeChange"
 category = "selection"
-reason = "upstream right-drags a selection rectangle in the move mode, which selects the three points, then switches to the fit line mode, which takes the rectangle still drawn as its input (usesSelectionRectangleAsInput); the window's move tool takes a selection rectangle with Alt only (a right drag pans the view), and a tool chosen afterwards does not take the selection as its input, so no line is made"
+reason = "upstream right-drags a selection rectangle in the move mode, which selects the three points, then switches to the fit line mode, which takes the rectangle still drawn as its input (usesSelectionRectangleAsInput); the window's move tool takes a selection rectangle with Alt only (a right drag pans the view), so no rectangle is left for the fit line mode and no line is made; a tool chosen after an Alt rectangle takes what it encloses (a_transformation_chosen_after_the_alt_rectangle_takes_what_it_encloses)"
 
 [[missing]]
 method = "EuclidianControllerTest.penTool"
