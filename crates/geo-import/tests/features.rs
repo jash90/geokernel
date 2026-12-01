@@ -362,8 +362,12 @@ fn polygon_outputs_are_labelled_by_the_kernel() {
     assert!(r.skipped.is_empty(), "{:?}", r.skipped);
     assert_eq!(r.script[3], "p = Polygon(A, B, C)");
     assert_eq!(r.script[4], "ar = Area(p)");
-    // a side the user renamed has no counterpart: it is skipped, the rest stays
+    // a side the user renamed keeps its label: the line states it
     let r = polygon("<output a0=\"p\" a1=\"mine\" a2=\"a\" a3=\"b\"/>");
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(r.script[3], "{p, mine, a, b} = Polygon(A, B, C)");
+    // without all the labels there is no telling which side is which
+    let r = polygon("<output a0=\"p\" a1=\"mine\" a2=\"a\"/>");
     assert_eq!(r.skipped.len(), 1);
     assert_eq!(r.skipped[0].label, "mine");
     assert!(r.skipped[0].reason.contains("does not make"));

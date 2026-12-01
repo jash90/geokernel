@@ -37,6 +37,7 @@
 #          writes what GeoGebra returns for every step to golden/t-pairs/verified.jsonl.
 # `editor-tools` records the Classic pointer editor-tool replay fixture.
 # `protocol` records the rows and steps of the construction protocol.
+# `clipboard` records the desktop object clipboard and the selection commands.
 # `text-canvas` checks text pointer interaction and integer placement.
 # `chain`  times the bench() chain (see README.md); extra arguments are passed on.
 # `fetch-giac` downloads and checks the Giac library of this system's platform, or of
@@ -296,6 +297,17 @@ case "$cmd" in
     java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ProtocolRows \
       "$here/cases/protocol/inputs.json" "$repo/crates/geo-app-core/tests/fixtures/protocol.json"
     ;;
+  clipboard)
+    commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/ClipboardProbe.java" \
+      "$ggb/source/desktop/desktop/src/main/java/org/geogebra/desktop/util/CopyPasteD.java"
+    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ClipboardProbe \
+      "$here/cases/clipboard/inputs.json" "$repo/crates/geo-golden/tests/fixtures/clipboard.json" "$commit"
+    ;;
   text-canvas)
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.TextCanvas
@@ -313,7 +325,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|text-canvas|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|text-canvas|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

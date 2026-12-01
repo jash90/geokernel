@@ -41,6 +41,7 @@ fn frames(script: &str, edits: &[(&str, Field, &str)], count: usize) -> (Workben
                     visible: &|_| true,
                     ghost: &|_| false,
                     selected: None,
+                    also_selected: &[],
                     hovered: None,
                     palette: wb.palette(),
                     cull: true,

@@ -601,6 +601,18 @@ The file still caches the pre-save value `0.8944271909999159`. The import
 oracle reads the recording in `golden/ggb/distance-reload.snapshot`.
 
 
+### Object clipboard and selection commands
+
+```sh
+python3 -I tools/ggb-harness/cases/clipboard/make.py
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh clipboard
+```
+
+compiles the desktop's `CopyPasteD` from the checkout and records what copy, cut,
+paste, duplicate and the commands of the Edit menu leave of each document to
+`crates/geo-golden/tests/fixtures/clipboard.json`. `crates/geo-golden/tests/clipboard.rs`
+compares the workbench with it.
+
 ### Classic editor tools
 
 ```sh

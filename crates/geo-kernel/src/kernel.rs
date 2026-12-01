@@ -3595,6 +3595,34 @@ impl Construction {
         !self.by_label.contains_key(&freed) && self.free_label_as(id, freed)
     }
 
+    /// Gives the objects a line has just made the labels `labels`, which
+    /// must be free or the labels of these objects. No definition of the
+    /// construction names them yet.
+    pub(crate) fn relabel_new(&mut self, ids: &[Id], labels: &[&str]) -> Result<(), Error> {
+        for label in labels {
+            let taken = self
+                .resolve_label(label)
+                .is_some_and(|id| !ids.contains(&id));
+            if taken || crate::spreadsheet::Address::parse(label).is_some() {
+                return Err(Error::DuplicateLabel((*label).to_string()));
+            }
+        }
+        for &id in ids {
+            let old = std::mem::take(&mut self.labels[id.0]);
+            self.by_label.remove(&old);
+        }
+        for (&id, &label) in ids.iter().zip(labels) {
+            self.labels[id.0] = label.to_string();
+            self.by_label.insert(label.to_string(), id);
+        }
+        // a label given up lies below the start of its family's search
+        self.label_hints
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        Ok(())
+    }
+
     fn free_label_as(&mut self, id: Id, freed: String) -> bool {
         let Some(label) = self.labels.get(id.0) else {
             return false;

@@ -70,8 +70,8 @@ use crate::kernel::{Construction, Def, Id, Kind, Value};
 use std::fmt;
 
 pub use intersect::growth::{
-    boundary_slot_owner, first_slot_owner, free_label_for, growth_owner, restore_boundary_labels,
-    BoundaryOutputs,
+    boundary_slot_owner, can_grow, first_slot_owner, free_label_for, growth_owner,
+    restore_boundary_labels, BoundaryOutputs,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -3252,6 +3252,9 @@ fn exec_geometry_slots(
     // refused before any label is looked at, so the work is bounded by the
     // command, not by the length of the line.
     let Some(defs) = parse_multi(c, rhs) else {
+        if let Some(result) = crate::algo::polygon::exec_labelled(c, slots, rhs) {
+            return result;
+        }
         // An unknown command or a bad argument is the better message.
         return Err(match parse_def(c, rhs) {
             Err(e) => e,
@@ -3259,6 +3262,11 @@ fn exec_geometry_slots(
         });
     };
     add_named_outputs(c, slots, defs?)
+}
+
+/// Whether an output may be given the label in a list of output labels.
+pub(crate) fn is_free_output_label(label: &str) -> bool {
+    is_output_label(label) && check_label(label).is_ok()
 }
 
 pub(crate) fn add_named_outputs(

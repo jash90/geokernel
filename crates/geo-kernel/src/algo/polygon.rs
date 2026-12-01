@@ -1764,6 +1764,52 @@ pub(crate) fn exec(
     Some(result.map(Some))
 }
 
+/// Runs `{p, a, b, ...} = rhs` for a command of this group: `exec` with
+/// every label stated, in the order of the objects it creates. A file or a
+/// copy states labels the automatic choice would not give again.
+pub(crate) fn exec_labelled(
+    c: &mut Construction,
+    slots: &[&str],
+    rhs: &str,
+) -> Option<Result<Option<Id>, String>> {
+    let name = slots.first()?;
+    if split_call(rhs)?.0 == "Segment" {
+        return None;
+    }
+    let start = c.checkpoint();
+    let before = c.len();
+    let result = match exec(c, name, rhs)? {
+        Ok(Some(first)) => {
+            let made: Vec<Id> = c
+                .ids_from(before)
+                .filter(|&id| !c.label(id).starts_with('\0'))
+                .collect();
+            let mut labels = std::collections::HashSet::new();
+            let valid = |label: &&str| crate::script::is_free_output_label(label);
+            if made.len() != slots.len() {
+                Err(format!(
+                    "the command creates {} outputs, but {} labels are given",
+                    made.len(),
+                    slots.len()
+                ))
+            } else if let Some(label) = slots.iter().find(|label| !valid(label)) {
+                Err(format!("`{label}` is not a valid object name"))
+            } else if let Some(label) = slots.iter().find(|&&label| !labels.insert(label)) {
+                Err(format!("the label `{label}` is used twice"))
+            } else {
+                c.relabel_new(&made, slots)
+                    .map(|()| Some(first))
+                    .map_err(|e| e.to_string())
+            }
+        }
+        other => other,
+    };
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    Some(result)
+}
+
 /// Transform.transformPoly creates named images of the vertices and builds
 /// polygon sides from them. The polygon or polyline is the first output.
 fn transform_line(

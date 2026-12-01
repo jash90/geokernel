@@ -12,6 +12,7 @@ use geo_app_core::metrics::Metrics;
 use geo_kernel::kernel::Value;
 
 mod chrome;
+mod clipboard;
 mod fit_line;
 mod gestures;
 mod ggbscript;

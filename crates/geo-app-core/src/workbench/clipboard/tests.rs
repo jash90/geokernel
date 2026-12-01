@@ -1,0 +1,367 @@
+use super::*;
+
+fn wb(script: &str) -> Workbench {
+    Workbench::from_script(script).unwrap()
+}
+
+fn copy(w: &Workbench, labels: &[&str]) -> Clipboard {
+    let labels: Vec<String> = labels.iter().map(|l| (*l).to_owned()).collect();
+    w.copy_objects(&labels).unwrap().expect("a copy")
+}
+
+/// Every object: its label, whether it is visible, its value.
+fn state(w: &Workbench) -> Vec<String> {
+    let c = w.construction();
+    w.object_ids()
+        .map(|id| format!("{} {} {:?}", c.label(id), w.is_visible(id), c.value(id)))
+        .collect()
+}
+
+fn reopened(w: &Workbench) -> Workbench {
+    let mut again = Workbench::default();
+    again
+        .load_bytes(&w.export_ggb(None).unwrap(), "a.ggb")
+        .unwrap();
+    again
+}
+
+/// Every label with its visibility.
+fn visible(w: &Workbench) -> BTreeSet<String> {
+    let line = |line: String| line.split(' ').take(2).collect::<Vec<_>>().join(" ");
+    state(w).into_iter().map(line).collect()
+}
+
+/// Pastes, then undoes, redoes, saves and reopens the document, which must
+/// all agree.
+fn paste(w: &mut Workbench, clipboard: &mut Clipboard) -> Vec<String> {
+    let before = state(w);
+    let kept = visible(&reopened(w)) == visible(w);
+    let depth = w.undo_depth().0;
+    let pasted = w.paste_objects(clipboard).unwrap();
+    let after = state(w);
+    assert_eq!(w.undo_depth().0, depth + 1, "one undo step");
+    assert!(w.undo());
+    assert_eq!(state(w), before);
+    assert!(w.redo());
+    assert_eq!(state(w), after);
+    let mut restored = Workbench::default();
+    assert!(restored
+        .restore_text(&w.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(state(&restored), after);
+    // Where the file format loses an original, it may lose its copy.
+    if kept {
+        assert_eq!(visible(&reopened(w)), visible(w));
+    }
+    pasted
+}
+
+#[test]
+fn a_segment_takes_its_end_points_along() {
+    let mut w = wb("A = (1, 2)\nB = (3, 4)\ns = Segment(A, B)\nC = (9, 9)");
+    let mut copied = copy(&w, &["s"]);
+    assert_eq!(copied.labels(), ["s", "A", "B"]);
+    assert_eq!(paste(&mut w, &mut copied), ["s_{1}", "A_{1}", "B_{1}"]);
+    assert_eq!(paste(&mut w, &mut copied), ["s_{2}", "A_{2}", "B_{2}"]);
+    assert_eq!(w.definition("s_{2}"), Some("Segment(A_{2}, B_{2})"));
+    let c = w.construction();
+    assert_eq!(c.value(c.id("A_{2}").unwrap()), c.value(c.id("A").unwrap()));
+    // The copy moves on its own.
+    let id = c.id("A_{1}").unwrap();
+    assert!(w.move_point(id, 5.0, 5.0));
+    let c = w.construction();
+    assert_ne!(c.value(c.id("A_{1}").unwrap()), c.value(c.id("A").unwrap()));
+}
+
+/// A paste states every label a line makes: the sides of a polygon and the
+/// outputs of a command would otherwise take the next automatic ones.
+#[test]
+fn every_output_of_a_line_takes_its_copied_label() {
+    for (script, selected, expected) in [
+        (
+            "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\nt1 = Polygon(A, B, C)",
+            "t1",
+            &["t1_{1}", "A_{1}", "B_{1}", "C_{1}", "a_{1}", "b_{1}", "c_{1}"][..],
+        ),
+        (
+            "A = (0, 0)\nB = (4, 0)\np = Polygon(A, B, 5)",
+            "p",
+            &["p_{1}", "A_{1}", "B_{1}"][..],
+        ),
+        (
+            "O = (0, 0)\nk = Circle(O, 2)\nP = (5, 1)\nt = Tangent(P, k)",
+            "t_{1}",
+            &["t_{3}", "t_{4}", "O_{1}", "k_{1}", "P_{1}"][..],
+        ),
+        (
+            "f(x) = x^2 - 4\ng(x) = x\nS = Intersect(f, g)",
+            "S_{1}",
+            &["S_{3}", "S_{4}", "f_{1}", "g_{1}"][..],
+        ),
+        (
+            "O = (0, 0)\nk = Circle(O, 2)\nl: y = x\nS = Intersect(l, k)",
+            "S_{2}",
+            &["S_{3}", "S_{4}", "l_{1}", "k_{1}", "O_{1}"][..],
+        ),
+        (
+            "A = (0, 0)\nB = (4, 0)\np = Polygon(A, B, 5)\nV = Vertex(p)",
+            "V_{2}",
+            &["V_{6}", "p_{1}"][..],
+        ),
+        (
+            "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)\nw = InteriorAngles(p)",
+            "w_{2}",
+            &["w_{4}"][..],
+        ),
+        (
+            "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)\nq = Mirror(p, C)",
+            "q",
+            &["q_{1}", "A'_{1}"][..],
+        ),
+        (
+            "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)\nr = RigidPolygon(p)",
+            "r",
+            &["r_{1}"][..],
+        ),
+        ("A = (0, 0)\ns = Segment(A, 3)", "s", &["s_{1}", "A_{1}"][..]),
+        ("f(x) = x^3 - 3x\nR = Root(f)\nE = Extremum(f)", "R_{1}", &["R_{4}", "f_{1}"][..]),
+        ("h: x^2 - y^2 = 1\na = Asymptote(h)\nd = Directrix(h)", "a_{1}", &["a_{3}", "h_{1}"][..]),
+        ("A = (0, 0)\nB = (4, 0)\nl = Line(A, B)\nm: y = x\nb = AngularBisector(l, m)", "b_{1}", &["b_{3}"][..]),
+        ("a = 13\nf(x) = sin(x)\nh(x) = 0\nR = Intersect(f, h, 1, a)", "R_{1}", &["R_{5}", "R_{8}", "f_{1}"][..]),
+        ("L = {1, 2}\nP = Point(L)", "P", &["P_{1}", "L_{1}"][..]),
+        ("A = (0, 0)\nB = (4, 0)\nv = Vector(A, B)\nn = 3\nL = Sequence(i^2, i, 1, n)", "L", &["L_{1}"][..]),
+        ("A = (0, 0)\nB = (4, 1)\ns = Segment(A, B)\nP = Point(s)\nM = Midpoint(A, P)\nl = Locus(M, P)", "l", &["l_{1}", "M_{1}", "P_{1}"][..]),
+        (
+            "c: x^2 + 2y^2 = 4\nF = Focus(c)",
+            "F_{1}",
+            &["F_{3}", "F_{4}", "c_{1}"][..],
+        ),
+    ] {
+        let mut w = wb(script);
+        let mut copied = copy(&w, &[selected]);
+        let pasted = paste(&mut w, &mut copied);
+        for label in expected {
+            assert!(pasted.iter().any(|l| l == label), "{script}: {label} in {pasted:?}");
+        }
+    }
+}
+
+#[test]
+fn a_paste_into_another_document_keeps_free_labels() {
+    let w = wb("a = 2\nA = (a, 1)\nB = Midpoint(A, (4, 4))");
+    let mut copied = copy(&w, &["B"]);
+    let mut other = wb("A = (7, 7)");
+    let mut pasted = paste(&mut other, &mut copied);
+    pasted.sort();
+    assert_eq!(pasted, ["A_{1}", "B", "a"]);
+    assert_eq!(other.definition("B"), Some("Midpoint(A_{1}, (4, 4))"));
+}
+
+/// `removeFreeNonselectedGeoNumerics`: the copies follow the slider that
+/// was not selected while the state is the copied one.
+#[test]
+fn a_fast_paste_refers_to_the_numbers_that_were_not_selected() {
+    let script = "r = 2\nO = (0, 0)\nk = Circle(O, r)";
+    let mut w = wb(script);
+    let mut copied = copy(&w, &["k"]);
+    paste(&mut w, &mut copied);
+    assert_eq!(w.definition("k_{1}"), Some("Circle(O_{1}, r)"));
+    // Any other change ends it.
+    w.run_line("Z = (9, 9)").unwrap();
+    paste(&mut w, &mut copied);
+    assert_eq!(w.definition("k_{2}"), Some("Circle(O_{2}, r_{1})"));
+    // Back at the copied state, as `AppState` objects are compared.
+    let mut w = wb(script);
+    let mut copied = copy(&w, &["k"]);
+    w.run_line("Z = (9, 9)").unwrap();
+    assert!(w.undo());
+    paste(&mut w, &mut copied);
+    assert_eq!(w.definition("k_{1}"), Some("Circle(O_{1}, r)"));
+}
+
+#[test]
+fn what_is_copied_along_is_hidden() {
+    let w = wb("A = (0, 0)\nB = (4, 0)\nM = Midpoint(A, B)\ns = Segment(A, B)");
+    let mut copied = copy(&w, &["M"]);
+    let mut other = Workbench::default();
+    paste(&mut other, &mut copied);
+    // The segment reads only copied points, so it comes along.
+    assert_eq!(
+        state(&other)
+            .iter()
+            .map(|l| l
+                .split(" Po")
+                .next()
+                .unwrap()
+                .split(" Se")
+                .next()
+                .unwrap()
+                .to_owned())
+            .collect::<Vec<_>>(),
+        ["A false", "B false", "M true", "s false"]
+    );
+}
+
+#[test]
+fn variables_and_texts_keep_their_names() {
+    let script = "k = 3\nt = 1\nf(x) = x^2 + k\nl1 = Sequence(k, k, 1, 5)\nT = \"k = \" + k";
+    let mut w = wb(script);
+    let mut copied = copy(&w, &["f", "l1", "T", "k", "t"]);
+    paste(&mut w, &mut copied);
+    assert_eq!(w.definition("T_{1}"), Some("\"k = \" + k_{1}"));
+    assert_eq!(w.definition("l1_{1}"), Some("Sequence(k, k, 1, 5)"));
+}
+
+#[test]
+fn labels_that_exist_in_both_forms_do_not_meet() {
+    let mut w = wb("A = (0, 0)\nA_1 = (1, 0)\nA_{2} = (2, 0)\nB = A_1 + A_2");
+    let mut copied = copy(&w, &["B", "A", "A_1", "A_{2}"]);
+    let pasted = paste(&mut w, &mut copied);
+    assert_eq!(pasted, ["B_{1}", "A_{3}", "A_{4}", "A_{5}"]);
+    assert_eq!(w.definition("B_{1}"), Some("A_{4} + A_{5}"));
+}
+
+#[test]
+fn a_redefined_object_is_copied_as_it_is_now() {
+    let mut w = wb("a = 1\nb = a + 1\nc = 4");
+    w.run_line("b = 2 * c").unwrap();
+    let mut copied = copy(&w, &["b"]);
+    assert_eq!(copied.labels(), ["b", "c"]);
+    let mut other = Workbench::default();
+    assert_eq!(paste(&mut other, &mut copied), ["b", "c"]);
+    assert_eq!(other.definition("b"), Some("2 * c"));
+}
+
+#[test]
+fn a_cut_takes_the_labelled_inputs_too() {
+    let mut w = wb("A = (0, 0)\nB = (4, 0)\ns = Segment(A, B)\nC = (1, 1)");
+    let before = state(&w);
+    let labels = ["s".to_owned()];
+    assert!(w.delete_objects(&labels, true));
+    assert_eq!(state(&w).len(), 1);
+    assert_eq!(w.undo_depth().0, 1);
+    assert!(w.undo());
+    assert_eq!(state(&w), before);
+    assert!(w.delete_objects(&labels, false));
+    assert_eq!(state(&w).len(), 3);
+}
+
+#[test]
+fn several_objects_are_one_undo_step() {
+    let mut w = wb("A = (0, 0)\nB = (4, 0)\nC = (1, 1)\ns = Segment(A, B)");
+    let labels = ["A".to_owned(), "C".to_owned()];
+    w.toggle_all_visible(&labels);
+    assert_eq!(w.undo_depth().0, 1);
+    let visible =
+        |w: &Workbench| -> Vec<bool> { w.object_ids().map(|id| w.is_visible(id)).collect() };
+    assert_eq!(visible(&w), [false, true, false, true]);
+    w.toggle_all_labels(&labels);
+    assert_eq!(w.undo_depth().0, 2);
+    assert!(w.undo() && w.undo());
+    assert_eq!(visible(&w), [true; 4]);
+    assert!(w.delete_objects(&labels, false));
+    assert_eq!(state(&w).len(), 1);
+    assert!(w.undo());
+    assert_eq!(state(&w).len(), 4);
+}
+
+/// The work of a copy and a paste grows with the document, not with its
+/// square: a list of every point, chains and many copies of one label.
+#[test]
+fn a_large_document_is_copied_and_deleted() {
+    let n = if cfg!(debug_assertions) {
+        2_000
+    } else {
+        10_000
+    };
+    let mut script = String::new();
+    for i in 1..=n {
+        script.push_str(&format!("A_{{{i}}} = ({i}, 0)\n"));
+        if i > 1 {
+            script.push_str(&format!(
+                "s_{{{i}}} = Segment(A_{{{}}}, A_{{{i}}})\n",
+                i - 1
+            ));
+        }
+    }
+    let mut w = wb(&script);
+    let labels: Vec<String> = w
+        .object_ids()
+        .map(|id| w.construction().label(id).to_owned())
+        .collect();
+    let ids: Vec<Id> = w.object_ids().collect();
+    let started = std::time::Instant::now();
+    assert_eq!(w.with_descendants(&ids).len(), ids.len());
+    assert_eq!(w.with_ancestors(&ids).len(), ids.len());
+    println!("{n}: descendants and ancestors {:?}", started.elapsed());
+    let started = std::time::Instant::now();
+    let mut copied = w.copy_objects(&labels).unwrap().unwrap();
+    let copy = started.elapsed();
+    let pasted = w.paste_objects(&mut copied).unwrap();
+    let paste = started.elapsed() - copy;
+    assert_eq!(pasted.len(), 2 * n - 1);
+    assert!(w.delete_objects(&pasted, false));
+    let delete = started.elapsed() - paste - copy;
+    println!("{n}: copy {copy:?}, paste {paste:?}, delete {delete:?}");
+    assert_eq!(w.object_ids().count(), labels.len());
+}
+
+/// Copying a side takes its end points along; the hidden polygon hides every
+/// side.
+#[test]
+fn a_side_takes_its_end_points_along() {
+    let hidden = |w: &Workbench| -> Vec<String> {
+        let c = w.construction();
+        w.object_ids()
+            .filter(|&id| !w.is_visible(id))
+            .map(|id| c.label(id).to_owned())
+            .collect()
+    };
+    let mut w = wb("A = (0, 0)\nB = (4, 0)\nC = (0, 3)\np = Polygon(A, B, C)");
+    let mut copied = copy(&w, &["a"]);
+    paste(&mut w, &mut copied);
+    assert_eq!(
+        hidden(&w),
+        ["A_{1}", "p_{1}", "c_{1}", "a_{1}", "b_{1}"],
+        "{:?}",
+        visible(&w)
+    );
+    let mut w = wb("A = (0, 0)\nB = (2, 0)\np = Polygon(A, B, 4)");
+    let mut copied = copy(&w, &["g"]);
+    paste(&mut w, &mut copied);
+    let sides = ["f_{1}", "g_{1}", "h_{1}", "i_{1}"];
+    assert_eq!(hidden(&w), [&["A_{1}", "p_{1}"][..], &sides].concat());
+    // The other outputs of a selected object's line stay visible.
+    let mut w = wb("A = (0, 0)\nk = Circle(A, 2)\nl: y = x\nS = Intersect(l, k)");
+    let mut copied = copy(&w, &["S_{2}"]);
+    paste(&mut w, &mut copied);
+    assert_eq!(hidden(&w), ["A_{1}", "k_{1}", "l_{1}"]);
+}
+
+/// `A_1` and `A_{1}` name one object.
+#[test]
+fn both_spellings_of_an_index_are_taken() {
+    let w = wb("A = (0, 0)\nA_1 = (1, 1)\ns = Segment(A, A_1)");
+    let mut copied = copy(&w, &["s"]);
+    let mut other = wb("A = (5, 5)");
+    assert_eq!(paste(&mut other, &mut copied), ["s", "A_{1}", "A_{2}"]);
+}
+
+#[test]
+fn a_paste_at_an_earlier_step_follows_that_step() {
+    let mut w = Workbench::from_script("A = (0, 0)\nB = (1, 0)\nC = (2, 0)\n").unwrap();
+    let mut copied = w.copy_objects(&["A".into()]).unwrap().unwrap();
+    assert!(w.set_construction_step(1));
+    assert_eq!(w.paste_objects(&mut copied).unwrap(), ["A_{1}"]);
+    let order = |w: &Workbench| -> Vec<String> {
+        let c = w.construction();
+        c.protocol_elements()
+            .map(|id| c.label(id).to_owned())
+            .collect()
+    };
+    assert_eq!(order(&w), ["A", "B", "A_{1}", "C"]);
+    assert_eq!(w.construction_step(), 2);
+    let again = Workbench::from_script(&w.snapshot_text()).unwrap();
+    assert_eq!(order(&again), order(&w));
+}

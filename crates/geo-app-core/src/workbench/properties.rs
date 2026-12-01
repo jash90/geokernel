@@ -345,6 +345,20 @@ impl Workbench {
         }
     }
 
+    /// Whether the pointer and the selection commands may select the object
+    /// (`GeoElement.isSelectionAllowed`).
+    pub fn selection_allowed(&self, id: Id) -> bool {
+        self.construction
+            .appearance(id)
+            .selection_allowed
+            .or_else(|| {
+                self.file_object_styles
+                    .get(self.construction.label(id))?
+                    .selection_allowed
+            })
+            .unwrap_or(true)
+    }
+
     pub fn auxiliary_object(&self, id: Id) -> bool {
         self.construction
             .appearance(id)

@@ -2728,8 +2728,8 @@ mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3332"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Polygon`"
+category = "redefine"
+reason = "the kernel refuses the input: object `f` already exists"
 mismatches = ["step"]
 
 [[gap]]
@@ -4284,12 +4284,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:4836"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `Vertex(...)` inside the list: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4839"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Vertex`"
 mismatches = ["step"]
 
 [[gap]]

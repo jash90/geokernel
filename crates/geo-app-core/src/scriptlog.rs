@@ -55,6 +55,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+pub(crate) mod clip;
 mod protocol;
 pub(crate) mod rename;
 mod shared;

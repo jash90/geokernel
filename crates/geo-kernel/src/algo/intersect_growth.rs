@@ -473,6 +473,12 @@ pub fn growth_owner(c: &Construction, label: &str) -> Option<Id> {
     c.freed_owner(label).or_else(|| c.id(label))
 }
 
+/// Whether later changes can add outputs to the command whose first output
+/// is `id`.
+pub fn can_grow(c: &Construction, id: Id) -> bool {
+    GrowthAnchor::from_def(c.def(id)).is_some()
+}
+
 /// For a recorded slot definition, identifies the first output of its command.
 pub fn boundary_slot_owner(rhs: &str) -> Option<&str> {
     slot_args(rhs).map(|(owner, _)| owner)

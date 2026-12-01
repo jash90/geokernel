@@ -29,6 +29,7 @@ mod properties;
 mod protocol;
 mod raster;
 mod script_editor;
+mod shortcuts;
 mod spreadsheet;
 mod theme;
 mod tool_icons;

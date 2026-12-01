@@ -222,6 +222,9 @@ fn main_menu(app: &mut App, button: &Response) {
                 ui.close();
             }
         });
+        ui.menu_button(text::label(Label::Edit), |ui| {
+            crate::shortcuts::edit_menu(app, ui)
+        });
         let protocol = app.protocol_open();
         let view = if app.show_cas && !protocol {
             Label::AlgebraView
@@ -229,12 +232,7 @@ fn main_menu(app: &mut App, button: &Response) {
             Label::CasView
         };
         if ui.button(text::label(view)).clicked() {
-            app.show_cas = !app.show_cas || protocol;
-            app.show_protocol(false);
-            app.show_spreadsheet = false;
-            app.cancel_spreadsheet_range_extension();
-            app.cancel_cas_edit();
-            app.keyboard.open = false;
+            app.toggle_cas_view();
             ui.close();
         }
         let view = if app.show_spreadsheet && !protocol {
@@ -243,12 +241,7 @@ fn main_menu(app: &mut App, button: &Response) {
             Label::SpreadsheetView
         };
         if ui.button(text::label(view)).clicked() {
-            app.show_spreadsheet = !app.show_spreadsheet || protocol;
-            app.show_protocol(false);
-            app.show_cas = false;
-            app.cancel_cas_edit();
-            app.cancel_spreadsheet_edit();
-            app.keyboard.open = false;
+            app.toggle_spreadsheet_view();
             ui.close();
         }
         let view = if protocol {
@@ -257,14 +250,7 @@ fn main_menu(app: &mut App, button: &Response) {
             Label::ProtocolView
         };
         if ui.button(text::label(view)).clicked() {
-            app.show_protocol(!protocol);
-            if protocol {
-                app.show_cas = false;
-                app.show_spreadsheet = false;
-            }
-            app.cancel_cas_edit();
-            app.cancel_spreadsheet_edit();
-            app.keyboard.open = false;
+            app.toggle_protocol_view();
             ui.close();
         }
         let mut navigation = app.navigation_bar();

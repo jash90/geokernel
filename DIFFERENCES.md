@@ -617,6 +617,59 @@ are recorded from the reference (`harness.sh protocol`,
 | Not kept | `<toolbar>`, `<splitDivider>`, `<dataAnalysis>` and the saved perspectives of `<gui>`; `<tableview>`, `<keyboard>`, `<probabilityCalculator>`, `<spreadsheetLayoutSuite>` and the flags of `<scripting>`. | Read past. A document is written with blocked scripts, and with the panels of CAS and spreadsheet only. | The layout, the statistics, the keyboard and the scripts are other parts of the application. |
 | Undo | The flags of shown axes and grid are part of an undo state. | They belong to the view. | As before these options. |
 
+## Object clipboard, selection and keyboard shortcuts
+
+`crates/geo-golden/tests/clipboard.rs` compares copy, cut, paste, duplicate, delete
+and the selection commands with `CopyPasteD` and `SelectionManager` in 65 recorded
+cases; its table `PARTLY` names the five cases below that differ in one column.
+
+| Area | Reference | geokernel |
+| --- | --- | --- |
+| Undo of a paste | `CopyPasteD.pasteFromXML` and its callers (`EditMenuD`, `GlobalKeyDispatcherD.handleCtrlV`) store no checkpoint: undo takes the paste back with the edit before it. | A paste is one undo step. A cut is one step and a duplicate is one step. The next paste of the same copy still shares the numbers the copies read, as in the reference. |
+| Labels of the originals (`clipboard-intersection`, `clipboard-root`, `clipboard-regular-polygon-side`) | Copying one of several outputs leaves the other outputs without the clipboard prefix. The paste gives them their old labels and renames the originals (`S_{1}` becomes `S_{3}`). | Originals keep their labels and the copies take new ones. The copies of the other outputs keep the style of their originals. |
+| Labels that differ in braces (`clipboard-into-intersection`) | `S_1` and `S_{1}` can be two objects of a document that got one by a paste. | They name one object, so the copy takes the next index. |
+| Copied list of numbers (`clipboard-numbers-list`) | A list that is not drawn is written as hidden. | The copy keeps the state of its original. Neither is drawn. |
+| Copy that cannot be renamed | Copies XML, so every object can be pasted. | Copies journal lines. An object whose line cannot be renamed (some lines of a spreadsheet fill, several outputs defined again) is refused with a message and the clipboard keeps what it had. |
+| System clipboard | Objects stay inside the program; the text from the Algebra view is a separate command. | A copy also places the definitions of the copied objects, at most 64 kB, on the system clipboard, because the window system reports a paste only when that clipboard holds text. Text that another program placed there is not pasted as objects: the paste takes the last copied objects. |
+| Groups, mind maps, macros | `addSubGeos` follows groups and mind maps; the macros of copied objects go along to another document. | The port has none of them. |
+| Delete with a fixed cell among the dependents | `removeOrSetUndefinedIfHasFixedDescendent` leaves such an object undefined. A fixed object that is no cell is deleted. | The object and its dependents are deleted. A selected fixed cell stays, as in the reference. |
+| Order of the selection | A list in the order of selecting. | A set, and the last selected object. Commands on several objects go in the order of the construction, which decides the order of the labels of the copies. |
+| Tab | Moves through the objects, then through the components of the window by its own traversal. | Moves through the objects in the order of the Algebra view (`tabOrder` while it is closed); past the end nothing is selected and the key goes to the buttons of the window. |
+| Shortcuts while the spreadsheet has the focus | The spreadsheet takes its own keys. | The spreadsheet takes copy, cut, paste and Delete while its cells have the focus; the other shortcuts stay general. |
+| F2, F4 | F2 opens the definition editor of any object, F4 takes any value. | F2 opens the editor that exists, the one of a free point. F4 takes numbers, points and Booleans. |
+| F3 and F5 | Insert the definition or the label into the focused input. | The same, into the input row; a definition the input row cannot read back stays out. |
+| Ctrl+V with an Office equation on the system clipboard | Also reads the equation as input (`tryPasteEquation`). | Pastes objects only. |
+| Plain F | Nothing. | Fits the view to the construction, a key of this port. |
+
+### Shortcuts and menu rows of the reference that do nothing here
+
+The table `SHORTCUTS` in `crates/geo-app-core/src/shortcuts.rs` lists every shortcut
+of `GlobalKeyDispatcher`, `GlobalKeyDispatcherD` and the menus; these wait for their
+feature.
+
+| Shortcut or row | Missing feature |
+| --- | --- |
+| Ctrl+Tab, Ctrl+Shift+Tab | Keyboard focus of the views |
+| F1 | Tool help |
+| F9, Ctrl+R | Recomputing every object with new random numbers |
+| Shift+F10, context menu key | Context menu of an object or the view |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Font size of the window and black-white drawing |
+| Ctrl+Shift+1, Ctrl+Shift+2 | Second graphics view |
+| Ctrl+Shift+3 | 3D graphics view (out of scope) |
+| Ctrl+Shift+B | Copying the document as Base64 |
+| Ctrl+Shift+C; Edit, Graphics View to Clipboard | Copying the view as an image |
+| Ctrl+Shift+D | Selection allowed for every object at once |
+| Ctrl+Shift+M, Ctrl+Shift+T, Ctrl+Shift+U, Ctrl+Shift+W | Export of the view |
+| Ctrl+N, Ctrl+Shift+N, Ctrl+Shift+Alt+N | Several document windows |
+| Ctrl+O | Opening a file from the window |
+| Ctrl+P | Printing |
+| Ctrl+Shift+P | Probability calculator |
+| Ctrl+W, Alt+F4 | Closing the window from the application |
+| . on a selected object | Object menu of the Algebra view |
+| Edit, Insert Image from File | The image tool places images |
+| Edit, Insert Image from Clipboard | Reading an image from the system clipboard |
+
+
 ## Golden corpus gap families
 
 Each row lists the corpus IDs sharing a reason. The default ledger also covers the CAS cases that differ in builds without the Giac backend. The ledger pins the individual snapshot positions.
@@ -1079,7 +1132,7 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:3224`, `commands/CommandsTest.java:3225` | **unsupported-command.** the kernel refuses the input: unknown command `PlaneBisector` |
 | `commands/CommandsTest.java:3282`, `commands/CommandsTest.java:3283` | **unsupported-command.** the kernel refuses the input: unknown command `PerpendicularPlane` |
 | `commands/CommandsTest.java:3324` | **text-formatting.** values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x + y = 1` |
-| `commands/CommandsTest.java:3332` | **unsupported-command.** the kernel refuses the input: unknown command `Polygon` |
+| `commands/CommandsTest.java:3332` | **redefine.** the kernel refuses the input: object `f` already exists, a side of the regular polygon of the step before, which GeoGebra leaves without a label |
 | `commands/CommandsTest.java:3363` | **unsupported-command.** the kernel refuses the input: unknown command `Polynomial` |
 | `commands/CommandsTest.java:3439`, `commands/CommandsTest.java:3442` | **unsupported-command.** the kernel refuses the input: the command needs a list of numbers |
 | `commands/CommandsTest.java:3441` | **unsupported-command.** the kernel refuses the input: unknown command `Product` |
@@ -1123,7 +1176,6 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:4665`, `commands/CommandsTest.java:4666` | **unsupported-command.** the kernel refuses the input: unknown command `Type` |
 | `commands/CommandsTest.java:4752` | **unsupported-command.** the kernel refuses the input: `UnitVector` does not take 3 argument(s) |
 | `commands/CommandsTest.java:4811` | **unsupported-command.** the kernel refuses the input: unknown command `UpperSum` |
-| `commands/CommandsTest.java:4839` | **unsupported-command.** the kernel refuses the input: unknown command `Vertex` |
 | `commands/CommandsTest.java:4872` | **unsupported-command.** the kernel refuses the input: unknown command `Zip` |
 | `commands/CommandsTest.java:4911` | **unsupported-command.** the kernel refuses the input: unknown command `ZProportionTest` |
 | `commands/CommandsTest.java:4916`, `commands/CommandsTest.java:4917` | **unsupported-command.** the kernel refuses the input: unknown command `ZMeanTest` |

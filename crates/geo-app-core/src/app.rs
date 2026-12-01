@@ -191,6 +191,15 @@ pub struct App {
     /// Where the preferences are kept, if the window was given a place.
     pub preferences: Option<crate::preferences::Store>,
     pub property_selection: std::collections::BTreeSet<String>,
+    /// The copied objects; a document that is loaded leaves them.
+    pub clipboard: Option<crate::workbench::clipboard::Clipboard>,
+    /// The last press was in the spreadsheet: the clipboard and the keys of
+    /// the selected objects are the spreadsheet's.
+    pub spreadsheet_focus: bool,
+    /// How often the traces were erased by hand.
+    pub trace_erasures: u64,
+    /// Reused storage for the selected objects of a frame.
+    pub selection_buffer: Vec<Id>,
     /// The text of the number dialog.
     pub number_text: String,
     pub control_fields: [String; 3],
@@ -247,6 +256,8 @@ pub struct App {
     /// The zoom factor the keyboard asked for (Ctrl + plus / minus), about
     /// the last pointer position (spec D14).
     pub key_zoom: Option<f64>,
+    /// How the keyboard asked to move or stretch the view.
+    pub key_view: Option<crate::shortcuts::KeyView>,
     /// A text field had the keyboard in the previous frame.
     pub was_typing: bool,
     /// The undo depth the last key on the selected objects left, while keys
@@ -395,6 +406,10 @@ impl App {
             options: None,
             preferences: None,
             property_selection: Default::default(),
+            clipboard: None,
+            spreadsheet_focus: false,
+            trace_erasures: 0,
+            selection_buffer: Vec::new(),
             number_text: String::new(),
             control_fields: Default::default(),
             control_focus: false,
@@ -423,6 +438,7 @@ impl App {
             axis: None,
             rectangle: None,
             key_zoom: None,
+            key_view: None,
             was_typing: false,
             key_run: None,
             animation_export: None,
@@ -569,21 +585,7 @@ impl App {
         true
     }
 
-    /// The labels of the selected objects, in construction order.
-    pub fn selected_labels(&self) -> Vec<String> {
-        let c = self.wb.construction();
-        let mut ids: Vec<Id> = self
-            .property_selection
-            .iter()
-            .filter_map(|label| c.id(label))
-            .chain(self.wb.selected.filter(|id| id.index() < c.len()))
-            .collect();
-        ids.sort_unstable();
-        ids.dedup();
-        ids.into_iter().map(|id| c.label(id).to_owned()).collect()
-    }
-
-    fn prune_property_selection(&mut self) {
+    pub(crate) fn prune_property_selection(&mut self) {
         let c = self.wb.construction();
         self.property_selection
             .retain(|label| c.id(label).is_some());

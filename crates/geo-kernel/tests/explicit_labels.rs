@@ -189,3 +189,32 @@ fn the_error_of_a_nested_command_is_the_error_of_the_line() {
         assert_eq!(c.len(), before, "{line}");
     }
 }
+
+#[test]
+fn a_polygon_takes_the_stated_labels_of_its_sides() {
+    let mut c = Construction::new();
+    for line in ["A = (0, 0)", "B = (4, 0)", "C = (0, 3)"] {
+        exec(&mut c, line).unwrap();
+    }
+    let before = c.len();
+    let made = exec(&mut c, "{p, mine, x_{3}, c} = Polygon(A, B, C)").unwrap();
+    let labels: Vec<&str> = (before..c.len())
+        .map(|i| c.label(c.ids().nth(i).unwrap()))
+        .collect();
+    assert_eq!(labels, ["p", "mine", "x_{3}", "c"]);
+    assert_eq!(made, c.id("p"));
+    // A label that is taken, stated twice or missing leaves nothing behind.
+    for line in [
+        "{q, mine, u, v} = Polygon(A, B, C)",
+        "{q, u, u, v} = Polygon(A, B, C)",
+        "{q, u, v} = Polygon(A, B, C)",
+        "{q, u, v, 7} = Polygon(A, B, C)",
+    ] {
+        let len = c.len();
+        assert!(exec(&mut c, line).is_err(), "{line}");
+        assert_eq!(c.len(), len, "{line}");
+        assert!(c.id("q").is_none(), "{line}");
+    }
+    // The labels that were given up are free again.
+    exec(&mut c, "a = 2").unwrap();
+}

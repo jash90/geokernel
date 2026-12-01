@@ -201,7 +201,7 @@ pub(super) fn paint(
                     painter.galley(at + eframe::egui::vec2(0.7, 0.0), galley.clone(), color);
                 }
             }
-            let highlight = if scene.selected == Some(id) {
+            let highlight = if scene.is_selected(id) {
                 0.75
             } else if scene.hovered == Some(id) {
                 0.35
