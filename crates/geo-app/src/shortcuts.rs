@@ -90,6 +90,7 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
     let taken = keys_taken(app, ctx);
     let mut chords = Vec::new();
     let mut clipboard = Vec::new();
+    let mut image = None;
     let selected = app.has_selection();
     let spreadsheet = in_spreadsheet(app);
     ctx.input_mut(|input| {
@@ -99,7 +100,12 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
             let action = match event {
                 Event::Copy if !shift => Some(Action::Copy),
                 Event::Cut => Some(Action::Cut),
-                Event::Paste(_) | Event::PasteImage(_) => Some(Action::Paste),
+                Event::Paste(_) => Some(Action::Paste),
+                // A copy of objects leaves a text: the image is newer.
+                Event::PasteImage(pasted) if !spreadsheet => {
+                    image = Some(pasted.clone());
+                    return false;
+                }
                 _ => None,
             };
             if let Some(action) = action {
@@ -114,6 +120,10 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
             let Some(action) = shortcuts::action(chord, selected) else {
                 return true;
             };
+            // A held key opens one window.
+            if action == Action::NewWindow && matches!(event, Event::Key { repeat: true, .. }) {
+                return false;
+            }
             let clipboard = matches!(action, Action::Copy | Action::Cut | Action::Paste);
             let bare = !chord.ctrl && chord.key != Key::Escape;
             // The row that is about to take the focus takes the key with it.
@@ -126,6 +136,9 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
             false
         });
     });
+    if let Some(image) = image {
+        crate::files::paste_image(app, &image);
+    }
     for action in clipboard {
         run_action(app, ctx, action);
     }
@@ -144,7 +157,7 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
 /// Runs an action and what the window does for it.
 fn run_action(app: &mut App, ctx: &egui::Context, action: Action) -> bool {
     if action == Action::Save {
-        app.save_path = Some(crate::app::default_save_path(app.source_path.as_deref()));
+        crate::files::save(app);
         return true;
     }
     let done = app.run_action(action);
@@ -161,6 +174,10 @@ fn run_action(app: &mut App, ctx: &egui::Context, action: Action) -> bool {
 pub fn edit_menu(app: &mut App, ui: &mut egui::Ui) {
     let mac = ui.ctx().os().is_mac();
     for row in shortcuts::EDIT_MENU {
+        if matches!(row, Some((Action::Properties, _))) {
+            crate::files::image_rows(app, ui);
+            ui.separator();
+        }
         let Some((action, keys)) = *row else {
             ui.separator();
             continue;

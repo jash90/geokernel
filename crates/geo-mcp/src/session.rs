@@ -1,9 +1,9 @@
 //! One headless window and the tools that drive it. Every tool that stands
 //! for a user action turns it into what a platform layer sends (egui
-//! events, touches through egui-winit's emulation, a dropped file) and runs
-//! it frame by frame through the window's own frame loop. Three tools set
-//! state directly instead: `reset` (a new window), `resize` (a new window
-//! size for the next frames) and `set_view` (the camera).
+//! events, touches through egui-winit's emulation) and runs it frame by
+//! frame through the window's own frame loop. Four tools set state directly
+//! instead: `reset` (a new window), `resize` (a new window size for the next
+//! frames), `open` (the document) and `set_view` (the camera).
 
 use crate::limits::{
     MAX_COORD, MAX_DOCUMENT, MAX_DT, MAX_EVENTS, MAX_FRAMES, MAX_TEXT, SETTLE_MAX,
@@ -419,7 +419,7 @@ impl Session {
         if let Some((_, bytes)) = &scratch {
             std::fs::write(&path, bytes).map_err(|e| format!("cannot stage the document: {e}"))?;
         }
-        self.h.drop_files(DT, vec![path]);
+        self.h.open_file(DT, &path);
         self.keep_commands();
         self.settle();
         if let Some((dir, _)) = scratch {

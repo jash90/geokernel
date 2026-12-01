@@ -607,7 +607,7 @@ are recorded from the reference (`harness.sh protocol`,
 
 | Area | GeoGebra | geokernel | Reason |
 | --- | --- | --- | --- |
-| Preferences | Kept in a place of their own for every user. They include the size and place of the window and the second graphics view. | Kept in the directory given with `--preferences`, without the size, the place and the second view. Without the flag nothing is read or saved. | The application has no settings directory yet. |
+| Preferences | Kept in a place of their own for every user. They include the size and place of the window and the second graphics view. | Kept in the directory given with `--preferences`, without the size, the place and the second view; the list of recent files is `recent.txt` in it. Without the flag nothing is read or saved. | The application has no settings directory yet. |
 | Labels of new objects | The automatic choice looks at whether the algebra view is open. | It is as with the algebra view open. | The choice is stored in the document, not in the window. |
 | Default styles | Also hold the bounds of a slider and the kind of a button. A number that becomes a slider later takes the style of a slider. A boolean without a check box has its colour. | Hold the styles the inspector can set. The bounds of a slider, numbers that become sliders later and booleans without a check box take none. | The kernel draws none of these from a style. |
 | Colour of a side | A side of a polygon is created with the polygon. | A segment between two neighbouring vertices of a polygon has the colour of the polygon, also when it was made alone. | Sides are recognised by their end points. |
@@ -660,8 +660,8 @@ cases; its table `PARTLY` names the five cases below that differ in one column.
 | Labels that differ in braces (`clipboard-into-intersection`) | `S_1` and `S_{1}` can be two objects of a document that got one by a paste. | They name one object, so the copy takes the next index. |
 | Copied list of numbers (`clipboard-numbers-list`) | A list that is not drawn is written as hidden. | The copy keeps the state of its original. Neither is drawn. |
 | Copy that cannot be renamed | Copies XML, so every object can be pasted. | Copies journal lines. An object whose line cannot be renamed (some lines of a spreadsheet fill, several outputs defined again) is refused with a message and the clipboard keeps what it had. |
-| System clipboard | Objects stay inside the program; the text from the Algebra view is a separate command. | A copy also places the definitions of the copied objects, at most 64 kB, on the system clipboard, because the window system reports a paste only when that clipboard holds text. Text that another program placed there is not pasted as objects: the paste takes the last copied objects. |
-| Groups, mind maps, macros | `addSubGeos` follows groups and mind maps; the macros of copied objects go along to another document. | The port has no groups and mind maps. The custom tools of copied objects stay in their document. |
+| System clipboard | Objects stay inside the program; the text from the Algebra view is a separate command. | A copy also places the definitions of the copied objects, at most 64 kB, on the system clipboard, because the window system reports a paste only when that clipboard holds text. Text that another program placed there is not pasted as objects: the paste takes the last copied objects. An image there without a text was copied later than the objects, so Ctrl+V inserts it outside the spreadsheet; in the reference only the menu row does. |
+| Groups, mind maps | `addSubGeos` follows groups and mind maps. | The port has neither. |
 | Delete with a fixed cell among the dependents | `removeOrSetUndefinedIfHasFixedDescendent` leaves such an object undefined. A fixed object that is no cell is deleted. | The object and its dependents are deleted. A selected fixed cell stays, as in the reference. |
 | Order of the selection | A list in the order of selecting. | A set, and the last selected object. A copy, F2, F3, F4, F5 and the arrow keys take the objects in the order of the construction, which decides the order of the labels of the copies; Tab and Delete go on from the object selected last. |
 | Tab | Moves through the objects, then through the components of the window by its own traversal. | Moves through the objects in the order of the Algebra view (`tabOrder` while it is closed); past the end nothing is selected and the key goes to the buttons of the window. |
@@ -675,7 +675,8 @@ cases; its table `PARTLY` names the five cases below that differ in one column.
 
 The table `SHORTCUTS` in `crates/geo-app-core/src/shortcuts.rs` lists every shortcut
 of `GlobalKeyDispatcher`, `GlobalKeyDispatcherD` and the menus; these wait for their
-feature.
+feature. Ctrl+Shift+Alt+N is not in the table: in the code of the reference its Alt
+branch is never reached, so the keys have no behaviour of their own.
 
 | Shortcut or row | Missing feature |
 | --- | --- |
@@ -689,15 +690,29 @@ feature.
 | Ctrl+Shift+C; Edit, Graphics View to Clipboard | Copying the view as an image |
 | Ctrl+Shift+D | Selection allowed for every object at once |
 | Ctrl+Shift+M, Ctrl+Shift+T, Ctrl+Shift+U, Ctrl+Shift+W | Export of the view |
-| Ctrl+N, Ctrl+Shift+N, Ctrl+Shift+Alt+N | Several document windows |
-| Ctrl+O | Opening a file from the window |
 | Ctrl+P | Printing |
 | Ctrl+Shift+P | Probability calculator |
-| Ctrl+W, Alt+F4 | Closing the window from the application |
 | . on a selected object | Object menu of the Algebra view |
-| Edit, Insert Image from File | The image tool places images |
-| Edit, Insert Image from Clipboard | Reading an image from the system clipboard |
 
+## Files and windows
+
+| Area | Reference | geokernel | Reason |
+| --- | --- | --- | --- |
+| Windows | Every window is a frame of one program. | The same: one process, every window has its own document and they share the copied objects and the recent files. A release build on macOS takes 110.8 MB with one window, 113.3 MB with two and 115.0 MB with three, and no processor time while idle. | A process for every window would take about 111 MB each and messages between them for the copied objects, for files that are open already, for the numbers of the windows and for Close All. |
+| Closing the first window | Like any other. | The next document moves into its place: the size and position go with it. On Wayland the position cannot be set. | Closing the first window of the window system ends the program. |
+| Title | The file; without one the name of the program, and its number when there are several windows. | The same, with a `*` in front while there are unsaved changes. | The mark was asked for. |
+| Unsaved changes | Every stored undo point and some settings set the mark (`setUnsaved`); undo and redo do not. | Every change of the place in the undo history does, also by undo and redo, and so do the axes, the grid, the options and the arrangement of the panels. A document without objects and CAS rows is saved. | Undo after a save leaves another document than the file holds. |
+| Save | Writes over the file of the document without a question. | Does so only for a file this window has written; otherwise Save As opens with the path of the file and asks before it replaces it. The file is replaced in one step. A document with import losses cannot be saved. | What is written leaves out the JavaScript library and blocks scripts. |
+| Recent files | The list of eight is written when a window closes. | It is written whenever it changes, and only with `--preferences`. | Nothing is lost when the program is stopped. |
+| A file that cannot be read | The window has no file any more. | The old document and its file stay. | Nothing of it was replaced. |
+| Open | The file chooser of the system, also for `.html` and `.off`. | A path dialog with one path on a line. The two formats are not read. | There is no file chooser; as for the other files. |
+| Tables and tools (`.csv`, `.txt`, `.dat`, `.ggt`) | Open into the document. | The same, without the question about unsaved changes. | They replace nothing. |
+| Next file of the folder (Ctrl+Shift+N) | The order of the operating system; with several windows the keys would go round the windows, but that code is not reached. | The order of the names; the first file after the last and without a file. With several windows nothing. | The order of a folder is not fixed. |
+| Quit from the macOS menu | Asks for every window. | Ends the program without a question. Closing the windows asks. | The menu of the window library ends the program itself. |
+| Place of dropped images | The lower quarters of the active view, wherever the pointer is. | The same. | The window library does not tell where a file is dropped. |
+| Inserted images | No undo step. PNG, JPEG, GIF, BMP and SVG. | One undo step. PNG, JPEG and GIF within the limits of the Image tool. | A change can be taken back. The kernel reads three formats. |
+| Edit, Insert Image from Clipboard | Enabled while the clipboard holds an image. | Always enabled; a message says when there is none. An image that comes with a text is not seen. | The window library gives the text in that case. |
+| Alt+F4, Ctrl+W | Alt+F4 closes the window, Ctrl+W and Ctrl+F4 close all (`exitAll`). Close All asks about one unsaved document after another. | The same keys and rows. All the questions are open at once, each in its window; Cancel keeps its window. | A question belongs to its window. |
 
 ## Golden corpus gap families
 

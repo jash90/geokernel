@@ -33,12 +33,13 @@ fn main() -> eframe::Result {
             std::process::exit(2);
         }
     };
-    let (script, touch, preferences) = match command {
+    let (script, more, touch, preferences) = match command {
         cli::Command::Run {
             script,
+            more,
             touch,
             preferences,
-        } => (script, touch, preferences.map(Store::new)),
+        } => (script, more, touch, preferences.map(Store::new)),
         cli::Command::ExportAnimation { script, export } => {
             let mut wb = Workbench::default();
             let result = cli::load_into(&mut wb, &script)
@@ -88,8 +89,8 @@ fn main() -> eframe::Result {
     };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("geokernel")
-            .with_inner_size([1400.0, 900.0]),
+            .with_title(geo_app::TITLE)
+            .with_inner_size(geo_app::SIZE),
         renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };
@@ -104,8 +105,9 @@ fn main() -> eframe::Result {
             };
             Ok(Box::new(
                 Window::new(cc, wb, load_error, metrics)
+                    .with_preferences(preferences)
                     .with_source_path(source_path)
-                    .with_preferences(preferences),
+                    .with_windows(&more),
             ))
         }),
     )

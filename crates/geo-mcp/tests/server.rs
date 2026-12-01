@@ -1222,6 +1222,29 @@ fn files_open_by_path_and_odd_paths_are_refused() {
 }
 
 #[test]
+fn a_changed_document_is_replaced_and_read_again_without_a_question() {
+    let path = std::env::temp_dir().join(format!("geokernel-reopen-{}.geo", std::process::id()));
+    let mut s = Server::new();
+    for (text, count) in [("A = (1, 1)", 1), ("A = (1, 1)\nB = (2, 2)", 2)] {
+        std::fs::write(&path, text).unwrap();
+        let st = call(&mut s, "open", json!({ "path": path }));
+        assert_eq!(objects(&st).len(), count);
+        call(&mut s, "type_line", json!({"text": "C = (3, 3)"}));
+        call(
+            &mut s,
+            "input",
+            json!({"frames": [{"events": [
+                {"type": "key", "key": "Escape"},
+            ]}, {"events": []}, {"events": [
+                {"type": "key", "key": "O", "modifiers": ["command"]},
+            ]}, {"events": []}]}),
+        );
+        assert!(s.session.headless().app.files.asking());
+    }
+    std::fs::remove_file(&path).unwrap();
+}
+
+#[test]
 fn oversized_input_is_refused_before_anything_runs() {
     let mut s = Server::new();
     let frames = state(&mut s)["frames"].clone();

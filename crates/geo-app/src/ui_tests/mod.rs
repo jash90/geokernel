@@ -14,6 +14,7 @@ use geo_kernel::kernel::Value;
 mod chrome;
 mod clipboard;
 mod custom_tools;
+mod files;
 mod fit_line;
 mod gestures;
 mod ggbscript;

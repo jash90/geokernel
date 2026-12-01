@@ -46,14 +46,7 @@ impl Store {
 
     /// The saved preferences. What is missing or damaged is the program's.
     pub fn load(&self) -> Preferences {
-        let read = |name: &str| -> Option<String> {
-            let path = self.0.join(name);
-            let meta = std::fs::metadata(&path).ok()?;
-            if !meta.is_file() || meta.len() > MAX_BYTES {
-                return None;
-            }
-            std::fs::read_to_string(path).ok()
-        };
+        let read = |name: &str| read(&self.0.join(name));
         let (program, document) = read(OPTIONS_FILE)
             .and_then(|xml| geo_import::options::read_preferences(&xml).ok())
             .unwrap_or_default();
@@ -79,8 +72,17 @@ impl Store {
     }
 }
 
+/// The text of a file that is not too big.
+pub(crate) fn read(path: &Path) -> Option<String> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > MAX_BYTES {
+        return None;
+    }
+    std::fs::read_to_string(path).ok()
+}
+
 /// Replaces a file in one step, so that a crash leaves the old one.
-fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub(crate) fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let partial = path.with_extension("partial");
     std::fs::write(&partial, bytes)?;
     std::fs::rename(&partial, path)

@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 pub const MAX_ASSET_BYTES: u64 = 16 << 20;
-const MAX_DIMENSION: u32 = 4096;
+pub const MAX_DIMENSION: u32 = 4096;
 const MAX_RASTER_MEMORY: u64 = 128 << 20;
 
 const MAX_ASSET_ENTRIES: usize = 4096;

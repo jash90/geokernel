@@ -102,7 +102,7 @@ pub fn tools() -> Vec<Json> {
                 "rules": {"enum": ["ours", "reference"]},
                 "script": {"type": "string", "description": "A geokernel script to start with."}
             }), &[])),
-        def("open", "Opens a document as dropping a file on the window does: a file path, inline script text, or file bytes as base64 (a .ggb). `name` gives the format by its extension.",
+        def("open", "Opens a document in place of the present one, saved or not: a file path, inline script text, or file bytes as base64 (a .ggb). `name` gives the format by its extension.",
             object_schema(json!({
                 "path": {"type": "string"}, "text": {"type": "string"}, "base64": {"type": "string"},
                 "name": {"type": "string", "description": "File name; default inline.geo for text, inline.ggb for base64."}

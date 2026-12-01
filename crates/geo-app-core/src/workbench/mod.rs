@@ -1052,6 +1052,11 @@ impl Workbench {
         self.undo.can_redo()
     }
 
+    /// The identity of the present state of the document.
+    pub(crate) fn undo_position(&self) -> u64 {
+        self.undo.position()
+    }
+
     /// The undo and redo steps held.
     pub fn undo_depth(&self) -> (usize, usize) {
         self.undo.depth()
@@ -1811,6 +1816,7 @@ mod editor;
 mod file;
 #[cfg(test)]
 mod fill_tests;
+mod images;
 pub mod keys;
 mod options;
 mod pen_trace;

@@ -9,9 +9,9 @@ a release and a press in one frame therefore behave as they do on screen.
 
 The server feeds the window what egui-winit feeds it: events, the clock, the
 window size in points, the pixels per point, focus, the viewport info (never
-full screen) and dropped files. Three tools set state directly instead:
-`reset` (a new window), `resize` (a new size for the next frames) and
-`set_view` (the camera). Viewport commands the window issues, such as full
+full screen). Four tools set state directly instead: `reset` (a new window),
+`resize` (a new size for the next frames), `open` (the document, whose
+unsaved changes are lost) and `set_view` (the camera). Viewport commands the window issues, such as full
 screen, are reported in `viewport_commands` and not carried out.
 
 The window code is shared through the `headless` feature of `geo-app`, which
@@ -131,7 +131,7 @@ A position can be given three ways:
 Optional `dx` and `dy` move any of these by that many points. In `input`,
 the `modifiers` of a `down`, `up` or `wheel` event go on that event only; a
 `modifiers` event changes the held keys (a `key` event and `click` do both).
-A dropped file is the `open` tool. Touch events go
+Touch events go
 through egui-winit's touch-to-pointer emulation unless `raw` is set, so a
 touch window behaves as it does on a phone.
 

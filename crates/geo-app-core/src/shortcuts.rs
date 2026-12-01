@@ -13,6 +13,7 @@
 
 use crate::app::{App, ViewRequest};
 use crate::dock;
+use crate::files::{Next, Request};
 use crate::options::Opt;
 use geo_kernel::{Id, Value};
 
@@ -72,7 +73,7 @@ impl Chord {
         self
     }
 
-    const fn alt(mut self) -> Chord {
+    pub const fn alt(mut self) -> Chord {
         self.alt = true;
         self
     }
@@ -139,8 +140,16 @@ pub enum Action {
     ZoomOut,
     /// Shows or hides a panel of the window (`crate::dock`).
     TogglePanel(i32),
-    /// Opens the Save As dialog; the window does it.
+    /// Saves the document; the window does it.
     Save,
+    NewWindow,
+    OpenFile,
+    /// The next file of the folder, in the only window.
+    NextFile,
+    /// Closes every window (`exitAll`).
+    CloseAll,
+    /// Closes this window.
+    CloseWindow,
     /// Moves the view: fractions of its width and height.
     PanView,
     /// Stretches one axis.
@@ -203,7 +212,6 @@ use Status::{Does, Missing, Selected};
 
 const FONT: &str = "font size of the window and black-white drawing";
 const EXPORT: &str = "export of the view";
-const WINDOWS: &str = "several document windows";
 const RECOMPUTE: &str = "recomputing every object with new random numbers";
 const CONTEXT: &str = "context menu of an object or the view";
 
@@ -279,10 +287,9 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::ctrl('L').shift(), Does(TogglePanel(dock::PROTOCOL))),
     any(Chord::ctrl('M'), Does(StandardView)),
     any(Chord::ctrl('M').shift(), Missing(EXPORT)),
-    any(Chord::ctrl('N'), Missing(WINDOWS)),
-    any(Chord::ctrl('N').shift(), Missing(WINDOWS)),
-    any(Chord::ctrl('N').shift().alt(), Missing(WINDOWS)),
-    any(Chord::ctrl('O'), Missing("opening a file from the window")),
+    any(Chord::ctrl('N'), Does(NewWindow)),
+    any(Chord::ctrl('N').shift(), Does(NextFile)),
+    any(Chord::ctrl('O'), Does(OpenFile)),
     any(Chord::ctrl('P'), Missing("printing")),
     any(Chord::ctrl('P').shift(), Missing("probability calculator")),
     any(Chord::ctrl('Q'), Does(SelectAncestors)),
@@ -296,10 +303,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::ctrl('T').shift(), Missing(EXPORT)),
     any(Chord::ctrl('U').shift(), Missing(EXPORT)),
     any(Chord::ctrl('V'), Does(Paste)),
-    any(
-        Chord::ctrl('W'),
-        Missing("closing the window from the application"),
-    ),
+    any(Chord::ctrl('W'), Does(CloseAll)),
     any(Chord::ctrl('W').shift(), Missing(EXPORT)),
     any(Chord::ctrl('X'), Does(Cut)),
     any(Chord::ctrl('Y'), Does(Redo)),
@@ -308,9 +312,15 @@ pub const SHORTCUTS: &[Shortcut] = &[
     any(Chord::ctrl('+'), Does(ZoomIn)),
     any(Chord::ctrl('='), Does(ZoomIn)),
     any(Chord::ctrl('-'), Does(ZoomOut)),
+    any(Chord::plain(F(4)).alt(), Does(CloseWindow)),
     any(
-        Chord::plain(F(4)).alt(),
-        Missing("closing the window from the application"),
+        Chord {
+            key: F(4),
+            ctrl: true,
+            shift: false,
+            alt: false,
+        },
+        Does(CloseAll),
     ),
     // handleSelectedGeosKeys
     selected(F(2), Does(EditDefinition)),
@@ -396,14 +406,8 @@ pub fn caption(action: Action) -> Option<&'static str> {
 }
 
 /// Rows of the reference's Edit menu without a counterpart.
-pub const MISSING_ROWS: &[(&str, &str)] = &[
-    ("Graphics View to Clipboard", "copying the view as an image"),
-    ("Insert Image from File", "the image tool places images"),
-    (
-        "Insert Image from Clipboard",
-        "reading an image from the system clipboard",
-    ),
-];
+pub const MISSING_ROWS: &[(&str, &str)] =
+    &[("Graphics View to Clipboard", "copying the view as an image")];
 
 /// A change of the view the keyboard asked for; the drawing applies it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -612,6 +616,12 @@ impl App {
             ZoomIn => self.key_zoom = Some(crate::camera::KEY_ZOOM_FACTOR),
             ZoomOut => self.key_zoom = Some(1.0 / crate::camera::KEY_ZOOM_FACTOR),
             TogglePanel(panel) => self.toggle_panel(panel),
+            NewWindow => self.files.requests.push(Request::NewWindow),
+            OpenFile => self.ask_to_save(Next::AskForFiles),
+            NextFile if self.files.other_windows > 0 => return false,
+            NextFile => self.ask_to_save(Next::NextInFolder),
+            CloseAll => self.files.requests.push(Request::CloseAll),
+            CloseWindow => self.ask_to_save(Next::Close),
             // The window knows the path a document is saved to.
             Save | PanView | StretchView => return false,
         }

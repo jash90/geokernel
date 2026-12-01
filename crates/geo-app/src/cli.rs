@@ -5,7 +5,7 @@ use crate::workbench::Workbench;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb] | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept\n  --exportAnimation=file.gif --slider=name [--delay=ms] [--loop=false]  write an animated GIF of the file and exit";
+pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb]... | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept\n  --exportAnimation=file.gif --slider=name [--delay=ms] [--loop=false]  write an animated GIF of the file and exit";
 
 /// What the command line asked for.
 #[derive(Debug, PartialEq, Eq)]
@@ -13,6 +13,8 @@ pub enum Command {
     /// Open the window, optionally loading a script.
     Run {
         script: Option<PathBuf>,
+        /// More files, each in a window of its own.
+        more: Vec<PathBuf>,
         /// Use the touch profile (larger targets) instead of the mouse one.
         touch: bool,
         /// The directory with the preferences.
@@ -35,6 +37,7 @@ const DEFAULT_DELAY: u32 = 10;
 /// Unicode.
 pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, String> {
     let mut script = None;
+    let mut more = Vec::new();
     let mut touch = false;
     let mut preferences = None;
     let mut options = ExportOptions::default();
@@ -52,13 +55,16 @@ pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, 
             Some(a) if a.starts_with('-') && a.len() > 1 => {
                 return Err(format!("unknown option `{a}`"));
             }
-            _ if script.is_some() => return Err("expected at most one script path".into()),
+            _ if script.is_some() => more.push(PathBuf::from(arg)),
             _ => script = Some(PathBuf::from(arg)),
         }
     }
     // without both options the window opens (`checkCommandLineExport`)
     if let (Some(target), Some(slider)) = (options.target, options.slider) {
         let script = script.ok_or("--exportAnimation needs a file to open")?;
+        if !more.is_empty() {
+            return Err("--exportAnimation takes one file".into());
+        }
         let target = PathBuf::from(target);
         let gif = |e: &std::ffi::OsStr| e.eq_ignore_ascii_case("gif");
         if !target.extension().is_some_and(gif) {
@@ -74,6 +80,7 @@ pub fn parse_args<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, 
     }
     Ok(Command::Run {
         script,
+        more,
         touch,
         preferences,
     })
@@ -146,6 +153,7 @@ mod tests {
             parse(&[]),
             Ok(Command::Run {
                 script: None,
+                more: Vec::new(),
                 touch: false,
                 preferences: None,
             })
@@ -158,6 +166,7 @@ mod tests {
             parse(&["a.geo"]),
             Ok(Command::Run {
                 script: Some(PathBuf::from("a.geo")),
+                more: Vec::new(),
                 touch: false,
                 preferences: None,
             })
@@ -173,6 +182,7 @@ mod tests {
             parse_args([raw.clone()]),
             Ok(Command::Run {
                 script: Some(PathBuf::from(raw)),
+                more: Vec::new(),
                 touch: false,
                 preferences: None,
             })
@@ -185,6 +195,7 @@ mod tests {
             parse(&["--preferences", "dir", "a.geo"]),
             Ok(Command::Run {
                 script: Some(PathBuf::from("a.geo")),
+                more: Vec::new(),
                 touch: false,
                 preferences: Some(PathBuf::from("dir")),
             })
@@ -198,6 +209,7 @@ mod tests {
             parse(&["--touch", "a.geo"]),
             Ok(Command::Run {
                 script: Some(PathBuf::from("a.geo")),
+                more: Vec::new(),
                 touch: true,
                 preferences: None,
             })
@@ -206,6 +218,7 @@ mod tests {
             parse(&["--touch"]),
             Ok(Command::Run {
                 script: None,
+                more: Vec::new(),
                 touch: true,
                 preferences: None,
             })
@@ -262,8 +275,23 @@ mod tests {
     }
 
     #[test]
-    fn extra_paths_and_unknown_options_are_errors() {
-        assert!(parse(&["a.geo", "b.geo"]).is_err());
+    fn more_paths_open_more_windows() {
+        let more = vec![PathBuf::from("b.geo"), PathBuf::from("c.ggb")];
+        assert_eq!(
+            parse(&["a.geo", "b.geo", "--touch", "c.ggb"]),
+            Ok(Command::Run {
+                script: Some(PathBuf::from("a.geo")),
+                more,
+                touch: true,
+                preferences: None,
+            })
+        );
+        let export = ["--exportAnimation=a.gif", "--slider=a", "a.geo", "b.geo"];
+        assert!(parse(&export).is_err(), "one file");
+    }
+
+    #[test]
+    fn unknown_options_are_errors() {
         assert!(parse(&["--nope"]).unwrap_err().contains("--nope"));
     }
 

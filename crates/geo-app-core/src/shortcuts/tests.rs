@@ -186,6 +186,30 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                 assert!(press(&mut app, row.chord));
                 assert_eq!(app.shows_panel(panel), shown);
             }
+            NewWindow | CloseAll => {
+                assert!(press(&mut app, row.chord));
+                let wanted = match action {
+                    NewWindow => Request::NewWindow,
+                    _ => Request::CloseAll,
+                };
+                assert_eq!(app.files.requests, [wanted]);
+            }
+            OpenFile | NextFile | CloseWindow => {
+                let wanted = match action {
+                    OpenFile => Next::AskForFiles,
+                    NextFile => Next::NextInFolder,
+                    _ => Next::Close,
+                };
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.files.due.take(), Some(wanted.clone()));
+                app.document_loaded(None);
+                app.track_changes();
+                app.wb.run_line("C = (0, 0)").unwrap();
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.files.question(), Some(&wanted), "unsaved changes");
+                app.files.other_windows = 1;
+                assert_eq!(press(&mut app, row.chord), action != NextFile);
+            }
             // The window runs it (`ui_tests`).
             Save => assert_eq!(super::action(row.chord, false), Some(Save)),
             PanView | StretchView => {
