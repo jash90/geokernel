@@ -198,17 +198,20 @@ fn labels_allocated_inside_one_run_do_not_collide() {
     );
 }
 
-/// Every pick a tool offers must give lines the kernel accepts.
-#[test]
-fn every_offered_tool_combination_runs_in_the_kernel() {
+/// Runs every sequence of up to three picks the tools offer among the
+/// objects of `script` (and new points), and returns the failures of the
+/// kernel and how many sequences of each tool finished.
+fn run_offered_combinations(
+    script: &str,
+    tools: &[Tool],
+) -> (Vec<String>, std::collections::HashMap<Tool, usize>) {
     use crate::workbench::Workbench;
-    const SCRIPT: &str = "A = (0, 0)\nB = (4, 1)\nC = (1, 3)\nf = Line(A, B)\n\
-                          s = Segment(B, C)\nr = Ray(A, C)\nc = Circle(A, B)\nd = Circle(C, B)\n\
-                          u = Vector(A, C)\n";
     let objects: Vec<(String, Kind)> = {
-        let w = Workbench::from_script(SCRIPT).unwrap();
+        let w = Workbench::from_script(script).unwrap();
         let c = w.construction();
+        // Unnamed inner objects (`\0arg..`) cannot be clicked.
         c.ids()
+            .filter(|&id| !c.label(id).starts_with('\0'))
             .map(|id| (c.label(id).to_owned(), c.kind(id)))
             .collect()
     };
@@ -223,11 +226,11 @@ fn every_offered_tool_combination_runs_in_the_kernel() {
         Some(("P".to_owned(), Kind::Point)),
         Some(("Q".to_owned(), Kind::Point)),
     ];
-    for tool in Tool::all().filter(|t| !t.is_direct()) {
+    for &tool in tools {
         let (script, candidates) = if tool == Tool::Locus {
             (LOCUS_SCRIPT, locus_candidates.as_slice())
         } else {
-            (SCRIPT, candidates.as_slice())
+            (script, candidates.as_slice())
         };
         let n = candidates.len();
         for code in 0..n * n * n {
@@ -300,6 +303,17 @@ fn every_offered_tool_combination_runs_in_the_kernel() {
             }
         }
     }
+    (failures, ran)
+}
+
+/// Every pick a tool offers must give lines the kernel accepts.
+#[test]
+fn every_offered_tool_combination_runs_in_the_kernel() {
+    const SCRIPT: &str = "A = (0, 0)\nB = (4, 1)\nC = (1, 3)\nf = Line(A, B)\n\
+                          s = Segment(B, C)\nr = Ray(A, C)\nc = Circle(A, B)\nd = Circle(C, B)\n\
+                          u = Vector(A, C)\n";
+    let tools: Vec<Tool> = Tool::all().filter(|t| !t.is_direct()).collect();
+    let (failures, ran) = run_offered_combinations(SCRIPT, &tools);
     assert!(
         failures.is_empty(),
         "{} failures:\n{}",
@@ -323,6 +337,213 @@ fn every_offered_tool_combination_runs_in_the_kernel() {
             "{tool:?} never finished"
         );
     }
+}
+
+/// The kinds the reference takes besides lines and circles: conics,
+/// functions, curves, implicit curves and polygons.
+#[test]
+fn the_wider_kinds_of_the_tools_run_in_the_kernel() {
+    const SCRIPT: &str = "A = (5, 5)\nB = (0, 2)\nC = (1, 0)\nf = Line(B, C)\n\
+                          e: x^2 / 9 + y^2 / 4 = 1\nc = Circle((0, 0), 1)\nu = Vector((1, 1))\n\
+                          q(x) = x^2 + 1\nk = Curve(cos(t), sin(t) + 3, t, 0, 6)\n\
+                          m: x^3 + y^3 = 2\np = Polygon((6, 0), (8, 0), (7, 2))\n\
+                          w: y = 7\nl1 = {(1, 1), (2, 3)}\n";
+    let tools = [
+        Tool::Midpoint,
+        Tool::Parallel,
+        Tool::Perpendicular,
+        Tool::Tangents,
+        Tool::Polar,
+        Tool::ReflectCircle,
+        Tool::Distance,
+        Tool::ReflectPoint,
+        Tool::ReflectLine,
+        Tool::Rotate,
+        Tool::Dilate,
+        Tool::Translate,
+    ];
+    let (failures, ran) = run_offered_combinations(SCRIPT, &tools);
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+    for tool in tools {
+        assert!(
+            ran.get(&tool).copied().unwrap_or(0) > 0,
+            "{tool:?} never finished"
+        );
+    }
+}
+
+/// What each widened tool makes from the new kinds.
+#[test]
+fn the_wider_kinds_make_the_reference_commands() {
+    let run = |tool: Tool, picks: &[(&str, Kind)]| -> Vec<String> {
+        let mut s = ToolState::new(tool);
+        let mut last = Outcome::Ignored;
+        for &(label, kind) in picks {
+            assert!(s.accepts_object(label, kind), "{tool:?} refuses {label}");
+            last = s.click(obj(label, kind), (0.0, 0.0), &none);
+        }
+        all_lines(last)
+    };
+    use Kind::*;
+    /// A tool, its picks and the line it makes.
+    type Case<'a> = (Tool, &'a [(&'a str, Kind)], &'a str);
+    let cases: &[Case] = &[
+        (
+            Tool::Parallel,
+            &[("A", Point), ("u", Vector)],
+            "f = Line(A, u)",
+        ),
+        (
+            Tool::Parallel,
+            &[("u", Vector), ("A", Point)],
+            "f = Line(A, u)",
+        ),
+        (
+            Tool::Perpendicular,
+            &[("A", Point), ("u", Vector)],
+            "f = PerpendicularLine(A, u)",
+        ),
+        (Tool::Midpoint, &[("e", Conic)], "A = Center(e)"),
+        (Tool::Midpoint, &[("t1", Polygon)], "A = Centroid(t1)"),
+        (
+            Tool::Tangents,
+            &[("A", Point), ("e", Conic)],
+            "f = Tangent(A, e)",
+        ),
+        (
+            Tool::Tangents,
+            &[("e", Conic), ("g", Line)],
+            "f = Tangent(g, e)",
+        ),
+        (
+            Tool::Tangents,
+            &[("c", Circle), ("e", Conic)],
+            "f = Tangent(c, e)",
+        ),
+        (
+            Tool::Tangents,
+            &[("q", Function), ("A", Point)],
+            "f = Tangent(A, q)",
+        ),
+        (
+            Tool::Tangents,
+            &[("A", Point), ("k", Curve)],
+            "f = Tangent(A, k)",
+        ),
+        (
+            Tool::Tangents,
+            &[("m", ImplicitCurve), ("A", Point)],
+            "f = Tangent(A, m)",
+        ),
+        (
+            Tool::Polar,
+            &[("A", Point), ("e", Conic)],
+            "f = Polar(A, e)",
+        ),
+        (
+            Tool::Polar,
+            &[("e", Conic), ("g", Line)],
+            "f = Diameter(g, e)",
+        ),
+        (
+            Tool::Polar,
+            &[("u", Vector), ("c", Circle)],
+            "f = Diameter(u, c)",
+        ),
+        (
+            Tool::ReflectCircle,
+            &[("g", Line), ("c", Circle)],
+            "g' = Reflect(g, c)",
+        ),
+        (
+            Tool::ReflectCircle,
+            &[("e", Conic), ("c", Circle)],
+            "e' = Reflect(e, c)",
+        ),
+        (
+            Tool::Distance,
+            &[("g", Line), ("h", Line)],
+            "a = Distance(g, h)",
+        ),
+        (Tool::Distance, &[("t1", Polygon)], "a = Perimeter(t1)"),
+        (
+            Tool::ReflectLine,
+            &[("g", Line), ("e", Conic)],
+            "e' = Reflect(e, g)",
+        ),
+        (
+            Tool::ReflectPoint,
+            &[("t1", Polygon), ("A", Point)],
+            "t1' = Reflect(t1, A)",
+        ),
+        (
+            Tool::Translate,
+            &[("e", Conic), ("u", Vector)],
+            "e' = Translate(e, u)",
+        ),
+        (
+            Tool::Translate,
+            &[("l1", List), ("A", Point), ("B", Point)],
+            "l1' = Translate(l1, Vector(A, B))",
+        ),
+        (
+            Tool::Translate,
+            &[("u", Vector), ("v", Vector)],
+            "u' = Translate(u, v)",
+        ),
+    ];
+    for (tool, picks, want) in cases {
+        assert_eq!(run(*tool, picks), [*want], "{tool:?} {picks:?}");
+    }
+    // Still refused: a function as a direction, a curve with a line, a
+    // polygon in an inversion.
+    assert!(!ToolState::new(Tool::Parallel).accepts_object("q", Function));
+    let mut s = ToolState::new(Tool::Tangents);
+    s.click(obj("q", Function), (0.0, 0.0), &none);
+    assert!(!s.accepts_object("g", Line));
+    assert!(!ToolState::new(Tool::ReflectCircle).accepts_object("t1", Polygon));
+    // The dilation's centre is an existing point (`dilateFromPoint` makes
+    // none); the translation makes a point only as the vector's end.
+    let mut s = ToolState::new(Tool::Dilate);
+    assert!(!s.accepts_new_point());
+    s.click(obj("e", Conic), (0.0, 0.0), &none);
+    assert!(!s.accepts_new_point());
+    let mut s = ToolState::new(Tool::Translate);
+    assert!(!s.accepts_new_point());
+    s.click(obj("e", Conic), (0.0, 0.0), &none);
+    assert!(!s.accepts_new_point());
+    s.click(obj("A", Point), (0.0, 0.0), &none);
+    assert!(s.accepts_new_point());
+}
+
+/// The point picked first is the centre when an object follows it, and the
+/// object to rotate when a point follows it (`rotateByAngle`).
+#[test]
+fn the_rotation_takes_its_centre_first_or_last() {
+    let lines = |picks: &[(&str, Kind)]| {
+        let mut s = ToolState::new(Tool::Rotate);
+        let mut out = Outcome::Ignored;
+        for &(label, kind) in picks {
+            out = s.click(obj(label, kind), (0.0, 0.0), &none);
+        }
+        let Outcome::AskNumber(request) = out else {
+            panic!("{picks:?}: {out:?}");
+        };
+        all_lines(s.finish_number(request.default, &none))
+            .into_iter()
+            .filter(|l| !l.starts_with("α"))
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    use Kind::*;
+    assert!(lines(&[("A", Point), ("e", Conic)]).starts_with("e' = Rotate(e, α, A)"));
+    assert!(lines(&[("A", Point), ("B", Point)]).starts_with("A' = Rotate(A, α, B)"));
+    assert!(lines(&[("e", Conic), ("A", Point)]).starts_with("e' = Rotate(e, α, A)"));
 }
 
 /// Was `new_points_keep_the_precision_the_zoom_asks_for` (rounded by zoom):

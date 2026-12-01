@@ -289,6 +289,42 @@ fn close_all_asks_in_the_windows_with_changes() {
 }
 
 #[test]
+fn a_quit_request_closes_as_close_all_does() {
+    let mut d = Desktop::new(TWO_POINTS);
+    d.press(0, Modifiers::COMMAND, Key::N);
+    d.app(1, |app| app.wb.run_line("P = (0, 0)").unwrap());
+    d.settle();
+    d.commands.clear();
+    d.windows.quit_requests().store(true, Ordering::Relaxed);
+    d.settle();
+    // The window without changes closes, the other one asks and stays.
+    assert_eq!(d.count(), 1);
+    assert_eq!(d.labels(0), ["P"]);
+    assert!(!d.ended());
+    assert_eq!(
+        d.app(0, |app| app.files.question().cloned()),
+        Some(Next::Close)
+    );
+    // Asked again while the question is open, nothing more happens.
+    d.windows.quit_requests().store(true, Ordering::Relaxed);
+    d.settle();
+    assert_eq!(d.count(), 1);
+    assert!(!d.ended());
+    d.app(0, |app| app.answer(geo_app_core::files::Answer::DontSave));
+    d.settle();
+    assert!(d.ended());
+}
+
+#[test]
+fn a_quit_request_without_changes_ends_the_program() {
+    let mut d = Desktop::new(TWO_POINTS);
+    d.commands.clear();
+    d.windows.quit_requests().store(true, Ordering::Relaxed);
+    d.settle();
+    assert!(d.ended());
+}
+
+#[test]
 fn files_open_in_windows_of_their_own_and_once() {
     let dir = std::env::temp_dir().join(format!("geokernel-windows-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

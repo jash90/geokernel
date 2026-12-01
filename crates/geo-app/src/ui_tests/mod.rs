@@ -19,6 +19,7 @@ mod files;
 mod fit_line;
 mod gestures;
 mod ggbscript;
+mod modes;
 mod options;
 mod pointer;
 mod properties;
@@ -828,6 +829,17 @@ fn checkbox_tool_creates_a_control_that_toggles_on_canvas() {
     assert_eq!(h.state().wb.undo_depth(), (2, 0));
     assert!(h.state_mut().undo());
     assert_eq!(value(&h), Value::Bool(true));
+    // The new checkbox is fixed: a drag toggles it and leaves it in place.
+    let c = h.state().wb.construction();
+    let before = c.checkbox_position(c.id("a").unwrap());
+    drag(
+        &mut h,
+        from + egui::vec2(15.0, 15.0),
+        from + egui::vec2(95.0, 75.0),
+    );
+    let c = h.state().wb.construction();
+    assert_eq!(c.checkbox_position(c.id("a").unwrap()), before);
+    assert_eq!(value(&h), Value::Bool(false));
 }
 
 #[test]

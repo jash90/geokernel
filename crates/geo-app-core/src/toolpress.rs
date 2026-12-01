@@ -626,6 +626,8 @@ impl App {
             tool,
             Tool::Area
                 | Tool::Slope
+                | Tool::Tangents
+                | Tool::Polar
                 | Tool::Intersect
                 | Tool::Parabola
                 | Tool::VectorFromPoint

@@ -22,11 +22,58 @@ fn circle(k: Option<Kind>) -> bool {
     k == Some(Kind::Circle)
 }
 
-/// What the reflections, rotations and dilations accept.
+/// A circle or another conic (`addSelectedConic`).
+fn conic(k: Option<Kind>) -> bool {
+    matches!(k, Some(Kind::Circle | Kind::Conic))
+}
+
+/// The direction of a parallel or perpendicular line: a line, a segment or
+/// a vector (`addSelectedVector`, `addSelectedLine`).
+fn direction(k: Option<Kind>) -> bool {
+    line_like(k) || k == Some(Kind::Vector)
+}
+
+/// What the tangent tool takes besides its point or line: a conic, a
+/// function, a curve or an implicit curve (`tangents`).
+fn tangent_curve(k: Option<Kind>) -> bool {
+    matches!(k, Some(Kind::Function | Kind::Curve | Kind::ImplicitCurve))
+}
+
+/// What the kernel inverts in a circle.
+fn invertible(k: Option<Kind>) -> bool {
+    matches!(
+        k,
+        Some(
+            Kind::Point
+                | Kind::Line
+                | Kind::Segment
+                | Kind::Circle
+                | Kind::Conic
+                | Kind::Arc
+                | Kind::Sector
+        )
+    )
+}
+
+/// What the reflections, rotations, dilations and translations accept
+/// (`TestGeo.TRANSFORMABLE`, `addSelectedPolygon`), as far as the kernel
+/// transforms it.
 fn transformable(k: Option<Kind>) -> bool {
     matches!(
         k,
-        Some(Kind::Point | Kind::Line | Kind::Segment | Kind::Circle)
+        Some(
+            Kind::Point
+                | Kind::Line
+                | Kind::Segment
+                | Kind::Ray
+                | Kind::Vector
+                | Kind::Circle
+                | Kind::Conic
+                | Kind::Arc
+                | Kind::Sector
+                | Kind::PolyLine
+                | Kind::Polygon
+        )
     )
 }
 
@@ -83,7 +130,7 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             _ => false,
         },
         Tool::Midpoint => match n {
-            0 => point(cand) || matches!(cand, Some(Kind::Segment | Kind::Circle)),
+            0 => point(cand) || conic(cand) || matches!(cand, Some(Kind::Segment | Kind::Polygon)),
             1 => point(cand),
             _ => false,
         },
@@ -147,28 +194,31 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         Tool::RegularPolygon => n < 2 && point(cand),
         Tool::CircleRadius => n == 0 && point(cand),
         Tool::Perpendicular | Tool::Parallel => {
-            n < 2 && ((point(cand) && !has(point)) || (line_like(cand) && !has(line_like)))
+            n < 2 && ((point(cand) && !has(point)) || (direction(cand) && !has(direction)))
         }
         Tool::AngleBisector => match first {
             None => point(cand) || line_like(cand),
             Some(Kind::Point) => n < 3 && point(cand),
             Some(_) => n < 2 && line_like(cand),
         },
-        Tool::Tangents => {
-            n < 2
-                && ((circle(cand) && !has(circle))
-                    || ((existing_point(cand) || line_like(cand))
-                        && !has(existing_point)
-                        && !has(line_like)))
-        }
+        // Two conics, or a conic and a point or a line; a function, a curve
+        // or an implicit curve with a point.
+        Tool::Tangents => match picks {
+            [] => conic(cand) || tangent_curve(cand) || existing_point(cand) || line_like(cand),
+            [k] if conic(Some(*k)) => conic(cand) || existing_point(cand) || line_like(cand),
+            [k] if tangent_curve(Some(*k)) => existing_point(cand),
+            [Kind::Point] => conic(cand) || tangent_curve(cand),
+            [_] => conic(cand),
+            _ => false,
+        },
         // A list of points is taken at any time; a second point finishes
         // (`fitLine`: `addSelectedList(hits, 1, ..)` runs before the points).
         // A click on empty space makes no point.
         Tool::FitLine => n <= 1 && (existing_point(cand) || cand == Some(Kind::List)),
+        // A point (polar) or a line or a vector (diameter) with a conic.
         Tool::Polar => {
-            n < 2
-                && ((circle(cand) && !has(circle))
-                    || (existing_point(cand) && !has(existing_point)))
+            let pole = |k: Option<Kind>| existing_point(k) || direction(k);
+            n < 2 && ((conic(cand) && !has(conic)) || (pole(cand) && !has(pole)))
         }
         Tool::Angle => match first {
             None => {
@@ -186,29 +236,54 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
             _ => false,
         },
         Tool::Distance => match first {
-            None => existing_point(cand) || line_like(cand) || circle(cand),
+            None => {
+                existing_point(cand)
+                    || line_like(cand)
+                    || circle(cand)
+                    || cand == Some(Kind::Polygon)
+            }
             Some(Kind::Point) => n == 1 && (existing_point(cand) || line_like(cand)),
-            Some(Kind::Line) => n == 1 && existing_point(cand),
+            Some(Kind::Line) => n == 1 && (existing_point(cand) || cand == Some(Kind::Line)),
             Some(_) => false,
         },
-        Tool::ReflectLine => match n {
-            0 => transformable(cand),
-            1 => line_like(cand),
+        // A click on empty space makes the point to reflect or rotate, or
+        // the mirror or the centre (`createNewPoint` for these modes). A line
+        // picked first is the mirror (`mirrorAtLine`), a point picked first
+        // before an object that is not a point is the centre
+        // (`rotateByAngle`).
+        Tool::ReflectLine => match first {
+            None => transformable(cand) || cand.is_none(),
+            Some(k) if line_like(Some(k)) => n == 1 && (transformable(cand) || cand.is_none()),
+            Some(_) => n == 1 && line_like(cand),
+        },
+        Tool::ReflectPoint => match n {
+            0 => transformable(cand) || cand.is_none(),
+            1 => point(cand),
             _ => false,
         },
-        Tool::ReflectPoint | Tool::Rotate | Tool::Dilate => match n {
+        Tool::Rotate => match first {
+            None => transformable(cand) || cand.is_none(),
+            Some(Kind::Point) => n == 1 && (point(cand) || transformable(cand)),
+            Some(_) => n == 1 && point(cand),
+        },
+        // The dilation makes no point (`dilateFromPoint`).
+        Tool::Dilate => match n {
             0 => transformable(cand),
             1 => existing_point(cand),
             _ => false,
         },
         Tool::ReflectCircle => match n {
-            0 => existing_point(cand),
+            0 => invertible(cand) || cand.is_none(),
             1 => circle(cand),
             _ => false,
         },
-        Tool::Translate => match n {
-            0 => transformable(cand),
-            1 => cand == Some(Kind::Vector),
+        // A vector, or two points that make one (`translateByVector`); a
+        // click on empty space makes a point only once the vector has its
+        // first point.
+        Tool::Translate => match picks {
+            [] => transformable(cand) || cand == Some(Kind::List),
+            [_] => matches!(cand, Some(Kind::Vector | Kind::Point)),
+            [_, Kind::Point] => point(cand),
             _ => false,
         },
         Tool::Move
@@ -267,7 +342,10 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
             }))
         }
         Tool::Midpoint | Tool::Bisector => n == 2 || (n == 1 && first != Some(Kind::Point)),
-        Tool::Distance => n == 2 || (n == 1 && matches!(first, Some(Kind::Segment | Kind::Circle))),
+        Tool::Distance => {
+            n == 2
+                || (n == 1 && matches!(first, Some(Kind::Segment | Kind::Circle | Kind::Polygon)))
+        }
         Tool::Circle3
         | Tool::CircularArc
         | Tool::CircumcircularArc
@@ -310,6 +388,7 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
                 degrees: false,
             }))
         }
+        Tool::Translate => n == 3 || (n == 2 && last == Some(Kind::Vector)),
         Tool::Rotate => {
             return (n == 2).then_some(Finish::Ask(NumberRequest {
                 title: text::tool_caption(Tool::Rotate),
@@ -359,12 +438,13 @@ pub(super) fn build(
         });
     let num = number_label.as_deref().unwrap_or("");
     let a = |i: usize| args[i].as_str();
-    // The point (or line) first, the circle second.
-    let circle_last = |args: &[String]| {
-        if kinds[0] == Kind::Circle {
-            format!("{}, {}", args[1], args[0])
+    // The point (or line, or vector) first, the conic or curve second.
+    let curve_last = || {
+        let pole = |k: Kind| matches!(k, Kind::Point | Kind::Line | Kind::Segment | Kind::Vector);
+        if !pole(kinds[0]) && pole(kinds[1]) {
+            format!("{}, {}", a(1), a(0))
         } else {
-            format!("{}, {}", args[0], args[1])
+            format!("{}, {}", a(0), a(1))
         }
     };
     // Perpendicular and parallel take the point first, then the line.
@@ -380,7 +460,8 @@ pub(super) fn build(
         /// `t1`, `q1`, ... by the number of vertices.
         Polygon(usize),
         Greek,
-        Prime,
+        /// The label of the pick at this place, primed.
+        PrimeOf(usize),
         Slope,
         Area,
     }
@@ -441,8 +522,11 @@ pub(super) fn build(
             format!("Intersect({}, {})", a(0), a(1)),
             Name::Fresh(Kind::Point),
         ),
-        Tool::Midpoint if kinds[0] == Kind::Circle => {
+        Tool::Midpoint if matches!(kinds[0], Kind::Circle | Kind::Conic) => {
             (format!("Center({})", a(0)), Name::Fresh(Kind::Point))
+        }
+        Tool::Midpoint if kinds[0] == Kind::Polygon => {
+            (format!("Centroid({})", a(0)), Name::Fresh(Kind::Point))
         }
         Tool::Midpoint => (
             format!("Midpoint({})", args.join(", ")),
@@ -513,6 +597,15 @@ pub(super) fn build(
             format!("Circle({}, {num})", a(0)),
             Name::Fresh(Kind::Circle),
         ),
+        // Through a point along a vector (`AlgoLinePointVector`) or across
+        // it (`AlgoOrthoLinePointVector`).
+        Tool::Perpendicular if kinds.contains(&Kind::Vector) => (
+            format!("PerpendicularLine({})", point_first()),
+            Name::Fresh(Kind::Line),
+        ),
+        Tool::Parallel if kinds.contains(&Kind::Vector) => {
+            (format!("Line({})", point_first()), Name::Fresh(Kind::Line))
+        }
         Tool::Perpendicular => (
             format!("Perpendicular({})", point_first()),
             Name::Fresh(Kind::Line),
@@ -529,14 +622,16 @@ pub(super) fn build(
             format!("AngleBisector({})", args.join(", ")),
             Name::Fresh(Kind::Line),
         ),
+        // The point or line first, the curve second; two conics as picked.
         Tool::Tangents => (
-            format!("Tangent({})", circle_last(&args)),
+            format!("Tangent({})", curve_last()),
             Name::Fresh(Kind::Line),
         ),
-        Tool::Polar => (
-            format!("Polar({})", circle_last(&args)),
+        Tool::Polar if kinds.iter().any(|&k| direction(Some(k))) => (
+            format!("Diameter({})", curve_last()),
             Name::Fresh(Kind::Line),
         ),
+        Tool::Polar => (format!("Polar({})", curve_last()), Name::Fresh(Kind::Line)),
         // A list is the line's input as it is; the points go into a list of
         // their own, which stays unnamed (`fitLine`: `wrapInList`).
         Tool::FitLine => {
@@ -564,17 +659,40 @@ pub(super) fn build(
                 format!("Circumference({})", a(0)),
                 Name::Fresh(Kind::Number),
             ),
+            [Kind::Polygon] => (format!("Perimeter({})", a(0)), Name::Fresh(Kind::Number)),
+            [Kind::Line, Kind::Line] => (
+                format!("Distance({}, {})", a(0), a(1)),
+                Name::Fresh(Kind::Number),
+            ),
             _ => (
                 format!("Distance({})", point_first()),
                 Name::Fresh(Kind::Number),
             ),
         },
-        Tool::ReflectLine | Tool::ReflectPoint | Tool::ReflectCircle => {
-            (format!("Reflect({}, {})", a(0), a(1)), Name::Prime)
+        Tool::ReflectLine if line_like(Some(kinds[0])) && !line_like(Some(kinds[1])) => {
+            (format!("Reflect({}, {})", a(1), a(0)), Name::PrimeOf(1))
         }
-        Tool::Rotate => (format!("Rotate({}, {num}, {})", a(0), a(1)), Name::Prime),
-        Tool::Dilate => (format!("Dilate({}, {num}, {})", a(0), a(1)), Name::Prime),
-        Tool::Translate => (format!("Translate({}, {})", a(0), a(1)), Name::Prime),
+        Tool::ReflectLine | Tool::ReflectPoint | Tool::ReflectCircle => {
+            (format!("Reflect({}, {})", a(0), a(1)), Name::PrimeOf(0))
+        }
+        Tool::Rotate if kinds[1] != Kind::Point => (
+            format!("Rotate({}, {num}, {})", a(1), a(0)),
+            Name::PrimeOf(1),
+        ),
+        Tool::Rotate => (
+            format!("Rotate({}, {num}, {})", a(0), a(1)),
+            Name::PrimeOf(0),
+        ),
+        Tool::Dilate => (
+            format!("Dilate({}, {num}, {})", a(0), a(1)),
+            Name::PrimeOf(0),
+        ),
+        // The vector of two points is not named (`vectorND(null, ..)`).
+        Tool::Translate if args.len() == 3 => (
+            format!("Translate({}, Vector({}, {}))", a(0), a(1), a(2)),
+            Name::PrimeOf(0),
+        ),
+        Tool::Translate => (format!("Translate({}, {})", a(0), a(1)), Name::PrimeOf(0)),
         Tool::Move
         | Tool::Slider
         | Tool::Checkbox
@@ -601,7 +719,7 @@ pub(super) fn build(
         Name::Fresh(kind) => next_label(kind, |l| taken(l, &allocated)),
         Name::Greek => next_greek(|l| taken(l, &allocated)),
         Name::Polygon(n) => polygon_label(n, |l| taken(l, &allocated)),
-        Name::Prime => primed(a(0), kinds[0], |l| taken(l, &allocated)),
+        Name::PrimeOf(i) => primed(a(i), kinds[i], |l| taken(l, &allocated)),
         Name::Slope => numbered_name("m".to_owned(), |l| taken(l, &allocated)),
         Name::Area => numbered_name(format!("area{}", a(0).replace(['_', '{', '}'], "")), |l| {
             taken(l, &allocated)
@@ -648,7 +766,7 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
 
         (Tool::Intersect, 0) => Hint::FirstObject,
         (Tool::Intersect, _) => Hint::SecondObject,
-        (Tool::Midpoint, 0) => Hint::TwoPointsSegmentOrCircle,
+        (Tool::Midpoint, 0) => Hint::MidpointObjects,
         (Tool::Midpoint, _) => Hint::SecondPoint,
         (Tool::Line, 0) => Hint::FirstPointOfLine,
         (Tool::Line, _) => Hint::SecondPointOfLine,
@@ -658,20 +776,24 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
         (Tool::Ray, _) => Hint::PointOnRay,
         (Tool::Vector, 0) => Hint::StartOfVector,
         (Tool::Vector, _) => Hint::EndOfVector,
-        (Tool::Perpendicular | Tool::Parallel, 0) => Hint::PointOrLine,
-        (Tool::Perpendicular | Tool::Parallel, _) if first == Some(Kind::Point) => Hint::Line,
+        (Tool::Perpendicular | Tool::Parallel, 0) => Hint::PointOrDirection,
+        (Tool::Perpendicular | Tool::Parallel, _) if first == Some(Kind::Point) => {
+            Hint::PointOrDirection
+        }
         (Tool::Perpendicular | Tool::Parallel, _) => Hint::Point,
         (Tool::Bisector, 0) => Hint::TwoPointsOrSegment,
         (Tool::Bisector, _) => Hint::SecondPoint,
         (Tool::AngleBisector, 0) => Hint::ThreePointsOrTwoLines,
         (Tool::AngleBisector, _) if first == Some(Kind::Point) => Hint::NextPoint,
         (Tool::AngleBisector, _) => Hint::SecondLine,
-        (Tool::Tangents, 0) => Hint::PointOrLineThenCircle,
-        (Tool::Tangents, _) if first == Some(Kind::Circle) => Hint::PointOrLine,
-        (Tool::Tangents, _) => Hint::Circle,
-        (Tool::Polar, 0) => Hint::PointThenCircle,
-        (Tool::Polar, _) if first == Some(Kind::Circle) => Hint::Point,
-        (Tool::Polar, _) => Hint::Circle,
+        (Tool::Tangents, 0) => Hint::TangentObjects,
+        (Tool::Tangents, _) if conic(first) => Hint::PointOrLine,
+        (Tool::Tangents, _) if tangent_curve(first) => Hint::Point,
+        (Tool::Tangents, _) if first == Some(Kind::Point) => Hint::TangentObjects,
+        (Tool::Tangents, _) => Hint::Conic,
+        (Tool::Polar, 0) => Hint::PolarObjects,
+        (Tool::Polar, _) if conic(first) => Hint::PolarObjects,
+        (Tool::Polar, _) => Hint::Conic,
         (Tool::FitLine, _) => Hint::FitLinePoints,
         (Tool::Circle, 0) => Hint::CenterOfCircle,
         (Tool::Circle, _) => Hint::PointOnCircle,
@@ -734,12 +856,15 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
         | (Tool::Rotate, 0)
         | (Tool::Translate, 0)
         | (Tool::Dilate, 0) => Hint::ObjectToTransform,
+        (Tool::ReflectLine, _) if line_like(first) => Hint::ObjectToTransform,
         (Tool::ReflectLine, _) => Hint::MirrorLine,
         (Tool::ReflectPoint, _) => Hint::MirrorPoint,
+        (Tool::Rotate, _) if first == Some(Kind::Point) => Hint::CenterOrObjectToRotate,
         (Tool::Rotate, _) => Hint::CenterOfRotation,
         (Tool::Dilate, _) => Hint::CenterOfDilation,
-        (Tool::Translate, _) => Hint::Vector,
-        (Tool::ReflectCircle, 0) => Hint::Point,
+        (Tool::Translate, 1) => Hint::VectorOrTwoPoints,
+        (Tool::Translate, _) => Hint::EndOfVector,
+        (Tool::ReflectCircle, 0) => Hint::ObjectToTransform,
         (Tool::ReflectCircle, _) => Hint::InversionCircle,
         (Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Button | Tool::Text, _) => {
             Hint::PlaceControl
