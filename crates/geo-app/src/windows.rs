@@ -80,9 +80,14 @@ impl Windows {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The document of the first window, before it is drawn.
+    /// The document of the first window, before it is drawn. It holds what
+    /// the windows share meanwhile, so a file it opens joins the recent list.
     pub fn with_first<R>(&self, change: impl FnOnce(&mut App) -> R) -> R {
-        change(&mut self.lock().documents[0].app)
+        let mut shared = self.lock();
+        shared.lend(0);
+        let result = change(&mut shared.documents[0].app);
+        shared.take_back(0);
+        result
     }
 
     /// Where the preferences and the list of recent files are kept.

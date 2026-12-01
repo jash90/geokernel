@@ -331,3 +331,30 @@ fn files_open_in_windows_of_their_own_and_once() {
     assert!(d.ended());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_file_of_the_command_line_joins_the_saved_recent_list() {
+    let dir = std::env::temp_dir().join(format!("geokernel-recent-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = |name: &str| -> PathBuf {
+        let path = dir.join(name);
+        std::fs::write(&path, "P = (0, 0)\n").unwrap();
+        path.canonicalize().unwrap()
+    };
+    let [a, b, c] = [file("a.geo"), file("b.geo"), file("c.geo")];
+    let store = Store::new(dir.join("preferences"));
+    let mut saved = Recent::default();
+    saved.add(&a);
+    saved.add(&b);
+    saved.save(&store).unwrap();
+    let d = Desktop::new(TWO_POINTS);
+    d.windows.set_preferences(Some(store.clone()));
+    d.windows.with_first(|app| app.document_loaded(Some(&c)));
+    assert_eq!(
+        Recent::load(&store).files(),
+        [c.clone(), b.clone(), a.clone()]
+    );
+    // the list the windows share, which the first window draws next
+    assert_eq!(d.windows.lock().recent.files(), [c, b, a]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
