@@ -79,8 +79,7 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
             continue;
         }
         // Several sliders take their keys in construction order.
-        let mut ids = app.selected_ids();
-        ids.sort_unstable();
+        let ids = app.selected_ids_in_order();
         let c = app.wb.construction();
         let labels: Vec<String> = ids.iter().map(|&id| c.label(id).to_owned()).collect();
         let run = app.key_run;

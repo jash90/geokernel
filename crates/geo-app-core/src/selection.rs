@@ -59,6 +59,14 @@ impl App {
         ids
     }
 
+    /// The selected objects in the order of the construction, the order in
+    /// which commands on several objects take them.
+    pub fn selected_ids_in_order(&self) -> Vec<Id> {
+        let mut ids = self.selected_ids();
+        ids.sort_unstable();
+        ids
+    }
+
     pub fn has_selection(&self) -> bool {
         self.wb.selected.is_some() || !self.property_selection.is_empty()
     }
@@ -266,7 +274,12 @@ impl App {
     pub fn copy_selection(&mut self) -> bool {
         // The objects of an unfinished tool use are no objects of the document.
         self.reset_tool();
-        let labels = self.selected_labels();
+        let c = self.wb.construction();
+        let labels: Vec<String> = self
+            .selected_ids_in_order()
+            .into_iter()
+            .map(|id| c.label(id).to_owned())
+            .collect();
         match self.wb.copy_objects(&labels) {
             Ok(Some(copied)) => {
                 self.clipboard = Some(copied);

@@ -242,3 +242,21 @@ fn tab_walks_the_objects_in_the_order_of_the_algebra_view() {
     app.select_next(false);
     assert_eq!(app.selected_labels(), ["k"]);
 }
+
+#[test]
+fn a_copy_takes_the_objects_in_the_order_of_the_construction() {
+    // In label order `A_{10}` comes before `A_{2}`.
+    let mut app = app("A_{2} = (0, 0)\nA_{10} = (1, 0)");
+    // The one selected last is `A_{2}`.
+    select(&mut app, &["A_{10}", "A_{2}"]);
+    let ordered: Vec<&str> = app
+        .selected_ids_in_order()
+        .into_iter()
+        .map(|id| app.wb.construction().label(id))
+        .collect();
+    assert_eq!(ordered, ["A_{2}", "A_{10}"]);
+    assert!(app.copy_selection());
+    let text = app.clipboard.as_ref().unwrap().text().to_owned();
+    let (first, second) = (text.find("A_{2}").unwrap(), text.find("A_{10}").unwrap());
+    assert!(first < second, "{text}");
+}

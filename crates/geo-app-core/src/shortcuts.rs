@@ -677,7 +677,7 @@ impl App {
 
     /// The selected object the keys of one object take.
     fn first_selected(&self) -> Option<Id> {
-        self.selected_ids().first().copied()
+        self.selected_ids_in_order().first().copied()
     }
 
     /// What the input row takes for the object: its definition, a free
@@ -698,7 +698,7 @@ impl App {
     /// F3: the definition of the object goes to the input row, those of
     /// several objects as a list (`copyDefinitionsToInputBarAsList`).
     fn input_definitions(&mut self) {
-        let ids = self.selected_ids();
+        let ids = self.selected_ids_in_order();
         let input = if let [id] = ids[..] {
             self.definition_for_input(id)
                 .map(|definition| format!("{} = {definition}", self.wb.construction().label(id)))
