@@ -30,6 +30,7 @@ struct Key {
     rect: Rect,
     decor: (bool, bool),
     rebuilds: u64,
+    erasures: u64,
     pixels_per_point: f32,
 }
 
@@ -119,6 +120,7 @@ pub(crate) fn paint(app: &App, painter: &Painter, rect: Rect, t: &ViewTransform)
         rect,
         decor: (app.decor.grid, app.decor.axes),
         rebuilds: app.wb.rebuilds(),
+        erasures: app.trace_erasures,
         pixels_per_point: painter.ctx().pixels_per_point(),
     };
     let moved = traces.key.as_ref() != Some(&key);
@@ -164,6 +166,7 @@ fn drawing(app: &App, painter: &Painter, rect: Rect, t: &ViewTransform) -> Vec<C
             visible: &visible,
             ghost: &|_| false,
             selected: None,
+            also_selected: &[],
             hovered: None,
             palette: app.wb.palette(),
             cull: true,

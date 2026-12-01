@@ -1865,6 +1865,44 @@ fn open_properties_stays_in_the_thousand_object_frame_budget() {
     }
 }
 
+/// A selected object costs its highlight and nothing that grows faster; the
+/// commands on the whole document are one rebuild each.
+#[test]
+fn selecting_everything_fits_the_frame_budget() {
+    let mut w = Window::new(84);
+    let objects = w.app.wb.object_ids().count() as u64;
+    assert!(objects >= 1000);
+    let idle = w.settled(5);
+    w.app.select_all(None);
+    let all = w.settled(5);
+    println!("{objects} selected: idle {idle:?}, all {all:?}");
+    assert!(all.shapes > idle.shapes + 500, "{all:?}");
+    assert!(all.shapes <= idle.shapes + 2 * objects, "{all:?}");
+    assert!(all.allocs <= idle.allocs + objects, "{all:?}");
+    assert_eq!(
+        (all.rows_built, all.rows_formatted, all.colour_scans),
+        (0, 0, 0)
+    );
+    assert!(!all.immediate, "{all:?}");
+
+    let rebuilds = w.app.wb.rebuilds();
+    let depth = w.app.wb.undo_depth().0;
+    assert!(w.app.copy_selection());
+    assert_eq!(w.app.wb.rebuilds(), rebuilds, "a copy changes nothing");
+    assert!(w.app.paste());
+    assert_eq!(w.app.wb.object_ids().count() as u64, 2 * objects);
+    assert_eq!(w.app.wb.undo_depth().0, depth + 1);
+    assert_eq!(w.app.wb.rebuilds(), rebuilds + 1);
+    w.app.select_all(None);
+    w.app.toggle_selection_visible();
+    w.app.toggle_selection_labels();
+    assert_eq!(w.app.wb.undo_depth().0, depth + 3);
+    assert!(w.app.delete_selection());
+    assert_eq!(w.app.wb.object_ids().count(), 0);
+    assert_eq!(w.app.wb.undo_depth().0, depth + 4);
+    assert_eq!(w.app.wb.rebuilds(), rebuilds + 2);
+}
+
 #[test]
 fn selected_translucent_function_reuses_the_stroke_mesh() {
     let mut w = Window::with("f(x) = x^2", String::new());

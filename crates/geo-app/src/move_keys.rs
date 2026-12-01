@@ -63,7 +63,8 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
         }
     });
     // A drag holds the objects, and so does an open dialog.
-    if app.drag.is_some() || app.properties.is_some() || app.wb.gesture_open() {
+    let elsewhere = crate::shortcuts::keys_taken(app, ctx);
+    if elsewhere || app.drag.is_some() || app.properties.is_some() || app.wb.gesture_open() {
         app.key_run = None;
         return;
     }
@@ -77,7 +78,10 @@ pub(crate) fn handle(app: &mut App, ctx: &egui::Context) {
         if pressed > MAX_PRESSES_PER_FRAME {
             continue;
         }
-        let labels = app.selected_labels();
+        // Several sliders take their keys in construction order.
+        let ids = app.selected_ids_in_order();
+        let c = app.wb.construction();
+        let labels: Vec<String> = ids.iter().map(|&id| c.label(id).to_owned()).collect();
         let run = app.key_run;
         if let Some(run) = app.wb.press_move_key(&labels, key, modifiers, run) {
             app.key_run = Some(run);

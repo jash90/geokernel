@@ -1734,6 +1734,7 @@ impl Workbench {
 
 #[cfg(test)]
 mod animation_tests;
+pub mod clipboard;
 mod defaults;
 #[cfg(test)]
 mod defaults_tests;

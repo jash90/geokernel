@@ -132,6 +132,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         || app.tool.control_request().is_some()
         || app.image_request.is_some()
         || app.animation_export.is_some()
+        || app.save_path.is_some()
     {
         return;
     }
@@ -150,29 +151,8 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
             });
         }
     } else {
-        let (redo, undo, escape) = ctx.input_mut(|i| {
-            (
-                i.consume_key(
-                    egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-                    egui::Key::Z,
-                ),
-                i.consume_key(egui::Modifiers::COMMAND, egui::Key::Z),
-                i.consume_key(egui::Modifiers::NONE, egui::Key::Escape),
-            )
-        });
-        if redo {
-            app.redo();
-        } else if undo {
-            app.undo();
-        }
-        if escape {
-            if app.drag.is_some() {
-                // Abandon the drag and put the point (or the label) back.
-                app.cancel_drag();
-            } else {
-                app.leave_tool();
-            }
-        }
+        crate::move_keys::handle(app, ctx);
+        crate::shortcuts::run(app, ctx);
         if ctx.input(|i| {
             i.key_pressed(egui::Key::F)
                 && !i.modifiers.ctrl
@@ -180,22 +160,6 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
                 && !i.modifiers.alt
         }) {
             app.view_request = Some(ViewRequest::Fit);
-        }
-        crate::move_keys::handle(app, ctx);
-        // Ctrl + plus / equals zooms in, Ctrl + minus out, by the wheel
-        // factor about the last pointer position (`GlobalKeyDispatcher`;
-        // spec D14). The drawing applies it, with the view's own area.
-        let key = ctx.input_mut(|i| {
-            [
-                (egui::Key::Plus, 1.0),
-                (egui::Key::Equals, 1.0),
-                (egui::Key::Minus, -1.0),
-            ]
-            .into_iter()
-            .find_map(|(k, dir)| i.consume_key(egui::Modifiers::COMMAND, k).then_some(dir))
-        });
-        if let Some(dir) = key {
-            app.key_zoom = Some(geo_app_core::camera::KEY_ZOOM_FACTOR.powf(dir));
         }
     }
 }
@@ -232,6 +196,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     });
     if pressed_at.is_some_and(|p| app.regions.graphics.egui().contains(p)) {
         app.keyboard.open = false;
+        app.spreadsheet_focus = false;
+    }
+    if pressed_at.is_some_and(|p| app.regions.algebra.egui().contains(p)) {
+        app.spreadsheet_focus = app.show_spreadsheet;
     }
     crate::protocol::play(app, &ctx);
     let mut regions = Regions::new(ui.max_rect().core(), app.keyboard.open, &app.metrics);
@@ -306,8 +274,9 @@ fn save_dialog(app: &mut App, ctx: &egui::Context) {
         } else {
             ui.label("Biblioteka JavaScript nie zostanie zapisana. Skrypty obiektów będą wyłączone.");
         }
-        ui.label(text::label(Label::SavePath));
-        ui.add(egui::TextEdit::singleline(path).desired_width(320.0));
+        let caption = ui.label(text::label(Label::SavePath));
+        ui.add(egui::TextEdit::singleline(path).desired_width(320.0))
+            .labelled_by(caption.id);
         ui.horizontal(|ui| {
             (
                 ui.add_enabled(

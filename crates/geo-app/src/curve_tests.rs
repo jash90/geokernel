@@ -58,6 +58,7 @@ fn stroke_shapes(
             visible: &|_| true,
             ghost: &|_| false,
             selected: marks.0,
+            also_selected: &[],
             hovered: marks.1,
             palette: wb.palette(),
             cull: true,

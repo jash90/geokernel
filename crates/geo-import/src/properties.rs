@@ -114,6 +114,27 @@ impl Properties {
         self.tags.iter().any(|tag| tag.missing_start_point(c))
     }
 
+    /// Makes a copy of an object refer to the copies of its anchors.
+    pub fn rename_start_points(&mut self, new_name: impl Fn(&str) -> Option<String>) {
+        for tag in self.tags.iter_mut().filter(|tag| tag.name == "startPoint") {
+            for (key, value) in &mut tag.attributes {
+                if let Some(name) = matches!(*key, "exp" | "label")
+                    .then(|| new_name(value))
+                    .flatten()
+                {
+                    *value = name;
+                }
+            }
+            if let Some(TagExtra::PointInputs(inputs)) = tag.extra.as_deref_mut() {
+                for (label, _) in inputs {
+                    if let Some(name) = new_name(label) {
+                        *label = name;
+                    }
+                }
+            }
+        }
+    }
+
     /// Detach references to points removed from the edited document.
     pub fn detach_missing_start_points(&mut self, c: &Construction) {
         self.tags.retain(|tag| !tag.missing_start_point(c));

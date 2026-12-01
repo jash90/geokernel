@@ -1,0 +1,856 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/desktop/desktop/src/main/java/org/geogebra/desktop/util/CopyPasteD.java
+//   source/shared/common/src/main/java/org/geogebra/common/util/CopyPaste.java
+//   source/shared/common/src/main/java/org/geogebra/common/util/InternalClipboard.java (addAlgosDependentFromInside)
+//   source/shared/common/src/main/java/org/geogebra/common/main/App.java (deleteSelectedObjects)
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
+//! The object clipboard: copies of construction objects with what they
+//! need, and the edits of several objects as one undo step.
+//!
+//! A copy holds the part of the journal that makes the copied objects, so
+//! that a paste is journaled, saved and undone like any other change. The
+//! reference keeps the XML of the same objects.
+
+use super::{UndoState, Workbench};
+use crate::scriptlog::clip::{index_label, rename_text, Clip, Names};
+use crate::scriptlog::{is_internal, Entry, Log};
+use geo_import::export::{ObjectStyle, SliderAnimation};
+use geo_kernel::kernel::DrawingStyle;
+use geo_kernel::script::saved::Property;
+use geo_kernel::script::{boundary_slot_owner, split_call};
+use geo_kernel::spreadsheet::Address;
+use geo_kernel::{Id, Kind};
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
+
+/// Copied objects (`CopyPasteD`). It belongs to the window, so it outlives
+/// the document it was copied from.
+#[derive(Clone, Debug)]
+pub struct Clipboard {
+    clip: Clip,
+    /// The copied objects in the order in which a paste labels them.
+    labels: Vec<String>,
+    /// Copied with the others, but not shown by the copies.
+    hide: BTreeSet<String>,
+    /// Free numbers that were not selected: a paste into the state that was
+    /// copied refers to them instead of copying them
+    /// (`removeFreeNonselectedGeoNumerics`).
+    shared: BTreeSet<String>,
+    /// What each copied object reads.
+    reads: HashMap<String, BTreeSet<String>>,
+    styles: Vec<(Arc<str>, Arc<ObjectStyle>)>,
+    offsets: Vec<(String, (f64, f64))>,
+    animations: Vec<(String, SliderAnimation)>,
+    /// The undo position the copy was made at.
+    source: u64,
+    text: String,
+}
+
+/// The size of the text a copy gives other programs.
+const MAX_TEXT: usize = 64 * 1024;
+
+impl Clipboard {
+    /// The labels of everything the copy holds.
+    pub fn labels(&self) -> &[String] {
+        &self.labels
+    }
+
+    /// What the window puts on the system clipboard: the definitions of the
+    /// objects, for other programs. A paste here reads the copy itself.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+}
+
+/// `A_1` as `A_{1}` and back: the document has one object of the two.
+fn same_label(label: &str) -> Option<String> {
+    let (prefix, index) = label.split_once('_')?;
+    let digit = |text: &str| text.len() == 1 && text.as_bytes()[0].is_ascii_digit();
+    if digit(index) {
+        return Some(format!("{prefix}_{{{index}}}"));
+    }
+    let index = index.strip_prefix('{')?.strip_suffix('}')?;
+    digit(index).then(|| format!("{prefix}_{index}"))
+}
+
+/// The end points of the side `id` of the polygon `entry` makes.
+fn side_ends(c: &geo_kernel::Construction, entry: &Entry, args: &[Option<Id>], id: Id) -> Vec<Id> {
+    let mut outputs: Vec<Id> = entry.labels.iter().filter_map(|l| c.id(l)).collect();
+    outputs.sort_unstable();
+    let of = |kind: Kind| {
+        let outputs = outputs.iter().copied();
+        outputs.filter(move |&id| c.kind(id) == kind)
+    };
+    let sides: Vec<Id> = of(Kind::Segment).collect();
+    let mut vertices: Vec<Id> = of(Kind::Point).collect();
+    if vertices.len() != sides.len() {
+        let inputs = args.iter().flatten().copied();
+        vertices = inputs
+            .filter(|&id| c.kind(id) == Kind::Point)
+            .chain(of(Kind::Point))
+            .collect();
+    }
+    match sides.iter().position(|&side| side == id) {
+        Some(at) if vertices.len() == sides.len() => {
+            vec![vertices[at], vertices[(at + 1) % vertices.len()]]
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The journal lines of the present objects and the objects they read.
+struct Graph<'a> {
+    entries: Vec<&'a Entry>,
+    /// The line that makes each object, by the object's index.
+    entry_of: Vec<Option<usize>>,
+    /// The objects each object reads, internal ones included.
+    parents: Vec<Vec<Id>>,
+}
+
+impl<'a> Graph<'a> {
+    fn new(w: &'a Workbench) -> Self {
+        let c = &w.construction;
+        let entries: Vec<&Entry> = w.log.entries().collect();
+        let mut entry_of = vec![None; c.len()];
+        for (at, entry) in entries.iter().enumerate() {
+            for id in entry.labels.iter().filter_map(|label| c.id(label)) {
+                if let Some(slot) = entry_of.get_mut(id.index()) {
+                    *slot = Some(at);
+                }
+            }
+        }
+        let mut parents = vec![Vec::new(); c.len()];
+        for id in c.ids() {
+            for child in c.direct_dependents(id) {
+                if let Some(list) = parents.get_mut(child.index()) {
+                    list.push(id);
+                }
+            }
+        }
+        // A locus depends on what its point depends on; its line still names
+        // the point and what moves it.
+        for id in c.ids().filter(|&id| c.kind(id) == Kind::Locus) {
+            let Some(entry) = entry_of[id.index()].map(|at: usize| entries[at]) else {
+                continue;
+            };
+            let args = split_call(entry.rhs()).map_or(Vec::new(), |(_, args)| args);
+            for arg in args.iter().filter_map(|arg| c.id(arg)) {
+                if arg < id && !parents[id.index()].contains(&arg) {
+                    parents[id.index()].push(arg);
+                }
+            }
+        }
+        Graph {
+            entries,
+            entry_of,
+            parents,
+        }
+    }
+
+    fn entry(&self, id: Id) -> Option<(usize, &'a Entry)> {
+        let at = (*self.entry_of.get(id.index())?)?;
+        Some((at, self.entries[at]))
+    }
+
+    fn parents(&self, id: Id) -> &[Id] {
+        self.parents.get(id.index()).map_or(&[], Vec::as_slice)
+    }
+
+    /// The polygon of which the line of `id` made `id` a side.
+    fn polygon(&self, c: &geo_kernel::Construction, id: Id) -> Option<Id> {
+        if c.kind(id) != Kind::Segment {
+            return None;
+        }
+        let (_, entry) = self.entry(id)?;
+        let first = c.id(entry.labels.first()?)?;
+        (c.kind(first) == Kind::Polygon).then_some(first)
+    }
+
+    /// Whether the line of `id` makes it itself, in the reference: a side
+    /// comes from its polygon, a vertex of a transformed polygon from the
+    /// vertex it maps.
+    fn is_own_output(&self, c: &geo_kernel::Construction, id: Id) -> bool {
+        let Some((_, entry)) = self.entry(id) else {
+            return false;
+        };
+        let Some(first) = entry.labels.first().and_then(|label| c.id(label)) else {
+            return false;
+        };
+        let makes_vertices =
+            || split_call(entry.rhs()).is_some_and(|(command, _)| command.ends_with("Polygon"));
+        first == id
+            || c.kind(first) != Kind::Polygon
+            || (c.kind(id) == Kind::Point && makes_vertices())
+    }
+
+    /// Everything `id` reads, directly or not, in creation order.
+    fn predecessors(&self, id: Id, seen: &mut BTreeSet<Id>) -> Vec<Id> {
+        let mut pending = self.parents(id).to_vec();
+        let mut found = Vec::new();
+        while let Some(parent) = pending.pop() {
+            if parent != id && seen.insert(parent) {
+                found.push(parent);
+                pending.extend_from_slice(self.parents(parent));
+            }
+        }
+        found.sort_unstable();
+        found
+    }
+}
+
+/// An insertion-ordered set of objects (`ArrayList<ConstructionElement>`).
+#[derive(Default)]
+struct Objects {
+    list: Vec<Id>,
+    set: BTreeSet<Id>,
+}
+
+impl Objects {
+    fn push(&mut self, id: Id) -> bool {
+        let new = self.set.insert(id);
+        if new {
+            self.list.push(id);
+        }
+        new
+    }
+}
+
+impl Workbench {
+    /// The state of the document a fast paste compares
+    /// (`UndoManager.getCurrentUndoInfo`).
+    fn clipboard_source(&self) -> u64 {
+        self.undo.position()
+    }
+
+    /// The objects that are copied with `id` and stay visible
+    /// (`CopyPaste.addSubGeos`): those its command draws it through.
+    fn sub_objects(&self, graph: &Graph<'_>, id: Id) -> Vec<Id> {
+        let c = &self.construction;
+        let Some((_, entry)) = graph.entry(id) else {
+            return Vec::new();
+        };
+        let kind = c.kind(id);
+        let rhs = entry.rhs();
+        if kind == Kind::List {
+            let first = match split_call(rhs) {
+                Some(("Sequence", args)) if args.len() > 1 => args.first().copied(),
+                Some(_) => None,
+                None => rhs
+                    .strip_prefix('{')
+                    .and_then(|list| list.strip_suffix('}'))
+                    .and_then(|list| list.split_once(','))
+                    .map(|(first, _)| first.trim()),
+            };
+            return first.and_then(|label| c.id(label)).into_iter().collect();
+        }
+        let Some((command, args)) = split_call(rhs) else {
+            return Vec::new();
+        };
+        let args: Vec<Option<Id>> = args.iter().map(|arg| c.id(arg)).collect();
+        if graph.polygon(c, id).is_some() {
+            return side_ends(c, entry, &args, id);
+        }
+        let is_point = |arg: &Option<Id>| {
+            arg.is_some_and(|id| id.index() < c.len() && c.kind(id) == Kind::Point)
+        };
+        let points = args.iter().filter(|arg| is_point(arg)).count();
+        let all_points = points == args.len();
+        let named = || args.iter().flatten().copied();
+        let outputs = |kinds: &[Kind]| -> Vec<Id> {
+            entry
+                .labels
+                .iter()
+                .filter_map(|label| c.id(label))
+                .filter(|&output| kinds.contains(&c.kind(output)))
+                .collect()
+        };
+        match (kind, command) {
+            (Kind::Line, "Line")
+            | (Kind::Segment, "Segment")
+            | (Kind::Ray, "Ray")
+            | (Kind::Vector, "Vector")
+                if all_points && args.len() == 2 =>
+            {
+                named().collect()
+            }
+            (Kind::Polygon, "Polygon" | "RigidPolygon" | "VectorPolygon") => {
+                let regular = !all_points;
+                let kinds: &[Kind] = if regular {
+                    &[Kind::Segment, Kind::Point]
+                } else {
+                    &[Kind::Segment]
+                };
+                let inputs = args.iter().filter(|arg| is_point(arg)).flatten().copied();
+                inputs.chain(outputs(kinds)).collect()
+            }
+            (Kind::PolyLine, "Polyline" | "PolyLine") => args
+                .iter()
+                .filter(|arg| is_point(arg))
+                .flatten()
+                .copied()
+                .collect(),
+            (Kind::Circle | Kind::Conic, "Circle") if all_points => named().collect(),
+            (Kind::Circle | Kind::Conic, "Circle") if args.len() == 2 => {
+                args[0].filter(|_| is_point(&args[0])).into_iter().collect()
+            }
+            (Kind::Circle | Kind::Conic, "Ellipse" | "Hyperbola")
+                if all_points && args.len() == 3 =>
+            {
+                named().collect()
+            }
+            (Kind::Circle | Kind::Conic, "Conic") if all_points && args.len() == 5 => {
+                named().collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Copies the objects `selected` (`CopyPasteD.copyToXML`). `None` when
+    /// nothing of them can be copied; the clipboard then keeps what it has.
+    pub fn copy_objects(&self, selected: &[String]) -> Result<Option<Clipboard>, String> {
+        let c = &self.construction;
+        let graph = Graph::new(self);
+        let mut objects = Objects::default();
+        let chosen: BTreeSet<Id> = selected
+            .iter()
+            .filter_map(|label| c.id(label))
+            .filter(|id| id.index() < c.len())
+            .collect();
+        for id in selected.iter().filter_map(|label| c.id(label)) {
+            // A slider fixed in the view is not copied (`removeFixedSliders`).
+            let fixed_slider =
+                c.kind(id).is_number() && c.def(id).is_free() && c.slider_style(id).fixed;
+            if chosen.contains(&id) && !fixed_slider && graph.entry(id).is_some() {
+                objects.push(id);
+            }
+        }
+        if objects.list.is_empty() {
+            return Ok(None);
+        }
+        for id in objects.list.clone().into_iter().rev() {
+            for sub in self.sub_objects(&graph, id) {
+                if graph.entry(sub).is_some() {
+                    objects.push(sub);
+                }
+            }
+        }
+        // `addPredecessorGeos`
+        let shown = objects.list.len();
+        let mut seen = BTreeSet::new();
+        for id in objects.list.clone() {
+            for predecessor in graph.predecessors(id, &mut seen) {
+                objects.push(predecessor);
+            }
+            if let Some(polygon) = graph.polygon(c, id) {
+                objects.push(polygon);
+                for predecessor in graph.predecessors(polygon, &mut seen) {
+                    objects.push(predecessor);
+                }
+            }
+        }
+        let read = objects.list.len();
+        // The other outputs of these lines stay as they are.
+        let direct: BTreeSet<usize> = objects.list[..shown]
+            .iter()
+            .filter(|&&id| graph.is_own_output(c, id))
+            .filter_map(|&id| Some(graph.entry(id)?.0))
+            .collect();
+        // The lines of the objects taken so far.
+        let mut taken = BTreeSet::new();
+        let mut later = Vec::new();
+        for &id in &objects.list {
+            if let Some((at, _)) = graph.entry(id) {
+                taken.insert(at);
+            }
+        }
+        // `addAlgosDependentFromInside`: the lines that read nothing else.
+        let mut checked = BTreeSet::new();
+        for &id in objects.list.iter().rev() {
+            for child in c.direct_dependents(id) {
+                let Some((at, entry)) = graph.entry(child) else {
+                    continue;
+                };
+                if taken.contains(&at) || !checked.insert(at) {
+                    continue;
+                }
+                let outputs: Vec<Id> = entry
+                    .labels
+                    .iter()
+                    .filter_map(|label| c.id(label))
+                    .collect();
+                let inside = outputs.iter().all(|&output| {
+                    graph
+                        .parents(output)
+                        .iter()
+                        .all(|parent| objects.set.contains(parent) || outputs.contains(parent))
+                });
+                if inside {
+                    taken.insert(at);
+                    later.push(at);
+                }
+            }
+        }
+        // A line is copied with all its outputs, a growing output with the
+        // line that owns it.
+        let mut lines: Vec<usize> = taken
+            .iter()
+            .copied()
+            .filter(|at| !later.contains(at))
+            .collect();
+        lines.extend(later);
+        let mut next = 0;
+        while let Some(&at) = lines.get(next) {
+            next += 1;
+            let entry = graph.entries[at];
+            for label in &entry.labels {
+                if let Some(id) = c.id(label).filter(|id| id.index() < c.len()) {
+                    if objects.push(id) {
+                        // What else this output reads, through a line of its own.
+                        for parent in graph.predecessors(id, &mut seen) {
+                            objects.push(parent);
+                            if let Some((at, _)) = graph.entry(parent) {
+                                if taken.insert(at) {
+                                    lines.push(at);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let owner = boundary_slot_owner(entry.rhs()).and_then(|label| c.id(label));
+            if let Some((at, _)) = owner.and_then(|id| graph.entry(id)) {
+                if taken.insert(at) {
+                    lines.push(at);
+                }
+            }
+        }
+
+        let label = |id: &Id| c.label(*id).to_owned();
+        let labelled = |id: &&Id| graph.entry(**id).is_some() && !is_internal(c, **id);
+        let labels: Vec<String> = objects.list.iter().filter(labelled).map(label).collect();
+        let mut hide: BTreeSet<String> = objects.list[shown..]
+            .iter()
+            .enumerate()
+            .filter(|&(at, &id)| {
+                let line = graph.entry(id).map(|(line, _)| line);
+                shown + at < read || line.is_none_or(|line| !direct.contains(&line))
+            })
+            .map(|(_, id)| id)
+            .filter(labelled)
+            .filter(|&&id| self.is_visible(id))
+            .map(label)
+            .collect();
+        // A hidden polygon hides its sides, the selected one with them.
+        for id in objects.list.iter().filter(labelled) {
+            let polygon = graph.polygon(c, *id);
+            if polygon.is_some_and(|p| hide.contains(c.label(p))) && self.is_visible(*id) {
+                hide.insert(label(id));
+            }
+        }
+        let mut text = String::new();
+        for id in objects.list.iter().filter(labelled) {
+            let definition = self.definition(c.label(*id)).unwrap_or_default();
+            if text.len() + c.label(*id).len() + definition.len() > MAX_TEXT {
+                break;
+            }
+            text.push_str(&format!("{} = {definition}\n", c.label(*id)));
+        }
+        let shared = objects
+            .list
+            .iter()
+            .filter(labelled)
+            .filter(|&&id| c.kind(id).is_number() && c.def(id).is_free() && !chosen.contains(&id))
+            .map(label)
+            .collect();
+        let copied: BTreeSet<String> = labels.iter().cloned().collect();
+        let clip = self.log.clip(c, &copied)?;
+        let reads = objects
+            .list
+            .iter()
+            .filter(labelled)
+            .map(|&id| {
+                let inputs = graph.reads(c, id);
+                (c.label(id).to_owned(), inputs)
+            })
+            .collect();
+        Ok(Some(Clipboard {
+            clip,
+            hide,
+            shared,
+            reads,
+            styles: self
+                .file_object_styles
+                .iter()
+                .filter(|(label, _)| copied.contains(label.as_ref()))
+                .map(|(label, style)| (label.clone(), style.clone()))
+                .collect(),
+            offsets: labels
+                .iter()
+                .filter_map(|l| Some((l.clone(), *self.label_offsets.get(l)?)))
+                .collect(),
+            animations: labels
+                .iter()
+                .filter_map(|l| Some((l.clone(), self.file_slider_animation.get(l)?.clone())))
+                .collect(),
+            labels,
+            source: self.clipboard_source(),
+            text,
+        }))
+    }
+
+    /// Pastes `clipboard` as one undo step (`CopyPasteD.pasteFromXML`) and
+    /// returns the labels of the new objects. They stay where they were
+    /// copied. On error nothing changes.
+    pub fn paste_objects(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
+        self.outside_tool_use(|w| w.paste_into(clipboard))
+    }
+
+    fn paste_into(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
+        // The state that was copied keeps the numbers the copies read.
+        let fast = clipboard.source == self.clipboard_source();
+        let c = &self.construction;
+        let mut names = Names::new();
+        let mut used = BTreeSet::new();
+        let mut next = HashMap::new();
+        let mut pasted = Vec::new();
+        for label in &clipboard.labels {
+            if fast && clipboard.shared.contains(label) {
+                continue;
+            }
+            let is_free = |l: &str| c.id(l).is_none() && !used.contains(l);
+            let new = if is_free(label) && same_label(label).is_none_or(|l| is_free(&l)) {
+                label.clone()
+            } else {
+                index_label(label, &mut next, is_free)
+            };
+            used.insert(new.clone());
+            names.insert(label.clone(), new.clone());
+            pasted.push(new);
+        }
+        if pasted.is_empty() {
+            return Ok(pasted);
+        }
+        let log = self
+            .log
+            .with_clip(&clipboard.clip, &names, &clipboard.hide, &clipboard.reads)?;
+        let mut styles = self.file_object_styles.clone();
+        if !clipboard.styles.is_empty() {
+            let styles = Arc::make_mut(&mut styles);
+            for (label, style) in &clipboard.styles {
+                let Some(new) = names.get(label.as_ref()) else {
+                    continue;
+                };
+                let mut style = style.clone();
+                if let Some(preserved) = &mut Arc::make_mut(&mut style).preserved {
+                    preserved.rename_start_points(|text| Some(rename_text(text, &names)));
+                }
+                let caption = &mut Arc::make_mut(&mut style).dynamic_caption;
+                if let Some(new) = caption.as_ref().and_then(|text| names.get(text)) {
+                    *caption = Some(new.clone());
+                }
+                styles.insert(Arc::from(new.as_str()), style);
+            }
+        }
+        let before = self.state(self.copy(&self.log));
+        // The copies follow the current step, as a new object does.
+        let mid_step = !self.construction.at_last_step();
+        let shown = (self.construction.step() + 1).max(0) as usize;
+        let order: Vec<String> = {
+            let elements: Vec<Id> = self.construction.protocol_elements().collect();
+            let (before, after) = elements.split_at(shown.min(elements.len()));
+            let label = |id: &Id| self.construction.label(*id).to_owned();
+            before
+                .iter()
+                .map(label)
+                .chain(pasted.iter().cloned())
+                .chain(after.iter().map(label))
+                .collect()
+        };
+        let gesture = self.gesture.take();
+        let restored = self.restore_state(log, false, Some(styles));
+        self.gesture = gesture;
+        restored?;
+        if mid_step {
+            let c = &mut self.construction;
+            let ids: Vec<Id> = order.iter().filter_map(|label| c.id(label)).collect();
+            c.arrange_protocol(&ids);
+            let last = pasted
+                .iter()
+                .filter_map(|label| c.protocol_index(c.id(label)?))
+                .max();
+            if let Some(last) = last {
+                c.go_to_step(last as i32);
+            }
+            self.note_protocol_order(true);
+        }
+        for (label, offset) in &clipboard.offsets {
+            if let Some(new) = names.get(label) {
+                self.label_offsets.insert(new.clone(), *offset);
+            }
+        }
+        for (label, animation) in &clipboard.animations {
+            if let Some(new) = names.get(label) {
+                let mut animation = animation.clone();
+                for text in [&mut animation.step, &mut animation.speed]
+                    .into_iter()
+                    .flatten()
+                {
+                    *text = rename_text(text, &names);
+                }
+                self.file_slider_animation.insert(new.clone(), animation);
+            }
+        }
+        self.record_undo(before);
+        if fast {
+            // The reference stores no undo step for a paste, so the next
+            // paste is as fast.
+            clipboard.source = self.clipboard_source();
+        }
+        Ok(pasted)
+    }
+
+    /// Deletes the objects `labels` as one undo step
+    /// (`App.deleteSelectedObjects`); a cut also deletes the labelled
+    /// inputs of their commands. A fixed spreadsheet cell stays
+    /// (`GeoElement.isProtected`).
+    pub fn delete_objects(&mut self, labels: &[String], cut: bool) -> bool {
+        let labels = labels.to_vec();
+        self.outside_tool_use(|w| {
+            let gone = w.deleted_labels(&labels, cut);
+            if gone.is_empty() {
+                return Err(String::new());
+            }
+            w.delete_labels(&gone)
+        })
+        .is_ok()
+    }
+
+    fn deleted_labels(&self, labels: &[String], cut: bool) -> BTreeSet<String> {
+        let c = &self.construction;
+        let graph = cut.then(|| Graph::new(self));
+        let palette = self.palette();
+        let protected = |id: Id| {
+            let fixed = c
+                .appearance(id)
+                .fixed
+                .or_else(|| palette.imported_style(id).and_then(|style| style.fixed));
+            fixed == Some(true) && Address::parse(c.label(id)).is_some()
+        };
+        let mut gone = BTreeSet::new();
+        for id in labels.iter().filter_map(|label| c.id(label)) {
+            if id.index() >= c.len() || protected(id) {
+                continue;
+            }
+            gone.insert(c.label(id).to_owned());
+            let Some(graph) = &graph else { continue };
+            let Some((_, entry)) = graph.entry(id) else {
+                continue;
+            };
+            // An input of the command is no output of it.
+            for &parent in graph.parents(id) {
+                if !is_internal(c, parent)
+                    && !protected(parent)
+                    && graph.entry(parent).is_some()
+                    && !entry.labels.iter().any(|label| label == c.label(parent))
+                {
+                    gone.insert(c.label(parent).to_owned());
+                }
+            }
+        }
+        gone
+    }
+
+    fn delete_labels(&mut self, labels: &BTreeSet<String>) -> Result<(), String> {
+        let snapshot = self.copy(&self.log);
+        let mut next = self.copy(&snapshot);
+        let starts = self.construction.frozen_line_starts();
+        if !next.remove_all(labels, starts, &self.construction) {
+            return Err(String::new());
+        }
+        let before = self.state(snapshot);
+        let gesture = self.gesture.take();
+        let restored = self.restore(next);
+        self.gesture = gesture;
+        restored?;
+        self.note_change_with(|_| before);
+        Ok(())
+    }
+
+    /// Shows or hides every object of `labels`, each from its own state, as
+    /// one undo step (`SelectionManager.showHideSelection`): polygons last,
+    /// and their sides with them (`GeoPolygon.setEuclidianVisible`).
+    pub fn toggle_all_visible(&mut self, labels: &[String]) {
+        let c = &self.construction;
+        let polygon = |label: &&String| c.id(label).is_some_and(|id| c.kind(id) == Kind::Polygon);
+        let (polygons, others): (Vec<&String>, Vec<&String>) = labels.iter().partition(polygon);
+        let ordered: Vec<String> = others.into_iter().chain(polygons).cloned().collect();
+        let mut sides: HashMap<String, Vec<String>> = HashMap::new();
+        for entry in self.log.entries() {
+            let outputs = || entry.labels.iter().filter_map(|label| c.id(label));
+            for polygon in outputs().filter(|&id| c.kind(id) == Kind::Polygon) {
+                let segments = outputs()
+                    .filter(|&id| c.kind(id) == Kind::Segment)
+                    .map(|id| c.label(id).to_owned())
+                    .collect();
+                sides.insert(c.label(polygon).to_owned(), segments);
+            }
+        }
+        self.edit_presentation(&ordered, |log, _, label| {
+            let shown = log.hidden.remove(label);
+            if !shown {
+                log.hidden.insert(label.to_owned());
+            }
+            for side in sides.get(label).into_iter().flatten() {
+                if shown {
+                    log.hidden.remove(side);
+                } else {
+                    log.hidden.insert(side.clone());
+                }
+            }
+        });
+    }
+
+    /// The labelled objects that `ids` read, directly or not, and `ids`
+    /// (`GeoElement.getAllPredecessors`).
+    pub fn with_ancestors(&self, ids: &[Id]) -> BTreeSet<Id> {
+        let c = &self.construction;
+        let graph = Graph::new(self);
+        self.closure(ids, |id| {
+            let mut parents = graph.parents(id).to_vec();
+            parents.extend(graph.polygon(c, id));
+            parents
+        })
+    }
+
+    /// The labelled objects that read `ids`, directly or not, and `ids`
+    /// (`GeoElement.getAllChildren`).
+    pub fn with_descendants(&self, ids: &[Id]) -> BTreeSet<Id> {
+        let c = &self.construction;
+        let graph = Graph::new(self);
+        let mut sides: HashMap<Id, Vec<Id>> = HashMap::new();
+        for id in c.ids() {
+            if let Some(polygon) = graph.polygon(c, id) {
+                sides.entry(polygon).or_default().push(id);
+            }
+        }
+        let mut seen = self.closure(ids, |id| {
+            let mut children: Vec<Id> = c.direct_dependents(id).collect();
+            children.extend(sides.get(&id).into_iter().flatten());
+            children
+        });
+        // The other outputs of a line follow what the line reads.
+        let lines: BTreeSet<usize> = ids
+            .iter()
+            .filter_map(|&id| Some(graph.entry(id)?.0))
+            .collect();
+        let selected: BTreeSet<Id> = ids.iter().copied().collect();
+        for at in lines {
+            let outputs: BTreeSet<Id> = graph.entries[at]
+                .labels
+                .iter()
+                .filter_map(|label| c.id(label))
+                .collect();
+            let reads_seen = outputs
+                .iter()
+                .flat_map(|&output| graph.parents(output))
+                .any(|parent| !outputs.contains(parent) && seen.contains(parent));
+            if !reads_seen {
+                for id in outputs.difference(&selected) {
+                    seen.remove(id);
+                }
+            }
+        }
+        seen
+    }
+
+    fn closure(&self, ids: &[Id], next: impl Fn(Id) -> Vec<Id>) -> BTreeSet<Id> {
+        let c = &self.construction;
+        let mut seen: BTreeSet<Id> = ids
+            .iter()
+            .copied()
+            .filter(|id| id.index() < c.len())
+            .collect();
+        let mut pending: Vec<Id> = seen.iter().copied().collect();
+        while let Some(id) = pending.pop() {
+            pending.extend(next(id).into_iter().filter(|&id| seen.insert(id)));
+        }
+        seen.retain(|&id| !is_internal(c, id));
+        seen
+    }
+
+    /// Shows or hides the label of every object of `labels`
+    /// (`SelectionManager.showHideSelectionLabels`), as one undo step.
+    pub fn toggle_all_labels(&mut self, labels: &[String]) {
+        self.edit_presentation(labels, |log, c, label| {
+            let Some(id) = c.id(label) else { return };
+            if matches!(c.kind(id), Kind::Image | Kind::Locus | Kind::PenStroke) {
+                return;
+            }
+            let mut style: DrawingStyle = c.drawing_style(id);
+            style.show_label = !style.show_label;
+            style.label_edited = true;
+            c.set_drawing_style(id, style);
+            log.record_saved_property(Property::DrawingStyle {
+                label: label.to_owned(),
+                style,
+            });
+        });
+    }
+
+    fn edit_presentation(
+        &mut self,
+        labels: &[String],
+        mut edit: impl FnMut(&mut Log, &mut geo_kernel::Construction, &str),
+    ) {
+        let _ = self.outside_tool_use(|w| {
+            let present = |label: &&String| {
+                w.construction
+                    .id(label)
+                    .is_some_and(|id| id.index() < w.construction.len())
+            };
+            let labels: Vec<&String> = labels.iter().filter(present).collect();
+            if labels.is_empty() {
+                return Ok(());
+            }
+            let before: UndoState = w.state(w.copy(&w.log));
+            for label in labels {
+                edit(&mut w.log, &mut w.construction, label);
+            }
+            w.record_undo(before);
+            w.version += 1;
+            Ok(())
+        });
+    }
+}
+
+impl Graph<'_> {
+    /// The labels `id` reads, seen through internal objects.
+    fn reads(&self, c: &geo_kernel::Construction, id: Id) -> BTreeSet<String> {
+        let mut labels = BTreeSet::new();
+        let mut seen = BTreeSet::new();
+        let mut pending = self.parents(id).to_vec();
+        // The outputs of a line read each other.
+        if let Some((_, entry)) = self.entry(id) {
+            for output in entry.labels.iter().filter_map(|label| c.id(label)) {
+                pending.extend_from_slice(self.parents(output));
+            }
+        }
+        while let Some(parent) = pending.pop() {
+            if !seen.insert(parent) {
+                continue;
+            }
+            if is_internal(c, parent) {
+                pending.extend_from_slice(self.parents(parent));
+            } else {
+                labels.insert(c.label(parent).to_owned());
+            }
+        }
+        labels
+    }
+}
+
+#[cfg(test)]
+mod tests;

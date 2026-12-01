@@ -7,6 +7,34 @@ const LIMIT: usize = 500;
 pub struct Undo<T> {
     past: Vec<T>,
     future: Vec<T>,
+    positions: Positions,
+}
+
+/// The identity of every state of the history (`AppState` objects are
+/// compared by identity): a state reached again by undo or redo is the same.
+#[derive(Debug)]
+struct Positions {
+    past: Vec<u64>,
+    current: u64,
+    future: Vec<u64>,
+}
+
+impl Positions {
+    /// An identity no other state has, in this history or another one.
+    fn fresh() -> u64 {
+        static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
+impl Default for Positions {
+    fn default() -> Self {
+        Positions {
+            past: Vec::new(),
+            current: Positions::fresh(),
+            future: Vec::new(),
+        }
+    }
 }
 
 impl<T> Default for Undo<T> {
@@ -14,6 +42,7 @@ impl<T> Default for Undo<T> {
         Undo {
             past: Vec::new(),
             future: Vec::new(),
+            positions: Positions::default(),
         }
     }
 }
@@ -39,16 +68,25 @@ impl<T> Undo<T> {
     /// none being there, `evict_any` takes the oldest step instead.
     fn push(&mut self, before: T, is_view: impl Fn(&T) -> bool + Copy, evict_any: bool) {
         self.past.push(before);
+        let fresh = Positions::fresh();
+        let before = std::mem::replace(&mut self.positions.current, fresh);
+        self.positions.past.push(before);
         while self.past.len() > LIMIT {
             let oldest_view = self.past[..self.past.len() - 1].iter().position(is_view);
             match oldest_view.or_else(|| evict_any.then_some(0)) {
                 Some(at) => {
                     self.past.remove(at);
+                    self.positions.past.remove(at);
                 }
                 None => break,
             }
         }
-        self.future.clear();
+        self.clear_redo();
+    }
+
+    /// The identity of the present state (`getCurrentUndoInfo`).
+    pub fn position(&self) -> u64 {
+        self.positions.current
     }
 
     /// Whether the step `undo` would take changed no object (`is_view`):
@@ -80,6 +118,9 @@ impl<T> Undo<T> {
     pub fn undo(&mut self, current: T) -> Option<T> {
         let prev = self.past.pop()?;
         self.future.push(current);
+        let before = self.positions.past.pop().unwrap_or_default();
+        let after = std::mem::replace(&mut self.positions.current, before);
+        self.positions.future.push(after);
         Some(prev)
     }
 
@@ -87,12 +128,18 @@ impl<T> Undo<T> {
     pub fn redo(&mut self, current: T) -> Option<T> {
         let next = self.future.pop()?;
         self.past.push(current);
+        let after = self.positions.future.pop().unwrap_or_default();
+        let before = std::mem::replace(&mut self.positions.current, after);
+        self.positions.past.push(before);
         Some(next)
     }
 
     /// Drops the newest undo step without touching the redo steps.
     pub fn discard_last(&mut self) {
         self.past.pop();
+        if let Some(before) = self.positions.past.pop() {
+            self.positions.current = before;
+        }
     }
 
     /// The newest undo step.
@@ -103,11 +150,14 @@ impl<T> Undo<T> {
     /// Forgets the redo steps.
     pub fn clear_redo(&mut self) {
         self.future.clear();
+        self.positions.future.clear();
     }
 
     pub fn clear(&mut self) {
         self.past.clear();
-        self.future.clear();
+        self.positions.past.clear();
+        self.positions.current = Positions::fresh();
+        self.clear_redo();
     }
 
     /// Every state kept, undo steps then redo steps (for the tests that
@@ -136,6 +186,27 @@ mod tests {
         assert_eq!(u.redo(0), Some(1));
         assert_eq!(u.redo(1), Some(2));
         assert_eq!(u.redo(2), None);
+    }
+
+    #[test]
+    fn a_state_reached_again_keeps_its_identity() {
+        let mut u = Undo::default();
+        let first = u.position();
+        u.record(0);
+        let second = u.position();
+        assert_ne!(first, second);
+        u.undo(1);
+        assert_eq!(u.position(), first);
+        u.redo(0);
+        assert_eq!(u.position(), second);
+        u.undo(1);
+        u.record(0);
+        assert!(![first, second].contains(&u.position()));
+        u.discard_last();
+        assert_eq!(u.position(), first);
+        u.clear();
+        assert!(![first, second].contains(&u.position()));
+        assert_ne!(u.position(), Undo::<()>::default().position());
     }
 
     #[test]

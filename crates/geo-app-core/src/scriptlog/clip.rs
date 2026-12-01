@@ -1,0 +1,545 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/util/CopyPaste.java (handleLabels)
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/Construction.java (getIndexLabel)
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
+//! A part of a journal that can be replayed at the end of another one.
+//!
+//! [`Log::clip`] takes the lines, moves and properties of a set of objects
+//! out of a journal, [`Log::with_clip`] appends them under other labels.
+//! Both walk the journal once.
+
+use super::*;
+use geo_kernel::script::saved::Property;
+use std::collections::HashMap;
+
+/// The objects of a copy: what a journal says about them.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Clip {
+    ops: Vec<Op>,
+    hidden: Vec<String>,
+    conditions: Vec<(String, VisibilityCondition)>,
+    /// The first outputs of the commands that can make more outputs later.
+    growing: BTreeSet<String>,
+}
+
+/// The new label of every copied object. An object that is not in the map
+/// is not copied: a line that reads it refers to the original.
+pub(crate) type Names = HashMap<String, String>;
+
+/// A name no journal line contains.
+const PLACEHOLDER: &str = "CLIPBOARDmagicSTRING";
+
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '\'')
+}
+
+/// The end of the label that starts at `at`: word characters and the
+/// subscripts in braces (`A_{12}`).
+fn label_end(text: &str, at: usize) -> usize {
+    let mut end = at;
+    while let Some(c) = text[end..].chars().next() {
+        if is_word(c) {
+            end += c.len_utf8();
+        } else if c == '{' && text[at..end].ends_with('_') {
+            match text[end..].find('}') {
+                Some(close) => end += close + 1,
+                None => break,
+            }
+        } else {
+            break;
+        }
+    }
+    end
+}
+
+/// The new name of `word`, which may be written in its other indexed form
+/// (`A_1` for the object `A_{1}`).
+fn new_name<'a>(word: &str, names: &'a Names) -> Option<&'a str> {
+    if let Some(name) = names.get(word) {
+        return Some(name);
+    }
+    let (base, index) = word.split_once('_')?;
+    let other = match index.strip_prefix('{').and_then(|i| i.strip_suffix('}')) {
+        Some(inner) => format!("{base}_{inner}"),
+        None if index.chars().count() == 1 => format!("{base}_{{{index}}}"),
+        None => return None,
+    };
+    names.get(&other).map(String::as_str)
+}
+
+/// `text` with its labels renamed, outside the quoted strings; `keep` names
+/// the words that are no reference here (a bound variable).
+fn rename_labels(text: &str, names: &Names, keep: &dyn Fn(&str) -> bool) -> String {
+    let mut out = String::with_capacity(text.len());
+    let (mut quoted, mut escaped) = (false, false);
+    let mut at = 0;
+    while let Some(c) = text[at..].chars().next() {
+        if !quoted && is_word(c) {
+            let end = label_end(text, at);
+            let word = &text[at..end];
+            match new_name(word, names).filter(|_| !keep(word)) {
+                Some(name) => out.push_str(name),
+                None => out.push_str(word),
+            }
+            at = end;
+            continue;
+        }
+        if escaped {
+            escaped = false;
+        } else if quoted && c == '\\' {
+            escaped = true;
+        } else if c == '"' {
+            quoted = !quoted;
+        }
+        out.push(c);
+        at += c.len_utf8();
+    }
+    out
+}
+
+/// The corner points of an image definition are encoded (see
+/// `geo_kernel::script::image`).
+fn rename_corners(rhs: &str, names: &Names) -> Result<String, String> {
+    let mut out = String::with_capacity(rhs.len());
+    let mut parts = rhs.split("point(");
+    out.push_str(parts.next().unwrap_or_default());
+    for part in parts {
+        let (encoded, rest) = part.split_once(')').ok_or("invalid image corner")?;
+        let source = rename_labels(&decode_text(encoded)?, names, &|_| false);
+        out.push_str(&format!("point({}){rest}", encode_text(&source)));
+    }
+    Ok(out)
+}
+
+fn rename_property(property: &Property, names: &Names) -> Result<Property, String> {
+    let Some(label) = property.label() else {
+        return Ok(property.clone());
+    };
+    let new = names.get(label).ok_or("missing label of a property")?;
+    let words = |text: &str| rename_labels(text, names, &|word| word == PLACEHOLDER);
+    let mut renamed = property_renamed(property, label, PLACEHOLDER)?;
+    match &mut renamed {
+        Property::Appearance { style, .. } => {
+            for channel in style.dynamic.channels.iter_mut().flatten() {
+                *channel = words(channel);
+            }
+        }
+        Property::SliderBounds { bounds, .. } => {
+            for bound in bounds.iter_mut().flatten() {
+                *bound = words(bound);
+            }
+        }
+        Property::SliderAnimation {
+            speed_source,
+            step_source,
+            ..
+        } => {
+            for source in [speed_source, step_source].into_iter().flatten() {
+                *source = words(source);
+            }
+        }
+        Property::SliderStyle { style, .. } => {
+            if let Some(step) = &mut style.step_expression {
+                *step = words(step).into();
+            }
+        }
+        Property::CellInput { input, .. } => *input = words(input),
+        _ => {}
+    }
+    property_renamed(&renamed, PLACEHOLDER, new)
+}
+
+/// The line of `entry` under the labels `labels`. A command with several
+/// outputs names every one of them, as its automatic labels would not be
+/// the new ones.
+fn renamed_line(
+    entry: &Entry,
+    labels: &[String],
+    names: &Names,
+    growing: &BTreeSet<String>,
+    keep: &dyn Fn(&str) -> bool,
+) -> Result<String, String> {
+    let body = split_comment(&entry.line).0;
+    let split = body.find([':', '=']).unwrap_or(0);
+    let rhs = body[split..].trim_start_matches([':', '=']).trim_start();
+    if rhs.starts_with("$image(") {
+        let [label] = labels else {
+            return Err("an image has one label".into());
+        };
+        return Ok(format!("{label} = {}", rename_corners(rhs, names)?));
+    }
+    let defined: Vec<&str> = defined_labels(&entry.line).collect();
+    let mut stated = defined.clone();
+    stated.sort_unstable();
+    let mut made: Vec<&str> = entry.labels.iter().map(String::as_str).collect();
+    made.sort_unstable();
+    if stated == made || made.is_empty() {
+        return Ok(rename_labels(&entry.line, names, keep));
+    }
+    let definition = rename_labels(&entry.line[split..], names, keep);
+    // The owner of growing outputs keeps its form: its slots take the
+    // labels of the entry (`restore_boundary_labels`).
+    if let (Some(prefix), true) = (defined.first(), growing.contains(&entry.labels[0])) {
+        return Ok(format!("{prefix} {definition}"));
+    }
+    // Braces name the outputs in the order of their creation, but a segment
+    // before its end point.
+    let main = defined.first().and_then(|label| names.get(*label));
+    let mut order: Vec<&String> = labels.iter().collect();
+    if rhs.starts_with("Segment(") {
+        order.sort_by_key(|label| Some(*label) != main);
+    }
+    let order: Vec<&str> = order.into_iter().map(String::as_str).collect();
+    Ok(format!("{{{}}} {definition}", order.join(", ")))
+}
+
+impl Op {
+    /// The operation under the new labels, or `None` when it concerns an
+    /// object that is not copied.
+    fn pasted(
+        &self,
+        names: &Names,
+        reads: &HashMap<String, BTreeSet<String>>,
+        growing: &BTreeSet<String>,
+    ) -> Result<Option<Op>, String> {
+        let name = |label: &str| names.get(label).cloned();
+        Ok(match self {
+            Op::Define(entry) => {
+                let labels: Option<Vec<String>> =
+                    entry.labels.iter().map(|label| name(label)).collect();
+                let Some(labels) = labels else {
+                    return Ok(None);
+                };
+                if labels.is_empty() {
+                    let target = geo_kernel::script::assignment_label(&entry.line);
+                    if target.and_then(name).is_none() {
+                        return Ok(None);
+                    }
+                }
+                let read = entry.labels.first().and_then(|label| reads.get(label));
+                // A word that names no input of the object is a variable.
+                let keep = |word: &str| {
+                    read.is_some_and(|read| {
+                        !read.contains(word) && !entry.labels.iter().any(|label| label == word)
+                    })
+                };
+                Some(Op::Define(Entry {
+                    line: renamed_line(entry, &labels, names, growing, &keep)?,
+                    labels,
+                }))
+            }
+            Op::Set {
+                label,
+                to,
+                ordered,
+                replaced_angles: _,
+            } => name(label).map(|label| Op::Set {
+                label,
+                to: *to,
+                ordered: *ordered,
+                replaced_angles: Box::default(),
+            }),
+            Op::MovePoints(points) => {
+                let points: Vec<_> = points
+                    .iter()
+                    .filter_map(|(label, x, y)| Some((name(label)?, *x, *y)))
+                    .collect();
+                (!points.is_empty()).then_some(Op::MovePoints(points))
+            }
+            Op::TextProperties(line) => {
+                let properties = parse_properties(line).ok_or("a recorded text directive")??;
+                name(properties.label)
+                    .map(|_| Op::TextProperties(rename_labels(line, names, &|_| false).into()))
+            }
+            Op::SavedProperty(property) => match property.as_ref() {
+                Property::ImageAsset { .. } => Some(self.clone()),
+                property => match property.label() {
+                    Some(label) if names.contains_key(label) => Some(Op::SavedProperty(Box::new(
+                        rename_property(property, names)?,
+                    ))),
+                    _ => None,
+                },
+            },
+            Op::EquationStyle { label, form } => name(label).map(|label| Op::EquationStyle {
+                label,
+                form: form.clone(),
+            }),
+            Op::Freeze { .. } | Op::KeptLabels | Op::ResetInequalityHelpers(_) => None,
+        })
+    }
+}
+
+impl Log {
+    /// What the journal says about the objects `labels`, whose inputs are
+    /// among them. Scripts stay behind, as the reference saves none in a
+    /// copy, and so do the records of the session (frozen starts, resets).
+    pub(crate) fn clip(&self, c: &Construction, labels: &BTreeSet<String>) -> Result<Clip, String> {
+        let ops = self.ops.items();
+        let mut defined = BTreeSet::new();
+        let mut repeated = BTreeSet::new();
+        for entry in ops.iter().filter_map(|op| match op {
+            Op::Define(entry) => Some(entry),
+            _ => None,
+        }) {
+            for label in &entry.labels {
+                if !defined.insert(label.as_str()) {
+                    repeated.insert(label.as_str());
+                }
+            }
+        }
+        let gone: BTreeSet<String> = defined
+            .iter()
+            .filter(|&&label| !labels.contains(label))
+            .map(|&label| label.to_owned())
+            .collect();
+        let mut part = Log {
+            hidden: self.hidden.clone(),
+            conditions: self.conditions.clone(),
+            ..Log::default()
+        };
+        // Lines of an earlier definition may read what is not copied.
+        part.ops = if repeated.is_empty() {
+            self.ops.clone()
+        } else {
+            self.compact_removed_inputs(c, &gone, &repeated)
+                .unwrap_or_else(|| self.ops.clone())
+        };
+        // Automatic labels would follow from what else is there, so every
+        // line states its labels.
+        let same: Names = labels.iter().map(|l| (l.clone(), l.clone())).collect();
+        let growing = self
+            .entries()
+            .filter_map(|entry| entry.labels.first())
+            .filter(|label| labels.contains(*label))
+            .filter(|label| {
+                c.id(label)
+                    .is_some_and(|id| id.index() < c.len() && geo_kernel::script::can_grow(c, id))
+            })
+            .cloned()
+            .collect();
+        let mut stated = Chain::default();
+        for op in part.ops.items() {
+            if matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. })) {
+                continue;
+            }
+            if let Some(op) = op.pasted(&same, &HashMap::new(), &growing)? {
+                stated.push(op);
+            }
+        }
+        part.ops = stated;
+        part.hidden.retain(|label| labels.contains(label));
+        Arc::make_mut(&mut part.conditions).retain(|label, _| labels.contains(label));
+        part.removed = gone;
+        let (copy, part) = part.rebuild_with_text_anchors(Some(c))?;
+        if let Some(label) = labels.iter().find(|label| copy.id(label).is_none()) {
+            return Err(format!(
+                "`{label}` depends on an object that cannot be copied"
+            ));
+        }
+        Ok(Clip {
+            ops: part.ops.items().into_iter().cloned().collect(),
+            hidden: part.hidden.iter().cloned().collect(),
+            conditions: part.conditions.as_ref().clone().into_iter().collect(),
+            growing,
+        })
+    }
+
+    /// The journal followed by `clip` under the labels of `names`, with the
+    /// objects `hide` (old labels) hidden. `reads` gives what each copied
+    /// object reads, by the old labels.
+    pub(crate) fn with_clip(
+        &self,
+        clip: &Clip,
+        names: &Names,
+        hide: &BTreeSet<String>,
+        reads: &HashMap<String, BTreeSet<String>>,
+    ) -> Result<Log, String> {
+        let mut log = self.clone();
+        let assets: HashMap<&str, &Property> = self
+            .ops
+            .items()
+            .into_iter()
+            .filter_map(|op| match op {
+                Op::SavedProperty(property) => match property.as_ref() {
+                    Property::ImageAsset { name, .. } => Some((name.as_ref(), property.as_ref())),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        for op in &clip.ops {
+            if let Op::SavedProperty(property) = op {
+                if let Property::ImageAsset { name, .. } = property.as_ref() {
+                    match assets.get(name.as_ref()) {
+                        Some(&known) if known == property.as_ref() => continue,
+                        Some(_) => return Err(format!("another image is named `{name}`")),
+                        None => {}
+                    }
+                }
+            }
+            if let Some(op) = op.pasted(names, reads, &clip.growing)? {
+                log.ops.push(op);
+            }
+        }
+        for label in clip.hidden.iter().chain(hide) {
+            if let Some(label) = names.get(label) {
+                log.hidden.insert(label.clone());
+            }
+        }
+        let conditions = Arc::make_mut(&mut log.conditions);
+        for (label, condition) in &clip.conditions {
+            if let Some(label) = names.get(label) {
+                conditions.insert(
+                    label.clone(),
+                    VisibilityCondition {
+                        source: rename_labels(&condition.source, names, &|_| false),
+                        boolean: names
+                            .get(&condition.boolean)
+                            .unwrap_or(&condition.boolean)
+                            .clone(),
+                    },
+                );
+            }
+        }
+        Ok(log)
+    }
+}
+
+/// `Construction.getIndexLabel`: the part of `label` before its index with
+/// the first free index.
+pub(crate) fn index_label(
+    label: &str,
+    next: &mut HashMap<String, usize>,
+    is_free: impl Fn(&str) -> bool,
+) -> String {
+    let prefix = label.split('_').next().unwrap_or_default();
+    let valid = geo_kernel::script::assignment_label(&format!("{prefix} = 1"))
+        .is_some_and(|name| name == prefix);
+    // The parser reads these as coordinates.
+    let valid = valid && !matches!(prefix, "x" | "y" | "z");
+    let prefix = if valid { prefix } else { "a" };
+    // Every smaller index of the prefix is taken.
+    let n = next.entry(prefix.to_owned()).or_insert(1);
+    loop {
+        let long = format!("{prefix}_{{{n}}}");
+        let free = is_free(&long) && (*n >= 10 || is_free(&format!("{prefix}_{n}")));
+        *n += 1;
+        if free {
+            return long;
+        }
+    }
+}
+
+/// `text` with the copied objects under their new labels.
+pub(crate) fn rename_text(text: &str, names: &Names) -> String {
+    rename_labels(text, names, &|_| false)
+}
+
+impl Log {
+    /// [`Log::remove`] for several objects at once, with the starts the
+    /// removed lines froze on other lines (see [`Log::keep_frozen_start`]).
+    pub(crate) fn remove_all(
+        &mut self,
+        wanted: &BTreeSet<String>,
+        frozen: Vec<(String, f64, f64, String)>,
+        c: &Construction,
+    ) -> bool {
+        let mut active: HashMap<&str, (usize, &Entry)> = HashMap::new();
+        let mut repeated = BTreeSet::new();
+        for (at, op) in self.ops.items().into_iter().enumerate() {
+            let Op::Define(entry) = op else { continue };
+            for label in &entry.labels {
+                if active.insert(label, (at, entry)).is_some() {
+                    repeated.insert(label.as_str());
+                }
+            }
+        }
+        let mut grown: Option<Vec<GrownOutputs<'_>>> = None;
+        let mut labels = BTreeSet::new();
+        let mut starts = Vec::new();
+        for label in wanted {
+            let Some(&(_, entry)) = active.get(label.as_str()) else {
+                continue;
+            };
+            let slot = boundary_slot_owner(entry.rhs()).is_some();
+            let list_point = slot
+                && c.id(label).is_some_and(|id| {
+                    matches!(
+                        c.def(id),
+                        Def::Point(geo_kernel::algo::point::PointDef::Coordinates { .. })
+                    )
+                });
+            let group = (!list_point && (slot || BoundaryOutputs::is_command(entry.rhs())))
+                .then(|| {
+                    grown
+                        .get_or_insert_with(|| self.grown_groups())
+                        .iter()
+                        .find(|group| group.labels.contains(label))
+                        .map(|group| group.labels.clone())
+                })
+                .flatten();
+            labels.extend(group.unwrap_or_else(|| entry.labels.clone()));
+        }
+        if labels.is_empty() {
+            return false;
+        }
+        for (line, x, y, owner) in frozen {
+            if let Some(&(at, entry)) = active.get(owner.as_str()) {
+                if entry.labels.iter().any(|label| wanted.contains(label)) {
+                    starts.push((at + 1, line, x, y));
+                }
+            }
+        }
+        starts.sort_by_key(|start| start.0);
+        let cells = labels
+            .iter()
+            .any(|label| geo_kernel::spreadsheet::Address::parse(label).is_some());
+        let mut next = self.clone();
+        for (at, line, x, y) in starts.into_iter().rev() {
+            next.keep_frozen_start(at, &line, x, y);
+        }
+        if !repeated.is_empty() || cells {
+            let mut pending: Vec<_> = labels.iter().filter_map(|label| c.id(label)).collect();
+            let mut visited = BTreeSet::new();
+            let mut remaining = 1_000_000usize;
+            while let Some(id) = pending.pop() {
+                if !visited.insert(id) {
+                    continue;
+                }
+                labels.insert(c.label(id).to_owned());
+                for child in c.direct_dependents(id) {
+                    let Some(left) = remaining.checked_sub(1) else {
+                        return false;
+                    };
+                    remaining = left;
+                    match c.spreadsheet_watch_only(child, id, &mut remaining) {
+                        Ok(false) => pending.push(child),
+                        Ok(true) => {}
+                        Err(_) => return false,
+                    }
+                }
+            }
+            if let Some(compacted) = next.compact_removed_inputs(c, &labels, &repeated) {
+                next.ops = compacted;
+            }
+        }
+        next.ops.retain(|op| match op {
+            Op::Define(e) => !e.labels.iter().any(|label| labels.contains(label)),
+            Op::Set { label, .. } | Op::EquationStyle { label, .. } => !labels.contains(label),
+            Op::SavedProperty(property) => {
+                !property.label().is_some_and(|label| labels.contains(label))
+            }
+            Op::Freeze { .. }
+            | Op::MovePoints(_)
+            | Op::TextProperties(_)
+            | Op::KeptLabels
+            | Op::ResetInequalityHelpers(_) => true,
+        });
+        next.removed.extend(labels);
+        *self = next;
+        true
+    }
+}

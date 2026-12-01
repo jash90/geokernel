@@ -377,6 +377,11 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         app.touch_target = pinching.then_some(target).flatten();
         app.pinch = pinching.then_some(pinch).flatten();
     }
+    // The arrow and page keys move the view, with Shift they stretch it.
+    if let Some(key) = app.key_view.take() {
+        zoomed = true;
+        key.apply(&mut cam, (w, h), app.rules.scale_limits);
+    }
     if !pinching && zoomed {
         let center = response.hover_pos().unwrap_or(rect.center());
         let (sx, sy) = to_local(center);
@@ -1162,6 +1167,8 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     let t = cam.transform(w, h);
     sample_loci(app, ui, t);
     animate_sliders(app, ui);
+    let mut also_selected = std::mem::take(&mut app.selection_buffer);
+    app.fill_selection(&mut also_selected);
     // Whoever got the press (this area, a button over it, a dialog), it
     // ends with the release.
     if fed.released {
@@ -1194,6 +1201,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
             visible: &visible,
             ghost: &ghost,
             selected: app.wb.selected,
+            also_selected: &also_selected,
             hovered: app.hovered,
             palette: app.wb.palette(),
             cull: true,
@@ -1210,6 +1218,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
         input_box_editor(app, ui, rect, &input_boxes, input_box_click, &starts);
     }
     app.input_box_rects = input_boxes;
+    app.selection_buffer = also_selected;
     if app.pen_samples.len() >= 2 {
         let samples = app
             .pen_samples
@@ -1299,6 +1308,7 @@ pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect) {
             visible: &visible,
             ghost: &ghost,
             selected: None,
+            also_selected: &[],
             hovered: None,
             palette: app.wb.palette(),
             cull: true,
@@ -1450,6 +1460,7 @@ fn initial_camera(
                 ghost: &|_| false,
                 hovered: None,
                 selected: None,
+                also_selected: &[],
                 palette: app.wb.palette(),
                 cull: true,
                 generation: app.wb.rebuilds(),

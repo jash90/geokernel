@@ -1,0 +1,277 @@
+//! Compares the clipboard and the selection commands with what
+//! `harness.sh clipboard` recorded from the reference's `CopyPasteD` and
+//! `SelectionManager` (tools/ggb-harness/cases/clipboard).
+
+use geo_app_core::app::App;
+use geo_app_core::properties::Field;
+use geo_app_core::workbench::Workbench;
+use geo_kernel::Value;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+struct Recording {
+    cases: Vec<Case>,
+}
+
+#[derive(Deserialize)]
+struct Case {
+    id: String,
+    script: Vec<String>,
+    #[serde(default)]
+    other: Vec<String>,
+    steps: Vec<Vec<serde_json::Value>>,
+    states: Vec<State>,
+}
+
+#[derive(Deserialize)]
+struct State {
+    objects: Vec<Object>,
+    selected: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Object {
+    label: String,
+    #[serde(rename = "type")]
+    kind: String,
+    visible: bool,
+    label_visible: bool,
+    layer: u8,
+    x: Option<f64>,
+    y: Option<f64>,
+    value: Option<f64>,
+}
+
+/// The recorded cases the port reproduces but for one column, with the reason.
+const PARTLY: &[(&str, Column, &str)] = &[
+    (
+        "clipboard-intersection",
+        Column::Label,
+        "the reference renames the copied originals",
+    ),
+    (
+        "clipboard-root",
+        Column::Label,
+        "the reference renames the copied originals",
+    ),
+    (
+        "clipboard-into-intersection",
+        Column::Label,
+        "the reference makes S_1 and S_{1} two objects",
+    ),
+    (
+        "clipboard-regular-polygon-side",
+        Column::Label,
+        "the reference renames the copied originals",
+    ),
+    (
+        "clipboard-numbers-list",
+        Column::Visible,
+        "a list of numbers is not drawn",
+    ),
+];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Column {
+    Label,
+    Visible,
+}
+
+/// The document of `script`, with the labels shown that the headless
+/// reference shows (its labelling style) and the objects it hides.
+fn open(script: &[String], start: &State) -> App {
+    let mut wb = Workbench::from_script(&script.join("\n")).unwrap();
+    for object in &start.objects {
+        let labels = [spelled(&wb, &object.label)];
+        let id = wb.construction().id(&labels[0]).unwrap();
+        if wb.construction().drawing_style(id).show_label != object.label_visible {
+            wb.toggle_all_labels(&labels);
+        }
+        if object.kind != "numeric" && wb.is_visible(id) != object.visible {
+            wb.toggle_visible(id);
+        }
+    }
+    App::new(wb, None)
+}
+
+/// `label` as the document spells it.
+fn spelled(wb: &Workbench, label: &str) -> String {
+    wb.object_ids()
+        .map(|id| wb.construction().label(id).to_owned())
+        .find(|own| plain(own) == plain(label))
+        .unwrap_or_else(|| label.to_owned())
+}
+
+fn labels(step: &[serde_json::Value]) -> Vec<String> {
+    let label = |value: &serde_json::Value| value.as_str().unwrap().to_owned();
+    step[1..].iter().map(label).collect()
+}
+
+fn select(app: &mut App, labels: &[String]) {
+    let c = app.wb.construction();
+    let id = |label: &String| c.id(&spelled(&app.wb, label)).expect(label);
+    let ids: Vec<_> = labels.iter().map(id).collect();
+    app.select_objects(&ids);
+}
+
+/// Runs one step of a recorded case.
+fn run(app: &mut App, step: &[serde_json::Value]) {
+    match step[0].as_str().unwrap() {
+        "select" => select(app, &labels(step)),
+        "run" => app.wb.run_line(step[1].as_str().unwrap()).unwrap(),
+        "hide" => {
+            for label in labels(step) {
+                let id = app.wb.construction().id(&label).unwrap();
+                app.wb.toggle_visible(id);
+            }
+        }
+        "layer" => {
+            let layer = step[2].as_u64().unwrap().to_string();
+            let label = step[1].as_str().unwrap().to_owned();
+            app.wb
+                .edit_property(&[label], Field::Layer, &layer, None)
+                .unwrap();
+        }
+        "copy" => drop(app.copy_selection()),
+        "cut" => drop(app.cut_selection()),
+        "paste" => drop(app.paste()),
+        "duplicate" => drop(app.duplicate_selection()),
+        "delete" => drop(app.delete_selection()),
+        "all" => app.select_all(None),
+        "layer-of-selection" => app.select_current_layer(),
+        "invert" => app.invert_selection(),
+        "ancestors" => app.select_ancestors(),
+        "descendants" => app.select_descendants(),
+        "show-hide" => app.toggle_selection_visible(),
+        "show-hide-labels" => app.toggle_selection_labels(),
+        step => panic!("{step}"),
+    }
+}
+
+/// The braces of an index say nothing: `A_1` and `A_{1}` are one label.
+fn plain(label: &str) -> String {
+    label.replace(['{', '}'], "")
+}
+
+fn order(state: &State) -> Vec<String> {
+    state.objects.iter().map(|o| plain(&o.label)).collect()
+}
+
+fn describe(state: &State, without: Option<Column>, ordered: bool) -> Vec<String> {
+    let mut lines: Vec<String> = state
+        .objects
+        .iter()
+        .map(|object| {
+            // The headless document does not show a new number.
+            let ignored = object.kind == "numeric" || without == Some(Column::Visible);
+            let visible = ignored || object.visible;
+            // A locus shows no label.
+            let label_visible = object.kind != "locus" && object.label_visible;
+            let label = if without == Some(Column::Label) {
+                String::new()
+            } else {
+                plain(&object.label)
+            };
+            let place = match (object.x, object.y, object.value) {
+                (Some(x), Some(y), _) => format!("({x:.6}, {y:.6})"),
+                (_, _, Some(value)) => format!("{value:.6}"),
+                _ => String::new(),
+            };
+            format!(
+                "{label} visible={visible} label={label_visible} layer={} {place}",
+                object.layer
+            )
+        })
+        .collect();
+    let mut selected: Vec<String> = state.selected.iter().map(|l| plain(l)).collect();
+    selected.sort();
+    if !ordered {
+        lines.sort();
+    }
+    lines.push(format!("selected {}", selected.join(" ")));
+    lines
+}
+
+fn current(app: &App, recorded: &State) -> State {
+    let c = app.wb.construction();
+    let kinds: BTreeMap<String, &str> = recorded
+        .objects
+        .iter()
+        .map(|object| (plain(&object.label), object.kind.as_str()))
+        .collect();
+    let objects = app
+        .wb
+        .object_ids()
+        .map(|id| {
+            let (mut x, mut y, mut value) = (None, None, None);
+            match c.value(id) {
+                Value::Point { x: px, y: py } => (x, y) = (Some(px + 0.0), Some(py + 0.0)),
+                Value::Number(n) => value = Some(n + 0.0),
+                _ => {}
+            }
+            let style = c.drawing_style(id);
+            Object {
+                label: c.label(id).to_owned(),
+                kind: kinds
+                    .get(&plain(c.label(id)))
+                    .copied()
+                    .unwrap_or_default()
+                    .to_owned(),
+                visible: app.wb.is_visible(id),
+                label_visible: style.show_label,
+                layer: style.layer,
+                x,
+                y,
+                value,
+            }
+        })
+        .collect();
+    State {
+        objects,
+        selected: app.selected_labels(),
+    }
+}
+
+#[test]
+fn the_clipboard_and_the_selection_agree_with_the_recording() {
+    let text = include_str!("fixtures/clipboard.json");
+    let recording: Recording = serde_json::from_str(text).unwrap();
+    assert_eq!(recording.cases.len(), 65);
+    let mut report = String::new();
+    for case in &recording.cases {
+        let mut app = open(&case.script, &case.states[0]);
+        let mut elsewhere = None;
+        let without = PARTLY.iter().find(|(id, ..)| *id == case.id);
+        let without = without.map(|(_, column, _)| *column);
+        // A few lines order their own outputs differently.
+        let ordered = order(&case.states[0]) == order(&current(&app, &case.states[0]));
+        for (index, state) in case.states.iter().enumerate() {
+            if index > 0 {
+                let step = &case.steps[index - 1];
+                match step[0].as_str().unwrap() {
+                    "other" | "back" => {
+                        let mut next = elsewhere.take().unwrap_or_else(|| open(&case.other, state));
+                        std::mem::swap(&mut app, &mut next);
+                        app.clipboard = next.clipboard.take();
+                        elsewhere = Some(next);
+                    }
+                    _ => run(&mut app, step),
+                }
+            }
+            let expected = describe(state, without, ordered);
+            let actual = describe(&current(&app, state), without, ordered);
+            if expected != actual {
+                report += &format!("{} after step {index}\n", case.id);
+                for line in expected.iter().filter(|line| !actual.contains(line)) {
+                    report += &format!("  reference {line}\n");
+                }
+                for line in actual.iter().filter(|line| !expected.contains(line)) {
+                    report += &format!("  port      {line}\n");
+                }
+                break;
+            }
+        }
+    }
+    assert!(report.is_empty(), "{report}");
+}

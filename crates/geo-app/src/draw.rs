@@ -55,6 +55,8 @@ pub struct Scene<'a> {
     /// Hidden objects shown faintly (while the show/hide tool is active).
     pub ghost: &'a dyn Fn(Id) -> bool,
     pub selected: Option<Id>,
+    /// The other selected objects, in the order of their ids.
+    pub also_selected: &'a [Id],
     pub hovered: Option<Id>,
     /// The objects' colours (constant time each).
     pub palette: style::Palette<'a>,
@@ -74,6 +76,12 @@ pub struct Scene<'a> {
     pub text_rects: Option<&'a RefCell<Vec<(Id, geom::Rect)>>>,
     /// Visible InputBox widget positions in window coordinates.
     pub input_box_rects: Option<&'a RefCell<Vec<(Id, geom::Rect)>>>,
+}
+
+impl Scene<'_> {
+    pub fn is_selected(&self, id: Id) -> bool {
+        self.selected == Some(id) || self.also_selected.binary_search(&id).is_ok()
+    }
 }
 
 /// How far outside the area, in pixels, an object's points may lie and
@@ -449,6 +457,7 @@ fn paint_layer<'c>(
             || [scene.hovered, scene.selected]
                 .into_iter()
                 .flatten()
+                .chain(scene.also_selected.iter().copied())
                 .filter(|&id| c.exists(id))
                 .any(is_curve))
     {
@@ -461,12 +470,15 @@ fn paint_layer<'c>(
     }
 
     // Highlights go under the objects, in the object's own colour.
-    for (id, strong) in [(scene.hovered, false), (scene.selected, true)] {
-        let Some(id) = id
-            .filter(|i| c.exists(*i) && (scene.visible)(*i) && c.drawing_style(*i).layer == layer)
-        else {
+    let marked = [(scene.hovered, false), (scene.selected, true)];
+    let marked = marked
+        .into_iter()
+        .filter_map(|(id, strong)| Some((id?, strong)))
+        .chain(scene.also_selected.iter().map(|&id| (id, true)));
+    for (id, strong) in marked {
+        if !c.exists(id) || !(scene.visible)(id) || c.drawing_style(id).layer != layer {
             continue;
-        };
+        }
         if matches!(c.value(id), Value::Polygon { .. }) {
             if let Some(pts) = crate::hit::screen_vertices(c, id, t) {
                 let alpha = if strong { 0.35 } else { 0.2 };
@@ -543,7 +555,7 @@ fn paint_layer<'c>(
             vertex + vec2(cos as f32, -(sin as f32)) * distance
         };
         let half = angle.start + angle.sweep / 2.0;
-        let highlight = if scene.selected == Some(id) {
+        let highlight = if scene.is_selected(id) {
             0.35
         } else if scene.hovered == Some(id) {
             0.2
@@ -1046,7 +1058,7 @@ fn paint_layer<'c>(
                     [pos(slider.start), pos(slider.end)],
                     Stroke::new(thickness, track.gamma_multiply(alpha)),
                 );
-                if scene.hovered == Some(id) || scene.selected == Some(id) {
+                if scene.hovered == Some(id) || scene.is_selected(id) {
                     painter.circle_filled(knob, radius + 4.0, col.gamma_multiply(0.25));
                 }
                 // The outlined knob uses two filled discs so the tessellator
@@ -1662,6 +1674,7 @@ mod tests {
                 visible: &|_| true,
                 ghost: &|_| false,
                 selected: None,
+                also_selected: &[],
                 hovered: None,
                 palette: wb.palette(),
                 cull: true,
@@ -1695,6 +1708,7 @@ mod tests {
                     visible: &visible,
                     ghost: &|_| false,
                     selected: None,
+                    also_selected: &[],
                     hovered: None,
                     palette: wb.palette(),
                     cull: true,
@@ -1800,6 +1814,7 @@ mod tests {
                     visible: &|id| wb.is_visible(id),
                     ghost: &|_| false,
                     selected: None,
+                    also_selected: &[],
                     hovered: None,
                     palette: wb.palette(),
                     cull: true,
@@ -1847,6 +1862,7 @@ mod tests {
                     visible: &|id| wb.is_visible(id),
                     ghost: &|_| false,
                     selected: None,
+                    also_selected: &[],
                     hovered: None,
                     palette: wb.palette(),
                     cull: true,
@@ -1952,6 +1968,7 @@ mod tests {
                     visible: &|_| true,
                     ghost: &|_| false,
                     selected: Some(selected),
+                    also_selected: &[],
                     hovered: Some(hovered),
                     palette: wb.palette(),
                     cull: true,

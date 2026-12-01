@@ -813,6 +813,28 @@ struct Step {
     auto: bool,
 }
 
+/// The line of `step` with its labels stated in the order in which the
+/// kernel makes the objects: the new vertices of a regular polygon come
+/// before its sides, which GeoGebra lists first.
+fn stated_line(step: &Step, elements: &BTreeMap<&str, &Element>) -> Option<String> {
+    let call = step.line.split_once('=')?.1.trim();
+    let (first, rest) = step.labels.split_first()?;
+    let is_point = |label: &&String| {
+        elements
+            .get(label.as_str())
+            .is_some_and(|el| el.kind == "point")
+    };
+    let polygon = call.starts_with("Polygon(") || call.starts_with("$regularPolygon(");
+    let mut labels = vec![first.as_str()];
+    if polygon {
+        labels.extend(rest.iter().filter(is_point).map(String::as_str));
+        labels.extend(rest.iter().filter(|l| !is_point(l)).map(String::as_str));
+    } else {
+        labels.extend(rest.iter().map(String::as_str));
+    }
+    Some(format!("{{{}}} = {call}", labels.join(", ")))
+}
+
 /// Commands whose outputs the kernel labels itself, as GeoGebra does.
 fn labels_by_kernel(name: &str, args: &[String]) -> bool {
     matches!(name, "Polygon" | "PolyLine" | "Vertex" | "InteriorAngles")
@@ -924,9 +946,9 @@ impl Converter {
         };
         match steps {
             Ok(steps) => {
-                for step in steps {
+                for mut step in steps {
                     if step.auto {
-                        match self.run_auto(&step)? {
+                        match self.run_auto(&mut step, elements)? {
                             Ok(unmatched) => {
                                 self.out.script.push(step.line);
                                 if name == "Polygon" {
@@ -1017,12 +1039,18 @@ impl Converter {
     }
 
     /// Runs a line whose objects the kernel labels itself, as GeoGebra does.
-    /// Every label the file has for them must be one the kernel made; a file
-    /// label with no such object (a side the user renamed) is skipped with its
-    /// dependents, and everything else stays in the script. The
-    /// outer error is a bug.
-    fn run_auto(&mut self, step: &Step) -> Result<Result<Vec<String>, String>, ImportError> {
+    /// Where the file has other labels for as many objects (a side the user
+    /// renamed, a pasted copy) the line states them. Every other label the
+    /// file has must be one the kernel made; a file label with no such object
+    /// is skipped with its dependents, and everything else stays in the
+    /// script. The outer error is a bug.
+    fn run_auto(
+        &mut self,
+        step: &mut Step,
+        elements: &BTreeMap<&str, &Element>,
+    ) -> Result<Result<Vec<String>, String>, ImportError> {
         let before = self.kernel.len();
+        let start = self.kernel.checkpoint();
         match exec(&mut self.kernel, &step.line) {
             Err(e) if self.kernel.len() == before => return Ok(Err(e)),
             Err(e) => {
@@ -1040,6 +1068,23 @@ impl Converter {
             .filter(|label| !label.starts_with('\0'))
             .map(str::to_owned)
             .collect();
+        let restated = (made.len() == step.labels.len()
+            && step.labels.iter().any(|label| !made.contains(label)))
+        .then(|| stated_line(step, elements))
+        .flatten();
+        if let Some(line) = restated {
+            let undone = self.kernel.rollback(start).is_ok();
+            if undone && exec(&mut self.kernel, &line).is_ok() {
+                step.line = line;
+                self.seen.extend(step.labels.iter().cloned());
+                return Ok(Ok(Vec::new()));
+            }
+            if self.kernel.len() != before || exec(&mut self.kernel, &step.line).is_err() {
+                return Err(ImportError::Internal(format!(
+                    "`{line}` could not be taken back"
+                )));
+            }
+        }
         for label in &made {
             // A name the file uses later for another object cannot be told
             // from this one; the duplicate check of `claim` reports it.
