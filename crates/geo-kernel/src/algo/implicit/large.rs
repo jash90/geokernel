@@ -4,10 +4,11 @@
 //!
 //! The lexicographic basis of the kernel's small solver has an element for
 //! nearly every standard monomial of the eliminated variables, so a system
-//! with a nonzero-distance equation `|MQ|^2*t - 1` (the reference's
-//! exclusion of a point shared by an indexed intersection) or with a conic
-//! as the mover's path soon exceeds that basis. The prover's fraction-free
-//! basis in an elimination order projects the system instead.
+//! with a nonzero-distance equation `|MQ|^2*t - 1` (the reference keeps two
+//! outputs of an intersection apart, and an indexed output off the point its
+//! inputs share) or with a conic as the mover's path soon exceeds that basis. For
+//! these systems alone, the prover's fraction-free basis in an elimination
+//! order projects the system instead.
 
 use crate::algo::prover::{groebner_basis, Budget, Order, Poly as IntegerPolynomial};
 use crate::cas::{PlanePolynomial, Poly, Rat, PLANE_X, PLANE_Y};

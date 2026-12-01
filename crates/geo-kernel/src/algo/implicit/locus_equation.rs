@@ -182,26 +182,31 @@ impl Definition {
         parents: &[Id],
         last: &mut Option<Box<Solved>>,
     ) -> Option<Coefficients> {
-        let (equations, precision, work) = self.system(c, parents)?;
+        let System {
+            equations,
+            precision,
+            large,
+            work,
+        } = self.system(c, parents)?;
         if let Some(solved) = last {
-            if solved.precision == precision && solved.equations == equations {
+            if solved.precision == precision
+                && solved.large == large
+                && solved.equations == equations
+            {
                 return solved.coefficients.clone();
             }
         }
-        let coefficients = project(&equations, precision, work).and_then(coefficients_from);
+        let coefficients = project(&equations, precision, large, work).and_then(coefficients_from);
         *last = Some(Box::new(Solved {
             equations,
             precision,
+            large,
             coefficients: coefficients.clone(),
         }));
         coefficients
     }
 
-    fn system<'a>(
-        self,
-        c: &'a Construction,
-        parents: &[Id],
-    ) -> Option<(Vec<Polynomial>, i64, Work<'a>)> {
+    fn system<'a>(self, c: &'a Construction, parents: &[Id]) -> Option<System<'a>> {
         let output = coordinates(PLANE_X, PLANE_Y);
         let mut system;
         match self {
@@ -238,11 +243,26 @@ impl Definition {
         let Geometry {
             equations,
             precision,
+            large,
             work,
             ..
         } = system;
-        Some((equations, precision, work))
+        Some(System {
+            equations,
+            precision,
+            large,
+            work,
+        })
     }
+}
+
+/// The equations of a locus or an envelope.
+struct System<'a> {
+    equations: Vec<Polynomial>,
+    precision: i64,
+    /// See [`Geometry::large`].
+    large: bool,
+    work: Work<'a>,
 }
 
 /// The system of the last elimination and the curve it gave, if any.
@@ -250,14 +270,23 @@ impl Definition {
 pub(crate) struct Solved {
     equations: Vec<Polynomial>,
     precision: i64,
+    large: bool,
     coefficients: Option<Coefficients>,
 }
 
-/// The curve of a system. One beyond the small solver's limits is
+/// The curve of a system. A `large` one beyond the small solver's limits is
 /// eliminated by the prover's basis.
-fn project(equations: &[Polynomial], precision: i64, mut work: Work<'_>) -> Option<Poly> {
+fn project(
+    equations: &[Polynomial],
+    precision: i64,
+    large: bool,
+    mut work: Work<'_>,
+) -> Option<Poly> {
     if let Some(plane) = eliminate_plane(equations, &mut work) {
         return project_eliminated(plane, precision, &mut work);
+    }
+    if !large {
+        return None;
     }
     let plane = super::large::eliminate(equations)?;
     project_eliminated(plane, precision, &mut Work::new(&|_| true))
@@ -328,6 +357,9 @@ struct Geometry<'a> {
     outputs: Vec<([Id; 2], Point)>,
     next_variable: usize,
     implicit: bool,
+    /// The system has an equation that soon exceeds the small solver: two
+    /// points kept apart, or a conic read as the mover's path.
+    large: bool,
     work: Work<'a>,
 }
 
@@ -346,6 +378,7 @@ impl<'a> Geometry<'a> {
             outputs: Vec::new(),
             next_variable: MOVER_Y + 1,
             implicit: false,
+            large: false,
             work: Work::new(&|_| true),
         }
     }
@@ -652,6 +685,7 @@ impl<'a> Geometry<'a> {
             }
             sum = sum.add_scaled(&term, Rat::ONE, &mut self.work)?;
         }
+        self.large = true;
         Some(sum)
     }
 
@@ -799,6 +833,7 @@ impl<'a> Geometry<'a> {
         let nonzero = distance.product(&self.auxiliary()?, &mut self.work)?;
         let condition = self.subtract(nonzero, &Polynomial::constant(Rat::ONE))?;
         self.equations.push(condition);
+        self.large = true;
         Some(())
     }
 
