@@ -1,0 +1,713 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-tracepoint-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [2.5, 3.25],
+            [
+              -1,
+              0.3333333333333333
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 3, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "2.5", "A4": "-1", "B1": "y(A)", "B2": "3", "B3": "3.25", "B4": "0.33" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.3333333333333333 }
+          }
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "redo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 3, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "2.5", "A4": "-1", "B1": "y(A)", "B2": "3", "B3": "3.25", "B4": "0.33" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.3333333333333333 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 3, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "A4": "6", "B1": "y(A)", "B2": "3", "B3": "5", "B4": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 6.0, "y": 7.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+          }
+        },
+        {
+          "action": "reload",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 3, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "A4": "6", "B1": "y(A)", "B2": "3", "B3": "5", "B4": "7" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 6.0, "y": 7.0 }
+          }
+        },
+        {
+          "action": "undo",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "A3": "4", "B1": "y(A)", "B2": "3", "B3": "5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "x",
+          "cells": { "A1": "1", "C2": "x" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 3, "column2": 4, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "1", "C2": "x", "D1": "x(A)", "E1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 3, "column2": 4, "row1": 0, "row2": 9999, "tracing_row": 1, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "1", "C2": "x", "D1": "x(A)", "D2": "2", "E1": "y(A)", "E2": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "start_column": 3,
+          "start_row": 4,
+          "traces": {
+            "A": { "column1": 2, "column2": 3, "row1": 3, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "C4": "x(A)", "D4": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 2, "column2": 3, "row1": 3, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "C2": "2", "C3": "4", "C4": "x(A)", "D2": "3", "D3": "5", "D4": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "B = (1 / n, n)",
+          "observe": [
+            "B"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "B",
+          "traces": {
+            "B": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(B)", "B1": "y(B)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "traces": {
+            "B": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 3, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(B)", "A2": "0.5", "A3": "?", "A4": "1", "B1": "y(B)", "B2": "2", "B3": "?", "B4": "1" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "M = Midpoint(A, (0, 0))",
+          "observe": [
+            "M"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "M": { "type": "point", "defined": true, "x": 0.5, "y": 1.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "M",
+          "traces": {
+            "M": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(M)", "B1": "y(M)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "M": { "type": "point", "defined": true, "x": 0.5, "y": 1.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              4
+            ],
+            [
+              4,
+              6
+            ]
+          ],
+          "traces": {
+            "M": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(M)", "A2": "1", "A3": "2", "B1": "y(M)", "B2": "2", "B3": "3" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+            "M": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "P = (2; 45°)",
+          "observe": [
+            "P"
+          ],
+          "cells": {},
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "P",
+          "traces": {
+            "P": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(P)", "B1": "y(P)" },
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 1.4142135623730951, "y": 1.414213562373095 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "P",
+          "samples": [
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          "traces": {
+            "P": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(P)", "A2": "1", "A3": "0", "B1": "y(P)", "B2": "57.3°", "B3": "171.89°" },
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ],
+          "cells": {},
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace",
+          "object": "n",
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false },
+            "n": { "column1": 2, "column2": 2, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "B1": "y(A)", "C1": "n" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 1, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false },
+            "n": { "column1": 2, "column2": 2, "row1": 0, "row2": 9999, "tracing_row": 0, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "B1": "y(A)", "B2": "3", "C1": "n" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+            "n": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "traces": {
+            "A": { "column1": 0, "column2": 1, "row1": 0, "row2": 9999, "tracing_row": 1, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false },
+            "n": { "column1": 2, "column2": 2, "row1": 0, "row2": 9999, "tracing_row": 2, "rows": 10, "header": 1, "column_reset": false, "row_limit": false, "show_label": true, "trace_list": false, "copy": false, "pause": false }
+          },
+          "cells": { "A1": "x(A)", "A2": "2", "B1": "y(A)", "B2": "3", "C1": "n", "C2": "4", "C3": "5" },
+          "outputs": {
+            "A": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+            "n": { "type": "number", "defined": true, "value": 5.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

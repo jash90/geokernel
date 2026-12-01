@@ -1,0 +1,2558 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-tracepoint-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              2.5,
+              3.25
+            ],
+            [
+              -1,
+              0.3333333333333333
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "x"
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A",
+          "start_column": 3,
+          "start_row": 4
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "B = (1 / n, n)",
+          "observe": [
+            "B"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "B"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "M = Midpoint(A, (0, 0))",
+          "observe": [
+            "M"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "M"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              4
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "P = (2; 45°)",
+          "observe": [
+            "P"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "P"
+        },
+        {
+          "action": "trace_move",
+          "object": "P",
+          "samples": [
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepoint-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ],
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracenumber-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              3.5
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracenumber-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "m = n^2 / 3",
+          "observe": [
+            "m"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "m"
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracenumber-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "t = 30°",
+          "observe": [
+            "t"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "t"
+        },
+        {
+          "action": "trace_move",
+          "object": "t",
+          "samples": [
+            [
+              0.5
+            ],
+            [
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracenumber-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "s = Segment((0, 0), A)",
+          "observe": [
+            "s"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "s"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              3,
+              4
+            ],
+            [
+              6,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracenumber-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_animate",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracenumber-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=Sum(A2:A5)"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracevector-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "v = Vector(A)",
+          "observe": [
+            "v"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "v"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              3,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelist-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "l = {A, n}",
+          "observe": [
+            "l"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "l"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelist-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "l = Sequence(k n, k, 1, 3)",
+          "observe": [
+            "l"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "l"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelabel-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "show_label",
+          "value": false
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelabel-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "show_label",
+          "value": false
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelimit-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "rows",
+          "value": 3
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              7
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelimit-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "rows",
+          "value": 1
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelimit-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "rows",
+          "value": 2
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelimit-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "show_label",
+          "value": false
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "rows",
+          "value": 2
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracelimit-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "start_row",
+          "value": 4
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "rows",
+          "value": 2
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereset-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "column_reset",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ],
+            [
+              5
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereset-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "column_reset",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereset-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "m = 2 n",
+          "observe": [
+            "m"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "m"
+        },
+        {
+          "action": "trace_option",
+          "object": "m",
+          "mode": "column_reset",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecopy-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "copy",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecopy-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "copy",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecopy-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "copy",
+          "value": true
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "rows",
+          "value": 2
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecollect-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "trace_list",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecollect-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "trace_list",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecollect-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "trace_list",
+          "value": true
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "rows",
+          "value": 2
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracecollect-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "trace_list",
+          "value": true
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "show_label",
+          "value": false
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-traceerase-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "action": "trace_erase",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-traceerase-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "trace_list",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_erase",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-traceremove-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_remove",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracepause-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ]
+        },
+        {
+          "action": "trace_pause",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "trace_pause",
+          "value": false
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracedelete-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        },
+        {
+          "action": "delete",
+          "cell": "A3",
+          "target": "A4",
+          "columns": false
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracedelete-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        },
+        {
+          "action": "delete",
+          "cell": "A3",
+          "target": "A3",
+          "columns": false
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracedelete-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2",
+          "columns": false
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracedelete-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A100",
+          "columns": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-traceedit-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "x"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereopen-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "rows",
+          "value": 2
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "row_limit",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ]
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              5
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereopen-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A = (1, 2)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "A"
+        },
+        {
+          "action": "trace_option",
+          "object": "A",
+          "mode": "column_reset",
+          "value": true
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "trace_move",
+          "object": "A",
+          "samples": [
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereopen-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_pause",
+          "value": true
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ]
+        },
+        {
+          "action": "trace_pause",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereopen-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ]
+        },
+        {
+          "action": "trace_remove",
+          "object": "n"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              3
+            ]
+          ]
+        },
+        {
+          "action": "reload"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracereopen-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ]
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "show_label",
+          "value": false
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-tracestart-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "n = 1",
+          "observe": [
+            "n"
+          ]
+        },
+        {
+          "action": "trace",
+          "object": "n"
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              2
+            ]
+          ]
+        },
+        {
+          "action": "trace_option",
+          "object": "n",
+          "mode": "start_row",
+          "value": 3
+        },
+        {
+          "action": "trace_move",
+          "object": "n",
+          "samples": [
+            [
+              4
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

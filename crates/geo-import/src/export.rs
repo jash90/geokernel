@@ -69,6 +69,8 @@ pub struct Presentation<'a> {
     pub object_styles: BTreeMap<&'a str, &'a ObjectStyle>,
     pub slider_animation: BTreeMap<&'a str, &'a SliderAnimation>,
     pub slider_bounds: BTreeMap<&'a str, [Option<&'a str>; 2]>,
+    /// The objects traced to the sheet, in place of their saved settings.
+    pub traces: Option<BTreeMap<&'a str, &'a crate::SpreadsheetTrace>>,
 }
 
 /// Presentation of one object as its source file saved it. The editor does

@@ -1683,6 +1683,9 @@ impl Construction {
         let id = self
             .add(label, Def::Number(0.0))
             .map_err(|error| error.to_string())?;
+        // `createSpreadsheetGeoElement`: the cell is undefined, not zero
+        self.defs[id.0] = Def::Number(f64::NAN);
+        self.values[id.0] = Value::Undefined;
         self.blank_cells.insert(id);
         self.request_hidden(id);
         Ok(())

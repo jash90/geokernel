@@ -1,0 +1,1188 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-blockinsert-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "B3": "B1 + B2", "C3": "C1 + B1" },
+          "shown": {},
+          "cells": { "B1": "1", "B2": "2", "B3": "3", "C1": "4", "C2": "7", "C3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "10",
+          "labels": [],
+          "definitions": { "B3": "B1 + B2", "C3": "C1 + B1" },
+          "shown": {},
+          "cells": { "B1": "10", "B2": "2", "B3": "12", "C1": "4", "C2": "7", "C3": "14" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B3": "B1 + B2", "C3": "C1 + B1" },
+          "shown": {},
+          "cells": { "B1": "1", "B2": "2", "B3": "3", "C1": "4", "C2": "7", "C3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A3": "A1 + A2", "B3": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "B3": "B1 + B2", "C3": "C1 + B1" },
+          "shown": {},
+          "cells": { "B1": "1", "B2": "2", "B3": "3", "C1": "4", "C2": "7", "C3": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_right",
+          "cell": "A1",
+          "target": "A3",
+          "labels": [],
+          "definitions": { "A3": "A1 + A2", "C3": "C1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "C1": "4", "C2": "7", "C3": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A4": "A1 + A3", "B4": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2", "A4": "3", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "10",
+          "labels": [],
+          "definitions": { "A4": "A1 + A3", "B4": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "10", "A4": "11", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A4": "A1 + A3", "B4": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2", "A4": "3", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A3": "A1 + A2", "B3": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A4": "A1 + A3", "B4": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2", "A4": "3", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_below",
+          "cell": "A2",
+          "target": "B2",
+          "labels": [],
+          "definitions": { "A4": "A1 + A2", "B4": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A4": "3", "B1": "4", "B2": "7", "B4": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "B3": "B1 + B2", "C3": "C1 + B1" },
+          "shown": {},
+          "cells": { "B1": "1", "B2": "2", "B3": "3", "C1": "4", "C2": "7", "C3": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_left",
+          "cell": "E1",
+          "target": "E1",
+          "labels": [],
+          "definitions": { "A3": "A1 + A2", "B3": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A9",
+          "target": "A9",
+          "labels": [],
+          "definitions": { "A3": "A1 + A2", "B3": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=$A$1+A$1+$A1",
+          "cells": { "A1": "2", "B1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "B2": "$A$2 + A$2 + $A2" },
+          "shown": {},
+          "cells": { "A2": "2", "B2": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "C2": "$B$2 + B$2 + $B2" },
+          "shown": {},
+          "cells": { "B2": "2", "C2": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "3",
+          "labels": [],
+          "definitions": { "C2": "$B$2 + B$2 + $B2" },
+          "shown": {},
+          "cells": { "B2": "3", "C2": "9" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(A1:A3)",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "C1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "C1": "Sum(A1:A3)" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2", "A4": "3", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "100",
+          "labels": [],
+          "definitions": { "C1": "Sum(A1:A3)" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "100", "A3": "2", "A4": "3", "C1": "103" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "C1": "Sum(A1:A3)" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2", "A4": "3", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "C1": "Sum(A1:A3)" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "C1": "6" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C5",
+          "input": "=Sum(A1:A3)",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "C5": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "C6": "Sum(A1:A3)" },
+          "shown": {},
+          "cells": { "A2": "1", "A3": "2", "A4": "3", "C6": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "100",
+          "labels": [],
+          "definitions": { "C6": "Sum(A1:A3)" },
+          "shown": {},
+          "cells": { "A1": "100", "A2": "1", "A3": "2", "A4": "3", "C6": "103" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "P = (A1, B1)",
+          "observe": [
+            "P"
+          ],
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "t = \"v \" + A1",
+          "observe": [
+            "t"
+          ],
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "t": { "type": "text", "defined": true, "text": "v 1" }
+          }
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [
+            "P",
+            "t"
+          ],
+          "definitions": { "P": "(B1, C1)", "t": "\"v \" + B1" },
+          "shown": { "P": true, "t": true },
+          "cells": { "B1": "1", "C1": "2" },
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "t": { "type": "text", "defined": true, "text": "v 1" }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "7",
+          "labels": [
+            "P",
+            "t"
+          ],
+          "definitions": { "P": "(B1, C1)", "t": "\"v \" + B1" },
+          "shown": { "P": true, "t": true },
+          "cells": { "B1": "7", "C1": "2" },
+          "outputs": {
+            "P": { "type": "point", "defined": true, "x": 7.0, "y": 2.0 },
+            "t": { "type": "text", "defined": true, "text": "v 7" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "L = A1:A3",
+          "observe": [
+            "L"
+          ],
+          "cells": { "A1": "1", "A2": "2", "A3": "3" },
+          "outputs": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 2.0 },
+                { "type": "number", "defined": true, "value": 3.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [
+            "L"
+          ],
+          "definitions": { "L": "A1:A3" },
+          "shown": { "L": true },
+          "cells": { "A1": "1", "A3": "2", "A4": "3" },
+          "outputs": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 2.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9",
+          "labels": [
+            "L"
+          ],
+          "definitions": { "L": "A1:A3" },
+          "shown": { "L": true },
+          "cells": { "A1": "1", "A2": "9", "A3": "2", "A4": "3" },
+          "outputs": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 9.0 },
+                { "type": "number", "defined": true, "value": 2.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "undo",
+          "labels": [
+            "L"
+          ],
+          "definitions": { "L": "A1:A3" },
+          "shown": { "L": true },
+          "cells": { "A1": "1", "A3": "2", "A4": "3" },
+          "outputs": {
+            "L": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 1.0 },
+                { "type": "number", "defined": true, "value": 2.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "A2",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A2": "1", "A3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "A2",
+          "cells": { "A1": "A2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"A1\"",
+          "cells": { "A1": "A2", "A2": "A1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1 + A2",
+          "cells": { "A1": "A2", "A2": "A1", "B1": "A2A1" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "B2": "A2 + A3" },
+          "shown": {},
+          "cells": { "A2": "A2", "A3": "A1", "B2": "A2A1" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2",
+          "cells": { "A1": "x²" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1(3)",
+          "cells": { "A1": "x²", "B1": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "B2": "A2(3)" },
+          "shown": {},
+          "cells": { "A2": "x²", "B2": "9" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A4": "A2 + A3", "B4": "B2 + A2" },
+          "shown": {},
+          "cells": { "A2": "1", "A3": "2", "A4": "3", "B2": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A5": "A3 + A4", "B5": "B3 + A3" },
+          "shown": {},
+          "cells": { "A3": "1", "A4": "2", "A5": "3", "B3": "4", "B4": "7", "B5": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "A4": "A2 + A3", "B4": "B2 + A2" },
+          "shown": {},
+          "cells": { "A2": "1", "A3": "2", "A4": "3", "B2": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": { "A5": "A3 + A4", "B5": "B3 + A3" },
+          "shown": {},
+          "cells": { "A3": "1", "A4": "2", "A5": "3", "B3": "4", "B4": "7", "B5": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4",
+          "cells": { "A1": "1", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2",
+          "cells": { "A1": "1", "A2": "2", "B1": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7",
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1",
+          "cells": { "A1": "1", "A2": "2", "A3": "3", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "A4": "A1 + A3", "B4": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2", "A4": "3", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1*3",
+          "labels": [],
+          "definitions": { "A4": "A1 + A3", "B4": "B1 + A1", "A2": "A1 * 3" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "2", "A4": "3", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=A2+A3",
+          "labels": [],
+          "definitions": { "B4": "B1 + A1", "A2": "A1 * 3", "A4": "A2 + A3" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "2", "A4": "5", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2",
+          "labels": [],
+          "definitions": { "B3": "B1 + A1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "2", "B1": "4", "B2": "7", "B3": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B4": "B1 + A1", "A2": "A1 * 3", "A4": "A2 + A3" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "2", "A4": "5", "B1": "4", "B3": "7", "B4": "5" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

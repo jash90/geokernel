@@ -1,0 +1,4152 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-blockfill-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=$A1+A$1+$A$1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "10"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "20"
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "C1",
+          "at": "B2",
+          "at_end": "C3"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "11"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=$A1+A$1"
+        },
+        {
+          "action": "fill",
+          "cell": "A2",
+          "target": "A3",
+          "at": "B2",
+          "at_end": "C3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B4",
+          "input": "=A4+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "7"
+        },
+        {
+          "action": "fill",
+          "cell": "B4",
+          "target": "B4",
+          "at": "B2",
+          "at_end": "B3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=D1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "5"
+        },
+        {
+          "action": "fill",
+          "cell": "D2",
+          "target": "D2",
+          "at": "B2",
+          "at_end": "C2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "9"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A3",
+          "at": "A4",
+          "at_end": "A6"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "9"
+        },
+        {
+          "action": "fill",
+          "cell": "A4",
+          "target": "A6",
+          "at": "A1",
+          "at_end": "A3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "10"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "9"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B2",
+          "at": "A3",
+          "at_end": "B6"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "7"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "3"
+        },
+        {
+          "action": "fill",
+          "cell": "A5",
+          "target": "A6",
+          "at": "A1",
+          "at_end": "A4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "3"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B1",
+          "at": "C1",
+          "at_end": "F1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "F1",
+          "input": "4"
+        },
+        {
+          "action": "fill",
+          "cell": "E1",
+          "target": "F1",
+          "at": "A1",
+          "at_end": "D1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "0.1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "0.35"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1^2"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=(2,5)"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=2x"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "={1,2}"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={3,5}"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A5"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={4,5}"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=Vector((1,2))"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=Vector((2,5))"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "={{1,2},{3,4}}"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "={{2,2},{5,4}}"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "t"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "3"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B2",
+          "at": "A3",
+          "at_end": "B4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "50"
+        },
+        {
+          "action": "fix",
+          "cell": "A4"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A6"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-021",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "50"
+        },
+        {
+          "action": "fix",
+          "cell": "A3"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A5"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-022",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "9"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=A3+1"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-023",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A2+1"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-024",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3"
+        },
+        {
+          "action": "fill",
+          "cell": "B2",
+          "target": "B2",
+          "at": "B1",
+          "at_end": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-025",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5"
+        },
+        {
+          "action": "fill",
+          "cell": "C2",
+          "target": "C2",
+          "at": "B2",
+          "at_end": "B2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-026",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"x\" + B1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "C1",
+          "at_end": "C1"
+        },
+        {
+          "action": "fill",
+          "cell": "A2",
+          "target": "A2",
+          "at": "A3",
+          "at_end": "A4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-027",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=\"12\""
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-028",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=true"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "={1,2}"
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=x^2+1"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "D1",
+          "at": "A2",
+          "at_end": "D3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-029",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=45°"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "45°"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B1",
+          "at": "A2",
+          "at_end": "B3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-030",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1.23456789012345"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "A1",
+          "at": "A2",
+          "at_end": "A2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-031",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=Sum(A1:A2)"
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "B1",
+          "at": "B2",
+          "at_end": "B2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "10"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-032",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "={A1,A2}"
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "B1",
+          "at": "B2",
+          "at_end": "B2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-033",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=3x"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1(2)"
+        },
+        {
+          "action": "fill",
+          "cell": "B1",
+          "target": "B1",
+          "at": "B2",
+          "at_end": "B2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-034",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=(A1+C1)/2"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "C1",
+          "at": "A2",
+          "at_end": "C3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-035",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "command",
+          "input": "A = (1, 1)",
+          "observe": [
+            "A"
+          ]
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "6"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Circle(A, A1)"
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=Sum({A1, B1})"
+        },
+        {
+          "action": "fill",
+          "cell": "C1",
+          "target": "D1",
+          "at": "C2",
+          "at_end": "D2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockfill-036",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "fill",
+          "cell": "A1",
+          "target": "B1",
+          "at": "A2",
+          "at_end": "B3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=$A1+A$1+$A$1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "10"
+        },
+        {
+          "action": "copy",
+          "cell": "B1",
+          "target": "C1"
+        },
+        {
+          "action": "paste",
+          "cell": "B2",
+          "target": "B2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "11"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "B3"
+        },
+        {
+          "action": "paste",
+          "cell": "D5",
+          "target": "D5"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "D4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "5"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A3"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A3"
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "8"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "9"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1+1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "6"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=A1+B1"
+        },
+        {
+          "action": "copy",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "paste",
+          "cell": "B2",
+          "target": "B2"
+        },
+        {
+          "action": "paste",
+          "cell": "A3",
+          "target": "A3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "9"
+        },
+        {
+          "action": "fix",
+          "cell": "B1"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "abc"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"x\" + 2"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=(A1+C1)/2"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "C1"
+        },
+        {
+          "action": "paste",
+          "cell": "A2",
+          "target": "A2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2+3"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1"
+        },
+        {
+          "action": "copy",
+          "cell": "B1",
+          "target": "B1"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "paste",
+          "cell": "D1",
+          "target": "D1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcopy-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1+(1,1)"
+        },
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=(5,5)"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcut-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcut-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "cut",
+          "cell": "B1",
+          "target": "B1"
+        },
+        {
+          "action": "paste",
+          "cell": "C3",
+          "target": "C3"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcut-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "B3"
+        },
+        {
+          "action": "paste",
+          "cell": "D1",
+          "target": "D1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcut-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "fix",
+          "cell": "A2"
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcut-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=1/3"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=2.50"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=10"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=100.25"
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A4"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockcut-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=(1,2)"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "abc"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=false"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=true"
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "=x^2"
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "=45°"
+        },
+        {
+          "action": "cut",
+          "cell": "A1",
+          "target": "A6"
+        },
+        {
+          "action": "paste",
+          "cell": "C1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "B2",
+          "target": "B2",
+          "input": "1\t2\n3\t4"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1,2\n3,4\n"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1;2\n3;4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "0,5\t1,234\t-12,345,678\n1.5\t3,4567\t0,123"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "5"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "=E1+1\tE1+1\t=x^2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "abc\t(1,2)\ttrue\n\"q\"\t'a'\ta b"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1E3\t-2\t+3\t.5\t45°\t20%\t1e3\t−4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1+1"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "7\t\n\t8"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "9"
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "9"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1\t2\t3\n4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "D4",
+          "input": "1\t2\n3\t4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "C3",
+          "input": "1\t2\n3\t4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1\t2\n3\t4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "\"a,b\",c\n\"x\ny\",3\n'd',4"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "\"1\",\"2,5\"\n\"=1+2\",3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": " 1 ,  2\n a , b"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1,2\r\n3,4\r5,6\r\n"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1\n\n2\n"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=C1^2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "fix",
+          "cell": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5\t6"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "B2"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=C1"
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "fix",
+          "cell": "A2"
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A3"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=Sum(A1:A2)"
+        },
+        {
+          "action": "delete",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=(A1,2)"
+        },
+        {
+          "action": "command",
+          "input": "s = Segment(A2, (0, 0))",
+          "observe": []
+        },
+        {
+          "action": "delete",
+          "cell": "A1",
+          "target": "A2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockdelete-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "delete",
+          "cell": "C1",
+          "target": "D4"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "10"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_right",
+          "cell": "A1",
+          "target": "A3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "10"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_below",
+          "cell": "A2",
+          "target": "B2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_left",
+          "cell": "E1",
+          "target": "E1"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A9",
+          "target": "A9"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=$A$1+A$1+$A1"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(A1:A3)"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "100"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "C5",
+          "input": "=Sum(A1:A3)"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "100"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2"
+        },
+        {
+          "action": "command",
+          "input": "P = (A1, B1)",
+          "observe": [
+            "P"
+          ]
+        },
+        {
+          "action": "command",
+          "input": "t = \"v \" + A1",
+          "observe": [
+            "t"
+          ]
+        },
+        {
+          "action": "insert_left",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "7"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "command",
+          "input": "L = A1:A3",
+          "observe": [
+            "L"
+          ]
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "fix",
+          "cell": "A2"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=\"A1\""
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1 + A2"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=x^2"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1(3)"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockinsert-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "insert_above",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=A1*3"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=A2+A3"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "delete_columns",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "delete_columns",
+          "cell": "B1",
+          "target": "B1"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "6"
+        },
+        {
+          "action": "edit",
+          "cell": "D1",
+          "input": "=A1+1"
+        },
+        {
+          "action": "delete_columns",
+          "cell": "B1",
+          "target": "C1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "7"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+A2"
+        },
+        {
+          "action": "edit",
+          "cell": "B3",
+          "input": "=B1+A1"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A3",
+          "target": "A3"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "=A1+1"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9"
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "6"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "=A1+1"
+        },
+        {
+          "action": "edit",
+          "cell": "B4",
+          "input": "x"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A3"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "7"
+        },
+        {
+          "action": "fix",
+          "cell": "A2"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "4"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(A1:A4)"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "2"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=Sum(A1:A3)"
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A3",
+          "target": "A3"
+        },
+        {
+          "action": "undo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockremove-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5"
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "2"
+        },
+        {
+          "action": "command",
+          "input": "P = (A1, A3)",
+          "observe": [
+            "P"
+          ]
+        },
+        {
+          "action": "delete_rows",
+          "cell": "A2",
+          "target": "A2"
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "8"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9"
+        },
+        {
+          "action": "edit",
+          "cell": "D9",
+          "input": "3"
+        },
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "=D9"
+        },
+        {
+          "action": "import",
+          "input": "1,2\n3,4\n",
+          "csv": true
+        },
+        {
+          "action": "undo"
+        },
+        {
+          "action": "redo"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "import",
+          "input": "a\tb\n1\t2,5\n",
+          "csv": true
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "import",
+          "input": "a;b\n1;2\n",
+          "csv": true
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9"
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "8"
+        },
+        {
+          "action": "edit",
+          "cell": "C5",
+          "input": "7"
+        },
+        {
+          "action": "fix",
+          "cell": "B1"
+        },
+        {
+          "action": "import",
+          "input": "1,2\n3,4",
+          "csv": true
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "import",
+          "input": "name,\"x, y\"\n\"c\",0.5\n",
+          "csv": true
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockimport-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "9"
+        },
+        {
+          "action": "import",
+          "input": "\n",
+          "csv": true
+        }
+      ]
+    }
+  ]
+}

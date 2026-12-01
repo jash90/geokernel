@@ -60,14 +60,19 @@ impl Protocol {
 
     /// With the object `from` named `to`.
     pub fn renamed(&self, from: &str, to: &str) -> Self {
-        let mut breakpoints = self.breakpoints.clone();
-        if breakpoints.remove(from) {
-            breakpoints.insert(to.to_owned());
+        self.relabelled(|label| if label == from { to } else { label }.to_owned())
+    }
+
+    /// With every label replaced by its `name`.
+    pub fn relabelled(&self, name: impl Fn(&str) -> String) -> Self {
+        let mut breakpoints = Labels::default();
+        for label in &self.breakpoints {
+            breakpoints.insert(name(label));
         }
-        let order = self.order.as_ref().map(|order| {
-            let name = |label: &str| Box::from(if label == from { to } else { label });
-            order.iter().map(|label| name(label)).collect()
-        });
+        let order = self
+            .order
+            .as_ref()
+            .map(|order| order.iter().map(|label| Box::from(name(label))).collect());
         Self {
             breakpoints,
             order,

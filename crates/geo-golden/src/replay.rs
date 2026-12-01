@@ -456,6 +456,7 @@ fn replay_spreadsheet(
     use geo_kernel::spreadsheet::Address;
     use std::collections::BTreeMap;
     let mut analysis = None;
+    let mut sheet = crate::sheet::Sheet::default();
     for (i, step) in actions.iter().enumerate() {
         let address = |cell: Option<&str>| {
             Address::parse(cell.expect("validated address")).expect("validated address")
@@ -512,10 +513,10 @@ fn replay_spreadsheet(
                 address(step.target.as_deref()),
             )
             .and_then(|line| document.run_line(&line.ok_or("empty drag source")?)),
-            SpreadsheetAction::AnalyzeOneVariable => Analysis::new(Selection {
-                anchor: address(step.cell.as_deref()),
-                end: address(step.target.as_deref()),
-            })
+            SpreadsheetAction::AnalyzeOneVariable => Analysis::new(Selection::cells(
+                address(step.cell.as_deref()),
+                address(step.target.as_deref()),
+            ))
             .map(|new| analysis = Some(new))
             .map_err(|error| format!("{error:?}")),
             SpreadsheetAction::Reload => document
@@ -537,6 +538,7 @@ fn replay_spreadsheet(
                 .redo()
                 .then_some(())
                 .ok_or_else(|| "cannot redo".into()),
+            _ => sheet.apply(document, step),
         };
         if let Err(error) = applied {
             out.mismatches
@@ -646,6 +648,9 @@ fn replay_spreadsheet(
                 out.mismatches
                     .push(failure(i, label, &format!("{expected:?}"), error));
             }
+        }
+        for (what, expected, actual) in step.sheet.differences(document) {
+            out.mismatches.push(failure(i, &what, &expected, actual));
         }
     }
 }

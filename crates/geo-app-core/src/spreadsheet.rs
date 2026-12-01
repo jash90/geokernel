@@ -5,10 +5,26 @@ use crate::app::App;
 use geo_kernel::spreadsheet::{self, Address, MAX_ROWS};
 
 mod analysis;
+mod blocks;
+mod edit;
+mod import;
+mod modes;
+mod table;
+pub(crate) mod trace;
 pub use analysis::{
     Analysis, AnalysisError, PairedSummary, SampleSummary, Summary, SAMPLE_STATISTIC_INDICES,
     STATISTICS,
 };
+pub(crate) use blocks::Shift;
+pub use blocks::{
+    copy_cells, fill_down_target, fill_target, BlockError, Clip, Insert, MAX_BLOCK_CELLS,
+    MAX_IMPORT_CELLS,
+};
+pub use edit::{block_error, free_boolean, Move};
+pub use geo_import::{CellAlign, CellFormat, SpreadsheetTrace};
+pub use import::is_table_file;
+pub use modes::{can_create, AutoFunction, CreateKind, CreateOptions, ModeError, MAX_MODE_CELLS};
+pub use trace::{trace_mode, TraceMode, TraceOption, MAX_TRACE_LIMIT};
 
 #[derive(Debug)]
 pub struct Editor {
@@ -19,7 +35,42 @@ pub struct Editor {
     pub focus: bool,
     pub reveal: bool,
     pub error: Option<String>,
+    /// The dialog of a mode that makes an object of the selection.
+    pub create: Option<CreateDialog>,
+    /// The cell that waits for the range of a function.
+    pub auto_target: Option<AutoTarget>,
+    /// The dialog of the traced objects.
+    pub trace: Option<TraceDialog>,
+    /// The far end of the selection is to be scrolled into view.
+    pub reveal_end: bool,
+    /// Whether the keys edit the text of the cell (F2) and not the grid.
+    pub editing: bool,
+    /// The cells the clipboard holds.
+    pub clip: Option<Clip>,
+    tab_return: Option<u16>,
     original: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct TraceDialog {
+    pub selected: Option<String>,
+    pub start_row: String,
+    pub rows: String,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CreateDialog {
+    pub kind: CreateKind,
+    pub options: CreateOptions,
+    pub name: String,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AutoTarget {
+    pub function: AutoFunction,
+    pub target: Address,
 }
 
 impl App {
@@ -30,19 +81,142 @@ impl App {
             .construction()
             .spreadsheet_input(selected)
             .map_or_else(String::new, std::borrow::Cow::into_owned);
+        let clip = self.spreadsheet_editor.take().and_then(|old| old.clip);
         self.spreadsheet_editor = Some(Editor {
             selected,
-            selection: Selection {
-                anchor: selected,
-                end: selected,
-            },
+            selection: Selection::cells(selected, selected),
             range_extension_armed: false,
             draft: input.clone(),
             original: input,
             focus: true,
             reveal: true,
             error: None,
+            create: None,
+            auto_target: None,
+            trace: None,
+            reveal_end: false,
+            editing: false,
+            clip,
+            tab_return: None,
         });
+    }
+
+    /// Selects a block of cells, or whole columns or rows, and edits the
+    /// first of them.
+    pub fn select_spreadsheet_range(&mut self, selection: Selection) {
+        let armed = self
+            .spreadsheet_editor
+            .as_ref()
+            .and_then(|editor| editor.auto_target);
+        if !self.commit_spreadsheet_input() {
+            return;
+        }
+        self.select_spreadsheet_cell(selection.anchor);
+        if let Some(editor) = &mut self.spreadsheet_editor {
+            editor.selection = selection;
+            editor.auto_target = armed;
+            editor.reveal = false;
+        }
+    }
+
+    /// The selection the modes of the toolbar work on.
+    pub fn spreadsheet_selection(&self) -> Option<Selection> {
+        self.spreadsheet_editor
+            .as_ref()
+            .map(|editor| editor.selection)
+    }
+
+    /// Opens the dialog of a mode that makes an object of the selection.
+    pub fn open_spreadsheet_create(&mut self, kind: CreateKind) {
+        self.cancel_spreadsheet_range_extension();
+        if !self.commit_spreadsheet_input() {
+            return;
+        }
+        let Some(editor) = &mut self.spreadsheet_editor else {
+            return;
+        };
+        editor.auto_target = None;
+        let options = CreateOptions::default();
+        match modes::new_label(self.wb.construction(), editor.selection, kind, options) {
+            Ok(name) => {
+                editor.create = Some(CreateDialog {
+                    kind,
+                    options,
+                    name,
+                    error: None,
+                });
+            }
+            Err(error) => editor.error = Some(mode_error(&error)),
+        }
+    }
+
+    /// Confirms the dialog. It stays open if the object cannot be made.
+    pub fn confirm_spreadsheet_create(&mut self) {
+        let Some(editor) = &mut self.spreadsheet_editor else {
+            return;
+        };
+        let Some(dialog) = &mut editor.create else {
+            return;
+        };
+        let name = dialog.name.trim().to_owned();
+        match self
+            .wb
+            .create_from_cells(editor.selection, dialog.kind, dialog.options, &name)
+        {
+            Ok(()) => editor.create = None,
+            Err(error) => dialog.error = Some(mode_error(&error)),
+        }
+    }
+
+    /// A function mode of the toolbar. With one cell selected, that cell
+    /// waits for the range the user selects next.
+    pub fn run_spreadsheet_function(&mut self, function: AutoFunction, shift: bool) {
+        self.cancel_spreadsheet_range_extension();
+        if !self.commit_spreadsheet_input() {
+            return;
+        }
+        let Some(selection) = self.spreadsheet_selection() else {
+            return;
+        };
+        let (first, last) = selection.bounds();
+        if selection.kind == SelectionKind::Cells && first == last {
+            let protected = modes::is_protected(&self.wb, first);
+            if let Some(editor) = &mut self.spreadsheet_editor {
+                editor.auto_target = (!protected).then_some(AutoTarget {
+                    function,
+                    target: first,
+                });
+            }
+            return;
+        }
+        match self.wb.auto_function(selection, function, shift) {
+            Ok(Some((first, last))) => {
+                self.select_spreadsheet_range(Selection::cells(first, last));
+            }
+            Ok(None) => {}
+            Err(error) => self.spreadsheet_error(mode_error(&error)),
+        }
+    }
+
+    /// Ends the selection of the range a waiting cell takes.
+    pub fn finish_spreadsheet_function(&mut self) {
+        let Some(editor) = &mut self.spreadsheet_editor else {
+            return;
+        };
+        let Some(AutoTarget { function, target }) = editor.auto_target.take() else {
+            return;
+        };
+        let selection = editor.selection;
+        match self.wb.auto_function_into(target, selection, function) {
+            Ok(()) => self.select_spreadsheet_cell(target),
+            Err(error) => self.spreadsheet_error(mode_error(&error)),
+        }
+    }
+
+    fn spreadsheet_error(&mut self, error: String) {
+        if let Some(editor) = &mut self.spreadsheet_editor {
+            editor.error = Some(error);
+        }
     }
 
     pub fn extend_spreadsheet_selection(&mut self, end: Address) {
@@ -101,7 +275,7 @@ impl App {
         };
         let next = Address {
             row: editor.selected.row.saturating_add(1).min(MAX_ROWS),
-            ..editor.selected
+            column: editor.tab_return.unwrap_or(editor.selected.column),
         };
         if self.commit_spreadsheet_input() {
             self.select_spreadsheet_cell(next);
@@ -150,23 +324,6 @@ impl App {
         }
     }
 
-    pub fn drag_spreadsheet_cell(&mut self, from: Address, to: Address) {
-        self.cancel_spreadsheet_range_extension();
-        if !self.commit_spreadsheet_input() {
-            return;
-        }
-        let result =
-            spreadsheet::drag_line(self.wb.construction(), from, to).and_then(|line| match line {
-                Some(line) => self.wb.run_line(&line),
-                None => Ok(()),
-            });
-        if result.is_err() {
-            if let Some(editor) = self.spreadsheet_editor.as_mut() {
-                editor.error = Some("Nie można wypełnić tego zakresu.".into());
-            }
-        }
-    }
-
     pub(crate) fn reload_spreadsheet_selection(&mut self) {
         if let Some(editor) = &self.spreadsheet_editor {
             let selection = editor.selection;
@@ -175,9 +332,24 @@ impl App {
         }
     }
 
+    /// Whether keys go to the text of the cell: it was changed, or opened
+    /// with F2.
+    pub fn spreadsheet_text_active(&self) -> bool {
+        self.spreadsheet_editor
+            .as_ref()
+            .is_some_and(|editor| editor.editing || editor.draft != editor.original)
+    }
+
     pub fn cancel_spreadsheet_range_extension(&mut self) {
         if let Some(editor) = &mut self.spreadsheet_editor {
             editor.range_extension_armed = false;
+        }
+    }
+
+    /// Forgets the cell that waits for the range of a function.
+    pub fn cancel_spreadsheet_function(&mut self) {
+        if let Some(editor) = &mut self.spreadsheet_editor {
+            editor.auto_target = None;
         }
     }
 
@@ -187,7 +359,25 @@ impl App {
             editor.draft.clone_from(&editor.original);
             editor.error = None;
             editor.focus = false;
+            editor.editing = false;
+            editor.create = None;
+            editor.auto_target = None;
         }
+    }
+}
+
+fn mode_error(error: &ModeError) -> String {
+    match error {
+        ModeError::Range => "Zaznaczony zakres nie pasuje do tego narzędzia.".into(),
+        ModeError::TooLarge => {
+            format!("Zakres jest za duży (najwyżej {MAX_MODE_CELLS} komórek).")
+        }
+        ModeError::EmptyCell(address) => format!("Komórka {} jest pusta.", address.label()),
+        ModeError::Value(address) => {
+            format!("Nie można skopiować wartości komórki {}.", address.label())
+        }
+        ModeError::Label => "Ta nazwa jest zajęta lub niedozwolona.".into(),
+        ModeError::Line(_) => "Nie udało się utworzyć obiektu.".into(),
     }
 }
 
@@ -197,9 +387,29 @@ impl App {
 pub struct Selection {
     pub anchor: Address,
     pub end: Address,
+    pub kind: SelectionKind,
+}
+
+/// What the ends of a selection span: a block of cells, or whole columns or
+/// rows picked by their headers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SelectionKind {
+    #[default]
+    Cells,
+    Columns,
+    Rows,
+    All,
 }
 
 impl Selection {
+    pub fn cells(anchor: Address, end: Address) -> Self {
+        Self {
+            anchor,
+            end,
+            kind: SelectionKind::Cells,
+        }
+    }
+
     pub fn bounds(self) -> (Address, Address) {
         (
             Address {
@@ -215,8 +425,14 @@ impl Selection {
 
     pub fn contains(self, address: Address) -> bool {
         let (first, last) = self.bounds();
-        (first.column..=last.column).contains(&address.column)
-            && (first.row..=last.row).contains(&address.row)
+        let columns = (first.column..=last.column).contains(&address.column);
+        let rows = (first.row..=last.row).contains(&address.row);
+        match self.kind {
+            SelectionKind::Cells => columns && rows,
+            SelectionKind::Columns => columns,
+            SelectionKind::Rows => rows,
+            SelectionKind::All => true,
+        }
     }
 }
 

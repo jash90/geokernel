@@ -37,6 +37,7 @@
 //! Undo, redo and native file reloads record a checkpoint for vertex helpers
 //! affected by the edits since the previous checkpoint.
 
+use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
 use geo_kernel::kernel::text::TextPosition;
@@ -55,6 +56,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod protocol;
+pub(crate) mod rename;
 mod shared;
 
 /// The names of the directives, which no object may take.
@@ -664,7 +666,8 @@ fn definition_outputs<'a>(
     first
         .filter(|&id| target == Some(id) && !is_internal(c, id))
         .into_iter()
-        .chain(outputs(c, from))
+        // a cell only read by the line may be there already in a replay
+        .chain(outputs(c, from).filter(|&id| !c.is_blank_cell(id)))
 }
 
 pub(crate) fn is_internal(c: &Construction, id: Id) -> bool {
@@ -760,6 +763,8 @@ pub struct Log {
     /// Labels removed by `remove` since the last rebuild: lines that use them
     /// are dropped by the rebuild on purpose.
     removed: BTreeSet<String>,
+    /// The objects traced to the sheet.
+    pub(crate) traces: Arc<BTreeMap<String, SpreadsheetTrace>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1039,6 +1044,54 @@ impl Log {
                     });
                 }
             }
+        }
+    }
+
+    /// Records the cells a trace wrote: lines without inputs. `written`
+    /// had such a line before and keeps its place; the set of a drag in
+    /// progress stays last, so that the next one still replaces it.
+    pub(crate) fn record_cells(
+        &mut self,
+        mut written: Vec<(String, String)>,
+        added: Vec<(String, String)>,
+    ) {
+        let held = match self.ops.last() {
+            Some(Op::Set { label, .. })
+                if !written.iter().chain(&added).any(|(cell, _)| cell == label) =>
+            {
+                self.ops.pop()
+            }
+            _ => None,
+        };
+        if !written.is_empty() {
+            self.ops.update_tail(|op| {
+                let mut keep = true;
+                match op {
+                    Op::Define(entry) => {
+                        let at = written
+                            .iter()
+                            .position(|(cell, _)| entry.labels.iter().any(|label| label == cell));
+                        if let (Some(at), [_]) = (at, entry.labels.as_slice()) {
+                            entry.line = written.swap_remove(at).1;
+                        } else if at.is_some() {
+                            // A fill keeps its line: its cell is defined again below.
+                            return (true, false);
+                        }
+                    }
+                    Op::Set { label, .. } => keep = !written.iter().any(|(cell, _)| cell == label),
+                    _ => {}
+                }
+                (keep, !written.is_empty())
+            });
+        }
+        for (label, line) in written.into_iter().chain(added) {
+            self.ops.push(Op::Define(Entry {
+                labels: vec![label],
+                line,
+            }));
+        }
+        if let Some(set) = held {
+            self.ops.push(set);
         }
     }
 
@@ -1421,6 +1474,12 @@ impl Log {
                 self.ops = compacted;
             }
         }
+        self.drop_labels(&labels);
+        self.removed.extend(labels);
+        true
+    }
+
+    fn drop_labels(&mut self, labels: &BTreeSet<String>) {
         self.ops.retain(|op| match op {
             Op::Define(e) => !e.labels.iter().any(|label| labels.contains(label)),
             Op::Set { label, .. } | Op::EquationStyle { label, .. } => !labels.contains(label),
@@ -1433,8 +1492,6 @@ impl Log {
             | Op::KeptLabels
             | Op::ResetInequalityHelpers(_) => true,
         });
-        self.removed.extend(labels);
-        true
     }
 
     /// Replace superseded lines whose inputs will be deleted. Install the
@@ -1622,6 +1679,12 @@ impl Log {
             conditions: Arc::new(conditions),
             protocol: self.protocol.renamed(from, to),
             removed: self.removed.iter().map(|l| name(l)).collect(),
+            traces: Arc::new(
+                self.traces
+                    .iter()
+                    .map(|(label, trace)| (name(label), trace.clone()))
+                    .collect(),
+            ),
         })
     }
 
@@ -1887,6 +1950,7 @@ impl Log {
             kept.ops.push(Op::KeptLabels);
         }
         kept.hidden = self.hidden.clone();
+        kept.traces = self.traces.clone();
         // A replay keeps the visibility of the journal, whatever the
         // commands it runs asked for.
         c.take_hidden_requests();
@@ -1927,6 +1991,7 @@ impl Log {
             conditions: self.conditions.clone(),
             protocol: self.protocol.clone(),
             removed: self.removed.clone(),
+            traces: self.traces.clone(),
         }
     }
 
@@ -2081,6 +2146,7 @@ impl Log {
         kept.hidden = self.hidden.clone();
         kept.protocol = self.protocol.clone();
         kept.protocol.arrange(&mut c);
+        kept.traces = self.traces.clone();
         self.replay_conditions(&mut c, &mut kept);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
@@ -2120,6 +2186,7 @@ impl Log {
             conditions: self.conditions.clone(),
             protocol: self.protocol.clone(),
             removed: self.removed.clone(),
+            traces: self.traces.clone(),
         }
     }
 
@@ -2267,7 +2334,10 @@ impl Log {
         c: &mut Construction,
         line: &str,
     ) -> Option<Result<(), String>> {
-        if !line.starts_with("SetCoords(") && !line.starts_with("SetVisibleInView(") {
+        if !line.starts_with("SetCoords(")
+            && !line.starts_with("SetVisibleInView(")
+            && !line.starts_with(COORD_STYLE)
+        {
             return None;
         }
         directive(line).map(|directive| {

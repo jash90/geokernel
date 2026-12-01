@@ -5,6 +5,9 @@ use std::sync::Arc;
 
 use geo_kernel::spreadsheet::{Address, MAX_COLUMNS, MAX_ROWS};
 
+mod format;
+pub use format::{CellAlign, CellBorders, CellFormat, CellFormats, SheetLayout};
+
 pub(crate) const METADATA_FILE: &str = "geokernel_spreadsheet.xml";
 pub(crate) const MAX_METADATA_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -24,6 +27,8 @@ pub(crate) struct Setting {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpreadsheetGrid {
     pub show_lines: bool,
+    pub layout: SheetLayout,
+    pub formats: Option<CellFormats>,
     pub columns: CellAxis,
     pub rows: CellAxis,
 }
@@ -38,6 +43,8 @@ pub struct CellAxis {
 impl SpreadsheetGrid {
     pub const DEFAULT: Self = Self {
         show_lines: true,
+        layout: SheetLayout::DEFAULT,
+        formats: None,
         columns: CellAxis {
             cell_size: 74,
             count: MAX_COLUMNS,
@@ -134,7 +141,13 @@ impl SpreadsheetView {
     }
 
     pub(crate) fn prepare_grid(&mut self) {
-        self.grid.show_lines = self.attribute("layout", "showGrid") != Some("false");
+        let layout = self.settings.iter().rfind(|tag| tag.name == "layout");
+        self.grid.show_lines =
+            layout.is_none_or(|layout| layout.attribute("showGrid") == Some("true"));
+        self.grid.layout = SheetLayout::new(layout);
+        self.grid.formats = self
+            .attribute("spreadsheetCellFormat", "formatMap")
+            .map(CellFormats::new);
         let [width, height] = self.preferred_cell_size();
         let default = SpreadsheetGrid::DEFAULT;
         self.grid.columns = CellAxis::new(

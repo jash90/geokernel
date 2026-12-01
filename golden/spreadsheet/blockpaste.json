@@ -1,0 +1,626 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-blockpaste-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "B2",
+          "target": "B2",
+          "input": "1\u00092\u000a3\u00094",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "1", "B3": "3", "C2": "2", "C3": "4" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "redo",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "B2": "1", "B3": "3", "C2": "2", "C3": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1,2\u000a3,4\u000a",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1;2\u000a3;4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1;2", "A2": "3;4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "0,5\u00091,234\u0009-12,345,678\u000a1.5\u00093,4567\u00090,123",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "0.5", "A2": "1.5", "B1": "1234", "B2": "3.46", "C1": "-12345678", "C2": "123" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "E1",
+          "input": "5",
+          "cells": { "E1": "5" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "=E1+1\u0009E1+1\u0009=x^2",
+          "labels": [],
+          "definitions": { "A1": "E1 + 1" },
+          "shown": {},
+          "cells": { "A1": "6", "B1": "E1+1", "C1": "x²", "E1": "5" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "abc\u0009(1,2)\u0009true\u000a\"q\"\u0009'a'\u0009a b",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "abc", "A2": "q", "B1": "(1,2)", "B2": "'a'", "C1": "true", "C2": "a b" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-007",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1E3\u0009-2\u0009+3\u0009.5\u000945°\u000920%\u00091e3\u0009−4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1000", "B1": "-2", "C1": "3", "D1": "0.5", "E1": "45°", "F1": "0.2", "G1": "1e3", "H1": "-4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-008",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "2",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "3",
+          "cells": { "A1": "1", "A2": "3", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "=B1+1",
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "C1": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "7\u0009\u000a\u00098",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "7", "B2": "8" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "C1": "B1 + 1" },
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "C1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-009",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "9",
+          "cells": { "C1": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "9",
+          "cells": { "C1": "9", "C2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1\u00092\u00093\u000a4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "4", "B1": "2", "C1": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-010",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "D4",
+          "input": "1\u00092\u000a3\u00094",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "1", "A4": "3", "B1": "2", "B2": "4", "B3": "2", "B4": "4", "C1": "1", "C2": "3", "C3": "1", "C4": "3", "D1": "2", "D2": "4", "D3": "2", "D4": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-011",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "C3",
+          "input": "1\u00092\u000a3\u00094",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-012",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1\u00092\u000a3\u00094",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2", "B2": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-013",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "\"a,b\",c\u000a\"x\u000ay\",3\u000a'd',4",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "a,b", "A3": "x\u000ay", "A4": "'d'", "B1": "c", "B3": "3", "B4": "4" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-014",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "\"1\",\"2,5\"\u000a\"=1+2\",3",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "B1": "2.5", "B2": "3" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-015",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": " 1 ,  2\u000a a , b",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "a", "B1": "2", "B2": "b" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-016",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1,2\u000d\u000a3,4\u000d5,6\u000d\u000a",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A2": "3", "A3": "5", "B1": "2", "B2": "4", "B3": "6" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-017",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "9",
+          "cells": { "A2": "9" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "1\u000a\u000a2\u000a",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1", "A3": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-018",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1",
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1" },
+          "shown": {},
+          "cells": { "A1": "5", "B1": "6" },
+          "outputs": {}
+        },
+        {
+          "action": "undo",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1" },
+          "shown": {},
+          "cells": { "A1": "1", "B1": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-019",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "C1",
+          "input": "2",
+          "cells": { "C1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=C1^2",
+          "cells": { "A1": "4", "C1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "B1",
+          "input": "=A1+1",
+          "cells": { "A1": "4", "B1": "5", "C1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5",
+          "labels": [],
+          "definitions": { "B1": "A1 + 1" },
+          "shown": {},
+          "cells": { "A1": "5", "B1": "6", "C1": "2" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-blockpaste-020",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1",
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "fix",
+          "cell": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "A1",
+          "target": "A1",
+          "input": "5\u00096",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "5", "B1": "6" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

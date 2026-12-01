@@ -47,6 +47,9 @@ pub struct SpreadsheetStep {
     pub view: Option<SpreadsheetViewSnapshot>,
     pub visible: Option<BTreeMap<String, bool>>,
     pub analysis: Option<SpreadsheetAnalysisSnapshot>,
+    /// The fields of the toolbar modes and the block edits.
+    #[serde(flatten)]
+    pub sheet: crate::sheet::SheetFields,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -97,6 +100,29 @@ pub enum SpreadsheetAction {
     Edit,
     Drag,
     AnalyzeOneVariable,
+    Create,
+    Auto,
+    AutoTarget,
+    Delete,
+    Cut,
+    Copy,
+    Paste,
+    Import,
+    Fill,
+    InsertLeft,
+    InsertRight,
+    InsertAbove,
+    InsertBelow,
+    DeleteColumns,
+    DeleteRows,
+    Fix,
+    Trace,
+    TraceOption,
+    TraceErase,
+    TraceRemove,
+    TracePause,
+    TraceMove,
+    TraceAnimate,
     Undo,
     Redo,
 }
@@ -1663,10 +1689,10 @@ fn validate_case(case: &Case) -> Result<(), String> {
                             .target
                             .as_deref()
                             .filter(|target| valid_address(target))?;
-                        Some(Selection {
-                            anchor: Address::parse(anchor)?,
-                            end: Address::parse(end)?,
-                        })
+                        Some(Selection::cells(
+                            Address::parse(anchor)?,
+                            Address::parse(end)?,
+                        ))
                     });
                     analysis_size = selection.and_then(|selection| {
                         Analysis::new(selection)
@@ -1674,6 +1700,15 @@ fn validate_case(case: &Case) -> Result<(), String> {
                             .map(|analysis| analysis.cell_count())
                     });
                     analysis_size.is_some() && step.input.is_none() && step.observe.is_none()
+                }
+                action if crate::sheet::is_trace_action(action) => {
+                    step.cell.is_none() && step.observe.is_none() && step.sheet.traces.is_some()
+                }
+                action if crate::sheet::is_sheet_action(action) => {
+                    (cell || (step.action == SpreadsheetAction::Import && step.cell.is_none()))
+                        && step.observe.is_none()
+                        && step.target.as_deref().is_none_or(valid_address)
+                        && step.sheet.recorded()
                 }
                 SpreadsheetAction::DegreeMode => {
                     index == 0
@@ -1688,7 +1723,9 @@ fn validate_case(case: &Case) -> Result<(), String> {
                         && step.input.is_none()
                         && step.observe.is_none()
                 }
+                _ => false,
             };
+            observed.extend(step.sheet.labels.iter().flatten());
             if let Some(labels) = &step.observe {
                 observed.extend(labels.iter());
             }
@@ -1716,7 +1753,7 @@ fn validate_case(case: &Case) -> Result<(), String> {
                 || !valid_analysis
                 || (step.action == SpreadsheetAction::Load) != step.view.is_some()
                 || !step.cells.keys().all(|label| valid_address(label))
-                || !step.outputs.keys().eq(observed.iter().copied())
+                || !(step.sheet.recorded() || step.outputs.keys().eq(observed.iter().copied()))
                 || !step
                     .visible
                     .iter()

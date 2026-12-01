@@ -2235,6 +2235,8 @@ fn replay_spreadsheet_window(scenario: &str, case: &Value, sheet_width: Option<f
         window.frame(dt, vec![headless::key(key, false, modifiers)]);
     };
     let replace = |window: &mut Headless, text: &str| {
+        // F2 gives the keys to the text: Ctrl+A would select the cells
+        key(window, egui::Key::F2, egui::Modifiers::NONE);
         key(window, egui::Key::A, egui::Modifiers::COMMAND);
         if text.is_empty() {
             key(window, egui::Key::Backspace, egui::Modifiers::NONE);

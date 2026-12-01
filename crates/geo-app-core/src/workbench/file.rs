@@ -79,6 +79,19 @@ impl Workbench {
             self.label_offsets = imported.label_offsets;
             self.load_breakpoints();
             self.load_protocol(imported.protocol);
+            let traces: std::collections::BTreeMap<_, _> = self
+                .file_object_styles
+                .iter()
+                .filter_map(|(label, style)| {
+                    let id = self.construction.id(label)?;
+                    crate::spreadsheet::trace_mode(self, id)?;
+                    Some((
+                        label.to_string(),
+                        geo_import::SpreadsheetTrace::saved(style)?,
+                    ))
+                })
+                .collect();
+            self.log.traces = std::sync::Arc::new(traces);
             return Ok(());
         }
         let src = std::str::from_utf8(bytes).map_err(|e| format!("{name}: {e}"))?;
@@ -167,6 +180,7 @@ impl Workbench {
                 .collect(),
             hidden: self.log.hidden.iter().map(String::as_str).collect(),
             slider_bounds: self.log.saved_slider_bounds(),
+            traces: Some(self.traces().collect()),
             ..Presentation::default()
         };
         for id in self.object_ids() {
