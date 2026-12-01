@@ -18,6 +18,7 @@ pub mod function;
 pub mod implicit;
 pub mod inequality;
 pub use crate::algo::curve::plot as cartesian;
+pub use crate::algo::curve::plot_samples as cartesian_samples;
 
 #[cfg(test)]
 mod conic_tests;

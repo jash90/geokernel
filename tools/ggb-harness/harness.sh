@@ -45,6 +45,7 @@
 # `macros` records custom tools: how they are made, run, saved and changed.
 # `macros --open <directory>` opens saved files and writes what is in them.
 # `text-canvas` checks text pointer interaction and integer placement.
+# `kind-hits` records object visibility, hit pixels and texts for docs/kinds.csv.
 # `chain`  times the bench() chain (see README.md); extra arguments are passed on.
 # `fetch-giac` downloads and checks the Giac library of this system's platform, or of
 #          GGB_HARNESS_GIAC_PLATFORM, and prints its path; it needs no Java.
@@ -365,6 +366,16 @@ case "$cmd" in
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.TextCanvas
     ;;
+  kind-hits)
+    commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/KindHits.java"
+    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.KindHits \
+      "$here/cases/kindhits/inputs.json" "$repo/crates/geo-golden/tests/fixtures/kind_hits.json" "$commit"
+    ;;
   cas-smoke)
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.GiacOracle
@@ -378,7 +389,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|window|macros|text-canvas|kind-hits|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

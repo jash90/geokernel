@@ -14,6 +14,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawConicPart.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawLocus.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPieChart.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawParametricCurve.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInequality.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPolygon.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/DefaultGeoPriorityComparator.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/GeoClass.java
@@ -343,6 +345,27 @@ fn hit_with_work(
             boundary(geo_kernel::plot::implicit::meets_box(coefficients, lo, hi))
         }
         Value::Function => boundary(function_meets_square(c, id, tr, p, t + CURVE_STROKE / 2.0)),
+        // `DrawParametricCurve.hit`: the stroked path, or the inside when filled.
+        Value::Curve { .. } => {
+            let Some(left) = shape_work.left.checked_sub(CURVE_HIT_COST) else {
+                shape_work.refused = true;
+                return None;
+            };
+            shape_work.left = left;
+            curve_hit(c, id, tr, p, t + CURVE_STROKE / 2.0, filled_by_edit(c, id))
+        }
+        // `DrawInequality.hit`: the region at the pointer or 4 px beside it.
+        // A numeric function of two variables is no region and is not hit.
+        Value::FunctionNVar if c.is_plane_inequality(id) => {
+            let inside = |dx: f64, dy: f64| {
+                let (x, y) = tr.screen_to_world(p.0 + dx, p.1 + dy);
+                c.function_value_xy(id, x, y) == Some(1.0)
+            };
+            [(0.0, 0.0), (-4.0, 0.0), (4.0, 0.0), (0.0, -4.0), (0.0, 4.0)]
+                .into_iter()
+                .any(|(dx, dy)| inside(dx, dy))
+                .then_some(HitType::Filling)
+        }
         Value::Number(_) if c.kind(id) == Kind::Angle => {
             let angle = c.angle_geometry(id)?;
             let center = to_screen(angle.center.0, angle.center.1);
@@ -388,14 +411,9 @@ fn hit_with_work(
             let pie = c.chart(id)?.pie.as_ref()?;
             let (x, y) = tr.screen_to_world(p.0, p.1);
             let (cx, cy) = pie.center;
-            ((x - cx).hypot(y - cy) <= pie.radius).then_some(HitType::Filling)
-        }
-        // `DrawParametricCurve.hit`: the drawn pieces near the pointer.
-        Value::Curve { .. } => {
-            let t = t + CURVE_STROKE / 2.0;
-            boundary(c.curve_any_piece(id, |a, b| {
-                segment_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, t)
-            }))
+            // squared, so a negative radius hits as its absolute value does
+            ((x - cx).powi(2) + (y - cy).powi(2) <= pie.radius * pie.radius)
+                .then_some(HitType::Filling)
         }
         Value::Locus { .. } => {
             let locus = c.locus(id)?;
@@ -872,6 +890,47 @@ fn function_meets_square(
     false
 }
 
+/// Work units of one curve hit: the samples of a plot, a few units each.
+const CURVE_HIT_COST: usize = 16;
+
+/// Whether the plotted samples of the curve `id` meet the square of
+/// half-width `t` around `p`, joined as the plot joins them (a sample that
+/// is not finite breaks the path). A filled curve is also hit inside its
+/// closed path.
+fn curve_hit(
+    c: &Construction,
+    id: Id,
+    tr: &ViewTransform,
+    p: (f64, f64),
+    t: f64,
+    filled: bool,
+) -> Option<HitType> {
+    use std::ops::ControlFlow;
+    let mut previous: Option<(f64, f64)> = None;
+    let mut met = false;
+    let mut outline = Vec::new();
+    geo_kernel::plot::cartesian_samples(c, id, |(x, y)| {
+        let at = (x.is_finite() && y.is_finite()).then(|| tr.world_to_screen(x, y));
+        if let (Some(a), Some(b)) = (previous, at) {
+            if segment_meets_square(a, b, p, t) {
+                met = true;
+                return ControlFlow::Break(());
+            }
+        }
+        if filled {
+            outline.extend(at);
+        }
+        previous = at;
+        ControlFlow::Continue(())
+    });
+    if met {
+        Some(HitType::Boundary)
+    } else {
+        (filled && outline.len() >= 3 && crate::shape::contains(&outline, p))
+            .then_some(HitType::Filling)
+    }
+}
+
 fn knob_hit(
     slider: geo_kernel::kernel::control::SliderGeometry,
     at: (f64, f64),
@@ -967,9 +1026,12 @@ fn type_priority(kind: Kind) -> u8 {
         Kind::Point => 140,
         Kind::Vector => 120,
         Kind::Segment | Kind::Ray => 110,
+        Kind::FunctionNVar => 102,
         Kind::Line => 100,
-        Kind::Function => 90,
+        Kind::Function | Kind::Curve => 90,
+        Kind::PieChart => 80,
         Kind::Circle | Kind::Conic | Kind::Arc | Kind::Sector => 70,
+        Kind::ImplicitCurve => 60,
         Kind::PolyLine => 51,
         Kind::Polygon => 50,
         Kind::Angle => 49,

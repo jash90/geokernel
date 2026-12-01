@@ -250,6 +250,8 @@ pub fn object_text(c: &Construction, id: Id) -> String {
         Value::Sector { area } => n2(area),
         Value::Locus { .. } => locus_text(c, id),
         Value::PieChart => "PieChart".into(),
+        // `GeoCurveCartesian.toValueString`
+        Value::Curve { .. } => c.curve_text(id).unwrap_or_else(|| "?".into()),
         Value::Number(value) if c.has_slider_bounds(id) => c.format_display_number(value),
         v => value_text(&v),
     }
@@ -356,6 +358,7 @@ pub fn is_known(v: &Value) -> bool {
             | Value::Function
             | Value::FunctionNVar
             | Value::ImplicitCurve
+            | Value::Curve { .. }
             | Value::Text
             | Value::InputBox
             | Value::Button
@@ -379,8 +382,8 @@ pub fn value_text(v: &Value) -> String {
         // A polygon shows its area, a polyline its length.
         Value::Polygon { area } => n2(area.abs()),
         Value::PolyLine { length } => n2(length),
-        // As before the fallback below existed (the debug form, `Bool(true)`).
-        Value::Bool(_) => format!("{v:?}"),
+        // `GeoBoolean.toValueString`
+        Value::Bool(value) => if value { "true" } else { "false" }.into(),
         // A kind added to the kernel later keeps its row with this text.
         #[allow(unreachable_patterns)]
         _ => NOT_DRAWN_YET.into(),

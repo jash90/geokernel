@@ -42,6 +42,24 @@ impl Construction {
         format.object_value(&ctx, id)
     }
 
+    /// The value string of a Cartesian curve, `(x(t), y(t))`, as `Text`
+    /// writes it (`GeoCurveCartesian.toValueString`); `None` for any other
+    /// object.
+    pub fn curve_text(&self, id: Id) -> Option<String> {
+        let Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) = self.def(id) else {
+            return None;
+        };
+        let format = Format::new(false);
+        let meter = Lists::new(Vec::new());
+        let mut values = coordinates.into_iter().map(|coordinate| {
+            let Def::Expr(def) = self.def(Id(coordinate as usize)) else {
+                return None;
+            };
+            format.entry_value::<false>(self, expr::entry(self, def), Some(&meter), true)
+        });
+        Some(format!("({}, {})", values.next()??, values.next()??))
+    }
+
     /// The name the variable of the function `id` prints as; the names of
     /// several are `u, v`.
     pub fn function_variable(&self, id: Id) -> Option<&str> {

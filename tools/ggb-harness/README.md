@@ -567,6 +567,24 @@ five original desktop replay event sequences are outside these probes.
 | `canvas-reviewbounds-001` | The last point in the third 256-member list is hittable. |
 | `canvas-reviewlocus-001` | The lone sample and the edge beyond 10,001 samples both hit. |
 
+### Kind hit recordings
+
+```sh
+python3 tools/ggb-harness/cases/kindhits/make.py
+GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh kind-hits
+```
+
+Use GeoGebra revision `112919f2d450ec7430a5cd3b65dba226fdc43b74`.
+Each case runs its lines through the algebra input of a fresh headless app with
+a 400 x 400 graphics view, 50 pixels a unit and the origin at the centre. It
+records whether the view shows the target (`Drawable.isEuclidianVisible`), its
+value and algebra texts, and the runs of pixels on a five-pixel grid where
+`Drawable.hit` with threshold 3 is true. The output is
+`crates/geo-golden/tests/fixtures/kind_hits.json`, read by
+`crates/geo-golden/tests/kind_hits.rs` and cited by the `svg` and `pointer_hit`
+cells of `docs/kinds.csv`. The script line `b = Checkbox()` stands for the
+kernel's `$checkBox(true, _)`.
+
 ### Files saved after moves
 
 ```sh
