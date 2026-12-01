@@ -135,7 +135,10 @@ fn the_variable_of_a_function_may_have_a_label_after_the_step() {
     assert_eq!(number(&w, "a"), 10.0);
     let error = w.run_line("g(x, t) = t + k").unwrap_err();
     assert!(error.contains("`k`"), "{error}");
-    assert!(w.run_line("b = f(1, t)").is_err());
+    for line in ["b = f(1, t)", "Distance(A, t) == 5", "f(t) ≟ 2"] {
+        let error = w.run_line(line).unwrap_err();
+        assert!(error.contains("`t`"), "{line}: {error}");
+    }
 }
 
 #[test]

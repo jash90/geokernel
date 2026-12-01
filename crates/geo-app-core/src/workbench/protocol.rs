@@ -23,6 +23,8 @@ pub(super) struct Redefinition {
 fn parameters(line: &str) -> Vec<&str> {
     let head = line
         .split_once('=')
+        // `f(A, B) == 5` is a comparison
+        .filter(|(_, rest)| !rest.starts_with('='))
         .map(|(head, _)| head.trim_end().trim_end_matches(':').trim_end());
     let Some((name, variables)) = head
         .and_then(|head| head.strip_suffix(')'))
