@@ -475,10 +475,10 @@ impl Log {
             }
             if let Some(mut op) = op.pasted(names, reads, &clip.growing)? {
                 if let Op::Define(entry) = &mut op {
-                    for (from, to) in &commands {
-                        let line =
-                            geo_kernel::script::tools::with_calls_renamed(&entry.line, from, to);
-                        entry.line = line.unwrap_or_else(|| std::mem::take(&mut entry.line));
+                    if let Some(line) =
+                        geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)
+                    {
+                        entry.line = line;
                     }
                 }
                 log.ops.push(op);

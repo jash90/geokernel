@@ -242,3 +242,61 @@ fn a_copy_keeps_the_outputs_of_a_call_apart() {
         );
     }
 }
+
+/// A tool `command` made of `lines`, from the inputs A and B to the output C.
+fn tool(lines: &[&str], command: &str, target: &Workbench) -> geo_kernel::kernel::tools::Tool {
+    let mut wb = Workbench::default();
+    for line in lines {
+        wb.run_line(line).unwrap();
+    }
+    let texts = Texts {
+        command: command.into(),
+        name: command.into(),
+        ..Texts::default()
+    };
+    wb.tool_draft()
+        .unwrap()
+        .create(
+            &["A".to_owned(), "B".to_owned()],
+            &["C".to_owned()],
+            &texts,
+            target.custom_tools(),
+        )
+        .unwrap()
+}
+
+#[test]
+fn an_undo_after_chained_renames_keeps_each_call_on_its_tool() {
+    let mut wb = Workbench::default();
+    let mid = tool(&MIDDLE, "Mid", &wb);
+    wb.add_custom_tool(mid).unwrap();
+    let far = tool(
+        &["A = (0, 0)", "B = (4, 2)", "C = Dilate(B, 2, A)"],
+        "Far",
+        &wb,
+    );
+    wb.add_custom_tool(far).unwrap();
+    for line in [
+        "A = (0, 0)",
+        "B = (4, 2)",
+        "P = Mid(A, B)",
+        "Q = Far(A, B)",
+        "k = 1",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    // Far takes a new name, then Mid takes Far's former one
+    wb.edit_custom_tool("Far", |t| t.command = "Other".into())
+        .unwrap();
+    wb.edit_custom_tool("Mid", |t| t.command = "Far".into())
+        .unwrap();
+    let mut app = App::new(wb, None);
+    assert!(app.undo());
+    let c = app.wb.construction();
+    assert!(c.id("k").is_none());
+    let (p, q) = (c.id("P").unwrap(), c.id("Q").unwrap());
+    assert_eq!(c.construction_source(p), Some("Far(A, B)"));
+    assert_eq!(c.construction_source(q), Some("Other(A, B)"));
+    assert_eq!(c.value(p), Value::Point { x: 2.0, y: 1.0 });
+    assert_eq!(c.value(q), Value::Point { x: 8.0, y: 4.0 });
+}

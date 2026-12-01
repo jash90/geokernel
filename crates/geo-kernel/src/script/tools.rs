@@ -56,14 +56,33 @@ pub fn calls_tool(line: &str, command: &str) -> bool {
 
 /// `line` with its calls of the tool `from` made calls of `to`.
 pub fn with_calls_renamed(line: &str, from: &str, to: &str) -> Option<String> {
-    let from = from.to_lowercase();
-    if !line.to_lowercase().contains(&from) {
+    with_calls_renamed_all(line, &[(from, to)])
+}
+
+/// `line` with its calls of each tool `from` made calls of its `to`, in one
+/// pass: a name written by one rename is never matched by another, so swaps
+/// (A and B) and chains (B to C, then A to B) keep every call on its tool.
+pub fn with_calls_renamed_all<F: AsRef<str>, T: AsRef<str>>(
+    line: &str,
+    renames: &[(F, T)],
+) -> Option<String> {
+    let lower = line.to_lowercase();
+    let renames: Vec<(String, &str)> = renames
+        .iter()
+        .map(|(from, to)| (from.as_ref().to_lowercase(), to.as_ref()))
+        .filter(|(from, _)| lower.contains(from.as_str()))
+        .collect();
+    if renames.is_empty() {
         return None;
     }
     let mut out = String::new();
     let mut end = 0;
     for token in tokens(line).ok()? {
-        if matches!(&token.tok, Tok::Name { text, call: true } if text.to_lowercase() == from) {
+        let Tok::Name { text, call: true } = &token.tok else {
+            continue;
+        };
+        let text = text.to_lowercase();
+        if let Some((_, to)) = renames.iter().find(|(from, _)| *from == text) {
             out.push_str(&line[end..token.start]);
             out.push_str(to);
             end = token.start + token_name_len(line, token.start);

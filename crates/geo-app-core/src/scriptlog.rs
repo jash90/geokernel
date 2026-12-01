@@ -2269,22 +2269,27 @@ impl Log {
             return self;
         }
         let old = std::mem::replace(&mut self.tools, tools.clone());
-        for tool in old.iter() {
-            let renamed = tools.iter().find(|new| new.uid == tool.uid);
-            if let Some(new) = renamed.filter(|new| new.command != tool.command) {
-                self.rename_calls(&tool.command, &new.command);
-            }
+        // one map by uid, applied in one pass, so that renames do not chain
+        let renames: Vec<(String, String)> = old
+            .iter()
+            .filter_map(|tool| {
+                let new = tools.iter().find(|new| new.uid == tool.uid)?;
+                (new.command != tool.command).then(|| (tool.command.clone(), new.command.clone()))
+            })
+            .collect();
+        if !renames.is_empty() {
+            self.rename_calls(&renames);
         }
         self
     }
 
-    fn rename_calls(&mut self, from: &str, to: &str) {
+    fn rename_calls(&mut self, renames: &[(String, String)]) {
         let mut ops = Chain::default();
         for op in self.ops.items() {
             let mut op = op.clone();
             if let Op::Define(entry) = &mut op {
                 if let Some(line) =
-                    geo_kernel::script::tools::with_calls_renamed(&entry.line, from, to)
+                    geo_kernel::script::tools::with_calls_renamed_all(&entry.line, renames)
                 {
                     entry.line = line;
                 }
