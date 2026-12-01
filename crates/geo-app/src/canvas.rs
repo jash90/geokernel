@@ -2436,8 +2436,8 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
             ui,
             &mut app.overlays,
             rect,
-            app.tool.tool().caption(),
-            app.tool.hint(),
+            app.tool.caption(),
+            app.tool.help(),
             other_tool,
         );
         if other_tool {

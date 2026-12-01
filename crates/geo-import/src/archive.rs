@@ -211,6 +211,29 @@ impl<'a> AssetArchive<'a> {
         extract_entry(entry, data)
     }
 
+    /// The XML of the custom tools, empty when there are none.
+    pub(crate) fn tools(&self) -> Result<Vec<u8>, ImportError> {
+        let name = crate::tools::FILE.as_bytes();
+        let Some(offset) = self.offsets.get(name) else {
+            return Ok(Vec::new());
+        };
+        let entry = read_entry(self.bytes, *offset)?;
+        if entry.size > crate::tools::MAX_BYTES {
+            return Err(ImportError::TooLarge);
+        }
+        let data = entry_data(self.bytes, &entry, name)?;
+        extract_entry(entry, data)
+    }
+
+    /// The bytes of the icon of a custom tool.
+    pub(crate) fn image_bytes(&self, name: &str) -> Result<Vec<u8>, String> {
+        let (entry, data) = self.image_entry(name)?;
+        if entry.size > geo_kernel::kernel::tools::MAX_ICON_BYTES as u64 {
+            return Err("the icon is too large".into());
+        }
+        extract_entry(entry, data).map_err(|e| e.to_string())
+    }
+
     pub(crate) fn image_entry(&self, name: &str) -> Result<(Entry, &[u8]), String> {
         let offset = self
             .offsets

@@ -678,7 +678,7 @@ fn read_fill(
 
 /// The attributes `a0`, `a1`, ... of an `<input>` or `<output>` tag, which
 /// must be numbered without gaps.
-fn numbered(e: &BytesStart, command: &str) -> Result<Vec<String>, ImportError> {
+pub(crate) fn numbered(e: &BytesStart, command: &str) -> Result<Vec<String>, ImportError> {
     let mut found: Vec<(usize, String)> = Vec::new();
     for a in e.attributes().with_checks(false) {
         let a = a.map_err(bad)?;

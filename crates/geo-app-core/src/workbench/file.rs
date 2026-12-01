@@ -55,9 +55,10 @@ impl Workbench {
                 ));
             }
             let notice = import_notice(&imported);
+            let assets = imported.assets();
             self.load_imported_with_conditions(
                 &imported.script.join("\n"),
-                &imported.image_assets,
+                &assets,
                 &imported.hidden,
                 &imported.conditions,
                 notice,

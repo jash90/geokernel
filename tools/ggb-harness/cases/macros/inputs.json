@@ -1,0 +1,3256 @@
+[
+ {
+  "id": "macro-points",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    2,
+    2
+   ],
+   [
+    "undo"
+   ],
+   [
+    "redo"
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-auto-label",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Mid(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-anonymous-inputs",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "M = Mid((1, 1), (3, 5))"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-in-expression",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "P = Mid(A, B) + (1, 0)",
+   "c = Distance(Mid(A, B), B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    2,
+    2
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-lower-case-name",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = mid(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-line-of-line",
+  "tools": [
+   {
+    "name": "Perp",
+    "build": [
+     "f: y = x + 1",
+     "A = (2, 0)",
+     "g = PerpendicularLine(A, f)"
+    ],
+    "inputs": [
+     "A",
+     "f"
+    ],
+    "outputs": [
+     "g"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "h: x + 2y = 3",
+   "p = Perp(A, h)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-line-of-segment",
+  "tools": [
+   {
+    "name": "Foot",
+    "build": [
+     "f: y = x + 1",
+     "A = (2, 0)",
+     "g = PerpendicularLine(A, f)",
+     "B = Intersect(f, g)"
+    ],
+    "inputs": [
+     "A",
+     "f"
+    ],
+    "outputs": [
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "A = (5, 1)",
+   "s = Segment((0, 0), (2, 0))",
+   "P = Foot(A, s)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "id": "macro-line-of-ray",
+  "tools": [
+   {
+    "name": "Foot",
+    "build": [
+     "f: y = x + 1",
+     "A = (2, 0)",
+     "g = PerpendicularLine(A, f)",
+     "B = Intersect(f, g)"
+    ],
+    "inputs": [
+     "A",
+     "f"
+    ],
+    "outputs": [
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "A = (-5, 1)",
+   "s = Ray((0, 0), (2, 0))",
+   "P = Foot(A, s)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "id": "macro-line-of-axis",
+  "tools": [
+   {
+    "name": "Foot",
+    "build": [
+     "f: y = x + 1",
+     "A = (2, 0)",
+     "g = PerpendicularLine(A, f)",
+     "B = Intersect(f, g)"
+    ],
+    "inputs": [
+     "A",
+     "f"
+    ],
+    "outputs": [
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "A = (-5, 1)",
+   "P = Foot(A, xAxis)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "id": "macro-segment",
+  "tools": [
+   {
+    "name": "Seg",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "s = Segment(A, B)",
+     "M = Midpoint(s)",
+     "l = Length(s)"
+    ],
+    "inputs": [
+     "s"
+    ],
+    "outputs": [
+     "M",
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "P = (1, 1)",
+   "Q = (3, 5)",
+   "t = Segment(P, Q)",
+   "Seg(t)"
+  ],
+  "steps": [
+   [
+    "move",
+    "P",
+    3,
+    1
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-segment-auto",
+  "tools": [
+   {
+    "name": "Seg",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "s = Segment(A, B)",
+     "M = Midpoint(s)",
+     "l = Length(s)"
+    ],
+    "inputs": [
+     "s"
+    ],
+    "outputs": [
+     "M",
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "t = Segment((1, 1), (3, 5))",
+   "Seg(t)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-segment-of-line",
+  "tools": [
+   {
+    "name": "Seg",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "s = Segment(A, B)",
+     "M = Midpoint(s)",
+     "l = Length(s)"
+    ],
+    "inputs": [
+     "s"
+    ],
+    "outputs": [
+     "M",
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "t: y = x",
+   "Seg(t)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-segment-ends",
+  "tools": [
+   {
+    "name": "SegEnds",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "s = Segment(A, B)",
+     "c = Circle(A, B)"
+    ],
+    "inputs": [
+     "s"
+    ],
+    "outputs": [
+     "c"
+    ]
+   }
+  ],
+  "script": [
+   "t = Segment((1, 1), (3, 5))",
+   "c = SegEnds(t)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-ray",
+  "tools": [
+   {
+    "name": "RayT",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "r = Ray(A, B)",
+     "P = Point(r, 0.25)",
+     "c = Circle(A, 2)",
+     "I = Intersect(r, c)"
+    ],
+    "inputs": [
+     "r"
+    ],
+    "outputs": [
+     "I"
+    ]
+   }
+  ],
+  "script": [
+   "r = Ray((1, 1), (3, 5))",
+   "X = RayT(r)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-number",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "n = 5",
+   "m = Half(n)"
+  ],
+  "steps": [
+   [
+    "set",
+    "n",
+    7
+   ],
+   [
+    "undefine",
+    "n"
+   ],
+   [
+    "set",
+    "n",
+    1
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-number-of-angle",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "m = Half(30°)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-number-of-text",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "m = Half(\"a\")"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-number-of-segment",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "t = Segment((0, 0), (3, 4))",
+   "m = Half(t)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-number-of-boolean",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "m = Half(true)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-angle",
+  "tools": [
+   {
+    "name": "Ang",
+    "build": [
+     "a = 30°",
+     "b = 2 a"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "t = 100°",
+   "u = Ang(t)"
+  ],
+  "steps": [
+   [
+    "set",
+    "t",
+    3.5
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-angle-of-number",
+  "tools": [
+   {
+    "name": "Ang",
+    "build": [
+     "a = 30°",
+     "b = 2 a"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "u = Ang(1)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-angle-output",
+  "tools": [
+   {
+    "name": "AngOut",
+    "build": [
+     "A = (1, 0)",
+     "B = (0, 0)",
+     "C = (0, 1)",
+     "α = Angle(A, B, C)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "α"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (0, 0)",
+   "C = (0, 1)",
+   "AngOut(A, B, C)",
+   "AngOut(C, B, A)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-vector",
+  "tools": [
+   {
+    "name": "VecT",
+    "build": [
+     "A = (0, 0)",
+     "B = (2, 1)",
+     "v = Vector(A, B)",
+     "w = 2 v",
+     "n = Length(v)"
+    ],
+    "inputs": [
+     "v"
+    ],
+    "outputs": [
+     "w",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "v = (3, 4)",
+   "u = Vector((1, 1), (2, 3))",
+   "VecT(u)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-vector-of-point",
+  "tools": [
+   {
+    "name": "VecT",
+    "build": [
+     "A = (0, 0)",
+     "B = (2, 1)",
+     "v = Vector(A, B)",
+     "w = 2 v",
+     "n = Length(v)"
+    ],
+    "inputs": [
+     "v"
+    ],
+    "outputs": [
+     "w",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "P = (3, 4)",
+   "VecT(P)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-conic-circle",
+  "tools": [
+   {
+    "name": "Circ",
+    "build": [
+     "A = (0, 0)",
+     "c = Circle(A, 2)",
+     "M = Center(c)",
+     "r = Radius(c)"
+    ],
+    "inputs": [
+     "c"
+    ],
+    "outputs": [
+     "M",
+     "r"
+    ]
+   }
+  ],
+  "script": [
+   "P = (1, 2)",
+   "d = Circle(P, 3)",
+   "Circ(d)"
+  ],
+  "steps": [
+   [
+    "move",
+    "P",
+    0,
+    0
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-conic-ellipse",
+  "tools": [
+   {
+    "name": "Circ",
+    "build": [
+     "A = (0, 0)",
+     "c = Circle(A, 2)",
+     "M = Center(c)",
+     "r = Radius(c)"
+    ],
+    "inputs": [
+     "c"
+    ],
+    "outputs": [
+     "M",
+     "r"
+    ]
+   }
+  ],
+  "script": [
+   "e: x^2 / 4 + y^2 / 9 = 1",
+   "Circ(e)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-conic-arc",
+  "tools": [
+   {
+    "name": "Circ",
+    "build": [
+     "A = (0, 0)",
+     "c = Circle(A, 2)",
+     "M = Center(c)",
+     "r = Radius(c)"
+    ],
+    "inputs": [
+     "c"
+    ],
+    "outputs": [
+     "M",
+     "r"
+    ]
+   }
+  ],
+  "script": [
+   "k = CircularArc((0, 0), (2, 0), (0, 2))",
+   "Circ(k)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-arc",
+  "tools": [
+   {
+    "name": "Arc",
+    "build": [
+     "k = CircularArc((0, 0), (2, 0), (0, 2))",
+     "l = Length(k)",
+     "M = Midpoint(k)"
+    ],
+    "inputs": [
+     "k"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "k = CircularSector((1, 0), (3, 0), (0, 2))",
+   "l = Arc(k)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-arc-of-circle",
+  "tools": [
+   {
+    "name": "Arc",
+    "build": [
+     "k = CircularArc((0, 0), (2, 0), (0, 2))",
+     "l = Length(k)",
+     "M = Midpoint(k)"
+    ],
+    "inputs": [
+     "k"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "k = Circle((1, 0), 2)",
+   "l = Arc(k)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-function",
+  "tools": [
+   {
+    "name": "Fun",
+    "build": [
+     "f(x) = x^2",
+     "g(x) = f(x) + 1",
+     "d(x) = f(2 x)"
+    ],
+    "inputs": [
+     "f"
+    ],
+    "outputs": [
+     "g",
+     "d"
+    ]
+   }
+  ],
+  "script": [
+   "a = 2",
+   "h(x) = sin(a x)",
+   "Fun(h)"
+  ],
+  "steps": [
+   [
+    "set",
+    "a",
+    3
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-function-of-line",
+  "tools": [
+   {
+    "name": "Fun",
+    "build": [
+     "f(x) = x^2",
+     "g(x) = f(x) + 1",
+     "d(x) = f(2 x)"
+    ],
+    "inputs": [
+     "f"
+    ],
+    "outputs": [
+     "g",
+     "d"
+    ]
+   }
+  ],
+  "script": [
+   "l: y = 2x + 1",
+   "Fun(l)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-function-restricted",
+  "tools": [
+   {
+    "name": "Fun",
+    "build": [
+     "f(x) = x^2",
+     "g(x) = f(x) + 1",
+     "d(x) = f(2 x)"
+    ],
+    "inputs": [
+     "f"
+    ],
+    "outputs": [
+     "g",
+     "d"
+    ]
+   }
+  ],
+  "script": [
+   "h(x) = If(0 < x < 2, x^2)",
+   "Fun(h)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-function-number",
+  "tools": [
+   {
+    "name": "FunPt",
+    "build": [
+     "f(x) = x^2",
+     "a = 1",
+     "A = (a, f(a))",
+     "t = Tangent(A, f)"
+    ],
+    "inputs": [
+     "f",
+     "a"
+    ],
+    "outputs": [
+     "A",
+     "t"
+    ]
+   }
+  ],
+  "script": [
+   "h(x) = x^3",
+   "n = 2",
+   "FunPt(h, n)"
+  ],
+  "steps": [
+   [
+    "set",
+    "n",
+    -1
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-function-nvar",
+  "tools": [
+   {
+    "name": "Nvar",
+    "build": [
+     "f(x, y) = x y",
+     "a = f(2, 3)"
+    ],
+    "inputs": [
+     "f"
+    ],
+    "outputs": [
+     "a"
+    ]
+   }
+  ],
+  "script": [
+   "g(x, y) = x + 2 y",
+   "b = Nvar(g)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-curve",
+  "tools": [
+   {
+    "name": "Curv",
+    "build": [
+     "c = Curve(cos(t), sin(t), t, 0, pi)",
+     "P = c(1)",
+     "l = Length(c, 0, 1)"
+    ],
+    "inputs": [
+     "c"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "d = Curve(t, t^2, t, 0, 2)",
+   "m = Curv(d)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-curve-point",
+  "tools": [
+   {
+    "name": "CurvPt",
+    "build": [
+     "c = Curve(cos(t), sin(t), t, 0, pi)",
+     "P = c(1)"
+    ],
+    "inputs": [
+     "c"
+    ],
+    "outputs": [
+     "P"
+    ]
+   }
+  ],
+  "script": [
+   "d = Curve(t, t^2, t, 0, 2)",
+   "P = CurvPt(d)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-list",
+  "tools": [
+   {
+    "name": "Lst",
+    "build": [
+     "l = {1, 2, 3}",
+     "s = Sum(l)",
+     "m = 2 l",
+     "e = Element(l, 2)"
+    ],
+    "inputs": [
+     "l"
+    ],
+    "outputs": [
+     "s",
+     "m",
+     "e"
+    ]
+   }
+  ],
+  "script": [
+   "k = {4, 5, 6, 7}",
+   "Lst(k)"
+  ],
+  "steps": [
+   [
+    "run",
+    "k = {1, 1}"
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-list-of-points",
+  "tools": [
+   {
+    "name": "Lst",
+    "build": [
+     "l = {1, 2, 3}",
+     "s = Sum(l)",
+     "m = 2 l",
+     "e = Element(l, 2)"
+    ],
+    "inputs": [
+     "l"
+    ],
+    "outputs": [
+     "s",
+     "m",
+     "e"
+    ]
+   }
+  ],
+  "script": [
+   "k = {(1, 2), (3, 4)}",
+   "Lst(k)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-polygon",
+  "tools": [
+   {
+    "name": "Poly",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)",
+     "G = Centroid(p)"
+    ],
+    "inputs": [
+     "p"
+    ],
+    "outputs": [
+     "n",
+     "G"
+    ]
+   }
+  ],
+  "script": [
+   "q = Polygon((0, 0), (2, 0), (2, 2), (0, 2))",
+   "Poly(q)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-polygon-output",
+  "tools": [
+   {
+    "name": "Ptri",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (4, 1)",
+   "C = (0, 3)",
+   "Ptri(A, B, C)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    0,
+    0
+   ],
+   [
+    "undo"
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-polygon-named",
+  "tools": [
+   {
+    "name": "Ptri",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (4, 1)",
+   "C = (0, 3)",
+   "t = Ptri(A, B, C)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-polygon-points",
+  "tools": [
+   {
+    "name": "Ptri",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "t = Polygon((1, 0), (4, 1), (0, 3))",
+   "Ptri(t)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-polygon-points-count",
+  "tools": [
+   {
+    "name": "Ptri",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "t = Polygon((1, 0), (4, 1), (0, 3), (0, 0))",
+   "Ptri(t)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-polygon-regular",
+  "tools": [
+   {
+    "name": "Reg",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "p = Polygon(A, B, 5)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "p"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (2, 1)",
+   "Reg(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    0,
+    0
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-polyline-output",
+  "tools": [
+   {
+    "name": "Pline",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polyline(A, B, C)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p"
+    ]
+   }
+  ],
+  "script": [
+   "Pline((0, 0), (1, 1), (2, 0))"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-boolean",
+  "tools": [
+   {
+    "name": "Bool",
+    "build": [
+     "b = true",
+     "c = !b",
+     "n = If(b, 1, 2)"
+    ],
+    "inputs": [
+     "b"
+    ],
+    "outputs": [
+     "c",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "d = false",
+   "Bool(d)"
+  ],
+  "steps": [
+   [
+    "run",
+    "d = true"
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-text",
+  "tools": [
+   {
+    "name": "Txt",
+    "build": [
+     "t = \"abc\"",
+     "u = t + \"!\"",
+     "n = Length(t)"
+    ],
+    "inputs": [
+     "t"
+    ],
+    "outputs": [
+     "u",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "s = \"hello\"",
+   "Txt(s)"
+  ],
+  "steps": [
+   [
+    "run",
+    "s = \"x\""
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-text-output",
+  "tools": [
+   {
+    "name": "Lab",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "t = \"at \" + A",
+     "u = \"name \" + Name(A)"
+    ],
+    "inputs": [
+     "A"
+    ],
+    "outputs": [
+     "t",
+     "u"
+    ]
+   }
+  ],
+  "script": [
+   "P = (1, 2)",
+   "Lab(P)"
+  ],
+  "steps": [
+   [
+    "move",
+    "P",
+    3,
+    4
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-implicit",
+  "tools": [
+   {
+    "name": "Impl",
+    "build": [
+     "c: x^3 + y^3 = 1",
+     "A = (1, 0)",
+     "B = Intersect(c, xAxis, 1)"
+    ],
+    "inputs": [
+     "c"
+    ],
+    "outputs": [
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "d: x^3 + y^3 = 8",
+   "Impl(d)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-locus",
+  "tools": [
+   {
+    "name": "Loc",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "c = Circle(A, 2)",
+     "P = Point(c)",
+     "M = Midpoint(P, B)",
+     "l = Locus(M, P)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (2, 1)",
+   "l = Loc(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "B",
+    3,
+    3
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-intersect",
+  "tools": [
+   {
+    "name": "Int",
+    "build": [
+     "A = (0, 0)",
+     "B = (3, 0)",
+     "c = Circle(A, 2)",
+     "d = Circle(B, 2)",
+     "P = Intersect(c, d, 1)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "P"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (3, 0)",
+   "P = Int(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "B",
+    9,
+    0
+   ],
+   [
+    "move",
+    "B",
+    0,
+    3
+   ],
+   [
+    "move",
+    "B",
+    -3,
+    0
+   ],
+   [
+    "move",
+    "B",
+    0,
+    -3
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-intersect-both",
+  "tools": [
+   {
+    "name": "IntTwo",
+    "build": [
+     "f: y = x",
+     "c: x^2 + y^2 = 4",
+     "Intersect(f, c)"
+    ],
+    "inputs": [
+     "f",
+     "c"
+    ],
+    "outputs": [
+     "A",
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "g: y = -x",
+   "e = Circle((0, 0), 3)",
+   "IntTwo(g, e)",
+   "X = IntTwo(g, e)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-intersect-line-moves",
+  "tools": [
+   {
+    "name": "IntTwo",
+    "build": [
+     "f: y = x",
+     "c: x^2 + y^2 = 4",
+     "Intersect(f, c)"
+    ],
+    "inputs": [
+     "f",
+     "c"
+    ],
+    "outputs": [
+     "A",
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "A = (-5, 0)",
+   "B = (5, 0)",
+   "g = Line(A, B)",
+   "e = Circle((0, 0), 2)",
+   "IntTwo(g, e)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    -5,
+    9
+   ],
+   [
+    "move",
+    "A",
+    5,
+    9
+   ],
+   [
+    "move",
+    "A",
+    5,
+    -5
+   ],
+   [
+    "move",
+    "A",
+    -5,
+    -1
+   ]
+  ]
+ },
+ {
+  "id": "macro-two-runs",
+  "tools": [
+   {
+    "name": "Int",
+    "build": [
+     "A = (0, 0)",
+     "B = (3, 0)",
+     "c = Circle(A, 2)",
+     "d = Circle(B, 2)",
+     "P = Intersect(c, d, 1)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "P"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (3, 0)",
+   "C = (0, 3)",
+   "P = Int(A, B)",
+   "Q = Int(A, C)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ],
+   [
+    "move",
+    "B",
+    9,
+    9
+   ],
+   [
+    "move",
+    "B",
+    3,
+    0
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-undefined-input",
+  "tools": [
+   {
+    "name": "Int",
+    "build": [
+     "A = (0, 0)",
+     "B = (3, 0)",
+     "c = Circle(A, 2)",
+     "d = Circle(B, 2)",
+     "P = Intersect(c, d, 1)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "P"
+    ]
+   }
+  ],
+  "script": [
+   "A = (?, ?)",
+   "B = (3, 0)",
+   "P = Int(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    0,
+    0
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-undefined-number",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "n = ?",
+   "m = Half(n)"
+  ],
+  "steps": [
+   [
+    "set",
+    "n",
+    4
+   ]
+  ]
+ },
+ {
+  "id": "macro-becomes-undefined",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)",
+   "N = M + (1, 1)"
+  ],
+  "steps": [
+   [
+    "undefine",
+    "A"
+   ],
+   [
+    "move",
+    "A",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "id": "macro-argument-count",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 1)",
+   "M = Mid(A)"
+  ],
+  "steps": [
+   [
+    "run",
+    "M = Mid(A, A, A)"
+   ],
+   [
+    "run",
+    "M = Mid()"
+   ]
+  ]
+ },
+ {
+  "id": "macro-argument-kind",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 1)",
+   "M = Mid(A, 3)"
+  ],
+  "steps": [
+   [
+    "run",
+    "M = Mid(A, \"x\")"
+   ],
+   [
+    "run",
+    "M = Mid(A, xAxis)"
+   ]
+  ]
+ },
+ {
+  "id": "macro-shadows-command",
+  "tools": [
+   {
+    "name": "Midpoint",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = A + 2 (B - A)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Midpoint(A, B)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-nested",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Quarter",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Mid(A, B)",
+     "D = Mid(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Q = Quarter(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "B",
+    8,
+    8
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-nested-twice",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Quarter",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Mid(A, B)",
+     "D = Mid(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D"
+    ]
+   },
+   {
+    "name": "Eighth",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Quarter(A, B)",
+     "D = Mid(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Q = Eighth(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "B",
+    8,
+    8
+   ]
+  ]
+ },
+ {
+  "id": "macro-nested-renamed",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Quarter",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Mid(A, B)",
+     "D = Mid(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Q = Quarter(A, B)",
+   "M = Mid(A, B)"
+  ],
+  "steps": [
+   [
+    "tool-rename",
+    "Mid",
+    "Centre"
+   ],
+   [
+    "run",
+    "N = Centre(A, B)"
+   ],
+   [
+    "run",
+    "K = Mid(A, B)"
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-renamed-taken",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Quarter",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Mid(A, B)",
+     "D = Mid(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Q = Quarter(A, B)"
+  ],
+  "steps": [
+   [
+    "tool-rename",
+    "Mid",
+    "Quarter"
+   ]
+  ]
+ },
+ {
+  "id": "macro-same-name",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)",
+   "N = Mid1(A, B)"
+  ],
+  "steps": [],
+  "save": true
+ },
+ {
+  "id": "macro-delete-used",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Quarter",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Mid(A, B)",
+     "D = Mid(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)"
+  ],
+  "steps": [
+   [
+    "tool-delete",
+    "Mid"
+   ],
+   [
+    "delete",
+    "M"
+   ],
+   [
+    "tool-delete",
+    "Mid"
+   ],
+   [
+    "tool-delete",
+    "Quarter"
+   ],
+   [
+    "tool-delete",
+    "Mid"
+   ]
+  ]
+ },
+ {
+  "id": "macro-delete-used-once",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)"
+  ],
+  "steps": [
+   [
+    "tool-delete",
+    "Mid"
+   ],
+   [
+    "delete",
+    "M"
+   ],
+   [
+    "tool-delete",
+    "Mid"
+   ],
+   [
+    "undo"
+   ]
+  ]
+ },
+ {
+  "id": "macro-delete-unused",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   },
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)"
+  ],
+  "steps": [
+   [
+    "tool-delete",
+    "Half"
+   ],
+   [
+    "undo"
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-hidden-output",
+  "tools": [
+   {
+    "name": "Hid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)",
+     "D = Midpoint(A, C)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C",
+     "D"
+    ],
+    "hide": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Hid(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-captions",
+  "tools": [
+   {
+    "name": "Cap",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ],
+    "captions": {
+     "C": "the middle"
+    }
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Cap(A, B)",
+   "M = Cap(B, A)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-layers",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "SetLayer(A, 3)",
+   "M = Mid(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-style",
+  "tools": [
+   {
+    "name": "Sty",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)",
+     "SetColor(C, \"Red\")",
+     "SetPointSize(C, 8)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Sty(A, B)"
+  ],
+  "steps": [
+   [
+    "run",
+    "SetPointSize(M, 3)"
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-point-on-path",
+  "tools": [
+   {
+    "name": "OnPath",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "c = Circle(A, B)",
+     "P = Point(c)",
+     "M = Midpoint(A, P)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "P",
+     "M"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "OnPath(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-point-in-region",
+  "tools": [
+   {
+    "name": "InReg",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "c = Circle(A, B)",
+     "P = PointIn(c)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "P"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "InReg(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    1,
+    1
+   ]
+  ]
+ },
+ {
+  "id": "macro-free-in-body",
+  "tools": [
+   {
+    "name": "FreeIn",
+    "build": [
+     "A = (0, 0)",
+     "n = 3",
+     "B = A + (n, 1)"
+    ],
+    "inputs": [
+     "A"
+    ],
+    "outputs": [
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "P = (1, 1)",
+   "Q = FreeIn(P)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-slider-in-body",
+  "tools": [
+   {
+    "name": "Slid",
+    "build": [
+     "A = (0, 0)",
+     "n = Slider(0, 5)",
+     "B = A + (n + 1, 1)"
+    ],
+    "inputs": [
+     "A"
+    ],
+    "outputs": [
+     "B"
+    ]
+   }
+  ],
+  "script": [
+   "P = (1, 1)",
+   "Q = Slid(P)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-list-output",
+  "tools": [
+   {
+    "name": "ListOut",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "l = {A, B, Midpoint(A, B)}"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "l = ListOut((1, 1), (3, 3))"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-sequence-output",
+  "tools": [
+   {
+    "name": "SeqNum",
+    "build": [
+     "a = 1",
+     "l = Sequence(k * a, k, 1, 4)"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "n = 3",
+   "l = SeqNum(n)"
+  ],
+  "steps": [
+   [
+    "set",
+    "n",
+    2
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-sequence-of-points",
+  "tools": [
+   {
+    "name": "SeqOut",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "l = Sequence(A + k (B - A), k, 1, 4)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "l"
+    ]
+   }
+  ],
+  "script": [
+   "P = (1, 1)",
+   "l = SeqOut(P, (3, 4))"
+  ],
+  "steps": [
+   [
+    "move",
+    "P",
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "id": "macro-sequence-of-runs",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "l = Sequence(Mid(A, (k, 2)), k, 1, 4)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    2,
+    2
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-sequence-of-numbers",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "l = Sequence(Half(k + 1), k, 1, 4)",
+   "m = Sequence(3 Half(k) + Half(2), k, 1, 4)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-zip-of-runs",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "l = Zip(Mid(A, P), P, {B, (6, 6)})"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    2,
+    2
+   ]
+  ]
+ },
+ {
+  "id": "macro-iteration-of-runs",
+  "tools": [
+   {
+    "name": "Half",
+    "build": [
+     "a = 3",
+     "b = a / 2"
+    ],
+    "inputs": [
+     "a"
+    ],
+    "outputs": [
+     "b"
+    ]
+   }
+  ],
+  "script": [
+   "l = IterationList(Half(x), x, {8}, 3)",
+   "n = Iteration(Half(x), x, {8}, 3)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-locus-of-runs",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "c = Circle((0, 0), 2)",
+   "P = Point(c)",
+   "M = Mid(P, (4, 0))",
+   "l = Locus(M, P)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-redefine",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)",
+   "N = M + (1, 1)"
+  ],
+  "steps": [
+   [
+    "run",
+    "M = Mid(A, (0, 8))"
+   ],
+   [
+    "undo"
+   ],
+   [
+    "run",
+    "M = (1, 1)"
+   ],
+   [
+    "run",
+    "M = Mid(A, B)"
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-redefine-one-output",
+  "tools": [
+   {
+    "name": "Ptri",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (4, 1)",
+   "C = (0, 3)",
+   "t = Ptri(A, B, C)",
+   "v = 2 t_{2}"
+  ],
+  "steps": [
+   [
+    "run",
+    "t_{1} = 3"
+   ],
+   [
+    "run",
+    "t = Ptri(A, B, (9, 9))"
+   ]
+  ]
+ },
+ {
+  "id": "macro-delete-output",
+  "tools": [
+   {
+    "name": "Ptri",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 0)",
+     "C = (0, 3)",
+     "p = Polygon(A, B, C)",
+     "n = Area(p)"
+    ],
+    "inputs": [
+     "A",
+     "B",
+     "C"
+    ],
+    "outputs": [
+     "p",
+     "n"
+    ]
+   }
+  ],
+  "script": [
+   "A = (1, 0)",
+   "B = (4, 1)",
+   "C = (0, 3)",
+   "t = Ptri(A, B, C)",
+   "v = 2 t_{2}"
+  ],
+  "steps": [
+   [
+    "delete",
+    "t_{1}"
+   ],
+   [
+    "undo"
+   ],
+   [
+    "delete",
+    "A"
+   ],
+   [
+    "undo"
+   ]
+  ]
+ },
+ {
+  "id": "macro-redefine-input",
+  "tools": [
+   {
+    "name": "Mid",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Mid(A, B)"
+  ],
+  "steps": [
+   [
+    "run",
+    "A = Intersect(xAxis, y = x)"
+   ],
+   [
+    "undo"
+   ]
+  ]
+ },
+ {
+  "id": "macro-default-inputs",
+  "tools": [
+   {
+    "name": "Def",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "n = 2",
+     "C = A + n (B - A)"
+    ],
+    "inputs": null,
+    "outputs": [
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "P = Def(A, B, 3)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-default-inputs-nested",
+  "tools": [
+   {
+    "name": "Def",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "s = Segment(A, B)",
+     "M = Midpoint(s)",
+     "g = PerpendicularLine(M, s)"
+    ],
+    "inputs": null,
+    "outputs": [
+     "g"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "Def(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-not-dependent",
+  "tools": [
+   {
+    "name": "Bad",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = (1, 1)",
+     "D = C + (1, 1)",
+     "E = A + B"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "D",
+     "E"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-cuts-between",
+  "tools": [
+   {
+    "name": "Cut",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)",
+     "D = Midpoint(A, C)",
+     "E = Midpoint(D, C)"
+    ],
+    "inputs": [
+     "C",
+     "D"
+    ],
+    "outputs": [
+     "E"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Cut(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-input-not-used",
+  "tools": [
+   {
+    "name": "Extra",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)",
+     "D = C + (1, 0)"
+    ],
+    "inputs": [
+     "A",
+     "C"
+    ],
+    "outputs": [
+     "D"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Extra(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-output-cannot-be-free",
+  "tools": [
+   {
+    "name": "Free",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "A",
+     "C"
+    ]
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Free(A, B)"
+  ],
+  "steps": []
+ },
+ {
+  "id": "macro-help-text",
+  "tools": [
+   {
+    "name": "Helped",
+    "build": [
+     "A = (0, 0)",
+     "B = (4, 2)",
+     "C = Midpoint(A, B)"
+    ],
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "C"
+    ],
+    "tool_name": "Helped <tool>",
+    "help": "Two points & more",
+    "show": false
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Helped(A, B)"
+  ],
+  "steps": [
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-tool-image",
+  "tools": [],
+  "script": [
+   "t = ToolImage(-1)",
+   "a = -1",
+   "s = ToolImage(a, (1, 1))"
+  ],
+  "steps": [
+   [
+    "set",
+    "a",
+    2
+   ],
+   [
+    "run",
+    "ToolImage()"
+   ],
+   [
+    "run",
+    "ToolImage(\"x\")"
+   ],
+   [
+    "run",
+    "ToolImage(-1, 2)"
+   ],
+   [
+    "run",
+    "ToolImage(-2)"
+   ]
+  ]
+ }
+]

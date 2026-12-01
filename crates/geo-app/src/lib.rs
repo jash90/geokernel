@@ -32,6 +32,7 @@ mod script_editor;
 mod shortcuts;
 mod spreadsheet;
 mod theme;
+mod tool_dialog;
 mod tool_icons;
 mod toolbar;
 mod trace;

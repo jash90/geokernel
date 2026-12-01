@@ -80,6 +80,7 @@ pub enum Label {
     Cancel,
     Ok,
     NotANumber,
+    Numeric,
     InputHint,
     KeyBackspace,
     KeyEnter,
@@ -167,6 +168,7 @@ pub const fn label(key: Label) -> &'static str {
         Label::ScriptsDontRun => "Nie uruchamiaj",
         Label::Cancel => "Anuluj",
         Label::Ok => "OK",
+        Label::Numeric => "Liczba",
         Label::NotANumber => "To nie jest liczba",
         Label::InputHint => "Wprowadź…",
         Label::KeyBackspace => "Usuń znak",
@@ -233,6 +235,7 @@ pub const fn tool_caption(tool: Tool) -> &'static str {
         Tool::FreehandShape => "Kształt odręczny",
         Tool::FreehandFunction => "Funkcja odręczna",
         Tool::FunctionInspector => "Inspektor funkcji",
+        Tool::Custom(_) => "Narzędzie użytkownika",
         Tool::Image => "Wstaw obraz",
         Tool::MoveRotate => "Obracaj przez przeciąganie",
         Tool::ShowHideLabel => "Pokaż lub ukryj etykietę",
@@ -267,6 +270,7 @@ pub enum Hint {
     ExtremumObject,
     RootsObject,
     Attachment,
+    CustomInput,
     DragPoint,
     ClickToPlacePoint,
     FirstObject,
@@ -391,6 +395,7 @@ pub const fn hint(key: Hint) -> &'static str {
         Hint::Attachment => {
             "Wybierz punkt i obiekt, aby je połączyć, lub kliknij punkt, aby go odłączyć"
         }
+        Hint::CustomInput => "Wskaż kolejny obiekt wejściowy narzędzia",
         Hint::DragPoint => "Przeciągnij punkt, aby go przesunąć",
         Hint::ClickToPlacePoint => "Kliknij, aby umieścić punkt",
         Hint::FirstObject => "Kliknij pierwszy obiekt",

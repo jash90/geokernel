@@ -429,7 +429,7 @@ ConstructionStep,,geogebra,P2,done,2,2,
 Object,,geogebra,P2,done,1,1,
 Name,,geogebra,P2,done,1,1,
 SlowPlot,,geogebra,P2,done,4,4,"Functions and lines follow a slider that plays with the reference's frame step, automatic increment and repeat modes; the source graph is hidden."
-ToolImage,,geogebra,,out_of_scope,,,"Draws a tool's icon image into the graphics view, not a construction object."
+ToolImage,,geogebra,,out_of_scope,,,"A script command. The mode -1 makes a text with the version of GeoGebra; the other modes place the icon of a tool, artwork that is not part of this program."
 DynamicCoordinates,,geogebra,P2,done,1,1,
 SetConstructionStep,,geogebra,P2,done,1,1,
 Maximize,,optimization,P2,partial,2,1,

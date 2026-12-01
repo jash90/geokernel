@@ -45,8 +45,10 @@ pub mod export;
 pub mod layout;
 pub mod options;
 mod properties;
+pub mod tools;
 pub mod xml;
 
+use geo_kernel::kernel::tools::Tools;
 use std::fmt;
 
 pub const MAX_CAS_ROWS: usize = 1_000;
@@ -102,6 +104,8 @@ pub struct Imported {
     pub protocol: protocol::ProtocolSettings,
     /// Raster sources for replay without serializing or decoding them again.
     pub image_assets: Vec<geo_kernel::script::saved::Property>,
+    /// The custom tools of the file.
+    pub tools: geo_kernel::kernel::tools::Tools,
     /// Saved object presentation used when writing a construction.
     pub object_styles: std::collections::BTreeMap<String, export::ObjectStyle>,
     pub slider_animation: std::collections::BTreeMap<String, export::SliderAnimation>,
@@ -130,6 +134,17 @@ pub struct Imported {
     /// Objects whose kind or value disagrees with the file (relative
     /// tolerance `1e-9`). The object stays in the script.
     pub mismatched: Vec<Mismatch>,
+}
+
+impl Imported {
+    /// What the script needs before its first line: the tools and the images.
+    pub fn assets(&self) -> Vec<geo_kernel::script::saved::Property> {
+        let tools = self.tools.iter().cloned();
+        tools
+            .map(geo_kernel::script::saved::Property::Tool)
+            .chain(self.image_assets.iter().cloned())
+            .collect()
+    }
 }
 
 /// An imported object whose computed value differs from the saved one.
@@ -261,13 +276,10 @@ impl std::error::Error for ImportError {}
 /// attempt.
 pub fn import(bytes: &[u8]) -> Result<Imported, ImportError> {
     let mut imported = import_for_replay(bytes)?;
-    if !imported.image_assets.is_empty() {
-        let lines = imported
-            .image_assets
-            .drain(..)
-            .map(|asset| asset.to_string());
-        imported.script.splice(..0, lines);
-    }
+    let assets = imported.assets();
+    imported.image_assets.clear();
+    let lines = assets.iter().map(|asset| asset.to_string());
+    imported.script.splice(..0, lines);
     Ok(imported)
 }
 
@@ -299,7 +311,26 @@ pub fn import_for_replay(bytes: &[u8]) -> Result<Imported, ImportError> {
             }
         }
     }
-    let mut imported = convert::convert_with_assets(doc, archive.as_ref())?;
+    let mut library = tools::Library::default();
+    if let Some(archive) = &archive {
+        match archive.tools().and_then(|bytes| {
+            let text = std::str::from_utf8(&bytes).map_err(xml::bad)?;
+            tools::library(text, Some(archive), &Tools::default(), &mut doc.weight)
+        }) {
+            Ok(found) => library = found,
+            Err(
+                error @ (ImportError::TooLarge
+                | ImportError::TooManyItems
+                | ImportError::TooDeep
+                | ImportError::TooManyArguments(_)
+                | ImportError::AttributeTooLong),
+            ) => return Err(error),
+            Err(error) => library.notes.push(format!("custom tools: {error}")),
+        }
+    }
+    let tools = Tools::new(library.tools);
+    let mut imported = convert::convert_with_assets(doc, archive.as_ref(), tools)?;
+    imported.notes.extend(library.notes);
     if let Some(error) = archive_error {
         imported.notes.push(format!("Archive extras: {error}"));
     }

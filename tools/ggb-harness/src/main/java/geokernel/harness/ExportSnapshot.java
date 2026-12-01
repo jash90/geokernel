@@ -428,7 +428,7 @@ public final class ExportSnapshot {
         return Double.isFinite(value) ? (Object) value : Double.toString(value);
     }
 
-    private static Map<String, Object> describe(GeoElement geo) {
+    static Map<String, Object> describe(GeoElement geo) {
         if (geo instanceof GeoImage image) {
             return describeImage(image);
         }

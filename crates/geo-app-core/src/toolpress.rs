@@ -570,6 +570,13 @@ impl App {
     /// One click of a construction tool at `pos`, with the picks it allows.
     fn tool_click(&mut self, t: &ViewTransform, pos: (f64, f64), reach: &Reach) -> Outcome {
         let tool = self.tool.tool();
+        if let Tool::Custom(uid) = tool {
+            // the document may have lost or changed the tool
+            if self.wb.custom_tool_by_uid(uid).as_ref() != self.tool.custom() {
+                self.select_tool(tool);
+                return Outcome::Ignored;
+            }
+        }
         let c = self.wb.construction();
         if tool == Tool::AttachDetach {
             let outcome = self.attach_detach_click(t, pos, reach);
@@ -625,6 +632,7 @@ impl App {
                 | Tool::Locus
                 | Tool::Extremum
                 | Tool::Roots
+                | Tool::Custom(_)
         ) && id.is_none_or(|id| !accepts(id))
         {
             id = hit::pick(c, t, pos, reach, None, |id| {

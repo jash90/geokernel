@@ -520,6 +520,11 @@ impl Parser<'_> {
         self.c.label(id)
     }
 
+    /// The label of an input inside a custom tool.
+    pub(super) fn name_in_tool(&self, id: Id) -> Option<&str> {
+        self.c.name_in_tool(id)
+    }
+
     /// The kind of the object `id`.
     pub(super) fn kind(&self, id: Id) -> Kind {
         self.c.kind(id)

@@ -43,6 +43,7 @@ pub mod locus;
 mod protocol;
 mod slider;
 pub mod text;
+pub mod tools;
 pub mod turtle;
 #[path = "algo/views.rs"]
 pub(crate) mod views;
@@ -992,6 +993,7 @@ pub struct Checkpoint {
     proof_intersections: usize,
     image_assets: usize,
     step: usize,
+    tool_lines: usize,
     /// How many rollbacks the construction had made when it was taken.
     generation: u64,
     protocol: Option<ProtocolCheckpoint>,
@@ -1181,6 +1183,14 @@ pub struct Construction {
     /// when the construction is rebuilt by a redefinition.
     intersection_swaps: BTreeSet<(Id, Id)>,
     by_label: HashMap<String, Id>,
+    /// The custom tools of the document.
+    tools: tools::Tools,
+    /// The names of the run of a tool under way.
+    tool_scope: Option<Box<tools::ToolScope>>,
+    /// Lines the runs of tools executed.
+    tool_lines: usize,
+    /// The outputs of the run of a tool that made an object.
+    tool_runs: BTreeMap<Id, Arc<[Id]>>,
     spreadsheet_slots: BTreeMap<crate::spreadsheet::Address, Id>,
     blank_cells: BTreeSet<Id>,
     cell_inputs: HashMap<Id, String>,
@@ -1659,6 +1669,9 @@ impl Construction {
     }
 
     pub fn id(&self, label: &str) -> Option<Id> {
+        if let Some(scope) = &self.tool_scope {
+            return self.scoped_id(scope, label);
+        }
         self.by_label
             .get(label)
             .copied()
@@ -1782,6 +1795,9 @@ impl Construction {
     }
 
     pub fn label(&self, id: Id) -> &str {
+        if let Some(label) = self.outer_label(id) {
+            return label;
+        }
         self.labels
             .get(id.0)
             .map_or_else(|| axis::get(id).expect("object id").label, String::as_str)
@@ -2429,6 +2445,7 @@ impl Construction {
             proof_intersections: self.proof_intersections.checkpoint(),
             image_assets: self.images.asset_count(),
             step: self.step,
+            tool_lines: self.tool_lines,
             generation: self.generation,
             protocol: self.protocol_checkpoint(),
         }
@@ -2553,6 +2570,8 @@ impl Construction {
     /// at or before it and stays valid, and the generation does not change.
     pub(crate) fn discard_since(&mut self, at: Checkpoint) {
         debug_assert_eq!(at.generation, self.generation, "a checkpoint of this call");
+        self.tool_lines = at.tool_lines;
+        self.tool_runs.split_off(&Id(at.len));
         self.controls
             .truncate(self.controls.partition_point(|(id, _)| id.0 < at.len));
         self.images.discard_since(at.len, at.image_assets);
@@ -2904,6 +2923,12 @@ impl Construction {
     ) -> Result<Option<Id>, String> {
         let label = self.label(id).to_owned();
         let refuse = |reason| format!("object `{label}` already exists: {reason}");
+        if self.outside_tool(id) {
+            return Err(refuse("a tool cannot change it"));
+        }
+        if self.tool_outputs(id).is_some_and(|run| run.len() > 1) {
+            return Err(refuse("a tool made other objects with it"));
+        }
         let old = self.def(id);
         let locus_inputs = self.locus_order_inputs().map_err(refuse)?;
         let dependents = self
@@ -3083,6 +3108,10 @@ impl Construction {
         let closest_angle = self.closest_circle_parameters.remove(&new.0);
         let text_box = self.text_boxes.remove(&new.0);
         let mut source = self.remove_construction_source(new);
+        match self.tool_runs.remove(&new) {
+            Some(_) => self.tool_runs.insert(id, [id].into()),
+            None => self.tool_runs.remove(&id),
+        };
         if matches!(old, Def::Number(_))
             && matches!(def, Def::Expr(d) if d.kind() == Kind::Number && expr::undefined_literal(self, d))
         {
@@ -3653,8 +3682,9 @@ impl Construction {
             self.by_label.remove(&old);
         }
         for (&id, &label) in ids.iter().zip(labels) {
-            self.labels[id.0] = label.to_string();
-            self.by_label.insert(label.to_string(), id);
+            let label = self.scoped_label(label).into_owned();
+            self.labels[id.0].clone_from(&label);
+            self.by_label.insert(label, id);
         }
         // a label given up lies below the start of its family's search
         self.label_hints
@@ -3720,9 +3750,10 @@ impl Construction {
         if !old.starts_with('\0') && !self.free_output_label(id) {
             return Err(Error::DuplicateLabel(old));
         }
-        let hidden = std::mem::replace(&mut self.labels[id.0], label.to_string());
+        let label = self.scoped_label(label).into_owned();
+        let hidden = std::mem::replace(&mut self.labels[id.0], label.clone());
         self.by_label.remove(&hidden);
-        self.by_label.insert(label.to_string(), id);
+        self.by_label.insert(label, id);
         Ok(())
     }
 
@@ -3744,6 +3775,7 @@ impl Construction {
         if label.is_empty() {
             return Err(Error::EmptyLabel);
         }
+        let label = &*self.scoped_label(label);
         if self.resolve_label(label).is_some() {
             return Err(Error::DuplicateLabel(label.to_string()));
         }

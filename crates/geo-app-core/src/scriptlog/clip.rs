@@ -23,6 +23,8 @@ pub(crate) struct Clip {
     conditions: Vec<(String, VisibilityCondition)>,
     /// The first outputs of the commands that can make more outputs later.
     growing: BTreeSet<String>,
+    /// The custom tools the lines run, with the tools those run.
+    tools: Vec<Arc<Tool>>,
 }
 
 /// The new label of every copied object. An object that is not in the map
@@ -196,6 +198,23 @@ fn renamed_line(
     Ok(format!("{{{}}} {definition}", order.join(", ")))
 }
 
+/// The call of a custom tool with its outputs named in the order of the
+/// tool, which need not be the one they were made in.
+fn named_outputs(c: &Construction, entry: &Entry) -> Option<Entry> {
+    let first = c.id(entry.labels.first()?)?;
+    let outputs = c.tool_outputs(first)?;
+    let slots: Vec<&str> = outputs.iter().map(|&id| c.label(id)).collect();
+    let all = |label: &String| slots.contains(&label.as_str());
+    if slots.len() != entry.labels.len() || slots.len() < 2 || !entry.labels.iter().all(all) {
+        return None;
+    }
+    let split = entry.line.find([':', '='])?;
+    Some(Entry {
+        line: format!("{{{}}} {}", slots.join(", "), &entry.line[split..]),
+        labels: entry.labels.clone(),
+    })
+}
+
 impl Op {
     /// The operation under the new labels, or `None` when it concerns an
     /// object that is not copied.
@@ -298,6 +317,7 @@ impl Log {
         let mut part = Log {
             hidden: self.hidden.clone(),
             conditions: self.conditions.clone(),
+            tools: self.tools.clone(),
             ..Log::default()
         };
         // Lines of an earlier definition may read what is not copied.
@@ -325,6 +345,11 @@ impl Log {
             if matches!(op, Op::SavedProperty(p) if matches!(**p, Property::ObjectScripts { .. })) {
                 continue;
             }
+            let op = match op {
+                Op::Define(entry) => named_outputs(c, entry).map(Op::Define),
+                _ => None,
+            }
+            .unwrap_or_else(|| op.clone());
             if let Some(op) = op.pasted(&same, &HashMap::new(), &growing)? {
                 stated.push(op);
             }
@@ -344,7 +369,74 @@ impl Log {
             hidden: part.hidden.iter().cloned().collect(),
             conditions: part.conditions.as_ref().clone().into_iter().collect(),
             growing,
+            tools: part.run_tools(),
         })
+    }
+
+    /// The tools the lines run and the tools those run.
+    fn run_tools(&self) -> Vec<Arc<Tool>> {
+        let calls = |tool: &Tool| {
+            self.entries()
+                .any(|entry| geo_kernel::script::tools::calls_tool(&entry.line, &tool.command))
+        };
+        let mut tools: Vec<&Arc<Tool>> = self.tools.iter().collect();
+        // A tool only runs tools with a smaller number.
+        tools.sort_by_key(|tool| std::cmp::Reverse(tool.uid));
+        let mut uses = BTreeSet::new();
+        let mut needed = Vec::new();
+        for tool in tools {
+            if uses.contains(&tool.uid) || calls(tool) {
+                uses.extend(tool.uses.iter().map(|(_, uid)| *uid));
+                needed.push(tool.clone());
+            }
+        }
+        needed.reverse();
+        needed
+    }
+
+    /// Adds the tools of a copy that the journal does not have, under free
+    /// commands, and returns the commands that changed.
+    fn add_copied_tools(&mut self, copied: &[Arc<Tool>]) -> Result<Vec<(String, String)>, String> {
+        let same = |known: &Tool, tool: &Tool, uses: &[(String, u32)]| {
+            known.uses == uses
+                && Tool {
+                    uid: tool.uid,
+                    uses: tool.uses.clone(),
+                    ..known.clone()
+                } == *tool
+        };
+        let mut c = Construction::new();
+        c.set_tools(self.tools.clone());
+        let mut taken = self.tools.to_vec();
+        taken.extend(copied.iter().cloned());
+        let mut uids = HashMap::new();
+        let mut renamed = Vec::new();
+        for tool in copied {
+            let uses: Vec<(String, u32)> = tool
+                .uses
+                .iter()
+                .map(|(name, uid)| (name.clone(), uids.get(uid).copied().unwrap_or(*uid)))
+                .collect();
+            if let Some(known) = c.tools().iter().find(|known| same(known, tool, &uses)) {
+                uids.insert(tool.uid, known.uid);
+                continue;
+            }
+            let mut new = Tool::clone(tool);
+            new.uses = uses;
+            new.uid = geo_import::tools::free_uid(c.tools());
+            if geo_kernel::kernel::tools::find(c.tools(), &tool.command).is_some() {
+                new.command = geo_kernel::kernel::tools::free_command(&taken, &tool.command);
+                renamed.push((tool.command.clone(), new.command.clone()));
+            }
+            uids.insert(tool.uid, new.uid);
+            let new = Arc::new(new);
+            taken.push(new.clone());
+            c.add_tool(new)?;
+        }
+        if c.tools().len() != self.tools.len() {
+            self.tools = c.tools().clone();
+        }
+        Ok(renamed)
     }
 
     /// The journal followed by `clip` under the labels of `names`, with the
@@ -358,6 +450,7 @@ impl Log {
         reads: &HashMap<String, BTreeSet<String>>,
     ) -> Result<Log, String> {
         let mut log = self.clone();
+        let commands = log.add_copied_tools(&clip.tools)?;
         let assets: HashMap<&str, &Property> = self
             .ops
             .items()
@@ -380,7 +473,14 @@ impl Log {
                     }
                 }
             }
-            if let Some(op) = op.pasted(names, reads, &clip.growing)? {
+            if let Some(mut op) = op.pasted(names, reads, &clip.growing)? {
+                if let Op::Define(entry) = &mut op {
+                    if let Some(line) =
+                        geo_kernel::script::tools::with_calls_renamed_all(&entry.line, &commands)
+                    {
+                        entry.line = line;
+                    }
+                }
                 log.ops.push(op);
             }
         }

@@ -9,6 +9,7 @@ mod layout;
 mod live;
 pub(crate) mod options;
 mod protocol;
+pub mod tools;
 
 use crate::options::Section;
 use crate::{archive, Settings};
@@ -419,8 +420,10 @@ pub fn ggb<'a>(
     writer.xml.buffer.push_str("</construction>\n</geogebra>\n");
     let spreadsheet = spreadsheet_metadata(construction, writer.xml.items)?;
     let defaults = options::defaults_xml(&presentation.defaults)?;
+    let tools = tools::entries(construction.tools())?;
     if writer.xml.buffer.len() as u64 > archive::MAX_XML_BYTES
-        || writer.images.len() + 2 + usize::from(spreadsheet.is_some()) > archive::MAX_ZIP_ENTRIES
+        || writer.images.len() + 2 + usize::from(spreadsheet.is_some()) + tools.len()
+            > archive::MAX_ZIP_ENTRIES
     {
         return Err(failure("construction exceeds the import archive limits"));
     }
@@ -444,6 +447,11 @@ pub fn ggb<'a>(
     };
     for entry in writer.images.values() {
         write(&entry.name, entry.asset.bytes())?;
+    }
+    for (name, bytes) in &tools {
+        if !writer.images.values().any(|entry| entry.name == *name) {
+            write(name, bytes)?;
+        }
     }
     if let Some(metadata) = spreadsheet {
         write(crate::spreadsheet::METADATA_FILE, metadata.as_bytes())?;
@@ -819,6 +827,11 @@ impl Writer<'_> {
             } else {
                 name
             };
+            if let Some(tool) = geo_kernel::kernel::tools::find(c.tools(), name) {
+                let slots = c.tool_outputs(id).unwrap_or(outputs);
+                let command = tool.command.as_str();
+                return self.tool_command(command, &inputs, slots);
+            }
             if name == "$point" || name == "$vector" {
                 return self.expression(id, syntax(&format!("({})", inputs.join(", ")))?);
             }
@@ -923,6 +936,27 @@ impl Writer<'_> {
 
     fn command(&mut self, name: &str, inputs: &[&str], outputs: &[Id]) -> Result<(), ExportError> {
         self.command_with_sizes(name, inputs, outputs, None)
+    }
+
+    /// The call of a custom tool; an output without a label is an empty slot.
+    fn tool_command(
+        &mut self,
+        name: &str,
+        inputs: &[&str],
+        outputs: &[Id],
+    ) -> Result<(), ExportError> {
+        self.xml.open("command", &[("name", name)])?;
+        let inputs: Vec<_> = inputs
+            .iter()
+            .filter(|input| !input.is_empty())
+            .map(|input| syntax(input).map(distribution_function_defaults))
+            .collect::<Result<_, _>>()?;
+        self.xml.numbered("input", inputs)?;
+        let label = |&id: &Id| Some(self.c.label(id)).filter(|label| !label.starts_with('\0'));
+        let slots: Vec<&str> = outputs.iter().map(|id| label(id).unwrap_or("")).collect();
+        self.xml.numbered("output", slots)?;
+        self.xml.buffer.push_str("</command>\n");
+        Ok(())
     }
 
     /// A command with its outputs; a clip of two polygons also saves the

@@ -38,7 +38,7 @@ OUT_OF_SCOPE_COMMANDS = {"var", "cov", "Polyhedron", "CornerThreeD", "Evaluate",
 EXCLUDED_ALGEBRA = {
     "PenStrokeBezier": "A pen stroke reads the pointing device and the tablet state, not the construction.",
     "ImplicitSurface": "Implicit surfaces are 3D-only objects.",
-    "ToolImage": "Draws a tool's icon image into the graphics view, not a construction object.",
+    "ToolImage": "A script command. The mode -1 makes a text with the version of GeoGebra; the other modes place the icon of a tool, artwork that is not part of this program.",
     "CASLoaded": "Reports whether the CAS view is part of the app, which the kernel has no view of.",
     "CSolve": "All algebra-input forms delegate to the CAS.",
     "CSolutions": "All algebra-input forms delegate to the CAS.",

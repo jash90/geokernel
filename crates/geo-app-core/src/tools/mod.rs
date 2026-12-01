@@ -17,6 +17,7 @@
 //! A tool whose picks come from a selection rectangle instead of clicks
 //! finishes through [`ToolState::finish_rectangle`].
 
+mod custom;
 pub mod freehand;
 mod recipe;
 
@@ -24,7 +25,9 @@ pub(crate) use recipe::intersection_pair;
 
 use crate::describe::exact;
 use crate::labels::next_label;
+use geo_kernel::kernel::tools::Tool as CustomTool;
 use geo_kernel::kernel::Kind;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -99,6 +102,8 @@ pub enum Tool {
     ZoomOut,
     ShowHide,
     Delete,
+    /// A custom tool of the document, by its number there.
+    Custom(u32),
 }
 
 /// The tool groups of the toolbar, in the order of the reference toolbar.
@@ -205,7 +210,8 @@ impl Tool {
         GROUPS
             .iter()
             .position(|g| g.contains(&self))
-            .expect("every tool is in a group")
+            // the custom tools follow the groups
+            .unwrap_or(GROUPS.len() - 1)
     }
 
     /// The tool's name in the drop-down list and the tooltip.
@@ -382,6 +388,7 @@ pub fn new_points_on_objects(tool: Tool, picks: &[Pick]) -> bool {
         | Tool::Conic5
         | Tool::Polyline
         | Tool::Polygon
+        | Tool::Custom(_)
         | Tool::RegularPolygon => true,
         Tool::Compasses => picks
             .iter()
@@ -419,6 +426,7 @@ pub struct ToolState {
     text_anchor: Option<String>,
     attachment_region: bool,
     recent_attachment: Option<(f64, f64)>,
+    pub(super) custom: Option<Arc<CustomTool>>,
 }
 
 impl ToolState {
@@ -431,6 +439,7 @@ impl ToolState {
             text_anchor: None,
             attachment_region: false,
             recent_attachment: None,
+            custom: None,
         }
     }
 
@@ -665,12 +674,16 @@ impl ToolState {
             Tool::Image | Tool::MoveRotate => kind == Kind::Point,
             _ if self.asking.is_some() => false,
             _ if self.picked(label) => true,
+            Tool::Custom(_) => self.custom_accepts(kind),
             tool => recipe::accepts(tool, &self.kinds(), Some(kind)),
         }
     }
 
     /// Whether the next click may create a new point on empty space.
     pub fn accepts_new_point(&self) -> bool {
+        if matches!(self.tool, Tool::Custom(_)) {
+            return self.asking.is_none() && self.custom_accepts(Kind::Point);
+        }
         !self.tool.is_direct()
             && self.asking.is_none()
             && recipe::accepts(self.tool, &self.kinds(), None)
@@ -790,13 +803,23 @@ impl ToolState {
                     Some((format!("{label} = {rhs}"), at)),
                 )
             }
-            _ => return Outcome::Ignored,
+            _ => return self.custom_number().unwrap_or(Outcome::Ignored),
         };
         let closes = matches!(&pick, Pick::Object { label, .. } if self.closes_on(label));
         let then = if closes {
             self.build(None, is_taken)
         } else {
             self.picks.push(pick);
+            if let Some(then) = self.custom_next() {
+                return match place {
+                    Some((line, at)) => Outcome::Place {
+                        line,
+                        at,
+                        then: Box::new(then),
+                    },
+                    None => then,
+                };
+            }
             match recipe::finish(self.tool, &self.kinds()) {
                 None => Outcome::Pending,
                 Some(recipe::Finish::Ask(request)) => {
@@ -912,6 +935,9 @@ impl ToolState {
         } else {
             value
         };
+        if matches!(self.tool, Tool::Custom(_)) {
+            return self.custom_value(value, request.degrees);
+        }
         self.build(Some(value), is_taken)
     }
 }

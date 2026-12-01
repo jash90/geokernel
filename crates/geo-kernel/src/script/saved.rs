@@ -6,6 +6,7 @@ use crate::kernel::control::{
     ControlScript, InputBoxStyle, NumberRounding, SliderLabel, SliderStyle,
 };
 use crate::kernel::image::{RasterAsset, MAX_ASSET_BYTES};
+use crate::kernel::tools::Tool;
 use crate::kernel::{appearance::Appearance, DrawingStyle, EquationForm};
 use crate::Construction;
 use std::fmt;
@@ -23,6 +24,8 @@ pub enum Property {
         name: Arc<str>,
         asset: Arc<RasterAsset>,
     },
+    /// A custom tool of the document.
+    Tool(Arc<Tool>),
     DrawingStyle {
         label: String,
         style: DrawingStyle,
@@ -61,6 +64,12 @@ pub enum Property {
     },
     /// The coordinates of a turtle; its path is not saved.
     TurtleCoords {
+        label: String,
+        x: f64,
+        y: f64,
+    },
+    /// Where a point on a path that a custom tool made was dragged to.
+    PathPoint {
         label: String,
         x: f64,
         y: f64,
@@ -121,6 +130,7 @@ impl Property {
             | Self::OutlyingIntersections { label, .. }
             | Self::RegularVertex { label, .. }
             | Self::TurtleCoords { label, .. }
+            | Self::PathPoint { label, .. }
             | Self::CellInput { label, .. }
             | Self::SliderBounds { label, .. }
             | Self::SliderLabel { label, .. }
@@ -132,6 +142,7 @@ impl Property {
             | Self::SliderAnimation { label, .. }
             | Self::SliderRandom { label, .. } => Some(label),
             Self::ImageAsset { .. }
+            | Self::Tool(_)
             | Self::NumberRounding(_)
             | Self::ResetCircleRecords
             | Self::ResetArcRecords
@@ -165,6 +176,7 @@ impl Property {
                 c.reset_text_boxes();
                 Ok(())
             }
+            Self::Tool(tool) => c.add_tool(tool.clone()),
             Self::ImageAsset { name, asset } => c.register_image_asset(name.clone(), asset.clone()),
             Self::DrawingStyle { label, style } => {
                 c.set_drawing_style(object(c, label)?, *style);
@@ -211,6 +223,15 @@ impl Property {
                 .restore_regular_vertex(object(c, label)?, *x, *y)
                 .map_err(|e| e.to_string()),
             Self::TurtleCoords { label, x, y } => c.restore_turtle(object(c, label)?, *x, *y),
+            Self::PathPoint { label, x, y } => {
+                let id = object(c, label)?;
+                if !matches!(c.def(id), crate::kernel::Def::Path(_)) {
+                    return Err(format!("`{label}` is not a point on a path"));
+                }
+                c.move_point(id, *x, *y)
+                    .map(drop)
+                    .map_err(|e| e.to_string())
+            }
             Self::SliderBounds { label, bounds } => {
                 let id = object(c, label)?;
                 let [min, max] = bounds;
@@ -348,6 +369,7 @@ impl fmt::Display for Property {
             Self::ResetTransformOutputs => f.write_str("$resetTransformOutputs()"),
             Self::ResetDistributionCaches => f.write_str("$resetDistributionCaches()"),
             Self::ResetTextBoxes => f.write_str("$resetTextBoxes()"),
+            Self::Tool(tool) => tool.fmt(f),
             Self::ImageAsset { name, asset } => {
                 write!(f, "$imageAsset({}, _", encode_text(name))?;
                 for byte in asset.bytes() {
@@ -432,6 +454,9 @@ impl fmt::Display for Property {
             }
             Self::TurtleCoords { label, x, y } => {
                 write!(f, "$turtleCoords({}, {x:?}, {y:?})", encode_text(label))
+            }
+            Self::PathPoint { label, x, y } => {
+                write!(f, "$pathPoint({}, {x:?}, {y:?})", encode_text(label))
             }
             Self::SliderBounds {
                 label,
@@ -559,6 +584,9 @@ pub fn load_image_asset(
 }
 
 pub fn parse(line: &str) -> Option<Result<Property, String>> {
+    if let Some(tool) = Tool::parse(line) {
+        return Some(tool.map(|tool| Property::Tool(Arc::new(tool))));
+    }
     if line == "$resetCircleRecords()" {
         return Some(Ok(Property::ResetCircleRecords));
     }
@@ -595,6 +623,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$closestCircleAngle(")
         && !line.starts_with("$outlyingIntersections(")
         && !line.starts_with("$regularVertex(")
+        && !line.starts_with("$pathPoint(")
     {
         return None;
     }
@@ -700,6 +729,11 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 label: decode_text(label)?,
                 x: x.parse().map_err(|_| "invalid turtle x coordinate")?,
                 y: y.parse().map_err(|_| "invalid turtle y coordinate")?,
+            }),
+            ("$pathPoint", [label, x, y]) => Ok(Property::PathPoint {
+                label: decode_text(label)?,
+                x: x.parse().map_err(|_| "invalid point x coordinate")?,
+                y: y.parse().map_err(|_| "invalid point y coordinate")?,
             }),
             ("$sliderBounds", [label, min, max]) => {
                 let bound = |field| (field != "_").then(|| decode_text(field)).transpose();

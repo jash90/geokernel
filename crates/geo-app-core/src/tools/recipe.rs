@@ -220,6 +220,7 @@ pub(super) fn accepts(tool: Tool, picks: &[Kind], cand: Option<Kind>) -> bool {
         | Tool::FreehandShape
         | Tool::FreehandFunction
         | Tool::FunctionInspector
+        | Tool::Custom(_)
         | Tool::Image
         | Tool::MoveRotate
         | Tool::ShowHideLabel
@@ -580,6 +581,7 @@ pub(super) fn build(
         | Tool::FreehandShape
         | Tool::FreehandFunction
         | Tool::FunctionInspector
+        | Tool::Custom(_)
         | Tool::Image
         | Tool::MoveRotate
         | Tool::ShowHideLabel
@@ -700,6 +702,7 @@ pub(super) fn hint(tool: Tool, picks: &[Kind]) -> Hint {
         (Tool::Locus, 0) => Hint::LocusPoint,
         (Tool::Locus, _) => Hint::LocusDriver,
         (Tool::PenStroke | Tool::FreehandShape | Tool::FreehandFunction, _) => Hint::DrawStroke,
+        (Tool::Custom(_), _) => Hint::CustomInput,
         (Tool::FunctionInspector, _) => Hint::InspectFunction,
         (Tool::MoveRotate, _) => Hint::RotateByDragging,
         (Tool::Image, _) => Hint::PlaceImage,

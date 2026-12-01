@@ -376,7 +376,7 @@ impl Workbench {
 
     /// The presentation the document's file saved for `label`, before any
     /// edit of the dialog.
-    pub(crate) fn saved_style(&self, label: &str) -> Option<&ObjectStyle> {
+    pub fn saved_style(&self, label: &str) -> Option<&ObjectStyle> {
         self.file_object_styles.get(label).map(AsRef::as_ref)
     }
 

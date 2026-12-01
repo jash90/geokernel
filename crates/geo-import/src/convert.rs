@@ -21,6 +21,7 @@ use geo_kernel::kernel::control::{
 };
 use geo_kernel::kernel::image::{ImageCorner, ImagePlacement, RasterAsset};
 use geo_kernel::kernel::text::{TextFont, TextOverrides, TextPosition};
+use geo_kernel::kernel::tools::{find, Tools};
 use geo_kernel::kernel::{Def, DrawingStyle};
 use geo_kernel::script::equation::Style as EquationStyle;
 use geo_kernel::script::saved::Property;
@@ -52,17 +53,34 @@ pub fn quote(text: &str) -> String {
 
 /// Runs the whole conversion.
 pub fn convert(doc: Document) -> Result<Imported, ImportError> {
-    convert_with_assets(doc, None)
+    convert_with_assets(doc, None, Tools::default())
 }
 
 pub(crate) fn convert_with_assets(
     doc: Document,
     archive: Option<&AssetArchive<'_>>,
+    tools: Tools,
 ) -> Result<Imported, ImportError> {
+    convert_tool(doc, archive, tools, &BTreeSet::new()).map(|(mut out, kernel)| {
+        out.tools = kernel.tools().clone();
+        out
+    })
+}
+
+/// The conversion of the construction of a custom tool with the labels
+/// `inputs`, or of a document, which has none.
+pub(crate) fn convert_tool(
+    doc: Document,
+    archive: Option<&AssetArchive<'_>>,
+    tools: Tools,
+    inputs: &BTreeSet<String>,
+) -> Result<(Imported, Construction), ImportError> {
     let mut c = Converter {
         function_path_bounds: doc.function_path_bounds,
+        tool_inputs: inputs.clone(),
         ..Converter::default()
     };
+    c.kernel.set_tools(tools);
     let mut intersects: Vec<(Vec<String>, Vec<String>)> = Vec::new();
     if let Some(rounding) = doc
         .settings
@@ -559,7 +577,7 @@ pub(crate) fn convert_with_assets(
         ));
     }
     flags.notes(&mut out.notes);
-    Ok(out)
+    Ok((out, c.kernel))
 }
 
 /// The evaluation work all style expressions of one document may take
@@ -786,6 +804,8 @@ struct Converter {
     out: Imported,
     /// The scratch construction every accepted line was run on.
     kernel: Construction,
+    /// The inputs when the construction is that of a custom tool.
+    tool_inputs: BTreeSet<String>,
     /// Labels of objects made by a command, to tell their elements from free ones.
     produced: BTreeSet<String>,
     /// Every label seen so far, to find duplicates.
@@ -944,7 +964,12 @@ impl Converter {
                     }]
                 })
             }
-            None => self.steps(name, inputs, outputs, elements),
+            None => match self.tool_steps(name, inputs, outputs) {
+                Some(steps) => {
+                    return self.tool_command(name, steps, outputs, elements);
+                }
+                None => self.steps(name, inputs, outputs, elements),
+            },
         };
         match steps {
             Ok(steps) => {
@@ -1101,6 +1126,98 @@ impl Converter {
             .cloned()
             .collect();
         Ok(Ok(unmatched))
+    }
+
+    /// Runs the line of a custom tool and puts the points on paths it makes
+    /// where the file has them.
+    fn tool_command(
+        &mut self,
+        name: &str,
+        steps: Result<Step, String>,
+        outputs: &[String],
+        elements: &BTreeMap<&str, &Element>,
+    ) -> Result<(), ImportError> {
+        let labelled = outputs.iter().filter(|label| !label.is_empty());
+        let result = match steps {
+            Ok(step) => self.run(&step.line, &step.labels)?.map(|()| step.line),
+            Err(reason) => Err(reason),
+        };
+        let line = match result {
+            Ok(line) => line,
+            Err(reason) => {
+                for label in labelled {
+                    self.skip(label, name, reason.clone());
+                }
+                return Ok(());
+            }
+        };
+        self.out.script.push(line);
+        for label in labelled {
+            let point = elements
+                .get(label.as_str())
+                .filter(|el| el.kind == "point")
+                .and_then(|el| coords3(el));
+            let Some([x, y, z]) = point.filter(|p| p.iter().all(|v| v.is_finite())) else {
+                continue;
+            };
+            let on_path = self
+                .kernel
+                .id(label)
+                .is_some_and(|id| matches!(self.kernel.def(id), Def::Path(_)));
+            if on_path && z != 0.0 {
+                let property = Property::PathPoint {
+                    label: label.clone(),
+                    x: x / z,
+                    y: y / z,
+                };
+                if property.apply(&mut self.kernel).is_ok() {
+                    self.out.script.push(property.to_string());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The script line of the command of a custom tool.
+    fn tool_steps(
+        &self,
+        name: &str,
+        inputs: &[String],
+        outputs: &[String],
+    ) -> Option<Result<Step, String>> {
+        let tool = find(self.kernel.tools(), name)?;
+        Some((|| {
+            let mut args = Vec::with_capacity(inputs.len());
+            for arg in inputs {
+                let arg = expression_line(arg)?;
+                if let Some(token) = geo_kernel::expr::expression_names(&arg)
+                    .into_iter()
+                    .find(|name| self.skipped.contains_key(*name))
+                {
+                    return Err(format!("depends on the skipped object `{}`", quote(token)));
+                }
+                args.push(arg);
+            }
+            let call = format!("{}({})", tool.command, args.join(", "));
+            let line = match outputs {
+                [label] if tool.outputs.len() == 1 => format!("{label} = {call}"),
+                outputs if outputs.len() == tool.outputs.len() => {
+                    format!("{{{}}} = {call}", outputs.join(", "))
+                }
+                outputs => {
+                    return Err(format!(
+                        "the file lists {} outputs, the tool makes {}",
+                        outputs.len(),
+                        tool.outputs.len()
+                    ))
+                }
+            };
+            Ok(Step {
+                line,
+                labels: outputs.iter().filter(|l| !l.is_empty()).cloned().collect(),
+                auto: false,
+            })
+        })())
     }
 
     /// The script lines of a command, or why there are none.
@@ -1732,7 +1849,20 @@ impl Converter {
                 Ok(()) => self.out.script.push(line),
                 Err(e) => self.skip(&el.label, &el.kind, e),
             },
-            Err(reason) => self.skip(&el.label, &el.kind, reason),
+            Err(reason) => {
+                let sample = self
+                    .tool_inputs
+                    .contains(&el.label)
+                    .then(|| crate::tools::sample(el))
+                    .flatten();
+                match sample {
+                    Some(line) => match self.run(&line, std::slice::from_ref(&el.label))? {
+                        Ok(()) => self.out.script.push(line),
+                        Err(e) => self.skip(&el.label, &el.kind, e),
+                    },
+                    None => self.skip(&el.label, &el.kind, reason),
+                }
+            }
         }
         Ok(())
     }
@@ -2214,7 +2344,8 @@ impl Converter {
                     && self.kernel.ids_from(before).all(|made| {
                         made == id
                             || self.kernel.is_blank_cell(made)
-                            || matches!(kind, Some(Kind::Text | Kind::Function))
+                            || (matches!(kind, Some(Kind::Text | Kind::Function))
+                                || !self.kernel.tools().is_empty())
                                 && self.kernel.label(made).starts_with('\0')
                     })
             }) else {
