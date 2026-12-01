@@ -88,6 +88,7 @@ fn options(xml: &str) -> BTreeMap<String, String> {
     });
     // what the axes say themselves
     values.remove("euclidianView.evSettings.axes");
+    values.remove("euclidianView2.evSettings.axes");
     values
 }
 

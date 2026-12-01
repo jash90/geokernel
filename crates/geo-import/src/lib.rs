@@ -42,6 +42,7 @@ pub mod archive;
 pub mod convert;
 pub mod defaults;
 pub mod export;
+pub mod layout;
 pub mod options;
 mod properties;
 pub mod xml;
@@ -93,6 +94,10 @@ pub struct Imported {
     pub script: Vec<String>,
     pub cas_rows: Vec<SavedCasRow>,
     pub cas_visible: Option<bool>,
+    /// The perspective of the file.
+    pub layout: Option<layout::Layout>,
+    /// The second graphics view.
+    pub second_view: Option<export::View>,
     pub spreadsheet_view: Option<SpreadsheetView>,
     pub protocol: protocol::ProtocolSettings,
     /// Raster sources for replay without serializing or decoding them again.

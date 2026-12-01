@@ -1,0 +1,563 @@
+//! The two graphics views and the panels of the window, as the document
+//! holds them.
+//!
+//! The camera, the axes and grid, the size and the options of the document
+//! are those of one view at a time, the view the document is *at*; those of
+//! the other wait in `Side`. A document is at its active view, but for the
+//! time the window draws the other one (`turn_to`).
+
+use super::script::view::ViewSide;
+use super::*;
+use crate::app::Decor;
+use crate::dock;
+use crate::scriptlog::views::Members;
+use crate::views::{view_window, ViewId};
+use geo_import::export::View;
+use geo_import::layout::Layout;
+use geo_import::options::{Options, Section};
+
+/// What waits of the view the document is not at.
+#[derive(Default)]
+struct Side {
+    file_view: Option<View>,
+    camera: Option<Camera>,
+    restored: Option<Camera>,
+    script: ViewSide,
+}
+
+#[derive(Default)]
+pub(crate) struct Views {
+    active: ViewId,
+    at: ViewId,
+    parked: Side,
+    /// The options with those of the second view in place of the first.
+    second_options: Option<Arc<Options>>,
+    layout: Option<Arc<Layout>>,
+    /// The panels are not those of the default window.
+    arranged: bool,
+    layout_changes: u64,
+    /// The area the panels share, as the window reports it.
+    area: Option<dock::Size>,
+}
+
+impl Workbench {
+    /// The view that new objects and commands go to
+    /// (`getActiveEuclidianView`).
+    pub fn active_view(&self) -> ViewId {
+        self.views.active
+    }
+
+    pub(crate) fn view_at(&self) -> ViewId {
+        self.views.at
+    }
+
+    /// Whether the window shows the view.
+    pub fn shows_view(&self, view: ViewId) -> bool {
+        match &self.views.layout {
+            Some(layout) => layout.is_visible(view.panel()),
+            None => view == ViewId::First,
+        }
+    }
+
+    /// Makes a view that is shown the active one; tells whether it is.
+    pub fn set_active_view(&mut self, view: ViewId) -> bool {
+        if !self.shows_view(view) {
+            return false;
+        }
+        self.views.active = view;
+        self.turn_to(view);
+        true
+    }
+
+    /// Brings the camera, the decor and the options of `view` in; the
+    /// window does so around the drawing of the view that is not active.
+    /// Returns the view they were of.
+    pub fn turn_to(&mut self, view: ViewId) -> ViewId {
+        let before = self.views.at;
+        if before != view {
+            self.views.at = view;
+            let side = &mut self.views.parked;
+            std::mem::swap(&mut self.file_view, &mut side.file_view);
+            std::mem::swap(&mut self.camera, &mut side.camera);
+            std::mem::swap(&mut self.restored_view, &mut side.restored);
+            self.script_view.swap(&mut side.script);
+            self.project_options();
+        }
+        before
+    }
+
+    pub(super) fn with_view<T>(&mut self, view: ViewId, run: impl FnOnce(&mut Self) -> T) -> T {
+        let before = self.turn_to(view);
+        let result = run(self);
+        self.turn_to(before);
+        result
+    }
+
+    /// What a script or an undo changed of the view that is not active, for
+    /// the window to draw it again.
+    pub(crate) fn other_view_waits(&self) -> bool {
+        let side = &self.views.parked;
+        side.restored.is_some() || side.script.waits()
+    }
+
+    pub(super) fn other_camera(&self) -> Option<Camera> {
+        self.views.parked.camera
+    }
+
+    /// The view of a file that the document is not at.
+    pub(super) fn load_views(
+        &mut self,
+        second: Option<View>,
+        layout: Option<Layout>,
+        styles: &FileObjectStyles,
+    ) {
+        self.views.parked.file_view = second;
+        self.views.arranged = layout.as_ref().is_some_and(|layout| !is_default(layout));
+        self.views.layout = layout.map(Arc::new);
+        self.views.layout_changes += 1;
+        let mut members = Members::default();
+        for (label, style) in styles.iter() {
+            // bit 0 leaves the first view, bit 1 joins the second
+            let ev = style.views.unwrap_or(0);
+            let views = u8::from(ev & 1 == 0) | (u8::from(ev & 2 != 0) << 1);
+            members.set(label, views);
+        }
+        members.retain(|label| self.construction.id(label).is_some());
+        self.log.views = members;
+        if !self.shows_view(ViewId::First) {
+            self.set_active_view(ViewId::Second);
+        }
+    }
+
+    // objects
+
+    /// Whether the object belongs to the view, shown or hidden.
+    pub fn in_view(&self, id: Id, view: ViewId) -> bool {
+        id.index() >= self.construction.len() || self.log.in_view(&self.construction, id, view)
+    }
+
+    /// Whether the object is drawn in the view the document is at.
+    pub fn is_drawn(&self, id: Id) -> bool {
+        self.in_view(id, self.views.at) && self.is_visible(id)
+    }
+
+    /// Whether a graphics view of the window draws the object.
+    pub(crate) fn is_seen(&self, id: Id) -> bool {
+        self.is_visible(id) && ViewId::ALL.iter().any(|&view| self.is_member(id, view))
+    }
+
+    /// Whether the object belongs to the view the document is at.
+    pub fn in_current_view(&self, id: Id) -> bool {
+        self.in_view(id, self.views.at)
+    }
+
+    /// Whether the object belongs to the view the document is at, at the
+    /// step of the construction.
+    pub fn is_of_view(&self, id: Id) -> bool {
+        self.at_step(id) && self.in_view(id, self.views.at)
+    }
+
+    /// Whether the dialog offers the field: the views of an object matter
+    /// only where there are two.
+    pub(crate) fn offers(&self, field: crate::properties::Field, ids: &[Id]) -> bool {
+        !field.is_location()
+            || self.shows_view(ViewId::Second)
+            || ids
+                .iter()
+                .any(|&id| ViewId::ALL.map(|view| self.in_view(id, view)) != [true, false])
+    }
+
+    /// `addView` and `removeView`; returns whether it changed.
+    pub(super) fn put_in_view(&mut self, id: Id, view: ViewId, member: bool) -> bool {
+        let label = self.construction.label(id).to_owned();
+        let now = self.log.views.get(&label) & view.bit() != 0;
+        if now == member {
+            return false;
+        }
+        self.note_change();
+        self.log.set_in_view(&label, view, member);
+        self.version += 1;
+        true
+    }
+
+    /// Puts objects into a view or takes them out, as one undo step (the
+    /// "Location" of the dialog).
+    pub fn set_in_view(&mut self, ids: &[Id], view: ViewId, member: bool) {
+        self.finish_style_edits();
+        let before = self.state(self.copy(&self.log));
+        let mut changed = false;
+        for &id in ids {
+            if id.index() >= self.construction.len() {
+                continue;
+            }
+            let label = self.construction.label(id).to_owned();
+            changed |= self.log.set_in_view(&label, view, member);
+        }
+        if changed {
+            self.record_undo(before);
+            self.version += 1;
+        }
+    }
+
+    /// A new object belongs to the view it was made in (the constructor of
+    /// `GeoElement`).
+    pub(super) fn put_new_objects_in_view(&mut self, from: usize) {
+        if self.views.active == ViewId::First {
+            return;
+        }
+        for id in self.construction.ids().skip(from) {
+            let label = self.construction.label(id);
+            if !label.starts_with('\0') {
+                self.log.views.set(label, ViewId::Second.bit());
+            }
+        }
+    }
+
+    /// `<show ev>`: the other bits stay as the file had them.
+    pub(super) fn saved_views(&self, label: &str) -> Option<i32> {
+        let saved = self
+            .file_object_styles
+            .get(label)
+            .and_then(|style| style.views);
+        let views = self.log.views.get(label);
+        let first = i32::from(views & ViewId::First.bit() == 0);
+        let second = i32::from(views & ViewId::Second.bit() != 0) << 1;
+        let all = saved.unwrap_or(0) & !3 | first | second;
+        (all != 0 || saved.is_some()).then_some(all)
+    }
+
+    /// Tells the kernel which window the second view has and which loci it
+    /// shows; the window calls it before it draws.
+    pub fn publish_views(&mut self, second: Option<crate::interact::ViewTransform>) {
+        let window = second.as_ref().map(view_window);
+        if window.is_none() && self.construction.second_view().is_none() {
+            return;
+        }
+        if self.construction.set_second_view(window) {
+            self.version += 1;
+        }
+        if self.construction.has_loci() {
+            let loci: Vec<_> = self
+                .construction
+                .ids()
+                .filter(|&id| self.construction.locus(id).is_some())
+                .map(|id| (id, ViewId::ALL.map(|view| self.is_member(id, view))))
+                .collect();
+            for (id, shown) in loci {
+                self.construction.set_locus_shown(id, shown);
+            }
+        }
+    }
+
+    /// `isVisibleInEV`.
+    fn is_member(&self, id: Id, view: ViewId) -> bool {
+        self.shows_view(view) && self.in_view(id, view)
+    }
+
+    // undo
+
+    /// Keeps the axes and the grid for the way back over a step that changed
+    /// them.
+    pub(super) fn keep_decor(
+        &mut self,
+        state: &mut UndoState,
+        step_has: impl Fn(&Undo<UndoState>, &dyn Fn(&UndoState) -> bool) -> bool,
+    ) {
+        for view in ViewId::ALL {
+            if step_has(&self.undo, &|step| step.decor_of(view).is_some()) {
+                let decor = self.with_view(view, |wb| wb.decor());
+                state.set_decor_of(view, decor);
+            }
+        }
+    }
+
+    /// Brings back the cameras and the decor of both views.
+    pub(super) fn restore_views(
+        &mut self,
+        view: ViewId,
+        of_view: (Option<Camera>, Option<Decor>),
+        of_other: (Option<Camera>, Option<Decor>),
+    ) {
+        for (view, (camera, decor)) in [(view, of_view), (view.other(), of_other)] {
+            self.with_view(view, |wb| {
+                wb.restored_view = camera.filter(|c| Some(*c) != wb.camera);
+                wb.camera = camera.or(wb.camera);
+                wb.restore_decor(decor);
+            });
+        }
+    }
+
+    // options
+
+    pub(super) fn take_options(&mut self, options: Arc<Options>) {
+        self.options = options;
+        self.project_options();
+    }
+
+    /// The options of the document, seen from the view it is at.
+    pub(super) fn options_at(&self) -> &Arc<Options> {
+        self.views.second_options.as_ref().unwrap_or(&self.options)
+    }
+
+    fn project_options(&mut self) {
+        self.views.second_options =
+            (self.views.at == ViewId::Second).then(|| Arc::new(seen_from_second(&self.options)));
+    }
+
+    /// Takes options that were changed as seen from the view the document
+    /// is at.
+    pub(super) fn take_options_at(&mut self, options: Options) {
+        let options = match self.views.at {
+            ViewId::First => options,
+            ViewId::Second => put_back(&self.options, options),
+        };
+        self.take_options(Arc::new(options));
+    }
+
+    // panels
+
+    /// The panels of the window, when it is not the default one: the algebra
+    /// view or another one, and to its right the first graphics view.
+    pub fn arranged(&self) -> Option<&Layout> {
+        self.layout().filter(|_| self.views.arranged)
+    }
+
+    pub fn panels_area(&self) -> dock::Size {
+        self.views.area.unwrap_or(PANELS_AREA)
+    }
+
+    /// The area the panels share, as the window reports it.
+    pub fn set_panels_area(&mut self, area: crate::geom::Rect) {
+        self.views.area = Some(crate::geom::Point::new(area.width(), area.height()));
+    }
+
+    /// The layout to save with a window that shows these panels: that of the
+    /// file while the default window still shows its panels.
+    pub(super) fn saved_layout(
+        &self,
+        cas: Option<bool>,
+        spreadsheet: Option<bool>,
+    ) -> Option<Layout> {
+        if let Some(layout) = self.arranged() {
+            return Some(dock::measured(layout, self.panels_area()));
+        }
+        let protocol = self.protocol_settings().visible;
+        let switches = [
+            (dock::CAS, cas),
+            (dock::SPREADSHEET, spreadsheet),
+            (dock::PROTOCOL, protocol),
+        ];
+        self.layout()
+            .filter(|layout| {
+                switches
+                    .iter()
+                    .all(|&(panel, shown)| shown.is_none_or(|on| layout.is_visible(panel) == on))
+            })
+            .cloned()
+    }
+
+    /// The panels of the document.
+    pub fn layout(&self) -> Option<&Layout> {
+        self.views.layout.as_deref()
+    }
+
+    /// Counts the changes of `layout`.
+    pub fn layout_changes(&self) -> u64 {
+        self.views.layout_changes
+    }
+
+    /// Sets the panels of the window. The active view is one that is shown.
+    pub fn set_layout(&mut self, layout: Option<Layout>) {
+        self.views.arranged = layout.is_some();
+        self.views.layout = layout.map(Arc::new);
+        self.views.layout_changes += 1;
+        if !self.shows_view(self.views.active) {
+            let other = self.views.active.other();
+            if !self.set_active_view(other) {
+                self.views.active = ViewId::First;
+                self.turn_to(ViewId::First);
+            }
+        }
+        self.version += 1;
+    }
+
+    /// Changes the panels of the window.
+    pub fn change_layout(&mut self, change: impl FnOnce(&mut Layout)) {
+        if let Some(layout) = &self.views.layout {
+            let mut layout = (**layout).clone();
+            change(&mut layout);
+            if Some(&layout) != self.layout() {
+                self.set_layout(Some(layout));
+            }
+        }
+    }
+
+    /// `SetPerspective` with a text. A window is needed for the dialogs the
+    /// text can ask for.
+    pub fn set_perspective(&mut self, code: &str) -> Result<(), String> {
+        use dock::perspective::{apply, read, Request};
+        match read(code) {
+            Request::Panel(id, shown) => {
+                let mut layout = self.layout_or_initial();
+                let area = self.panels_area();
+                if shown {
+                    dock::show(&mut layout, id, area);
+                } else {
+                    dock::hide(&mut layout, id, area);
+                }
+                self.set_layout(Some(layout));
+            }
+            Request::Layout(asked, settings) => {
+                let now = self.layout_or_initial();
+                self.set_layout(Some(apply(Some(&now), asked)));
+                if let Some(settings) = settings {
+                    self.set_script_decor(Decor {
+                        axes: settings.axes,
+                        grid: settings.grid,
+                    });
+                }
+            }
+            Request::Xml => {
+                let layout = geo_import::layout::read_perspective(code)
+                    .map_err(|_| "the perspective cannot be read".to_owned())?;
+                if let Some(layout) = layout {
+                    let now = self.layout_or_initial();
+                    self.set_layout(Some(apply(Some(&now), layout)));
+                }
+            }
+            Request::Other => return Err("no window opens for this text".into()),
+            Request::Nothing => {}
+        }
+        Ok(())
+    }
+
+    fn layout_or_initial(&self) -> Layout {
+        self.layout().cloned().unwrap_or_else(|| {
+            dock::initial(Some(dock::ALGEBRA), INITIAL_ALGEBRA, self.panels_area())
+        })
+    }
+
+    // saving
+
+    /// The views before the scripts of the open step changed them.
+    pub(super) fn take_views_before(
+        &mut self,
+    ) -> impl Iterator<Item = (ViewId, (Camera, Option<Decor>))> {
+        let (at, other) = (self.views.at, self.views.at.other());
+        let here = self.script_view.take_before().map(|before| (at, before));
+        let there = self.views.parked.script.take_before();
+        here.into_iter().chain(there.map(|before| (other, before)))
+    }
+
+    pub(super) fn other_view_touched(&self) -> bool {
+        self.views.parked.script.touched()
+    }
+
+    /// The view as it is saved: what the window reports of it, or the file.
+    pub(super) fn saved_view(&self, view: ViewId) -> Option<View> {
+        let side = &self.views.parked;
+        let (file, camera, script) = if view == self.views.at {
+            (self.file_view, self.camera, self.script_view.side())
+        } else {
+            (side.file_view, side.camera, &side.script)
+        };
+        let live = camera.zip(script.size()).map(|(camera, (width, height))| {
+            let decor = script.decor().unwrap_or(Decor {
+                grid: file.is_none_or(|view| view.grid),
+                axes: file.is_none_or(|view| view.axes.into_iter().any(|axis| axis)),
+            });
+            let options = match view {
+                ViewId::First => self.options.clone(),
+                ViewId::Second => Arc::new(seen_from_second(&self.options)),
+            };
+            View {
+                size: [width, height].map(|n| (n.round() as u32).max(1)),
+                origin: [
+                    0.5 * width - camera.cx * camera.xscale,
+                    0.5 * height + camera.cy * camera.yscale,
+                ],
+                scale: [camera.xscale, camera.yscale],
+                axes: match decor.axes {
+                    true => crate::options::Plane::of(&options).shown_axes(),
+                    false => [false; 2],
+                },
+                grid: decor.grid,
+            }
+        });
+        live.or(file)
+    }
+}
+
+/// The area the panels share before a window reports one, and the width of
+/// the algebra view in it.
+const PANELS_AREA: dock::Size = crate::geom::Point::new(1200.0, 800.0);
+const INITIAL_ALGEBRA: f32 = 300.0;
+
+/// Whether the default window shows the panels: the first graphics view
+/// and, left of it, one other.
+fn is_default(layout: &Layout) -> bool {
+    let area = crate::geom::Rect::from_min_max(crate::geom::Point::new(0.0, 0.0), PANELS_AREA);
+    let places = dock::places(layout, area);
+    let [(a, at), (b, bt)] = places.panels[..] else {
+        return false;
+    };
+    let (other, left, right) = match (a, b) {
+        (dock::GRAPHICS, other) => (other, bt, at),
+        (other, dock::GRAPHICS) => (other, at, bt),
+        _ => return false,
+    };
+    other != dock::GRAPHICS_2 && left.right() <= right.left()
+}
+
+impl UndoState {
+    fn decor_of(&self, view: ViewId) -> Option<Decor> {
+        if view == self.view {
+            self.decor
+        } else {
+            self.other.1
+        }
+    }
+
+    fn set_decor_of(&mut self, view: ViewId, decor: Decor) {
+        *if view == self.view {
+            &mut self.decor
+        } else {
+            &mut self.other.1
+        } = Some(decor);
+    }
+
+    /// Keeps what a view was before a step, unless the step knows it.
+    pub(super) fn keep_view(&mut self, view: ViewId, camera: Camera, decor: Option<Decor>) {
+        let (kept_camera, kept_decor) = if view == self.view {
+            (&mut self.camera, &mut self.decor)
+        } else {
+            (&mut self.other.0, &mut self.other.1)
+        };
+        kept_camera.get_or_insert(camera);
+        if let Some(decor) = decor {
+            kept_decor.get_or_insert(decor);
+        }
+    }
+}
+
+/// The angle style of the right angle is one for all views.
+const RIGHT_ANGLE: (&str, &str) = ("evSettings", "rightAngleStyle");
+
+fn seen_from_second(options: &Options) -> Options {
+    let mut out = options.clone();
+    out.copy_section(options, Section::SecondView, Section::View);
+    let (tag, key) = RIGHT_ANGLE;
+    let style = options.get(Section::View, tag, None, key);
+    out.set(Section::View, tag, None, key, style.map(str::to_owned));
+    out
+}
+
+fn put_back(options: &Options, seen: Options) -> Options {
+    let mut out = seen.clone();
+    out.copy_section(&seen, Section::View, Section::SecondView);
+    out.copy_section(options, Section::View, Section::View);
+    let (tag, key) = RIGHT_ANGLE;
+    let style = seen.get(Section::View, tag, None, key);
+    out.set(Section::View, tag, None, key, style.map(str::to_owned));
+    out
+}

@@ -17,6 +17,7 @@
 use super::{UndoState, Workbench};
 use crate::scriptlog::clip::{index_label, rename_text, Clip, Names};
 use crate::scriptlog::{is_internal, Entry, Log};
+use crate::views::ViewId;
 use geo_import::export::{ObjectStyle, SliderAnimation};
 use geo_kernel::kernel::DrawingStyle;
 use geo_kernel::script::saved::Property;
@@ -44,6 +45,10 @@ pub struct Clipboard {
     styles: Vec<(Arc<str>, Arc<ObjectStyle>)>,
     offsets: Vec<(String, (f64, f64))>,
     animations: Vec<(String, SliderAnimation)>,
+    /// The graphics views of the objects that are not in the first one only.
+    views: Vec<(String, u8)>,
+    /// The view the copy was made in.
+    view: ViewId,
     /// The undo position the copy was made at.
     source: u64,
     text: String,
@@ -495,6 +500,14 @@ impl Workbench {
                 .iter()
                 .filter_map(|l| Some((l.clone(), self.file_slider_animation.get(l)?.clone())))
                 .collect(),
+            views: self
+                .log
+                .views
+                .iter()
+                .filter(|(label, _)| copied.contains(*label))
+                .map(|(label, views)| (label.to_owned(), views))
+                .collect(),
+            view: self.active_view(),
             labels,
             source: self.clipboard_source(),
             text,
@@ -510,7 +523,8 @@ impl Workbench {
 
     fn paste_into(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
         // The state that was copied keeps the numbers the copies read.
-        let fast = clipboard.source == self.clipboard_source();
+        let fast =
+            clipboard.source == self.clipboard_source() && clipboard.view == self.active_view();
         let c = &self.construction;
         let mut names = Names::new();
         let mut used = BTreeSet::new();
@@ -533,9 +547,14 @@ impl Workbench {
         if pasted.is_empty() {
             return Ok(pasted);
         }
-        let log = self
-            .log
-            .with_clip(&clipboard.clip, &names, &clipboard.hide, &clipboard.reads)?;
+        let mut log =
+            self.log
+                .with_clip(&clipboard.clip, &names, &clipboard.hide, &clipboard.reads)?;
+        for (label, views) in &clipboard.views {
+            if let Some(new) = names.get(label) {
+                log.views.set(new, *views);
+            }
+        }
         let mut styles = self.file_object_styles.clone();
         if !clipboard.styles.is_empty() {
             let styles = Arc::make_mut(&mut styles);

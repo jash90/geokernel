@@ -33,6 +33,8 @@
 #          the reports are recorded in the snapshot and loading goes on.
 # `options-snapshot` loads every .ggb in a directory, runs the lines of the .txt beside
 #          it and writes the options, the default styles and the new elements.
+# `two-views` loads every .ggb in a directory into an application with two graphics
+#          views, runs the lines of the .txt beside it and writes the views.
 # `tpairs` replays the upstream test methods of golden/t-pairs/scripts.jsonl and
 #          writes what GeoGebra returns for every step to golden/t-pairs/verified.jsonl.
 # `editor-tools` records the Classic pointer editor-tool replay fixture.
@@ -308,6 +310,15 @@ case "$cmd" in
     java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ClipboardProbe \
       "$here/cases/clipboard/inputs.json" "$repo/crates/geo-golden/tests/fixtures/clipboard.json" "$commit"
     ;;
+  two-views)
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -cp "$cp" -d "$probe" "$src/Json.java" "$src/GiacOracle.java" "$src/TwoViews.java"
+    java "${java_opts[@]}" -Xms32m -Xmx512m -Djava.awt.headless=true -cp "$probe:$cp" \
+      geokernel.harness.TwoViews "$@"
+    ;;
   text-canvas)
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.TextCanvas
@@ -325,7 +336,7 @@ case "$cmd" in
     echo "$giac_dir/$giac_member"
     ;;
   *)
-    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|text-canvas|cas-smoke|fetch-giac" >&2
+    echo "usage: GEOGEBRA_SRC=<checkout> $0 build|golden|chain|ggb|saved|export-snapshot|options-snapshot|reload|tpairs|editor-tools|protocol|clipboard|two-views|text-canvas|cas-smoke|fetch-giac" >&2
     exit 2
     ;;
 esac

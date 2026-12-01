@@ -161,11 +161,17 @@ impl<'a> Writer<'a> {
             // the reference would make it a slider and clamp its value.
             None => shown && !bounded && matches!(c.def(id), Def::Number(_)),
         };
-        if !reader_decides {
-            let views = saved
-                .and_then(|style| style.views)
-                .filter(|&views| views != 0)
-                .map(|views| views.to_string());
+        let views = self
+            .presentation
+            .views
+            .get(label)
+            .copied()
+            .or_else(|| saved.and_then(|style| style.views))
+            .filter(|&views| views != 0)
+            .map(|views| views.to_string());
+        if !reader_decides || views.is_some() {
+            // a free number without bounds stays no slider
+            let shown = shown && (!reader_decides || saved.is_some());
             let mut attrs = vec![("object", flag(shown)), ("label", flag(label_shown))];
             if let Some(views) = &views {
                 attrs.push(("ev", views));

@@ -59,6 +59,8 @@ impl Page {
 /// The options dialog, while it is open.
 pub struct Dialog {
     pub page: Page,
+    /// The graphics view whose options are shown; the active one at first.
+    pub view: Option<crate::views::ViewId>,
     /// The default style shown.
     pub kind: i32,
     pub draft: Option<(Key, String)>,
@@ -71,6 +73,7 @@ impl Default for Dialog {
     fn default() -> Self {
         Self {
             page: Page::default(),
+            view: None,
             kind: defaults::POINT_FREE,
             draft: None,
             error: None,

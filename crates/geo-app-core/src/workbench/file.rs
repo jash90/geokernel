@@ -5,6 +5,7 @@
 
 use super::Workbench;
 use crate::scriptlog::{Log, Rejected};
+use crate::views::ViewId;
 use geo_import::export::{self, Definition, Presentation, View};
 use geo_kernel::script::boundary_slot_owner;
 use geo_kernel::{script, Kind};
@@ -76,7 +77,9 @@ impl Workbench {
             self.file_view = imported.view;
             self.file_cas_visible = imported.cas_visible;
             self.file_spreadsheet_view = imported.spreadsheet_view;
-            self.options = std::sync::Arc::new(imported.options);
+            self.take_options(std::sync::Arc::new(imported.options));
+            let styles = self.file_object_styles.clone();
+            self.load_views(imported.second_view, imported.layout, &styles);
             if let Some(defaults) = imported.defaults {
                 self.defaults = std::sync::Arc::new(defaults);
             }
@@ -142,7 +145,13 @@ impl Workbench {
         let c = self.construction();
         let palette = self.palette();
         let mut presentation = Presentation {
-            view: view.or(self.file_view).unwrap_or_default(),
+            view: view
+                .filter(|_| self.view_at() == ViewId::First)
+                .or_else(|| self.saved_view(ViewId::First))
+                .unwrap_or_default(),
+            second_view: view
+                .filter(|_| self.view_at() == ViewId::Second)
+                .or_else(|| self.saved_view(ViewId::Second)),
             settings: self.file_settings.clone(),
             cas_visible: self.file_cas_visible,
             spreadsheet_view: self.file_spreadsheet_view.clone(),
@@ -203,6 +212,9 @@ impl Workbench {
                 if opacity != 0.0 {
                     presentation.opacity.insert(label, opacity);
                 }
+            }
+            if let Some(views) = self.saved_views(label) {
+                presentation.views.insert(label, views);
             }
             if let Some(condition) = self.log.condition_source(label) {
                 presentation.conditions.insert(label, condition);
@@ -436,6 +448,10 @@ impl Workbench {
             });
         }
         let mut presentation = Presentation {
+            layout: self.saved_layout(
+                cas_visible,
+                spreadsheet_view.as_ref().and_then(|view| view.visible),
+            ),
             cas_visible,
             spreadsheet_view,
             ..self.export_presentation(view)

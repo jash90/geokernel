@@ -69,7 +69,7 @@ impl<'a> Frame<'a> {
         view: &ViewTransform,
         generation: u64,
     ) -> Option<Self> {
-        let cache_id = eframe::egui::Id::unique("construction chart drawings");
+        let cache_id = crate::views::cache_id(painter.ctx(), "construction chart drawings");
         if c.charts().len() == 0 {
             if let Some(cache) = painter
                 .ctx()

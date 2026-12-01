@@ -29,6 +29,8 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         ctx.memory_mut(|m| m.request_focus(canvas_id()));
         return;
     }
+    let view = dialog.view.filter(|&view| app.wb.shows_view(view));
+    let before = app.turn_to(view.unwrap_or(app.wb.active_view()));
     let modal = Modal::new(Id::unique("options"));
     let layer = modal.area.layer();
     let response = modal.show(ctx, |ui| {
@@ -49,6 +51,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                 }
             }
         });
+        crate::views::options_of(app, ui, &mut dialog);
         ui.separator();
         let previous = dialog.draft.take();
         let mut edits = Vec::new();
@@ -120,6 +123,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         })
         .inner
     });
+    app.turn_to(before);
     append_to_scene(ctx, root.layer_id(), layer);
     if response.inner {
         ctx.memory_mut(|m| m.request_focus(canvas_id()));

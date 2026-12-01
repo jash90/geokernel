@@ -5,6 +5,7 @@
 //! definitions ran.
 
 mod element;
+mod layout;
 mod live;
 pub(crate) mod options;
 mod protocol;
@@ -58,6 +59,10 @@ pub struct Presentation<'a> {
     pub settings: Settings,
     pub cas_rows: Vec<crate::SavedCasRow>,
     pub cas_visible: Option<bool>,
+    /// The second graphics view.
+    pub second_view: Option<View>,
+    /// The perspective, in place of one made of the visible panels.
+    pub layout: Option<crate::layout::Layout>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
     pub protocol: crate::protocol::ProtocolSettings,
     /// Options outside the construction that have no field of their own.
@@ -68,6 +73,8 @@ pub struct Presentation<'a> {
     /// Fill opacity the application draws those objects with, from 0 to 1.
     pub opacity: BTreeMap<&'a str, f64>,
     pub hidden: HashSet<&'a str>,
+    /// View membership (`<show ev=>`), in place of the saved styles.
+    pub views: BTreeMap<&'a str, i32>,
     /// The breakpoints; without them the saved styles say which they are.
     pub breakpoints: Option<HashSet<&'a str>>,
     pub conditions: BTreeMap<&'a str, &'a str>,
@@ -510,14 +517,18 @@ impl Writer<'_> {
         let protocol = &self.presentation.protocol;
         let perspectives = self.presentation.cas_visible.is_some()
             || sheet_visible.is_some()
-            || protocol.visible.is_some();
+            || protocol.visible.is_some()
+            || self.presentation.layout.is_some();
         let gui =
             font.is_some() || perspectives || protocol.in_gui() || self.has_options(Section::Gui);
         if gui {
             self.xml.buffer.push_str("<gui>\n");
         }
         self.kept_options(Section::Gui, &["font"])?;
-        if perspectives {
+        let layout = self.presentation.layout.clone();
+        if let Some(layout) = &layout {
+            self.layout(layout)?;
+        } else if perspectives {
             let cas_visible = self.presentation.cas_visible.unwrap_or(false);
             let sheet_visible = sheet_visible.unwrap_or(false);
             let protocol_visible = protocol.visible.unwrap_or(false);

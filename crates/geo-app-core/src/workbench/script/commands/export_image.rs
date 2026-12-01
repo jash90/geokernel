@@ -10,6 +10,7 @@
 //! `exportWebM` are empty). A script writes no picture file here.
 
 use super::{argument_error, count_error, Command};
+use crate::views::ViewId;
 use crate::workbench::Workbench;
 
 pub(crate) const COMMAND: Command = Command {
@@ -44,6 +45,7 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         return Err(count_error("ExportImage", "an even number of"));
     };
     let mut kind = String::new();
+    let mut view = ViewId::First;
     for [name, value] in pairs {
         let key = w.read(name)?.text(&w.construction);
         let key = key.ok_or_else(|| argument_error(name))?.to_lowercase();
@@ -56,8 +58,16 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
                 .text(&w.construction)
                 .unwrap_or_default()
                 .to_lowercase();
+        } else if key == "view" {
+            let number = value.number(&w.construction).unwrap_or(f64::NAN);
+            view = match number as i32 {
+                2 => ViewId::Second,
+                _ => ViewId::First,
+            };
         }
     }
+    // the picture is of the active view, and it stays the active one
+    w.set_active_view(view);
     match kind.as_str() {
         "gif" | "webm" => Ok(()),
         "svg" | "pdf" => Err(format!("`ExportImage` does not write {kind}")),
@@ -67,7 +77,25 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::views::ViewId;
     use crate::workbench::Workbench;
+
+    #[test]
+    fn the_view_of_the_picture_becomes_the_active_one() {
+        let mut w = Workbench::from_script("a = Slider(0, 1)").unwrap();
+        w.set_scripts_allowed(true);
+        w.run_command("SetPerspective(\"GD\")").unwrap();
+        for (line, view) in [
+            (
+                "ExportImage(\"type\", \"gif\", \"view\", 2)",
+                ViewId::Second,
+            ),
+            ("ExportImage(\"type\", \"gif\")", ViewId::First),
+        ] {
+            assert_eq!(w.run_command(line), Ok(()), "{line}");
+            assert_eq!(w.active_view(), view, "{line}");
+        }
+    }
 
     #[test]
     fn the_animation_forms_are_read_and_write_nothing() {

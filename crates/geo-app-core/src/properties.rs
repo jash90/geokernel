@@ -68,6 +68,7 @@ impl Dialog {
             Field::ALL
                 .iter()
                 .copied()
+                .filter(|&field| wb.offers(field, &ids))
                 .filter(|&field| {
                     ids.iter()
                         .all(|&id| field.supports_with(c, wb.saved_style(c.label(id)), id))
@@ -95,9 +96,11 @@ impl Dialog {
     /// saved: what a fill shows depends on it.
     pub fn refresh_with(&mut self, c: &Construction, saved: &crate::style::ImportedStyles) {
         if self.targets.len() <= MAX_EDIT_TARGETS {
+            let offered = |field: Field| !field.is_location() || self.fields.contains(&field);
             self.fields = Field::ALL
                 .iter()
                 .copied()
+                .filter(|&field| offered(field))
                 .filter(|&field| {
                     self.targets.iter().all(|label| {
                         c.id(label).is_some_and(|id| {
@@ -218,9 +221,16 @@ fields! {
     DecimalPlaces, Advanced, "Miejsca po przecinku", Integer(0, 15);
     SignificantFigures, Advanced, "Cyfry znaczące", Integer(1, 15);
     AnimationMode, Advanced, "Tryb animacji", Choice(&["W obie strony", "Rosnąco", "Malejąco", "Rosnąco raz"]);
+    InFirstView, Advanced, "Położenie: Grafika", Check;
+    InSecondView, Advanced, "Położenie: Grafika 2", Check;
 }
 
 impl Field {
+    /// The views the object belongs to (`ViewLocationModel`).
+    pub fn is_location(self) -> bool {
+        matches!(self, Self::InFirstView | Self::InSecondView)
+    }
+
     pub fn input_for(self, c: &Construction, id: Id) -> Input {
         if self == Self::Thickness && c.has_slider_bounds(id) {
             return Number(-f64::MAX, 127.5);
@@ -282,7 +292,9 @@ impl Field {
         let label = drawable && !matches!(kind, K::Image | K::Text | K::Locus | K::PenStroke);
         match self {
             Caption => label,
-            Visible | Condition | Selectable | Layer | Tooltip => drawable,
+            Visible | Condition | Selectable | Layer | Tooltip | InFirstView | InSecondView => {
+                drawable
+            }
             ShowLabel | LabelMode | LabelX | LabelY => label,
             Fixed => !checkbox && !slider && !control,
             Auxiliary => true,

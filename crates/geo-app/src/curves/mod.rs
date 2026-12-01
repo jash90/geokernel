@@ -130,11 +130,12 @@ pub fn curves_tessellated() -> u64 {
 /// Drops every kept drawing of `ctx`: the next frames plot afresh.
 #[cfg(test)]
 pub fn forget(ctx: &Context) {
-    ctx.data_mut(|d| d.remove::<Arc<Mutex<Cache>>>(cache_id()));
+    let id = cache_id(ctx);
+    ctx.data_mut(|d| d.remove::<Arc<Mutex<Cache>>>(id));
 }
 
-fn cache_id() -> eframe::egui::Id {
-    eframe::egui::Id::unique("geo_curves")
+fn cache_id(ctx: &Context) -> eframe::egui::Id {
+    crate::views::cache_id(ctx, "geo_curves")
 }
 
 fn count(c: &'static std::thread::LocalKey<Cell<u64>>) {
@@ -493,10 +494,8 @@ impl Curves {
         generation: u64,
     ) -> Curves {
         let ctx = painter.ctx().clone();
-        let cache = ctx.data_mut(|d| {
-            d.get_temp_mut_or_default::<Arc<Mutex<Cache>>>(cache_id())
-                .clone()
-        });
+        let id = cache_id(&ctx);
+        let cache = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Cache>>>(id).clone());
         let frame = Frame::fit(t.view(), rect.width() as f64, rect.height() as f64);
         let usable = frame.resolves();
         // The frame keeps one scale, the smaller of the canvas's two, and

@@ -43,6 +43,8 @@ pub mod locus;
 mod protocol;
 mod slider;
 pub mod text;
+#[path = "algo/views.rs"]
+pub(crate) mod views;
 
 use self::angle::{AngleDef, AngleGeometry, AngleSource, AngleStyle};
 use self::locus::{LocusData, LocusDef};
@@ -1324,6 +1326,8 @@ pub struct Construction {
     /// `AxisStepX`, `AxisStepY`); the app keeps it current, a headless
     /// construction uses the reference window.
     view_state: Option<[f64; 6]>,
+    /// The windows of a document with a second graphics view.
+    second_view: views::SecondView,
     /// Definitions that read the graphics window, in creation order.
     view_readers: Vec<usize>,
     /// The number of construction elements through the current step.
@@ -3893,13 +3897,7 @@ impl Construction {
         if reads_step {
             self.protocol.push(id.0);
         }
-        if matches!(
-            def,
-            Def::Point(
-                crate::algo::point::PointDef::ViewCorner { .. }
-                    | crate::algo::point::PointDef::DrawableCorner { .. }
-            ) | Def::Measure(MeasureDef::AxisStep { .. })
-        ) {
+        if views::reads_view(&def) || matches!(def, Def::Expr(d) if expr::reads_view(self, d)) {
             self.view_readers.push(id.0);
         }
         if def.kind() == Kind::Text {

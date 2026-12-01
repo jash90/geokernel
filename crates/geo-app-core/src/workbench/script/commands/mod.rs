@@ -79,6 +79,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     view::PAN,
     view::SET_ACTIVE_VIEW,
     view::SET_AXES_RATIO,
+    view::SET_PERSPECTIVE,
     view::SHOW_AXES,
     view::SHOW_GRID,
     view::ZOOM_IN,

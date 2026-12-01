@@ -187,9 +187,10 @@ impl Construction {
         !self.loci.is_empty()
     }
 
-    /// The supplied sampling window and scales. `None` uses the headless view.
+    /// The supplied sampling window and scales, with a second view that of
+    /// both views. `None` uses the headless view.
     pub fn locus_view(&self) -> Option<[f64; 6]> {
-        self.locus_view
+        self.with_second_view(self.locus_view)
     }
 
     /// Sets the sampling window and cascades updates from the loci. The
@@ -214,6 +215,11 @@ impl Construction {
             return;
         }
         self.locus_view = Some(view);
+        self.update_sampled();
+    }
+
+    /// Recomputes what the sampling window decides.
+    pub(super) fn update_sampled(&mut self) {
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.defs.len());
         for &(i, _) in &self.loci {
@@ -270,7 +276,13 @@ impl Construction {
         }
         let changed = self.view() != view;
         self.view_state = Some(view);
-        if !changed || self.view_readers.is_empty() {
+        changed && self.update_view_readers()
+    }
+
+    /// Recomputes the objects that read a graphics window; `false` without
+    /// any.
+    pub(super) fn update_view_readers(&mut self) -> bool {
+        if self.view_readers.is_empty() {
             return false;
         }
         let mut dirty = std::mem::take(&mut self.dirty);
@@ -867,7 +879,7 @@ pub(crate) fn record(c: &mut Construction, d: LocusDef, owner: Id) -> LocusData 
 fn record_samples(c: &mut Construction, d: LocusDef, owner: Id) -> LocusData {
     match d {
         LocusDef::Path { point, mover } => record_path(c, point, mover, owner),
-        LocusDef::Slider { point, slider } => record_slider(c, point, slider),
+        LocusDef::Slider { point, slider } => record_slider(c, point, slider, owner),
         LocusDef::Ode { point, source } => record_ode(c, point, source),
         LocusDef::SlopeField(source) => record_slope_field(c, source, None, None, None),
         LocusDef::Hull(list) => crate::algo::discrete::DiscreteDef::Points {
@@ -939,7 +951,7 @@ fn record_slope_field(
     let Some(function) = FunctionFraction::new(c, source) else {
         return LocusData::default();
     };
-    let [xmin, xmax, ymin, ymax, xs, ys] = c.locus_view.unwrap_or(HEADLESS_VIEW);
+    let [xmin, xmax, ymin, ymax, xs, ys] = c.locus_view().unwrap_or(HEADLESS_VIEW);
     let [xmin, xmax, ymin, ymax] = bounds.unwrap_or([xmin, xmax, ymin, ymax]);
     if !(xmin < xmax && ymin < ymax) {
         return locus_from_points(Vec::new());
@@ -1032,13 +1044,13 @@ fn record_path(c: &mut Construction, q: Id, p: Id, owner: Id) -> LocusData {
     path::freeze_line_start(c, path, owner);
     let copy = PathCopy { id: p, path, st };
     let mover = Mover::new(copy.st.parameter(), min, max, closed, false);
-    let data = sample(c, q, &chain, copy, mover, false);
+    let data = sample(c, (q, owner), &chain, copy, mover, false);
     saved.restore(c, &chain);
     data
 }
 
 /// `AlgoLocusSliderND.compute` for `Locus(Q, slider)`.
-fn record_slider(c: &mut Construction, q: Id, a: Id) -> LocusData {
+fn record_slider(c: &mut Construction, q: Id, a: Id, owner: Id) -> LocusData {
     let (Some((min, max)), Value::Number(_)) = (c.slider_interval(a), c.value(a)) else {
         return LocusData::default();
     };
@@ -1060,7 +1072,7 @@ fn record_slider(c: &mut Construction, q: Id, a: Id) -> LocusData {
         value: min,
     };
     let mover = Mover::new(min, min, max, false, true);
-    let data = sample(c, q, &chain, copy, mover, true);
+    let data = sample(c, (q, owner), &chain, copy, mover, true);
     saved.restore(c, &chain);
     data
 }
@@ -1452,8 +1464,8 @@ pub(crate) struct View {
 }
 
 impl View {
-    /// `updateScreenBorders` and `setMaxDistances` for the shown view.
-    fn new([xmin, xmax, ymin, ymax, xscale, yscale]: [f64; 6]) -> Self {
+    /// `updateScreenBorders` and `setMaxDistances` for the first view.
+    fn new(window: [f64; 6]) -> Self {
         let mut v = View {
             visible: [true, false, false],
             max_x: [0.0; 3],
@@ -1463,17 +1475,21 @@ impl View {
             far_ymin: [0.0; 3],
             far_ymax: [0.0; 3],
         };
-        v.max_x[0] = MAX_PIXEL_DIST / xscale;
-        v.max_y[0] = MAX_PIXEL_DIST / yscale;
+        v.set_window(0, window);
+        v
+    }
+
+    fn set_window(&mut self, i: usize, [xmin, xmax, ymin, ymax, xscale, yscale]: [f64; 6]) {
+        self.max_x[i] = MAX_PIXEL_DIST / xscale;
+        self.max_y[i] = MAX_PIXEL_DIST / yscale;
         // a bit more than the screen, so that a locus that leaves and
         // enters it again is not lost too often
         let width = xmax - xmin;
         let height = ymax - ymin;
-        v.far_xmin[0] = xmin - width / 2.0;
-        v.far_xmax[0] = xmax + width / 2.0;
-        v.far_ymin[0] = ymin - height / 2.0;
-        v.far_ymax[0] = ymax + height / 2.0;
-        v
+        self.far_xmin[i] = xmin - width / 2.0;
+        self.far_xmax[i] = xmax + width / 2.0;
+        self.far_ymin[i] = ymin - height / 2.0;
+        self.far_ymax[i] = ymax + height / 2.0;
     }
 
     /// How many views show the locus (`views`).
@@ -1667,13 +1683,20 @@ impl<M: Moving> Run<'_, M> {
 /// not continuous).
 fn sample<M: Moving>(
     c: &mut Construction,
-    q: Id,
+    (q, owner): (Id, Id),
     chain: &[usize],
     mut copy: M,
     mover: Mover,
     slider: bool,
 ) -> LocusData {
-    let view = View::new(c.locus_view.unwrap_or(HEADLESS_VIEW));
+    let mut view = View::new(c.locus_view.unwrap_or(HEADLESS_VIEW));
+    if let Some((shown, window)) = c.locus_views(owner) {
+        view.visible[0] = shown[0];
+        if let Some(window) = window.filter(|_| shown[1]) {
+            view.visible[1] = true;
+            view.set_window(1, window);
+        }
+    }
     let views = view.count();
     let mut run = Run {
         q,
@@ -2031,13 +2054,13 @@ mod tests {
         let saved = c.value(q);
         let before = crate::expr::work_done();
         let data = crate::expr::with_work_deadline(before + 16, || {
-            super::record_slider(&mut c, q, slider)
+            super::record_slider(&mut c, q, slider, q)
         });
         assert!(!data.defined);
         assert_eq!(crate::expr::work_done() - before, 16);
         assert_eq!(c.number(slider), Some(1.0));
         assert!(c.value(q).identical(&saved));
-        assert!(super::record_slider(&mut c, q, slider).defined);
+        assert!(super::record_slider(&mut c, q, slider, q).defined);
     }
 
     #[test]
@@ -2047,7 +2070,8 @@ mod tests {
         let [a, list, q] = ["a", "B", "Q"].map(|label| c.id(label).unwrap());
         for allowance in [0, 100] {
             let end = crate::expr::work_done() + allowance;
-            let data = crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, a));
+            let data =
+                crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, a, q));
             assert!(!data.defined);
             assert_eq!(c.number(a), Some(1.0));
             assert_eq!(c.point(q), Some((1.0, 1.0)));
@@ -2078,7 +2102,7 @@ mod tests {
         assert!(crate::expr::work_done() - start >= 2_000_000);
 
         let end = crate::expr::work_done() + 1_000_000;
-        let data = crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, a));
+        let data = crate::expr::with_work_deadline(end, || super::record_slider(&mut c, q, a, q));
         assert!(!data.defined);
         assert_eq!(crate::expr::work_done(), end);
         assert_eq!(c.locus(tree).unwrap().points.len(), 1998);

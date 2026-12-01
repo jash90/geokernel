@@ -209,7 +209,7 @@ impl App {
     /// Whether the object `id` is drawn (and so can be hit); the show/hide
     /// tool shows hidden objects too.
     fn hittable(&self, id: Id) -> bool {
-        (self.tool.tool() == Tool::ShowHide && self.wb.at_step(id)) || self.wb.is_visible(id)
+        (self.tool.tool() == Tool::ShowHide && self.wb.is_of_view(id)) || self.wb.is_drawn(id)
     }
 
     /// What a new point made by a click at `pos` (in the area, `t` the view
@@ -914,7 +914,7 @@ impl App {
         let mut hits: Vec<Id> = c
             .ids()
             .filter(|&id| {
-                self.wb.is_visible(id)
+                self.wb.is_drawn(id)
                     && match c.kind(id) {
                         Kind::List => rectangle::point_list_encloses(c, &palette, id, t, bounds),
                         _ => {
@@ -967,7 +967,7 @@ impl App {
         let mut deleted = false;
         loop {
             let c = self.wb.construction();
-            let found = hit::hits(c, t, pos, &reach, |id| self.wb.is_visible(id));
+            let found = hit::hits(c, t, pos, &reach, |id| self.wb.is_drawn(id));
             // One at a time: a deletion takes dependents along and renumbers
             // the rest.
             let Some(&id) = found.first() else {

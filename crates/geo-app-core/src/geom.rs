@@ -61,6 +61,14 @@ impl Rect {
         self.max.y - self.min.y
     }
 
+    /// The smallest rectangle around both.
+    pub fn union(&self, other: Rect) -> Rect {
+        Rect::from_min_max(
+            Point::new(self.min.x.min(other.min.x), self.min.y.min(other.min.y)),
+            Point::new(self.max.x.max(other.max.x), self.max.y.max(other.max.y)),
+        )
+    }
+
     /// Whether `p` is inside or on the border.
     #[inline]
     pub fn contains(&self, p: Point) -> bool {

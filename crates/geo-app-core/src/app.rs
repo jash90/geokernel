@@ -128,6 +128,9 @@ struct PointDefinitionDraft {
 
 pub struct App {
     pub wb: Workbench,
+    pub(crate) views: crate::view_state::ViewStates,
+    /// `Workbench::layout_changes` as the panels last saw it.
+    pub(crate) seen_layout: u64,
     pub show_cas: bool,
     pub show_spreadsheet: bool,
     pub spreadsheet_editor: Option<crate::spreadsheet::Editor>,
@@ -365,6 +368,8 @@ impl App {
             .unwrap_or(false);
         App {
             spreadsheet_document_generation: wb.document_generation,
+            views: crate::view_state::ViewStates::at(wb.view_at()),
+            seen_layout: 0,
             wb,
             show_cas,
             show_spreadsheet,

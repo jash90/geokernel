@@ -59,6 +59,7 @@ pub(crate) mod clip;
 mod protocol;
 pub(crate) mod rename;
 mod shared;
+pub(crate) mod views;
 
 /// The names of the directives, which no object may take.
 pub const DIRECTIVES: [&str; 3] = ["SetCoords", "SetValue", "SetVisibleInView"];
@@ -257,6 +258,7 @@ enum Directive<'a> {
     ResetInequalityHelpers(HelperReset),
     Breakpoint(&'a str),
     ProtocolOrder(Vec<&'a str>),
+    Views(&'a str, u8),
 }
 
 /// The directive on a normalised line, if it is one (a definition always has
@@ -287,6 +289,7 @@ fn directive(line: &str) -> Option<Result<Directive<'_>, String>> {
             | REFRESH_INEQUALITY_HELPERS
             | protocol::BREAKPOINT
             | protocol::ORDER
+            | views::OBJECT_VIEWS
     ) && !DIRECTIVES.contains(&name)
     {
         return None;
@@ -332,6 +335,9 @@ fn directive(line: &str) -> Option<Result<Directive<'_>, String>> {
                 Setting::CoordStyle(geo_kernel::algo::point::CoordMode::from_xml_name(style)?),
             )),
             (protocol::BREAKPOINT, [label]) => Some(Directive::Breakpoint(label)),
+            (views::OBJECT_VIEWS, [label, views]) => {
+                Some(Directive::Views(label, views::read_views(views)?))
+            }
             (protocol::ORDER, labels) => Some(Directive::ProtocolOrder(labels.to_vec())),
             ("SetVisibleInView", [l, "1", shown]) => {
                 Some(Directive::Visible(l, shown.parse().ok()?))
@@ -759,6 +765,7 @@ pub struct Log {
     ops: Chain<Op>,
     /// Labels hidden in the drawing (part of the state that undo restores).
     pub hidden: Labels,
+    pub(crate) views: views::Members,
     conditions: Arc<BTreeMap<String, VisibilityCondition>>,
     pub(crate) protocol: protocol::Protocol,
     /// Labels removed by `remove` since the last rebuild: lines that use them
@@ -1677,6 +1684,7 @@ impl Log {
         Ok(Log {
             ops,
             hidden,
+            views: self.views.renamed(name),
             conditions: Arc::new(conditions),
             protocol: self.protocol.renamed(from, to),
             removed: self.removed.iter().map(|l| name(l)).collect(),
@@ -1951,6 +1959,7 @@ impl Log {
             kept.ops.push(Op::KeptLabels);
         }
         kept.hidden = self.hidden.clone();
+        kept.views = self.views.clone();
         kept.traces = self.traces.clone();
         // A replay keeps the visibility of the journal, whatever the
         // commands it runs asked for.
@@ -1989,6 +1998,7 @@ impl Log {
         Log {
             ops,
             hidden,
+            views: self.views.clone(),
             conditions: self.conditions.clone(),
             protocol: self.protocol.clone(),
             removed: self.removed.clone(),
@@ -2145,6 +2155,7 @@ impl Log {
             kept.ops.push(Op::KeptLabels);
         }
         kept.hidden = self.hidden.clone();
+        kept.views = self.views.clone();
         kept.protocol = self.protocol.clone();
         kept.protocol.arrange(&mut c);
         kept.traces = self.traces.clone();
@@ -2184,6 +2195,7 @@ impl Log {
         Log {
             ops,
             hidden: self.hidden.clone(),
+            views: self.views.clone(),
             conditions: self.conditions.clone(),
             protocol: self.protocol.clone(),
             removed: self.removed.clone(),
@@ -2311,6 +2323,7 @@ impl Log {
         for label in &self.hidden {
             let _ = writeln!(out, "SetVisibleInView({label}, 1, false)");
         }
+        self.write_views(&mut out);
         for (target, condition) in self.conditions.iter() {
             let _ = writeln!(
                 out,
@@ -2373,6 +2386,13 @@ impl Log {
                 } else {
                     self.hidden.insert(label.to_owned());
                 }
+                return Ok(Vec::new());
+            }
+            Directive::Views(label, views) => {
+                if c.id(label).is_none() {
+                    return Err(format!("`{label}` is missing"));
+                }
+                self.views.set(label, views);
                 return Ok(Vec::new());
             }
             Directive::Breakpoint(label) => {

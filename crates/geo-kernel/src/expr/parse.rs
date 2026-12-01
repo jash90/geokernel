@@ -2148,6 +2148,8 @@ impl Parser<'_> {
             let name = &self.src[start..open];
             let args = &self.src[open + 1..close];
             crate::script::parse_def(self.c, &format!("{name}({args})"))?
+        } else if let Some(corner) = crate::kernel::views::nested_corner(self.c, text) {
+            corner?
         } else {
             crate::script::parse_def(self.c, text)?
         };

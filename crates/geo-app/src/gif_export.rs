@@ -14,6 +14,7 @@ use eframe::egui::{self, pos2, vec2, Rect};
 use geo_app_core::animation_export::{self, Dialog, Frames, Job, Progress};
 use geo_app_core::app::App;
 use geo_app_core::text::{self, Label};
+use geo_app_core::views::ViewId;
 use geo_app_core::workbench::Workbench;
 use geo_kernel::Value;
 use std::fs::File;
@@ -129,6 +130,8 @@ pub(crate) struct GifJob {
     label: String,
     frames: Frames,
     total: usize,
+    /// The view the pictures are of.
+    of: ViewId,
     renderer: ViewRenderer,
     encoder: Option<Encoder<BufWriter<File>>>,
     part: PathBuf,
@@ -192,6 +195,7 @@ impl GifJob {
         let mut job = GifJob {
             label: label.to_owned(),
             total: frames.len(),
+            of: app.view_at(),
             frames,
             renderer: ViewRenderer::new(view, area),
             encoder: None,
@@ -236,10 +240,12 @@ impl Job for GifJob {
             .id(&self.label)
             .ok_or_else(|| format!("„{}” już nie istnieje.", self.label))?;
         app.wb.set_export_frame(id, value);
+        app.turn_to(self.of);
         if let Some(camera) = app.take_script_view() {
             app.camera = Some(camera);
         }
         let frame = self.renderer.render(app);
+        app.follow_active_view();
         if let Some(encoder) = &mut self.encoder {
             encoder.add(frame).map_err(|e| e.to_string())?;
         }

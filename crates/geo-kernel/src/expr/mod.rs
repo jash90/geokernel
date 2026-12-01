@@ -3015,6 +3015,14 @@ pub(crate) fn nodes_of(e: &Entry) -> &[Node] {
     &e.nodes
 }
 
+/// Whether a command in the expression reads a graphics window.
+pub(crate) fn reads_view(c: &Construction, d: ExprDef) -> bool {
+    entry(c, d)
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::Cmd(def, _) if crate::kernel::views::reads_view(def)))
+}
+
 /// The root node index of an entry.
 pub(crate) fn root_of(e: &Entry) -> u32 {
     e.root

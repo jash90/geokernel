@@ -173,6 +173,8 @@ pub struct Document {
     pub items: Vec<Item>,
     pub cas_rows: Vec<SavedCasRow>,
     pub cas_visible: Option<bool>,
+    pub layout: Option<crate::layout::Layout>,
+    pub second_view: Option<crate::export::View>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
     pub protocol: crate::protocol::ProtocolSettings,
     pub options: crate::options::Options,
@@ -269,7 +271,7 @@ pub(crate) fn bad(e: impl std::fmt::Display) -> ImportError {
 }
 
 /// The value of attribute `name`, with entities resolved.
-fn attr(e: &BytesStart, name: &str) -> Result<Option<String>, ImportError> {
+pub(crate) fn attr(e: &BytesStart, name: &str) -> Result<Option<String>, ImportError> {
     // No duplicate check: it is quadratic in the number of attributes.
     for a in e.attributes().with_checks(false) {
         let a = a.map_err(bad)?;
@@ -825,6 +827,11 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 continue;
             }
             let child_depth = depth.saturating_sub(usize::from(!empty));
+            if name == "view" && views_depth.is_some() && views_depth == Some(child_depth) {
+                if let Some(layout) = &mut doc.layout {
+                    layout.read_panel(e)?;
+                }
+            }
             if !in_construction {
                 collector.visit(&mut doc.options, child_depth, e)?;
             }
@@ -940,11 +947,22 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     if !perspective_seen || attr(e, "id")?.as_deref() == Some("tmp") {
                         perspective_seen = true;
                         doc.cas_visible = None;
+                        doc.layout = Some(Default::default());
                         doc.protocol.visible = None;
                         if let Some(view) = &mut doc.spreadsheet_view {
                             view.visible = None;
                         }
                         perspective_depth = Some(depth);
+                    }
+                }
+                "toolbar" | "input" | "dockBar" if perspective_depth == Some(child_depth) => {
+                    if let Some(layout) = &mut doc.layout {
+                        layout.read_bar(&name, e)?;
+                    }
+                }
+                "pane" if perspective_depth.is_some() => {
+                    if let Some(layout) = &mut doc.layout {
+                        layout.read_pane(e)?;
                     }
                 }
                 "views" if !empty && perspective_depth == depth.checked_sub(1) => {
@@ -983,7 +1001,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                         .filter(|v| *v > 0);
                 }
                 "euclidianView"
-                    if !in_construction && !empty && doc.function_path_bounds.is_none() =>
+                    if !in_construction
+                        && !empty
+                        && (doc.function_path_bounds.is_none() || doc.second_view.is_none()) =>
                 {
                     view = Some(SavedView::default());
                 }
@@ -1437,7 +1457,13 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 "perspective" if perspective_depth == Some(depth + 1) => perspective_depth = None,
                 "gui" => in_gui = false,
                 "euclidianView" => {
-                    if let Some(view) = view.take().filter(|v| !v.second) {
+                    let view = view.take();
+                    if let Some(view) = view.as_ref().filter(|v| v.second) {
+                        doc.second_view = doc.second_view.or(view.file_view());
+                    }
+                    if let Some(view) =
+                        view.filter(|v| !v.second && doc.function_path_bounds.is_none())
+                    {
                         doc.view = view.file_view();
                         doc.function_path_bounds = (|| {
                             let (width, xzero, scale) = (view.width?, view.x?, view.sx?);

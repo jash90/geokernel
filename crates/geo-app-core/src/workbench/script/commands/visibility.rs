@@ -11,6 +11,7 @@
 
 use super::style::MAX_LAYER;
 use super::{argument_error, count_error, Command};
+use crate::views::ViewId;
 use crate::workbench::Workbench;
 use geo_kernel::Id;
 
@@ -79,16 +80,21 @@ fn set_visible_in_view(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let target = w.target(target)?;
     let view = w.number_argument(view)? as i32;
     let shown = w.boolean_argument(shown)?;
-    match (target, view) {
-        (Some(id), 1) => {
-            w.set_shown(id, shown);
-            w.fire_update(&[id]);
-            Ok(())
+    let graphics = match view {
+        1 => ViewId::First,
+        2 => ViewId::Second,
+        // The 3D view does not exist.
+        -1 if target.is_some() => return Err(format!("there is no view {view}")),
+        _ => return Ok(()),
+    };
+    if let Some(id) = target {
+        if shown {
+            w.set_shown(id, true);
         }
-        // The second view and the 3D view do not exist.
-        (Some(_), 2 | -1) => Err(format!("there is no view {view}")),
-        _ => Ok(()),
+        w.put_in_view(id, graphics, shown);
+        w.fire_update(&[id]);
     }
+    Ok(())
 }
 
 impl Workbench {

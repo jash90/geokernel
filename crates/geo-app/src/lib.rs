@@ -35,6 +35,7 @@ mod theme;
 mod tool_icons;
 mod toolbar;
 mod trace;
+mod views;
 
 #[cfg(test)]
 mod animation_tests;

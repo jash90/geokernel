@@ -126,14 +126,6 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                 assert!(press(&mut app, row.chord));
                 assert!(app.focus_input);
             }
-            ToggleProtocol => {
-                assert!(press(&mut app, row.chord));
-                assert!(app.protocol_open());
-                app.toggle_spreadsheet_view();
-                assert!(app.show_spreadsheet && !app.protocol_open());
-                assert!(press(&mut app, row.chord) && press(&mut app, row.chord));
-                assert!(!app.protocol_open() && !app.show_spreadsheet);
-            }
             NextAlgebraStyle => {
                 for style in ["0", "1", "2", "3"] {
                     assert!(press(&mut app, row.chord));
@@ -187,17 +179,12 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                 assert!(press(&mut app, row.chord));
                 assert_eq!(app.key_zoom.unwrap() > 1.0, action == ZoomIn);
             }
-            ToggleCas | ToggleSpreadsheet => {
+            TogglePanel(panel) => {
+                let shown = app.shows_panel(panel);
                 assert!(press(&mut app, row.chord));
-                assert_eq!(app.show_cas, action == ToggleCas);
-                assert_eq!(app.show_spreadsheet, action == ToggleSpreadsheet);
+                assert_eq!(app.shows_panel(panel), !shown);
                 assert!(press(&mut app, row.chord));
-                assert!(!app.show_cas && !app.show_spreadsheet);
-            }
-            ShowAlgebra => {
-                app.show_cas = true;
-                assert!(press(&mut app, row.chord));
-                assert!(!app.show_cas);
+                assert_eq!(app.shows_panel(panel), shown);
             }
             // The window runs it (`ui_tests`).
             Save => assert_eq!(super::action(row.chord, false), Some(Save)),

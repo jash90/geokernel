@@ -294,6 +294,11 @@ impl Options {
         true
     }
 
+    /// Replaces the section `to` by the section `from` of `other`.
+    pub fn copy_section(&mut self, other: &Options, from: Section, to: Section) {
+        self.sections[to as usize] = other.sections[from as usize].clone();
+    }
+
     /// Takes every option back to what a document without options has.
     pub fn clear(&mut self, section: Section) {
         self.sections[section as usize].0.clear();
