@@ -23,3 +23,6 @@ cu = Curve(w, w^2, w, 0, 1)
 al = Angle((1, 0), (0, 0), (0, 1))
 W = CircularSector(A, B, (0, 3))
 pl = PolyLine(A, B, (0, 3))
+b = true
+lo = Locus(Midpoint(A, P), P)
+mv(x, y) = x y

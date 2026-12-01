@@ -7,7 +7,7 @@
 
 //! Canvas text layout is independent of the view and reused across pans.
 
-use super::{Scene, LABEL_FONT};
+use super::{label_font, Scene};
 use crate::geom::ToCore;
 use crate::interact::ViewTransform;
 use crate::latex::{self, FormulaCache};
@@ -96,7 +96,7 @@ pub(super) fn paint(
     // pixel scale or font cache changed, so old atlas coordinates may be stale.
     let marker = painter.layout_no_wrap(
         String::new(),
-        FontId::proportional(LABEL_FONT),
+        FontId::proportional(label_font()),
         Color32::PLACEHOLDER,
     );
     if cache.generation != scene.generation
@@ -121,9 +121,9 @@ pub(super) fn paint(
             let entry = cache
                 .entries
                 .entry(id)
-                .or_insert_with(|| Layout::new(painter, caption, LABEL_FONT, false));
+                .or_insert_with(|| Layout::new(painter, caption, label_font(), false));
             if entry.galley.text() != caption {
-                *entry = Layout::new(painter, caption, LABEL_FONT, false);
+                *entry = Layout::new(painter, caption, label_font(), false);
             }
             let at = rect.min + eframe::egui::vec2(x, y + 15.0 - entry.galley.size().y / 2.0);
             painter.galley(at, entry.galley.clone(), color(id));
@@ -151,7 +151,7 @@ pub(super) fn paint(
         {
             continue;
         }
-        let size = style.drawing_size(LABEL_FONT);
+        let size = style.drawing_size(label_font());
         let (at, size, plain, formula) = if style.latex {
             let cache = formulas.get_or_insert_with(|| FormulaCache::new(painter));
             let formula = cache.get(

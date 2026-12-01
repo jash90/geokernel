@@ -729,10 +729,16 @@ impl Writer<'_> {
         if self.c.is_animating() {
             self.xml.val("startAnimation", "true")?;
         }
-        // Object scripts are kept as data by the application.
-        self.xml
-            .buffer
-            .push_str("</kernel>\n<scripting blocked=\"true\" disabled=\"true\"/>\n");
+        self.xml.buffer.push_str("</kernel>\n");
+        // `App.getScriptingXML`
+        let settings = &self.presentation.settings;
+        self.xml.tag(
+            "scripting",
+            &[
+                ("blocked", flag(settings.scripting_blocked)),
+                ("disabled", flag(settings.scripting_disabled)),
+            ],
+        )?;
         Ok(())
     }
 

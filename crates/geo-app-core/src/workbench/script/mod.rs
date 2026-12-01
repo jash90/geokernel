@@ -142,6 +142,8 @@ pub(crate) struct Scripting {
     consent: Consent,
     /// `App.blockUpdateScripts`.
     block_updates: bool,
+    /// `App.scriptingDisabled`, from the file: no script runs.
+    disabled: bool,
     run: Option<Run>,
     /// The events of a window frame that holds object ids: they run when
     /// the frame is done ([`Workbench::run_deferred_scripts`]).
@@ -402,6 +404,17 @@ impl Workbench {
         }
     }
 
+    /// The flags of `<scripting>` a file brought (`startScriptingElement`).
+    pub(crate) fn take_scripting_flags(&mut self, blocked: bool, disabled: bool) {
+        self.scripting.block_updates = blocked;
+        self.scripting.disabled = disabled;
+    }
+
+    /// The flags of `<scripting>` a saved file has (`App.getScriptingXML`).
+    pub(crate) fn scripting_flags(&self) -> (bool, bool) {
+        (self.scripting.block_updates, self.scripting.disabled)
+    }
+
     /// Whether the document has scripts that the user allowed.
     pub(crate) fn scripts_run(&self) -> bool {
         self.scripting.consent == Consent::Allowed && self.construction.has_ggbscripts()
@@ -588,7 +601,8 @@ impl Workbench {
 
     /// Delivers an event to the script of `target` (`GeoScriptRunner.sendEvent`).
     fn dispatch(&mut self, event: Event, target: &str, argument: Option<&str>, always: bool) {
-        if self.scripting.consent != Consent::Allowed {
+        // `GeoScriptRunner.sendEvent`
+        if self.scripting.consent != Consent::Allowed || self.scripting.disabled {
             return;
         }
         // `GeoElement.setScript` keeps no click script of these objects.

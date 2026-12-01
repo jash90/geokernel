@@ -36,11 +36,31 @@ pub const CURVE_WIDTH: f32 = 2.5;
 
 pub(crate) fn line_width(c: &Construction, id: Id, default: f32) -> f32 {
     let thickness = f32::from(c.drawing_style(id).line_thickness);
-    default * (thickness / f32::from(DrawingStyle::GRAPHICS_THICKNESS))
+    default * (thickness / f32::from(DrawingStyle::GRAPHICS_THICKNESS)) * LINE_SCALE.get()
+}
+
+thread_local! {
+    /// How much thicker the lines of the view being painted are drawn.
+    static LINE_SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+/// Draws the lines `scale` times as thick until the guard is dropped.
+pub(crate) fn scale_lines(scale: f32) -> impl Drop {
+    struct Restore(f32);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            LINE_SCALE.set(self.0);
+        }
+    }
+    Restore(LINE_SCALE.replace(scale))
 }
 /// The chords each cubic piece of a pen stroke is drawn with.
 const STROKE_STEPS: usize = 16;
-const LABEL_FONT: f32 = 16.0;
+/// The size of the labels and the base of the texts: the font size of the
+/// document (`EuclidianView.fontPoint`).
+fn label_font() -> f32 {
+    crate::describe::font_size()
+}
 
 pub(crate) mod appearance;
 pub(crate) mod charts;
@@ -548,7 +568,7 @@ fn paint_layer<'c>(
                 Cow::Borrowed(c.label(id)),
                 (
                     f64::from(local.x.trunc()),
-                    f64::from(local.y.trunc() + LABEL_FONT),
+                    f64::from(local.y.trunc() + label_font()),
                 ),
                 col,
                 Align2::LEFT_BOTTOM,
@@ -1273,7 +1293,7 @@ fn paint_layer<'c>(
                     widget.left_center() + vec2(6.0, 0.0),
                     Align2::LEFT_CENTER,
                     c.input_box_text(id),
-                    FontId::proportional(LABEL_FONT),
+                    FontId::proportional(label_font()),
                     color(id),
                 );
             }
@@ -1318,7 +1338,7 @@ fn paint_layer<'c>(
                         let formula = cache.get(
                             painter,
                             source,
-                            LABEL_FONT,
+                            label_font(),
                             geo_latex::Style::Display,
                             geo_latex::Face::default(),
                         );
@@ -1330,7 +1350,7 @@ fn paint_layer<'c>(
                                 anchor,
                                 Align2::LEFT_CENTER,
                                 caption.as_ref(),
-                                FontId::proportional(LABEL_FONT),
+                                FontId::proportional(label_font()),
                                 col,
                             )
                             .width()
@@ -1354,7 +1374,7 @@ fn paint_layer<'c>(
             .filter(|&id| matches!(c.value(id), Value::Text | Value::InputBox));
         text::paint(painter, rect, c, t, texts, color, scene);
     }
-    let font = FontId::proportional(LABEL_FONT);
+    let font = FontId::proportional(label_font());
     let mut rects = scene.label_rects.map(RefCell::borrow_mut);
     for (id, text, (sx, sy), color, align) in labels {
         if !c.drawing_style(id).show_label {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::geom::ToEgui;
 use geo_app_core::defaults;
 use geo_app_core::options::{Dialog, Opt, Page};
 use geo_app_core::preferences::{Preferences, Store};
@@ -413,4 +414,172 @@ fn the_algebra_view_sorts_and_leaves_out_what_the_options_say() {
     h.get_by_label("Cofnij zmianę").click();
     h.run();
     assert_eq!(row(&h), both);
+}
+
+/// Where the world point `(x, y)` is drawn now.
+fn drawn(h: &Harness<'_, App>, x: f64, y: f64) -> Pos2 {
+    let (rect, t) = h.state().view.unwrap();
+    let (sx, sy) = t.world_to_screen(x, y);
+    rect.min.egui() + egui::vec2(sx as f32, sy as f32)
+}
+
+#[test]
+fn automatic_labels_follow_the_algebra_view() {
+    let mut h = harness("");
+    let shown = |h: &Harness<'_, App>, label: &str| {
+        let wb = &h.state().wb;
+        let id = wb.construction().id(label).unwrap();
+        wb.property_value(id, Field::ShowLabel)
+    };
+    h.state_mut().tool.set_tool(Tool::Point);
+    click(&mut h, world(0.0, 0.0));
+    assert_eq!(labels(&h), ["A"]);
+    assert_eq!(shown(&h, "A"), "true");
+    h.state_mut().toggle_panel(geo_app_core::dock::ALGEBRA);
+    h.run();
+    assert!(!h.state().shows_panel(geo_app_core::dock::ALGEBRA));
+    let at = drawn(&h, 1.0, 1.0);
+    click(&mut h, at);
+    assert_eq!(labels(&h), ["A", "B"]);
+    assert_eq!(shown(&h, "B"), "false");
+    // a choice other than automatic does not look at the view
+    open(&mut h, Page::Document);
+    choose(&mut h, "Etykiety nowych obiektów", "Wszystkie nowe obiekty");
+    h.state_mut().options = None;
+    h.run();
+    let at = drawn(&h, 2.0, 1.0);
+    click(&mut h, at);
+    assert_eq!(shown(&h, "C"), "true");
+}
+
+#[test]
+fn the_field_of_a_free_angle_is_in_the_unit_of_the_document() {
+    let mut h = harness("α = 30°\n");
+    let field_texts = |h: &Harness<'_, App>| canvas_texts(h).join("|");
+    assert!(field_texts(&h).contains("30°"), "{}", field_texts(&h));
+    open(&mut h, Page::Document);
+    choose(&mut h, "Jednostka kąta", "Radiany");
+    h.state_mut().options = None;
+    h.run();
+    assert!(field_texts(&h).contains("0.52 rad"), "{}", field_texts(&h));
+    let typed = |h: &mut Harness<'_, App>, text: &str| {
+        h.get_by_label("Wartość α").click();
+        h.run();
+        h.key_press_modifiers(Modifiers::COMMAND, egui::Key::A);
+        h.run();
+        h.get_by_label("Wartość α").type_text(text);
+        h.run();
+        h.key_press(egui::Key::Enter);
+        h.run();
+        let wb = &h.state().wb;
+        match wb.construction().value(wb.construction().id("α").unwrap()) {
+            geo_kernel::Value::Number(v) => v,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert!((typed(&mut h, "1") - 1.0).abs() < 1e-12);
+    open(&mut h, Page::Document);
+    choose(&mut h, "Jednostka kąta", "Stopnie, minuty, sekundy");
+    h.state_mut().options = None;
+    h.run();
+    assert!(
+        field_texts(&h).contains("57°17'44.81\""),
+        "{}",
+        field_texts(&h)
+    );
+    let dms = typed(&mut h, "10°30'");
+    assert!((dms - 10.5f64.to_radians()).abs() < 1e-12, "{dms}");
+}
+
+/// The sizes of the painted texts, by their text.
+fn text_sizes(h: &Harness<'_, App>) -> Vec<(String, f32)> {
+    h.output()
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(text) => {
+                let size = text.galley.job.sections.first()?.format.font_id.size;
+                Some((text.galley.text().to_owned(), size))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn labels_texts_and_axis_numbers_follow_the_font_size() {
+    let mut h = harness("A = (1, 1)\ntxt = Text(\"hello\", (2, 2))\n");
+    // the drawing is painted after the algebra view
+    let size = |h: &Harness<'_, App>, text: &str| {
+        text_sizes(h)
+            .into_iter()
+            .rfind(|(shown, _)| shown == text)
+            .map(|(_, size)| size)
+    };
+    assert_eq!(h.state().wb.option_value(Opt::FontSize), "2");
+    assert_eq!(size(&h, "A"), Some(16.0));
+    assert_eq!(size(&h, "hello"), Some(16.0));
+    assert_eq!(size(&h, "2"), Some(16.0));
+    open(&mut h, Page::Document);
+    choose(&mut h, "Rozmiar czcionki", "32");
+    h.state_mut().options = None;
+    h.run();
+    assert_eq!(size(&h, "A"), Some(32.0));
+    assert_eq!(size(&h, "hello"), Some(32.0));
+    assert_eq!(size(&h, "2"), Some(32.0));
+    // the size is written to the file and read back
+    let bytes = h.state().wb.export_ggb(None).unwrap();
+    let mut wb = Workbench::default();
+    wb.load_bytes(&bytes, "font.ggb").unwrap();
+    assert_eq!(wb.option_value(Opt::FontSize), "7");
+}
+
+/// The widest stroke of a line painted in the last frame.
+fn widest_line(h: &Harness<'_, App>) -> f32 {
+    h.output()
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { stroke, .. } => Some(stroke.width),
+            egui::Shape::Path(path) => Some(path.stroke.width),
+            _ => None,
+        })
+        .fold(0.0, f32::max)
+}
+
+#[test]
+fn lines_get_thicker_with_the_zoom_when_the_file_says_so() {
+    let mut widths = Vec::new();
+    for scaled in ["", r#" lineThicknessScaled="true""#] {
+        let mut h = harness("");
+        let file = format!(
+            r#"<geogebra><euclidianView>
+              <size width="800" height="600"/>
+              <coordSystem xZero="400" yZero="300" scale="100"/>
+              <evSettings axes="false" grid="false"{scaled}/>
+            </euclidianView><construction>
+              <element type="point" label="A"><coords x="-1" y="0" z="1"/></element>
+              <element type="point" label="B"><coords x="1" y="0" z="1"/></element>
+              <command name="Segment"><input a0="A" a1="B"/><output a0="s"/></command>
+              <element type="segment" label="s"><lineStyle thickness="5" type="0"/></element>
+            </construction></geogebra>"#
+        );
+        h.state_mut()
+            .wb
+            .load_bytes(file.as_bytes(), "zoomed.ggb")
+            .unwrap();
+        h.state_mut().view_request = Some(crate::app::ViewRequest::Initial);
+        h.run();
+        let xscale = h.state().view.unwrap().1.xscale() as f32;
+        widths.push((widest_line(&h), xscale));
+    }
+    let [(plain, _), (scaled, xscale)] = widths[..] else {
+        unreachable!()
+    };
+    assert_eq!(plain, 2.5);
+    assert!(
+        (scaled - plain * xscale / 50.0).abs() < 1e-3,
+        "{scaled} at {xscale}"
+    );
+    assert!(scaled > plain);
 }

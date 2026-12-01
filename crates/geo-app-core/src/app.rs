@@ -379,6 +379,12 @@ impl App {
             .spreadsheet_view()
             .and_then(|view| view.visible)
             .unwrap_or(false);
+        // `ViewMenuApplicationD.initItems`: shown on start when the program
+        // says so
+        let keyboard = Keyboard {
+            open: wb.option_value(crate::options::Opt::KeyboardShow) == "true",
+            ..Keyboard::default()
+        };
         App {
             spreadsheet_document_generation: wb.document_generation,
             views: crate::view_state::ViewStates::at(wb.view_at()),
@@ -421,7 +427,7 @@ impl App {
             focus_point_definition: false,
             input_cursor: 0,
             cursor_request: None,
-            keyboard: Keyboard::default(),
+            keyboard,
             style_bar: false,
             properties: None,
             options: None,

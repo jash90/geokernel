@@ -294,6 +294,9 @@ fn the_texts_of_the_dialogs_take_the_chosen_size() {
     assert_eq!(size(&h), 24.0);
     option(&mut h, Opt::GuiFontSize, "0");
     assert_eq!(size(&h), 16.0);
+    // without a size of its own the window takes that of the document
+    option(&mut h, Opt::FontSize, "5");
+    assert_eq!(size(&h), 24.0);
 }
 
 #[test]

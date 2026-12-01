@@ -189,6 +189,8 @@ pub struct Workbench {
     in_script_group: bool,
     /// The scripts of the document (`script`).
     scripting: script::Scripting,
+    /// The window does not show the algebra view (`defaults::labeling`).
+    algebra_hidden: bool,
 }
 
 impl Workbench {
@@ -1861,6 +1863,8 @@ mod fill_tests;
 mod images;
 pub mod keys;
 mod options;
+#[cfg(test)]
+mod options_tests;
 mod pen_trace;
 mod properties;
 mod protocol;

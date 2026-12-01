@@ -41,6 +41,9 @@ fn new_objects_take_the_styles_the_reference_gives_them() {
     // the turn of the colours of functions belongs to the program: the
     // reference has it from the file before
     let mut wb = Workbench::default();
+    // the headless reference has no algebra view, which automatic labels
+    // follow
+    wb.set_algebra_shown(false);
     for name in names() {
         let file = format!("{name}.ggb");
         wb.load_bytes(&std::fs::read(directory().join(&file)).unwrap(), &file)
@@ -83,12 +86,8 @@ fn new_objects_take_the_styles_the_reference_gives_them() {
             check(Field::Color, color());
             check(Field::PointSize, text("pointSize", "val"));
             check(Field::Layer, text("layer", "val"));
-            // automatic labels follow the algebra view, which the reference
-            // has not open here
-            if !name.ends_with("-0") {
-                check(Field::ShowLabel, Some(made["labelVisible"].to_string()));
-                check(Field::LabelMode, text("labelMode", "val"));
-            }
+            check(Field::ShowLabel, Some(made["labelVisible"].to_string()));
+            check(Field::LabelMode, text("labelMode", "val"));
             let line = |key| attribute(xml, "lineStyle", key);
             check(Field::Thickness, line("thickness").map(str::to_owned));
             check(
@@ -102,5 +101,29 @@ fn new_objects_take_the_styles_the_reference_gives_them() {
         }
     }
     assert!(differences.is_empty(), "{}", differences.join("\n"));
-    assert!(compared > 1000, "{compared} values compared");
+    assert!(compared >= 1690, "{compared} values compared");
+}
+
+/// `App.getScriptingXML`: a document is written with the scripting flags it
+/// was read with.
+#[test]
+fn the_scripting_flags_are_written_as_the_reference_writes_them() {
+    let tag = |xml: &str| {
+        let start = xml.find("<scripting ").expect("a scripting tag");
+        xml[start..start + xml[start..].find("/>").unwrap()].to_owned()
+    };
+    let mut flagged = 0;
+    for name in names() {
+        let file = format!("{name}.ggb");
+        let mut wb = Workbench::default();
+        wb.load_bytes(&std::fs::read(directory().join(&file)).unwrap(), &file)
+            .unwrap();
+        let saved = geo_import::archive::extract_xml(&wb.export_ggb(None).unwrap())
+            .unwrap()
+            .into_owned();
+        let expected = tag(snapshot(&name)["document"].as_str().unwrap());
+        assert_eq!(tag(&saved), expected, "{name}");
+        flagged += usize::from(expected.contains("\"true\""));
+    }
+    assert_eq!(flagged, 2);
 }

@@ -187,6 +187,11 @@ pub struct Settings {
     /// Whether the file was saved while its animation ran
     /// (`<startAnimation>`), which the reference starts again on load.
     pub start_animation: bool,
+    /// `<scripting blocked>`: the update scripts do not run
+    /// (`App.setBlockUpdateScripts`).
+    pub scripting_blocked: bool,
+    /// `<scripting disabled>`: no script runs (`App.setScriptingDisabled`).
+    pub scripting_disabled: bool,
 }
 
 /// Why a file could not be read at all.

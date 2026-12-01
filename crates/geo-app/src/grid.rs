@@ -16,6 +16,8 @@ use eframe::egui::{Shape, Stroke, TextFormat, Vec2};
 use geo_app_core::app::Decor;
 use geo_app_core::options::{Axis, Plane};
 
+/// The size of the axis numbers at the default font size of 16 points; they
+/// follow the font size of the document (`EuclidianView.initFontCoords`).
 const TICK_FONT: f32 = 16.0;
 
 /// Lines closer than this many pixels are not drawn, nor are dots, dashes
@@ -257,12 +259,13 @@ pub fn paint(
     }
     let [x_axis, y_axis] = plane.shown_axes();
     let text = color(plane.axes_color, theme::TICK_TEXT);
-    let font = FontId::proportional(TICK_FONT);
+    let tick_font = TICK_FONT * crate::describe::font_size() / 16.0;
+    let font = FontId::proportional(tick_font);
     let galley_of = |s: String| painter.layout_no_wrap(s, font.clone(), text);
     // The x axis lies at the height `cross` of its own, the y axis too.
     let (ox, oy) = t.world_to_screen(plane.axes[1].cross, plane.axes[0].cross);
     let ay = if plane.axes[0].stick {
-        h - f64::from(TICK_FONT) - 8.0
+        h - f64::from(tick_font) - 8.0
     } else {
         oy
     };

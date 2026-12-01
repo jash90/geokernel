@@ -22,11 +22,18 @@ enum Action {
     RestorePreferences,
 }
 
-/// The size of the texts of the menus and dialogs, when one was chosen.
+/// The size of the texts of the menus and dialogs: the chosen one, or else
+/// the font size of the document (`FontSettings.getGuiFontSizeSafe`).
 pub(crate) fn gui_font_size(app: &App) -> Option<f32> {
     let chosen = Opt::GuiFontSize.code(app.wb.options_for(Opt::GuiFontSize));
     let size = GUI_FONTS.get(chosen)?.parse::<f32>().ok()?;
-    (size > 0.0).then_some(size)
+    let size = if size > 0.0 {
+        size
+    } else {
+        f32::from(Opt::FontSize.size(app.wb.options()))
+    };
+    // the size of the theme
+    (size != 16.0).then_some(size)
 }
 
 pub(crate) fn show(app: &mut App, root: &Ui) {

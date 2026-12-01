@@ -159,6 +159,7 @@ impl Workbench {
             coordinates: Opt::Coordinates.code(&self.options) as u8,
             algebra: Opt::AlgebraStyle.code(&self.options) as u8,
             right_angle: Opt::RightAngle.code(&self.options) as u8,
+            font_size: Opt::FontSize.size(&self.options),
         }
     }
 

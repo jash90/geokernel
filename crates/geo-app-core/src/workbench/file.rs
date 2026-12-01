@@ -65,6 +65,10 @@ impl Workbench {
             )
             .map_err(|e| format!("{name}: {e}"))?;
             self.cas = crate::cas::Table::from_file(&self.construction, imported.cas_rows);
+            self.take_scripting_flags(
+                imported.settings.scripting_blocked,
+                imported.settings.scripting_disabled,
+            );
             self.file_settings = imported.settings;
             self.file_import_losses = (imported.skipped.len(), imported.mismatched.len());
             self.file_object_styles = super::FileObjectStyles::new(
@@ -180,7 +184,11 @@ impl Workbench {
             second_view: view
                 .filter(|_| self.view_at() == ViewId::Second)
                 .or_else(|| self.saved_view(ViewId::Second)),
-            settings: self.file_settings.clone(),
+            settings: geo_import::Settings {
+                scripting_blocked: self.scripting_flags().0,
+                scripting_disabled: self.scripting_flags().1,
+                ..self.file_settings.clone()
+            },
             cas_visible: self.file_cas_visible,
             spreadsheet_view: self.file_spreadsheet_view.clone(),
             protocol: self.saved_protocol_settings(),

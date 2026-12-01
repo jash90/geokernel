@@ -566,16 +566,17 @@ fn paint_value(
         theme::TEXT,
     );
     if let Some(n) = row.free_number {
-        // An angle is edited in degrees.
-        let shown = if row.angle { n.to_degrees() } else { n };
-        let mut v = shown;
-        let speed = (shown.abs() * 0.01).max(0.01);
+        let mut v = n;
+        let speed = (n.abs() * 0.01).max(0.01);
         let r = Rect::from_min_size(
             Pos2::new(head_pos.x + head_width + 8.0, head_y - 13.0),
             vec2(84.0, 26.0),
         );
-        let drag = egui::DragValue::new(&mut v).speed(speed).max_decimals(2);
-        let drag = if row.angle { drag.suffix("°") } else { drag };
+        let drag = if row.angle {
+            angle_drag(&mut v)
+        } else {
+            egui::DragValue::new(&mut v).speed(speed).max_decimals(2)
+        };
         // In a child of the row that does not move the row's cursor: the
         // next row starts where this one ends, as the skipped rows are
         // counted. Its id is the object's, so the field keeps its focus and
@@ -603,7 +604,7 @@ fn paint_value(
             actions.number_drag = Some(false);
         }
         if response.changed() {
-            actions.set_number = Some((row.id, if row.angle { v.to_radians() } else { v }));
+            actions.set_number = Some((row.id, v));
         }
     }
     if let Some(value) = &row.value {
@@ -625,6 +626,21 @@ fn paint_value(
     }
 
     keep
+}
+
+/// The field of a free angle: the value in radians, written and typed in
+/// the unit of the document (`Kernel.angleUnit`).
+fn angle_drag(value: &mut f64) -> egui::DragValue<'_> {
+    use geo_app_core::describe;
+    let step = if describe::angle_unit() == 1 {
+        (value.abs() * 0.01).max(0.01)
+    } else {
+        (value.to_degrees().abs() * 0.01).max(0.01).to_radians()
+    };
+    egui::DragValue::new(value)
+        .speed(step)
+        .custom_formatter(|v, _| describe::degrees(v))
+        .custom_parser(describe::parse_angle)
 }
 
 fn paint_control(
@@ -672,22 +688,20 @@ fn paint_control(
             match target.map(|id| (id, c.value(id))) {
                 Some((id, Value::Number(value))) if c.def(id).is_free() => {
                     let angle = c.kind(id) == Kind::Angle;
-                    let mut number = if angle { value.to_degrees() } else { value };
-                    let response = field
-                        .add(egui::DragValue::new(&mut number).suffix(if angle {
-                            "°"
-                        } else {
-                            ""
-                        }))
-                        .labelled_by(field_label.id);
+                    let mut number = value;
+                    let drag = if angle {
+                        angle_drag(&mut number)
+                    } else {
+                        egui::DragValue::new(&mut number)
+                    };
+                    let response = field.add(drag).labelled_by(field_label.id);
                     if response.drag_started() {
                         actions.number_drag = Some(true);
                     } else if response.drag_stopped() {
                         actions.number_drag = Some(false);
                     }
                     if response.changed() {
-                        actions.set_number =
-                            Some((id, if angle { number.to_radians() } else { number }));
+                        actions.set_number = Some((id, number));
                     }
                     response
                 }

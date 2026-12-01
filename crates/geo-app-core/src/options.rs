@@ -191,7 +191,7 @@ options! {
         Choice(&["Automatycznie", "Wszystkie nowe obiekty", "Bez nowych obiektów", "Tylko nowe punkty", "Według stylów domyślnych"]),
         Plain(Gui, "labelingStyle", None, "val"), "0";
     FontSize, Document, "Rozmiar czcionki", Choice(FONTS),
-        Coded(Gui, "font", None, "size", FONTS), "0";
+        Coded(Gui, "font", None, "size", FONTS), "2";
     PointCapturing, Document, "Przyciąganie punktów",
         Choice(&["Wyłączone", "Do siatki", "Tylko punkty siatki", "Automatycznie"]),
         Plain(View, "evSettings", None, "pointCapturing"), "3";
@@ -429,6 +429,14 @@ impl Opt {
             YDistance | YCross | YStick => Some(1),
             _ => None,
         }
+    }
+
+    /// The size in points of an option of sizes (`Opt::FontSize`).
+    pub fn size(self, options: &Options) -> u8 {
+        FONTS
+            .get(self.code(options))
+            .and_then(|size| size.parse().ok())
+            .unwrap_or(16)
     }
 
     /// Whether `options` say what the option is.
@@ -785,6 +793,8 @@ pub struct Plane<'a> {
     pub grid_bold: bool,
     /// The ratio `yscale : xscale`, if it is locked.
     pub ratio: Option<f64>,
+    /// Lines get thicker as the view is zoomed in (`lineThicknessScaled`).
+    pub line_scaled: bool,
 }
 
 impl<'a> Plane<'a> {
@@ -847,6 +857,7 @@ impl<'a> Plane<'a> {
                 .and_then(|v| v.parse::<f64>().ok())
                 .filter(|v| v.is_finite() && (1e-9..=1e9).contains(v)),
             grid_bold: get("evSettings", "gridIsBold") == Some("true"),
+            line_scaled: get("evSettings", "lineThicknessScaled") == Some("true"),
         };
         if plane.grid == 2 {
             // `EuclidianView.isLockedAxesRatio`
@@ -871,6 +882,17 @@ pub(crate) fn complete_grid(options: &mut Options, scales: [f64; 2]) {
 }
 
 impl Plane<'_> {
+    /// How much thicker lines are drawn at the x scale `xscale`
+    /// (`Drawable.updateStrokes`).
+    pub fn line_scale(&self, xscale: f64) -> f32 {
+        const SCALE_STANDARD: f64 = 50.0;
+        if self.line_scaled && xscale.is_finite() && xscale > 0.0 {
+            (xscale / SCALE_STANDARD).clamp(1e-3, 1e3) as f32
+        } else {
+            1.0
+        }
+    }
+
     /// Which axes are drawn while the axes are shown at all.
     pub fn shown_axes(&self) -> [bool; 2] {
         let shown = [self.axes[0].show, self.axes[1].show];

@@ -42,6 +42,9 @@ LINES = [
     "al = Angle((1, 0), (0, 0), (0, 1))",
     "W = CircularSector(A, B, (0, 3))",
     "pl = PolyLine(A, B, (0, 3))",
+    "b = true",
+    "lo = Locus(Midpoint(A, P), P)",
+    "mv(x, y) = x y",
 ]
 
 
@@ -63,7 +66,7 @@ def edit(defaults, kind, old, new, regex=False):
 
 
 changed = factory
-for kind in (10, 11, 12, 13, 14, 20, 21, 23, 25, 30, 40, 41, 52, 60, 70, 100, 120, 130):
+for kind in (10, 11, 12, 13, 14, 20, 21, 23, 25, 30, 40, 41, 52, 60, 65, 70, 80, 100, 120, 130):
     changed = edit(
         changed, kind, r'<objColor r="\d+" g="\d+" b="\d+"',
         f'<objColor r="{kind}" g="1" b="2"', regex=True)
@@ -121,3 +124,9 @@ for tag, block in (("euclidianView", VIEW), ("kernel", KERNEL), ("gui", GUI), ("
     options, count = re.subn(rf"<{tag}>.*?</{tag}>", lambda _: block, options, count=1, flags=re.S)
     assert count == 1, tag
 write("options", factory, 3, [], options)
+
+# == the scripting flags a document brings along and the reference writes back
+for name, flags in (("scripting-0", 'blocked="true" disabled="false"'), ("scripting-1", 'blocked="false" disabled="true"')):
+    scripting, count = re.subn(r"<scripting [^>]*/>", f"<scripting {flags}/>", document)
+    assert count == 1, name
+    write(name, factory, 3, [], scripting)
