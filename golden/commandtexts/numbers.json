@@ -1,0 +1,219 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandtexts-numbers-001",
+      "group": "commandtexts",
+      "script": [
+        "L = {3, 1, 2}",
+        "a = Element(L, 2)",
+        "b = IndexOf(2, L)",
+        "c = Length(L)",
+        "d = Product(L)",
+        "e1 = Min(1, L(1))",
+        "f = Sum({1, 2, L(1)})",
+        "g = Sequence(k^2, k, 1, L(1))",
+        "tva = Text(a)",
+        "tda = Text(a, false)",
+        "tla = FormulaText(a)",
+        "tna = FormulaText(a, false, true)",
+        "tvb = Text(b)",
+        "tdb = Text(b, false)",
+        "tlb = FormulaText(b)",
+        "tnb = FormulaText(b, false, true)",
+        "tvc = Text(c)",
+        "tdc = Text(c, false)",
+        "tlc = FormulaText(c)",
+        "tnc = FormulaText(c, false, true)",
+        "tvd = Text(d)",
+        "tdd = Text(d, false)",
+        "tld = FormulaText(d)",
+        "tnd = FormulaText(d, false, true)",
+        "tve1 = Text(e1)",
+        "tde1 = Text(e1, false)",
+        "tle1 = FormulaText(e1)",
+        "tne1 = FormulaText(e1, false, true)",
+        "tvf = Text(f)",
+        "tdf = Text(f, false)",
+        "tlf = FormulaText(f)",
+        "tnf = FormulaText(f, false, true)",
+        "tvg = Text(g)",
+        "tdg = Text(g, false)",
+        "tlg = FormulaText(g)",
+        "tng = FormulaText(g, false, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "L = {4, 2, 3}" }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "c": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 },
+          "e1": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 6.0 },
+          "g": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 9.0 }
+            ]
+          },
+          "tva": { "type": "text", "defined": true, "text": "1" },
+          "tda": { "type": "text", "defined": true, "text": "Element(L, 2)" },
+          "tla": { "type": "text", "defined": true, "text": "1" },
+          "tna": { "type": "text", "defined": true, "text": "a\\, = \\,Element\\left(L, 2 \\right)" },
+          "tvb": { "type": "text", "defined": true, "text": "3" },
+          "tdb": { "type": "text", "defined": true, "text": "IndexOf(2, L)" },
+          "tlb": { "type": "text", "defined": true, "text": "3" },
+          "tnb": { "type": "text", "defined": true, "text": "b\\, = \\,IndexOf\\left(2, L \\right)" },
+          "tvc": { "type": "text", "defined": true, "text": "3" },
+          "tdc": { "type": "text", "defined": true, "text": "Length(L)" },
+          "tlc": { "type": "text", "defined": true, "text": "3" },
+          "tnc": { "type": "text", "defined": true, "text": "c\\, = \\,Length\\left(L \\right)" },
+          "tvd": { "type": "text", "defined": true, "text": "6" },
+          "tdd": { "type": "text", "defined": true, "text": "Product(L)" },
+          "tld": { "type": "text", "defined": true, "text": "6" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\, = \\,Product\\left(L \\right)" },
+          "tve1": { "type": "text", "defined": true, "text": "1" },
+          "tde1": { "type": "text", "defined": true, "text": "Min(1, L(1))" },
+          "tle1": { "type": "text", "defined": true, "text": "1" },
+          "tne1": { "type": "text", "defined": true, "text": "e1\\, = \\,Min\\left(1, L\\left(1 \\right) \\right)" },
+          "tvf": { "type": "text", "defined": true, "text": "6" },
+          "tdf": { "type": "text", "defined": true, "text": "Sum({1, 2, L(1)})" },
+          "tlf": { "type": "text", "defined": true, "text": "6" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\, = \\,Sum\\left(\\left\\{1,\\;2,\\;L\\left(1 \\right)\\right\\} \\right)" },
+          "tvg": { "type": "text", "defined": true, "text": "{1, 4, 9}" },
+          "tdg": { "type": "text", "defined": true, "text": "Sequence(k², k, 1, L(1))" },
+          "tlg": { "type": "text", "defined": true, "text": "\\left\\{1,\\;4,\\;9\\right\\}" },
+          "tng": { "type": "text", "defined": true, "text": "g\\, = \\,Sequence\\left(k^{2}, k, 1, L\\left(1 \\right) \\right)" }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "c": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 },
+          "e1": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 6.0 },
+          "g": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 9.0 }
+            ]
+          },
+          "tva": { "type": "text", "defined": true, "text": "1" },
+          "tda": { "type": "text", "defined": true, "text": "Element(L, 2)" },
+          "tla": { "type": "text", "defined": true, "text": "1" },
+          "tna": { "type": "text", "defined": true, "text": "a\\, = \\,Element\\left(L, 2 \\right)" },
+          "tvb": { "type": "text", "defined": true, "text": "3" },
+          "tdb": { "type": "text", "defined": true, "text": "IndexOf(2, L)" },
+          "tlb": { "type": "text", "defined": true, "text": "3" },
+          "tnb": { "type": "text", "defined": true, "text": "b\\, = \\,IndexOf\\left(2, L \\right)" },
+          "tvc": { "type": "text", "defined": true, "text": "3" },
+          "tdc": { "type": "text", "defined": true, "text": "Length(L)" },
+          "tlc": { "type": "text", "defined": true, "text": "3" },
+          "tnc": { "type": "text", "defined": true, "text": "c\\, = \\,Length\\left(L \\right)" },
+          "tvd": { "type": "text", "defined": true, "text": "6" },
+          "tdd": { "type": "text", "defined": true, "text": "Product(L)" },
+          "tld": { "type": "text", "defined": true, "text": "6" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\, = \\,Product\\left(L \\right)" },
+          "tve1": { "type": "text", "defined": true, "text": "1" },
+          "tde1": { "type": "text", "defined": true, "text": "Min(1, L(1))" },
+          "tle1": { "type": "text", "defined": true, "text": "1" },
+          "tne1": { "type": "text", "defined": true, "text": "e1\\, = \\,Min\\left(1, L\\left(1 \\right) \\right)" },
+          "tvf": { "type": "text", "defined": true, "text": "6" },
+          "tdf": { "type": "text", "defined": true, "text": "Sum({1, 2, L(1)})" },
+          "tlf": { "type": "text", "defined": true, "text": "6" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\, = \\,Sum\\left(\\left\\{1,\\;2,\\;L\\left(1 \\right)\\right\\} \\right)" },
+          "tvg": { "type": "text", "defined": true, "text": "{1, 4, 9}" },
+          "tdg": { "type": "text", "defined": true, "text": "Sequence(k², k, 1, L(1))" },
+          "tlg": { "type": "text", "defined": true, "text": "\\left\\{1,\\;4,\\;9\\right\\}" },
+          "tng": { "type": "text", "defined": true, "text": "g\\, = \\,Sequence\\left(k^{2}, k, 1, L\\left(1 \\right) \\right)" }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 24.0 },
+          "e1": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 7.0 },
+          "g": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 9.0 },
+              { "type": "number", "defined": true, "value": 16.0 }
+            ]
+          },
+          "tva": { "type": "text", "defined": true, "text": "2" },
+          "tda": { "type": "text", "defined": true, "text": "Element(L, 2)" },
+          "tla": { "type": "text", "defined": true, "text": "2" },
+          "tna": { "type": "text", "defined": true, "text": "a\\, = \\,Element\\left(L, 2 \\right)" },
+          "tvb": { "type": "text", "defined": true, "text": "2" },
+          "tdb": { "type": "text", "defined": true, "text": "IndexOf(2, L)" },
+          "tlb": { "type": "text", "defined": true, "text": "2" },
+          "tnb": { "type": "text", "defined": true, "text": "b\\, = \\,IndexOf\\left(2, L \\right)" },
+          "tvc": { "type": "text", "defined": true, "text": "3" },
+          "tdc": { "type": "text", "defined": true, "text": "Length(L)" },
+          "tlc": { "type": "text", "defined": true, "text": "3" },
+          "tnc": { "type": "text", "defined": true, "text": "c\\, = \\,Length\\left(L \\right)" },
+          "tvd": { "type": "text", "defined": true, "text": "24" },
+          "tdd": { "type": "text", "defined": true, "text": "Product(L)" },
+          "tld": { "type": "text", "defined": true, "text": "24" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\, = \\,Product\\left(L \\right)" },
+          "tve1": { "type": "text", "defined": true, "text": "1" },
+          "tde1": { "type": "text", "defined": true, "text": "Min(1, L(1))" },
+          "tle1": { "type": "text", "defined": true, "text": "1" },
+          "tne1": { "type": "text", "defined": true, "text": "e1\\, = \\,Min\\left(1, L\\left(1 \\right) \\right)" },
+          "tvf": { "type": "text", "defined": true, "text": "7" },
+          "tdf": { "type": "text", "defined": true, "text": "Sum({1, 2, L(1)})" },
+          "tlf": { "type": "text", "defined": true, "text": "7" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\, = \\,Sum\\left(\\left\\{1,\\;2,\\;L\\left(1 \\right)\\right\\} \\right)" },
+          "tvg": { "type": "text", "defined": true, "text": "{1, 4, 9, 16}" },
+          "tdg": { "type": "text", "defined": true, "text": "Sequence(k², k, 1, L(1))" },
+          "tlg": { "type": "text", "defined": true, "text": "\\left\\{1,\\;4,\\;9,\\;16\\right\\}" },
+          "tng": { "type": "text", "defined": true, "text": "g\\, = \\,Sequence\\left(k^{2}, k, 1, L\\left(1 \\right) \\right)" }
+        }
+      ]
+    }
+  ]
+}

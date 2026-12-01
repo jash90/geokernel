@@ -208,7 +208,7 @@ pub(crate) fn define(
                     .or_else(|| {
                         let label = format!("\0chart_arg{}", c.len());
                         if kind == Kind::Function {
-                            expr::define_function(c, &label, arg, false).ok()
+                            expr::define_function(c, &label, arg, "x").ok()
                         } else {
                             expr::argument_object(c, arg, &label, kind)
                                 .then(|| c.id(&label))

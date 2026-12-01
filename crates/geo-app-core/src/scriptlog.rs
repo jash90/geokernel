@@ -37,6 +37,7 @@
 //! Undo, redo and native file reloads record a checkpoint for vertex helpers
 //! affected by the edits since the previous checkpoint.
 
+use crate::bound::Bound;
 use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
@@ -448,7 +449,11 @@ fn defined_labels(line: &str) -> impl Iterator<Item = &str> {
         .map_or("", str::trim);
     let lhs = match lhs.strip_prefix('{').and_then(|l| l.strip_suffix('}')) {
         Some(list) => list,
-        None => lhs.strip_suffix("(x)").map_or(lhs, str::trim_end),
+        // the variables of a function name no objects
+        None => match lhs.strip_suffix(')').and_then(|lhs| lhs.split_once('(')) {
+            Some((name, _)) => name.trim_end(),
+            None => lhs,
+        },
     };
     lhs.split(',').map(str::trim).filter(|l| !l.is_empty())
 }
@@ -486,6 +491,7 @@ fn rename_words(text: &str, from: &str, to: &str) -> String {
         return text.to_owned();
     }
     let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
+    let bound = Bound::new(text);
     let mut out = String::with_capacity(text.len());
     let (mut quoted, mut escaped) = (false, false);
     let mut at = 0;
@@ -504,6 +510,7 @@ fn rename_words(text: &str, from: &str, to: &str) -> String {
             && text[at..].starts_with(from)
             && text[..at].chars().next_back().is_none_or(boundary)
             && text[after..].chars().next().is_none_or(boundary)
+            && !bound.binds(from, at)
         {
             out.push_str(to);
             at = after;
@@ -630,7 +637,9 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
 }
 
 fn uses_removed_object(entry: &Entry, gone: &BTreeSet<String>) -> bool {
-    tokens(&entry.line).any(|token| gone.contains(token))
+    Bound::new(&entry.line)
+        .free_tokens()
+        .any(|token| gone.contains(token))
         || geo_kernel::script::image::corner_sources(entry.rhs())
             .any(|source| tokens(&source).any(|token| gone.contains(token)))
 }
@@ -1575,7 +1584,7 @@ impl Log {
                         let label = label.as_str();
                         if broken.get(label) == Some(&at) {
                             let current = active[label].1;
-                            let ready = tokens(current.rhs()).all(|token| {
+                            let ready = Bound::new(&current.line).free_tokens().all(|token| {
                                 token == label
                                     || born.contains(token)
                                     || c.id(token).is_none_or(|id| id.index() >= c.len())
@@ -1652,6 +1661,9 @@ impl Log {
         let mut ops = Chain::default();
         for op in self.ops.items() {
             ops.push(match op {
+                Op::Define(entry) if Bound::new(&entry.line).captures(from, to) => {
+                    return Err(format!("`{to}` is a variable in `{}`", entry.line));
+                }
                 Op::Define(entry) => Op::Define(Entry {
                     labels: entry.labels.iter().map(|l| name(l)).collect(),
                     line: rename_words(&entry.line, from, to),

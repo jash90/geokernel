@@ -633,7 +633,7 @@ pub(super) fn list_type(
         ListOp::Element(Some(_)) if elem == Elem::Complex => Ty::Complex,
         ListOp::Element(Some(Kind::Point | Kind::Vector)) => Ty::Vec,
         ListOp::Element(Some(Kind::Number)) => Ty::Num(0),
-        // a curve, a function, a polygon or a polyline copied from a list
+        // a curve, a function, a polygon, a polyline, an arc or a sector copied from a list
         // (`AlgoListElement` keeps the class of the element)
         ListOp::Element(Some(kind)) if crate::expr::list::is_element_object(kind) => Ty::Object,
         ListOp::Element(None) if elem == Elem::Object => Ty::Object,

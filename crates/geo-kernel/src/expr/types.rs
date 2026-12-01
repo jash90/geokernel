@@ -119,6 +119,40 @@ fn check_in(
             }
         }
     }
+    // `AlgebraProcessor.processExpressionNode`: a tree with the imaginary
+    // unit forces complex arithmetic (`ExpressionNode.forceComplexArithmetic`)
+    // on the operations its root reaches through other operations and
+    // function applications. A list element, a command argument or an `If`
+    // branch is a root of its own, and a function's tree is never forced.
+    let mut imaginary = vec![false; n];
+    for i in 0..n {
+        imaginary[i] = matches!(nodes[i], Node::Imaginary)
+            || super::children(&nodes[i]).any(|child| imaginary[child as usize]);
+    }
+    let function = (0..n).any(|i| reachable[i] && matches!(nodes[i], Node::Var | Node::VarY));
+    let mut forced = vec![false; n];
+    forced[root as usize] = imaginary[root as usize] && !function;
+    for i in (0..n).rev() {
+        if function || !reachable[i] {
+            continue;
+        }
+        match nodes[i] {
+            Node::Un(_, a) | Node::Apply(_, a) => forced[a as usize] |= forced[i],
+            Node::Bin(op, a, b) if !op.is_command() => {
+                forced[a as usize] |= forced[i];
+                forced[b as usize] |= forced[i];
+            }
+            Node::Apply2(_, a, b) => {
+                forced[a as usize] |= forced[i];
+                forced[b as usize] |= forced[i];
+            }
+            node => {
+                for child in super::children(&node) {
+                    forced[child as usize] |= imaginary[child as usize];
+                }
+            }
+        }
+    }
     let mut line_operands = vec![false; n];
     for node in nodes {
         if let Node::Bin(op, a, b) = *node {
@@ -161,8 +195,22 @@ fn check_in(
             continue;
         }
         type_node(c, nodes, &mut state, i as u32)?;
+        if forced[i] && real_to_complex(nodes[i], &state.tys) {
+            // `Operation.isRealToComplex` of a number: `wrapComplex`
+            state.tys[i] = Ty::Complex;
+        }
     }
     Ok((state.tys, state.depth, state.cost, state.vars))
+}
+
+/// `Operation.isRealToComplex` (`sqrt`, `nroot`, `asin` and `acos`) of a
+/// number: under forced complex arithmetic the number is a complex one.
+pub(super) fn real_to_complex(node: Node, tys: &[Ty]) -> bool {
+    match node {
+        Node::Un(Un::Sqrt | Un::Asin | Un::AsinD | Un::Acos | Un::AcosD, a)
+        | Node::Bin(Bin::RootPow, a, _) => matches!(tys[a as usize], Ty::Num(_)),
+        _ => false,
+    }
 }
 
 /// The first node of the subtree of `root` (its children come before it).
@@ -377,6 +425,13 @@ fn type_node(
                 (_, t) => t,
             };
             let (ta, tb) = (operand(a), operand(b));
+            // `CmdMod` and `CmdDiv` take two numbers or two polynomials,
+            // never a list
+            if matches!(op, Bin::Mod | Bin::IntDiv)
+                && (matches!(ta, Ty::List(_)) || matches!(tb, Ty::List(_)))
+            {
+                return Err("the command takes two numbers".into());
+            }
             let simple = |t: Ty| matches!(t, Ty::Num(_) | Ty::Vec | Ty::Bool | Ty::Object);
             // Polygons, polylines, arcs and sectors are number values in the
             // reference (area or length), which `==` compares before their

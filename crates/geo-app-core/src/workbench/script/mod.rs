@@ -977,9 +977,10 @@ impl Workbench {
             (Kind::Function, Arg::Object(source)) => {
                 // The function is entered again as its own definition.
                 let name = self.construction.label(*source).to_owned();
+                let variable = self.construction.function_variable(*source).unwrap_or("x");
                 match self.definition(&name) {
                     Some(rhs) if !rhs.starts_with('$') && !rhs.contains('(') => {
-                        format!("{label}(x) = {rhs}")
+                        format!("{label}({variable}) = {rhs}")
                     }
                     _ => return Err(format!("`{name}` cannot be entered again as a function")),
                 }

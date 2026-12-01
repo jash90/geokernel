@@ -697,11 +697,11 @@ pub(super) fn object_kind(kind: Kind) -> bool {
 
 /// The kinds a list element of which an object copies (`AlgoListElement`
 /// makes its element a copy of the selected one): a curve, a function, a
-/// polygon or a polyline.
+/// polygon, a polyline, an arc or a sector.
 pub(crate) fn is_element_object(kind: Kind) -> bool {
     matches!(
         kind,
-        Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine
+        Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
     )
 }
 

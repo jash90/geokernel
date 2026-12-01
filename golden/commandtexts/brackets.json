@@ -1,0 +1,145 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandtexts-brackets-001",
+      "group": "commandtexts",
+      "script": [
+        "a = 2",
+        "q1 = Sequence[k^2, k, 1, a]",
+        "q2 = Min[a, 3]",
+        "q3 = Sum[{1, 2, a}]",
+        "A = (1, 2)",
+        "B = Midpoint[A, (3, 4)]",
+        "f(x) = sin[a x]",
+        "q4 = sqrt[a]",
+        "q7 = Min[Max[1, a], 5]",
+        "q8 = Max(Min[a, 2], 5) + 1",
+        "q9 = Min[a, 2] + 1",
+        "t1 = Text(q1, false)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 3.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "q1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "q2": { "type": "number", "defined": true, "value": 2.0 },
+          "q3": { "type": "number", "defined": true, "value": 5.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.2879033166650653],
+              [-4.0, -0.9893582466233818],
+              [-2.0, 0.7568024953079282],
+              [-1.0, -0.9092974268256817],
+              [-0.5, -0.8414709848078965],
+              [0.0, 0.0],
+              [0.5, 0.8414709848078965],
+              [1.0, 0.9092974268256817],
+              [2.0, -0.7568024953079282],
+              [4.0, 0.9893582466233818],
+              [8.0, -0.2879033166650653]
+            ]
+          },
+          "q4": { "type": "number", "defined": true, "value": 1.4142135623730951 },
+          "q7": { "type": "number", "defined": true, "value": 2.0 },
+          "q8": { "type": "number", "defined": true, "value": 6.0 },
+          "q9": { "type": "number", "defined": true, "value": 3.0 },
+          "t1": { "type": "text", "defined": true, "text": "Sequence(k², k, 1, a)" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "q1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 9.0 }
+            ]
+          },
+          "q2": { "type": "number", "defined": true, "value": 3.0 },
+          "q3": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.9055783620066239],
+              [-4.0, 0.5365729180004349],
+              [-2.0, 0.27941549819892586],
+              [-1.0, -0.1411200080598672],
+              [-0.5, -0.9974949866040544],
+              [0.0, 0.0],
+              [0.5, 0.9974949866040544],
+              [1.0, 0.1411200080598672],
+              [2.0, -0.27941549819892586],
+              [4.0, -0.5365729180004349],
+              [8.0, -0.9055783620066239]
+            ]
+          },
+          "q4": { "type": "number", "defined": true, "value": 1.7320508075688772 },
+          "q7": { "type": "number", "defined": true, "value": 3.0 },
+          "q8": { "type": "number", "defined": true, "value": 6.0 },
+          "q9": { "type": "number", "defined": true, "value": 3.0 },
+          "t1": { "type": "text", "defined": true, "text": "Sequence(k², k, 1, a)" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "q1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 9.0 }
+            ]
+          },
+          "q2": { "type": "number", "defined": true, "value": 3.0 },
+          "q3": { "type": "number", "defined": true, "value": 6.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.9055783620066239],
+              [-4.0, 0.5365729180004349],
+              [-2.0, 0.27941549819892586],
+              [-1.0, -0.1411200080598672],
+              [-0.5, -0.9974949866040544],
+              [0.0, 0.0],
+              [0.5, 0.9974949866040544],
+              [1.0, 0.1411200080598672],
+              [2.0, -0.27941549819892586],
+              [4.0, -0.5365729180004349],
+              [8.0, -0.9055783620066239]
+            ]
+          },
+          "q4": { "type": "number", "defined": true, "value": 1.7320508075688772 },
+          "q7": { "type": "number", "defined": true, "value": 3.0 },
+          "q8": { "type": "number", "defined": true, "value": 6.0 },
+          "q9": { "type": "number", "defined": true, "value": 3.0 },
+          "t1": { "type": "text", "defined": true, "text": "Sequence(k², k, 1, a)" }
+        }
+      ]
+    }
+  ]
+}

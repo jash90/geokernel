@@ -10,6 +10,7 @@
 pub mod animation_export;
 pub mod app;
 pub mod arc;
+mod bound;
 pub mod camera;
 pub mod cas;
 pub mod commands;

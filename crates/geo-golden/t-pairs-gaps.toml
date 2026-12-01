@@ -113,7 +113,7 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:210"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `g6(t)` is not a valid object name"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
@@ -179,19 +179,19 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:255"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(r)` is not a valid object name"
+reason = "the kernel refuses the input: a function cannot give a list"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:259"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(r)` is not a valid object name"
+reason = "the kernel refuses the input: a function cannot give a list"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:263"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(r)` is not a valid object name"
+reason = "the kernel refuses the input: a function cannot give a list"
 mismatches = ["step"]
 
 [[gap]]
@@ -365,7 +365,7 @@ mismatches = ["ff"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:408"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `gg(a,b)` is not a valid object name"
+reason = "the kernel refuses the input: a system function must give a number"
 mismatches = ["step"]
 
 [[gap]]
@@ -397,12 +397,6 @@ id = "arithmetic/ArithmeticTest.java:420"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `1 < x + x < 2`"
 mismatches = ["p4"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:453"
-category = "incomplete-context"
-reason = "Undefined does not match `6ί` (expected a value, kernel is undefined)"
-mismatches = ["z_{1}"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:481"
@@ -988,8 +982,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1238"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
+category = "unsupported-command"
+reason = "the kernel refuses the input: unknown command `circle`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2109,18 +2103,6 @@ reason = "Number(3.0) does not match `NaN` (expected undefined, kernel has a val
 mismatches = ["intervalMax"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2723"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2724"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2729"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `MeanX`"
@@ -2675,8 +2657,8 @@ mismatches = ["loc"]
 [[gap]]
 id = "commands/CommandsTest.java:3264"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `[`"
-mismatches = ["step"]
+reason = "Number(399996.0) does not match `0` (values differ)"
+mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3282"
@@ -2909,8 +2891,8 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:355"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(θ)` is not a valid object name"
-mismatches = ["step"]
+reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `sin(θ)`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3552"
@@ -2993,7 +2975,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:358"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(θ)` is not a valid object name"
+reason = "the kernel refuses the input: unknown object `sinθ`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3035,13 +3017,13 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:361"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(t)` is not a valid object name"
-mismatches = ["step"]
+reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `sin(t)`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:362"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(t)` is not a valid object name"
+reason = "the kernel refuses the input: unknown object `sint`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3162,30 +3144,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:3787"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `Sample`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3798"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3799"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3804"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3805"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `[`"
 mismatches = ["step"]
 
 [[gap]]
@@ -5423,7 +5381,7 @@ mismatches = ["step"]
 [[gap]]
 id = "geos/GeoInputBoxLinkedGeoTest.java:881"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `f(w)` is not a valid object name"
+reason = "the kernel refuses the input: a function must give a number or a boolean"
 mismatches = ["step"]
 
 [[gap]]

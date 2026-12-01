@@ -1,0 +1,228 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandtexts-arclists-001",
+      "group": "commandtexts",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 0)",
+        "C = (0, 1)",
+        "ar = CircularArc(A, B, C)",
+        "L = {ar}",
+        "e = Element(L, 1)",
+        "tve = Text(e)",
+        "tde = Text(e, false)",
+        "tle = FormulaText(e)",
+        "tne = FormulaText(e, false, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 2.0, "y": 0.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "ar": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 1.5707963267948966,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 1.5707963267948966,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.0,
+                "end": 1.5707963267948966,
+                "arc_length": 1.5707963267948966,
+                "area": 0.2853981633974483,
+                "midpoint": [0.0, 0.0],
+                "half_axes": [1.0, 1.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          },
+          "e": {
+            "type": "arc",
+            "defined": true,
+            "value": 1.5707963267948966,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 0.0,
+            "area": 0.2853981633974483,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "tve": { "type": "text", "defined": true, "text": "1.57" },
+          "tde": { "type": "text", "defined": true, "text": "Element(L, 1)" },
+          "tle": { "type": "text", "defined": true, "text": "1.57" },
+          "tne": { "type": "text", "defined": true, "text": "e\\, = \\,Element\\left(L, 1 \\right)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "ar": {
+            "type": "arc",
+            "defined": true,
+            "value": 3.141592653589793,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 3.141592653589793,
+            "area": 1.1415926535897931,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 3.141592653589793,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.0,
+                "end": 1.5707963267948966,
+                "arc_length": 3.141592653589793,
+                "area": 1.1415926535897931,
+                "midpoint": [0.0, 0.0],
+                "half_axes": [2.0, 2.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          },
+          "e": {
+            "type": "arc",
+            "defined": true,
+            "value": 3.141592653589793,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 0.0,
+            "area": 1.1415926535897931,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "tve": { "type": "text", "defined": true, "text": "π" },
+          "tde": { "type": "text", "defined": true, "text": "Element(L, 1)" },
+          "tle": { "type": "text", "defined": true, "text": "\\pi " },
+          "tne": { "type": "text", "defined": true, "text": "e\\, = \\,Element\\left(L, 1 \\right)" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "ar": {
+            "type": "arc",
+            "defined": true,
+            "value": 3.141592653589793,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 3.141592653589793,
+            "area": 1.1415926535897931,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "arc",
+                "defined": true,
+                "value": 3.141592653589793,
+                "conic_type": "circle",
+                "orientation": "positive",
+                "start": 0.0,
+                "end": 1.5707963267948966,
+                "arc_length": 3.141592653589793,
+                "area": 1.1415926535897931,
+                "midpoint": [0.0, 0.0],
+                "half_axes": [2.0, 2.0],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          },
+          "e": {
+            "type": "arc",
+            "defined": true,
+            "value": 3.141592653589793,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 0.0,
+            "area": 1.1415926535897931,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "tve": { "type": "text", "defined": true, "text": "π" },
+          "tde": { "type": "text", "defined": true, "text": "Element(L, 1)" },
+          "tle": { "type": "text", "defined": true, "text": "\\pi " },
+          "tne": { "type": "text", "defined": true, "text": "e\\, = \\,Element\\left(L, 1 \\right)" }
+        }
+      ]
+    }
+  ]
+}

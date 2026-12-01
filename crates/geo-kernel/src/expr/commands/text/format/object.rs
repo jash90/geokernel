@@ -42,6 +42,21 @@ impl Construction {
         format.object_value(&ctx, id)
     }
 
+    /// The name the variable of the function `id` prints as; the names of
+    /// several are `u, v`.
+    pub fn function_variable(&self, id: Id) -> Option<&str> {
+        match (self.kind(id), self.def(id)) {
+            (Kind::Function, _) => {
+                Some(expr::function_object_entry(self, id).map_or("x", |e| e.variable(self)))
+            }
+            (Kind::FunctionNVar, Def::Expr(def)) => match expr::entry(self, def).variable(self) {
+                "x" => Some("x, y"),
+                names => Some(names),
+            },
+            _ => None,
+        }
+    }
+
     /// The body of a function's tree in LaTeX, without its variables.
     fn function_body(&self, entry: &Entry) -> Option<String> {
         let meter = Lists::new(Vec::new());
@@ -60,13 +75,9 @@ impl Construction {
                     _ => expr::entry(self, def),
                 };
                 let body = self.function_body(entry)?;
-                let variables = if def.kind() == Kind::FunctionNVar {
-                    "x,y"
-                } else {
-                    entry
-                        .curve_parameter
-                        .as_deref()
-                        .unwrap_or(if entry.function_of_y { "y" } else { "x" })
+                let variables = match self.function_variable(id) {
+                    Some("x, y") | None => "x,y".into(),
+                    Some(names) => names.replace(", ", ","),
                 };
                 Some(format!(
                     r"{}\left({variables}\right) = {body}",
@@ -79,8 +90,9 @@ impl Construction {
                 let entry = expr::function_object_entry(self, id)?;
                 let body = self.function_body(entry)?;
                 Some(format!(
-                    r"{}\left(x \right) = {body}",
-                    Format::label(self.label(id), true)
+                    r"{}\left({} \right) = {body}",
+                    Format::label(self.label(id), true),
+                    entry.variable(self)
                 ))
             }
             _ if self.kind(id) == Kind::List => {

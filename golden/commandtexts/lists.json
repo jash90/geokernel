@@ -1,0 +1,618 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandtexts-lists-001",
+      "group": "commandtexts",
+      "script": [
+        "L = {3, 1, 2}",
+        "a = First(L, 2)",
+        "b = Sort(L)",
+        "c = Reverse(L)",
+        "d = Join(L, {4})",
+        "e1 = Union(L, {4})",
+        "h = Unique({1, 1, L(3)})",
+        "k = Take(L, 1, 2)",
+        "m = Append(L, 5)",
+        "o = Intersection(L, {1})",
+        "p = Insert(7, L, 2)",
+        "q = Frequency({1, 1, L(3)})",
+        "r = OrdinalRank(L)",
+        "s = Last(L)",
+        "tva = Text(a)",
+        "tda = Text(a, false)",
+        "tla = FormulaText(a)",
+        "tna = FormulaText(a, false, true)",
+        "tvb = Text(b)",
+        "tdb = Text(b, false)",
+        "tlb = FormulaText(b)",
+        "tnb = FormulaText(b, false, true)",
+        "tvc = Text(c)",
+        "tdc = Text(c, false)",
+        "tlc = FormulaText(c)",
+        "tnc = FormulaText(c, false, true)",
+        "tvd = Text(d)",
+        "tdd = Text(d, false)",
+        "tld = FormulaText(d)",
+        "tnd = FormulaText(d, false, true)",
+        "tve1 = Text(e1)",
+        "tde1 = Text(e1, false)",
+        "tle1 = FormulaText(e1)",
+        "tne1 = FormulaText(e1, false, true)",
+        "tvh = Text(h)",
+        "tdh = Text(h, false)",
+        "tlh = FormulaText(h)",
+        "tnh = FormulaText(h, false, true)",
+        "tvk = Text(k)",
+        "tdk = Text(k, false)",
+        "tlk = FormulaText(k)",
+        "tnk = FormulaText(k, false, true)",
+        "tvm = Text(m)",
+        "tdm = Text(m, false)",
+        "tlm = FormulaText(m)",
+        "tnm = FormulaText(m, false, true)",
+        "tvo = Text(o)",
+        "tdo = Text(o, false)",
+        "tlo = FormulaText(o)",
+        "tno = FormulaText(o, false, true)",
+        "tvp = Text(p)",
+        "tdp = Text(p, false)",
+        "tlp = FormulaText(p)",
+        "tnp = FormulaText(p, false, true)",
+        "tvq = Text(q)",
+        "tdq = Text(q, false)",
+        "tlq = FormulaText(q)",
+        "tnq = FormulaText(q, false, true)",
+        "tvr = Text(r)",
+        "tdr = Text(r, false)",
+        "tlr = FormulaText(r)",
+        "tnr = FormulaText(r, false, true)",
+        "tvs = Text(s)",
+        "tds = Text(s, false)",
+        "tls = FormulaText(s)",
+        "tns = FormulaText(s, false, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "reload_ggb" },
+        { "action": "redefine", "line": "L = {5, 4, 6, 4}" }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "c": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "e1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "h": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "tva": { "type": "text", "defined": true, "text": "{3, 1}" },
+          "tda": { "type": "text", "defined": true, "text": "First(L, 2)" },
+          "tla": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1\\right\\}" },
+          "tna": { "type": "text", "defined": true, "text": "a\\, = \\,First\\left(L, 2 \\right)" },
+          "tvb": { "type": "text", "defined": true, "text": "{1, 2, 3}" },
+          "tdb": { "type": "text", "defined": true, "text": "Sort(L)" },
+          "tlb": { "type": "text", "defined": true, "text": "\\left\\{1,\\;2,\\;3\\right\\}" },
+          "tnb": { "type": "text", "defined": true, "text": "b\\, = \\,Sort\\left(L \\right)" },
+          "tvc": { "type": "text", "defined": true, "text": "{2, 1, 3}" },
+          "tdc": { "type": "text", "defined": true, "text": "Reverse(L)" },
+          "tlc": { "type": "text", "defined": true, "text": "\\left\\{2,\\;1,\\;3\\right\\}" },
+          "tnc": { "type": "text", "defined": true, "text": "c\\, = \\,Reverse\\left(L \\right)" },
+          "tvd": { "type": "text", "defined": true, "text": "{3, 1, 2, 4}" },
+          "tdd": { "type": "text", "defined": true, "text": "Join({L, {4}})" },
+          "tld": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2,\\;4\\right\\}" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\, = \\,Join\\left(\\left\\{L, \\left\\{4\\right\\}\\right\\} \\right)" },
+          "tve1": { "type": "text", "defined": true, "text": "{3, 1, 2, 4}" },
+          "tde1": { "type": "text", "defined": true, "text": "Union(L, {4})" },
+          "tle1": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2,\\;4\\right\\}" },
+          "tne1": { "type": "text", "defined": true, "text": "e1\\, = \\,Union\\left(L, \\left\\{4\\right\\} \\right)" },
+          "tvh": { "type": "text", "defined": true, "text": "{1, 2}" },
+          "tdh": { "type": "text", "defined": true, "text": "Unique({1, 1, L(3)})" },
+          "tlh": { "type": "text", "defined": true, "text": "\\left\\{1,\\;2\\right\\}" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\, = \\,Unique\\left(\\left\\{1,\\;1,\\;L\\left(3 \\right)\\right\\} \\right)" },
+          "tvk": { "type": "text", "defined": true, "text": "{3, 1}" },
+          "tdk": { "type": "text", "defined": true, "text": "Take(L, 1, 2)" },
+          "tlk": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1\\right\\}" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\, = \\,Take\\left(L, 1, 2 \\right)" },
+          "tvm": { "type": "text", "defined": true, "text": "{3, 1, 2, 5}" },
+          "tdm": { "type": "text", "defined": true, "text": "Append(L, 5)" },
+          "tlm": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2,\\;5\\right\\}" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\, = \\,Append\\left(L, 5 \\right)" },
+          "tvo": { "type": "text", "defined": true, "text": "{1}" },
+          "tdo": { "type": "text", "defined": true, "text": "Intersection(L, {1})" },
+          "tlo": { "type": "text", "defined": true, "text": "\\left\\{1\\right\\}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\, = \\,Intersection\\left(L, \\left\\{1\\right\\} \\right)" },
+          "tvp": { "type": "text", "defined": true, "text": "{3, 7, 1, 2}" },
+          "tdp": { "type": "text", "defined": true, "text": "Insert(7, L, 2)" },
+          "tlp": { "type": "text", "defined": true, "text": "\\left\\{3,\\;7,\\;1,\\;2\\right\\}" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\, = \\,Insert\\left(7, L, 2 \\right)" },
+          "tvq": { "type": "text", "defined": true, "text": "{2, 1}" },
+          "tdq": { "type": "text", "defined": true, "text": "Frequency({1, 1, L(3)})" },
+          "tlq": { "type": "text", "defined": true, "text": "\\left\\{2,\\;1\\right\\}" },
+          "tnq": { "type": "text", "defined": true, "text": "q\\, = \\,Frequency\\left(\\left\\{1,\\;1,\\;L\\left(3 \\right)\\right\\} \\right)" },
+          "tvr": { "type": "text", "defined": true, "text": "{3, 1, 2}" },
+          "tdr": { "type": "text", "defined": true, "text": "OrdinalRank(L)" },
+          "tlr": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2\\right\\}" },
+          "tnr": { "type": "text", "defined": true, "text": "r\\, = \\,OrdinalRank\\left(L \\right)" },
+          "tvs": { "type": "text", "defined": true, "text": "{2}" },
+          "tds": { "type": "text", "defined": true, "text": "Last(L)" },
+          "tls": { "type": "text", "defined": true, "text": "\\left\\{2\\right\\}" },
+          "tns": { "type": "text", "defined": true, "text": "s\\, = \\,Last\\left(L \\right)" }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "b": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "c": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "e1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "h": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "tva": { "type": "text", "defined": true, "text": "{3, 1}" },
+          "tda": { "type": "text", "defined": true, "text": "First(L, 2)" },
+          "tla": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1\\right\\}" },
+          "tna": { "type": "text", "defined": true, "text": "a\\, = \\,First\\left(L, 2 \\right)" },
+          "tvb": { "type": "text", "defined": true, "text": "{1, 2, 3}" },
+          "tdb": { "type": "text", "defined": true, "text": "Sort(L)" },
+          "tlb": { "type": "text", "defined": true, "text": "\\left\\{1,\\;2,\\;3\\right\\}" },
+          "tnb": { "type": "text", "defined": true, "text": "b\\, = \\,Sort\\left(L \\right)" },
+          "tvc": { "type": "text", "defined": true, "text": "{2, 1, 3}" },
+          "tdc": { "type": "text", "defined": true, "text": "Reverse(L)" },
+          "tlc": { "type": "text", "defined": true, "text": "\\left\\{2,\\;1,\\;3\\right\\}" },
+          "tnc": { "type": "text", "defined": true, "text": "c\\, = \\,Reverse\\left(L \\right)" },
+          "tvd": { "type": "text", "defined": true, "text": "{3, 1, 2, 4}" },
+          "tdd": { "type": "text", "defined": true, "text": "Join({L, {4}})" },
+          "tld": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2,\\;4\\right\\}" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\, = \\,Join\\left(\\left\\{L,\\;\\left\\{4\\right\\}\\right\\} \\right)" },
+          "tve1": { "type": "text", "defined": true, "text": "{3, 1, 2, 4}" },
+          "tde1": { "type": "text", "defined": true, "text": "Union(L, {4})" },
+          "tle1": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2,\\;4\\right\\}" },
+          "tne1": { "type": "text", "defined": true, "text": "e1\\, = \\,Union\\left(L, \\left\\{4\\right\\} \\right)" },
+          "tvh": { "type": "text", "defined": true, "text": "{1, 2}" },
+          "tdh": { "type": "text", "defined": true, "text": "Unique({1, 1, L(3)})" },
+          "tlh": { "type": "text", "defined": true, "text": "\\left\\{1,\\;2\\right\\}" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\, = \\,Unique\\left(\\left\\{1,\\;1,\\;L\\left(3 \\right)\\right\\} \\right)" },
+          "tvk": { "type": "text", "defined": true, "text": "{3, 1}" },
+          "tdk": { "type": "text", "defined": true, "text": "Take(L, 1, 2)" },
+          "tlk": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1\\right\\}" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\, = \\,Take\\left(L, 1, 2 \\right)" },
+          "tvm": { "type": "text", "defined": true, "text": "{3, 1, 2, 5}" },
+          "tdm": { "type": "text", "defined": true, "text": "Append(L, 5)" },
+          "tlm": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2,\\;5\\right\\}" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\, = \\,Append\\left(L, 5 \\right)" },
+          "tvo": { "type": "text", "defined": true, "text": "{1}" },
+          "tdo": { "type": "text", "defined": true, "text": "Intersection(L, {1})" },
+          "tlo": { "type": "text", "defined": true, "text": "\\left\\{1\\right\\}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\, = \\,Intersection\\left(L, \\left\\{1\\right\\} \\right)" },
+          "tvp": { "type": "text", "defined": true, "text": "{3, 7, 1, 2}" },
+          "tdp": { "type": "text", "defined": true, "text": "Insert(7, L, 2)" },
+          "tlp": { "type": "text", "defined": true, "text": "\\left\\{3,\\;7,\\;1,\\;2\\right\\}" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\, = \\,Insert\\left(7, L, 2 \\right)" },
+          "tvq": { "type": "text", "defined": true, "text": "{2, 1}" },
+          "tdq": { "type": "text", "defined": true, "text": "Frequency({1, 1, L(3)})" },
+          "tlq": { "type": "text", "defined": true, "text": "\\left\\{2,\\;1\\right\\}" },
+          "tnq": { "type": "text", "defined": true, "text": "q\\, = \\,Frequency\\left(\\left\\{1,\\;1,\\;L\\left(3 \\right)\\right\\} \\right)" },
+          "tvr": { "type": "text", "defined": true, "text": "{3, 1, 2}" },
+          "tdr": { "type": "text", "defined": true, "text": "OrdinalRank(L)" },
+          "tlr": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;2\\right\\}" },
+          "tnr": { "type": "text", "defined": true, "text": "r\\, = \\,OrdinalRank\\left(L \\right)" },
+          "tvs": { "type": "text", "defined": true, "text": "{2}" },
+          "tds": { "type": "text", "defined": true, "text": "Last(L)" },
+          "tls": { "type": "text", "defined": true, "text": "\\left\\{2\\right\\}" },
+          "tns": { "type": "text", "defined": true, "text": "s\\, = \\,Last\\left(L \\right)" }
+        },
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "b": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "c": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "e1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "h": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 6.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 5.0 }
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": []
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 5.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 6.0 },
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 4.0 }
+            ]
+          },
+          "tva": { "type": "text", "defined": true, "text": "{5, 4}" },
+          "tda": { "type": "text", "defined": true, "text": "First(L, 2)" },
+          "tla": { "type": "text", "defined": true, "text": "\\left\\{5,\\;4\\right\\}" },
+          "tna": { "type": "text", "defined": true, "text": "a\\, = \\,First\\left(L, 2 \\right)" },
+          "tvb": { "type": "text", "defined": true, "text": "{4, 4, 5, 6}" },
+          "tdb": { "type": "text", "defined": true, "text": "Sort(L)" },
+          "tlb": { "type": "text", "defined": true, "text": "\\left\\{4,\\;4,\\;5,\\;6\\right\\}" },
+          "tnb": { "type": "text", "defined": true, "text": "b\\, = \\,Sort\\left(L \\right)" },
+          "tvc": { "type": "text", "defined": true, "text": "{4, 6, 4, 5}" },
+          "tdc": { "type": "text", "defined": true, "text": "Reverse(L)" },
+          "tlc": { "type": "text", "defined": true, "text": "\\left\\{4,\\;6,\\;4,\\;5\\right\\}" },
+          "tnc": { "type": "text", "defined": true, "text": "c\\, = \\,Reverse\\left(L \\right)" },
+          "tvd": { "type": "text", "defined": true, "text": "{5, 4, 6, 4, 4}" },
+          "tdd": { "type": "text", "defined": true, "text": "Join({L, {4}})" },
+          "tld": { "type": "text", "defined": true, "text": "\\left\\{5,\\;4,\\;6,\\;4,\\;4\\right\\}" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\, = \\,Join\\left(\\left\\{L,\\;\\left\\{4\\right\\}\\right\\} \\right)" },
+          "tve1": { "type": "text", "defined": true, "text": "{5, 4, 6}" },
+          "tde1": { "type": "text", "defined": true, "text": "Union(L, {4})" },
+          "tle1": { "type": "text", "defined": true, "text": "\\left\\{5,\\;4,\\;6\\right\\}" },
+          "tne1": { "type": "text", "defined": true, "text": "e1\\, = \\,Union\\left(L, \\left\\{4\\right\\} \\right)" },
+          "tvh": { "type": "text", "defined": true, "text": "{1, 6}" },
+          "tdh": { "type": "text", "defined": true, "text": "Unique({1, 1, L(3)})" },
+          "tlh": { "type": "text", "defined": true, "text": "\\left\\{1,\\;6\\right\\}" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\, = \\,Unique\\left(\\left\\{1,\\;1,\\;L\\left(3 \\right)\\right\\} \\right)" },
+          "tvk": { "type": "text", "defined": true, "text": "{5, 4}" },
+          "tdk": { "type": "text", "defined": true, "text": "Take(L, 1, 2)" },
+          "tlk": { "type": "text", "defined": true, "text": "\\left\\{5,\\;4\\right\\}" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\, = \\,Take\\left(L, 1, 2 \\right)" },
+          "tvm": { "type": "text", "defined": true, "text": "{5, 4, 6, 4, 5}" },
+          "tdm": { "type": "text", "defined": true, "text": "Append(L, 5)" },
+          "tlm": { "type": "text", "defined": true, "text": "\\left\\{5,\\;4,\\;6,\\;4,\\;5\\right\\}" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\, = \\,Append\\left(L, 5 \\right)" },
+          "tvo": { "type": "text", "defined": true, "text": "{}" },
+          "tdo": { "type": "text", "defined": true, "text": "Intersection(L, {1})" },
+          "tlo": { "type": "text", "defined": true, "text": "\\left\\{\\right\\}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\, = \\,Intersection\\left(L, \\left\\{1\\right\\} \\right)" },
+          "tvp": { "type": "text", "defined": true, "text": "{5, 7, 4, 6, 4}" },
+          "tdp": { "type": "text", "defined": true, "text": "Insert(7, L, 2)" },
+          "tlp": { "type": "text", "defined": true, "text": "\\left\\{5,\\;7,\\;4,\\;6,\\;4\\right\\}" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\, = \\,Insert\\left(7, L, 2 \\right)" },
+          "tvq": { "type": "text", "defined": true, "text": "{2, 1}" },
+          "tdq": { "type": "text", "defined": true, "text": "Frequency({1, 1, L(3)})" },
+          "tlq": { "type": "text", "defined": true, "text": "\\left\\{2,\\;1\\right\\}" },
+          "tnq": { "type": "text", "defined": true, "text": "q\\, = \\,Frequency\\left(\\left\\{1,\\;1,\\;L\\left(3 \\right)\\right\\} \\right)" },
+          "tvr": { "type": "text", "defined": true, "text": "{3, 1, 4, 2}" },
+          "tdr": { "type": "text", "defined": true, "text": "OrdinalRank(L)" },
+          "tlr": { "type": "text", "defined": true, "text": "\\left\\{3,\\;1,\\;4,\\;2\\right\\}" },
+          "tnr": { "type": "text", "defined": true, "text": "r\\, = \\,OrdinalRank\\left(L \\right)" },
+          "tvs": { "type": "text", "defined": true, "text": "{4}" },
+          "tds": { "type": "text", "defined": true, "text": "Last(L)" },
+          "tls": { "type": "text", "defined": true, "text": "\\left\\{4\\right\\}" },
+          "tns": { "type": "text", "defined": true, "text": "s\\, = \\,Last\\left(L \\right)" }
+        }
+      ]
+    }
+  ]
+}

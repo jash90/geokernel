@@ -3472,7 +3472,7 @@ fn poly_terms(b: &mut Builder, cof: &[f64]) -> Option<u32> {
 /// Builds the tree a record-backed calculus function samples; `None` when
 /// the command has no answer without the CAS.
 fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Entry>) {
-    let tree = match *d {
+    let mut tree = match *d {
         CalculusDef::Derivative {
             function,
             order,
@@ -3554,6 +3554,16 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
         }
         _ => None,
     };
+    // the result has the variable of its function
+    if let (
+        CalculusDef::Derivative { function, .. } | CalculusDef::IndefiniteIntegral { function, .. },
+        Some(tree),
+    ) = (*d, &mut tree)
+    {
+        if let Some(source) = source_entry(c, gid(function)) {
+            tree.take_variable(c, source);
+        }
+    }
     (tree, None)
 }
 
@@ -3895,8 +3905,12 @@ pub(crate) fn exec(
         ("Integral", [f, x]) | ("NIntegral", [f, x]) | ("IntegralBetween", [f, x]) => {
             // the variable form `Integral(f, x)`
             let function = function_argument(c, f)?;
-            if let Err(e) = variable(c, x, None) {
-                return Some(Err(e));
+            // `x` is the name of the variable here even where the function
+            // has another one
+            if *x != "x" {
+                if let Err(e) = variable(x, function_variable(c, function)) {
+                    return Some(Err(e));
+                }
             }
             add(
                 c,
@@ -4012,7 +4026,7 @@ pub(crate) fn exec(
                 }
                 // the parameter name is the only variable a curve reads
                 // (`resArgsLocalNumVar` checks it against the curve's own)
-                if let Err(e) = variable(c, order, curve_parameter(c, gid(curve))) {
+                if let Err(e) = variable(order, curve_parameter(c, gid(curve))) {
                     return Some(Err(e));
                 }
                 return Some(add(c, CalculusDef::CurveDerivative { curve, order: None }));
@@ -4028,7 +4042,7 @@ pub(crate) fn exec(
                     },
                 )
             } else {
-                if let Err(e) = variable(c, order, None) {
+                if let Err(e) = variable(order, function_variable(c, function)) {
                     return Some(Err(e));
                 }
                 add(
@@ -4152,9 +4166,14 @@ fn curve_parameter(c: &Construction, mut id: Id) -> Option<&str> {
     None
 }
 
-/// Whether `arg` names the variable `expect` (`x` for a function); the
-/// message is the command processor's own.
-fn variable(_c: &Construction, arg: &str, expect: Option<&str>) -> Result<(), String> {
+/// The name of the variable of the function object at `id`.
+fn function_variable(c: &Construction, id: u32) -> Option<&str> {
+    expr::function_object_entry(c, gid(id)).map(|entry| entry.variable(c))
+}
+
+/// Whether `arg` names the variable `expect` (`x` where the object has no
+/// tree); the message is the command processor's own.
+fn variable(arg: &str, expect: Option<&str>) -> Result<(), String> {
     (arg == expect.unwrap_or("x"))
         .then_some(())
         .ok_or_else(|| format!("`{arg}` is not a variable name"))

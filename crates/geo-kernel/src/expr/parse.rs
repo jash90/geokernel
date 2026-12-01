@@ -133,6 +133,11 @@ pub(super) fn parse_parameter(c: &Construction, src: &str, name: &str) -> Result
     parse_in(c, src, Mode::Parameter(name))
 }
 
+/// The body of a function of `name`: no other variable is free in it.
+pub(super) fn parse_variable(c: &Construction, src: &str, name: &str) -> Result<Parsed, String> {
+    parse_in(c, src, Mode::Variable(name))
+}
+
 pub(super) fn parse_function(c: &Construction, src: &str) -> Result<Parsed, String> {
     parse_in(c, src, Mode::Function)
 }
@@ -176,6 +181,7 @@ enum Mode<'a> {
     Equation,
     EquationLeft,
     Parameter(&'a str),
+    Variable(&'a str),
     System(&'a [&'a str]),
     ScopedEquation(&'a [&'a str]),
 }
@@ -244,7 +250,12 @@ fn parse_in_with_work(
         line_operand: 0,
         point_increment,
         split_names: equation && !whole_name,
-        parameter: if let Mode::Parameter(name) = mode {
+        only_parameter: match mode {
+            Mode::Variable(_) => true,
+            Mode::System(names) => !names.contains(&"x"),
+            _ => false,
+        },
+        parameter: if let Mode::Parameter(name) | Mode::Variable(name) = mode {
             Some(name)
         } else {
             None
@@ -285,7 +296,10 @@ fn parse_in_with_work(
     }
     let expand_line_calls = p.uses_var
         || equation
-        || matches!(mode, Mode::Function | Mode::Parameter(_) | Mode::System(_));
+        || matches!(
+            mode,
+            Mode::Function | Mode::Parameter(_) | Mode::Variable(_) | Mode::System(_)
+        );
     let (tys, depth, cost, vars) =
         super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?;
     let r = root as usize;
@@ -340,6 +354,10 @@ pub(super) struct Parser<'a> {
     line_operand: u32,
     point_increment: bool,
     parameter: Option<&'a str>,
+    /// Whether `x` is free beside the parameter: not in the body of a
+    /// function of another variable, but in the arguments of a command
+    /// that binds it.
+    pub(super) only_parameter: bool,
     /// Whether a name that resolves as nothing may read as a product of
     /// single-letter variables (see [`parse_in`]).
     split_names: bool,
@@ -1440,7 +1458,7 @@ impl Parser<'_> {
             "deg" if free("deg") => Some(Node::Degree),
             "Infinity" | "infinity" | "inf" => Some(Node::Num(f64::INFINITY)),
             "Undefined" | "NaN" => Some(Node::Num(f64::NAN)),
-            "x" if !call => {
+            "x" if !call && !self.only_parameter => {
                 self.uses_var = true;
                 Some(Node::Var)
             }
@@ -1611,6 +1629,16 @@ impl Parser<'_> {
         if call {
             return self.command();
         }
+        // `t2` in a function of `t` is `t * 2` (`VariableReplacerAlgorithm`)
+        if let Some(digits) = self.parameter.and_then(|name| text.strip_prefix(name)) {
+            if self.only_parameter && digits.bytes().all(|b| b.is_ascii_digit()) {
+                if let Some(number) = super::plain_number(digits) {
+                    let variable = self.push_var();
+                    let number = self.push(Node::Num(number));
+                    return Ok(self.implicit_product(variable, number));
+                }
+            }
+        }
         if self.split_names && text.len() > 1 && text.bytes().all(|b| b.is_ascii_alphabetic()) {
             // `VariableReplacerAlgorithm`: inside an equation a name of
             // letters that resolves as nothing is a product of one-letter
@@ -1630,15 +1658,21 @@ impl Parser<'_> {
                     && text.chars().all(|letter| {
                         let mut bytes = [0; 4];
                         (letter.is_ascii_lowercase() || letter == 'π')
-                            && (matches!(letter, 'x' | 'e' | 'π')
+                            && (matches!(letter, 'e' | 'π')
+                                || letter == 'x' && !self.only_parameter
+                                || self.parameter == Some(&*letter.encode_utf8(&mut [0; 4]))
                                 || letter == 'i' && free("i")
                                 || self.c.id(letter.encode_utf8(&mut bytes)).is_some())
                     })
                 {
-                    let prefix = text.trim_end_matches('x');
+                    let variable = match self.parameter.map(|name| name.as_bytes()) {
+                        Some(&[name]) => char::from(name),
+                        _ => 'x',
+                    };
+                    let prefix = text.trim_end_matches(variable);
                     let power = text.len() - prefix.len();
                     if power > 1 {
-                        let var = self.name("x", false)?;
+                        let var = self.name(variable.encode_utf8(&mut [0; 4]), false)?;
                         let exponent = self.push(Node::Num(power as f64));
                         let right = self.push(Node::Bin(Bin::Pow, var, exponent));
                         if prefix.is_empty() {
@@ -2095,6 +2129,15 @@ impl Parser<'_> {
     }
 
     pub(super) fn argument(&mut self, takes_function: bool) -> Result<u32, String> {
+        // an argument that is a function may be one of `x`
+        let only_parameter = self.only_parameter && !takes_function;
+        let outer = std::mem::replace(&mut self.only_parameter, only_parameter);
+        let argument = self.any_argument(takes_function);
+        self.only_parameter = outer;
+        argument
+    }
+
+    fn any_argument(&mut self, takes_function: bool) -> Result<u32, String> {
         if takes_function
             && matches!(
                 self.toks.get(self.pos + 1).map(|t| &t.tok),

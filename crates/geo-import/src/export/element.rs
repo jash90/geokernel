@@ -528,8 +528,20 @@ impl<'a> Writer<'a> {
         if matches!(object_kind, Kind::Point | Kind::Vector) {
             self.coordinate_style(id)?;
         }
-        if let Some(properties) = saved.and_then(|s| s.preserved.as_deref()) {
+        let preserved = saved.and_then(|s| s.preserved.as_deref());
+        if let Some(properties) = preserved {
             self.properties(id, properties, class, false)?;
+        }
+        // `GeoFunction.getStyleXML` always writes the flag, and the reader
+        // turns it off for a function without one
+        let written = preserved.is_some_and(|properties| {
+            properties
+                .for_class(class)
+                .iter()
+                .any(|tag| tag.name == "simplifyCoefficients")
+        });
+        if object_kind == Kind::Function && !written {
+            self.xml.val("simplifyCoefficients", "true")?;
         }
         let trace = self.presentation.traces.as_ref();
         if let Some(trace) = trace.and_then(|traces| traces.get(c.label(id))) {

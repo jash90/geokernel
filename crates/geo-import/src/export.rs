@@ -772,6 +772,16 @@ impl Writer<'_> {
             .construction_source(id)
             .or_else(|| script::saved_definition(source))
             .unwrap_or(source);
+        // `gamma(a, b, x)` is the command `Gamma` (`CmdGamma`); the reference
+        // reads no expression `gamma` of three arguments
+        let gamma;
+        let source = match script::split_call(source) {
+            Some(("gamma", args)) if args.len() >= 3 => {
+                gamma = format!("Gamma({})", args.join(", "));
+                gamma.as_str()
+            }
+            _ => source,
+        };
         // `$clip(Union(p, q), 1, 8, 8)` is a saved clip; the sizes below
         // come from its outputs.
         let call = match script::saved_clip(source) {
@@ -886,11 +896,22 @@ impl Writer<'_> {
                     "Curve" => "CurveCartesian",
                     other => other,
                 };
+                let joined;
                 let mut inputs = inputs
                     .iter()
                     .copied()
                     .filter(|arg| !arg.is_empty())
                     .collect::<Vec<_>>();
+                // `CmdJoin` reads several lists as the list of them, and the
+                // reference saves that one list (`Join({L, {4}})`)
+                if name == "Join" && inputs.len() > 1 {
+                    let lists = inputs
+                        .iter()
+                        .map(|input| syntax(input))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    joined = format!("{{{}}}", lists.join(", "));
+                    inputs = vec![joined.as_str()];
+                }
                 if name == "Distance" && matches!(def, Def::Measure(MeasureDef::DistanceLines(..)))
                 {
                     inputs.reverse();

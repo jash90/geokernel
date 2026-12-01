@@ -1,0 +1,184 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-constants-001",
+      "group": "functionvariable",
+      "script": [
+        "f(e) = e^2 + 1",
+        "g(i) = i + 1",
+        "h(i) = 2i",
+        "k(e) = 2e",
+        "m(i) = sqrt(i) + e",
+        "q(x) = e^x",
+        "a = f(2)",
+        "b = g(2)",
+        "c = h(3)",
+        "d = k(3)",
+        "tvf = Text(f)",
+        "tdf = Text(f, false)",
+        "tlf = FormulaText(f)",
+        "tnf = FormulaText(f, true, true)",
+        "tvg = Text(g)",
+        "tdg = Text(g, false)",
+        "tlg = FormulaText(g)",
+        "tng = FormulaText(g, true, true)",
+        "tvh = Text(h)",
+        "tdh = Text(h, false)",
+        "tlh = FormulaText(h)",
+        "tnh = FormulaText(h, true, true)",
+        "tvk = Text(k)",
+        "tdk = Text(k, false)",
+        "tlk = FormulaText(k)",
+        "tnk = FormulaText(k, true, true)",
+        "tvm = Text(m)",
+        "tdm = Text(m, false)",
+        "tlm = FormulaText(m)",
+        "tnm = FormulaText(m, true, true)",
+        "tvq = Text(q)",
+        "tdq = Text(q, false)",
+        "tlq = FormulaText(q)",
+        "tnq = FormulaText(q, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.0],
+              [-4.0, 17.0],
+              [-2.0, 5.0],
+              [-1.0, 2.0],
+              [-0.5, 1.25],
+              [0.0, 1.0],
+              [0.5, 1.25],
+              [1.0, 2.0],
+              [2.0, 5.0],
+              [4.0, 17.0],
+              [8.0, 65.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.0],
+              [-4.0, -3.0],
+              [-2.0, -1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.5],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, 9.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 2.718281828459045],
+              [0.5, 3.4253886096455926],
+              [1.0, 3.718281828459045],
+              [2.0, 4.1324953908321405],
+              [4.0, 4.718281828459045],
+              [8.0, 5.546708953205235]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.3546262790251196E-4],
+              [-4.0, 0.018315638888734186],
+              [-2.0, 0.1353352832366127],
+              [-1.0, 0.36787944117144233],
+              [-0.5, 0.6065306597126334],
+              [0.0, 1.0],
+              [0.5, 1.6487212707001282],
+              [1.0, 2.718281828459045],
+              [2.0, 7.3890560989306495],
+              [4.0, 54.59815003314423],
+              [8.0, 2980.957987041727]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "c": { "type": "number", "defined": true, "value": 6.0 },
+          "d": { "type": "number", "defined": true, "value": 6.0 },
+          "tvf": { "type": "text", "defined": true, "text": "e² + 1" },
+          "tdf": { "type": "text", "defined": true, "text": "e² + 1" },
+          "tlf": { "type": "text", "defined": true, "text": "e^{2} + 1" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(e \\right)\\, = \\,e^{2} + 1" },
+          "tvg": { "type": "text", "defined": true, "text": "i + 1" },
+          "tdg": { "type": "text", "defined": true, "text": "i + 1" },
+          "tlg": { "type": "text", "defined": true, "text": "i + 1" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(i \\right)\\, = \\,i + 1" },
+          "tvh": { "type": "text", "defined": true, "text": "2i" },
+          "tdh": { "type": "text", "defined": true, "text": "2i" },
+          "tlh": { "type": "text", "defined": true, "text": "2 \\; i" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(i \\right)\\, = \\,2 \\; i" },
+          "tvk": { "type": "text", "defined": true, "text": "2e" },
+          "tdk": { "type": "text", "defined": true, "text": "2e" },
+          "tlk": { "type": "text", "defined": true, "text": "2 \\; e" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\left(e \\right)\\, = \\,2 \\; e" },
+          "tvm": { "type": "text", "defined": true, "text": "sqrt(i) + ℯ" },
+          "tdm": { "type": "text", "defined": true, "text": "sqrt(i) + ℯ" },
+          "tlm": { "type": "text", "defined": true, "text": "\\sqrt{i} + \\textit{e}" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\left(i \\right)\\, = \\,\\sqrt{i} + \\textit{e}" },
+          "tvq": { "type": "text", "defined": true, "text": "ℯ^x" },
+          "tdq": { "type": "text", "defined": true, "text": "ℯ^x" },
+          "tlq": { "type": "text", "defined": true, "text": "\\textit{e}^{x}" },
+          "tnq": { "type": "text", "defined": true, "text": "q\\left(x \\right)\\, = \\,\\textit{e}^{x}" }
+        }
+      ]
+    }
+  ]
+}

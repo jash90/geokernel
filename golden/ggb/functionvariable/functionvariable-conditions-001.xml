@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="w" exp="1"/>
+<element type="numeric" label="w">
+	<value val="1"/>
+	<show object="false" label="true"/>
+</element>
+<expression label="f" exp="f(t) = If[t &gt; (2 * w), t, w]"/>
+<element type="function" label="f">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="204" g="0" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="g" exp="g(t) = If[t &lt; 0, (-t), t &lt; w, t^(2), (2 * t)]"/>
+<element type="function" label="g">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="102" g="102" b="102" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="o" exp="o(t) = If[0 ≤ t ≤ w, t]"/>
+<element type="function" label="o">
+	<show object="true" label="false" ev="4"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="k" exp="k(t) = t &gt; 2" type="inequality"/>
+<element type="function" label="k">
+	<show object="true" label="false"/>
+	<objColor r="0" g="0" b="255" alpha="0.25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="l" exp="l(t) = 1 &lt; t &lt; 3" type="inequality"/>
+<element type="function" label="l">
+	<show object="true" label="false"/>
+	<objColor r="0" g="0" b="255" alpha="0.25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="m" exp="m(t) = t ∈ {1, 2}" type="inequality"/>
+<element type="function" label="m">
+	<show object="true" label="false"/>
+	<objColor r="0" g="0" b="255" alpha="0.25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="p" exp="p(t) = t &lt; 1 ∨ t &gt; 3" type="inequality"/>
+<element type="function" label="p">
+	<show object="true" label="false"/>
+	<objColor r="0" g="0" b="255" alpha="0.25"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<expression label="a" exp="f(5)"/>
+<element type="numeric" label="a">
+	<value val="5"/>
+</element>
+<expression label="b" exp="k(3)"/>
+<element type="boolean" label="b">
+	<value val="true"/>
+	<show object="false" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<checkbox fixed="true"/>
+</element>
+<expression label="c" exp="m(2)"/>
+<element type="boolean" label="c">
+	<value val="true"/>
+	<show object="false" label="true"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<checkbox fixed="true"/>
+</element>
+<command name="Text">
+	<input a0="f"/>
+	<output a0="tvf"/>
+</command>
+<element type="text" label="tvf">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="Text">
+	<input a0="o"/>
+	<output a0="tvo"/>
+</command>
+<element type="text" label="tvo">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="Text">
+	<input a0="k"/>
+	<output a0="tvk"/>
+</command>
+<element type="text" label="tvk">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="Text">
+	<input a0="k" a1="false"/>
+	<output a0="tdk"/>
+</command>
+<element type="text" label="tdk">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="k"/>
+	<output a0="tlk"/>
+</command>
+<element type="text" label="tlk">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="k" a1="true" a2="true"/>
+	<output a0="tnk"/>
+</command>
+<element type="text" label="tnk">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="Text">
+	<input a0="l"/>
+	<output a0="tvl"/>
+</command>
+<element type="text" label="tvl">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="Text">
+	<input a0="l" a1="false"/>
+	<output a0="tdl"/>
+</command>
+<element type="text" label="tdl">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="l"/>
+	<output a0="tll"/>
+</command>
+<element type="text" label="tll">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="l" a1="true" a2="true"/>
+	<output a0="tnl"/>
+</command>
+<element type="text" label="tnl">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="Text">
+	<input a0="m"/>
+	<output a0="tvm"/>
+</command>
+<element type="text" label="tvm">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="Text">
+	<input a0="m" a1="false"/>
+	<output a0="tdm"/>
+</command>
+<element type="text" label="tdm">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="m"/>
+	<output a0="tlm"/>
+</command>
+<element type="text" label="tlm">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="m" a1="true" a2="true"/>
+	<output a0="tnm"/>
+</command>
+<element type="text" label="tnm">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="Text">
+	<input a0="p"/>
+	<output a0="tvp"/>
+</command>
+<element type="text" label="tvp">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="Text">
+	<input a0="p" a1="false"/>
+	<output a0="tdp"/>
+</command>
+<element type="text" label="tdp">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="p"/>
+	<output a0="tlp"/>
+</command>
+<element type="text" label="tlp">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="p" a1="true" a2="true"/>
+	<output a0="tnp"/>
+</command>
+<element type="text" label="tnp">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+</construction>
+</geogebra>

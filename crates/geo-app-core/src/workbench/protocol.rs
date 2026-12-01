@@ -6,7 +6,7 @@
 //! end at the last step. A breakpoint and the order of the elements are.
 
 use super::Workbench;
-use crate::scriptlog::tokens;
+use crate::bound::Bound;
 use geo_import::protocol::{NavigationBar, ProtocolSettings, DEFAULT_COLUMNS};
 use geo_kernel::kernel::{Construction, Id, Kind};
 use geo_kernel::script::unquoted;
@@ -16,34 +16,6 @@ pub(super) struct Redefinition {
     target: Id,
     was_free: bool,
     rhs: Option<String>,
-}
-
-/// The names of the variables of a function definition (`f(s, t) = ...`),
-/// which name no objects in it.
-fn parameters(line: &str) -> Vec<&str> {
-    let head = line
-        .split_once('=')
-        // `f(A, B) == 5` is a comparison
-        .filter(|(_, rest)| !rest.starts_with('='))
-        .map(|(head, _)| head.trim_end().trim_end_matches(':').trim_end());
-    let Some((name, variables)) = head
-        .and_then(|head| head.strip_suffix(')'))
-        .and_then(|head| head.split_once('('))
-    else {
-        return Vec::new();
-    };
-    let word = |text: &str| {
-        text.starts_with(char::is_alphabetic)
-            && text
-                .chars()
-                .all(|c| c.is_alphanumeric() || matches!(c, '_' | '{' | '}' | '\''))
-    };
-    let variables: Vec<&str> = variables.split(',').map(str::trim).collect();
-    if word(name.trim()) && variables.iter().all(|variable| word(variable)) {
-        variables
-    } else {
-        Vec::new()
-    }
 }
 
 impl Workbench {
@@ -307,9 +279,8 @@ impl Workbench {
             return Ok(());
         }
         let text: String = unquoted(line).map(|(_, ch)| ch).collect();
-        let parameters = parameters(&text);
-        let hidden = tokens(&text)
-            .filter(|label| !parameters.contains(label))
+        let hidden = Bound::new(&text)
+            .free_tokens()
             .find(|label| c.id(label).is_some_and(|id| !c.available_at_step(id)));
         hidden.map_or(Ok(()), |label| Err(format!("unknown object `{label}`")))
     }

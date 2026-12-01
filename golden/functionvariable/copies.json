@@ -1,0 +1,413 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-copies-001",
+      "group": "functionvariable",
+      "script": [
+        "f(t) = t^2 + 1",
+        "l = If(true, f, f)",
+        "L = {f, f}",
+        "m = Element(L, 1)",
+        "o = First(L)",
+        "tvL = Text(L)",
+        "tdL = Text(L, false)",
+        "tlL = FormulaText(L)",
+        "tnL = FormulaText(L, true, true)",
+        "tvm = Text(m)",
+        "tlm = FormulaText(m)",
+        "tnm = FormulaText(m, true, true)",
+        "tvo = Text(o)",
+        "tlo = FormulaText(o)",
+        "tno = FormulaText(o, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "f(t) = t - 3" },
+        { "action": "redefine", "line": "f(u) = 2u" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.0],
+              [-4.0, 17.0],
+              [-2.0, 5.0],
+              [-1.0, 2.0],
+              [-0.5, 1.25],
+              [0.0, 1.0],
+              [0.5, 1.25],
+              [1.0, 2.0],
+              [2.0, 5.0],
+              [4.0, 17.0],
+              [8.0, 65.0]
+            ]
+          },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.0],
+              [-4.0, 17.0],
+              [-2.0, 5.0],
+              [-1.0, 2.0],
+              [-0.5, 1.25],
+              [0.0, 1.0],
+              [0.5, 1.25],
+              [1.0, 2.0],
+              [2.0, 5.0],
+              [4.0, 17.0],
+              [8.0, 65.0]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 65.0],
+                  [-4.0, 17.0],
+                  [-2.0, 5.0],
+                  [-1.0, 2.0],
+                  [-0.5, 1.25],
+                  [0.0, 1.0],
+                  [0.5, 1.25],
+                  [1.0, 2.0],
+                  [2.0, 5.0],
+                  [4.0, 17.0],
+                  [8.0, 65.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 65.0],
+                  [-4.0, 17.0],
+                  [-2.0, 5.0],
+                  [-1.0, 2.0],
+                  [-0.5, 1.25],
+                  [0.0, 1.0],
+                  [0.5, 1.25],
+                  [1.0, 2.0],
+                  [2.0, 5.0],
+                  [4.0, 17.0],
+                  [8.0, 65.0]
+                ]
+              }
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 65.0],
+              [-4.0, 17.0],
+              [-2.0, 5.0],
+              [-1.0, 2.0],
+              [-0.5, 1.25],
+              [0.0, 1.0],
+              [0.5, 1.25],
+              [1.0, 2.0],
+              [2.0, 5.0],
+              [4.0, 17.0],
+              [8.0, 65.0]
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, 65.0],
+                  [-4.0, 17.0],
+                  [-2.0, 5.0],
+                  [-1.0, 2.0],
+                  [-0.5, 1.25],
+                  [0.0, 1.0],
+                  [0.5, 1.25],
+                  [1.0, 2.0],
+                  [2.0, 5.0],
+                  [4.0, 17.0],
+                  [8.0, 65.0]
+                ]
+              }
+            ]
+          },
+          "tvL": { "type": "text", "defined": true, "text": "{t² + 1, t² + 1}" },
+          "tdL": { "type": "text", "defined": true, "text": "{f, f}" },
+          "tlL": { "type": "text", "defined": true, "text": "\\left\\{t^{2} + 1,\\;t^{2} + 1\\right\\}" },
+          "tnL": { "type": "text", "defined": true, "text": "L\\, = \\,\\left\\{t^{2} + 1,\\;t^{2} + 1\\right\\}" },
+          "tvm": { "type": "text", "defined": true, "text": "t² + 1" },
+          "tlm": { "type": "text", "defined": true, "text": "t^{2} + 1" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\left(t \\right)\\, = \\,t^{2} + 1" },
+          "tvo": { "type": "text", "defined": true, "text": "{t² + 1}" },
+          "tlo": { "type": "text", "defined": true, "text": "\\left\\{t^{2} + 1\\right\\}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\, = \\,\\left\\{t^{2} + 1\\right\\}" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -11.0],
+              [-4.0, -7.0],
+              [-2.0, -5.0],
+              [-1.0, -4.0],
+              [-0.5, -3.5],
+              [0.0, -3.0],
+              [0.5, -2.5],
+              [1.0, -2.0],
+              [2.0, -1.0],
+              [4.0, 1.0],
+              [8.0, 5.0]
+            ]
+          },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -11.0],
+              [-4.0, -7.0],
+              [-2.0, -5.0],
+              [-1.0, -4.0],
+              [-0.5, -3.5],
+              [0.0, -3.0],
+              [0.5, -2.5],
+              [1.0, -2.0],
+              [2.0, -1.0],
+              [4.0, 1.0],
+              [8.0, 5.0]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -11.0],
+                  [-4.0, -7.0],
+                  [-2.0, -5.0],
+                  [-1.0, -4.0],
+                  [-0.5, -3.5],
+                  [0.0, -3.0],
+                  [0.5, -2.5],
+                  [1.0, -2.0],
+                  [2.0, -1.0],
+                  [4.0, 1.0],
+                  [8.0, 5.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -11.0],
+                  [-4.0, -7.0],
+                  [-2.0, -5.0],
+                  [-1.0, -4.0],
+                  [-0.5, -3.5],
+                  [0.0, -3.0],
+                  [0.5, -2.5],
+                  [1.0, -2.0],
+                  [2.0, -1.0],
+                  [4.0, 1.0],
+                  [8.0, 5.0]
+                ]
+              }
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -11.0],
+              [-4.0, -7.0],
+              [-2.0, -5.0],
+              [-1.0, -4.0],
+              [-0.5, -3.5],
+              [0.0, -3.0],
+              [0.5, -2.5],
+              [1.0, -2.0],
+              [2.0, -1.0],
+              [4.0, 1.0],
+              [8.0, 5.0]
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -11.0],
+                  [-4.0, -7.0],
+                  [-2.0, -5.0],
+                  [-1.0, -4.0],
+                  [-0.5, -3.5],
+                  [0.0, -3.0],
+                  [0.5, -2.5],
+                  [1.0, -2.0],
+                  [2.0, -1.0],
+                  [4.0, 1.0],
+                  [8.0, 5.0]
+                ]
+              }
+            ]
+          },
+          "tvL": { "type": "text", "defined": true, "text": "{t - 3, t - 3}" },
+          "tdL": { "type": "text", "defined": true, "text": "{f, f}" },
+          "tlL": { "type": "text", "defined": true, "text": "\\left\\{t - 3,\\;t - 3\\right\\}" },
+          "tnL": { "type": "text", "defined": true, "text": "L\\, = \\,\\left\\{t - 3,\\;t - 3\\right\\}" },
+          "tvm": { "type": "text", "defined": true, "text": "t - 3" },
+          "tlm": { "type": "text", "defined": true, "text": "t - 3" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\left(t \\right)\\, = \\,t - 3" },
+          "tvo": { "type": "text", "defined": true, "text": "{t - 3}" },
+          "tlo": { "type": "text", "defined": true, "text": "\\left\\{t - 3\\right\\}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\, = \\,\\left\\{t - 3\\right\\}" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -16.0],
+                  [-4.0, -8.0],
+                  [-2.0, -4.0],
+                  [-1.0, -2.0],
+                  [-0.5, -1.0],
+                  [0.0, 0.0],
+                  [0.5, 1.0],
+                  [1.0, 2.0],
+                  [2.0, 4.0],
+                  [4.0, 8.0],
+                  [8.0, 16.0]
+                ]
+              },
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -16.0],
+                  [-4.0, -8.0],
+                  [-2.0, -4.0],
+                  [-1.0, -2.0],
+                  [-0.5, -1.0],
+                  [0.0, 0.0],
+                  [0.5, 1.0],
+                  [1.0, 2.0],
+                  [2.0, 4.0],
+                  [4.0, 8.0],
+                  [8.0, 16.0]
+                ]
+              }
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "o": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "function",
+                "defined": true,
+                "samples": [
+                  [-8.0, -16.0],
+                  [-4.0, -8.0],
+                  [-2.0, -4.0],
+                  [-1.0, -2.0],
+                  [-0.5, -1.0],
+                  [0.0, 0.0],
+                  [0.5, 1.0],
+                  [1.0, 2.0],
+                  [2.0, 4.0],
+                  [4.0, 8.0],
+                  [8.0, 16.0]
+                ]
+              }
+            ]
+          },
+          "tvL": { "type": "text", "defined": true, "text": "{2u, 2u}" },
+          "tdL": { "type": "text", "defined": true, "text": "{f, f}" },
+          "tlL": { "type": "text", "defined": true, "text": "\\left\\{2 \\; u,\\;2 \\; u\\right\\}" },
+          "tnL": { "type": "text", "defined": true, "text": "L\\, = \\,\\left\\{2 \\; u,\\;2 \\; u\\right\\}" },
+          "tvm": { "type": "text", "defined": true, "text": "2u" },
+          "tlm": { "type": "text", "defined": true, "text": "2 \\; u" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\left(u \\right)\\, = \\,2 \\; u" },
+          "tvo": { "type": "text", "defined": true, "text": "{2u}" },
+          "tlo": { "type": "text", "defined": true, "text": "\\left\\{2 \\; u\\right\\}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\, = \\,\\left\\{2 \\; u\\right\\}" }
+        }
+      ]
+    }
+  ]
+}

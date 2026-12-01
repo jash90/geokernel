@@ -1277,6 +1277,7 @@ impl Converter {
             let raw = text_command
                 || legacy_interval
                 || matches!(name, "Curve" | "CurveCartesian" | "Slider")
+                || has_local_variable(name, inputs.len())
                 || (name == "Angle"
                     && inputs.len() == 1
                     && arg
@@ -1294,6 +1295,20 @@ impl Converter {
                 }
             }
             args.push(pass_argument(&arg, raw)?);
+        }
+        // The reference does not check the variable of `Derivative(f, t)` in a
+        // file: `f` may have got another variable after the command was made.
+        if let ("Derivative", [function, variable]) = (name, args.as_mut_slice()) {
+            if is_label(variable) && self.kernel.id(variable).is_none() {
+                if let Some(name) = self
+                    .kernel
+                    .id(function)
+                    .filter(|id| self.kernel.kind(*id) == Kind::Function)
+                    .and_then(|id| self.kernel.function_variable(id))
+                {
+                    *variable = name.to_owned();
+                }
+            }
         }
         let name = match name {
             "CurveCartesian" => "Curve",
@@ -2684,7 +2699,7 @@ fn object_expression(label: &str, kind: Kind, exp: &str) -> Result<String, Strin
             if parameter.contains(',') {
                 return Err("a function with multiple variables is unsupported".into());
             }
-            if !matches!(parameter, "x" | "y") {
+            if !is_label(parameter) {
                 return Err(format!(
                     "the function parameter `{}` is unsupported",
                     quote(parameter)
@@ -2749,8 +2764,8 @@ fn normalized_expression_line(
                     .rsplit(|ch: char| !ch.is_ascii_alphanumeric())
                     .next()
                     .unwrap_or("");
-                if !name.starts_with(|ch: char| ch.is_ascii_uppercase()) {
-                    return Err("a square bracket must follow a command name".into());
+                if !name.starts_with(|ch: char| ch.is_ascii_alphabetic()) {
+                    return Err("a square bracket must follow a command or function name".into());
                 }
                 // The saved point increment parser needs the explicit command brackets.
                 let keep = preserve_point_increment_brackets
@@ -2792,6 +2807,17 @@ fn normalized_expression_line(
         return Err(format!("missing `{closer}` in expression"));
     }
     Ok(out)
+}
+
+/// Whether the command reads its first input with a variable of its own.
+fn has_local_variable(name: &str, count: usize) -> bool {
+    match name {
+        "Sequence" | "Iteration" | "IterationList" => count >= 4,
+        "Sum" | "Product" => count == 4,
+        "KeepIf" | "CountIf" => count == 3,
+        "Zip" => true,
+        _ => false,
+    }
 }
 
 /// Labels and numbers keep the command's ordinary overload resolution.

@@ -1,0 +1,246 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-hides-001",
+      "group": "functionvariable",
+      "script": [
+        "c = 1",
+        "t = 5",
+        "f(t) = c t^2",
+        "a = f(t)",
+        "g(x) = f(x) + t",
+        "h(u) = f(u) + t",
+        "b = h(1)",
+        "tvf = Text(f)",
+        "tdf = Text(f, false)",
+        "tlf = FormulaText(f)",
+        "tnf = FormulaText(f, true, true)",
+        "tvg = Text(g)",
+        "tdg = Text(g, false)",
+        "tlg = FormulaText(g)",
+        "tng = FormulaText(g, true, true)",
+        "tvh = Text(h)",
+        "tdh = Text(h, false)",
+        "tlh = FormulaText(h)",
+        "tnh = FormulaText(h, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "t", "value": 7.0 },
+        { "action": "set_number", "label": "t", "value": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "t": { "type": "number", "defined": true, "value": 5.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 25.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 69.0],
+              [-4.0, 21.0],
+              [-2.0, 9.0],
+              [-1.0, 6.0],
+              [-0.5, 5.25],
+              [0.0, 5.0],
+              [0.5, 5.25],
+              [1.0, 6.0],
+              [2.0, 9.0],
+              [4.0, 21.0],
+              [8.0, 69.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 69.0],
+              [-4.0, 21.0],
+              [-2.0, 9.0],
+              [-1.0, 6.0],
+              [-0.5, 5.25],
+              [0.0, 5.0],
+              [0.5, 5.25],
+              [1.0, 6.0],
+              [2.0, 9.0],
+              [4.0, 21.0],
+              [8.0, 69.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 6.0 },
+          "tvf": { "type": "text", "defined": true, "text": "t²" },
+          "tdf": { "type": "text", "defined": true, "text": "c t²" },
+          "tlf": { "type": "text", "defined": true, "text": "t^{2}" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(t \\right)\\, = \\,t^{2}" },
+          "tvg": { "type": "text", "defined": true, "text": "x² + 5" },
+          "tdg": { "type": "text", "defined": true, "text": "f(x) + t" },
+          "tlg": { "type": "text", "defined": true, "text": "x^{2} + 5" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(x \\right)\\, = \\,x^{2} + 5" },
+          "tvh": { "type": "text", "defined": true, "text": "u² + 5" },
+          "tdh": { "type": "text", "defined": true, "text": "f(u) + t" },
+          "tlh": { "type": "text", "defined": true, "text": "u^{2} + 5" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(u \\right)\\, = \\,u^{2} + 5" }
+        },
+        {
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "t": { "type": "number", "defined": true, "value": 7.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 49.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 71.0],
+              [-4.0, 23.0],
+              [-2.0, 11.0],
+              [-1.0, 8.0],
+              [-0.5, 7.25],
+              [0.0, 7.0],
+              [0.5, 7.25],
+              [1.0, 8.0],
+              [2.0, 11.0],
+              [4.0, 23.0],
+              [8.0, 71.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 71.0],
+              [-4.0, 23.0],
+              [-2.0, 11.0],
+              [-1.0, 8.0],
+              [-0.5, 7.25],
+              [0.0, 7.0],
+              [0.5, 7.25],
+              [1.0, 8.0],
+              [2.0, 11.0],
+              [4.0, 23.0],
+              [8.0, 71.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 8.0 },
+          "tvf": { "type": "text", "defined": true, "text": "t²" },
+          "tdf": { "type": "text", "defined": true, "text": "c t²" },
+          "tlf": { "type": "text", "defined": true, "text": "t^{2}" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(t \\right)\\, = \\,t^{2}" },
+          "tvg": { "type": "text", "defined": true, "text": "x² + 7" },
+          "tdg": { "type": "text", "defined": true, "text": "f(x) + t" },
+          "tlg": { "type": "text", "defined": true, "text": "x^{2} + 7" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(x \\right)\\, = \\,x^{2} + 7" },
+          "tvh": { "type": "text", "defined": true, "text": "u² + 7" },
+          "tdh": { "type": "text", "defined": true, "text": "f(u) + t" },
+          "tlh": { "type": "text", "defined": true, "text": "u^{2} + 7" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(u \\right)\\, = \\,u^{2} + 7" }
+        },
+        {
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "t": { "type": "number", "defined": true, "value": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 62.0],
+              [-4.0, 14.0],
+              [-2.0, 2.0],
+              [-1.0, -1.0],
+              [-0.5, -1.75],
+              [0.0, -2.0],
+              [0.5, -1.75],
+              [1.0, -1.0],
+              [2.0, 2.0],
+              [4.0, 14.0],
+              [8.0, 62.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 62.0],
+              [-4.0, 14.0],
+              [-2.0, 2.0],
+              [-1.0, -1.0],
+              [-0.5, -1.75],
+              [0.0, -2.0],
+              [0.5, -1.75],
+              [1.0, -1.0],
+              [2.0, 2.0],
+              [4.0, 14.0],
+              [8.0, 62.0]
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "tvf": { "type": "text", "defined": true, "text": "t²" },
+          "tdf": { "type": "text", "defined": true, "text": "c t²" },
+          "tlf": { "type": "text", "defined": true, "text": "t^{2}" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(t \\right)\\, = \\,t^{2}" },
+          "tvg": { "type": "text", "defined": true, "text": "x² - 2" },
+          "tdg": { "type": "text", "defined": true, "text": "f(x) + t" },
+          "tlg": { "type": "text", "defined": true, "text": "x^{2} - 2" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(x \\right)\\, = \\,x^{2} - 2" },
+          "tvh": { "type": "text", "defined": true, "text": "u² - 2" },
+          "tdh": { "type": "text", "defined": true, "text": "f(u) + t" },
+          "tlh": { "type": "text", "defined": true, "text": "u^{2} - 2" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(u \\right)\\, = \\,u^{2} - 2" }
+        }
+      ]
+    }
+  ]
+}
