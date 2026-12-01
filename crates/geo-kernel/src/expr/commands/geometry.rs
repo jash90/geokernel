@@ -810,7 +810,8 @@ pub(in crate::expr) fn map_list<const M: bool>(
         } else {
             let mut copied = true;
             if let Some(Scalars::Reapply { checks_copy, .. }) =
-                (scalars != Scalars::Copy).then_some(scalars)
+                // a nested list is never reapplied, defined or not
+                (scalars != Scalars::Copy && slot.kind != Kind::List).then_some(scalars)
             {
                 // the copy of the element: a point read as a number is undefined
                 let copy_defined = !retains_number && slot.is_defined();

@@ -695,3 +695,32 @@ fn a_dilation_keeps_the_parts_of_a_transformed_list() {
     ));
     assert!(near((part.start, part.end), (source.start, source.end)));
 }
+
+#[test]
+fn a_line_meets_a_curve_stretched_or_sheared_from_an_axis_off_the_origin() {
+    let c = load(
+        "c = Curve(t, t^2, t, -3, 3)\ng = Line((0,1),(1,1))\n\
+         s = Stretch({c}, g, 2)\nP = Intersect(Element(s, 1), Line((0,7),(1,7)))\n\
+         h = Shear({c}, g, 0)\nQ = Intersect(Element(h, 1), Line((0,4),(1,4)))\n",
+    )
+    .unwrap();
+    for (label, y) in [("P", 7.0), ("Q", 4.0)] {
+        for i in 1..=2 {
+            let (x, at) = point(&c, &format!("{label}_{{{i}}}"));
+            assert!(close((x.abs(), at), (2.0, y)), "{label}_{i}: {x} {at}");
+        }
+    }
+}
+
+#[test]
+fn an_undefined_nested_list_moves_no_element_again() {
+    let mut c = load(
+        "a = 1\nA = (2, 3)\nB = (1, 5)\nm = If(a > 0, {B})\nd = Dilate({A, m}, 2)\n\
+         f = Dilate({m, A}, 2)\nt = Translate({A, m}, (1, 1))\n",
+    )
+    .unwrap();
+    c.set_number(id(&c, "a"), -1.0).unwrap();
+    assert_eq!(coords(&c, "d", 0), Some((4.0, 6.0)));
+    assert_eq!(coords(&c, "f", 1), Some((4.0, 6.0)));
+    assert_eq!(coords(&c, "t", 0), Some((3.0, 4.0)));
+}
