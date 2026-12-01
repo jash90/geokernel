@@ -8,12 +8,13 @@ use std::io::Read;
 use std::path::Path;
 
 /// Whether the file is opened into the sheet, not as a construction
-/// (`DataImportD`).
+/// (`DataImportD`). A `.txt` file is left to the construction loader, which
+/// opens a script saved under that name.
 pub fn is_table_file(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| {
-            ["csv", "txt", "dat"]
+            ["csv", "dat"]
                 .iter()
                 .any(|known| extension.eq_ignore_ascii_case(known))
         })
@@ -62,5 +63,19 @@ impl App {
         self.show_spreadsheet = true;
         self.select_spreadsheet_cell(Address { column: 1, row: 1 });
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_table_file;
+    use std::path::Path;
+
+    #[test]
+    fn a_text_file_is_not_taken_for_a_table() {
+        assert!(is_table_file(Path::new("data.CSV")));
+        assert!(is_table_file(Path::new("data.dat")));
+        assert!(!is_table_file(Path::new("script.txt")));
+        assert!(!is_table_file(Path::new("figure.ggb")));
     }
 }
