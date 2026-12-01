@@ -2912,6 +2912,7 @@ pub(crate) fn accepts_text_argument(c: &Construction, source: &str) -> bool {
 pub(crate) use cas::displayed as symbolic_value;
 pub(crate) use commands::text::coordinate_value;
 pub(crate) use commands::text::refuse_empty_simplify;
+pub(crate) use commands::text::superscript;
 
 pub(crate) fn text_value(c: &Construction, id: Id) -> Option<&str> {
     let Def::Expr(d) = c.def(id) else {

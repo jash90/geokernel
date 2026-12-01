@@ -1,0 +1,311 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "locusequation-outputs-001",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "P = Point(k)",
+        "Q = (6, 0)",
+        "j = Circle(Q, P)",
+        "h = Line(O, P)",
+        "M = Intersect(h, j)",
+        "N = Intersect(h, j, 1)",
+        "c = LocusEquation(N, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "j": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 3.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "M_{1}": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "M_{2}": { "type": "point", "defined": true, "x": 9.0, "y": -0.0 },
+          "N": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 81.0, 0.0, -18.0, 0.0, 1.0],
+              [0.0, 0.0, 216.0, 0.0, -24.0, 0.0, 0.0],
+              [-1215.0, 0.0, 108.0, 0.0, 3.0, 0.0, 0.0],
+              [216.0, 0.0, -48.0, 0.0, 0.0, 0.0, 0.0],
+              [126.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0],
+              [-24.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁶ - 24x⁵ + 3x⁴ y² + 126x⁴ - 48x³ y² + 216x³ + 3x² y⁴ + 108x² y² - 1215x² - 24x y⁴ + 216x y² + y⁶ - 18y⁴ + 81y² = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-outputs-002",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "P = Point(k)",
+        "Q = (6, 0)",
+        "j = Circle(Q, P)",
+        "h = Line(O, P)",
+        "N = Intersect(h, j, 1)",
+        "M = Intersect(h, j)",
+        "c = LocusEquation(N, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "j": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 3.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "N": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "M_{1}": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "M_{2}": { "type": "point", "defined": true, "x": 9.0, "y": -0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 81.0, 0.0, -18.0, 0.0, 1.0],
+              [0.0, 0.0, 216.0, 0.0, -24.0, 0.0, 0.0],
+              [-1215.0, 0.0, 108.0, 0.0, 3.0, 0.0, 0.0],
+              [216.0, 0.0, -48.0, 0.0, 0.0, 0.0, 0.0],
+              [126.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0],
+              [-24.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁶ - 24x⁵ + 3x⁴ y² + 126x⁴ - 48x³ y² + 216x³ + 3x² y⁴ + 108x² y² - 1215x² - 24x y⁴ + 216x y² + y⁶ - 18y⁴ + 81y² = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-outputs-003",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "P = Point(k)",
+        "Q = (6, 0)",
+        "j = Circle(Q, P)",
+        "h = Line(O, P)",
+        "S = Intersect(h, j, 1)",
+        "N = Midpoint(S, Q)",
+        "c = LocusEquation(N, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "j": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 3.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "S": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "N": { "type": "point", "defined": true, "x": 4.5, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [2835.0, 0.0, 207.0, 0.0, 4.0],
+              [-2538.0, 0.0, -96.0, 0.0, 0.0],
+              [783.0, 0.0, 8.0, 0.0, 0.0],
+              [-96.0, 0.0, 0.0, 0.0, 0.0],
+              [4.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "4x⁴ - 96x³ + 8x² y² + 783x² - 96x y² - 2538x + 4y⁴ + 207y² = -2835",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-outputs-004",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "P = Point(k)",
+        "Q = (6, 0)",
+        "j = Circle(Q, P)",
+        "h = Line(O, P)",
+        "N = Intersect(h, j, 2)",
+        "c = LocusEquation(N, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "P": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "Q": { "type": "point", "defined": true, "x": 6.0, "y": 0.0 },
+          "j": { "type": "circle", "defined": true, "cx": 6.0, "cy": 0.0, "r": 3.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "N": { "type": "point", "defined": true, "x": 9.0, "y": -0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, -9.0, 0.0, 1.0],
+              [0.0, 0.0, -24.0, 0.0, 0.0],
+              [135.0, 0.0, 2.0, 0.0, 0.0],
+              [-24.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x⁴ - 24x³ + 2x² y² + 135x² - 24x y² + y⁴ - 9y² = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-outputs-005",
+      "group": "locusequation",
+      "script": [
+        "A = (-4, 3)",
+        "B = (4, 3)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "Q = (0, 1)",
+        "h = Line(Q, P)",
+        "N = Intersect(h, k, 1)",
+        "c = LocusEquation(N, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -24.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": -2.0, "b": 0.0, "c": 0.0 },
+          "N": { "type": "point", "defined": true, "x": 0.0, "y": -3.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² = 9",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-outputs-006",
+      "group": "locusequation",
+      "script": [
+        "A = (-4, 3)",
+        "B = (4, 3)",
+        "g = Line(A, B)",
+        "P = Point(g)",
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "k = Circle(O, R)",
+        "Q = (0, 1)",
+        "h = Line(Q, P)",
+        "N = Intersect(h, k, 1)",
+        "S = Intersect(h, k, 2)",
+        "M = Midpoint(N, S)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "Q", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -24.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "Q": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "h": { "type": "line", "defined": true, "a": -2.0, "b": 0.0, "c": 0.0 },
+          "N": { "type": "point", "defined": true, "x": 0.0, "y": -3.0 },
+          "S": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -1.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² - y = 0",
+            "input_form": false
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -4.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 8.0, "c": -24.0 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 3.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -3.0, "b": -1.0, "c": 3.0 },
+          "N": { "type": "point", "defined": true, "x": 1.8, "y": -2.4000000000000004 },
+          "S": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 0.9, "y": 0.2999999999999998 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 1.0],
+              [-1.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² - x + y² = 0",
+            "input_form": false
+          }
+        }
+      ]
+    }
+  ]
+}

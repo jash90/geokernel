@@ -127,4 +127,79 @@ cases.case("rejections", line + ["F = (1, 3)", "M = Midpoint(A, F)", "N = Midpoi
 cases.case("rejections", ["f(x) = x", "l = SlopeField(f, 5, 0.1, 0, 0, 1, 1)"],
            [{"action": "reject", "line": "c = LocusEquation(l)"}])
 
+# The mover's path: a conic, a circular part or an implicit curve. The
+# reference reads the equation of a path it has no symbolic translation for
+# from its text.
+ELLIPSE = ["F = (-2, 0)", "G = (2, 0)", "T = (0, 2)", "k = Ellipse(F, G, T)", "P = Point(k)",
+           "Q = (1, 1)"]
+cases.case("carrier", ELLIPSE + ["M = Midpoint(P, Q)", "c = LocusEquation(M, P)"],
+           [mv("Q", 2, 0)])
+cases.case("carrier", ["F = (-2, 0)", "G = (2, 0)", "T = (1.5, 0)", "k = Hyperbola(F, G, T)",
+                       "P = Point(k)", "Q = (1, 1)", "M = Midpoint(P, Q)",
+                       "c = LocusEquation(M, P)"],
+           [mv("Q", 2, 0)])
+cases.case("carrier", ["D = (-3, -1)", "E = (3, -1)", "d = Line(D, E)", "F = (0, 1)",
+                       "k = Parabola(F, d)", "P = Point(k)", "Q = (0, 2)", "M = Midpoint(P, Q)",
+                       "c = LocusEquation(M, P)"],
+           [mv("Q", 1, 3)])
+cases.case("carrier", ELLIPSE + ["g = Line(F, P)", "n = PerpendicularLine(P, g)", "S = (0, 1)",
+                                 "h = Line(S, P)", "M = Intersect(n, h)", "c = LocusEquation(M, P)"], [])
+for part in ("CircularArc", "CircularSector"):
+    cases.case("carrier", ["O = (0, 0)", "R = (3, 0)", "k = Circle(O, R)", "A = (0, 3)",
+                           f"s = {part}(O, R, A)", "P = Point(s)", "Q = (1, 1)",
+                           "M = Midpoint(P, Q)", "c = LocusEquation(M, P)"],
+               [mv("Q", 2, 0)] if part == "CircularArc" else [])
+cases.case("carrier", ["k: x^2 + y^2 = 9", "P = Point(k)", "Q = (1, 1)", "M = Midpoint(P, Q)",
+                       "c = LocusEquation(M, P)"],
+           [mv("Q", 2, 0)])
+for carrier in ("Segment", "Ray"):
+    cases.case("carrier", ["A = (-3, -1)", "B = (3, -1)", f"g = {carrier}(A, B)", "P = Point(g)",
+                           "F = (2, 3)", "M = Midpoint(P, F)", "c = LocusEquation(M, P)"],
+               [mv("F", 1, 1)])
+
+# Rounded coefficients of the conic, the endpoint of a ray, and the other
+# circular parts.
+for q in ("x^2 / 3 + y^2 + x y / 7 = 1.1", "0.333 x^2 + 2 y^2 = 1.00001", "0.005 x^2 + 2 y^2 = 1"):
+    cases.case("carrier", [f"k: {q}", "P = Point(k)", "Q = (1, 1)", "M = Midpoint(P, Q)",
+                           "c = LocusEquation(M, P)"], [])
+for f, g, t in (("(-2, 0)", "(1, 1)", "(0, 2)"), ("(-2.1, 0.3)", "(2.2, 0.7)", "(0.1, 1.9)")):
+    cases.case("carrier", [f"F = {f}", f"G = {g}", f"T = {t}", "k = Ellipse(F, G, T)",
+                           "P = Point(k)", "Q = (1, 1)", "M = Midpoint(P, Q)",
+                           "c = LocusEquation(M, P)"], [mv("Q", 2, 0), mv("T", 0.5, 2.5)])
+for carrier in ("Ray", "Line", "Segment"):
+    cases.case("carrier", ["A = (-3, -1)", "B = (3, -1)", f"g = {carrier}(A, B)", "P = Point(g)",
+                           "F = (0, 2)", "h = Line(A, P)", "n = PerpendicularLine(P, h)",
+                           "m = Line(F, P)", "q = PerpendicularLine(F, m)", "M = Intersect(n, q)",
+                           "c = LocusEquation(M, P)"], [])
+for part in ("CircumcircularArc(R, A, O)", "Semicircle(R, A)"):
+    cases.case("carrier", ["O = (0, 0)", "R = (3, 0)", "A = (0, 3)", f"s = {part}", "P = Point(s)",
+                           "Q = (1, 1)", "M = Midpoint(P, Q)", "c = LocusEquation(M, P)"],
+               [mv("Q", 2, 0)])
+
+# A labelled pair of outputs excludes no shared point, also from an indexed
+# one; two indexed outputs of one system differ from each other.
+SHARED = ["O = (0, 0)", "R = (3, 0)", "k = Circle(O, R)", "P = Point(k)", "Q = (6, 0)",
+          "j = Circle(Q, P)", "h = Line(O, P)"]
+for outputs in (["M = Intersect(h, j)", "N = Intersect(h, j, 1)"],
+                ["N = Intersect(h, j, 1)", "M = Intersect(h, j)"],
+                ["S = Intersect(h, j, 1)", "N = Midpoint(S, Q)"],
+                ["N = Intersect(h, j, 2)"]):
+    cases.case("outputs", SHARED + outputs + ["c = LocusEquation(N, P)"], [])
+PAIR = ["A = (-4, 3)", "B = (4, 3)", "g = Line(A, B)", "P = Point(g)", "O = (0, 0)",
+        "R = (3, 0)", "k = Circle(O, R)", "Q = (0, 1)", "h = Line(Q, P)",
+        "N = Intersect(h, k, 1)"]
+cases.case("outputs", PAIR + ["c = LocusEquation(N, P)"], [])
+cases.case("outputs", PAIR + ["S = Intersect(h, k, 2)", "M = Midpoint(N, S)",
+                              "c = LocusEquation(M, P)"], [mv("Q", 1, 0)])
+
+# A line from the mover to a point its circular path is drawn through excludes
+# that point; the end of a circular arc is no such point.
+for part in ("CircularArc(O, R, A)", "CircularArc(O, A, R)", "Semicircle(R, A)", "Semicircle(A, R)",
+             "CircumcircularArc(R, A, B)", "CircumcircularArc(A, R, B)",
+             "CircumcircularArc(A, B, R)"):
+    cases.case("partpoint", ["O = (0, 0)", "R = (3, 0)", "A = (0, 3)", "B = (-3, 0)", f"s = {part}",
+                             "P = Point(s, 0.3)", "h = Line(R, P)", "n = PerpendicularLine(R, h)",
+                             "m = Line(O, P)", "M = Intersect(n, m)", "c = LocusEquation(M, P)"], [])
+
+
 cases.write()

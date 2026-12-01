@@ -17,6 +17,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoIntersectSingle.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoIntersectConics.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoParabolaPointLine.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoEllipseHyperbolaFociPoint.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/prover/adapters/IntersectConicsAdapter.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoCirclePointRadius.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoLineBisector.java
@@ -35,6 +36,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::formula::Formula;
 use super::groebner;
 use super::poly::{Order, Poly, MAX_VARS};
 use super::{Budget, Outcome};
@@ -115,6 +117,9 @@ pub(crate) struct System {
     line_vars: BTreeMap<Id, [usize; 4]>,
     circle_vars: BTreeMap<Id, [usize; 4]>,
     parabola_feet: BTreeMap<Id, [usize; 2]>,
+    /// An ellipse or hyperbola of two foci and a point: its generic point
+    /// and the four auxiliary distances.
+    focal_conics: BTreeMap<Id, [usize; 6]>,
     radius_vars: BTreeMap<Id, usize>,
     pending_distinct_outputs: Vec<(Id, [usize; 2])>,
     /// How many coordinates of the first two free points are fixed.
@@ -124,7 +129,7 @@ pub(crate) struct System {
     unknown: bool,
     /// The statement is an arithmetic formula the reference has its CAS
     /// rewrite, which also words its conditions.
-    pub(super) arithmetic: bool,
+    pub(super) formula: Option<Formula>,
 }
 
 type Built = Result<System, Outcome>;
@@ -184,12 +189,13 @@ impl System {
             line_vars: BTreeMap::new(),
             circle_vars: BTreeMap::new(),
             parabola_feet: BTreeMap::new(),
+            focal_conics: BTreeMap::new(),
             radius_vars: BTreeMap::new(),
             pending_distinct_outputs: Vec::new(),
             fixed_coordinates: 4,
             budget_vars: MAX_VARS,
             unknown: false,
-            arithmetic: false,
+            formula: None,
         };
         let predecessors = predecessors(c, statement).ok_or(Outcome::Undecided)?;
         // A line of fixed slope (an axis) makes the reference give up.
@@ -329,6 +335,35 @@ impl System {
                 }
                 self.point_vars.insert(id, p);
             }
+            Def::IntersectLineConic(d) if self.focal_conics.contains_key(&d.conic) => {
+                // The adapter is cached per output and read before the
+                // conic's current type is checked.
+                let cached = intersections.constraints.contains_key(&id);
+                if !cached {
+                    match c.conic(d.conic)?.ty {
+                        ConicType::Ellipse | ConicType::Hyperbola => {}
+                        // Read through polynomials of those types.
+                        ConicType::Circle | ConicType::Parabola => return None,
+                        // Any other current type makes the reference's
+                        // adapter throw: the proof is unknown.
+                        _ => {
+                            self.unknown = true;
+                            return None;
+                        }
+                    }
+                }
+                // AlgoIntersectLineConic puts the intersection in the place
+                // of the conic's generic point.
+                let p = [self.new_var(false)?, self.new_var(false)?];
+                let [a, b, x, y] = self.line(d.line)?;
+                let [_, _, d1, d2, e1, e2] = self.focal_conics[&d.conic];
+                self.add_focal_conic_equations(c, d.conic, [p[0], p[1], d1, d2, e1, e2], budget)?;
+                self.add(collinear(p, [a, b], [x, y], budget)?);
+                if !cached {
+                    intersections.insert(id, IntersectionConstraint::None)?;
+                }
+                self.point_vars.insert(id, p);
+            }
             Def::IntersectLineConic(_)
             | Def::IntersectLineCircle { .. }
             | Def::IntersectConics(_)
@@ -411,6 +446,23 @@ impl System {
                 self.parabola_feet.insert(id, foot);
                 self.add_parabola_equations(c, id, p, budget)?;
             }
+            Def::GeneralConic(GeneralConicDef::FociPoint { f1, f2, .. }) => {
+                // Equal foci are a circle for the reference, which has no
+                // polynomials for it here.
+                if self.point(f1)? == self.point(f2)? {
+                    return None;
+                }
+                let vars = [
+                    self.new_var(false)?,
+                    self.new_var(false)?,
+                    self.new_var(false)?,
+                    self.new_var(false)?,
+                    self.new_var(false)?,
+                    self.new_var(false)?,
+                ];
+                self.add_focal_conic_equations(c, id, vars, budget)?;
+                self.focal_conics.insert(id, vars);
+            }
             Def::Path(PathDef::On { path } | PathDef::OnParam { path, .. }) => {
                 let x = self.new_var(true)?;
                 let y = self.new_var(false)?;
@@ -453,6 +505,44 @@ impl System {
         self.add(equidistant(f, p, foot, budget)?);
         self.add(collinear([a, b], [x, y], foot, budget)?);
         self.add(perpendicular([p[0], p[1], tx, ty], [a, b, x, y], budget)?);
+        Some(())
+    }
+
+    /// The five equations of an ellipse or hyperbola of foci and a point in
+    /// the variables `[px, py, d1, d2, e1, e2]`: the sums (differences) of
+    /// the distances to the foci agree for `through` and for `(px, py)`,
+    /// and each squared distance is one of the auxiliary variables squared.
+    fn add_focal_conic_equations(
+        &mut self,
+        c: &Construction,
+        conic: Id,
+        [px, py, d1, d2, e1, e2]: [usize; 6],
+        budget: &Budget,
+    ) -> Option<()> {
+        let Def::GeneralConic(GeneralConicDef::FociPoint {
+            f1,
+            f2,
+            through,
+            hyperbola,
+        }) = c.def(conic)
+        else {
+            return None;
+        };
+        let (a, b, q) = (self.point(f1)?, self.point(f2)?, self.point(through)?);
+        let signed = if hyperbola {
+            [(1, d1), (-1, d2), (-1, e1), (1, e2)]
+        } else {
+            [(1, d1), (1, d2), (-1, e1), (-1, e2)]
+        };
+        self.add(linear(&signed));
+        for (auxiliary, distance) in [
+            (d1, square_distance(a, q, budget)?),
+            (d2, square_distance(b, q, budget)?),
+            (e1, square_distance(a, [px, py], budget)?),
+            (e2, square_distance(b, [px, py], budget)?),
+        ] {
+            self.add(distance.sub(&v(auxiliary).mul(&v(auxiliary), budget)?, budget)?);
+        }
         Some(())
     }
 
@@ -721,7 +811,11 @@ impl System {
         if n == 0 || 2 * n > MAX_VARS {
             return None;
         }
-        let mut ideal = vec![difference];
+        // A segment that cancels out makes the reference's reading fail.
+        if (0..n).any(|i| !difference.uses_var(i)) {
+            return None;
+        }
+        let mut ideal = vec![difference.clone()];
         for i in 0..n {
             let s = Poly::var(i).mul(&Poly::var(i), budget)?;
             let v = Poly::var(n + i).mul(&Poly::var(n + i), budget)?;
@@ -740,9 +834,11 @@ impl System {
         };
         let mut map = vec![0; MAX_VARS];
         let mut extra = Vec::new();
+        let mut variables = Vec::with_capacity(n);
         for (i, &FormulaSegment { ends: [a, b], .. }) in segments.iter().enumerate() {
             let v = self.new_var(false)?;
             map[n + i] = v;
+            variables.push(v);
             let length = square_distance(self.point(a)?, self.point(b)?, budget)?;
             extra.push(
                 Poly::var(v)
@@ -751,8 +847,16 @@ impl System {
             );
         }
         self.fixed_coordinates = self.fixed_coordinates.min(2);
-        self.arithmetic = true;
         extra.push(generator.rename(&map));
+        // The user's polynomial with the lengths in the place of the segments.
+        let mut lengths = map.clone();
+        lengths[..n].copy_from_slice(&map[n..2 * n]);
+        let lengths = difference.rename(&lengths);
+        let mut objects = Vec::with_capacity(n);
+        for (segment, v) in segments.iter().zip(variables) {
+            objects.push((v, segment.object?));
+        }
+        self.formula = Some(Formula::new(lengths, objects));
         Some(extra)
     }
 
@@ -970,7 +1074,7 @@ fn on_by_construction(c: &Construction, point: Id, object: Id) -> bool {
     }
 }
 
-fn symbolic_intersection(c: &Construction, id: Id) -> Option<([Id; 2], bool)> {
+pub(crate) fn symbolic_intersection(c: &Construction, id: Id) -> Option<([Id; 2], bool)> {
     let (pair, output) = match c.def(id) {
         Def::IntersectLineCircle { line, circle, .. } => return Some(([line, circle], true)),
         Def::IntersectCircles { c1, c2, .. } => return Some(([c1, c2], true)),
@@ -1037,7 +1141,7 @@ fn intersection_constraint(
 /// The common point excluded by a hidden intersection algorithm. The
 /// line/circle adapter takes the first incident point. The circle pair
 /// adapter applies the exclusion only when exactly one point is shared.
-fn shared_point(
+pub(crate) fn shared_point(
     c: &Construction,
     id: Id,
     a: Id,

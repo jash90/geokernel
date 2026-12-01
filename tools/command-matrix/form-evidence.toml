@@ -3392,6 +3392,15 @@ cases = [
 
 [[form]]
 command = "LocusEquation"
+form = "point,point"
+cases = [
+  "locusequation-classic-001", "locusequation-classic-008", "locusequation-midpoint-001",
+  "locusequation-carrier-001", "locusequation-carrier-005", "locusequation-carrier-015",
+  "locusequation-outputs-001", "locusequation-outputs-006",
+]
+
+[[form]]
+command = "LocusEquation"
 form = "boolean,point"
 cases = [
   "locusequation-boolean-001", "locusequation-boolean-002", "locusequation-boolean-003",

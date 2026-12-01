@@ -20,6 +20,7 @@ pub(crate) struct Record {
     fingerprint: u64,
     construction_parents: Option<Box<[Id]>>,
     locus_inputs: Option<Vec<[u64; 3]>>,
+    solved: Option<Box<locus_equation::Solved>>,
     #[cfg(feature = "giac")]
     giac_equation: Option<String>,
 }
@@ -53,6 +54,7 @@ impl Record {
             fingerprint: 0,
             construction_parents: None,
             locus_inputs: None,
+            solved: None,
             #[cfg(feature = "giac")]
             giac_equation: None,
         }
@@ -501,7 +503,14 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
             if inputs.is_some() && inputs == record.locus_inputs {
                 return Value::ImplicitCurve;
             }
-            let coefficients = definition.coefficients(c, parents);
+            let mut solved = c.implicit_curves[index as usize].1.solved.take();
+            let parents = c.implicit_curves[index as usize]
+                .1
+                .construction_parents
+                .as_deref()
+                .unwrap_or_default();
+            let coefficients = definition.coefficients(c, parents, &mut solved);
+            c.implicit_curves[index as usize].1.solved = solved;
             c.implicit_curves[index as usize].1.locus_inputs =
                 if coefficients.is_some() { inputs } else { None };
             let Some(coefficients) = coefficients else {

@@ -1,0 +1,436 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "locusequation-partpoint-001",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = CircularArc(O, R, A)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 4.71238898038469,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 4.71238898038469,
+            "area": 2.5685834705770345,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.673019572565104, "y": 1.3619714992186402 },
+          "h": { "type": "line", "defined": true, "a": -1.3619714992186402, "b": -0.3269804274348962, "c": 4.085914497655921 },
+          "n": { "type": "line", "defined": true, "a": 0.3269804274348962, "b": -1.3619714992186402, "c": -0.9809412823046886 },
+          "m": { "type": "line", "defined": true, "a": -1.3619714992186402, "b": 2.673019572565104, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": -2.6730195725651016, "y": -1.3619714992186391 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² = 9",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-partpoint-002",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = CircularArc(O, A, R)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 14.137166941154069,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 0.0,
+            "arc_length": 14.137166941154069,
+            "area": 25.705750411731103,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -2.963065021785413, "y": 0.46930339512069297 },
+          "h": { "type": "line", "defined": true, "a": -0.46930339512069297, "b": -5.963065021785413, "c": 1.4079101853620788 },
+          "n": { "type": "line", "defined": true, "a": 5.963065021785413, "b": -0.46930339512069297, "c": -17.88919506535624 },
+          "m": { "type": "line", "defined": true, "a": -0.46930339512069297, "b": -2.963065021785413, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 2.9630650217854133, "y": -0.4693033951206931 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -9.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "x² y + y³ - 9y = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-partpoint-003",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = Semicircle(R, A)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.66432440723755,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 2.356194490192345,
+            "end": 5.497787143782138,
+            "arc_length": 6.66432440723755,
+            "area": 7.068583470577036,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -0.5952033700011312, "y": 1.1681523868762889 },
+          "h": { "type": "line", "defined": true, "a": -1.1681523868762889, "b": -3.595203370001131, "c": 3.5044571606288666 },
+          "n": { "type": "line", "defined": true, "a": 3.595203370001131, "b": -1.1681523868762889, "c": -10.785610110003393 },
+          "m": { "type": "line", "defined": true, "a": -1.1681523868762889, "b": -0.5952033700011312, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.8318476131237116, "y": -3.59520337000113 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -9.0, -3.0],
+              [9.0, 3.0, 1.0],
+              [-6.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x³ - 6x² + x y² + 3x y + 9x - 3y² - 9y = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-partpoint-004",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = Semicircle(A, R)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 6.66432440723755,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 5.497787143782138,
+            "end": 2.356194490192345,
+            "arc_length": 6.66432440723755,
+            "area": 7.068583470577036,
+            "midpoint": [1.5, 1.5],
+            "half_axes": [2.121320343559643, 2.121320343559643],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 3.595203370001131, "y": 1.831847613123711 },
+          "h": { "type": "line", "defined": true, "a": -1.831847613123711, "b": 0.5952033700011312, "c": 5.495542839371133 },
+          "n": { "type": "line", "defined": true, "a": -0.5952033700011312, "b": -1.831847613123711, "c": 1.7856101100033936 },
+          "m": { "type": "line", "defined": true, "a": -1.831847613123711, "b": 3.595203370001131, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 1.1681523868762895, "y": 0.5952033700011311 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, -9.0, -3.0],
+              [9.0, 3.0, 1.0],
+              [-6.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x³ - 6x² + x y² + 3x y + 9x - 3y² - 9y = 0",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-partpoint-005",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = CircumcircularArc(R, A, B)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 9.42477796076938,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 3.141592653589793,
+            "arc_length": 9.42477796076938,
+            "area": 14.137166941154069,
+            "midpoint": [-0.0, 0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.7633557568774194, "y": 2.4270509831248424 },
+          "h": { "type": "line", "defined": true, "a": -2.4270509831248424, "b": -1.2366442431225806, "c": 7.281152949374527 },
+          "n": { "type": "line", "defined": true, "a": 1.2366442431225806, "b": -2.4270509831248424, "c": -3.7099327293677415 },
+          "m": { "type": "line", "defined": true, "a": -2.4270509831248424, "b": 1.7633557568774194, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": -1.7633557568774192, "y": -2.4270509831248415 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² = 9",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-partpoint-006",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = CircumcircularArc(A, R, B)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 14.137166941154069,
+            "conic_type": "circle",
+            "orientation": "negative",
+            "start": 3.141592653589793,
+            "end": 1.5707963267948966,
+            "arc_length": 14.137166941154069,
+            "area": 25.705750411731103,
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.9630650217854133, "y": 0.46930339512069186 },
+          "h": { "type": "line", "defined": true, "a": -0.46930339512069186, "b": -0.03693497821458669, "c": 1.4079101853620757 },
+          "n": { "type": "line", "defined": true, "a": 0.03693497821458669, "b": -0.46930339512069186, "c": -0.11080493464376007 },
+          "m": { "type": "line", "defined": true, "a": -0.46930339512069186, "b": 2.9630650217854133, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": -2.963065021785411, "y": -0.46930339512069147 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² = 9",
+            "input_form": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "locusequation-partpoint-007",
+      "group": "locusequation",
+      "script": [
+        "O = (0, 0)",
+        "R = (3, 0)",
+        "A = (0, 3)",
+        "B = (-3, 0)",
+        "s = CircumcircularArc(A, B, R)",
+        "P = Point(s, 0.3)",
+        "h = Line(R, P)",
+        "n = PerpendicularLine(R, h)",
+        "m = Line(O, P)",
+        "M = Intersect(n, m)",
+        "c = LocusEquation(M, P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "O": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "R": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
+          "s": {
+            "type": "arc",
+            "defined": true,
+            "value": 14.137166941154069,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 1.5707963267948966,
+            "end": 0.0,
+            "arc_length": 14.137166941154069,
+            "area": 25.705750411731103,
+            "midpoint": [0.0, -0.0],
+            "half_axes": [3.0, 3.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -2.963065021785413, "y": 0.46930339512069297 },
+          "h": { "type": "line", "defined": true, "a": -0.46930339512069297, "b": -5.963065021785413, "c": 1.4079101853620788 },
+          "n": { "type": "line", "defined": true, "a": 5.963065021785413, "b": -0.46930339512069297, "c": -17.88919506535624 },
+          "m": { "type": "line", "defined": true, "a": -0.46930339512069297, "b": -2.963065021785413, "c": 0.0 },
+          "M": { "type": "point", "defined": true, "x": 2.9630650217854133, "y": -0.4693033951206931 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-9.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x² + y² = 9",
+            "input_form": false
+          }
+        }
+      ]
+    }
+  ]
+}
