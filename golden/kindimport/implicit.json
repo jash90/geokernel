@@ -1,0 +1,91 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kindimport-implicit-001",
+      "group": "kindimport",
+      "script": [
+        "c: x^3 + y^3 = 1",
+        "d: x^4 + y^4 = 2x y"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = 1",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [0.0, 0.0, 0.0, 0.0, 1.0],
+              [0.0, -2.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + y^(4) = ((2 * x) * y)",
+            "input_form": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "kindimport-implicit-002",
+      "group": "kindimport",
+      "script": [
+        "a = 2",
+        "c: x^3 - a y^2 = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, -2.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) - (a * y^(2)) = 1",
+            "input_form": true
+          }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) - (a * y^(2)) = 1",
+            "input_form": true
+          }
+        }
+      ]
+    }
+  ]
+}

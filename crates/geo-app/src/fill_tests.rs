@@ -412,3 +412,27 @@ fn a_turtle_shows_its_picture_turned_in_place_of_the_animal() {
         0
     );
 }
+
+/// `DrawInequality` of a one-variable inequality: a band of the view and
+/// no graph; a border that is no polynomial draws nothing.
+#[test]
+fn an_inequality_of_one_variable_fills_its_band_and_draws_no_graph() {
+    let (_, out) = frames("f(x) = x < 1", &[], 1);
+    let frame = &out[0];
+    let view = Camera::STANDARD.transform(f64::from(CANVAS.width()), f64::from(CANVAS.height()));
+    let (border, _) = view.world_to_screen(1.0, 0.0);
+    let expected = border * f64::from(CANVAS.height());
+    let filled: f64 = meshes(frame)
+        .iter()
+        .filter(|mesh| mesh.texture_id == TextureId::default())
+        .map(|mesh| area(mesh).abs())
+        .sum();
+    assert!(
+        (filled - expected).abs() < 1e-6 * expected,
+        "{filled} against {expected}"
+    );
+    assert_eq!(of_kind(frame, path), 0);
+    let (_, out) = frames("f(x) = sin(x) > 0", &[], 1);
+    assert!(meshes(&out[0]).is_empty());
+    assert_eq!(of_kind(&out[0], path), 0);
+}

@@ -500,7 +500,9 @@ fn paint_layer<'c>(
     // Curved outlines are tessellated and kept between frames.
     let is_curve = |id: Id| match c.value(id) {
         Value::Curve { .. } => true,
-        Value::Function => !matches!(c.def(id), geo_kernel::Def::Chart(_)),
+        Value::Function => {
+            !matches!(c.def(id), geo_kernel::Def::Chart(_)) && !c.is_boolean_function(id)
+        }
         Value::Conic { .. } | Value::Arc { .. } | Value::Sector { .. } | Value::ImplicitCurve => {
             true
         }
@@ -1250,8 +1252,11 @@ fn paint_layer<'c>(
                     );
                 }
             }
-        } else if let Value::FunctionNVar = value {
-            if *regions_left > 0 && c.is_plane_inequality(id) {
+        } else if let Value::FunctionNVar | Value::Function = value {
+            // A Boolean function of one variable is a region as well
+            // (`DrawInequality`).
+            let region = c.is_plane_inequality(id) || c.line_inequality(id).is_some();
+            if *regions_left > 0 && region {
                 *regions_left -= 1;
                 let frame = geo_kernel::plot::Frame::fit(v, w, h);
                 let place = |sx, sy| {

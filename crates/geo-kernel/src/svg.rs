@@ -485,6 +485,14 @@ fn render_geometry(
                     );
                 }
             }
+            // `DrawInequality`: a Boolean function of one variable is a
+            // region, drawn only when its borders are polynomials.
+            Value::Function if c.is_boolean_function(id) => {
+                if *regions_left > 0 && c.line_inequality(id).is_some() {
+                    *regions_left -= 1;
+                    write_tiles(&mut polygons, crate::plot::inequality::tiles(c, id, &frame));
+                }
+            }
             Value::Function => {
                 let mut f = |x: f64| c.function_value(id, x).unwrap_or(f64::NAN);
                 let drawn = crate::plot::function::plot(&mut f, &frame);
@@ -639,17 +647,7 @@ fn render_geometry(
             }
             Value::FunctionNVar if *regions_left > 0 && c.is_plane_inequality(id) => {
                 *regions_left -= 1;
-                let tiles = crate::plot::inequality::tiles(c, id, &frame);
-                if !tiles.is_empty() {
-                    let _ = write!(polygons, r#"<path class="inequality" d=""#);
-                    for [left, top, right, bottom] in tiles {
-                        let _ = write!(
-                            polygons,
-                            "M{left:.2},{top:.2}H{right:.2}V{bottom:.2}H{left:.2}Z"
-                        );
-                    }
-                    let _ = writeln!(polygons, r#""/>"#);
-                }
+                write_tiles(&mut polygons, crate::plot::inequality::tiles(c, id, &frame));
             }
             Value::List { .. } => {
                 use std::ops::ControlFlow;
@@ -1040,6 +1038,21 @@ fn write_paths(out: &mut String, paths: &[crate::plot::Path]) {
             pts.trim_end()
         );
     }
+}
+
+/// The path of the screen rectangles of an inequality's region.
+fn write_tiles(polygons: &mut String, tiles: Vec<[f64; 4]>) {
+    if tiles.is_empty() {
+        return;
+    }
+    let _ = write!(polygons, r#"<path class="inequality" d=""#);
+    for [left, top, right, bottom] in tiles {
+        let _ = write!(
+            polygons,
+            "M{left:.2},{top:.2}H{right:.2}V{bottom:.2}H{left:.2}Z"
+        );
+    }
+    let _ = writeln!(polygons, r#""/>"#);
 }
 
 #[cfg(test)]

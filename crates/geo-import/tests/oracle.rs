@@ -22,9 +22,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// At the time of writing (see the assertions below for the exact counts).
-const MIN_FILES: usize = 1664;
-const MIN_ZIPS: usize = 38;
-const MIN_COMPARED: usize = 13588;
+const MIN_FILES: usize = 1723;
+const MIN_ZIPS: usize = 41;
+const MIN_COMPARED: usize = 14086;
 /// Every labelled output in this corpus is importable.
 const MAX_SKIPPED: usize = 0;
 
@@ -434,6 +434,47 @@ fn the_import_oracle_rejects_a_stale_import_gap() {
         "golden = 0.8944271909999159\nimported = 1.7888543819998317\nreason = \"Distance inputs were reversed\"\n",
     );
     assert!(toml::from_str::<ImportGapFile>(ledger).is_err());
+}
+
+/// The `import` cells of `docs/kinds.csv` that rest on the `kindimport`
+/// recording: every file of the group imports, and each kind has an object
+/// among them, whose value the oracle below compares.
+#[test]
+fn the_kind_import_recording_covers_its_kinds() {
+    let dir = repo_root().join("golden/ggb/kindimport");
+    let mut kinds = BTreeSet::new();
+    let mut files = 0;
+    for entry in fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "xml") {
+            continue;
+        }
+        files += 1;
+        let imported = import(&fs::read(&path).unwrap()).unwrap();
+        assert!(
+            imported.skipped.is_empty(),
+            "{path:?}: {:?}",
+            imported.skipped
+        );
+        let mut c = Construction::new();
+        for line in &imported.script {
+            exec(&mut c, line).unwrap_or_else(|e| panic!("{path:?}: `{line}`: {e}"));
+        }
+        for id in c.ids() {
+            kinds.insert(format!("{:?}", c.kind(id)));
+        }
+    }
+    assert_eq!(files, 18);
+    for kind in [
+        "Angle",
+        "Function",
+        "Boolean",
+        "ImplicitCurve",
+        "FunctionNVar",
+        "PieChart",
+    ] {
+        assert!(kinds.contains(kind), "no {kind} in {kinds:?}");
+    }
 }
 
 #[test]

@@ -86,6 +86,9 @@ pub fn is_fillable(c: &Construction, id: Id) -> bool {
         // `GeoFunctionNVar.isFillable`: a function of two variables, drawn
         // here as the region of an inequality
         Kind::FunctionNVar => c.is_plane_inequality(id),
+        // `GeoFunction.isFillable`: an inequality of one variable, drawn
+        // here as its bands (`showOnAxis` is not drawn)
+        Kind::Function => c.line_inequality(id).is_some(),
         kind => kind_fillable(kind),
     }
 }

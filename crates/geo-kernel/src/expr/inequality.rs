@@ -41,6 +41,16 @@ pub(crate) fn is_line_inequality(c: &Construction, id: Id) -> bool {
     e.function && e.tys[e.root as usize] == Ty::Bool && e.variable(c) != "y"
 }
 
+/// `Some(of_y)` for a Boolean function of one variable
+/// (`GeoFunction.isBooleanFunction`), `true` when its variable is `y`.
+pub(crate) fn line_inequality(c: &Construction, id: Id) -> Option<bool> {
+    if c.value(id) != crate::Value::Function {
+        return None;
+    }
+    let e = super::function_object_entry(c, id)?;
+    (e.tys[e.root as usize] == Ty::Bool).then_some(e.function_of_y)
+}
+
 /// Helper classes belong to a construction, separate from the per-update
 /// cache of output coordinates.
 #[derive(Default)]

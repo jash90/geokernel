@@ -1,0 +1,67 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kindimport-piechart-001",
+      "group": "kindimport",
+      "script": [
+        "p = PieChart({1, 2, 3})",
+        "q = PieChart({2, 3}, (1, 1), 2)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [0.0, 0.0],
+            "radius": 3.0,
+            "fractions": [0.16666666666666666, 0.3333333333333333, 0.5]
+          },
+          "q": {
+            "type": "piechart",
+            "defined": true,
+            "center": [1.0, 1.0],
+            "radius": 2.0,
+            "fractions": [0.4, 0.6]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kindimport-piechart-002",
+      "group": "kindimport",
+      "script": [
+        "L = {1, 4, 2}",
+        "p = PieChart(L, (0, 0), 3)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 4.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "piechart",
+            "defined": true,
+            "center": [0.0, 0.0],
+            "radius": 3.0,
+            "fractions": [0.14285714285714285, 0.5714285714285714, 0.2857142857142857]
+          }
+        }
+      ]
+    }
+  ]
+}

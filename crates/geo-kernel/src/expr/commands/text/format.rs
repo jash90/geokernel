@@ -8,6 +8,7 @@
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
+mod curve_image;
 mod expand;
 mod expression;
 mod object;

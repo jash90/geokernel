@@ -344,6 +344,13 @@ fn hit_with_work(
             let hi = tr.screen_to_world(p.0 + t, p.1 - t);
             boundary(geo_kernel::plot::implicit::meets_box(coefficients, lo, hi))
         }
+        // `DrawInequality.hit` for a Boolean function of one variable, which
+        // has no graph; the view does not show one with other borders than
+        // polynomials.
+        Value::Function if c.is_boolean_function(id) => {
+            c.line_inequality(id)?;
+            region_hit(c, id, tr, p)
+        }
         Value::Function => boundary(function_meets_square(c, id, tr, p, t + CURVE_STROKE / 2.0)),
         // `DrawParametricCurve.hit`: the stroked path, or the inside when filled.
         Value::Curve { .. } => {
@@ -356,16 +363,7 @@ fn hit_with_work(
         }
         // `DrawInequality.hit`: the region at the pointer or 4 px beside it.
         // A numeric function of two variables is no region and is not hit.
-        Value::FunctionNVar if c.is_plane_inequality(id) => {
-            let inside = |dx: f64, dy: f64| {
-                let (x, y) = tr.screen_to_world(p.0 + dx, p.1 + dy);
-                c.function_value_xy(id, x, y) == Some(1.0)
-            };
-            [(0.0, 0.0), (-4.0, 0.0), (4.0, 0.0), (0.0, -4.0), (0.0, 4.0)]
-                .into_iter()
-                .any(|(dx, dy)| inside(dx, dy))
-                .then_some(HitType::Filling)
-        }
+        Value::FunctionNVar if c.is_plane_inequality(id) => region_hit(c, id, tr, p),
         Value::Number(_) if c.kind(id) == Kind::Angle => {
             let angle = c.angle_geometry(id)?;
             let center = to_screen(angle.center.0, angle.center.1);
@@ -838,6 +836,17 @@ fn part_meets_square(part: &ArcData, tr: &ViewTransform, p: (f64, f64), t: f64) 
         }
     }
     false
+}
+
+/// `DrawInequality.hit`: the region at the pointer or 4 px beside it.
+fn region_hit(c: &Construction, id: Id, tr: &ViewTransform, p: (f64, f64)) -> Option<HitType> {
+    [(0.0, 0.0), (-4.0, 0.0), (4.0, 0.0), (0.0, -4.0), (0.0, 4.0)]
+        .into_iter()
+        .any(|(dx, dy)| {
+            let (x, y) = tr.screen_to_world(p.0 + dx, p.1 + dy);
+            c.inequality_contains(id, x, y)
+        })
+        .then_some(HitType::Filling)
 }
 
 fn function_meets_square(

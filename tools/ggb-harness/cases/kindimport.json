@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {"id": "kindimport-angle-001", "group": "kindimport", "script": ["\u03b1 = 30\u00b0", "\u03b2 = 2\u03b1", "\u03b3 = \u03b1 + 15\u00b0"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "\u03b1", "value": 1.0}]},
+    {"id": "kindimport-angle-002", "group": "kindimport", "script": ["A = (2, 0)", "B = (0, 0)", "C = (1, 2)", "\u03b1 = Angle(A, B, C)", "\u03b2 = Angle(C, B, A)"], "steps": [{"action": "initial"}, {"action": "move", "label": "C", "x": -1.0, "y": 2.0}, {"action": "move", "label": "C", "x": 1.0, "y": -2.0}]},
+    {"id": "kindimport-angle-003", "group": "kindimport", "script": ["u = Vector((1, 0))", "v = Vector((1, 1))", "\u03b1 = Angle(u, v)", "g: y = x", "h: y = -x + 1", "\u03b2 = Angle(g, h)"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-angle-004", "group": "kindimport", "script": ["A = (3, 0)", "B = (0, 0)", "\u03b1 = Angle(A, B, 40\u00b0)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 1.0, "y": 1.0}]},
+    {"id": "kindimport-function-001", "group": "kindimport", "script": ["f(x) = x^2 - 2x", "g(x) = 2f(x) + 1", "a = 3", "h(x) = a sin(x)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": -1.0}]},
+    {"id": "kindimport-function-002", "group": "kindimport", "script": ["f(x) = If(x < 1, x^2, 2 - x)", "g(x) = If(x > 0, sqrt(x))"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-function-003", "group": "kindimport", "script": ["f(x) = x^3", "g = Function(f, -1, 2)"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-function-004", "group": "kindimport", "script": ["f(t) = t^2 + 1", "g(x) = abs(x) + floor(x)", "h(x) = exp(-x^2)"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-function-005", "group": "kindimport", "script": ["a = 2", "f(x) = x < a", "g(x) = x^2 < 1 \u2227 x > 0"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 0.0}]},
+    {"id": "kindimport-boolean-001", "group": "kindimport", "script": ["b = true", "c = false", "d = b \u2227 \u00acc", "e = 3 < 2"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-boolean-002", "group": "kindimport", "script": ["a = 2", "b = a > 1", "c = IsInteger(a)", "d = a \u225f 2"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 1.5}]},
+    {"id": "kindimport-implicit-001", "group": "kindimport", "script": ["c: x^3 + y^3 = 1", "d: x^4 + y^4 = 2x y"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-implicit-002", "group": "kindimport", "script": ["a = 2", "c: x^3 - a y^2 = 1"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": -1.0}]},
+    {"id": "kindimport-functionnvar-001", "group": "kindimport", "script": ["f(x, y) = x y + 1", "g(x, y) = sin(x) + y^2"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-functionnvar-002", "group": "kindimport", "script": ["a = 2", "f(x, y) = a x - y", "q(x, y) = x^2 + y^2 < a"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 3.0}]},
+    {"id": "kindimport-functionnvar-003", "group": "kindimport", "script": ["f(u, v) = u^2 + v", "q(x, y) = x > 0 \u2227 y < x"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-piechart-001", "group": "kindimport", "script": ["p = PieChart({1, 2, 3})", "q = PieChart({2, 3}, (1, 1), 2)"], "steps": [{"action": "initial"}]},
+    {"id": "kindimport-piechart-002", "group": "kindimport", "script": ["L = {1, 4, 2}", "p = PieChart(L, (0, 0), 3)"], "steps": [{"action": "initial"}]}
+  ]
+}

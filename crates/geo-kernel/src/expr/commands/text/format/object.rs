@@ -46,11 +46,14 @@ impl Construction {
     /// writes it (`GeoCurveCartesian.toValueString`); `None` for any other
     /// object.
     pub fn curve_text(&self, id: Id) -> Option<String> {
-        let Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) = self.def(id) else {
-            return None;
-        };
         let format = Format::new(false);
         let meter = Lists::new(Vec::new());
+        let Def::Measure(MeasureDef::CartesianCurve { coordinates, .. }) = self.def(id) else {
+            // the image of a curve shows its transformed coordinate trees
+            let [x, y] = super::curve_image::image_coordinates(self, id)?;
+            let [x, y] = [x, y].map(|e| format.entry_value::<false>(self, &e, Some(&meter), true));
+            return Some(format!("({}, {})", x?, y?));
+        };
         let mut values = coordinates.into_iter().map(|coordinate| {
             let Def::Expr(def) = self.def(Id(coordinate as usize)) else {
                 return None;
