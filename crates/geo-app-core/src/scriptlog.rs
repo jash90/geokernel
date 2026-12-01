@@ -54,6 +54,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod protocol;
 mod shared;
 
 /// The names of the directives, which no object may take.
@@ -251,6 +252,8 @@ enum Directive<'a> {
     EquationStyle(EquationStyle<'a>),
     KeptLabels,
     ResetInequalityHelpers(HelperReset),
+    Breakpoint(&'a str),
+    ProtocolOrder(Vec<&'a str>),
 }
 
 /// The directive on a normalised line, if it is one (a definition always has
@@ -279,6 +282,8 @@ fn directive(line: &str) -> Option<Result<Directive<'_>, String>> {
             | KEPT_LABELS
             | RESET_INEQUALITY_HELPERS
             | REFRESH_INEQUALITY_HELPERS
+            | protocol::BREAKPOINT
+            | protocol::ORDER
     ) && !DIRECTIVES.contains(&name)
     {
         return None;
@@ -323,6 +328,8 @@ fn directive(line: &str) -> Option<Result<Directive<'_>, String>> {
                 l,
                 Setting::CoordStyle(geo_kernel::algo::point::CoordMode::from_xml_name(style)?),
             )),
+            (protocol::BREAKPOINT, [label]) => Some(Directive::Breakpoint(label)),
+            (protocol::ORDER, labels) => Some(Directive::ProtocolOrder(labels.to_vec())),
             ("SetVisibleInView", [l, "1", shown]) => {
                 Some(Directive::Visible(l, shown.parse().ok()?))
             }
@@ -455,7 +462,7 @@ pub fn check_names(line: &str) -> Result<(), String> {
 }
 
 /// The identifiers of a script line.
-fn tokens(line: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn tokens(line: &str) -> impl Iterator<Item = &str> {
     split_comment(line)
         .0
         .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '{' | '}' | '\'')))
@@ -749,6 +756,7 @@ pub struct Log {
     /// Labels hidden in the drawing (part of the state that undo restores).
     pub hidden: Labels,
     conditions: Arc<BTreeMap<String, VisibilityCondition>>,
+    pub(crate) protocol: protocol::Protocol,
     /// Labels removed by `remove` since the last rebuild: lines that use them
     /// are dropped by the rebuild on purpose.
     removed: BTreeSet<String>,
@@ -1012,6 +1020,8 @@ impl Log {
                 labels,
                 line: mark_inline_arguments(line.to_owned()),
             }));
+            self.protocol.step_lines +=
+                u32::from(geo_kernel::script::is_construction_step_command(line));
             for id in definition_outputs(c, from, first, line).filter(|id| id.index() >= from) {
                 if c.has_slider_bounds(id) {
                     let mut style = c.slider_style(id).clone();
@@ -1539,8 +1549,8 @@ impl Log {
 
     /// The journal with the object `from` named `to` (a rename): every
     /// operation that names it, every definition line that defines or
-    /// reads it, the hidden labels, the visibility conditions and the
-    /// labels removed by a deletion. A line keeps its quoted strings as
+    /// reads it, the hidden labels, the visibility conditions, the
+    /// construction protocol and the labels removed by a deletion. A line keeps its quoted strings as
     /// they are; an encoded field that would have to change is refused.
     pub(crate) fn renamed(&self, from: &str, to: &str) -> Result<Log, String> {
         let name = |label: &str| if label == from { to } else { label }.to_owned();
@@ -1603,6 +1613,7 @@ impl Log {
             ops,
             hidden,
             conditions: Arc::new(conditions),
+            protocol: self.protocol.renamed(from, to),
             removed: self.removed.iter().map(|l| name(l)).collect(),
         })
     }
@@ -1872,6 +1883,8 @@ impl Log {
         // A replay keeps the visibility of the journal, whatever the
         // commands it runs asked for.
         c.take_hidden_requests();
+        kept.protocol = self.protocol.clone();
+        kept.protocol.arrange(&mut c);
         self.replay_conditions(&mut c, &mut kept);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
@@ -1905,6 +1918,7 @@ impl Log {
             ops,
             hidden,
             conditions: self.conditions.clone(),
+            protocol: self.protocol.clone(),
             removed: self.removed.clone(),
         }
     }
@@ -2058,6 +2072,8 @@ impl Log {
             kept.ops.push(Op::KeptLabels);
         }
         kept.hidden = self.hidden.clone();
+        kept.protocol = self.protocol.clone();
+        kept.protocol.arrange(&mut c);
         self.replay_conditions(&mut c, &mut kept);
         kept.prune_image_assets(&mut c);
         Ok((c, kept))
@@ -2095,6 +2111,7 @@ impl Log {
             ops,
             hidden: self.hidden.clone(),
             conditions: self.conditions.clone(),
+            protocol: self.protocol.clone(),
             removed: self.removed.clone(),
         }
     }
@@ -2226,6 +2243,7 @@ impl Log {
                 encode_text(&condition.source)
             );
         }
+        self.protocol.write(&mut out);
         out
     }
 
@@ -2277,6 +2295,17 @@ impl Log {
                 } else {
                     self.hidden.insert(label.to_owned());
                 }
+                return Ok(Vec::new());
+            }
+            Directive::Breakpoint(label) => {
+                if c.id(label).is_none() {
+                    return Err(format!("`{label}` is missing"));
+                }
+                self.protocol.breakpoints.insert(label.to_owned());
+                return Ok(Vec::new());
+            }
+            Directive::ProtocolOrder(labels) => {
+                self.protocol.read_order(c, &labels);
                 return Ok(Vec::new());
             }
             Directive::Condition(target, condition) => {
@@ -2395,7 +2424,8 @@ impl Log {
             };
             let taken = tokens(&line)
                 .chain(named.iter().copied())
-                .find(|t| gone.contains(*t));
+                .find(|t| gone.contains(*t))
+                .filter(|_| !matches!(parsed, Some(Ok(Directive::ProtocolOrder(_)))));
             let result = if let Some(label) = taken {
                 Err(format!("`{label}` was left out before"))
             } else {

@@ -408,7 +408,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     // pointer's type): the hover is the mouse's; a press is its pointer's.
     let hover_reach = hit::Reach::of(&app.metrics, false);
     let press_reach = hit::Reach::of(&app.metrics, gesture.touch_press());
-    let shown = |app: &App, id: Id| show_all || app.wb.is_visible(id);
+    let shown = |app: &App, id: Id| (show_all && app.wb.at_step(id)) || app.wb.is_visible(id);
 
     // What the pointer is over (for highlighting and for picking).
     let pick_at = |app: &App, pos: (f64, f64)| -> Option<Id> {
@@ -1145,7 +1145,7 @@ fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     painter.rect_filled(rect, 0.0, theme::WHITE);
     let c = app.wb.construction();
-    let visible = |id: Id| show_all || app.wb.is_visible(id);
+    let visible = |id: Id| (show_all && app.wb.at_step(id)) || app.wb.is_visible(id);
     let ghost = |id: Id| show_all && !app.wb.is_visible(id);
     draw::image::paint_background(&painter, rect, c, &t, &visible, &ghost);
     grid::paint(&painter, rect, &t, app.decor, app.metrics.numbering_px);

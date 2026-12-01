@@ -174,6 +174,7 @@ pub struct Document {
     pub cas_rows: Vec<SavedCasRow>,
     pub cas_visible: Option<bool>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
+    pub protocol: crate::protocol::ProtocolSettings,
     pub(crate) spreadsheet_cells: crate::spreadsheet::Cells,
     pub(crate) archive_spreadsheet_cells:
         std::collections::BTreeSet<geo_kernel::spreadsheet::Address>,
@@ -934,6 +935,7 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     if !perspective_seen || attr(e, "id")?.as_deref() == Some("tmp") {
                         perspective_seen = true;
                         doc.cas_visible = None;
+                        doc.protocol.visible = None;
                         if let Some(view) = &mut doc.spreadsheet_view {
                             view.visible = None;
                         }
@@ -957,6 +959,17 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     doc.spreadsheet_view
                         .get_or_insert_with(Default::default)
                         .visible = Some(attr(e, "visible")?.as_deref() != Some("false"));
+                }
+                "view"
+                    if views_depth == Some(child_depth)
+                        && attr(e, "id")?.as_deref() == Some(crate::protocol::VIEW_ID) =>
+                {
+                    doc.protocol.visible = Some(attr(e, "visible")?.as_deref() != Some("false"));
+                }
+                "consProtColumns" | "consProtocol" | "consProtNavigationBar"
+                    if in_gui && !in_construction =>
+                {
+                    doc.protocol.read(&name, e)?;
                 }
                 "font" if in_gui && !in_construction => {
                     doc.settings.gui_font_size = attr(e, "size")?

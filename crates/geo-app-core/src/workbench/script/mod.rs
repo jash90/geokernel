@@ -684,9 +684,11 @@ impl Workbench {
         let styles = self.file_object_styles.clone();
         // a rename inside a drag keeps it: the drag is one undo step
         let gesture = self.gesture.take();
+        let step = self.construction.step();
         let restored = self.restore_state(log, false, Some(styles));
         self.gesture = gesture;
         restored?;
+        self.construction.go_to_step(step);
         if selected {
             self.selected = self.construction.id(new);
         }

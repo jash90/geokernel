@@ -364,7 +364,12 @@ impl<'a> Writer<'a> {
         if let Some(trimmed) = saved.and_then(|style| style.show_trimmed) {
             self.xml.val("showTrimmed", flag(trimmed))?;
         }
-        if let Some(breakpoint) = saved.and_then(|style| style.breakpoint) {
+        let breakpoint = match &self.presentation.breakpoints {
+            // Only a breakpoint is written down.
+            Some(labels) => labels.contains(label).then_some(true),
+            None => saved.and_then(|style| style.breakpoint),
+        };
+        if let Some(breakpoint) = breakpoint {
             self.xml.val("breakpoint", flag(breakpoint))?;
         }
         if let Some(visible) = saved.and_then(|style| style.algebra_label) {

@@ -51,6 +51,10 @@ impl Workbench {
             }
         }
         let (mut draft, mut log) = self.replay(&log)?;
+        let mid_step = !c.at_last_step();
+        if mid_step {
+            draft.go_to_step(super::protocol::carried_step(c, &draft));
+        }
         let mut define = |line: String| -> Result<Id, String> {
             let before = draft.len();
             let id =
@@ -92,6 +96,11 @@ impl Workbench {
         }
         let polygon = polygon_label(labels.len(), |l| c.id(l).is_some());
         let id = define(format!("{polygon} = Polygon({})", labels.join(", ")))?;
+        if mid_step {
+            log.protocol.keep_order(&draft);
+        } else {
+            log.protocol.follow(&draft);
+        }
         self.begin_tool_use();
         self.install_replay(draft, log);
         self.tool_use.as_mut().unwrap().changed = true;

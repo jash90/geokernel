@@ -77,6 +77,8 @@ impl Workbench {
             self.file_cas_visible = imported.cas_visible;
             self.file_spreadsheet_view = imported.spreadsheet_view;
             self.label_offsets = imported.label_offsets;
+            self.load_breakpoints();
+            self.load_protocol(imported.protocol);
             return Ok(());
         }
         let src = std::str::from_utf8(bytes).map_err(|e| format!("{name}: {e}"))?;
@@ -126,6 +128,15 @@ impl Workbench {
             settings: self.file_settings.clone(),
             cas_visible: self.file_cas_visible,
             spreadsheet_view: self.file_spreadsheet_view.clone(),
+            protocol: self.saved_protocol_settings(),
+            breakpoints: Some(
+                self.log
+                    .protocol
+                    .breakpoints
+                    .iter()
+                    .map(String::as_str)
+                    .collect(),
+            ),
             cas_rows: self
                 .cas_rows()
                 .iter()
@@ -391,6 +402,15 @@ impl Workbench {
                     .first()
                     .and_then(|label| c.id(label))
                     .map_or(usize::MAX, |id| c.evaluation_rank(id))
+            });
+        }
+        if self.log.protocol.keeps_order() && c.protocol_can_be_read_in_order() {
+            definitions.sort_by_key(|definition| {
+                definition
+                    .outputs
+                    .first()
+                    .and_then(|label| c.id(label).and_then(|id| c.protocol_index(id)))
+                    .unwrap_or(usize::MAX)
             });
         }
         let mut presentation = Presentation {

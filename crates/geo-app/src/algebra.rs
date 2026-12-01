@@ -64,6 +64,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             let mut keep = None;
             let mut formulas = None;
             for row in rows {
+                if !app.wb.at_step(row.id) {
+                    continue;
+                }
                 let height = measured_height(
                     app.wb.construction(),
                     ui.painter(),

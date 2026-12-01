@@ -208,7 +208,7 @@ impl App {
     /// Whether the object `id` is drawn (and so can be hit); the show/hide
     /// tool shows hidden objects too.
     fn hittable(&self, id: Id) -> bool {
-        self.tool.tool() == Tool::ShowHide || self.wb.is_visible(id)
+        (self.tool.tool() == Tool::ShowHide && self.wb.at_step(id)) || self.wb.is_visible(id)
     }
 
     /// What a new point made by a click at `pos` (in the area, `t` the view

@@ -218,31 +218,55 @@ fn main_menu(app: &mut App, button: &Response) {
                 ui.close();
             }
         });
-        let view = if app.show_cas {
+        let protocol = app.protocol_open();
+        let view = if app.show_cas && !protocol {
             Label::AlgebraView
         } else {
             Label::CasView
         };
         if ui.button(text::label(view)).clicked() {
-            app.show_cas = !app.show_cas;
+            app.show_cas = !app.show_cas || protocol;
+            app.show_protocol(false);
             app.show_spreadsheet = false;
             app.cancel_spreadsheet_range_extension();
             app.cancel_cas_edit();
             app.keyboard.open = false;
             ui.close();
         }
-        let view = if app.show_spreadsheet {
+        let view = if app.show_spreadsheet && !protocol {
             Label::AlgebraView
         } else {
             Label::SpreadsheetView
         };
         if ui.button(text::label(view)).clicked() {
-            app.show_spreadsheet = !app.show_spreadsheet;
+            app.show_spreadsheet = !app.show_spreadsheet || protocol;
+            app.show_protocol(false);
             app.show_cas = false;
             app.cancel_cas_edit();
             app.cancel_spreadsheet_edit();
             app.keyboard.open = false;
             ui.close();
+        }
+        let view = if protocol {
+            Label::AlgebraView
+        } else {
+            Label::ProtocolView
+        };
+        if ui.button(text::label(view)).clicked() {
+            app.show_protocol(!protocol);
+            if protocol {
+                app.show_cas = false;
+                app.show_spreadsheet = false;
+            }
+            app.cancel_cas_edit();
+            app.cancel_spreadsheet_edit();
+            app.keyboard.open = false;
+            ui.close();
+        }
+        let mut navigation = app.navigation_bar();
+        let caption = text::label(Label::ProtocolNavigation);
+        if ui.checkbox(&mut navigation, caption).clicked() {
+            app.show_navigation_bar(navigation);
         }
         ui.checkbox(&mut app.decor.axes, text::label(Label::Axes));
         ui.checkbox(&mut app.decor.grid, text::label(Label::Grid));

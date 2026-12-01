@@ -17,6 +17,7 @@ mod gestures;
 mod ggbscript;
 mod pointer;
 mod properties;
+mod protocol;
 mod spreadsheet;
 mod tangents;
 mod tools;

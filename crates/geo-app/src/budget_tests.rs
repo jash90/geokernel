@@ -1850,6 +1850,47 @@ fn selected_translucent_function_reuses_the_stroke_mesh() {
     assert_eq!(idle.tessellated, 0, "{idle:?}");
 }
 
+#[test]
+fn a_protocol_of_ten_thousand_rows_only_renders_the_visible_range() {
+    use geo_app_core::protocol::StepMove;
+    use std::fmt::Write;
+
+    let mut script = String::new();
+    for i in 0..10_000 {
+        writeln!(script, "n{i} = {i}").unwrap();
+    }
+    let mut w = Window::with(&script, String::new());
+    let before = w.settled(5);
+    w.app.show_protocol(true);
+    let counts = w.settled(5);
+    let start = std::time::Instant::now();
+    assert_eq!(w.frames(60), counts);
+    let mean_ms = start.elapsed().as_secs_f64() * 1000.0 / 60.0;
+    println!("protocol idle frame: {mean_ms:.2} ms, {counts:?}");
+    assert!(counts.texts <= 240, "{counts:?}");
+    assert!(counts.shapes < 1_200, "{counts:?}");
+    assert!(counts.allocs < 2_500, "{counts:?}");
+    assert_eq!(counts.rows_formatted, 0, "{counts:?}");
+    if !cfg!(debug_assertions) {
+        assert!(mean_ms <= 4.0, "{mean_ms:.2} ms exceeds the 4 ms budget");
+    }
+    // A step lays out no more than the range it shows.
+    let start = std::time::Instant::now();
+    for to in [StepMove::First, StepMove::Next, StepMove::To(5_000)] {
+        assert!(w.app.go_to_step(to));
+        assert_eq!(w.frames(1).rows_formatted, 0);
+    }
+    let step_ms = start.elapsed().as_secs_f64() * 1000.0 / 3.0;
+    println!("protocol step: {step_ms:.2} ms");
+    if !cfg!(debug_assertions) {
+        assert!(step_ms <= 16.0, "{step_ms:.2} ms exceeds a frame");
+    }
+    assert!(w.settled(5).texts <= 240);
+    // Closed, the window costs what it did before.
+    w.app.show_protocol(false);
+    assert_eq!(w.settled(5), before);
+}
+
 /// Two hundred triangles and the circles of a list, every one hatched: a
 /// frame draws a pattern mesh for each, all from one tile kept between
 /// frames, and the rim of a circle is clipped to the area however far the

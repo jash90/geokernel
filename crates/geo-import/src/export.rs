@@ -6,6 +6,7 @@
 
 mod element;
 mod live;
+mod protocol;
 
 use crate::{archive, Settings};
 use geo_kernel::algo::measure::MeasureDef;
@@ -55,11 +56,14 @@ pub struct Presentation<'a> {
     pub cas_rows: Vec<crate::SavedCasRow>,
     pub cas_visible: Option<bool>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
+    pub protocol: crate::protocol::ProtocolSettings,
     /// Colours of the objects that have no saved style.
     pub colors: BTreeMap<&'a str, [u8; 3]>,
     /// Fill opacity the application draws those objects with, from 0 to 1.
     pub opacity: BTreeMap<&'a str, f64>,
     pub hidden: HashSet<&'a str>,
+    /// The breakpoints; without them the saved styles say which they are.
+    pub breakpoints: Option<HashSet<&'a str>>,
     pub conditions: BTreeMap<&'a str, &'a str>,
     pub label_offsets: BTreeMap<&'a str, (i32, i32)>,
     pub object_styles: BTreeMap<&'a str, &'a ObjectStyle>,
@@ -493,13 +497,18 @@ impl Writer<'_> {
         let sheet = self.presentation.spreadsheet_view.as_ref();
         let sheet_visible = sheet.and_then(|sheet| sheet.visible);
         let font = self.presentation.settings.gui_font_size;
-        let perspectives = self.presentation.cas_visible.is_some() || sheet_visible.is_some();
-        if font.is_some() || perspectives {
+        let protocol = &self.presentation.protocol;
+        let perspectives = self.presentation.cas_visible.is_some()
+            || sheet_visible.is_some()
+            || protocol.visible.is_some();
+        let gui = font.is_some() || perspectives || protocol.in_gui();
+        if gui {
             self.xml.buffer.push_str("<gui>\n");
         }
         if perspectives {
             let cas_visible = self.presentation.cas_visible.unwrap_or(false);
             let sheet_visible = sheet_visible.unwrap_or(false);
+            let protocol_visible = protocol.visible.unwrap_or(false);
             self.xml.buffer.push_str(
                 "<perspectives><perspective id=\"tmp\"><panes>\n\
                  <pane location=\"\" divider=\"0.32\" orientation=\"1\"/>\n\
@@ -507,11 +516,19 @@ impl Writer<'_> {
             );
             for (id, visible, location, size) in [
                 ("1", true, "1", "600"),
-                ("2", !cas_visible && !sheet_visible, "3", "300"),
+                (
+                    "2",
+                    !cas_visible && !sheet_visible && !protocol_visible,
+                    "3",
+                    "300",
+                ),
                 ("8", cas_visible, "3", "300"),
                 ("4", sheet_visible, "3", "300"),
+                (crate::protocol::VIEW_ID, protocol_visible, "3", "300"),
             ] {
-                if id == "4" && sheet.is_none() {
+                if id == "4" && sheet.is_none()
+                    || id == crate::protocol::VIEW_ID && protocol.visible.is_none()
+                {
                     continue;
                 }
                 self.xml.tag(
@@ -534,7 +551,8 @@ impl Writer<'_> {
         if let Some(size) = font {
             self.xml.tag("font", &[("size", &size.to_string())])?;
         }
-        if font.is_some() || perspectives {
+        protocol.write(&mut self.xml)?;
+        if gui {
             self.xml.buffer.push_str("</gui>\n");
         }
         let View {
@@ -1058,6 +1076,13 @@ fn flag(value: bool) -> &'static str {
     } else {
         "false"
     }
+}
+
+#[cfg(test)]
+pub(crate) fn protocol_tags(settings: &crate::protocol::ProtocolSettings) -> String {
+    let mut xml = Xml::default();
+    settings.write(&mut xml).expect("small tags");
+    xml.buffer
 }
 
 #[derive(Default)]
