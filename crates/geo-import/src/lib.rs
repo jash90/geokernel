@@ -77,6 +77,7 @@ pub struct CasOutputOptions {
     pub native: bool,
 }
 
+pub mod protocol;
 mod spreadsheet;
 pub use spreadsheet::{SpreadsheetGrid, SpreadsheetView};
 
@@ -88,6 +89,7 @@ pub struct Imported {
     pub cas_rows: Vec<SavedCasRow>,
     pub cas_visible: Option<bool>,
     pub spreadsheet_view: Option<SpreadsheetView>,
+    pub protocol: protocol::ProtocolSettings,
     /// Raster sources for replay without serializing or decoding them again.
     pub image_assets: Vec<geo_kernel::script::saved::Property>,
     /// Saved object presentation used when writing a construction.

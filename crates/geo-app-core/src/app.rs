@@ -127,6 +127,7 @@ pub struct App {
     pub show_cas: bool,
     pub show_spreadsheet: bool,
     pub spreadsheet_editor: Option<crate::spreadsheet::Editor>,
+    pub protocol: crate::protocol::Panel,
     pub spreadsheet_analysis:
         Result<Option<crate::spreadsheet::Analysis>, crate::spreadsheet::AnalysisError>,
     pub(crate) spreadsheet_document_generation: u64,
@@ -276,6 +277,7 @@ impl App {
             show_cas,
             show_spreadsheet,
             spreadsheet_editor: None,
+            protocol: Default::default(),
             spreadsheet_analysis: Ok(None),
             cas_editor: None,
             rules: OwnerRules::OURS,

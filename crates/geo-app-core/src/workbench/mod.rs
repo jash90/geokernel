@@ -95,6 +95,7 @@ pub struct Workbench {
     file_view: Option<geo_import::export::View>,
     file_cas_visible: Option<bool>,
     file_spreadsheet_view: Option<geo_import::SpreadsheetView>,
+    protocol_settings: geo_import::protocol::ProtocolSettings,
     version: u64,
     /// Changes when a new document replaces the current one.
     pub(crate) document_generation: u64,
@@ -341,6 +342,7 @@ impl Workbench {
         self.file_view = None;
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
+        self.protocol_settings = Default::default();
         self.selected = None;
         self.undo.clear();
         self.gesture = None;
@@ -351,6 +353,9 @@ impl Workbench {
         self.in_script_group = false;
         self.version += 1;
         self.rebuilds += 1;
+        if !self.construction.at_last_step() {
+            self.note_protocol_order(true);
+        }
     }
 
     /// Replaces the whole document with an imported file: its script, the
@@ -467,6 +472,7 @@ impl Workbench {
         if !t.changed {
             return change(self);
         }
+        let step = self.construction.step();
         let pending = self.copy(&self.log);
         let pending_styles = self.file_object_styles.clone();
         if let Err(why) = self.restore_state(
@@ -479,7 +485,10 @@ impl Workbench {
         }
         change(self).inspect_err(|_| {
             match self.restore_state(pending, false, Some(pending_styles)) {
-                Ok(()) => self.tool_use = Some(t),
+                Ok(()) => {
+                    self.construction.go_to_step(step);
+                    self.tool_use = Some(t);
+                }
                 Err(why) => self.keep_unrevertable(&why),
             }
         })
@@ -549,6 +558,8 @@ impl Workbench {
         let mut updated = false;
         let mut redefined = false;
         let mut failure = None;
+        let start_step = self.construction.step();
+        let mid_step = !self.construction.at_last_step();
         // The objects a line set or defined again: their update events follow.
         let mut targets: Vec<String> = Vec::new();
         for raw in lines {
@@ -556,7 +567,9 @@ impl Workbench {
             if line.is_empty() {
                 continue;
             }
-            if let Err(e) = crate::scriptlog::check_names(&line) {
+            if let Err(e) =
+                crate::scriptlog::check_names(&line).and_then(|()| self.check_step(&line))
+            {
                 failure = Some(e);
                 break;
             }
@@ -597,6 +610,7 @@ impl Workbench {
                 target.is_some_and(|id| self.construction.kind(id) == Kind::Point);
             let slider = geo_kernel::script::slider_assignment_target(&self.construction, &line);
             let assigns_slider = slider.is_some();
+            let redefinition = self.redefinition(target);
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
             self.construction.take_hidden_requests();
@@ -650,6 +664,9 @@ impl Workbench {
                                 self.construction.len() - before,
                             );
                         }
+                        if let Some(before) = redefinition.filter(|_| replaced) {
+                            self.order_redefinition(&before);
+                        }
                         if let Some(first) = first.filter(|_| replaced) {
                             self.grow_boundary_outputs(std::iter::once(first));
                         }
@@ -683,6 +700,7 @@ impl Workbench {
                     {
                         self.keep_unrevertable(&why);
                     }
+                    self.construction.go_to_step(start_step);
                 }
                 // The document is as it was: the group records no step.
                 self.abandon_group(group);
@@ -690,6 +708,7 @@ impl Workbench {
             }
             None => {
                 if changed {
+                    self.note_protocol_order(mid_step);
                     match &mut self.tool_use {
                         Some(t) if in_tool => t.changed = true,
                         _ => {
@@ -761,7 +780,14 @@ impl Workbench {
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
         }
+        let step_lines = self.log.protocol.step_lines;
+        let carried = protocol::carried_step(&self.construction, &c);
         self.install_replay(c, kept);
+        if snapshot {
+            self.step_after_undo(step_lines);
+        } else {
+            self.construction.go_to_step(carried);
+        }
         Ok(())
     }
 
@@ -776,6 +802,7 @@ impl Workbench {
         // A label can be reused later; it must not come back hidden, nor
         // with its label moved.
         kept.hidden.retain(|l| c.id(l).is_some());
+        kept.protocol.breakpoints.retain(|l| c.id(l).is_some());
         self.label_offsets.retain(|l, _| c.id(l).is_some());
         Self::prune_file_object_styles(&mut self.file_object_styles, &c);
         self.file_slider_animation.retain(|l, _| c.id(l).is_some());
@@ -1115,7 +1142,7 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return true;
         }
-        self.log.is_visible(&self.construction, id)
+        self.construction.available_at_step(id) && self.log.is_visible(&self.construction, id)
     }
 
     /// Shows or hides an object in the drawing, as one undo step.
@@ -1626,6 +1653,7 @@ mod file;
 #[cfg(test)]
 mod fill_tests;
 mod properties;
+mod protocol;
 mod rows;
 mod script;
 pub use script::Consent;

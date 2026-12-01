@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" app="classic">
+<gui>
+<perspectives><perspective id="tmp"><panes>
+<pane location="" divider="0.32" orientation="1"/>
+</panes><views>
+<view id="1" visible="true" inframe="false" stylebar="false" location="1" size="600" window="0,0,640,480"/>
+<view id="2" visible="false" inframe="false" stylebar="false" location="3" size="300" window="0,0,640,480"/>
+<view id="8" visible="false" inframe="false" stylebar="false" location="3" size="300" window="0,0,640,480"/>
+<view id="32" visible="true" inframe="false" stylebar="false" location="3" size="300" window="0,0,640,480"/>
+</views></perspective></perspectives>
+<consProtColumns col0="true" col1="true" col2="true" col3="false" col4="true" col5="true" col6="false" col7="true"/>
+<consProtocol useColors="true" addIcons="false" showOnlyBreakpoints="true"/>
+<consProtNavigationBar id="1" playButton="true" playDelay="0.75" protButton="true" consStep="2"/>
+</gui>
+<euclidianView>
+<size width="800" height="600"/>
+<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+<evSettings axes="true" grid="false" gridIsBold="false" gridType="0" pointCapturing="3"/>
+<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<kernel>
+<continuous val="false"/>
+<usePathAndRegionParameters val="true"/>
+<decimals val="2"/>
+<angleUnit val="degree"/>
+</kernel>
+<scripting blocked="true" disabled="true"/>
+<construction title="" author="" date="">
+<element type="point" label="A">
+<show object="true" label="true"/>
+<objColor r="77" g="77" b="255" alpha="0"/>
+<layer val="0"/>
+<labelMode val="0"/>
+<coords x="0" y="0" z="1"/>
+</element>
+<element type="point" label="B">
+<show object="true" label="true"/>
+<objColor r="77" g="77" b="255" alpha="0"/>
+<layer val="0"/>
+<labelMode val="0"/>
+<breakpoint val="true"/>
+<coords x="4" y="0" z="1"/>
+</element>
+<command name="Segment">
+<input a0="A" a1="B"/>
+<output a0="s"/>
+</command>
+<element type="segment" label="s">
+<show object="true" label="true"/>
+<objColor r="28" g="28" b="31" alpha="0"/>
+<layer val="0"/>
+<labelMode val="0"/>
+<lineStyle thickness="5" type="0" typeHidden="1"/>
+<outlyingIntersections val="false"/>
+<breakpoint val="true"/>
+<coords x="0" y="4" z="0"/>
+</element>
+<element type="point" label="D">
+<show object="true" label="true"/>
+<objColor r="77" g="77" b="255" alpha="0"/>
+<layer val="0"/>
+<labelMode val="0"/>
+<coords x="1" y="1" z="1"/>
+</element>
+<element type="point" label="C">
+<show object="true" label="true"/>
+<objColor r="77" g="77" b="255" alpha="0"/>
+<layer val="0"/>
+<labelMode val="0"/>
+<coords x="0" y="3" z="1"/>
+</element>
+<command name="Midpoint">
+<input a0="A" a1="C"/>
+<output a0="M"/>
+</command>
+<element type="point" label="M">
+<show object="true" label="true"/>
+<objColor r="110" g="109" b="115" alpha="0"/>
+<layer val="0"/>
+<labelMode val="0"/>
+<breakpoint val="true"/>
+<coords x="0" y="1.5" z="1"/>
+</element>
+</construction>
+</geogebra>

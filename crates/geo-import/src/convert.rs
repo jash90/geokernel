@@ -533,6 +533,12 @@ pub(crate) fn convert_with_assets(
     out.cas_rows = doc.cas_rows;
     out.cas_visible = doc.cas_visible;
     out.spreadsheet_view = doc.spreadsheet_view;
+    out.protocol = doc.protocol;
+    if let Some(bar) = &mut out.protocol.navigation {
+        bar.through_step = bar.step.map_or_else(Vec::new, |step| {
+            crate::protocol::through_step(&doc.items, step)
+        });
+    }
     out.view = doc.view;
     if out.settings.continuous {
         out.notes.push(

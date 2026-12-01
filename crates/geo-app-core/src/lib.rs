@@ -29,6 +29,7 @@ pub mod layout;
 pub mod metrics;
 pub mod palette;
 pub mod properties;
+pub mod protocol;
 pub mod rectangle;
 pub mod scriptlog;
 pub mod shape;

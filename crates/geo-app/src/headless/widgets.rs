@@ -235,7 +235,7 @@ fn clickable(ctx: &Context) -> Vec<WidgetRect> {
 /// outside it is placed from the row model and the list's geometry, as it
 /// would be laid out, and is not in view.
 fn rows(ctx: &Context, app: &App, out: &mut Vec<Widget>) {
-    if app.show_cas {
+    if app.show_cas || app.protocol_open() {
         return;
     }
     let Some(list) = algebra::geometry(ctx) else {
@@ -249,6 +249,9 @@ fn rows(ctx: &Context, app: &App, out: &mut Vec<Widget>) {
     let mut measures = shared.lock().unwrap_or_else(|e| e.into_inner());
     let mut formulas = None;
     for row in app.wb.current_rows() {
+        if !app.wb.at_step(row.id) {
+            continue;
+        }
         let height = algebra::measured_height(
             app.wb.construction(),
             &painter,

@@ -1,0 +1,4211 @@
+[
+  {
+    "id": "plain",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "intersections",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=Circle(A,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "Circle(A, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=Circle(B,3)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=Intersect(c,d)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "P=(1,1)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "P", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Tangent((9,9),c)" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 6, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 6, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "P", "number": 6, "index": 5, "min": 0, "max": 6, "definition": "", "breakpoint": false },
+            { "label": "f_{1}", "number": 7, "index": 6, "min": 3, "max": 6, "definition": "Tangent((9, 9), c)", "breakpoint": false },
+            { "label": "f_{2}", "number": 7, "index": 6, "min": 3, "max": 6, "definition": "Tangent((9, 9), c)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "polygon",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "t=Polygon(A,B,C)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "t", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Polygon(A, B, C)", "breakpoint": false },
+            { "label": "c", "number": 4, "index": 3, "min": 4, "max": 3, "definition": "Segment(A, B, t)", "breakpoint": false },
+            { "label": "a", "number": 4, "index": 3, "min": 4, "max": 3, "definition": "Segment(B, C, t)", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 4, "max": 3, "definition": "Segment(C, A, t)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "D=Midpoint(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "t", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Polygon(A, B, C)", "breakpoint": false },
+            { "label": "c", "number": 4, "index": 3, "min": 4, "max": 4, "definition": "Segment(A, B, t)", "breakpoint": false },
+            { "label": "a", "number": 4, "index": 3, "min": 4, "max": 4, "definition": "Segment(B, C, t)", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 4, "max": 4, "definition": "Segment(C, A, t)", "breakpoint": false },
+            { "label": "D", "number": 5, "index": 4, "min": 2, "max": 4, "definition": "Midpoint(A, B)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "regular",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "p=Polygon(A,B,5)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "p", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "f", "number": 3, "index": 2, "min": 3, "max": 2, "definition": "Segment(A, B, p)", "breakpoint": false },
+            { "label": "g", "number": 3, "index": 2, "min": 3, "max": 2, "definition": "Segment(B, C, p)", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "E", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "h", "number": 3, "index": 2, "min": 3, "max": 2, "definition": "Segment(C, D, p)", "breakpoint": false },
+            { "label": "i", "number": 3, "index": 2, "min": 3, "max": 2, "definition": "Segment(D, E, p)", "breakpoint": false },
+            { "label": "j", "number": 3, "index": 2, "min": 3, "max": 2, "definition": "Segment(E, A, p)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "s=Segment(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "p", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "f", "number": 3, "index": 2, "min": 3, "max": 3, "definition": "Segment(A, B, p)", "breakpoint": false },
+            { "label": "g", "number": 3, "index": 2, "min": 3, "max": 3, "definition": "Segment(B, C, p)", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "E", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Polygon(A, B, 5)", "breakpoint": false },
+            { "label": "h", "number": 3, "index": 2, "min": 3, "max": 3, "definition": "Segment(C, D, p)", "breakpoint": false },
+            { "label": "i", "number": 3, "index": 2, "min": 3, "max": 3, "definition": "Segment(D, E, p)", "breakpoint": false },
+            { "label": "j", "number": 3, "index": 2, "min": 3, "max": 3, "definition": "Segment(E, A, p)", "breakpoint": false },
+            { "label": "s", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Segment(A, B)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ellipse-axes",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "e=Ellipse(A,B,C)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Ellipse(A, B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Axes(e)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Ellipse(A, B, C)", "breakpoint": false },
+            { "label": "f_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Axes(e)", "breakpoint": false },
+            { "label": "f_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Axes(e)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "h=Asymptote(x^2-y^2=1)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Ellipse(A, B, C)", "breakpoint": false },
+            { "label": "f_{1}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Axes(e)", "breakpoint": false },
+            { "label": "f_{2}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Axes(e)", "breakpoint": false },
+            { "label": "h_{1}", "number": 6, "index": 5, "min": 1, "max": 5, "definition": "Asymptote(x² - y² = 1)", "breakpoint": false },
+            { "label": "h_{2}", "number": 6, "index": 5, "min": 1, "max": 5, "definition": "Asymptote(x² - y² = 1)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "numbers",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "a=2" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "b=a+1" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "a + 1", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "h(x)=a x" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "a + 1", "breakpoint": false },
+            { "label": "h", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "a x", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "q=h(b)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "a + 1", "breakpoint": false },
+            { "label": "h", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "a x", "breakpoint": false },
+            { "label": "q", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "h(b)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "m=\"text\"" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "a + 1", "breakpoint": false },
+            { "label": "h", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "a x", "breakpoint": false },
+            { "label": "q", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "h(b)", "breakpoint": false },
+            { "label": "m", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "n={1,2,a}" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "a + 1", "breakpoint": false },
+            { "label": "h", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "a x", "breakpoint": false },
+            { "label": "q", "number": 4, "index": 3, "min": 3, "max": 5, "definition": "h(b)", "breakpoint": false },
+            { "label": "m", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "n", "number": 6, "index": 5, "min": 1, "max": 5, "definition": "{1, 2, a}", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "unnamed-inputs",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "Segment((0,0),(1,1))" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "f", "number": 1, "index": 0, "min": 1, "max": 0, "definition": "Segment((0, 0), (1, 1))", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "Midpoint((2,2),(4,4))" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "f", "number": 1, "index": 0, "min": 1, "max": 1, "definition": "Segment((0, 0), (1, 1))", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "Midpoint((2, 2), (4, 4))", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "nested",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "M=Midpoint(Midpoint(A,B),B)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "M", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Midpoint(Midpoint(A, B), B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "k=Circle(Midpoint(A,B),2)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "M", "number": 3, "index": 2, "min": 2, "max": 3, "definition": "Midpoint(Midpoint(A, B), B)", "breakpoint": false },
+            { "label": "k", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(Midpoint(A, B), 2)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "redefine-free",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(5,1)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=A+(1,1)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 1, "max": 2, "definition": "A + (1, 1)", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "redefine-childless",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "h=Line(A,C)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "h", "number": 6, "index": 5, "min": 3, "max": 5, "definition": "Line(A, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Segment(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "h", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(A, C)", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 5, "definition": "Segment(A, B)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "redefine-parent",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "D=(2,2)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "D", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=Midpoint(A,D)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Midpoint(A, D)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(3,3)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 4, "index": 3, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "redefine-later-input",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "D=(2,2)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "D", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,D)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "D", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 5, "max": 5, "definition": "Line(A, D)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "A=D+(1,0)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "B", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 3, "index": 2, "min": 2, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "D", "number": 4, "index": 3, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "D + (1, 0)", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 5, "max": 5, "definition": "Line(A, D)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "redefine-middle",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "s=Segment(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Segment(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "M=Midpoint(s)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Segment(A, B)", "breakpoint": false },
+            { "label": "M", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Midpoint(s)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=Circle(A,M)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Segment(A, B)", "breakpoint": false },
+            { "label": "M", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Midpoint(s)", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Circle(A, M)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "s=Segment(B,A)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Segment(B, A)", "breakpoint": false },
+            { "label": "M", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "Midpoint(s)", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Circle(A, M)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "M=Midpoint(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 4, "definition": "Segment(B, A)", "breakpoint": false },
+            { "label": "M", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Midpoint(A, B)", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Circle(A, M)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "redefine-expressions",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "a=1" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "b=2" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=a+1" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "a + 1", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=b+c" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "a + 1", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "b + c", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=b+3" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "b + 3", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "b + c", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "e=5" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "a", "number": 1, "index": 0, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "b", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "b + 3", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "b + c", "breakpoint": false },
+            { "label": "e", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "a=e+1" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "b", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "b + 3", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 4, "definition": "b + c", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "e + 1", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=a+e" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "b", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 2, "index": 1, "min": 1, "max": 4, "definition": "b + 3", "breakpoint": false },
+            { "label": "e", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "a + e", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "b=d" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "e", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "a + e", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "d", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "b + 3", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "A=(1,1)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "e", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "a + e", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "d", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "b + 3", "breakpoint": false },
+            { "label": "A", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=A+(1,1)" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "e", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "a + e", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "d", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 6, "definition": "b + 3", "breakpoint": false },
+            { "label": "A", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 7, "index": 6, "min": 6, "max": 6, "definition": "A + (1, 1)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(a,b)" },
+        "result": "done",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "e", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "a + e", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "d", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 7, "definition": "b + 3", "breakpoint": false },
+            { "label": "A", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 7, "index": 6, "min": 6, "max": 7, "definition": "A + (1, 1)", "breakpoint": false },
+            { "label": "C", "number": 8, "index": 7, "min": 4, "max": 7, "definition": "(a, b)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=C+A" },
+        "result": "done",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "e", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "a + e", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "d", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 7, "definition": "b + 3", "breakpoint": false },
+            { "label": "A", "number": 6, "index": 5, "min": 0, "max": 6, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 7, "index": 6, "min": 4, "max": 6, "definition": "(a, b)", "breakpoint": false },
+            { "label": "B", "number": 8, "index": 7, "min": 7, "max": 7, "definition": "C + A", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "A=2C" },
+        "result": "done",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "e", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false },
+            { "label": "a", "number": 2, "index": 1, "min": 1, "max": 1, "definition": "e + 1", "breakpoint": false },
+            { "label": "d", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "a + e", "breakpoint": false },
+            { "label": "b", "number": 4, "index": 3, "min": 3, "max": 3, "definition": "d", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 4, "max": 7, "definition": "b + 3", "breakpoint": false },
+            { "label": "C", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "(a, b)", "breakpoint": false },
+            { "label": "A", "number": 7, "index": 6, "min": 6, "max": 6, "definition": "2C", "breakpoint": false },
+            { "label": "B", "number": 8, "index": 7, "min": 7, "max": 7, "definition": "C + A", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "create-mid",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "step", "to": 1 },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 4,
+          "current": 2,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "D=(7,7)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 5,
+          "current": 3,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "e=Line(A,D)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 6,
+          "current": 4,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 6, "definition": "Line(A, D)", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 6, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "x1=Line(A,C)" },
+        "result": "refused",
+        "after": {
+          "step": 3,
+          "last": 6,
+          "current": 4,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 6, "definition": "Line(A, D)", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 6, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 6, "definition": "Line(A, D)", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 6, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "F=(8,8)" },
+        "result": "done",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 7, "definition": "Line(A, D)", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 7, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 7, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "F", "number": 8, "index": 7, "min": 0, "max": 7, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 6, "definition": "Line(A, D)", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 6, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "redo" },
+        "result": "done",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "D", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "e", "number": 4, "index": 3, "min": 3, "max": 7, "definition": "Line(A, D)", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 2, "max": 7, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 7, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "F", "number": 8, "index": 7, "min": 0, "max": 7, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "delete", "label": "D" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "F", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "create-first",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "step", "to": -1 },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "D=(7,7)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 5,
+          "current": 1,
+          "count": 6,
+          "rows": [
+            { "label": "D", "number": 1, "index": 0, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 5,
+          "current": 2,
+          "count": 6,
+          "rows": [
+            { "label": "D", "number": 1, "index": 0, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "E=(8,8)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 6,
+          "current": 3,
+          "count": 7,
+          "rows": [
+            { "label": "D", "number": 1, "index": 0, "min": 0, "max": 6, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "E", "number": 3, "index": 2, "min": 0, "max": 6, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 6, "index": 5, "min": 4, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 7, "index": 6, "min": 5, "max": 6, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "D", "number": 1, "index": 0, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "redo" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "D", "number": 1, "index": 0, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "delete-at-step",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "step", "to": 3 },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 4,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "delete", "label": "C" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 2,
+          "current": 2,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 3, "index": 2, "min": 2, "max": 2, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "delete", "label": "A" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "navigate",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 4,
+          "current": 1,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 4,
+          "current": 1,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 4,
+          "current": 2,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "row", "to": 2 },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "row", "to": -1 },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "navigate-outputs",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=Circle(A,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "Circle(A, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=Circle(B,3)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=Intersect(c,d)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 4,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 4,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "step", "to": 99 },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "step", "to": -2 },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 4,
+          "current": 1,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "empty",
+    "steps": [
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": -1,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": -1,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": -1,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": -1,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "breakpoints",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "breakpoint", "label": "B", "on": true },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "breakpoint", "label": "f", "on": true },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "only_breakpoints", "on": true },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 4,
+          "current": 1,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 4,
+          "current": 1,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "f", "number": 2, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "only_breakpoints", "on": false },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 4,
+          "current": 4,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 4,
+          "current": 1,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": true },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "breakpoint-outputs",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=Circle(A,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "Circle(A, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=Circle(B,3)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=Intersect(c,d)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "G=(1,1)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "G", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "breakpoint", "label": "B", "on": true },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "C_{1}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "G", "number": 6, "index": 5, "min": 0, "max": 5, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "only_breakpoints", "on": true },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 5,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 5,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 5,
+          "current": 0,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 5,
+          "current": 0,
+          "count": 1,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "no-breakpoints",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "only_breakpoints", "on": true },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      },
+      {
+        "action": { "do": "previous" },
+        "result": "done",
+        "after": {
+          "step": -1,
+          "last": 4,
+          "current": 0,
+          "count": 0,
+          "rows": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "breakpoint-undo",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "breakpoint", "label": "B", "on": true },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "h=Line(A,C)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "h", "number": 6, "index": 5, "min": 3, "max": 5, "definition": "Line(A, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "redo" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": true },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 5, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "h", "number": 6, "index": 5, "min": 3, "max": 5, "definition": "Line(A, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "move",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "C", "to": 0 },
+        "result": "moved",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "f", "to": 4 },
+        "result": "moved",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "g", "to": 0 },
+        "result": "refused",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "A", "to": 2 },
+        "result": "moved",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "A", "to": 1 },
+        "result": "moved",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "undo" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "redo" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "g", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "move-step",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "step", "to": 2 },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "C", "to": 0 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "C", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "C", "to": 2 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "A", "to": 2 },
+        "result": "moved",
+        "after": {
+          "step": 2,
+          "last": 4,
+          "current": 3,
+          "count": 5,
+          "rows": [
+            { "label": "B", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 3, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 2, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "move-outputs",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "c=Circle(A,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 2, "definition": "Circle(A, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "d=Circle(B,3)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "{c,d}" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 5, "index": 4, "min": 4, "max": 4, "definition": "{c, d}", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=Intersect(c,d)" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 5, "index": 4, "min": 4, "max": 5, "definition": "{c, d}", "breakpoint": false },
+            { "label": "C_{1}", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "G=(1,1)" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 5, "index": 4, "min": 4, "max": 6, "definition": "{c, d}", "breakpoint": false },
+            { "label": "C_{1}", "number": 6, "index": 5, "min": 4, "max": 6, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 6, "index": 5, "min": 4, "max": 6, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "G", "number": 7, "index": 6, "min": 0, "max": 6, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "h=Line(A,G)" },
+        "result": "done",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 3, "index": 2, "min": 1, "max": 3, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 5, "index": 4, "min": 4, "max": 7, "definition": "{c, d}", "breakpoint": false },
+            { "label": "C_{1}", "number": 6, "index": 5, "min": 4, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 6, "index": 5, "min": 4, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "G", "number": 7, "index": 6, "min": 0, "max": 6, "definition": "", "breakpoint": false },
+            { "label": "h", "number": 8, "index": 7, "min": 7, "max": 7, "definition": "Line(A, G)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "G", "to": 0 },
+        "result": "moved",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "G", "number": 1, "index": 0, "min": 0, "max": 6, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 6, "index": 5, "min": 5, "max": 7, "definition": "{c, d}", "breakpoint": false },
+            { "label": "C_{1}", "number": 7, "index": 6, "min": 5, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 7, "index": 6, "min": 5, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "h", "number": 8, "index": 7, "min": 2, "max": 7, "definition": "Line(A, G)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "h", "to": 3 },
+        "result": "moved",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "G", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "h", "number": 4, "index": 3, "min": 2, "max": 7, "definition": "Line(A, G)", "breakpoint": false },
+            { "label": "c", "number": 5, "index": 4, "min": 2, "max": 5, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "d", "number": 6, "index": 5, "min": 3, "max": 5, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 7, "index": 6, "min": 6, "max": 7, "definition": "{c, d}", "breakpoint": false },
+            { "label": "C_{1}", "number": 8, "index": 7, "min": 6, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 8, "index": 7, "min": 6, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "move", "label": "c", "to": 3 },
+        "result": "moved",
+        "after": {
+          "step": 7,
+          "last": 7,
+          "current": 8,
+          "count": 8,
+          "rows": [
+            { "label": "G", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "A", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 3, "index": 2, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "c", "number": 4, "index": 3, "min": 2, "max": 5, "definition": "Circle(A, 3)", "breakpoint": false },
+            { "label": "h", "number": 5, "index": 4, "min": 2, "max": 7, "definition": "Line(A, G)", "breakpoint": false },
+            { "label": "d", "number": 6, "index": 5, "min": 3, "max": 5, "definition": "Circle(B, 3)", "breakpoint": false },
+            { "label": "l1", "number": 7, "index": 6, "min": 6, "max": 7, "definition": "{c, d}", "breakpoint": false },
+            { "label": "C_{1}", "number": 8, "index": 7, "min": 6, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false },
+            { "label": "C_{2}", "number": 8, "index": 7, "min": 6, "max": 7, "definition": "Intersect(c, d)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "step-command",
+    "steps": [
+      {
+        "action": { "do": "exec", "line": "A=(0,0)" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 0,
+          "current": 1,
+          "count": 1,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 0, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "B=(4,0)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 1,
+          "current": 2,
+          "count": 2,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "C=(1,3)" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 2,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 2, "definition": "", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "f=Line(A,B)" },
+        "result": "done",
+        "after": {
+          "step": 3,
+          "last": 3,
+          "current": 4,
+          "count": 4,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 3, "definition": "Line(A, B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "g=Line(B,C)" },
+        "result": "done",
+        "after": {
+          "step": 4,
+          "last": 4,
+          "current": 5,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "SetConstructionStep(2)" },
+        "result": "done",
+        "after": {
+          "step": 1,
+          "last": 4,
+          "current": 2,
+          "count": 5,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 2, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 3, "index": 2, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 4, "index": 3, "min": 2, "max": 4, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 5, "index": 4, "min": 3, "max": 4, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "k=ConstructionStep()" },
+        "result": "done",
+        "after": {
+          "step": 2,
+          "last": 5,
+          "current": 3,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 3, "index": 2, "min": 1, "max": 5, "definition": "ConstructionStep()", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 3, "index": 2, "min": 1, "max": 5, "definition": "ConstructionStep()", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 2, "max": 5, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 5, "definition": "Line(B, C)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "q=ConstructionStep(B)" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 3, "index": 2, "min": 1, "max": 6, "definition": "ConstructionStep()", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 2, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 6, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "q", "number": 7, "index": 6, "min": 2, "max": 6, "definition": "ConstructionStep(B)", "breakpoint": false }
+          ]
+        }
+      },
+      {
+        "action": { "do": "exec", "line": "SetConstructionStep(99)" },
+        "result": "done",
+        "after": {
+          "step": 6,
+          "last": 6,
+          "current": 7,
+          "count": 7,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 3, "definition": "", "breakpoint": false },
+            { "label": "k", "number": 3, "index": 2, "min": 1, "max": 6, "definition": "ConstructionStep()", "breakpoint": false },
+            { "label": "C", "number": 4, "index": 3, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "f", "number": 5, "index": 4, "min": 2, "max": 6, "definition": "Line(A, B)", "breakpoint": false },
+            { "label": "g", "number": 6, "index": 5, "min": 4, "max": 6, "definition": "Line(B, C)", "breakpoint": false },
+            { "label": "q", "number": 7, "index": 6, "min": 2, "max": 6, "definition": "ConstructionStep(B)", "breakpoint": false }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "saved",
+    "steps": [
+      {
+        "action": { "do": "open", "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" app=\"classic\">\u000a<gui>\u000a<perspectives><perspective id=\"tmp\"><panes>\u000a<pane location=\"\" divider=\"0.32\" orientation=\"1\"/>\u000a</panes><views>\u000a<view id=\"1\" visible=\"true\" inframe=\"false\" stylebar=\"false\" location=\"1\" size=\"600\" window=\"0,0,640,480\"/>\u000a<view id=\"2\" visible=\"false\" inframe=\"false\" stylebar=\"false\" location=\"3\" size=\"300\" window=\"0,0,640,480\"/>\u000a<view id=\"8\" visible=\"false\" inframe=\"false\" stylebar=\"false\" location=\"3\" size=\"300\" window=\"0,0,640,480\"/>\u000a<view id=\"32\" visible=\"true\" inframe=\"false\" stylebar=\"false\" location=\"3\" size=\"300\" window=\"0,0,640,480\"/>\u000a</views></perspective></perspectives>\u000a<consProtColumns col0=\"true\" col1=\"true\" col2=\"true\" col3=\"false\" col4=\"true\" col5=\"true\" col6=\"false\" col7=\"true\"/>\u000a<consProtocol useColors=\"true\" addIcons=\"false\" showOnlyBreakpoints=\"true\"/>\u000a<consProtNavigationBar id=\"1\" playButton=\"true\" playDelay=\"0.75\" protButton=\"true\" consStep=\"2\"/>\u000a</gui>\u000a<euclidianView>\u000a<size width=\"800\" height=\"600\"/>\u000a<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" gridType=\"0\" pointCapturing=\"3\"/>\u000a<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<kernel>\u000a<continuous val=\"false\"/>\u000a<usePathAndRegionParameters val=\"true\"/>\u000a<decimals val=\"2\"/>\u000a<angleUnit val=\"degree\"/>\u000a</kernel>\u000a<scripting blocked=\"true\" disabled=\"true\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<element type=\"point\" label=\"A\">\u000a<show object=\"true\" label=\"true\"/>\u000a<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a<layer val=\"0\"/>\u000a<labelMode val=\"0\"/>\u000a<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"B\">\u000a<show object=\"true\" label=\"true\"/>\u000a<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a<layer val=\"0\"/>\u000a<labelMode val=\"0\"/>\u000a<breakpoint val=\"true\"/>\u000a<coords x=\"4\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<command name=\"Segment\">\u000a<input a0=\"A\" a1=\"B\"/>\u000a<output a0=\"s\"/>\u000a</command>\u000a<element type=\"segment\" label=\"s\">\u000a<show object=\"true\" label=\"true\"/>\u000a<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a<layer val=\"0\"/>\u000a<labelMode val=\"0\"/>\u000a<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\"/>\u000a<outlyingIntersections val=\"false\"/>\u000a<breakpoint val=\"true\"/>\u000a<coords x=\"0\" y=\"4\" z=\"0\"/>\u000a</element>\u000a<element type=\"point\" label=\"D\">\u000a<show object=\"true\" label=\"true\"/>\u000a<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a<layer val=\"0\"/>\u000a<labelMode val=\"0\"/>\u000a<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"C\">\u000a<show object=\"true\" label=\"true\"/>\u000a<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a<layer val=\"0\"/>\u000a<labelMode val=\"0\"/>\u000a<coords x=\"0\" y=\"3\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a<input a0=\"A\" a1=\"C\"/>\u000a<output a0=\"M\"/>\u000a</command>\u000a<element type=\"point\" label=\"M\">\u000a<show object=\"true\" label=\"true\"/>\u000a<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a<layer val=\"0\"/>\u000a<labelMode val=\"0\"/>\u000a<breakpoint val=\"true\"/>\u000a<coords x=\"0\" y=\"1.5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a" },
+        "result": {
+          "columns": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false,
+            true
+          ],
+          "only_breakpoints": true
+        },
+        "after": {
+          "step": 2,
+          "last": 5,
+          "current": 2,
+          "count": 3,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": true },
+            { "label": "s", "number": 2, "index": 2, "min": 2, "max": 5, "definition": "Segment(A, B)", "breakpoint": true },
+            { "label": "M", "number": 3, "index": 5, "min": 5, "max": 5, "definition": "Midpoint(A, C)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "next" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": true },
+            { "label": "s", "number": 2, "index": 2, "min": 2, "max": 5, "definition": "Segment(A, B)", "breakpoint": true },
+            { "label": "M", "number": 3, "index": 5, "min": 5, "max": 5, "definition": "Midpoint(A, C)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "last" },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 3,
+          "count": 3,
+          "rows": [
+            { "label": "B", "number": 1, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": true },
+            { "label": "s", "number": 2, "index": 2, "min": 2, "max": 5, "definition": "Segment(A, B)", "breakpoint": true },
+            { "label": "M", "number": 3, "index": 5, "min": 5, "max": 5, "definition": "Midpoint(A, C)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "only_breakpoints", "on": false },
+        "result": "done",
+        "after": {
+          "step": 5,
+          "last": 5,
+          "current": 6,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": true },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 5, "definition": "Segment(A, B)", "breakpoint": true },
+            { "label": "D", "number": 4, "index": 3, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "M", "number": 6, "index": 5, "min": 5, "max": 5, "definition": "Midpoint(A, C)", "breakpoint": true }
+          ]
+        }
+      },
+      {
+        "action": { "do": "first" },
+        "result": "done",
+        "after": {
+          "step": 0,
+          "last": 5,
+          "current": 1,
+          "count": 6,
+          "rows": [
+            { "label": "A", "number": 1, "index": 0, "min": 0, "max": 1, "definition": "", "breakpoint": false },
+            { "label": "B", "number": 2, "index": 1, "min": 0, "max": 1, "definition": "", "breakpoint": true },
+            { "label": "s", "number": 3, "index": 2, "min": 2, "max": 5, "definition": "Segment(A, B)", "breakpoint": true },
+            { "label": "D", "number": 4, "index": 3, "min": 0, "max": 5, "definition": "", "breakpoint": false },
+            { "label": "C", "number": 5, "index": 4, "min": 0, "max": 4, "definition": "", "breakpoint": false },
+            { "label": "M", "number": 6, "index": 5, "min": 5, "max": 5, "definition": "Midpoint(A, C)", "breakpoint": true }
+          ]
+        }
+      }
+    ]
+  }
+]
+

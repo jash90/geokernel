@@ -31,6 +31,7 @@ fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
                 .unwrap_or(false);
             app.save_error = None;
             app.cancel_cas_edit();
+            app.protocol = Default::default();
             app.sync_spreadsheet_document();
             app.input_box_edit = None;
             app.inspector = None;
@@ -106,7 +107,10 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
     // egui drops the focus itself when Escape arrives, so the field
     // counts as focused if it was a frame ago.
     let typing = ctx.egui_wants_keyboard_input()
-        && !ctx.memory(|memory| memory.has_focus(crate::properties::canvas_id()));
+        && !ctx.memory(|memory| {
+            memory.has_focus(crate::properties::canvas_id())
+                || memory.has_focus(crate::protocol::table_id())
+        });
     let was_typing = std::mem::replace(&mut app.was_typing, typing);
     let typing = typing || was_typing;
     // egui ends any drag on Escape, whoever takes the key afterwards.
@@ -114,6 +118,9 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         app.input_box_edit = None;
         app.gesture.stop();
         app.cancel_spreadsheet_range_extension();
+    }
+    if app.protocol.menu_open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        return;
     }
     if app.tool.asking().is_some()
         || app.tool.control_request().is_some()
@@ -125,6 +132,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
             app.cancel_cas_edit();
             app.cancel_spreadsheet_edit();
+            app.protocol.caption = None;
             app.set_input_draft(String::new());
             app.input_error = None;
             app.keyboard.open = false;
@@ -216,7 +224,14 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     if pressed_at.is_some_and(|p| app.regions.graphics.egui().contains(p)) {
         app.keyboard.open = false;
     }
-    let regions = Regions::new(ui.max_rect().core(), app.keyboard.open, &app.metrics);
+    crate::protocol::play(app, &ctx);
+    let mut regions = Regions::new(ui.max_rect().core(), app.keyboard.open, &app.metrics);
+    let navigation = app.navigation_bar().then(|| {
+        let mut bar = regions.graphics.egui();
+        bar.min.y = bar.max.y - crate::protocol::BAR_HEIGHT.min(bar.height());
+        regions.graphics.max.y = bar.min.y;
+        bar
+    });
     app.regions = regions;
     let splitter = regions.splitter.egui();
     let painter = ui.painter().clone();
@@ -233,7 +248,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     }
     region(app, ui, regions.algebra.egui(), "algebra", |app, ui| {
-        if app.show_spreadsheet {
+        if app.protocol_open() {
+            crate::protocol::show(app, ui);
+        } else if app.show_spreadsheet {
             crate::spreadsheet::show(app, ui);
         } else if app.show_cas {
             crate::cas::show(app, ui);
@@ -244,6 +261,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     region(app, ui, regions.graphics.egui(), "graphics", |app, ui| {
         canvas::show(app, ui)
     });
+    if let Some(rect) = navigation {
+        region(app, ui, rect, "navigation", |app, ui| {
+            crate::protocol::navigation(app, ui, true)
+        });
+    }
     if let Some(rect) = regions.keyboard {
         region(app, ui, rect.egui(), "keyboard", keyboard::show);
     }

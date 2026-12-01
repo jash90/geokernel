@@ -40,6 +40,7 @@ pub mod control;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+mod protocol;
 mod slider;
 pub mod text;
 

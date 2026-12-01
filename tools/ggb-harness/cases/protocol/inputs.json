@@ -1,0 +1,1126 @@
+[
+ {
+  "id": "plain",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   }
+  ]
+ },
+ {
+  "id": "intersections",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "c=Circle(A,3)"
+   },
+   {
+    "do": "exec",
+    "line": "d=Circle(B,3)"
+   },
+   {
+    "do": "exec",
+    "line": "C=Intersect(c,d)"
+   },
+   {
+    "do": "exec",
+    "line": "P=(1,1)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Tangent((9,9),c)"
+   }
+  ]
+ },
+ {
+  "id": "polygon",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "t=Polygon(A,B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "D=Midpoint(A,B)"
+   }
+  ]
+ },
+ {
+  "id": "regular",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "p=Polygon(A,B,5)"
+   },
+   {
+    "do": "exec",
+    "line": "s=Segment(A,B)"
+   }
+  ]
+ },
+ {
+  "id": "ellipse-axes",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "e=Ellipse(A,B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Axes(e)"
+   },
+   {
+    "do": "exec",
+    "line": "h=Asymptote(x^2-y^2=1)"
+   }
+  ]
+ },
+ {
+  "id": "numbers",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "a=2"
+   },
+   {
+    "do": "exec",
+    "line": "b=a+1"
+   },
+   {
+    "do": "exec",
+    "line": "h(x)=a x"
+   },
+   {
+    "do": "exec",
+    "line": "q=h(b)"
+   },
+   {
+    "do": "exec",
+    "line": "m=\"text\""
+   },
+   {
+    "do": "exec",
+    "line": "n={1,2,a}"
+   }
+  ]
+ },
+ {
+  "id": "unnamed-inputs",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "Segment((0,0),(1,1))"
+   },
+   {
+    "do": "exec",
+    "line": "Midpoint((2,2),(4,4))"
+   }
+  ]
+ },
+ {
+  "id": "nested",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "M=Midpoint(Midpoint(A,B),B)"
+   },
+   {
+    "do": "exec",
+    "line": "k=Circle(Midpoint(A,B),2)"
+   }
+  ]
+ },
+ {
+  "id": "redefine-free",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(5,1)"
+   },
+   {
+    "do": "exec",
+    "line": "B=A+(1,1)"
+   }
+  ]
+ },
+ {
+  "id": "redefine-childless",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "h=Line(A,C)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Segment(A,B)"
+   }
+  ]
+ },
+ {
+  "id": "redefine-parent",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "D=(2,2)"
+   },
+   {
+    "do": "exec",
+    "line": "B=Midpoint(A,D)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(3,3)"
+   }
+  ]
+ },
+ {
+  "id": "redefine-later-input",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "D=(2,2)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,D)"
+   },
+   {
+    "do": "exec",
+    "line": "A=D+(1,0)"
+   }
+  ]
+ },
+ {
+  "id": "redefine-middle",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "s=Segment(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "M=Midpoint(s)"
+   },
+   {
+    "do": "exec",
+    "line": "c=Circle(A,M)"
+   },
+   {
+    "do": "exec",
+    "line": "s=Segment(B,A)"
+   },
+   {
+    "do": "exec",
+    "line": "M=Midpoint(A,B)"
+   }
+  ]
+ },
+ {
+  "id": "redefine-expressions",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "a=1"
+   },
+   {
+    "do": "exec",
+    "line": "b=2"
+   },
+   {
+    "do": "exec",
+    "line": "c=a+1"
+   },
+   {
+    "do": "exec",
+    "line": "d=b+c"
+   },
+   {
+    "do": "exec",
+    "line": "c=b+3"
+   },
+   {
+    "do": "exec",
+    "line": "e=5"
+   },
+   {
+    "do": "exec",
+    "line": "a=e+1"
+   },
+   {
+    "do": "exec",
+    "line": "d=a+e"
+   },
+   {
+    "do": "exec",
+    "line": "b=d"
+   },
+   {
+    "do": "exec",
+    "line": "A=(1,1)"
+   },
+   {
+    "do": "exec",
+    "line": "B=A+(1,1)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(a,b)"
+   },
+   {
+    "do": "exec",
+    "line": "B=C+A"
+   },
+   {
+    "do": "exec",
+    "line": "A=2C"
+   }
+  ]
+ },
+ {
+  "id": "create-mid",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "step",
+    "to": 1
+   },
+   {
+    "do": "exec",
+    "line": "D=(7,7)"
+   },
+   {
+    "do": "exec",
+    "line": "e=Line(A,D)"
+   },
+   {
+    "do": "exec",
+    "line": "x1=Line(A,C)"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "exec",
+    "line": "F=(8,8)"
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "redo"
+   },
+   {
+    "do": "delete",
+    "label": "D"
+   }
+  ]
+ },
+ {
+  "id": "create-first",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "step",
+    "to": -1
+   },
+   {
+    "do": "exec",
+    "line": "D=(7,7)"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "exec",
+    "line": "E=(8,8)"
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "redo"
+   }
+  ]
+ },
+ {
+  "id": "delete-at-step",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "step",
+    "to": 3
+   },
+   {
+    "do": "delete",
+    "label": "C"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "delete",
+    "label": "A"
+   }
+  ]
+ },
+ {
+  "id": "navigate",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "first"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "row",
+    "to": 2
+   },
+   {
+    "do": "row",
+    "to": -1
+   }
+  ]
+ },
+ {
+  "id": "navigate-outputs",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "c=Circle(A,3)"
+   },
+   {
+    "do": "exec",
+    "line": "d=Circle(B,3)"
+   },
+   {
+    "do": "exec",
+    "line": "C=Intersect(c,d)"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "step",
+    "to": 99
+   },
+   {
+    "do": "step",
+    "to": -2
+   },
+   {
+    "do": "first"
+   }
+  ]
+ },
+ {
+  "id": "empty",
+  "actions": [
+   {
+    "do": "first"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "last"
+   }
+  ]
+ },
+ {
+  "id": "breakpoints",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "breakpoint",
+    "label": "B",
+    "on": true
+   },
+   {
+    "do": "breakpoint",
+    "label": "f",
+    "on": true
+   },
+   {
+    "do": "only_breakpoints",
+    "on": true
+   },
+   {
+    "do": "first"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "only_breakpoints",
+    "on": false
+   },
+   {
+    "do": "first"
+   },
+   {
+    "do": "last"
+   }
+  ]
+ },
+ {
+  "id": "breakpoint-outputs",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "c=Circle(A,3)"
+   },
+   {
+    "do": "exec",
+    "line": "d=Circle(B,3)"
+   },
+   {
+    "do": "exec",
+    "line": "C=Intersect(c,d)"
+   },
+   {
+    "do": "exec",
+    "line": "G=(1,1)"
+   },
+   {
+    "do": "breakpoint",
+    "label": "B",
+    "on": true
+   },
+   {
+    "do": "only_breakpoints",
+    "on": true
+   },
+   {
+    "do": "first"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "previous"
+   },
+   {
+    "do": "previous"
+   }
+  ]
+ },
+ {
+  "id": "no-breakpoints",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "only_breakpoints",
+    "on": true
+   },
+   {
+    "do": "first"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "previous"
+   }
+  ]
+ },
+ {
+  "id": "breakpoint-undo",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "breakpoint",
+    "label": "B",
+    "on": true
+   },
+   {
+    "do": "exec",
+    "line": "h=Line(A,C)"
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "redo"
+   }
+  ]
+ },
+ {
+  "id": "move",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "move",
+    "label": "C",
+    "to": 0
+   },
+   {
+    "do": "move",
+    "label": "f",
+    "to": 4
+   },
+   {
+    "do": "move",
+    "label": "g",
+    "to": 0
+   },
+   {
+    "do": "move",
+    "label": "A",
+    "to": 2
+   },
+   {
+    "do": "move",
+    "label": "A",
+    "to": 1
+   },
+   {
+    "do": "undo"
+   },
+   {
+    "do": "redo"
+   }
+  ]
+ },
+ {
+  "id": "move-step",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "step",
+    "to": 2
+   },
+   {
+    "do": "move",
+    "label": "C",
+    "to": 0
+   },
+   {
+    "do": "move",
+    "label": "C",
+    "to": 2
+   },
+   {
+    "do": "move",
+    "label": "A",
+    "to": 2
+   }
+  ]
+ },
+ {
+  "id": "move-outputs",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "c=Circle(A,3)"
+   },
+   {
+    "do": "exec",
+    "line": "d=Circle(B,3)"
+   },
+   {
+    "do": "exec",
+    "line": "{c,d}"
+   },
+   {
+    "do": "exec",
+    "line": "C=Intersect(c,d)"
+   },
+   {
+    "do": "exec",
+    "line": "G=(1,1)"
+   },
+   {
+    "do": "exec",
+    "line": "h=Line(A,G)"
+   },
+   {
+    "do": "move",
+    "label": "G",
+    "to": 0
+   },
+   {
+    "do": "move",
+    "label": "h",
+    "to": 3
+   },
+   {
+    "do": "move",
+    "label": "c",
+    "to": 3
+   }
+  ]
+ },
+ {
+  "id": "step-command",
+  "actions": [
+   {
+    "do": "exec",
+    "line": "A=(0,0)"
+   },
+   {
+    "do": "exec",
+    "line": "B=(4,0)"
+   },
+   {
+    "do": "exec",
+    "line": "C=(1,3)"
+   },
+   {
+    "do": "exec",
+    "line": "f=Line(A,B)"
+   },
+   {
+    "do": "exec",
+    "line": "g=Line(B,C)"
+   },
+   {
+    "do": "exec",
+    "line": "SetConstructionStep(2)"
+   },
+   {
+    "do": "exec",
+    "line": "k=ConstructionStep()"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "exec",
+    "line": "q=ConstructionStep(B)"
+   },
+   {
+    "do": "exec",
+    "line": "SetConstructionStep(99)"
+   }
+  ]
+ },
+ {
+  "id": "saved",
+  "actions": [
+   {
+    "do": "open",
+    "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\">\n<gui>\n<perspectives><perspective id=\"tmp\"><panes>\n<pane location=\"\" divider=\"0.32\" orientation=\"1\"/>\n</panes><views>\n<view id=\"1\" visible=\"true\" inframe=\"false\" stylebar=\"false\" location=\"1\" size=\"600\" window=\"0,0,640,480\"/>\n<view id=\"2\" visible=\"false\" inframe=\"false\" stylebar=\"false\" location=\"3\" size=\"300\" window=\"0,0,640,480\"/>\n<view id=\"8\" visible=\"false\" inframe=\"false\" stylebar=\"false\" location=\"3\" size=\"300\" window=\"0,0,640,480\"/>\n<view id=\"32\" visible=\"true\" inframe=\"false\" stylebar=\"false\" location=\"3\" size=\"300\" window=\"0,0,640,480\"/>\n</views></perspective></perspectives>\n<consProtColumns col0=\"true\" col1=\"true\" col2=\"true\" col3=\"false\" col4=\"true\" col5=\"true\" col6=\"false\" col7=\"true\"/>\n<consProtocol useColors=\"true\" addIcons=\"false\" showOnlyBreakpoints=\"true\"/>\n<consProtNavigationBar id=\"1\" playButton=\"true\" playDelay=\"0.75\" protButton=\"true\" consStep=\"2\"/>\n</gui>\n<euclidianView>\n<size width=\"800\" height=\"600\"/>\n<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\n<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" gridType=\"0\" pointCapturing=\"3\"/>\n<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\n<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\n</euclidianView>\n<kernel>\n<continuous val=\"false\"/>\n<usePathAndRegionParameters val=\"true\"/>\n<decimals val=\"2\"/>\n<angleUnit val=\"degree\"/>\n</kernel>\n<scripting blocked=\"true\" disabled=\"true\"/>\n<construction title=\"\" author=\"\" date=\"\">\n<element type=\"point\" label=\"A\">\n<show object=\"true\" label=\"true\"/>\n<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\n<layer val=\"0\"/>\n<labelMode val=\"0\"/>\n<coords x=\"0\" y=\"0\" z=\"1\"/>\n</element>\n<element type=\"point\" label=\"B\">\n<show object=\"true\" label=\"true\"/>\n<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\n<layer val=\"0\"/>\n<labelMode val=\"0\"/>\n<breakpoint val=\"true\"/>\n<coords x=\"4\" y=\"0\" z=\"1\"/>\n</element>\n<command name=\"Segment\">\n<input a0=\"A\" a1=\"B\"/>\n<output a0=\"s\"/>\n</command>\n<element type=\"segment\" label=\"s\">\n<show object=\"true\" label=\"true\"/>\n<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\n<layer val=\"0\"/>\n<labelMode val=\"0\"/>\n<lineStyle thickness=\"5\" type=\"0\" typeHidden=\"1\"/>\n<outlyingIntersections val=\"false\"/>\n<breakpoint val=\"true\"/>\n<coords x=\"0\" y=\"4\" z=\"0\"/>\n</element>\n<element type=\"point\" label=\"D\">\n<show object=\"true\" label=\"true\"/>\n<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\n<layer val=\"0\"/>\n<labelMode val=\"0\"/>\n<coords x=\"1\" y=\"1\" z=\"1\"/>\n</element>\n<element type=\"point\" label=\"C\">\n<show object=\"true\" label=\"true\"/>\n<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\n<layer val=\"0\"/>\n<labelMode val=\"0\"/>\n<coords x=\"0\" y=\"3\" z=\"1\"/>\n</element>\n<command name=\"Midpoint\">\n<input a0=\"A\" a1=\"C\"/>\n<output a0=\"M\"/>\n</command>\n<element type=\"point\" label=\"M\">\n<show object=\"true\" label=\"true\"/>\n<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\n<layer val=\"0\"/>\n<labelMode val=\"0\"/>\n<breakpoint val=\"true\"/>\n<coords x=\"0\" y=\"1.5\" z=\"1\"/>\n</element>\n</construction>\n</geogebra>\n"
+   },
+   {
+    "do": "next"
+   },
+   {
+    "do": "last"
+   },
+   {
+    "do": "only_breakpoints",
+    "on": false
+   },
+   {
+    "do": "first"
+   }
+  ]
+ }
+]

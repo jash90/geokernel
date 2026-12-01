@@ -20,6 +20,7 @@ mod icons;
 mod keyboard;
 mod latex;
 mod properties;
+mod protocol;
 mod spreadsheet;
 mod theme;
 mod tool_icons;
