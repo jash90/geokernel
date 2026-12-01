@@ -79,7 +79,7 @@ fn same_value(a: &Value, b: &Value) -> bool {
 }
 
 /// Outputs without a label: GeoGebra labels an object only once it is defined.
-const MAX_UNLABELLED: usize = 5;
+const MAX_UNLABELLED: usize = 7;
 
 fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {

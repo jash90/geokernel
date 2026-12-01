@@ -41,7 +41,7 @@ IntersectRegion,,english,P2,done,9,9,
 Distance,,geometry,P0,done,4,4,"Distance(point, point); point and path in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers"
 Length,,geometry,P1,done,11,11,"Point, vector, segment, list, text, locus sample count, conic part, function or Cartesian curve between bounds"
 Radius,,geometry,P1,done,1,1,Radius(conic or conic part); defined for circle and single-point types
-Type,,geometry,P1,todo,0,0,
+Type,,geometry,P1,done,1,1,
 CircleArc,,geometry,P1,done,1,1,"CircularArc(centre, point, point)"
 Arc,,geometry,P1,done,2,2,Conic with point endpoints or numeric parameters
 Sector,,geometry,P1,done,2,2,Conic with point endpoints or numeric parameters
@@ -216,28 +216,28 @@ LineGraph,,charts,P2,done,1,1,
 PieChart,,charts,P2,done,3,3,
 ContingencyTable,,charts,,out_of_scope,,,"Produces a LaTeX contingency table, optionally with a test report."
 Sum,,statistics,P2,partial,8,7,"List and indexed forms, plus variadic numbers, points, functions and text. Direct vector arguments are rejected."
-Mean,mean,statistics,P2,partial,,,
-mean,,statistics,P2,partial,5,3,"Numeric list, weighted values or class midpoints, and separate numbers."
-Variance,,statistics,P2,partial,5,3,"Numeric list, weighted values or class midpoints, and separate numbers."
-SD,stdevp,statistics,P2,partial,,,
-stdev,,statistics,P2,partial,5,3,"Sample standard deviation of a numeric list, weighted values or class midpoints, and separate numbers."
-MAD,mad,statistics,P2,partial,,,
-mad,,statistics,P2,partial,5,3,"Mean absolute deviation of a numeric list, weighted values or class midpoints, and separate numbers."
-SampleVariance,,statistics,P2,partial,5,3,"Numeric list, weighted values or class midpoints, and separate numbers."
-SampleSD,stdev,statistics,P2,partial,,,
-stdevp,,statistics,P2,partial,5,3,"Population standard deviation of a numeric list, weighted values or class midpoints, and separate numbers."
-Median,,statistics,P2,partial,5,3,"Numeric list, weighted values or grouped interpolation, and separate numbers."
-Q1,,statistics,P2,partial,5,3,"Lower quartile of a numeric list, values with frequencies, and separate numbers."
-Quartile1,Q1,statistics,P2,partial,,,
-Q3,,statistics,P2,partial,5,3,"Upper quartile of a numeric list, values with frequencies, and separate numbers."
-Quartile3,Q3,statistics,P2,partial,,,
-Mode,,statistics,P2,partial,4,2,Ascending modes of a numeric-compatible list or at least two separate numbers.
-SigmaXX,,statistics,P2,partial,5,2,"Sum of squares of a numeric-compatible list or x coordinates of 2D points, with fractional frequencies for values or class midpoints."
+Mean,mean,statistics,P2,done,,,
+mean,,statistics,P2,done,5,5,"Numeric list, weighted values or class midpoints, and separate numbers."
+Variance,,statistics,P2,done,5,5,"Numeric list, weighted values or class midpoints, and separate numbers."
+SD,stdevp,statistics,P2,done,,,
+stdev,,statistics,P2,done,5,5,"Sample standard deviation of a numeric list, weighted values or class midpoints, and separate numbers."
+MAD,mad,statistics,P2,done,,,
+mad,,statistics,P2,done,5,5,"Mean absolute deviation of a numeric list, weighted values or class midpoints, and separate numbers."
+SampleVariance,,statistics,P2,done,5,5,"Numeric list, weighted values or class midpoints, and separate numbers."
+SampleSD,stdev,statistics,P2,done,,,
+stdevp,,statistics,P2,done,5,5,"Population standard deviation of a numeric list, weighted values or class midpoints, and separate numbers."
+Median,,statistics,P2,done,5,5,"Numeric list, weighted values or grouped interpolation, and separate numbers."
+Q1,,statistics,P2,done,5,5,"Lower quartile of a numeric list, values with frequencies, and separate numbers."
+Quartile1,Q1,statistics,P2,done,,,
+Q3,,statistics,P2,done,5,5,"Upper quartile of a numeric list, values with frequencies, and separate numbers."
+Quartile3,Q3,statistics,P2,done,,,
+Mode,,statistics,P2,done,4,4,Ascending modes of a numeric-compatible list or at least two separate numbers.
+SigmaXX,,statistics,P2,done,5,5,"Sum of squares of a numeric-compatible list or x coordinates of 2D points, with fractional frequencies for values or class midpoints."
 SigmaXY,,statistics,P2,done,3,3,"Cross-product sum of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
 SigmaYY,,statistics,P2,done,2,2,Y sum of squares of a 2D point list or at least two separate 2D points.
 Covariance,,statistics,P2,done,3,3,"Population covariance of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
 SXY,,statistics,P2,done,3,3,"Centered cross-product sum of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
-SXX,,statistics,P2,partial,3,2,"Centered sum of squares of a numeric-compatible list, x coordinates of 2D points, or X in two equal-length numeric-compatible lists."
+SXX,,statistics,P2,done,3,3,"Centered sum of squares of a numeric-compatible list, x coordinates of 2D points, or X in two equal-length numeric-compatible lists."
 SYY,,statistics,P2,done,2,2,Centered y sum of squares of a 2D point list or at least two separate 2D points.
 MeanX,,statistics,,out_of_scope,,,
 MeanY,,statistics,,out_of_scope,,,
@@ -246,8 +246,8 @@ SampleSDX,,statistics,,out_of_scope,,,
 SampleSDY,,statistics,,out_of_scope,,,
 SDX,,statistics,,out_of_scope,,,
 SDY,,statistics,,out_of_scope,,,
-FitLineY,,statistics,P2,partial,4,1,Least-squares regression of y on x from a list of finite 2D points.
-FitLineX,,statistics,P2,partial,4,1,Least-squares regression of x on y from a list of finite 2D points.
+FitLineY,,statistics,P2,done,4,4,Least-squares regression of y on x from a list of finite 2D points.
+FitLineX,,statistics,P2,done,4,4,Least-squares regression of x on y from a list of finite 2D points.
 FitPoly,,statistics,,out_of_scope,,,
 FitExp,,statistics,,out_of_scope,,,
 FitLog,,statistics,,out_of_scope,,,
@@ -278,9 +278,9 @@ TMean2Estimate,,statistics,,out_of_scope,,,
 ChiSquaredTest,,statistics,,out_of_scope,,,
 ANOVA,,statistics,,out_of_scope,,,
 Percentile,,statistics,P2,done,2,2,"Numeric-compatible list with a probability, with optional frequencies whose truncated counts total at most 2147483647."
-GeometricMean,,statistics,P2,partial,4,2,Geometric mean of a numeric-compatible list or at least two separate numbers.
-HarmonicMean,,statistics,P2,partial,4,2,Harmonic mean of a numeric-compatible list or at least two separate numbers.
-RootMeanSquare,,statistics,P2,partial,4,2,Root mean square of a numeric-compatible list or at least two separate numbers.
+GeometricMean,,statistics,P2,done,4,4,Geometric mean of a numeric-compatible list or at least two separate numbers.
+HarmonicMean,,statistics,P2,done,4,4,Harmonic mean of a numeric-compatible list or at least two separate numbers.
+RootMeanSquare,,statistics,P2,done,4,4,Root mean square of a numeric-compatible list or at least two separate numbers.
 Random,,probability,,out_of_scope,,,
 RandomNormal,,probability,,out_of_scope,,,
 RandomUniform,,probability,,out_of_scope,,,
@@ -432,8 +432,8 @@ SlowPlot,,geogebra,P2,done,4,4,"Functions and lines follow a slider that plays w
 ToolImage,,geogebra,,out_of_scope,,,"A script command. The mode -1 makes a text with the version of GeoGebra; the mode of a tool places its icon as an image, drawn by the app, so the replay of the kernel does not run it."
 DynamicCoordinates,,geogebra,P2,done,1,1,
 SetConstructionStep,,geogebra,P2,done,1,1,
-Maximize,,optimization,P2,partial,2,1,
-Minimize,,optimization,P2,todo,2,0,
+Maximize,,optimization,P2,done,2,2,
+Minimize,,optimization,P2,done,2,2,
 ExportImage,,scripting,,out_of_scope,,,
 Curve,CurveCartesian,function,P2,done,,,
 FormulaText,LaTeX,text,P2,done,,,
@@ -449,7 +449,7 @@ MinorAxis,SecondAxis,conic,P1,done,,,
 SemiMinorAxisLength,SecondAxisLength,conic,P1,done,,,
 UnitPerpendicularVector,UnitOrthogonalVector,vector,P2,done,,,
 CorrelationCoefficient,PMCC,statistics,P2,done,,,
-FitLine,FitLineY,statistics,P2,partial,,,
+FitLine,FitLineY,statistics,P2,done,,,
 BinomialCoefficient,nCr,english,P2,done,,,
 RandomBetween,Random,probability,,out_of_scope,,,
 TaylorPolynomial,TaylorSeries,function,,out_of_scope,,,
@@ -459,7 +459,7 @@ CircumcircularArc,CircumcircleArc,geometry,P1,done,,,
 CircularSector,CircleSector,geometry,P1,done,,,
 CircularArc,CircleArc,geometry,P1,done,,,
 Polyline,PolyLine,geometry,P1,done,,,
-Sxx,SXX,statistics,P2,partial,,,
+Sxx,SXX,statistics,P2,done,,,
 Syy,SYY,statistics,P2,done,,,
 Sxy,SXY,statistics,P2,done,,,
 Side,QuadricSide,3d,,out_of_scope,,,

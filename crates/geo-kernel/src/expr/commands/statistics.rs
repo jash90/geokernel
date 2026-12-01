@@ -121,6 +121,11 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
     p.typed_list_command(|p, arguments| {
         let weighted = takes_frequencies(op);
         let args: Vec<_> = arguments.iter().map(|&(root, _, _)| root).collect();
+        if op != ListOp::Sum {
+            if let Some(list) = wrap_points_or_freehand(p, arguments) {
+                return Ok(Some(Node::ListOp(op, list, NONE)));
+            }
+        }
         let lists: Vec<_> = arguments
             .iter()
             .map(|&(_, ty, _)| matches!(ty, Some(Ty::List(_))))
@@ -185,12 +190,38 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
 fn parse_x_moment(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
     let start = p.nodes.len();
     p.typed_list_command(|p, args| {
+        let sigma = text == "SigmaXX";
+        // `CmdSigmaXX` wraps points, numbers and a freehand function
+        // (`CmdOneListFunction`); `CmdSXX` wraps two or more points only.
+        let wrapped = if sigma || args.len() >= 2 {
+            wrap_points_or_freehand(p, args).map(|list| (list, true))
+        } else {
+            None
+        };
+        let wrapped = wrapped.or_else(|| {
+            (sigma && args.len() >= 2)
+                .then(|| wrap_numbers(p, args).map(|list| (list, false)))
+                .flatten()
+        });
+        if let Some((list, points)) = wrapped {
+            let op = if sigma {
+                ListOp::SigmaXX {
+                    points,
+                    angle: false,
+                }
+            } else {
+                ListOp::Sxx {
+                    points,
+                    angle: false,
+                }
+            };
+            return Ok(Some(Node::ListOp(op, list, NONE)));
+        }
         let (left, right) = match *args {
             [(l, Some(Ty::List(_)), _)] => (l, NONE),
             [(l, Some(Ty::List(_)), _), (r, Some(Ty::List(_)), _)] => (l, r),
             _ => return Err(list_arity(text, args.len())),
         };
-        let sigma = text == "SigmaXX";
         // Paired Sxx is always scalar; the other forms keep their initial dispatch.
         let first = if sigma || right == NONE {
             p.first_list_kind(start, left)?
@@ -205,6 +236,48 @@ fn parse_x_moment(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             ListOp::Sxx { points, angle }
         };
         Ok(Some(Node::ListOp(op, left, right)))
+    })
+}
+
+/// `CommandProcessor.wrapInList` of two or more points (`GeoClass.POINT`),
+/// or `wrapFreehandFunctionArgInList` of a single freehand function: a list
+/// of the sample points made once, as free points, so the command keeps the
+/// values of the moment it ran and saves them as a list of coordinates.
+fn wrap_points_or_freehand(p: &mut Parser, args: &[(u32, Option<Ty>, bool)]) -> Option<u32> {
+    if let &[(root, _, _)] = args {
+        let (Node::Obj(id) | Node::FunctionObject(id)) = p.node(root) else {
+            return None;
+        };
+        let samples = crate::expr::wrap::freehand_samples(p.c, id)?;
+        let items: Vec<u32> = samples
+            .into_iter()
+            .map(|(x, y)| {
+                let (x, y) = (p.push(Node::Num(x)), p.push(Node::Num(y)));
+                p.push(Node::Tuple(x, y))
+            })
+            .collect();
+        return Some(p.wrap_list(&items));
+    }
+    let points = args.len() >= 2
+        && args
+            .iter()
+            .all(|&(_, ty, vector)| matches!(ty, Some(Ty::Vec | Ty::Complex)) && !vector);
+    points.then(|| {
+        let roots: Vec<u32> = args.iter().map(|&(root, _, _)| root).collect();
+        p.wrap_list(&roots)
+    })
+}
+
+/// `CommandProcessor.wrapInList` of two or more plain numbers
+/// (`GeoClass.NUMERIC`: no angle and no other object with a number value).
+fn wrap_numbers(p: &mut Parser, args: &[(u32, Option<Ty>, bool)]) -> Option<u32> {
+    let numbers = args.iter().all(|&(root, ty, _)| {
+        matches!(ty, Some(Ty::Num(dimension)) if dimension != 1)
+            && !matches!(p.node(root), Node::Obj(id) if p.kind(id) != Kind::Number)
+    });
+    numbers.then(|| {
+        let roots: Vec<u32> = args.iter().map(|&(root, _, _)| root).collect();
+        p.wrap_list(&roots)
     })
 }
 
@@ -243,6 +316,8 @@ pub(super) fn list_type(
         // numbers is a plain point
         ListOp::Sum if matches!(elem, Elem::Vec | Elem::Complex) => Ty::Vec,
         ListOp::Sum => of_numbers(numbers)?,
+        // `AlgoStats1D` of a list of points is undefined
+        ListOp::Mean if n == NONE && matches!(elem, Elem::Vec | Elem::Complex) => Ty::Num(0),
         ListOp::Mean if n == NONE => of_numbers(numbers)?,
         ListOp::Mode => Ty::List(Elem::Num),
         ListOp::GeometricMean | ListOp::HarmonicMean | ListOp::RootMeanSquare => Ty::Num(0),
@@ -264,6 +339,12 @@ pub(super) fn list_value<const M: bool>(
     Some(match op {
         ListOp::Sum if ctx.e.tys[i as usize] == Ty::Vec => ctx.sum_vectors(l, n),
         ListOp::Sum => Val::N(ctx.stats(op, l, n)),
+        ListOp::Mean
+            if n == NONE
+                && matches!(ctx.e.tys[l as usize], Ty::List(Elem::Vec | Elem::Complex)) =>
+        {
+            Val::N(f64::NAN)
+        }
         ListOp::Mean if n == NONE => Val::N(ctx.stats(op, l, n)),
         ListOp::Median | ListOp::Q1 | ListOp::Q3 => {
             Val::N(ctx.rank_statistic(op, l, n).unwrap_or(f64::NAN))
@@ -937,6 +1018,8 @@ mod tests {
             ("Sxx({(1, 2)}, {0})", None),
             ("SigmaXX({(1, 2)}, {0})", None),
             ("SigmaXX({Vector((1, 2))})", None),
+            // separate numbers are one list
+            ("SigmaXX(1, 2)", Some(5.0)),
         ] {
             let id = script::exec(&mut c, &format!("a = {call}"))
                 .unwrap()
@@ -948,7 +1031,6 @@ mod tests {
             "Sxx(1, 2)",
             "Sxx({1, 2}, 1)",
             "SigmaXX({1, 2}, {1, 2}, true)",
-            "SigmaXX(1, 2)",
         ] {
             assert!(
                 script::exec(&mut c, &format!("a = {call}")).is_err(),

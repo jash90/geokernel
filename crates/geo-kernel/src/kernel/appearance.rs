@@ -432,6 +432,13 @@ impl Construction {
             }
             _ => [x, y, z],
         };
-        Some(rgb.map(|v| (255.0 * v).round() as u8))
+        // `GeoElement.getObjectColor` cuts an RGB channel off,
+        // `GColor.newColorHSB` rounds it in floats and `newColorHSL` takes
+        // 256 steps.
+        Some(rgb.map(|v| match space {
+            1 => (v as f32 * 255.0 + 0.5) as u8,
+            2 => (256.0 * v).min(255.0) as u8,
+            _ => (255.0 * v) as u8,
+        }))
     }
 }

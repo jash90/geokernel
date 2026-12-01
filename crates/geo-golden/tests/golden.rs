@@ -5,7 +5,7 @@ use geo_kernel::{script, Construction, Def, Error, Kind, Value};
 
 /// Number of cases recorded by `ggb-harness` so far. Raise it when adding cases,
 /// so that losing a file is noticed.
-const MIN_GOLDEN_CASES: usize = 8750;
+const MIN_GOLDEN_CASES: usize = 8768;
 
 #[test]
 fn fit_lines_match_raw_geogebra_coefficients() {
@@ -228,6 +228,26 @@ fn outlying_intersections_match_geogebra() {
     let mut cases = model::load_all(&repo_root()).unwrap();
     cases.retain(|case| case.id.starts_with("outlying-"));
     assert_eq!(cases.len(), 18);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+/// Statistics of separate points, numbers and freehand functions.
+#[test]
+fn wrapped_statistics_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("statwrap-"));
+    assert_eq!(cases.len(), 11);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}
+
+/// `Type` of every conic type, of a conic that changes and of edits.
+#[test]
+fn conic_types_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("conictype-"));
+    assert_eq!(cases.len(), 7);
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }

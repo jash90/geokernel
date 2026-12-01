@@ -1196,6 +1196,8 @@ pub struct Construction {
     tool_runs: BTreeMap<Id, Arc<[Id]>>,
     /// What shows and colours the outputs of tools.
     tool_looks: BTreeMap<Id, tools::RunLook>,
+    /// The last runs of tools of 3.2 or older, by their uids.
+    tool_last_runs: BTreeMap<u32, tools::LastRun>,
     spreadsheet_slots: BTreeMap<crate::spreadsheet::Address, Id>,
     blank_cells: BTreeSet<Id>,
     cell_inputs: HashMap<Id, String>,
@@ -2593,6 +2595,7 @@ impl Construction {
         self.tool_lines = at.tool_lines;
         self.tool_runs.split_off(&Id(at.len));
         self.tool_looks.split_off(&Id(at.len));
+        self.discard_tool_runs_since(at.len);
         self.controls
             .truncate(self.controls.partition_point(|(id, _)| id.0 < at.len));
         self.images.discard_since(at.len, at.image_assets);

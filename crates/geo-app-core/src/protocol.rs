@@ -598,7 +598,7 @@ mod tests {
     }
 
     /// Where a case goes another way from some action on, and why.
-    const DIFFERENT: [(&str, usize); 6] = [
+    const DIFFERENT: [(&str, usize); 5] = [
         // The reference makes a tangent with a hidden helper of its own,
         // which keeps the conic from moving as far as it could.
         ("intersections", 6),
@@ -606,7 +606,6 @@ mod tests {
         ("redefine-childless", 6),
         ("redefine-parent", 6),
         ("redefine-later-input", 6),
-        ("redefine-middle", 6),
         // A breakpoint is an undo step of its own here.
         ("breakpoint-undo", 7),
     ];

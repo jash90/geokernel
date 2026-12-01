@@ -1,0 +1,138 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "conictype-types-001",
+      "group": "conictype",
+      "script": [
+        "c: x^2 + y^2 = 4",
+        "e: 4x^2 + 9y^2 = 36",
+        "h: x^2 - y^2 = 1",
+        "p: y = x^2",
+        "l: x^2 - y^2 = 0",
+        "d: x^2 = 0",
+        "q: x^2 = 1",
+        "s: x^2 + y^2 = 0",
+        "w: x^2 + y^2 = -1",
+        "tc = Type(c)",
+        "te = Type(e)",
+        "th = Type(h)",
+        "tp = Type(p)",
+        "tl = Type(l)",
+        "td = Type(d)",
+        "tq = Type(q)",
+        "ts = Type(s)",
+        "tz = Type(w)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "circle",
+            "matrix": [1.0, 1.0, -4.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [4.0, 9.0, -36.0, 0.0, 0.0, 0.0],
+            "midpoint": [0.0, 0.0],
+            "half_axes": [3.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [1.0, -1.0, -1.0, 0.0, 0.0, 0.0],
+            "midpoint": [-0.0, -0.0],
+            "half_axes": [1.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "p": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [-1.0, 0.0, 0.0, 0.0, 0.0, 0.5],
+            "vertex": [0.0, -0.0],
+            "p": 0.5,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "l": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "intersecting_lines",
+            "matrix": [1.0, -1.0, 0.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 1.0, -0.0],
+              [1.0, 1.0, 0.0]
+            ]
+          },
+          "d": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -0.0],
+              [-1.0, 0.0, -0.0]
+            ]
+          },
+          "q": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parallel_lines",
+            "matrix": [1.0, 0.0, -1.0, 0.0, 0.0, 0.0],
+            "lines": [
+              [-1.0, 0.0, -1.0],
+              [-1.0, 0.0, 1.0]
+            ]
+          },
+          "s": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "single_point",
+            "matrix": [1.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+            "point": [0.0, 0.0]
+          },
+          "w": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "empty",
+            "matrix": [1.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+          },
+          "tc": { "type": "number", "defined": true, "value": 4.0 },
+          "te": { "type": "number", "defined": true, "value": 3.0 },
+          "th": { "type": "number", "defined": true, "value": 5.0 },
+          "tp": { "type": "number", "defined": true, "value": 9.0 },
+          "tl": { "type": "number", "defined": true, "value": 2.0 },
+          "td": { "type": "number", "defined": true, "value": 7.0 },
+          "tq": { "type": "number", "defined": true, "value": 8.0 },
+          "ts": { "type": "number", "defined": true, "value": 1.0 },
+          "tz": { "type": "number", "defined": true, "value": 6.0 }
+        }
+      ]
+    }
+  ]
+}

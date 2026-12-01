@@ -81,6 +81,8 @@ pub enum ConicPartDef {
     Eccentricity(Id),
     /// `LinearEccentricity(k)` (`Excentricity`).
     LinearEccentricity(Id),
+    /// `Type(k)`: the number of the conic's type (`AlgoType`).
+    Type(Id),
     /// `Parameter(k)` of a parabola.
     Parameter(Id),
     /// Output `which` (0 or 1) of `Tangent(P, k)`.
@@ -115,6 +117,7 @@ impl ConicPartDef {
             ConicPartDef::Center(conic)
             | ConicPartDef::Eccentricity(conic)
             | ConicPartDef::LinearEccentricity(conic)
+            | ConicPartDef::Type(conic)
             | ConicPartDef::Parameter(conic) => conic,
         }
     }
@@ -184,6 +187,7 @@ impl Group for ConicPartDef {
             ConicPartDef::AxisLength { .. }
             | ConicPartDef::Eccentricity(_)
             | ConicPartDef::LinearEccentricity(_)
+            | ConicPartDef::Type(_)
             | ConicPartDef::Parameter(_) => Kind::Number,
         }
     }
@@ -213,9 +217,10 @@ impl Group for ConicPartDef {
             _ => {}
         }
         let conics = match self {
-            Self::Asymptote { .. } | Self::Axis { .. } | Self::LinearEccentricity(_) => {
-                CONIC_OBJECTS
-            }
+            Self::Asymptote { .. }
+            | Self::Axis { .. }
+            | Self::LinearEccentricity(_)
+            | Self::Type(_) => CONIC_OBJECTS,
             Self::Pole { .. } | Self::Diameter { .. } | Self::Vertex { .. } => CIRCLE_OR_CONIC,
             _ => CONIC,
         };
@@ -321,6 +326,7 @@ impl Group for ConicPartDef {
                 ConicType::Parabola => number(d.p),
                 _ => None,
             },
+            ConicPartDef::Type(_) => number(f64::from(super::conic_path::type_number(d.ty))),
         }
     }
 
@@ -379,7 +385,7 @@ impl Group for ConicPartDef {
         let conic = c.id(arg)?;
         let kinds = match func {
             "MajorAxis" | "FirstAxis" | "MinorAxis" | "SecondAxis" | "LinearEccentricity"
-            | "Excentricity" => CONIC_OBJECTS,
+            | "Excentricity" | "Type" => CONIC_OBJECTS,
             _ => CONIC,
         };
         if !kinds.contains(&c.kind(conic)) {
@@ -398,6 +404,7 @@ impl Group for ConicPartDef {
             "Eccentricity" => ConicPartDef::Eccentricity(conic),
             "LinearEccentricity" | "Excentricity" => ConicPartDef::LinearEccentricity(conic),
             "Parameter" => ConicPartDef::Parameter(conic),
+            "Type" => ConicPartDef::Type(conic),
             _ => return None,
         };
         Some(Ok(def))

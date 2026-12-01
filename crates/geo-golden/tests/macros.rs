@@ -178,8 +178,7 @@ fn styled(wb: &Workbench, label: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether the colour is the recorded `rgba(r,g,b,a)`: a channel of a dynamic
-/// colour is rounded here and cut off there.
+/// Whether the colour is the recorded `rgba(r,g,b,a)`.
 fn same_color(wb: &Workbench, id: geo_kernel::kernel::Id, recorded: &str) -> bool {
     let palette = wb.palette();
     let color = palette.color(id);
@@ -188,7 +187,7 @@ fn same_color(wb: &Workbench, id: geo_kernel::kernel::Id, recorded: &str) -> boo
     [color.r, color.g, color.b]
         .iter()
         .zip(channels)
-        .all(|(&own, other)| other.parse::<u8>().is_ok_and(|o| own.abs_diff(o) <= 1))
+        .all(|(&own, other)| other.parse::<u8>() == Ok(own))
 }
 
 fn differences(wb: &Workbench, state: &State) -> Vec<String> {
@@ -297,32 +296,17 @@ const GAPS: &[(&str, &str)] = &[
         "`Zip` does not take a geometric command, in a tool or not",
     ),
     (
-        "macro-redefine",
-        "the output of a command is not redefined in place, of a tool or not",
-    ),
-    (
-        "macro-redefine-one-output",
-        "the output of a command is not redefined in place, of a tool or not",
-    ),
-    (
-        "macro-redefine-input",
-        "a free point is not redefined as the output of a command",
-    ),
-    (
         "macro-cell-list",
         "the reference refuses a list of cells; saved commands read it here",
     ),
     (
         "macro-cell-again",
-        "a cell is not redefined as the output of a command, of a tool or not",
+        "a point that replaces a hidden number keeps it hidden in the reference \
+         (`copyStyleForRedefine`); here it shows, in a cell or not",
     ),
     (
         "macro-cell-blank",
         "an empty cell that is read is no object of the document",
-    ),
-    (
-        "macro-cell-fixed",
-        "a name of a cell with `$` is not assigned to",
     ),
 ];
 

@@ -34,7 +34,7 @@ IntersectRegion,english,9,"line,polygon | polygon,line | segment,conic | conic,s
 Distance,geometry,4,"point,point | point,path | path,point | line,line"
 Length,geometry,11,"vector | point | list | text | locus | segment | conic | curve,number,number | curve,point,point | function,number,number | function,point,point"
 Radius,geometry,1,conic
-Type,geometry,0,
+Type,geometry,1,conic
 CircleArc,geometry,1,"point,point,point"
 Arc,geometry,2,"conic,number,number | conic,point,point"
 Sector,geometry,2,"conic,number,number | conic,point,point"

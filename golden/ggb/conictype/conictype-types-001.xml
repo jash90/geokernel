@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="c" exp="x^(2) + y^(2) = 4" type="conic"/>
+<element type="conic" label="c">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="-4" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="e" exp="(4 * x^(2)) + (9 * y^(2)) = 36" type="conic"/>
+<element type="conic" label="e">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="4" A1="9" A2="-36" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="h" exp="x^(2) - y^(2) = 1" type="conic"/>
+<element type="conic" label="h">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="-1" A2="-1" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="p" exp="y = x^(2)" type="conic"/>
+<element type="conic" label="p">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="0" y0="1" z0="1" x1="-1" y1="0" z1="1"/>
+	<matrix A0="-1" A1="0" A2="0" A3="0" A4="0" A5="0.5"/>
+</element>
+<expression label="l" exp="x^(2) - y^(2) = 0" type="conic"/>
+<element type="conic" label="l">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="-1" A2="0" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="d" exp="x^(2) = 0" type="conic"/>
+<element type="conic" label="d">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="0" y0="1" z0="1" x1="-1" y1="0" z1="1"/>
+	<matrix A0="1" A1="0" A2="0" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="q" exp="x^(2) = 1" type="conic"/>
+<element type="conic" label="q">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="0" y0="1" z0="1" x1="-1" y1="0" z1="1"/>
+	<matrix A0="1" A1="0" A2="-1" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="s" exp="x^(2) + y^(2) = 0" type="conic"/>
+<element type="conic" label="s">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="0" A3="0" A4="0" A5="0"/>
+</element>
+<expression label="w" exp="x^(2) + y^(2) = -1" type="conic"/>
+<element type="conic" label="w">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="user"/>
+	<eigenvectors x0="1" y0="0" z0="1" x1="0" y1="1" z1="1"/>
+	<matrix A0="1" A1="1" A2="1" A3="0" A4="0" A5="0"/>
+</element>
+<command name="Type">
+	<input a0="c"/>
+	<output a0="tc"/>
+</command>
+<element type="numeric" label="tc">
+	<value val="4"/>
+</element>
+<command name="Type">
+	<input a0="e"/>
+	<output a0="te"/>
+</command>
+<element type="numeric" label="te">
+	<value val="3"/>
+</element>
+<command name="Type">
+	<input a0="h"/>
+	<output a0="th"/>
+</command>
+<element type="numeric" label="th">
+	<value val="5"/>
+</element>
+<command name="Type">
+	<input a0="p"/>
+	<output a0="tp"/>
+</command>
+<element type="numeric" label="tp">
+	<value val="9"/>
+</element>
+<command name="Type">
+	<input a0="l"/>
+	<output a0="tl"/>
+</command>
+<element type="numeric" label="tl">
+	<value val="2"/>
+</element>
+<command name="Type">
+	<input a0="d"/>
+	<output a0="td"/>
+</command>
+<element type="numeric" label="td">
+	<value val="7"/>
+</element>
+<command name="Type">
+	<input a0="q"/>
+	<output a0="tq"/>
+</command>
+<element type="numeric" label="tq">
+	<value val="8"/>
+</element>
+<command name="Type">
+	<input a0="s"/>
+	<output a0="ts"/>
+</command>
+<element type="numeric" label="ts">
+	<value val="1"/>
+</element>
+<command name="Type">
+	<input a0="w"/>
+	<output a0="tz"/>
+</command>
+<element type="numeric" label="tz">
+	<value val="6"/>
+</element>
+</construction>
+</geogebra>

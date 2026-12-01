@@ -1747,6 +1747,64 @@ impl Log {
         }
     }
 
+    /// The journal with `line`, a new definition of `label`, in the place of
+    /// the entry that made it, as `Construction.replace` builds the whole
+    /// construction again with the new definition. The other objects of that
+    /// entry go, with the lines that read them; the moves of the object that
+    /// followed the entry go with the old definition. `None` when no single
+    /// entry defines `label`, or `line` cannot run in its place (it reads an
+    /// object made after it) or does not make `label` there.
+    pub(crate) fn replaced(&self, label: &str, line: &str) -> Option<Log> {
+        let ops = self.ops.items();
+        let defines = |op: &Op| matches!(op, Op::Define(e) if e.labels.iter().any(|l| l == label));
+        let at = ops.iter().position(|op| defines(op))?;
+        if ops[at + 1..].iter().any(|op| defines(op)) {
+            return None;
+        }
+        let Op::Define(old) = ops[at] else {
+            return None;
+        };
+        // The labels `line` makes where the entry was.
+        let mut probe = self.clone();
+        probe.ops = self.ops.prefix(at);
+        probe.removed.clear();
+        let (mut c, _) = probe.rebuild().ok()?;
+        let before = c.len();
+        let first = exec_definition(&mut c, line).ok()?;
+        let labels: Vec<String> = definition_outputs(&c, before, first, line)
+            .map(|id| c.label(id).to_owned())
+            .collect();
+        if !labels.iter().any(|l| l == label) {
+            return None;
+        }
+        let gone: Vec<String> = old
+            .labels
+            .iter()
+            .filter(|l| !labels.contains(l))
+            .cloned()
+            .collect();
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(at);
+        next.ops.push(Op::Define(Entry {
+            labels,
+            line: mark_inline_arguments(line.to_owned()),
+        }));
+        for &op in &ops[at + 1..] {
+            match op {
+                Op::Set { label: moved, .. } if moved == label => {}
+                Op::MovePoints(points) => {
+                    let points: Vec<_> = points.iter().filter(|p| p.0 != label).cloned().collect();
+                    if !points.is_empty() {
+                        next.ops.push(Op::MovePoints(points));
+                    }
+                }
+                op => next.ops.push(op.clone()),
+            }
+        }
+        next.removed.extend(gone);
+        Some(next)
+    }
+
     /// Replays the journal on a fresh construction. Every line must create
     /// the labels it created before; a line that fails is dropped only when
     /// it uses an object that was removed (or dropped itself), otherwise the
@@ -2801,6 +2859,7 @@ impl Log {
                 continue;
             }
             check_names(&line).map_err(at)?;
+            let line = geo_kernel::script::frozen_freehand_line(&c, &line).unwrap_or(line);
             let before = c.len();
             let step_before = c.step();
             let labels = comment

@@ -161,6 +161,11 @@ pub struct OutputLook {
     pub channels: [String; 4],
     /// The colour space of the channels.
     pub space: u8,
+    /// For a tool of 3.2 or older, which copies the condition and the colour
+    /// once (`AlgoMacro.createOutputObjects`): their values in the saved
+    /// construction of the tool, the condition as 1 or 0 and then the four
+    /// channels, empty for none. Empty for a newer tool.
+    pub initial: Vec<String>,
 }
 
 impl OutputLook {
@@ -169,12 +174,41 @@ impl OutputLook {
     }
 
     fn bytes(&self) -> usize {
-        self.condition.len() + self.channels.iter().map(String::len).sum::<usize>()
+        self.condition.len()
+            + self.channels.iter().map(String::len).sum::<usize>()
+            + self.initial.iter().map(|v| v.len() + 1).sum::<usize>()
+    }
+
+    /// The saved colour space, followed by the initial values.
+    fn space_field(&self) -> String {
+        let mut field = self.space.to_string();
+        for value in &self.initial {
+            field.push(';');
+            field.push_str(value);
+        }
+        field
+    }
+
+    fn parse_space_field(field: &str) -> Option<(u8, Vec<String>)> {
+        let mut parts = field.split(';');
+        let space = parts.next()?.parse().ok()?;
+        let initial: Vec<String> = parts.map(str::to_owned).collect();
+        (initial.is_empty() || initial.len() == 5).then_some((space, initial))
     }
 }
 
+/// The last run of a tool of 3.2 or older: its construction keeps the
+/// inputs of that run (`AlgoMacro.compute`).
+#[derive(Clone, Debug)]
+pub(super) struct LastRun {
+    start: usize,
+    depth: usize,
+    inputs: Arc<[Id]>,
+    outputs: Arc<[Id]>,
+}
+
 /// The [`OutputLook`] of the output of a run.
-pub(super) struct RunLook {
+pub(crate) struct RunLook {
     condition: Option<Channel>,
     pub(super) channels: [Option<Channel>; 4],
     pub(super) space: u8,
@@ -271,7 +305,7 @@ impl Tool {
             fields.push(output.type_name.clone());
             fields.push(output.look.condition.clone());
             fields.extend(output.look.channels.iter().cloned());
-            fields.push(output.look.space.to_string());
+            fields.push(output.look.space_field());
         }
         for (name, uid) in &self.uses {
             fields.push(name.clone());
@@ -332,14 +366,18 @@ impl Tool {
             });
         }
         for _ in 0..outputs {
+            let (label, hidden, type_name) = (next()?, next()?.parse().ok()?, next()?);
+            let (condition, channels) = (next()?, [next()?, next()?, next()?, next()?]);
+            let (space, initial) = OutputLook::parse_space_field(&next()?)?;
             tool.outputs.push(ToolOutput {
-                label: next()?,
-                hidden: next()?.parse().ok()?,
-                type_name: next()?,
+                label,
+                hidden,
+                type_name,
                 look: OutputLook {
-                    condition: next()?,
-                    channels: [next()?, next()?, next()?, next()?],
-                    space: next()?.parse().ok()?,
+                    condition,
+                    channels,
+                    space,
+                    initial,
                 },
             });
         }
@@ -634,6 +672,118 @@ impl Construction {
             space: look.space,
         };
         self.tool_looks.insert(id, run);
+    }
+
+    /// The values of the condition of `look` (1 or 0) and of its channels
+    /// here, empty for none.
+    pub fn tool_look_values(&self, look: &OutputLook) -> Vec<String> {
+        let value = |source: &str| match source {
+            "" => None,
+            source => self
+                .prepare_color_channel(source)
+                .and_then(|channel| self.channel_value(&channel)),
+        };
+        let condition = match look.condition.as_str() {
+            "" => None,
+            source => value(&format!("If({source}, 1, 0)")),
+        };
+        std::iter::once(condition)
+            .chain(look.channels.iter().map(|source| value(source)))
+            .map(|v| {
+                v.filter(|v| v.is_finite())
+                    .map_or_else(String::new, |v| v.to_string())
+            })
+            .collect()
+    }
+
+    /// The look a tool of 3.2 or older gives an output it is about to make:
+    /// `AlgoMacro.createOutputObjects` copies the condition and the colour
+    /// once, as the values they have in the construction of the tool. That
+    /// construction keeps the inputs of the last run of the tool, or those it
+    /// was saved with; here the last run is the one made last, with the
+    /// values its inputs have now.
+    pub(crate) fn once_look(&mut self, tool: &Tool, look: &OutputLook) -> Option<RunLook> {
+        if look.is_empty() {
+            return None;
+        }
+        // a run that was taken back leaves objects past the end
+        let alive = |c: &Self, run: &LastRun| {
+            run.inputs.iter().all(|id| id.0 < run.start)
+                && run
+                    .outputs
+                    .iter()
+                    .all(|id| id.0 >= run.start && id.0 < c.len())
+        };
+        let last = self.tool_last_runs.get(&tool.uid).cloned();
+        let values = match last.filter(|run| alive(self, run)) {
+            Some(run) => {
+                let scope = ToolScope {
+                    start: run.start,
+                    prefix: format!("\0m{}_{}_", run.start, run.depth),
+                    inputs: tool
+                        .inputs
+                        .iter()
+                        .map(|input| input.label.clone())
+                        .zip(run.inputs.iter().copied())
+                        // the outputs have the names of the document
+                        .chain(
+                            tool.outputs
+                                .iter()
+                                .map(|output| output.label.clone())
+                                .zip(run.outputs.iter().copied()),
+                        )
+                        .collect(),
+                    outer: BTreeMap::new(),
+                    uses: tool.uses.clone(),
+                    depth: run.depth + 1,
+                };
+                let previous = self.tool_scope.replace(Box::new(scope));
+                let values = self.tool_look_values(look);
+                self.tool_scope = previous;
+                values
+            }
+            None => look.initial.clone(),
+        };
+        let literal = |i: usize| {
+            let value = values.get(i)?.parse::<f64>().ok()?;
+            Some(Channel::Literal(value))
+        };
+        Some(RunLook {
+            condition: literal(0),
+            channels: std::array::from_fn(|i| literal(i + 1)),
+            space: look.space,
+        })
+    }
+
+    /// Keeps `look` for the output `id` of the run under way, unless a run
+    /// inside gave it one.
+    pub(crate) fn set_once_look(&mut self, id: Id, look: Option<RunLook>) {
+        if let Some(look) = look {
+            self.tool_looks.entry(id).or_insert(look);
+        }
+    }
+
+    /// Forgets the last runs that started at or after `len`, which went.
+    pub(super) fn discard_tool_runs_since(&mut self, len: usize) {
+        self.tool_last_runs.retain(|_, run| run.start < len);
+    }
+
+    /// Notes the run of `tool` that started at `start` at the depth `depth`,
+    /// with its inputs and outputs.
+    pub(crate) fn note_tool_run(
+        &mut self,
+        tool: &Tool,
+        start: usize,
+        depth: usize,
+        ports: [&[Id]; 2],
+    ) {
+        let run = LastRun {
+            start,
+            depth,
+            inputs: ports[0].into(),
+            outputs: ports[1].into(),
+        };
+        self.tool_last_runs.insert(tool.uid, run);
     }
 
     /// The look of `new` for the object it replaces: none when it reads
