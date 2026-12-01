@@ -305,7 +305,9 @@ fn a_saved_hatch_is_kept_through_an_edit_and_exported_as_the_reference_writes_it
     let mut w = Workbench::default();
     w.load_bytes(SAVED.as_bytes(), "saved").unwrap();
     // The inversion changes; the rest of the record stays.
+    assert_eq!(value(&w, "q", FillInverse), "true");
     edit(&mut w, "q", FillInverse, "false").unwrap();
+    assert_eq!(value(&w, "q", FillInverse), "false");
     let mut again = Workbench::default();
     again
         .load_bytes(&w.export_ggb(None).unwrap(), "again")
@@ -321,6 +323,7 @@ fn a_saved_hatch_is_kept_through_an_edit_and_exported_as_the_reference_writes_it
         ["2", "false", "60", "7", "0"]
     );
     assert!(w.undo());
+    assert_eq!(value(&w, "q", FillInverse), "true");
     let mut undone = Workbench::default();
     undone
         .load_bytes(&w.export_ggb(None).unwrap(), "undone")

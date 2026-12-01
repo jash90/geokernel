@@ -456,14 +456,14 @@ impl Workbench {
             style.alpha = edited.fill_opacity.or(style.alpha);
             if let Some(fill) = &edited.fill {
                 // A dialog edit holds the whole fill as it is in effect.
-                // The symbol is written with a pattern of symbols only
-                // (`appendObjectColorXML`).
+                // The symbol is written with a pattern of symbols only, inverse
+                // filling only when it is on (`appendObjectColorXML`).
                 let symbols = fill.pattern == crate::hatching::Pattern::Symbols.code();
                 style.fill = Some(Box::new(export::Fill {
                     pattern: fill.pattern,
                     hatch: fill.hatch,
                     symbol: fill.symbol.clone().filter(|_| symbols),
-                    inverse: fill.inverse,
+                    inverse: fill.inverse.filter(|&on| on),
                 }));
             }
             style.background = edited.text_background.or(style.background);

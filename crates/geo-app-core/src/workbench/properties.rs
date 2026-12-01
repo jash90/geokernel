@@ -14,8 +14,8 @@ const LINE_TYPES: [i32; 5] = [0, 10, 15, 20, 30];
 
 /// The fill in effect as the record a dialog edit keeps
 /// (`GeoElement.appendObjectColorXML` decides what is written): the angle
-/// and the distance of a pattern only, and inverse filling only when it is
-/// on. The symbol stays on the object whatever the pattern is, as
+/// and the distance of a pattern only. Inverse filling is kept when it is
+/// off too, so that it wins over the value the file saved. The symbol stays on the object whatever the pattern is, as
 /// `fillSymbol` does in the reference, and is written with symbols only.
 fn fill_record(fill: &crate::fill::Fill) -> FillStyle {
     FillStyle {
@@ -25,7 +25,7 @@ fn fill_record(fill: &crate::fill::Fill) -> FillStyle {
             .is_hatch()
             .then_some([fill.angle, fill.distance]),
         symbol: fill.symbol.clone(),
-        inverse: fill.inverse.then_some(true),
+        inverse: Some(fill.inverse),
     }
 }
 
