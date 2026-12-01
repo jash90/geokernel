@@ -62,7 +62,8 @@ jobs:
           if [ "$VARIANT" = geokernel-giac ]; then
             args+=(--features geo-kernel/giac)
           fi
-          cargo build --locked --release -p geo-cli -p geo-app "${args[@]}"
+          cargo build --locked --release -p geo-cli -p geo-app "${args[@]}" \
+            --message-format=json-render-diagnostics > target/package-build.jsonl
       - name: Archive
         id: archive
         env:
@@ -70,7 +71,7 @@ jobs:
           GIAC_SOURCE_URL: ${{ inputs.giac_source_url }}
           GIAC_SOURCE_SHA256: ${{ inputs.giac_source_sha256 }}
         run: |
-          archive="$(tools/giac/package-desktop.sh "$VARIANT" target/release)"
+          archive="$(tools/giac/package-desktop.sh "$VARIANT" target/release target/package-build.jsonl)"
           echo "path=$archive" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$archive" .tar.gz)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

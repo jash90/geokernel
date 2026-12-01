@@ -505,3 +505,50 @@ credential for that platform is present:
 
 The release notes record the signing operations and smoke tests that
 passed for each platform and variant.
+
+### Rebuilding Giac on Apple Silicon
+
+A local Apple Silicon rebuild uses the verified 70507 archive, GMP
+6.2.1 without assembly, and MPFR 4.1.0 built against that GMP. Three
+rebuilds on one Mac produced the same library, SHA-256
+`6a67d4fef5d15d029c1b2011c94fd113293b85510ce1d747f4bdedc16047ecfa`.
+It matched all 1,966 recorded exchanges in the Java harness, and in the
+Rust bridge with the loader pin swapped in a scratch copy.
+
+To rebuild on Apple Silicon, install the Xcode command-line tools,
+CMake, Python 3, and a JDK 17. Pass the three source archives and a new
+output directory to the build script:
+
+```sh
+tools/giac/build-arm64.sh giac-70507-source.tar.gz \
+    gmp-6.2.1.tar.xz mpfr-4.1.0.tar.xz arm64-giac
+```
+
+The script checks the archive hashes, runs both dependency test suites,
+and builds `arm64-giac/build/libjavagiac.dylib` for macOS 11.0.
+It verifies the architecture, deployment target, and absence of
+instructions using reserved `x18` or `w18`. The output directory
+contains the build logs and SHA-256 values. The release pin and native
+installer acceptance remain separate from this build recipe.
+
+Run the reference replay from a checkout that has the fixture revision
+in its history. Use the cached Java dependency classpath from the pinned
+GeoGebra checkout. The verifier compiles the tracked harness with
+`javac --release 17`.
+
+```sh
+GEOGEBRA_SRC=/path/to/geogebra tools/giac/verify-arm64.sh \
+    arm64-giac/build/libjavagiac.dylib tools/ggb-harness arm64-replay
+```
+
+The verifier checks the GeoGebra revision, runs the JNI smoke test, and
+compares each of the 1,966 recorded exchanges in order with the Intel
+macOS fixture. It writes transcripts and the candidate's library digest
+to the new output directory. Rust bridge and installer acceptance use
+their respective verification steps.
+
+The application loader accepts only the pinned digest, so shipping the
+rebuilt library needs the macOS `aarch64` pin in
+`crates/geo-giac/src/native.rs` to change. The release workflow takes the
+hosted library through `giac_macos_arm64_url` and `giac_macos_arm64_sha256`
+and refuses it until the pin matches; see [release.md](release.md).

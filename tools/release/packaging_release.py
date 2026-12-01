@@ -18,8 +18,33 @@ from release_icon import write_icon
 
 REPO = Path(__file__).resolve().parents[2]
 GIAC = REPO / "tools/giac"
-LIBRARIES = {"macos": "libjavagiac.jnilib", "windows": "javagiac64.dll", "linux": "libjavagiac64.so"}
+LIBRARIES = {
+    ("macos", "x86_64"): "libjavagiac.jnilib",
+    ("macos", "arm64"): "libjavagiac-arm64.jnilib",
+    ("windows", "x86_64"): "javagiac64.dll",
+    ("linux", "x86_64"): "libjavagiac64.so",
+}
 SOURCE_FILES = ("giac-70507-source.archive", "giac-dependency-source.tar.gz", "GPL-3.0.txt")
+# The opt-in macOS arm64 library is rebuilt by tools/giac/build-arm64.sh from these sources.
+ARM64_SOURCE_FILES = ("giac-70507-source.archive", "gmp-6.2.1.tar.xz", "mpfr-4.1.0.tar.xz",
+                      "build-arm64.sh", "GPL-3.0.txt")
+ARM64_DEPENDENCIES = {
+    "gmp-6.2.1.tar.xz": ("https://ftp.gnu.org/gnu/gmp/gmp-6.2.1.tar.xz",
+                         "fd4829912cddd12f84181c3451cc752be224643e87fac497b69edddadc49b4f2"),
+    "mpfr-4.1.0.tar.xz": ("https://ftp.gnu.org/gnu/mpfr/mpfr-4.1.0.tar.xz",
+                          "0c98a3f1732ff6ca4ea690552079da9c597872d30e96ec28414ee23c95558a7f"),
+}
+# The publisher's arm64 build uses the reserved x18 register.
+PUBLISHER_ARM64_SHA256 = "a2ed7741e02e8569c9cc9354c9818d883e3d3175de8389c557930f13bd48c498"
+LOADER_PINS = REPO / "crates/geo-giac/src/native.rs"
+# Windows finds a bare "bash" in System32 (WSL) before PATH; use the one on PATH.
+BASH = shutil.which("bash") or "bash"
+GPL_TEXT = ("https://www.gnu.org/licenses/gpl-3.0.txt",
+            "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986")
+
+
+def source_files(platform, arch):
+    return ARM64_SOURCE_FILES if (platform, arch) == ("macos", "arm64") else SOURCE_FILES
 
 
 @dataclass(frozen=True)
@@ -91,10 +116,11 @@ def payload_docs(platform, variant, dest):
 
 
 def stage_payload(config, platform, arch, variant, binary, dest, sources=None, library=None):
+    files = source_files(platform, arch)
     if variant == "gpl":
-        if arch != "x86_64" or sources is None or library is None or library.name != LIBRARIES[platform]:
+        if sources is None or library is None or library.name != LIBRARIES.get((platform, arch)):
             raise ValueError("GPL payload requires the supported pinned Giac library and complete source")
-        for filename in SOURCE_FILES:
+        for filename in files:
             if not (sources / filename).is_file():
                 raise FileNotFoundError(sources / filename)
     libdir = dest
@@ -138,15 +164,21 @@ def stage_payload(config, platform, arch, variant, binary, dest, sources=None, l
     if variant == "gpl":
         libdir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(library, libdir / library.name)
-        for filename in SOURCE_FILES:
+        for filename in files:
             shutil.copyfile(sources / filename, docs / filename)
         with (docs / "NOTICE").open("a", encoding="utf-8") as notice:
             notice.write("\nGiac 70507 corresponding source\n")
-            for filename in SOURCE_FILES[:2]:
+            for filename in files[:-1]:
                 notice.write(f"SHA-256: {sha256(sources / filename)}  {filename}\n")
+        rebuilt = files is ARM64_SOURCE_FILES
         with (docs / "REVISION").open("a", encoding="ascii") as revision:
-            revision.write(f"Giac javagiac 70507 ({library.name})\n")
-        shutil.copyfile(GIAC / "source-offer.txt", docs / "SOURCE-OFFER.txt")
+            if rebuilt:
+                revision.write(f"Giac 70507 rebuilt by build-arm64.sh ({library.name}, "
+                               f"SHA-256 {sha256(library)})\n")
+            else:
+                revision.write(f"Giac javagiac 70507 ({library.name})\n")
+        offer = "source-offer-arm64.txt" if rebuilt else "source-offer.txt"
+        shutil.copyfile(GIAC / offer, docs / "SOURCE-OFFER.txt")
     return app
 
 
@@ -161,10 +193,10 @@ def smoke(config, variant, *command):
     print(f"{command[0]}: {expected}", flush=True)
 
 
-def notice_digests(docs, variant):
+def notice_digests(docs, variant, sources=SOURCE_FILES):
     files = [docs / name for name in ("LICENSE", "NOTICE", "REVISION", "geokernel-source.tar.gz")]
     if variant == "gpl":
-        files.extend(docs / name for name in (*SOURCE_FILES, "SOURCE-OFFER.txt"))
+        files.extend(docs / name for name in (*sources, "SOURCE-OFFER.txt"))
     files.extend(path for path in (docs / "licenses").rglob("*") if path.is_file())
     return {path.relative_to(docs): sha256(path) for path in files}
 
@@ -176,12 +208,46 @@ def verify_notices(docs, expected):
             raise ValueError(f"missing or changed packaged notice or source: {name}")
 
 
+def giac_source():
+    """Verify the pinned publisher tree and return its path."""
+    source_path = run(BASH, "tools/giac/fetch-source.sh", cwd=REPO, capture_output=True, text=True).stdout.strip()
+    if os.name == "nt":
+        source_path = run(BASH, "-c", 'cygpath -am "$1"', "bash", source_path,
+                          capture_output=True, text=True).stdout.strip()
+    return source_path
+
+
+def loader_pin(target_arch):
+    """Read the macOS Giac digest the application loader accepts."""
+    match = re.search(
+        r'#\[cfg\(all\(target_os = "macos", target_arch = "' + target_arch + r'"\)\)\]\s*'
+        r'pub\(crate\) const PINNED: Option<&str> =\s*Some\("([0-9a-f]{64})"\);',
+        LOADER_PINS.read_text(encoding="utf-8"),
+    )
+    if match is None:
+        raise ValueError(f"no macOS {target_arch} Giac pin found in {LOADER_PINS.relative_to(REPO)}")
+    return match.group(1)
+
+
+def arm64_gate():
+    """Accept the opt-in rebuilt macOS arm64 library only when the loader pins it."""
+    url = os.getenv("GIAC_MACOS_ARM64_URL", "")
+    digest = os.getenv("GIAC_MACOS_ARM64_SHA256", "")
+    if not url.startswith("https://") or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("the macOS arm64 Giac library requires an HTTPS URL and a lowercase SHA-256")
+    if digest == PUBLISHER_ARM64_SHA256:
+        raise ValueError("the publisher's macOS arm64 Giac build uses the reserved x18 register; "
+                         "supply a library rebuilt by tools/giac/build-arm64.sh")
+    pin = loader_pin("aarch64")
+    if digest != pin:
+        raise ValueError(f"the macOS arm64 Giac pin in {LOADER_PINS.relative_to(REPO)} is {pin}, "
+                         f"not the rebuilt library {digest}; changing the pin is a release decision")
+    return url, digest
+
+
 def source_gate(directory):
     """Verify the pinned publisher tree and a separately reviewed dependency bundle."""
-    source_path = run("bash", "tools/giac/fetch-source.sh", cwd=REPO, capture_output=True, text=True).stdout.strip()
-    if os.name == "nt":
-        source_path = run("bash", "-c", 'cygpath -am "$1"', "bash", source_path,
-                          capture_output=True, text=True).stdout.strip()
+    source_path = giac_source()
     deps = download(
         os.getenv("GIAC_DEPENDENCY_SOURCE_URL", ""),
         os.getenv("GIAC_DEPENDENCY_SOURCE_SHA256", ""),
@@ -201,13 +267,24 @@ def source_gate(directory):
 
 def fetch_gpl(directory):
     source_gate(directory)
-    download("https://www.gnu.org/licenses/gpl-3.0.txt",
-             "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-             directory / SOURCE_FILES[2])
-    return Path(run("bash", "tools/giac/fetch.sh", cwd=REPO, capture_output=True, text=True).stdout.strip())
+    download(*GPL_TEXT, directory / SOURCE_FILES[2])
+    return Path(run(BASH, "tools/giac/fetch.sh", cwd=REPO, capture_output=True, text=True).stdout.strip())
 
 
-def package_linux(config, variant, appdir, out, stem, work):
+def fetch_gpl_arm64(directory, work):
+    """Fetch the rebuilt macOS arm64 library and the sources it was built from."""
+    url, digest = arm64_gate()
+    shutil.copyfile(giac_source(), directory / ARM64_SOURCE_FILES[0])
+    for name, (source_url, source_digest) in ARM64_DEPENDENCIES.items():
+        download(source_url, source_digest, directory / name)
+    shutil.copyfile(GIAC / "build-arm64.sh", directory / "build-arm64.sh")
+    download(*GPL_TEXT, directory / "GPL-3.0.txt")
+    library = work / "giac"
+    library.mkdir()
+    return download(url, digest, library / LIBRARIES[("macos", "arm64")])
+
+
+def package_linux(config, variant, appdir, out, stem, work, sources=SOURCE_FILES):
     name = package_id(variant)
     docs = payload_docs("linux", variant, appdir)
     desktop = (
@@ -256,7 +333,7 @@ def package_linux(config, variant, appdir, out, stem, work):
         smoke(config, variant, image, "--appimage-extract-and-run")
         run(image, "--appimage-extract", cwd=work, stdout=subprocess.DEVNULL)
         verify_notices(payload_docs("linux", variant, work / "squashfs-root"),
-                       notice_digests(docs, variant))
+                       notice_digests(docs, variant, sources))
         shutil.rmtree(runtime_docs)
         for path in (appdir / desktop_file.name, appdir / icon.name, appdir / ".DirIcon", launcher):
             path.unlink()
@@ -284,14 +361,14 @@ def package_linux(config, variant, appdir, out, stem, work):
         run(*sudo, "dpkg", f"--path-include={installed_docs}",
             f"--path-include={installed_docs}/*", "-i", deb)
         smoke(config, variant, f"/usr/bin/{name}")
-        verify_notices(installed_docs, notice_digests(docs, variant))
+        verify_notices(installed_docs, notice_digests(docs, variant, sources))
 
 
-def package_macos(config, variant, app, out, stem, work, sign):
+def package_macos(config, variant, app, out, stem, work, sign, sources=SOURCE_FILES):
     import base64
     import secrets
 
-    expected = notice_digests(payload_docs("macos", variant, app), variant)
+    expected = notice_digests(payload_docs("macos", variant, app), variant, sources)
     bundle_id = config.identifier + (".giac" if variant == "gpl" else "")
     keychain = work / "release.keychain-db"
     has_keychain = False
@@ -393,7 +470,7 @@ def package_macos(config, variant, app, out, stem, work, sign):
             run("security", "delete-keychain", keychain)
 
 
-def package_windows(config, variant, stage, out, stem, work, sign):
+def package_windows(config, variant, stage, out, stem, work, sign, sources=SOURCE_FILES):
     import base64
 
     tool_installer = download(
@@ -418,7 +495,7 @@ def package_windows(config, variant, stage, out, stem, work, sign):
     if sign:
         sign_file(stage / "geokernel-app.exe")
     shutil.copytree(LICENSES / "windows", stage / "licenses/windows")
-    expected = notice_digests(stage, variant)
+    expected = notice_digests(stage, variant, sources)
     license_file = "GPL-3.0.txt" if variant == "gpl" else "LICENSE"
     run(inno / "ISCC.exe", f"/DAppName={display_name(config, variant)}",
         f"/DAppVersion={config.version}", f"/DAppId={config.identifier}.{variant}",
@@ -438,6 +515,9 @@ def package_windows(config, variant, stage, out, stem, work, sign):
 
 def package(args, config):
     if args.sign and args.platform == "macos" and args.variant == "gpl":
+        if args.arch == "arm64":
+            raise ValueError("macOS GPL package signing is unavailable: signing would change "
+                             "the pinned SHA-256 of the rebuilt Giac library")
         raise ValueError("macOS GPL package signing is unavailable: the pinned Intel Giac library is unsigned")
     if args.build_messages is None:
         raise ValueError("packaging requires --build-messages from the locked release build")
@@ -446,10 +526,14 @@ def package(args, config):
     with tempfile.TemporaryDirectory(prefix="geokernel-release-") as directory:
         work = Path(directory)
         sources = library = None
+        files = source_files(args.platform, args.arch)
         if args.variant == "gpl":
             sources = work / "sources"
             sources.mkdir()
-            library = fetch_gpl(sources)
+            if files is ARM64_SOURCE_FILES:
+                library = fetch_gpl_arm64(sources, work)
+            else:
+                library = fetch_gpl(sources)
         dest = work / (f"{display_name(config, args.variant)}.app" if args.platform == "macos" else "payload")
         stage_payload(config, args.platform, args.arch, args.variant, args.binary, dest, sources, library)
         licenses = payload_docs(args.platform, args.variant, dest) / "licenses"
@@ -457,17 +541,18 @@ def package(args, config):
         copy_rust_notices(licenses / "rust")
         stem = f"{package_id(args.variant)}-{config.version}-{args.platform}-{args.arch}"
         if args.platform == "macos":
-            package_macos(config, args.variant, dest, out, stem, work, args.sign)
+            package_macos(config, args.variant, dest, out, stem, work, args.sign, files)
         elif args.platform == "windows":
-            package_windows(config, args.variant, dest, out, stem, work, args.sign)
+            package_windows(config, args.variant, dest, out, stem, work, args.sign, files)
         else:
-            package_linux(config, args.variant, dest, out, stem, work)
+            package_linux(config, args.variant, dest, out, stem, work, files)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("source-gate")
+    commands.add_parser("arm64-gate")
     commands.add_parser("validate")
     commands.add_parser("checksums").add_argument("out", type=Path)
     build = commands.add_parser("package")
@@ -485,6 +570,9 @@ def main():
         elif args.command == "source-gate":
             with tempfile.TemporaryDirectory() as directory:
                 source_gate(Path(directory))
+        elif args.command == "arm64-gate":
+            arm64_gate()
+            giac_source()
         else:
             config = ReleaseConfig(os.environ["RELEASE_VERSION"], os.environ["PRODUCT_NAME"],
                                    os.environ["APP_IDENTIFIER"], os.environ["LINUX_FORMATS"])

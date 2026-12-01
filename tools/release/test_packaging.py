@@ -11,7 +11,9 @@ from unittest.mock import patch
 from pathlib import Path
 
 from dependency_notices import copy_crate_notices
+import packaging_release
 from packaging_release import ReleaseConfig, notice_digests, package_linux, stage_payload, verify_notices, write_checksums
+from release_matrix import release_matrix
 
 
 class PackagingTests(unittest.TestCase):
@@ -177,6 +179,92 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("the pinned Intel Giac library is unsigned", result.stderr)
         self.assertFalse(output.exists())
+
+    def test_macos_arm64_gpl_layout_carries_rebuilt_library_and_its_sources(self):
+        config = ReleaseConfig("1.0.0", "geokernel", "org.example.geokernel", "both")
+        sources = self.root / "sources"
+        sources.mkdir()
+        for name in packaging_release.ARM64_SOURCE_FILES:
+            (sources / name).write_bytes(name.encode())
+        library = self.root / "libjavagiac-arm64.jnilib"
+        library.write_bytes(b"rebuilt library")
+        app = self.root / "geokernel with Giac.app"
+        stage_payload(config, "macos", "arm64", "gpl", self.binary, app, sources, library)
+        docs = app / "Contents/Resources"
+        self.assertEqual((app / "Contents/Frameworks" / library.name).read_bytes(), b"rebuilt library")
+        for name in packaging_release.ARM64_SOURCE_FILES:
+            self.assertTrue((docs / name).is_file(), name)
+        self.assertFalse((docs / "giac-dependency-source.tar.gz").exists())
+        self.assertIn("build-arm64.sh", (docs / "SOURCE-OFFER.txt").read_text())
+        self.assertIn(hashlib.sha256(b"rebuilt library").hexdigest(), (docs / "REVISION").read_text())
+        notice = (docs / "NOTICE").read_text()
+        for name in packaging_release.ARM64_SOURCE_FILES[:-1]:
+            self.assertIn(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}", notice)
+        expected = notice_digests(docs, "gpl", packaging_release.ARM64_SOURCE_FILES)
+        (docs / "gmp-6.2.1.tar.xz").unlink()
+        with self.assertRaisesRegex(ValueError, "gmp-6.2.1"):
+            verify_notices(docs, expected)
+
+    def test_macos_arm64_gpl_refuses_the_intel_library_name(self):
+        config = ReleaseConfig("1.0.0", "geokernel", "org.example.geokernel", "both")
+        library = self.root / "libjavagiac.jnilib"
+        library.write_bytes(b"intel library")
+        with self.assertRaisesRegex(ValueError, "pinned Giac library"):
+            stage_payload(config, "macos", "arm64", "gpl", self.binary, self.root / "app",
+                          self.root, library)
+
+    def test_arm64_gate_requires_the_loader_pin(self):
+        rebuilt = "6" * 64
+        pins = self.root / "native.rs"
+        source = packaging_release.LOADER_PINS.read_text()
+        current = packaging_release.loader_pin("aarch64")
+        env = {"GIAC_MACOS_ARM64_URL": "https://example.invalid/libjavagiac.dylib"}
+        with patch.dict(os.environ, env | {"GIAC_MACOS_ARM64_SHA256": rebuilt}):
+            with self.assertRaisesRegex(ValueError, "release decision"):
+                packaging_release.arm64_gate()
+            pins.write_text(source.replace(current, rebuilt))
+            with patch.object(packaging_release, "LOADER_PINS", pins), \
+                    patch.object(packaging_release, "REPO", self.root):
+                self.assertEqual(packaging_release.arm64_gate()[1], rebuilt)
+        publisher = packaging_release.PUBLISHER_ARM64_SHA256
+        with patch.dict(os.environ, env | {"GIAC_MACOS_ARM64_SHA256": publisher}):
+            with self.assertRaisesRegex(ValueError, "x18"):
+                packaging_release.arm64_gate()
+        with patch.dict(os.environ, {"GIAC_MACOS_ARM64_URL": "http://example.invalid/lib",
+                                     "GIAC_MACOS_ARM64_SHA256": rebuilt}):
+            with self.assertRaisesRegex(ValueError, "HTTPS"):
+                packaging_release.arm64_gate()
+
+    def test_release_matrix_defaults_are_unchanged(self):
+        rows = lambda matrix: [(r["platform"], r["arch"], r["runner"], r["variant"]) for r in matrix["include"]]
+        eupl = [("linux", "x86_64", "ubuntu-latest", "eupl"),
+                ("windows", "x86_64", "windows-latest", "eupl"),
+                ("macos", "arm64", "macos-latest", "eupl")]
+        gpl = [("linux", "x86_64", "ubuntu-latest", "gpl"),
+               ("windows", "x86_64", "windows-latest", "gpl"),
+               ("macos", "x86_64", "macos-15-intel", "gpl")]
+        arm64 = [("macos", "arm64", "macos-latest", "gpl")]
+        self.assertEqual(rows(release_matrix(False)), eupl)
+        self.assertEqual(rows(release_matrix(True)), eupl + gpl)
+        self.assertEqual(rows(release_matrix(False, True)), eupl + arm64)
+        self.assertEqual(rows(release_matrix(True, True)), eupl + gpl + arm64)
+        script = Path(__file__).with_name("release_matrix.py")
+        output = subprocess.run([sys.executable, str(script), "true"], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(output.stdout), release_matrix(True))
+
+    def test_signed_macos_arm64_gpl_package_is_refused(self):
+        script = Path(__file__).with_name("packaging_release.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "package", "macos", "arm64", "gpl",
+             str(self.binary), str(self.root / "dist"), "--sign"],
+            env=os.environ | {
+                "RELEASE_VERSION": "1.0.0", "PRODUCT_NAME": "geokernel",
+                "APP_IDENTIFIER": "org.example.geokernel", "LINUX_FORMATS": "both",
+            },
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("rebuilt Giac library", result.stderr)
 
     def test_checksum_file_is_sorted_and_does_not_hash_itself(self):
         for name in ("z.pkg", "a.AppImage"):
