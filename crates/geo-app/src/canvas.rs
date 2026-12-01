@@ -1405,22 +1405,35 @@ pub(crate) fn opening_camera(app: &mut App, size: (f32, f32)) -> Camera {
 fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
     app.button_overlays.clear();
     let active = app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
-    let mut buttons: Vec<(Id, String, [f32; 4])> = Vec::new();
+    let mut buttons: Vec<(Id, egui::RichText, [f32; 4], Option<egui::Color32>)> = Vec::new();
     {
         let c = app.wb.construction();
+        let palette = app.wb.palette();
         for id in c.ids() {
             if c.kind(id) != Kind::Button || !app.wb.is_drawn(id) {
                 continue;
             }
-            let rect = c.button_rect(id).map(|v| v as f32);
-            buttons.push((id, c.button_caption(id).to_owned(), rect));
+            // `DrawButtonWidget`: the saved size, font and background, the
+            // caption in the object's colour.
+            let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
+            let rect = look.button_rect(c, id).map(|v| v as f32);
+            let mut caption = egui::RichText::new(c.button_caption(id))
+                .size(look.button_font_size() as f32)
+                .color(palette.color(id).egui());
+            if look.italic {
+                caption = caption.italics();
+            }
+            let fill = palette
+                .text_background(id)
+                .map(|[r, g, b, a]| egui::Color32::from_rgba_unmultiplied(r, g, b, a));
+            buttons.push((id, caption, rect, fill));
             if buttons.len() == geo_app_core::layout::Overlays::MAX {
                 break;
             }
         }
     }
     let mut clicked = None;
-    for (id, caption, [x, y, width, height]) in buttons {
+    for (id, caption, [x, y, width, height], fill) in buttons {
         let rect = Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height));
         let rect = rect.intersect(canvas);
         let mut builder = egui::UiBuilder::new()
@@ -1434,7 +1447,11 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
         }
         let mut button_ui = ui.new_child(builder);
         button_ui.set_clip_rect(ui.clip_rect().intersect(canvas));
-        let response = button_ui.add(egui::Button::new(caption).truncate().min_size(rect.size()));
+        let mut button = egui::Button::new(caption).truncate().min_size(rect.size());
+        if let Some(fill) = fill {
+            button = button.fill(fill);
+        }
+        let response = button_ui.add(button);
         // without its script a button is an object like the others
         if active {
             app.button_overlays

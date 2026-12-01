@@ -4,6 +4,7 @@
 use crate::convert::StyleExpressions;
 use crate::{xml, ImportError};
 use geo_kernel::kernel::angle::AngleStyle;
+use geo_kernel::kernel::appearance::{SavedTag, SavedTags};
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{Construction, Def, Id, Kind};
 use quick_xml::events::BytesStart;
@@ -217,6 +218,112 @@ impl crate::export::ObjectStyle {
         self.preserved
             .get_or_insert_with(|| Box::new(Properties::new("list")))
             .set_selected_index(index);
+    }
+
+    /// The `<font>` of a button, input box or list read for `class`
+    /// (`ConsElementXMLHandler.handleTextFont`).
+    pub fn widget_font(&self, class: &str) -> Option<WidgetFont> {
+        let tag = self.saved_tag(class, "font")?;
+        let multiplier = match tag.attr("sizeM") {
+            Some(size) => xml::java_double(size)?,
+            None => {
+                let size = f64::from(xml::java_int(tag.attr("size")?)?);
+                (APP_FONT_SIZE + size).max(MIN_TEXT_SIZE) / APP_FONT_SIZE
+            }
+        };
+        Some(WidgetFont {
+            multiplier,
+            serif: tag.attr("serif") == Some("true"),
+            style: tag.attr("style").and_then(xml::java_int).unwrap_or(0),
+        })
+    }
+
+    /// `<textAlign val=>` of an input box: `left`, `center` or `right`.
+    pub fn text_align(&self) -> Option<&str> {
+        self.saved_tag("textfield", "textAlign")?.attr("val")
+    }
+
+    /// The fixed size of a button: `<dimensions>` fixes it, and sets the
+    /// size when both sides exceed 10; a later `<fixedSize>` decides.
+    pub fn button_size(&self) -> Option<[f64; 2]> {
+        let properties = self.preserved.as_deref()?;
+        let (mut fixed, mut size) = (false, None);
+        for tag in properties.for_class("button") {
+            match tag.name {
+                "dimensions" => {
+                    let side = |key| tag.attr(key).and_then(xml::java_double);
+                    if let (Some(width), Some(height)) = (side("width"), side("height")) {
+                        fixed = true;
+                        if width > 10.0 && height > 10.0 {
+                            size = Some([width, height]);
+                        }
+                    }
+                }
+                "fixedSize" => fixed = tag.attr("val") == Some("true"),
+                _ => {}
+            }
+        }
+        size.filter(|_| fixed)
+    }
+
+    fn saved_tag(&self, class: &str, name: &str) -> Option<&Tag> {
+        let properties = self.preserved.as_deref()?;
+        properties
+            .for_class(class)
+            .iter()
+            .rev()
+            .find(|tag| tag.name == name)
+    }
+
+    /// The saved tags a journal can keep: all but the images of chart bars.
+    pub fn saved_tags(&self) -> Option<SavedTags> {
+        let properties = self.preserved.as_deref()?;
+        fn plain(tag: &Tag) -> Option<SavedTag> {
+            (!tag.is_chart_image()).then(|| SavedTag {
+                name: tag.name.to_owned(),
+                attributes: tag
+                    .attributes
+                    .iter()
+                    .map(|(key, value)| [(*key).to_owned(), value.clone()])
+                    .collect(),
+                children: tag.children.iter().filter_map(plain).collect(),
+            })
+        }
+        let tags: Vec<_> = properties.tags.iter().filter_map(plain).collect();
+        (!tags.is_empty()).then(|| SavedTags {
+            class: properties.class.clone(),
+            tags,
+        })
+    }
+
+    /// Gives an object without saved tags the ones a journal kept. The
+    /// reader of the file decides again what each tag may hold.
+    pub fn restore_saved_tags(&mut self, saved: &SavedTags) {
+        if self.preserved.is_some() {
+            return;
+        }
+        fn tag(class: &str, saved: &SavedTag) -> Option<Tag> {
+            let mut start = BytesStart::new(saved.name.as_str());
+            for [key, value] in &saved.attributes {
+                start.push_attribute((key.as_str(), value.as_str()));
+            }
+            let mut parsed = read(class, &saved.name, &start).ok()??;
+            parsed.children = saved
+                .children
+                .iter()
+                .filter_map(|child| tag(class, child))
+                .collect();
+            Some(parsed)
+        }
+        let mut properties = Properties::new(&saved.class);
+        properties.tags = saved
+            .tags
+            .iter()
+            .filter_map(|saved_tag| tag(&saved.class, saved_tag))
+            .collect();
+        if !properties.tags.is_empty() {
+            self.preserved = Some(Box::new(properties));
+        }
     }
 }
 
@@ -439,6 +546,21 @@ impl Tag {
 
 fn is_chart(c: &Construction, id: Id) -> bool {
     matches!(c.def(id), Def::Chart(chart) if chart.has_bar_style())
+}
+
+/// The font size of the reference application, to which a legacy widget
+/// font adds its size.
+const APP_FONT_SIZE: f64 = 16.0;
+/// `ConsElementXMLHandler.MIN_TEXT_SIZE`.
+const MIN_TEXT_SIZE: f64 = 4.0;
+
+/// The font of a widget: a multiple of the application's font size, the
+/// serif flag and the style (1 bold, 2 italic, 3 both).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WidgetFont {
+    pub multiplier: f64,
+    pub serif: bool,
+    pub style: i32,
 }
 
 /// Attributes are decoded and escaped by the same code as modeled fields.

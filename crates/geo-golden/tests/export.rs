@@ -1056,6 +1056,8 @@ fn without_saved_canvas_styles(wb: &Workbench, view: Option<FileView>) -> String
             && !line.starts_with("$drawingStyle(")
             && !line.starts_with("$sliderAnimation(")
             && !line.starts_with("$breakpoint(")
+            // the presentation that loading journals
+            && !line.starts_with("$objectAppearance(")
     }) {
         writeln!(script, "{line}").unwrap();
     }

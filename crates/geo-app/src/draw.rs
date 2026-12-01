@@ -73,6 +73,7 @@ mod region;
 mod scan;
 mod text;
 mod turtle;
+mod widget;
 
 /// What the picture needs besides the construction.
 pub struct Scene<'a> {
@@ -1276,24 +1277,33 @@ fn paint_layer<'c>(
             }
         } else if let Value::InputBox = value {
             has_text |= !c.input_box_caption(id).is_empty();
-            let [x, y, width, height] = c.input_box_rect(id).map(|v| v as f32);
+            // `DrawInputBox`: the saved font, alignment and background.
+            let look = geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id);
+            let [x, y, width, height] = look.input_box_rect(c, id).map(|v| v as f32);
             let widget = Rect::from_min_size(origin + vec2(x, y), vec2(width, height));
             if rect.intersects(widget) {
                 if let Some(rects) = scene.input_box_rects {
                     rects.borrow_mut().push((id, widget.core()));
                 }
+                let background = scene
+                    .palette
+                    .text_background(id)
+                    .map_or(theme::WHITE, |[r, g, b, a]| {
+                        Color32::from_rgba_unmultiplied(r, g, b, a)
+                    });
                 painter.rect(
                     widget,
                     0.0,
-                    theme::WHITE,
+                    background,
                     Stroke::new(1.0, theme::BORDER),
                     eframe::egui::StrokeKind::Inside,
                 );
-                painter.with_clip_rect(widget.shrink(2.0)).text(
-                    widget.left_center() + vec2(6.0, 0.0),
-                    Align2::LEFT_CENTER,
-                    c.input_box_text(id),
-                    FontId::proportional(label_font()),
+                widget::text(
+                    painter,
+                    widget,
+                    &c.input_box_text(id),
+                    &look,
+                    label_font() * look.multiplier as f32,
                     color(id),
                 );
             }
@@ -1914,6 +1924,67 @@ mod tests {
                 .any(|s| matches!(s, Shape::Path(p) if p.points.len() == 3 && !p.closed))
         };
         assert_eq!((open(&small), open(&large)), (false, true));
+    }
+
+    /// `DrawInputBox`: the saved background, font and alignment.
+    #[test]
+    fn an_input_box_draws_its_saved_background_font_and_alignment() {
+        let load = |extra: &str| {
+            let file = format!(
+                r#"<geogebra format="5.0"><construction>
+                <element type="numeric" label="a"><value val="7"/></element>
+                <command name="InputBox"><input a0="a"/><output a0="field"/></command>
+                <element type="textfield" label="field"><show object="true" label="false"/><length val="10"/>{extra}</element>
+                </construction></geogebra>"#
+            );
+            let mut wb = crate::workbench::Workbench::default();
+            wb.load_bytes(file.as_bytes(), "field").unwrap();
+            frame(&wb)
+        };
+        let boxes = |shapes: &[Shape]| -> Vec<(Rect, Color32)> {
+            shapes
+                .iter()
+                .filter_map(|s| match s {
+                    Shape::Rect(r) if r.stroke.width == 1.0 => Some((r.rect, r.fill)),
+                    _ => None,
+                })
+                .collect()
+        };
+        let texts = |shapes: &[Shape]| -> Vec<(Pos2, f32, bool)> {
+            shapes
+                .iter()
+                .filter_map(|s| match s {
+                    Shape::Text(t) if t.galley.text() == "7" => {
+                        let section = &t.galley.job.sections[0];
+                        Some((t.pos, section.format.font_id.size, section.format.italics))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        let plain = load("");
+        let styled = load(
+            r#"<font serif="false" sizeM="2" style="3"/><textAlign val="right"/><bgColor r="255" g="200" b="0" alpha="255"/>"#,
+        );
+        let ([(small, white)], [(large, yellow)]) = (&boxes(&plain)[..], &boxes(&styled)[..])
+        else {
+            panic!("one field each: {:?} {:?}", boxes(&plain), boxes(&styled));
+        };
+        assert_eq!(*white, theme::WHITE);
+        assert_eq!(*yellow, Color32::from_rgb(255, 200, 0));
+        assert_eq!((small.width(), small.height()), (130.0, 30.0));
+        assert_eq!((large.width(), large.height()), (259.0, 49.0));
+        let [(at, size, italic)] = texts(&plain)[..] else {
+            panic!("one text: {:?}", texts(&plain));
+        };
+        assert_eq!((size, italic), (label_font(), false));
+        assert!(at.x < small.center().x);
+        // bold is a second pass a fraction of a pixel to the right
+        let [(first, size, italic), (second, ..)] = texts(&styled)[..] else {
+            panic!("two passes: {:?}", texts(&styled));
+        };
+        assert_eq!((size, italic), (2.0 * label_font(), true));
+        assert!(first.x > large.center().x && second.x > first.x);
     }
 
     #[test]

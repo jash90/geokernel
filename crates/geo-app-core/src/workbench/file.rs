@@ -19,6 +19,10 @@ pub const SNAPSHOT_VERSION: u32 = 1;
 const QUOTED: usize = 3;
 const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 
+/// `$objectAppearance` accepts 32 KiB of encoded style; the whole line is
+/// longer than that.
+const APPEARANCE_LIMIT: usize = 32_768;
+
 impl Workbench {
     /// Replaces the whole document with a file's contents: a saved
     /// construction (zip or XML, found by its contents, not its name) or a
@@ -110,10 +114,82 @@ impl Workbench {
                 })
                 .collect();
             self.log.traces = std::sync::Arc::new(traces);
+            self.journal_file_presentation();
             return Ok(());
         }
         let src = std::str::from_utf8(bytes).map_err(|e| format!("{name}: {e}"))?;
         self.load_script(src).map_err(|e| format!("{name}: {e}"))
+    }
+
+    /// Journals the saved trace, background of a widget, drawing order,
+    /// algebra label, fixed size, the tags without fields of their own and the
+    /// animation of an object that is no slider, so that a snapshot keeps
+    /// them. Loading is no change.
+    fn journal_file_presentation(&mut self) {
+        use geo_kernel::kernel::appearance::SavedAnimation;
+        use geo_kernel::script::saved::Property;
+        let styles = self.file_object_styles.clone();
+        for (label, style) in styles.iter() {
+            let Some(id) = self.construction.id(label) else {
+                continue;
+            };
+            let ordering = style.ordering.filter(|order| order.is_finite());
+            let saved_tags = style.saved_tags();
+            let animation = style
+                .animation
+                .as_deref()
+                .filter(|_| !self.construction.has_slider_bounds(id));
+            let widget = matches!(
+                self.construction.kind(id),
+                Kind::InputBox | Kind::Button | Kind::List
+            );
+            let background = style.background.filter(|_| widget);
+            if style.trace.is_none()
+                && background.is_none()
+                && ordering.is_none()
+                && saved_tags.is_none()
+                && style.algebra_label.is_none()
+                && style.fixed_size.is_none()
+                && animation.is_none()
+            {
+                continue;
+            }
+            let mut appearance = self.construction.appearance(id).clone();
+            appearance.trace = appearance.trace.or(style.trace);
+            appearance.text_background = appearance.text_background.or(background);
+            appearance.ordering = ordering;
+            appearance.saved_tags = saved_tags;
+            appearance.algebra_label = style.algebra_label;
+            appearance.fixed_size = style.fixed_size;
+            appearance.saved_animation = animation.map(|a| SavedAnimation {
+                step: a.step.clone(),
+                speed: a.speed.clone(),
+                mode: a.mode,
+                playing: a.playing,
+            });
+            // `$objectAppearance` refuses a style over 32 KiB: drop the
+            // opaque tags of such a file rather than the whole line.
+            let fits = |a: &geo_kernel::kernel::appearance::Appearance| {
+                let line = Property::Appearance {
+                    label: label.to_string(),
+                    style: Box::new(a.clone()),
+                };
+                line.to_string().len() <= APPEARANCE_LIMIT
+            };
+            if !fits(&appearance) {
+                appearance.saved_tags = None;
+                if !fits(&appearance) {
+                    continue;
+                }
+            }
+            let property = Property::Appearance {
+                label: label.to_string(),
+                style: Box::new(appearance),
+            };
+            if property.apply(&mut self.construction).is_ok() {
+                self.log.record_saved_property(property);
+            }
+        }
     }
 
     /// The primary view saved by the document, when present.
@@ -587,6 +663,9 @@ impl Workbench {
                     }
                 }
             }
+            if let Some(saved) = &edited.saved_tags {
+                style.restore_saved_tags(saved);
+            }
             if let Some(index) = edited.selected_index {
                 style.set_selected_index(index);
             }
@@ -614,6 +693,17 @@ impl Workbench {
             style.point_style = edited.point_style.or(style.point_style);
             style.decoration = edited.decoration.map(i32::from).or(style.decoration);
             style.trace = edited.trace.or(style.trace);
+            style.ordering = edited.ordering.or(style.ordering);
+            style.algebra_label = edited.algebra_label.or(style.algebra_label);
+            style.fixed_size = edited.fixed_size.or(style.fixed_size);
+            if let Some(saved) = &edited.saved_animation {
+                style.animation = Some(Box::new(export::SliderAnimation {
+                    step: saved.step.clone(),
+                    speed: saved.speed.clone(),
+                    mode: saved.mode,
+                    playing: saved.playing,
+                }));
+            }
             style.head_style = edited.vector_arrow.map(u8::from).or(style.head_style);
             if edited.line_type.is_some()
                 || edited.line_opacity.is_some()
@@ -2147,5 +2237,113 @@ mod tests {
             "Wartości różne od zapisanych w pliku: 1 (d), Pominięte obiekty: 1 (jądro ich nie obsługuje), \
              zależne od nich: 2, wczytane linie: 7. Uwagi: continuity"
         );
+    }
+}
+
+#[cfg(test)]
+mod presentation_tests {
+    use super::*;
+
+    fn xml(bytes: &[u8]) -> String {
+        geo_import::archive::extract_xml(bytes)
+            .unwrap()
+            .into_owned()
+    }
+
+    #[test]
+    fn saved_presentation_without_live_fields_survives_a_snapshot() {
+        let cases = [
+            include_bytes!("../../../../golden/ggb/saved/saved-styles-001.xml").as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-styles-007.xml").as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-001.xml")
+                .as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-002.xml")
+                .as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-003.xml")
+                .as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-004.xml")
+                .as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-005.xml")
+                .as_slice(),
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-extra-001.xml")
+                .as_slice(),
+        ];
+        let tags = [
+            "<trace ",
+            "<bgColor ",
+            "<font ",
+            "<textAlign ",
+            "<dimensions ",
+            "<fixedSize ",
+            "<ordering ",
+            "<tableview column",
+            "<animation ",
+            "<algebra ",
+            "<keepTypeOnTransform ",
+            "<isMask ",
+            "<parentLabel ",
+            "<listType ",
+            "<selectedIndex ",
+            "<comboBox ",
+            "<tempUserInput ",
+            "<symbolic ",
+            "<slopeTriangleSize ",
+            "<showOnAxis ",
+            "<eigenvectors ",
+            "<levelOfDetailQuality ",
+            "<tag ",
+        ];
+        let mut seen = vec![0; tags.len()];
+        for source in cases {
+            let mut wb = Workbench::default();
+            wb.load_bytes(source, "construction.xml").unwrap();
+            let direct = xml(&wb.export_ggb(None).unwrap());
+            let mut back = Workbench::default();
+            assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+            let restored = xml(&back.export_ggb(None).unwrap());
+            for (tag, seen) in tags.iter().zip(&mut seen) {
+                // only the objects; view settings are not journaled
+                let lines = |x: &str| -> Vec<String> {
+                    let objects = x.split_once("<construction").map_or(x, |(_, rest)| rest);
+                    objects
+                        .lines()
+                        .filter(|l| l.contains(tag))
+                        // a slider journals the default speed
+                        .map(|l| l.trim().replace(" speed=\"1\"", ""))
+                        .collect()
+                };
+                let expected = lines(&direct);
+                *seen += expected.len();
+                assert_eq!(lines(&restored), expected, "{tag}");
+            }
+            // Loading is no change, and the journal reads back the same.
+            assert_eq!(back.snapshot_text(), wb.snapshot_text());
+        }
+        for (tag, seen) in tags.iter().zip(seen) {
+            assert!(seen > 0, "no fixture has {tag}");
+        }
+    }
+
+    #[test]
+    fn a_huge_saved_tag_does_not_lose_the_rest_of_the_presentation() {
+        let typed = "1".repeat(40_000);
+        let file = format!(
+            r#"<geogebra format="5.0"><construction>
+<expression label="a" exp="1"/>
+<element type="numeric" label="a"><value val="1"/></element>
+<element type="textfield" label="field">
+  <linkedGeo exp="a"/><tempUserInput display="{typed}" eval="{typed}"/>
+  <trace val="true"/><ordering val="3.5"/>
+</element>
+</construction></geogebra>"#
+        );
+        let mut wb = Workbench::default();
+        wb.load_bytes(file.as_bytes(), "construction.xml").unwrap();
+        let mut back = Workbench::default();
+        assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        let id = back.construction.id("field").unwrap();
+        let kept = back.construction.appearance(id);
+        assert_eq!(kept.ordering, Some(3.5));
+        assert!(kept.saved_tags.is_none());
     }
 }

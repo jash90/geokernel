@@ -302,3 +302,39 @@ fn a_javascript_script_is_only_shown() {
     assert!(!h.state_mut().wb.click("A", None).unwrap());
     assert_eq!(numbers(&h, ["a"]), [1.0]);
 }
+
+/// `DrawButtonWidget`: a saved fixed size, and the size of a caption in a
+/// larger saved font.
+#[test]
+fn a_button_keeps_its_saved_size_and_font() {
+    let file = r#"<geogebra format="5.0"><construction>
+        <element type="button" label="b"><caption val="Go"/><show object="true" label="true"/>
+        <labelOffset x="40" y="60"/><dimensions width="120" height="40"/><fixedSize val="true"/></element>
+        <element type="button" label="c"><caption val="Stop"/><show object="true" label="true"/>
+        <labelOffset x="40" y="160"/><font serif="false" sizeM="2" style="0"/></element>
+        <element type="button" label="d"><caption val="Stop"/><show object="true" label="true"/>
+        <labelOffset x="40" y="260"/></element>
+        </construction></geogebra>"#;
+    let mut h = harness("");
+    h.state_mut()
+        .wb
+        .load_bytes(file.as_bytes(), "buttons")
+        .unwrap();
+    h.run();
+    // the canvas buttons, below one another, right of the algebra view
+    let size = |h: &egui_kittest::Harness<'_, crate::app::App>, caption: &str, n: usize| {
+        let mut rects: Vec<_> = h
+            .get_all_by_label(caption)
+            .map(|node| node.rect())
+            .filter(|rect| rect.min.x > ALGEBRA_WIDTH)
+            .collect();
+        rects.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
+        rects[n].size()
+    };
+    assert_eq!(size(&h, "Go", 0), egui::vec2(120.0, 40.0));
+    let (large, plain) = (size(&h, "Stop", 0), size(&h, "Stop", 1));
+    assert!(
+        large.x > plain.x && large.y > plain.y,
+        "{large:?} {plain:?}"
+    );
+}
