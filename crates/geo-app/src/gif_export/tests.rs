@@ -188,6 +188,25 @@ fn an_existing_file_is_not_replaced_from_the_window() {
 }
 
 #[test]
+fn a_part_left_by_an_interrupted_export_is_named_or_taken_over() {
+    let folder = Folder::new("stale");
+    let target = folder.0.join("a.gif");
+    let part = folder.0.join("a.gif.part");
+    std::fs::write(&part, b"stale").unwrap();
+    let mut app = app(SCRIPT);
+    let view = (60.0, 40.0);
+    let error = GifJob::start(&mut app, "a", view, 10, false, &target, false)
+        .err()
+        .unwrap();
+    assert!(error.contains("a.gif.part"), "{error}");
+    assert_eq!(std::fs::read(&part).unwrap(), b"stale");
+    let mut job = GifJob::start(&mut app, "a", view, 10, false, &target, true).unwrap();
+    run(&mut app, &mut job).unwrap();
+    assert_eq!(folder.files(), ["a.gif"]);
+    assert!(!decode(&std::fs::read(&target).unwrap()).is_empty());
+}
+
+#[test]
 fn hostile_sliders_and_sizes_are_refused_without_a_file() {
     let folder = Folder::new("hostile");
     let target = folder.0.join("a.gif");

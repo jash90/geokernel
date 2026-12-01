@@ -519,6 +519,21 @@ impl Construction {
         animation
     }
 
+    /// The animation `id` gets when it starts, read without keeping it: the
+    /// speed object an expression of its command needs is made for the
+    /// reading and removed again, so a read never adds objects.
+    pub(super) fn read_fresh_animation<T>(
+        &mut self,
+        id: Id,
+        read: impl FnOnce(&Self, Animation) -> T,
+    ) -> T {
+        let start = self.checkpoint();
+        let animation = self.fresh_animation(id);
+        let result = read(self, animation);
+        self.discard_since(start);
+        result
+    }
+
     /// The animation of `id`, or the one it gets when it starts.
     fn animation_or_fresh(&mut self, id: Id) -> Option<Animation> {
         match self.animations.get(&id).copied() {
@@ -830,12 +845,16 @@ impl Construction {
     /// increment the keyboard and the export of an animation step it by.
     pub fn key_increment(&mut self, id: Id) -> Option<f64> {
         if let Some(angle) = self.free_scalar(id) {
-            let mut animation = match self.animations.get(&id).copied() {
-                Some(animation) => animation,
-                None => self.fresh_animation(id),
-            };
-            let speed = self.read_speed(&mut animation);
-            return Some(self.animation_increment(id, &animation, speed, angle));
+            return Some(match self.animations.get(&id).copied() {
+                Some(mut animation) => {
+                    let speed = self.read_speed(&mut animation);
+                    self.animation_increment(id, &animation, speed, angle)
+                }
+                None => self.read_fresh_animation(id, |kernel, mut animation| {
+                    let speed = kernel.read_speed(&mut animation);
+                    kernel.animation_increment(id, &animation, speed, angle)
+                }),
+            });
         }
         // `GeoPoint` starts with the increment 0.1
         matches!(self.value(id), Value::Point { .. }).then_some(DEFAULT_SLIDER_INCREMENT)
@@ -846,7 +865,7 @@ impl Construction {
     pub fn has_auto_increment(&mut self, id: Id) -> bool {
         match self.animations.get(&id) {
             Some(animation) => animation.auto_step,
-            None => self.fresh_animation(id).auto_step,
+            None => self.read_fresh_animation(id, |_, animation| animation.auto_step),
         }
     }
 
@@ -1105,6 +1124,22 @@ mod tests {
             Value::Number(v) => v,
             v => panic!("{v:?}"),
         }
+    }
+
+    #[test]
+    fn reading_the_increment_of_a_slider_adds_no_objects() {
+        let mut c = script::load("b = 2\na = Slider(0, 10, 1, 2 b)").unwrap();
+        let a = c.id("a").unwrap();
+        let before = c.len();
+        let increment = c.key_increment(a);
+        for _ in 0..5 {
+            assert_eq!(c.key_increment(a), increment);
+            assert!(!c.has_auto_increment(a));
+        }
+        assert_eq!(c.len(), before);
+        // the speed object is made once the slider plays
+        play(&mut c, "a", 0);
+        assert_eq!(c.len(), before + 1);
     }
 
     fn play(c: &mut Construction, label: &str, code: u8) {

@@ -168,11 +168,27 @@ impl GifJob {
         let mut part = target.as_os_str().to_owned();
         part.push(".part");
         let part = PathBuf::from(part);
-        let file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&part)
-            .map_err(|e| format!("{}: {e}", part.display()))?;
+        // A replacing export takes over the part an interrupted one left;
+        // otherwise the part may belong to an export still running.
+        let file = if replace {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(&part)
+        } else {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&part)
+        }
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::AlreadyExists => format!(
+                "Plik tymczasowy już istnieje, być może po przerwanym eksporcie: {}",
+                part.display()
+            ),
+            _ => format!("{}: {e}", part.display()),
+        })?;
         let mut job = GifJob {
             label: label.to_owned(),
             total: frames.len(),

@@ -234,11 +234,12 @@ impl Construction {
                 use super::animation::{Animation, AnimationMode};
                 // the increment is the one of the slider, also when its
                 // command gave it
-                let increment = match self.animations.get(&id) {
-                    Some(&animation) => animation,
-                    None => self.fresh_animation(id),
+                let step = match self.animations.get(&id) {
+                    Some(&animation) => (!animation.auto_step).then_some(animation.step),
+                    None => self.read_fresh_animation(id, |_, animation| {
+                        (!animation.auto_step).then_some(animation.step)
+                    }),
                 };
-                let step = (!increment.auto_step).then_some(increment.step);
                 let mode = AnimationMode::from_code(i64::from(playback.mode));
                 let mut animation = Animation::saved(step, playback.speed, mode, playback.playing);
                 // A speed object is not a value of the dialog: it stays
