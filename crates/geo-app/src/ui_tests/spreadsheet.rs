@@ -855,10 +855,10 @@ fn a_table_that_is_too_large_is_refused_with_a_message() {
     let depth = window.app.wb.undo_depth().0;
     let cells = geo_app_core::spreadsheet::MAX_IMPORT_CELLS;
     for content in ["1\n".repeat(cells + 1), "x".repeat(2 << 20)] {
-        drop_file(&mut window, "big.TXT", content.as_bytes());
+        drop_file(&mut window, "big.DAT", content.as_bytes());
         let error = window.app.load_error.clone().unwrap();
         assert!(
-            error.starts_with("big.TXT: ") && error.contains("za duż"),
+            error.starts_with("big.DAT: ") && error.contains("za duż"),
             "{error}"
         );
         assert_eq!(window.app.wb.undo_depth().0, depth);
