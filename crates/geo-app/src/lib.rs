@@ -12,6 +12,7 @@ mod canvas;
 mod cas;
 pub mod cli;
 mod curves;
+mod custom_icons;
 mod draw;
 mod files;
 mod floating;
@@ -106,6 +107,7 @@ impl Window {
     ) -> Window {
         configure(&cc.egui_ctx, &metrics);
         let mut app = App::new(wb, load_error);
+        app.wb.tool_pictures = Some(tool_icons::picture);
         app.set_metrics(metrics);
         Window(windows::Windows::new(app, metrics))
     }

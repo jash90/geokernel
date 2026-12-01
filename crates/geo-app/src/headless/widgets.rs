@@ -153,7 +153,7 @@ pub(super) fn collect(
                 WidgetKind::ToolEntry
             };
             w.tool = Some(tool);
-            w.group = Some(tool.group());
+            w.group = app.toolbar.group_of(tool);
         } else if role == Role::Button
             && toolbar.contains(center)
             && [Label::Undo, Label::Redo, Label::Menu]

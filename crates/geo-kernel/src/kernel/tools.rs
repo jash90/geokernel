@@ -11,6 +11,7 @@
 //! bodies run in. A call makes the objects of the body anonymously in the
 //! same construction; see `script::tools`.
 
+use super::appearance::Channel;
 use super::{Construction, Id, Kind, ProtocolEntry};
 use crate::kernel::control::{decode_text, encode_text};
 use std::collections::{BTreeMap, HashMap};
@@ -148,6 +149,35 @@ pub struct ToolOutput {
     pub hidden: bool,
     /// The type as the help text names it.
     pub type_name: String,
+    pub look: OutputLook,
+}
+
+/// What shows and colours an output: expressions over the objects of the
+/// tool, empty for none (`GeoElement.setAdvancedVisualStyleCopy`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OutputLook {
+    pub condition: String,
+    /// Red, green, blue and opacity of a dynamic colour.
+    pub channels: [String; 4],
+    /// The colour space of the channels.
+    pub space: u8,
+}
+
+impl OutputLook {
+    fn is_empty(&self) -> bool {
+        self.condition.is_empty() && self.channels.iter().all(String::is_empty)
+    }
+
+    fn bytes(&self) -> usize {
+        self.condition.len() + self.channels.iter().map(String::len).sum::<usize>()
+    }
+}
+
+/// The [`OutputLook`] of the output of a run.
+pub(super) struct RunLook {
+    condition: Option<Channel>,
+    pub(super) channels: [Option<Channel>; 4],
+    pub(super) space: u8,
 }
 
 /// A custom tool.
@@ -210,6 +240,7 @@ impl Tool {
         self.xml.len()
             + self.icon_data.len()
             + self.body.iter().map(String::len).sum::<usize>()
+            + self.outputs.iter().map(|o| o.look.bytes()).sum::<usize>()
             + 256
     }
 
@@ -238,6 +269,9 @@ impl Tool {
             fields.push(output.label.clone());
             fields.push(output.hidden.to_string());
             fields.push(output.type_name.clone());
+            fields.push(output.look.condition.clone());
+            fields.extend(output.look.channels.iter().cloned());
+            fields.push(output.look.space.to_string());
         }
         for (name, uid) in &self.uses {
             fields.push(name.clone());
@@ -302,6 +336,11 @@ impl Tool {
                 label: next()?,
                 hidden: next()?.parse().ok()?,
                 type_name: next()?,
+                look: OutputLook {
+                    condition: next()?,
+                    channels: [next()?, next()?, next()?, next()?],
+                    space: next()?.parse().ok()?,
+                },
             });
         }
         for _ in 0..uses {
@@ -539,7 +578,13 @@ impl Construction {
     /// Makes the anonymous objects `ids` the labelled outputs of one
     /// construction element.
     pub(crate) fn name_tool_outputs(&mut self, ids: &[Id], labels: &[&str]) -> Result<(), String> {
-        self.relabel_new(ids, labels).map_err(|e| e.to_string())?;
+        for label in labels {
+            let holder = self.resolve_label(label);
+            if holder.is_some_and(|id| !ids.contains(&id)) {
+                return Err(super::Error::DuplicateLabel((*label).to_string()).to_string());
+            }
+        }
+        self.relabel_outputs(ids, labels);
         let run: Arc<[Id]> = ids.into();
         let mut shown = ids.iter().filter(|id| !self.labels[id.0].starts_with('\0'));
         let Some(&first) = shown.next() else {
@@ -566,6 +611,57 @@ impl Construction {
         }
         self.update_protocol();
         Ok(())
+    }
+
+    /// Keeps what shows and colours the output `id` of the run in whose scope
+    /// this is called. An output of a tool run inside keeps the look it has.
+    pub(crate) fn look_of_tool_output(&mut self, id: Id, look: &OutputLook) {
+        if look.is_empty() || self.tool_looks.contains_key(&id) {
+            return;
+        }
+        let number = |source: &str| match source {
+            "" => None,
+            source => self.prepare_color_channel(source),
+        };
+        let condition = match look.condition.as_str() {
+            "" => None,
+            source => number(&format!("If({source}, 1, 0)")),
+        };
+        let channels = std::array::from_fn(|i| number(&look.channels[i]));
+        let run = RunLook {
+            condition,
+            channels,
+            space: look.space,
+        };
+        self.tool_looks.insert(id, run);
+    }
+
+    /// The look of `new` for the object it replaces: none when it reads
+    /// `new` itself, which goes away.
+    pub(super) fn take_tool_look(&mut self, new: Id) -> Option<RunLook> {
+        let look = self.tool_looks.remove(&new)?;
+        look.condition
+            .iter()
+            .chain(look.channels.iter().flatten())
+            .all(|channel| channel.inputs().iter().all(|&input| input < new))
+            .then_some(look)
+    }
+
+    /// Whether the condition of the tool that made `id` shows it; `None` for
+    /// an object without one.
+    pub fn tool_condition(&self, id: Id) -> Option<bool> {
+        let condition = self.tool_looks.get(&id)?.condition.as_ref()?;
+        Some(self.channel_value(condition) == Some(1.0))
+    }
+
+    /// The outputs of tools with a dynamic colour: the values of its channels
+    /// and their colour space.
+    pub fn tool_colors(&self) -> impl Iterator<Item = (Id, [Option<f64>; 4], u8)> + '_ {
+        self.tool_looks.iter().filter_map(|(&id, look)| {
+            let values = std::array::from_fn(|i| self.channel_value(look.channels[i].as_ref()?));
+            let colored = look.channels.iter().any(Option::is_some);
+            colored.then_some((id, values, look.space))
+        })
     }
 
     /// The outputs of the run of a tool that made `id`, in the order of the

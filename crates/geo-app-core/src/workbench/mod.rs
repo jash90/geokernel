@@ -89,6 +89,9 @@ struct UndoState {
     options: Arc<geo_import::options::Options>,
 }
 
+/// Draws the icon of a tool as a PNG image.
+pub type ToolPicture = fn(crate::toolbar::Item) -> Option<Vec<u8>>;
+
 #[derive(Default)]
 pub struct Workbench {
     construction: Construction,
@@ -110,6 +113,7 @@ pub struct Workbench {
     preferred: Arc<geo_import::options::Options>,
     /// What the window keeps beside the document.
     window: crate::window::Session,
+    preferred_toolbars: Arc<geo_import::toolbar::Toolbars>,
     /// How the algebra rows write their numbers.
     rows_format: crate::describe::Format,
     /// The rows the algebra view shows, when they are not all of them in
@@ -130,6 +134,8 @@ pub struct Workbench {
     /// are only valid within one such period.
     rebuilds: u64,
     pub selected: Option<Id>,
+    /// Draws the icon of a tool as a PNG image, where there is a window.
+    pub tool_pictures: Option<ToolPicture>,
     pub history: History,
     undo: Undo<UndoState>,
     gesture: Option<Gesture>,
@@ -385,6 +391,7 @@ impl Workbench {
         self.file_spreadsheet_view = None;
         self.reset_views();
         self.take_preferred_window();
+        self.set_toolbars((*self.preferred_toolbars).clone());
         self.take_options(self.preferred.clone());
         self.apply_options();
         self.selected = None;

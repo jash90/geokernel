@@ -550,6 +550,7 @@ pub(crate) fn convert_tool(
     out.settings = doc.settings;
     out.cas_rows = doc.cas_rows;
     out.cas_visible = doc.cas_visible;
+    out.toolbars = doc.toolbars;
     out.layout = doc.layout.filter(|layout| !layout.panels.is_empty());
     out.second_view = doc.second_view;
     out.spreadsheet_view = doc.spreadsheet_view;

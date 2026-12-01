@@ -55,12 +55,17 @@ pub(crate) fn options_xml(options: &Options, window: &Window) -> Result<String, 
         (Section::Kernel, "kernel"),
     ] {
         xml.open(name, &[])?;
+        if section == Section::Gui && window.layout.is_none() && !window.toolbars.is_empty() {
+            super::layout::toolbars(&mut xml, &window.toolbars)?;
+        }
         for tag in options.section(section).iter() {
             write(&mut xml, tag)?;
         }
         if section == Section::Gui {
             if let Some(layout) = &window.layout {
-                super::layout::write(&mut xml, layout)?;
+                let mut layout = layout.clone();
+                window.toolbars.stamp(&mut layout);
+                super::layout::write(&mut xml, &layout)?;
             }
             window.protocol.write(&mut xml)?;
         }

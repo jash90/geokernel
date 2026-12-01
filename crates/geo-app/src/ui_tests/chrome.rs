@@ -23,7 +23,7 @@ fn a_group_drop_down_picks_a_tool_and_the_button_shows_it_after() {
     h.get_by_label("Półprosta").click();
     h.run();
     assert_eq!(h.state().tool.tool(), Tool::Ray);
-    assert_eq!(h.state().group_tools[2], Tool::Ray);
+    assert_eq!(h.state().toolbar.groups[2].shown, Item::Tool(Tool::Ray));
     assert!(h.query_by_label("Odcinek").is_none(), "the list closed");
     // Every group's list names every tool of the group.
     for (i, group) in GROUPS.iter().enumerate().filter(|(_, g)| g.len() > 1) {
@@ -166,4 +166,51 @@ fn review_hidden_checkbox_still_toggles_in_algebra() {
     h.run();
     assert_eq!(h.state().wb.construction().value(check), Value::Bool(true));
     assert!(h.state().wb.is_visible(point));
+}
+
+#[test]
+fn the_toolbar_follows_the_definition_of_the_document() {
+    let mut h = harness("A = (0, 0)\n");
+    let mut toolbars = h.state().wb.toolbars().clone();
+    toolbars.set_general(Some("0 | 9999 | 2 , 9999 , 18 | 1"));
+    h.state_mut().wb.set_toolbars(toolbars);
+    h.run();
+    assert!(h.query_by_label("Okrąg").is_none());
+    click(&mut h, group_button(1));
+    assert_eq!(h.state().tool.tool(), Tool::Line);
+    h.get_by_label("Półprosta").click();
+    h.run();
+    assert_eq!(h.state().tool.tool(), Tool::Ray);
+    click(&mut h, group_button(2));
+    assert_eq!(h.state().tool.tool(), Tool::Point);
+    // where the fourth group would be
+    click(&mut h, group_button(3));
+    assert_eq!(h.state().tool.tool(), Tool::Point);
+}
+
+#[test]
+fn a_definition_of_the_spreadsheet_is_drawn_while_it_has_the_focus() {
+    let mut h = harness("A1 = 2\nA2 = 3\n");
+    let mut toolbars = h.state().wb.toolbars().clone();
+    toolbars.set_panel(
+        geo_app_core::dock::SPREADSHEET,
+        Some("0 || 2040 , 2041 2042 2043 2044 | 2001 2002 2003 2004 2005"),
+    );
+    h.state_mut().wb.set_toolbars(toolbars);
+    h.state_mut().toggle_spreadsheet_view();
+    h.state_mut().spreadsheet_focus = true;
+    h.run();
+    assert_eq!(h.state().toolbar.groups.len(), 3);
+    click(&mut h, group_button(2));
+    assert!(h.query_by_label("Łamana").is_some());
+    h.key_press(egui::Key::Escape);
+    h.run();
+    h.state_mut().spreadsheet_editor.as_mut().unwrap().create = None;
+    h.run();
+    click(&mut h, group_button(1));
+    // the button and the entry of its list
+    assert_eq!(h.get_all_by_label("Suma").count(), 2);
+    h.state_mut().spreadsheet_focus = false;
+    h.run();
+    assert!(h.state().toolbar.groups.len() > 2);
 }

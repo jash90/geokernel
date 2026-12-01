@@ -61,12 +61,18 @@ impl Workbench {
             .layout()
             .filter(|layout| !layout.bars.is_empty())
             .cloned();
-        Window { layout, protocol }
+        Window {
+            layout,
+            protocol,
+            toolbars: self.toolbars().clone(),
+        }
     }
 
     /// The bars and the protocol of a new document.
     pub(super) fn take_preferred_window(&mut self) {
-        let Window { layout, protocol } = self.window.preferred.clone();
+        let Window {
+            layout, protocol, ..
+        } = self.window.preferred.clone();
         self.protocol_settings = protocol;
         self.set_layout_bars(|now| match layout {
             Some(Layout { bars, .. }) => now.bars = bars,

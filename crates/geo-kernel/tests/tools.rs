@@ -1,7 +1,7 @@
 //! Bounds and journal forms of custom tools. Their values are compared with
 //! the reference by `geo-golden/tests/macros.rs`.
 
-use geo_kernel::kernel::tools::{InputTest, Tool, ToolInput, ToolOutput};
+use geo_kernel::kernel::tools::{InputTest, OutputLook, Tool, ToolInput, ToolOutput};
 use geo_kernel::script::exec;
 use geo_kernel::{Construction, Value};
 use std::sync::Arc;
@@ -23,6 +23,7 @@ fn tool(command: &str, inputs: &[(&str, InputTest)], body: &[&str], outputs: &[&
         outputs: outputs
             .iter()
             .map(|label| ToolOutput {
+                look: OutputLook::default(),
                 label: (*label).into(),
                 hidden: false,
                 type_name: String::new(),
@@ -159,6 +160,11 @@ fn a_saved_tool_reads_back() {
     t.view = Some(-1);
     t.uid = 3;
     t.uses = vec![("other".into(), 1)];
+    t.outputs[0].look = OutputLook {
+        condition: "x(A) > 1".into(),
+        channels: ["1".into(), "x(B), 2".into(), "0".into(), String::new()],
+        space: 2,
+    };
     let line = t.to_string();
     assert_eq!(Tool::parse(&line).unwrap().unwrap(), t);
     for end in 1..line.len() {
@@ -170,4 +176,71 @@ fn a_saved_tool_reads_back() {
         geo_kernel::script::load(&format!("{line}\nP = (0, 0)\nM = Mid(P, (2, 2))")).unwrap();
     assert_eq!(point(&c, "M"), (1.0, 1.0));
     assert!(c.add_tool(Arc::new(t)).is_err(), "the name is taken");
+}
+
+fn styled(condition: &str, channels: [&str; 4]) -> Tool {
+    let inputs = [("a", InputTest::Number)];
+    let mut tool = tool("Sty", &inputs, &["c = a + 1"], &["c"]);
+    tool.outputs[0].look = OutputLook {
+        condition: condition.into(),
+        channels: channels.map(String::from),
+        space: 0,
+    };
+    tool
+}
+
+#[test]
+fn the_look_of_an_output_follows_the_inputs_of_its_run() {
+    let mut c = with(vec![styled("a > 1", ["a / 4", "0", "1", "0.5"])]);
+    exec(&mut c, "n = 4").unwrap();
+    exec(&mut c, "m = 0").unwrap();
+    exec(&mut c, "k = Sty(n)").unwrap();
+    exec(&mut c, "l = Sty(m)").unwrap();
+    let id = |label: &str| c.id(label).unwrap();
+    assert_eq!(c.tool_condition(id("k")), Some(true));
+    assert_eq!(c.tool_condition(id("l")), Some(false));
+    assert_eq!(c.tool_condition(id("n")), None);
+    assert_eq!(c.dynamic_color(id("k"), [9; 3]), Some([255, 0, 255]));
+    assert_eq!(c.dynamic_color(id("l"), [9; 3]), Some([0, 0, 255]));
+    assert_eq!(c.dynamic_fill_opacity(id("l")), Some(0.5));
+    assert_eq!(c.tool_colors().count(), 2);
+}
+
+#[test]
+fn a_look_goes_with_its_object() {
+    // one that reads the output itself cannot be moved to another object
+    for (condition, kept) in [("a > 1", true), ("c > 1", false)] {
+        let mut c = with(vec![styled(condition, [""; 4])]);
+        exec(&mut c, "n = 4").unwrap();
+        exec(&mut c, "k = 1").unwrap();
+        exec(&mut c, "k = Sty(n)").unwrap();
+        let id = c.id("k").unwrap();
+        assert_eq!(c.value(id), Value::Number(5.0));
+        assert_eq!(c.tool_condition(id), kept.then_some(true));
+        exec(&mut c, "k = 2").unwrap();
+        assert_eq!(c.tool_condition(id), None);
+    }
+}
+
+#[test]
+fn a_look_that_cannot_be_read_is_none() {
+    let mut c = with(vec![styled("missing > 1", ["P", "x", "((", ""])]);
+    exec(&mut c, "k = Sty(1)").unwrap();
+    let id = c.id("k").unwrap();
+    assert_eq!(c.tool_condition(id), None);
+    assert_eq!(c.dynamic_color(id, [9; 3]), None);
+}
+
+#[test]
+fn outputs_fill_cells() {
+    let body = ["M = Midpoint(A, B)", "N = Midpoint(A, M)"];
+    let mut c = with(vec![tool("Two", &POINTS, &body, &["M", "N"])]);
+    exec(&mut c, "C2 = 1").unwrap();
+    exec(&mut c, "B2 = Two(P, Q)").unwrap();
+    assert_eq!(point(&c, "B2"), (2.0, 1.0));
+    assert_eq!(point(&c, "C2_{1}"), (1.0, 0.5));
+    // no cell to the right of the last one
+    exec(&mut c, "ALL1 = Two(P, Q)").unwrap();
+    assert_eq!(c.tool_outputs(c.id("B2").unwrap()).unwrap().len(), 2);
+    assert!(exec(&mut c, "{B2, D2} = Two(P, Q)").is_err());
 }

@@ -1,89 +1,23 @@
-//! The dialogs that make and manage custom tools, and their button in the
-//! toolbar.
+//! The dialogs that make and manage custom tools.
 
 use crate::app::App;
 use crate::theme;
 use crate::tool_icons;
 use crate::tools::Tool;
-use eframe::egui::{self, vec2, Align2, CursorIcon, FontId, Rect, Sense, Stroke, Ui};
+use eframe::egui::{self, Ui};
 use geo_app_core::text::{self, Label};
 use geo_app_core::tool_dialog::{Creation, Dialog, Made, Manager};
+use geo_app_core::toolbar::customize::Customize;
+use geo_app_core::toolbar::Item;
 use geo_kernel::kernel::tools::{Tool as CustomTool, MAX_ICON_BYTES};
 use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
+mod toolbar;
+
 const MAKE: &str = "Utwórz nowe narzędzie…";
 const MANAGE: &str = "Zarządzaj narzędziami…";
-const ITEM_HEIGHT: f32 = 44.0;
-
-/// The custom tools the toolbar shows.
-pub(crate) fn in_toolbar(app: &App) -> impl Iterator<Item = &Arc<CustomTool>> {
-    let tools = app.wb.custom_tools().iter();
-    tools.filter(|tool| tool.show_in_toolbar)
-}
-
-/// The button after the groups of the toolbar, with the custom tools.
-pub(crate) fn toolbar_button(app: &mut App, ui: &mut Ui, rect: Rect) {
-    let tools: Vec<Arc<CustomTool>> = in_toolbar(app).cloned().collect();
-    let active = app.tool.custom().cloned();
-    let Some(shown) = active.clone().or_else(|| tools.first().cloned()) else {
-        return;
-    };
-    if tools.is_empty() {
-        return;
-    }
-    let response = ui
-        .interact(rect, ui.scope_id().with("custom tools"), Sense::click())
-        .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text(&shown.name);
-    response
-        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, shown.name.as_str()));
-    let painter = ui.painter().clone();
-    let (width, color) = match active {
-        Some(_) => (2.0, theme::TOOL_ACTIVE),
-        None => (1.0, theme::BORDER),
-    };
-    painter.rect(
-        rect.shrink(width - 1.0),
-        2.0,
-        theme::WHITE,
-        Stroke::new(width, color),
-        egui::StrokeKind::Inside,
-    );
-    tool_icons::paint(&painter, Tool::Custom(shown.uid), rect.center(), 15.0);
-    if response.clicked() {
-        app.select_tool(Tool::Custom(shown.uid));
-    }
-    egui::Popup::menu(&response).gap(4.0).show(|ui| {
-        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-        for tool in &tools {
-            let (rect, response) = ui.allocate_exact_size(vec2(260.0, ITEM_HEIGHT), Sense::click());
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Button, true, tool.name.as_str())
-            });
-            let painter = ui.painter();
-            if app.tool.tool() == Tool::Custom(tool.uid) {
-                painter.rect_filled(rect, 0.0, theme::SELECTED_ROW);
-            } else if response.hovered() {
-                painter.rect_filled(rect, 0.0, theme::HOVER_ROW);
-            }
-            let center = rect.left_center() + vec2(26.0, 0.0);
-            tool_icons::paint(painter, Tool::Custom(tool.uid), center, 14.0);
-            painter.with_clip_rect(rect).text(
-                rect.left_center() + vec2(56.0, 0.0),
-                Align2::LEFT_CENTER,
-                &tool.name,
-                FontId::proportional(16.0),
-                theme::TEXT,
-            );
-            if response.clicked() {
-                app.select_tool(Tool::Custom(tool.uid));
-                ui.close();
-            }
-        }
-    });
-}
 
 pub(crate) fn menu(app: &mut App, ui: &mut Ui) {
     if ui.button(MAKE).clicked() {
@@ -97,6 +31,10 @@ pub(crate) fn menu(app: &mut App, ui: &mut Ui) {
         app.tool_dialog = Some(Dialog::Manage(Box::default()));
         ui.close();
     }
+    if ui.button(toolbar::CUSTOMIZE).clicked() {
+        app.tool_dialog = Some(Dialog::Toolbar(Box::new(Customize::new(app))));
+        ui.close();
+    }
 }
 
 pub(crate) fn show(app: &mut App, ctx: &egui::Context) {
@@ -108,7 +46,11 @@ pub(crate) fn show(app: &mut App, ctx: &egui::Context) {
             node.set_role(egui::accesskit::Role::Dialog);
             node.set_label("Narzędzia");
         });
-        ui.set_width(420.0_f32.min(ctx.content_rect().width() - 32.0).max(100.0));
+        let width: f32 = match &dialog {
+            Dialog::Toolbar(_) => 640.0,
+            _ => 420.0,
+        };
+        ui.set_width(width.min(ctx.content_rect().width() - 32.0).max(100.0));
         let height = (ctx.content_rect().height() - 80.0).max(100.0);
         egui::ScrollArea::vertical()
             .max_height(height)
@@ -116,6 +58,7 @@ pub(crate) fn show(app: &mut App, ctx: &egui::Context) {
             .show(ui, |ui| match &mut dialog {
                 Dialog::Create(creation) => create(app, ui, creation),
                 Dialog::Manage(manager) => manage(app, ui, manager),
+                Dialog::Toolbar(customize) => toolbar::show(app, ui, customize),
             })
             .inner
     });
@@ -310,7 +253,16 @@ fn manage(app: &mut App, ui: &mut Ui, manager: &mut Manager) -> bool {
     }
     for tool in &tools {
         let selected = manager.selected.contains(&tool.command);
-        let row = ui.selectable_label(selected, format!("{}: {}", tool.name, tool.syntax()));
+        let row = ui
+            .horizontal(|ui| {
+                let (icon, _) =
+                    ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
+                let item = Item::Tool(Tool::Custom(tool.uid));
+                let tools = app.wb.custom_tools();
+                tool_icons::paint_item(ui.painter(), tools, item, icon.center(), 11.0);
+                ui.selectable_label(selected, format!("{}: {}", tool.name, tool.syntax()))
+            })
+            .inner;
         if row.clicked() {
             let also = ui.input(|i| i.modifiers.command || i.modifiers.shift);
             manager.select(tool, also);

@@ -873,9 +873,12 @@ impl Session {
             )
         })?;
         let before = Snapshot::take(&self.h);
+        let wanted = self.h.app.toolbar.group_of(tool);
         let group = report::named_widgets(&self.h)
             .into_iter()
-            .find(|(_, w)| w.kind == WidgetKind::ToolGroup && w.group == Some(tool.group()))
+            .find(|(_, w)| {
+                w.kind == WidgetKind::ToolGroup && w.group.is_some() && w.group == wanted
+            })
             .ok_or("the tool group button is not on screen")?;
         self.click_at(group.1.rect.center())?;
         // A group of several tools opens its drop-down: pick the entry.

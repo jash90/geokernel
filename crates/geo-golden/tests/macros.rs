@@ -22,6 +22,7 @@ struct Case {
     tools: Vec<RecordedTool>,
     steps: Vec<Vec<serde_json::Value>>,
     states: Vec<State>,
+    xml: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -60,6 +61,11 @@ struct Object {
     layer: i32,
     caption: String,
     definition: String,
+    /// The saved condition and dynamic colour, when there are any.
+    #[serde(default)]
+    styled: Vec<String>,
+    shown: Option<bool>,
+    color: Option<String>,
 }
 
 /// The recording, with the version that the desktop application says it has
@@ -159,6 +165,32 @@ fn plain(label: &str) -> String {
     label.replace(['{', '}'], "")
 }
 
+/// The tags of the saved object with a condition or a dynamic colour.
+fn styled(wb: &Workbench, label: &str) -> Vec<String> {
+    let bytes = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    let start = xml.find(&format!("label=\"{label}\">")).unwrap();
+    xml[start..]
+        .lines()
+        .take_while(|line| !line.contains("</element>"))
+        .filter(|line| line.contains("<condition ") || line.contains(" dynamic"))
+        .map(|line| line.trim().to_owned())
+        .collect()
+}
+
+/// Whether the colour is the recorded `rgba(r,g,b,a)`: a channel of a dynamic
+/// colour is rounded here and cut off there.
+fn same_color(wb: &Workbench, id: geo_kernel::kernel::Id, recorded: &str) -> bool {
+    let palette = wb.palette();
+    let color = palette.color(id);
+    let numbers = recorded.trim_start_matches("rgba(");
+    let channels = numbers.split(',').take(3);
+    [color.r, color.g, color.b]
+        .iter()
+        .zip(channels)
+        .all(|(&own, other)| other.parse::<u8>().is_ok_and(|o| own.abs_diff(o) <= 1))
+}
+
 fn differences(wb: &Workbench, state: &State) -> Vec<String> {
     let mut found = Vec::new();
     let c = wb.construction();
@@ -187,8 +219,20 @@ fn differences(wb: &Workbench, state: &State) -> Vec<String> {
         if called {
             // The headless document does not show a number.
             let number = matches!(object.value["type"].as_str(), Some("number" | "boolean"));
-            if !number && wb.is_visible(id) != object.visible {
-                found.push(format!("{label}: visible {}", !object.visible));
+            let visible = object.shown.unwrap_or(object.visible);
+            if !number && wb.is_visible(id) != visible {
+                found.push(format!("{label}: visible {}", !visible));
+            }
+            if !object.styled.is_empty() {
+                let own = styled(wb, c.label(id));
+                if own != object.styled {
+                    found.push(format!("{label}: {own:?}, not {:?}", object.styled));
+                }
+            }
+            if let Some(color) = &object.color {
+                if !same_color(wb, id, color) {
+                    found.push(format!("{label}: not {color}"));
+                }
             }
             let saved = wb.saved_style(c.label(id));
             let caption = saved.map_or("", |style| style.caption.as_str());
@@ -272,12 +316,33 @@ const GAPS: &[(&str, &str)] = &[
         "macro-redefine-input",
         "a free point is not redefined as the output of a command",
     ),
+    (
+        "macro-cell-list",
+        "the reference refuses a list of cells; saved commands read it here",
+    ),
+    (
+        "macro-cell-again",
+        "a cell is not redefined as the output of a command, of a tool or not",
+    ),
+    (
+        "macro-cell-blank",
+        "an empty cell that is read is no object of the document",
+    ),
+    (
+        "macro-cell-fixed",
+        "a name of a cell with `$` is not assigned to",
+    ),
 ];
+
+fn picture(_: geo_app_core::toolbar::Item) -> Option<Vec<u8>> {
+    geo_kernel::kernel::image::encode_png(1, 1, &[1, 2, 3])
+}
 
 fn replay(case: &Case) -> Vec<String> {
     let mut found = Vec::new();
     let mut wb = Workbench::from_script("").unwrap();
     wb.set_scripts_allowed(true);
+    wb.tool_pictures = Some(picture);
     match wb.open_custom_tools(file(&case.tools).as_bytes()) {
         Ok(notes) => found.extend(notes.into_iter().map(|note| format!("note: {note}"))),
         Err(why) => found.push(format!("tools: {why}")),
@@ -341,6 +406,49 @@ fn tools_agree_with_the_recording() {
 }
 
 /// The commands, expressions and elements of a saved construction.
+#[test]
+fn images_of_tools_are_saved_as_recorded() {
+    let recording = recording();
+    let case = recording
+        .cases
+        .iter()
+        .find(|c| c.id == "macro-tool-image-icon");
+    let case = case.unwrap();
+    let mut wb = Workbench::from_script("").unwrap();
+    wb.set_scripts_allowed(true);
+    wb.tool_pictures = Some(picture);
+    for line in &case.steps {
+        let _ = step(&mut wb, line);
+    }
+    let bytes = wb.export_ggb(None).unwrap();
+    let own = geo_import::archive::extract_xml(&bytes).unwrap();
+    let images = |xml: &str| -> Vec<Vec<String>> {
+        xml.split("<element type=\"image\"")
+            .skip(1)
+            .map(|element| {
+                element
+                    .split("</element>")
+                    .next()
+                    .unwrap_or_default()
+                    .lines()
+                    .filter(|l| {
+                        ["label=", "<startPoint", "<tooltipMode"]
+                            .iter()
+                            .any(|t| l.contains(t))
+                    })
+                    .filter(|l| !l.contains("<show"))
+                    .map(|l| l.trim().to_owned())
+                    .collect()
+            })
+            .collect()
+    };
+    assert_eq!(images(&own), images(case.xml.as_deref().unwrap()));
+    let count = images(&own).len();
+    let mut again = Workbench::default();
+    again.load_bytes(&bytes, "again.ggb").unwrap();
+    assert_eq!(again.construction().images().len(), count);
+}
+
 fn pieces(xml: &str) -> Vec<String> {
     let attribute = |line: &str, name: &str| {
         let (_, rest) = line.split_once(&format!(" {name}=\""))?;

@@ -9,11 +9,20 @@
 //! The custom tools of the document.
 
 use super::Workbench;
+use crate::toolbar::definition;
 use geo_import::tools::draft::Draft;
 use geo_kernel::kernel::tools::{Tool, Tools};
 use geo_kernel::script::saved::Property;
 use geo_kernel::Id;
 use std::sync::Arc;
+
+/// The number the toolbar of the window has among those of the panels.
+const GENERAL: i32 = -1;
+
+/// The mode of the custom tool at a place of the list.
+fn mode_of(at: usize) -> i32 {
+    definition::FIRST_CUSTOM + i32::try_from(at).unwrap_or(0)
+}
 
 impl Workbench {
     pub fn custom_tools(&self) -> &Tools {
@@ -56,6 +65,7 @@ impl Workbench {
         let mut tools = self.custom_tools().to_vec();
         tools.extend(library.tools);
         self.replace_custom_tools(tools)?;
+        self.refresh_toolbar();
         Ok(library.notes)
     }
 
@@ -87,10 +97,47 @@ impl Workbench {
     /// Adds one tool; its command must be free.
     pub fn add_custom_tool(&mut self, mut tool: Tool) -> Result<(), String> {
         tool.uid = geo_import::tools::free_uid(self.custom_tools());
+        let shown = tool.show_in_toolbar;
         let mut construction = geo_kernel::Construction::new();
         construction.set_tools(self.custom_tools().clone());
         construction.add_tool(Arc::new(tool))?;
-        self.replace_custom_tools(construction.tools().to_vec())
+        self.replace_custom_tools(construction.tools().to_vec())?;
+        if shown {
+            let last = self.custom_tools().len() - 1;
+            self.change_toolbar(|text| definition::add_mode(text, mode_of(last)));
+        }
+        Ok(())
+    }
+
+    /// Changes the definition of the window, if the document has one.
+    fn change_toolbar(&mut self, change: impl FnOnce(&str) -> String) {
+        let mut toolbars = self.toolbars().clone();
+        if let Some(changed) = toolbars.general().map(change) {
+            // one that is too long stays as it was
+            if changed.len() <= geo_import::toolbar::MAX_DEFINITION {
+                toolbars.set_general(Some(&changed));
+                self.set_toolbars(toolbars);
+            }
+        }
+    }
+
+    /// The custom tools as the toolbar sees them.
+    pub fn toolbar_customs(&self) -> Vec<definition::Custom> {
+        let tools = self.custom_tools().iter().enumerate();
+        tools
+            .map(|(at, tool)| definition::Custom {
+                mode: mode_of(at),
+                shown: tool.show_in_toolbar,
+                view: tool.view,
+            })
+            .collect()
+    }
+
+    /// Puts the custom tools into the definition that it misses. The window
+    /// itself is no view they can be of.
+    fn refresh_toolbar(&mut self) {
+        let customs = self.toolbar_customs();
+        self.change_toolbar(|text| definition::refresh(text, &customs, GENERAL));
     }
 
     /// The objects a new tool can be made of.
@@ -209,7 +256,7 @@ impl Workbench {
     pub fn delete_custom_tools(&mut self, commands: &[String]) -> Vec<Arc<Tool>> {
         let mut tools = self.custom_tools().to_vec();
         let mut used = Vec::new();
-        let mut deleted = false;
+        let mut deleted = Vec::new();
         for command in commands {
             let Some(at) = tools
                 .iter()
@@ -224,11 +271,16 @@ impl Workbench {
                 used.push(tools[at].clone());
             } else {
                 tools.remove(at);
-                deleted = true;
+                // the place it had after the ones before it were gone
+                deleted.push(at);
             }
         }
-        if deleted && self.replace_custom_tools(tools).is_ok() {
+        if !deleted.is_empty() && self.replace_custom_tools(tools).is_ok() {
             self.undo.clear();
+            for at in deleted {
+                self.change_toolbar(|text| definition::remove_mode(text, mode_of(at)));
+            }
+            self.refresh_toolbar();
         }
         used
     }
@@ -272,8 +324,15 @@ impl Workbench {
                 }
             }
         }
+        let (was, shown) = (tools[at].show_in_toolbar, tool.show_in_toolbar);
         tools[at] = Arc::new(tool);
-        self.replace_custom_tools(tools)
+        self.replace_custom_tools(tools)?;
+        if was && !shown {
+            self.change_toolbar(|text| definition::remove_mode(text, mode_of(at)));
+        } else if shown && !was {
+            self.refresh_toolbar();
+        }
+        Ok(())
     }
 
     /// Moves the tools `commands` one place up or down the list

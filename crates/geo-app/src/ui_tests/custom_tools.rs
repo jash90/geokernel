@@ -83,3 +83,88 @@ fn a_tool_is_made_shown_used_and_deleted() {
     assert!(h.state().wb.custom_tools().is_empty());
     assert_eq!(h.state().tool.tool(), Tool::Move);
 }
+
+#[test]
+fn the_toolbar_is_changed_in_its_dialog() {
+    let mut h = harness("A = (0, 0)\n");
+    menu(&mut h, "Dostosuj pasek narzędzi…");
+    let groups = h.state().toolbar.groups.len();
+    // the first group is selected
+    h.get_by_label("Usuń >").click();
+    h.run();
+    assert_eq!(h.state().toolbar.groups.len(), groups);
+    h.get_by_label("Zastosuj").click();
+    h.run();
+    assert_eq!(h.state().toolbar.groups.len(), groups - 1);
+    assert!(h.state().wb.toolbars().general().is_some());
+    // the tool is in the list again
+    h.get_by_label("Przesuń").click();
+    h.run();
+    h.get_by_label("< Wstaw").click();
+    h.run();
+    h.get_by_label("Grupa 2").click();
+    h.run();
+    assert!(h.query_by_label("Separator").is_some());
+    h.get_by_label("Zastosuj").click();
+    h.run();
+    assert_eq!(h.state().toolbar.groups.len(), groups);
+    h.get_by_label("Przywróć domyślny pasek narzędzi").click();
+    h.run();
+    h.get_by_label("Zastosuj").click();
+    h.run();
+    assert!(h.state().wb.toolbars().is_empty());
+    h.get_by_label("Zamknij").click();
+    h.run();
+    assert!(h.state().tool_dialog.is_none());
+}
+
+#[test]
+fn a_tool_is_drawn_with_its_icon() {
+    let png = |color: [u8; 3]| {
+        let image = image::RgbImage::from_pixel(200, 100, image::Rgb(color));
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+        bytes.into_inner()
+    };
+    let mut h = harness("A = (0, 0)\nB = (2, 0)\nM = Midpoint(A, B)\n");
+    for (name, icon) in [
+        ("First", png([9, 8, 7])),
+        ("Second", b"no picture".to_vec()),
+    ] {
+        menu(&mut h, "Utwórz nowe narzędzie…");
+        let app = h.state_mut();
+        let Some(Dialog::Create(mut creation)) = app.tool_dialog.take() else {
+            panic!("no dialog");
+        };
+        creation.add_output("M");
+        creation.propose_inputs();
+        creation.texts.name = name.into();
+        creation.texts.icon = "icon.png".into();
+        creation.texts.icon_data = icon.into();
+        creation.name_changed();
+        let made = creation.finish(app);
+        assert_eq!(made, geo_app_core::tool_dialog::Made::Done);
+        h.run();
+    }
+    let last = h.state().toolbar.groups.len() - 1;
+    click(&mut h, group_button(last));
+    h.run();
+    let name = "icon of a custom tool";
+    let textures = h
+        .ctx
+        .tex_manager()
+        .read()
+        .allocated()
+        .filter(|(_, t)| t.name == name)
+        .count();
+    assert_eq!(textures, 1);
+    menu(&mut h, "Zarządzaj narzędziami…");
+    let textures = h
+        .ctx
+        .tex_manager()
+        .read()
+        .allocated()
+        .filter(|(_, t)| t.name == name)
+        .count();
+    assert_eq!(textures, 1);
+}

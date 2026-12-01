@@ -127,9 +127,24 @@ impl Layout {
         }
     }
 
+    /// Removes an attribute of a bar.
+    pub fn unset_bar(&mut self, name: &str, key: &'static str) {
+        if let Some(bar) = self.bars.iter_mut().find(|bar| bar.name == name) {
+            bar.set(key, None);
+        }
+    }
+
     pub(crate) fn read_bar(&mut self, name: &str, e: &BytesStart) -> Result<(), ImportError> {
         if let Some((name, keys)) = BARS.iter().find(|(known, _)| *known == name) {
-            let bar = Tag::read(name, keys, e)?;
+            let mut bar = Tag::read(name, keys, e)?;
+            if *name == "toolbar" {
+                if let Some(text) = xml::attr(e, "str")? {
+                    let Some(items) = crate::toolbar::from_version_3(&text) else {
+                        return Ok(());
+                    };
+                    bar.attributes = vec![("show", "true".into()), ("items", items)];
+                }
+            }
             self.bars.retain(|old| old.name != *name);
             self.bars.push(bar);
         }

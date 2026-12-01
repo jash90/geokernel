@@ -459,6 +459,8 @@ impl Options {
 pub struct Window {
     pub layout: Option<crate::layout::Layout>,
     pub protocol: crate::protocol::ProtocolSettings,
+    /// The toolbar definitions of a new document.
+    pub toolbars: crate::toolbar::Toolbars,
 }
 
 /// Reads the options of the program, those of a new document and its window
@@ -473,7 +475,15 @@ pub fn read_preferences(text: &str) -> Result<(Options, Options, Window), Import
     }
     protocol.visible = None;
     let layout = document.layout.filter(|layout| !layout.panels.is_empty());
-    Ok((program, options, Window { layout, protocol }))
+    Ok((
+        program,
+        options,
+        Window {
+            layout,
+            protocol,
+            toolbars: document.toolbars,
+        },
+    ))
 }
 
 /// The preferences file.

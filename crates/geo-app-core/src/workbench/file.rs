@@ -80,7 +80,12 @@ impl Workbench {
             self.file_spreadsheet_view = imported.spreadsheet_view;
             self.take_options(std::sync::Arc::new(imported.options));
             let styles = self.file_object_styles.clone();
-            self.load_views(imported.second_view, imported.layout, &styles);
+            self.load_views(
+                imported.second_view,
+                imported.layout,
+                imported.toolbars,
+                &styles,
+            );
             if let Some(defaults) = imported.defaults {
                 self.defaults = std::sync::Arc::new(defaults);
             }
@@ -239,7 +244,13 @@ impl Workbench {
             if let Some(views) = self.saved_views(label) {
                 presentation.views.insert(label, views);
             }
-            if let Some(condition) = self.log.condition_source(label) {
+            // what a tool shows is saved as it is now, as the reference does
+            let of_tool = match c.tool_condition(id) {
+                Some(true) => Some("true"),
+                Some(false) => Some("false"),
+                None => None,
+            };
+            if let Some(condition) = of_tool.or_else(|| self.log.condition_source(label)) {
                 presentation.conditions.insert(label, condition);
             }
             if let Some((x, y)) = self.label_offset(id) {
@@ -471,6 +482,7 @@ impl Workbench {
             });
         }
         let mut presentation = Presentation {
+            toolbars: self.toolbars().clone(),
             layout: self.saved_layout(
                 cas_visible,
                 spreadsheet_view.as_ref().and_then(|view| view.visible),
@@ -686,6 +698,29 @@ impl Workbench {
                             })
                         });
             }
+            styles.insert(label, style);
+        }
+        for (id, channels, space) in c.tool_colors() {
+            let label = c.label(id);
+            let retained = presentation.object_styles.get(label);
+            let Some(mut style) = styles
+                .remove(label)
+                .or_else(|| retained.map(|style| (*style).clone()))
+            else {
+                continue;
+            };
+            let value = |channel: Option<f64>| match channel {
+                Some(value) if value.is_finite() => value.to_string(),
+                _ => "?".to_owned(),
+            };
+            let [red, green, blue, alpha] = channels;
+            style.dynamic_color = Some(Box::new(export::DynamicColor {
+                red: value(red),
+                green: value(green),
+                blue: value(blue),
+                alpha: alpha.map(|alpha| value(Some(alpha))),
+                space: i32::from(space),
+            }));
             styles.insert(label, style);
         }
         (styles, animations)

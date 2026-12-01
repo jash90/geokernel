@@ -12,7 +12,7 @@ use crate::metrics::Metrics;
 use crate::options::{Opt, Plane};
 use crate::properties::EditError;
 use crate::snap::Snap;
-use crate::tools::{Outcome, Tool, ToolState, GROUPS};
+use crate::tools::{Outcome, Tool, ToolState};
 use crate::view::Camera;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::Id;
@@ -164,7 +164,7 @@ pub struct App {
     pub metrics: Metrics,
     pub tool: ToolState,
     /// The tool each toolbar group shows (the last one chosen in it).
-    pub group_tools: Vec<Tool>,
+    pub toolbar: crate::toolbar::Toolbar,
     pub input: String,
     point_definition_draft: Option<PointDefinitionDraft>,
     pub input_error: Option<String>,
@@ -393,7 +393,7 @@ impl App {
             gesture: Gesture::new(&Metrics::desktop()),
             metrics: Metrics::desktop(),
             tool: ToolState::new(Tool::Move),
-            group_tools: GROUPS.iter().map(|g| g[0]).collect(),
+            toolbar: Default::default(),
             input: String::new(),
             point_definition_draft: None,
             input_error: None,
@@ -650,9 +650,7 @@ impl App {
                 self.wb.toggle_label_in_mode(id);
             }
         }
-        if !matches!(tool, Tool::Custom(_)) {
-            self.group_tools[tool.group()] = tool;
-        }
+        self.toolbar.pick(crate::toolbar::Item::Tool(tool));
         self.tool_error = None;
     }
 

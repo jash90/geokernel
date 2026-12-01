@@ -1191,6 +1191,8 @@ pub struct Construction {
     tool_lines: usize,
     /// The outputs of the run of a tool that made an object.
     tool_runs: BTreeMap<Id, Arc<[Id]>>,
+    /// What shows and colours the outputs of tools.
+    tool_looks: BTreeMap<Id, tools::RunLook>,
     spreadsheet_slots: BTreeMap<crate::spreadsheet::Address, Id>,
     blank_cells: BTreeSet<Id>,
     cell_inputs: HashMap<Id, String>,
@@ -2572,6 +2574,7 @@ impl Construction {
         debug_assert_eq!(at.generation, self.generation, "a checkpoint of this call");
         self.tool_lines = at.tool_lines;
         self.tool_runs.split_off(&Id(at.len));
+        self.tool_looks.split_off(&Id(at.len));
         self.controls
             .truncate(self.controls.partition_point(|(id, _)| id.0 < at.len));
         self.images.discard_since(at.len, at.image_assets);
@@ -3108,6 +3111,10 @@ impl Construction {
         let closest_angle = self.closest_circle_parameters.remove(&new.0);
         let text_box = self.text_boxes.remove(&new.0);
         let mut source = self.remove_construction_source(new);
+        match self.take_tool_look(new) {
+            Some(look) => self.tool_looks.insert(id, look),
+            None => self.tool_looks.remove(&id),
+        };
         match self.tool_runs.remove(&new) {
             Some(_) => self.tool_runs.insert(id, [id].into()),
             None => self.tool_runs.remove(&id),
@@ -3677,6 +3684,12 @@ impl Construction {
                 return Err(Error::DuplicateLabel((*label).to_string()));
             }
         }
+        self.relabel_outputs(ids, labels);
+        Ok(())
+    }
+
+    /// Gives new objects labels that are free.
+    pub(crate) fn relabel_outputs(&mut self, ids: &[Id], labels: &[&str]) {
         for &id in ids {
             let old = std::mem::take(&mut self.labels[id.0]);
             self.by_label.remove(&old);
@@ -3684,6 +3697,9 @@ impl Construction {
         for (&id, &label) in ids.iter().zip(labels) {
             let label = self.scoped_label(label).into_owned();
             self.labels[id.0].clone_from(&label);
+            if let Some(address) = crate::spreadsheet::Address::parse(&label) {
+                self.spreadsheet_slots.entry(address).or_insert(id);
+            }
             self.by_label.insert(label, id);
         }
         // a label given up lies below the start of its family's search
@@ -3691,7 +3707,6 @@ impl Construction {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clear();
-        Ok(())
     }
 
     fn free_label_as(&mut self, id: Id, freed: String) -> bool {

@@ -64,6 +64,7 @@ pub struct Presentation<'a> {
     pub second_view: Option<View>,
     /// The perspective, in place of one made of the visible panels.
     pub layout: Option<crate::layout::Layout>,
+    pub toolbars: crate::toolbar::Toolbars,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
     pub protocol: crate::protocol::ProtocolSettings,
     /// Options outside the construction that have no field of their own.
@@ -526,16 +527,19 @@ impl Writer<'_> {
         let perspectives = self.presentation.cas_visible.is_some()
             || sheet_visible.is_some()
             || protocol.visible.is_some()
-            || self.presentation.layout.is_some();
+            || self.presentation.layout.is_some()
+            || !self.presentation.toolbars.is_empty();
         let gui =
             font.is_some() || perspectives || protocol.in_gui() || self.has_options(Section::Gui);
         if gui {
             self.xml.buffer.push_str("<gui>\n");
         }
         self.kept_options(Section::Gui, &["font"])?;
+        let toolbars = self.presentation.toolbars.clone();
         let layout = self.presentation.layout.clone();
-        if let Some(layout) = &layout {
-            layout::write(&mut self.xml, layout)?;
+        if let Some(mut layout) = layout {
+            toolbars.stamp(&mut layout);
+            layout::write(&mut self.xml, &layout)?;
         } else if perspectives {
             let cas_visible = self.presentation.cas_visible.unwrap_or(false);
             let sheet_visible = sheet_visible.unwrap_or(false);
@@ -557,26 +561,29 @@ impl Writer<'_> {
                 ("4", sheet_visible, "3", "300"),
                 (crate::protocol::VIEW_ID, protocol_visible, "3", "300"),
             ] {
-                if id == "4" && sheet.is_none()
-                    || id == crate::protocol::VIEW_ID && protocol.visible.is_none()
+                let toolbar = id.parse().ok().and_then(|id| toolbars.panel(id));
+                if toolbar.is_none()
+                    && (id == "4" && sheet.is_none()
+                        || id == crate::protocol::VIEW_ID && protocol.visible.is_none())
                 {
                     continue;
                 }
-                self.xml.tag(
-                    "view",
-                    &[
-                        ("id", id),
-                        ("visible", if visible { "true" } else { "false" }),
-                        ("inframe", "false"),
-                        ("stylebar", "false"),
-                        ("location", location),
-                        ("size", size),
-                        ("window", "0,0,640,480"),
-                    ],
-                )?;
+                let mut attributes = vec![("id", id)];
+                attributes.extend(toolbar.map(|definition| ("toolbar", definition)));
+                attributes.extend([
+                    ("visible", if visible { "true" } else { "false" }),
+                    ("inframe", "false"),
+                    ("stylebar", "false"),
+                    ("location", location),
+                    ("size", size),
+                    ("window", "0,0,640,480"),
+                ]);
+                self.xml.tag("view", &attributes)?;
             }
+            let written = ["1", "2", "8", "4", crate::protocol::VIEW_ID];
+            layout::hidden_panels(&mut self.xml, &toolbars, &written)?;
             self.xml.buffer.push_str("</views>\n");
-            layout::missing_bars(&mut self.xml, &[])?;
+            layout::program_bars(&mut self.xml, &toolbars)?;
             self.xml.buffer.push_str("</perspective></perspectives>\n");
         }
         if let Some(size) = font {

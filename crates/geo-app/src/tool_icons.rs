@@ -2,13 +2,71 @@
 //! blue given points and red for what the tool creates.
 
 use crate::icons::Pen;
+use crate::raster::{Canvas, Textures};
 use crate::theme;
 use crate::tools::Tool;
-use eframe::egui::{Color32, Painter, Pos2};
+use eframe::egui::{self, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, Vec2};
+use geo_app_core::spreadsheet::{AutoFunction, CreateKind};
+use geo_app_core::toolbar::Item;
+use geo_kernel::kernel::tools::Tools;
 
 const INK: Color32 = Color32::from_rgb(0x40, 0x40, 0x40);
 const POINT: Color32 = theme::FREE_POINT;
 const RESULT: Color32 = Color32::from_rgb(0xe0, 0x30, 0x30);
+
+/// The icon of an item of the toolbar.
+pub fn paint_item(painter: &Painter, tools: &Tools, item: Item, c: Pos2, half: f32) {
+    let text = match item {
+        Item::Tool(Tool::Custom(uid)) => {
+            let tool = tools.iter().find(|tool| tool.uid == uid);
+            if !tool.is_some_and(|t| crate::custom_icons::paint(painter, &t.icon_data, c, half)) {
+                paint(painter, Tool::Custom(uid), c, half);
+            }
+            return;
+        }
+        Item::Tool(tool) => return paint(painter, tool, c, half),
+        Item::Create(CreateKind::List) => "{ }",
+        Item::Create(CreateKind::ListOfPoints) => "{·}",
+        Item::Create(CreateKind::Matrix) => "[ ]",
+        Item::Create(CreateKind::TableText) => "T",
+        Item::Create(CreateKind::PolyLine) => return paint(painter, Tool::Polyline, c, half),
+        Item::Function(AutoFunction::Sum) => "Σ",
+        Item::Function(AutoFunction::Mean) => {
+            let bar = [
+                c - vec2(0.3 * half, 0.6 * half),
+                c + vec2(0.3 * half, -0.6 * half),
+            ];
+            painter.line_segment(bar, Stroke::new(1.0, INK));
+            "x"
+        }
+        Item::Function(AutoFunction::Count) => "n",
+        Item::Function(AutoFunction::Max) => "max",
+        Item::Function(AutoFunction::Min) => "min",
+    };
+    let font = FontId::proportional(if text.len() > 3 { half } else { 1.2 * half });
+    painter.text(c, Align2::CENTER_CENTER, text, font, INK);
+}
+
+/// The icon of an item as a PNG image of 64 by 64 pixels on white.
+pub(crate) fn picture(item: Item) -> Option<Vec<u8>> {
+    const SIDE: usize = 64;
+    let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(SIDE as f32));
+    let ctx = egui::Context::default();
+    crate::theme::apply(&ctx);
+    let input = egui::RawInput {
+        screen_rect: Some(rect),
+        ..Default::default()
+    };
+    let mut out = ctx.run_ui(input, |ui| {
+        let tools = Tools::default();
+        paint_item(ui.painter(), &tools, item, rect.center(), 0.5 * SIDE as f32);
+    });
+    let mut textures = Textures::default();
+    textures.set(&mut out.textures_delta);
+    let mut canvas = Canvas::new(SIDE, SIDE);
+    canvas.draw(&ctx.tessellate(out.shapes, 1.0), &textures);
+    geo_kernel::kernel::image::encode_png(SIDE, SIDE, canvas.frame().pixels.as_flattened())
+}
 
 pub fn paint(painter: &Painter, tool: Tool, c: Pos2, half: f32) {
     let u = half / 12.0;
@@ -536,6 +594,23 @@ pub fn paint(painter: &Painter, tool: Tool, c: Pos2, half: f32) {
                 &[(-9.0, 2.0), (-4.0, -3.0), (4.0, 5.0), (-1.0, 10.0)],
                 RESULT,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_tool_has_a_picture() {
+        for (mode, _) in geo_app_core::toolbar::TOOLS {
+            let item = geo_app_core::toolbar::item(*mode, &Tools::default()).unwrap();
+            let bytes = picture(item).unwrap();
+            let image = image::load_from_memory(&bytes).unwrap().into_rgb8();
+            assert_eq!(image.dimensions(), (64, 64));
+            let ink = image.pixels().filter(|p| p.0 != [255; 3]).count();
+            assert!(ink > 8, "{mode}");
         }
     }
 }

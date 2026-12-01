@@ -15,6 +15,7 @@ use crate::views::{view_window, ViewId};
 use geo_import::export::View;
 use geo_import::layout::Layout;
 use geo_import::options::{Options, Section};
+use geo_import::toolbar::Toolbars;
 
 /// What waits of the view the document is not at.
 #[derive(Default)]
@@ -33,6 +34,7 @@ pub(crate) struct Views {
     /// The options with those of the second view in place of the first.
     second_options: Option<Arc<Options>>,
     layout: Option<Arc<Layout>>,
+    toolbars: Toolbars,
     /// The panels are not those of the default window.
     arranged: bool,
     layout_changes: u64,
@@ -138,8 +140,10 @@ impl Workbench {
         &mut self,
         second: Option<View>,
         layout: Option<Layout>,
+        toolbars: Toolbars,
         styles: &FileObjectStyles,
     ) {
+        self.views.toolbars = toolbars;
         self.views.parked.file_view = second;
         if self.ignores_layout() {
             self.settle_kept_views();
@@ -404,6 +408,18 @@ impl Workbench {
         self.views.layout.as_deref()
     }
 
+    /// The definitions of the toolbars.
+    pub fn toolbars(&self) -> &Toolbars {
+        &self.views.toolbars
+    }
+
+    pub fn set_toolbars(&mut self, toolbars: Toolbars) {
+        if self.views.toolbars != toolbars {
+            self.views.toolbars = toolbars;
+            self.version += 1;
+        }
+    }
+
     /// Counts the changes of `layout`.
     pub fn layout_changes(&self) -> u64 {
         self.views.layout_changes
@@ -462,6 +478,7 @@ impl Workbench {
             }
             Request::Layout(asked, settings) => {
                 let now = self.layout_or_initial();
+                self.views.toolbars.apply(&asked);
                 self.set_layout(Some(apply(Some(&now), asked)));
                 if let Some(settings) = settings {
                     self.set_script_decor(Decor {
@@ -475,6 +492,7 @@ impl Workbench {
                     .map_err(|_| "the perspective cannot be read".to_owned())?;
                 if let Some(layout) = layout {
                     let now = self.layout_or_initial();
+                    self.views.toolbars.apply(&layout);
                     self.set_layout(Some(apply(Some(&now), layout)));
                 }
             }

@@ -46,6 +46,7 @@ pub mod export;
 pub mod layout;
 pub mod options;
 mod properties;
+pub mod toolbar;
 pub mod tools;
 pub mod xml;
 
@@ -99,6 +100,7 @@ pub struct Imported {
     pub cas_visible: Option<bool>,
     /// The perspective of the file.
     pub layout: Option<layout::Layout>,
+    pub toolbars: toolbar::Toolbars,
     /// The second graphics view.
     pub second_view: Option<export::View>,
     pub spreadsheet_view: Option<SpreadsheetView>,
