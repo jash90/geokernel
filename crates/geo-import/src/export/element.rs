@@ -202,7 +202,8 @@ impl<'a> Writer<'a> {
         if saved.is_none_or(|saved| saved.layer.is_some()) || style.color.is_some() {
             self.xml.val("layer", &style.layer.to_string())?;
         }
-        let default_mode = i32::from(object_kind == Kind::Number && bounded);
+        // a slider shows its name and value (`CmdSlider`), an angle slider too
+        let default_mode = i32::from(matches!(object_kind, Kind::Number | Kind::Angle) && bounded);
         if let Some(mode) = saved.map_or(Some(default_mode), |style| style.label_mode) {
             self.xml.val("labelMode", &mode.to_string())?;
         }

@@ -110,7 +110,7 @@ impl Construction {
     /// Writes the value of the free number `id`, as a drag or a slider
     /// sample does (`GeoNumeric.setValue`).
     pub(crate) fn set_free_number(&mut self, id: Id, value: f64) {
-        self.defs[id.0] = Def::Number(value);
+        self.defs[id.0] = free_scalar(self.defs[id.0], value);
         self.values[id.0] = if value.is_nan() {
             Value::Undefined
         } else {
@@ -302,7 +302,9 @@ impl Construction {
             self.remember_construction_source(id, source);
             id
         };
-        if self.kind(id) != Kind::Number {
+        // an angle endpoint, `0°`, bounds an angle slider (`GeoAngle` is a
+        // `GeoNumberValue`)
+        if !matches!(self.kind(id), Kind::Number | Kind::Angle) {
             return Err("endpoint is not a number".into());
         }
         let Some(owner) = owner else {
@@ -391,7 +393,7 @@ impl Construction {
         crate::expr::forget_decimal(self, id);
         self.values[id.0] = value;
         if let Value::Number(value) = value {
-            self.defs[id.0] = Def::Number(value);
+            self.defs[id.0] = free_scalar(self.defs[id.0], value);
             self.set_animation_position(id, value);
         }
         true
@@ -414,6 +416,27 @@ impl Construction {
                     [Some(min), Some(max)]
                 }),
         }
+    }
+
+    /// The endpoints of the slider `id` that read no object, with their
+    /// values: a number, or an unnamed expression such as `0°` or `pi`
+    /// (`SliderModel`: `!isLabelSet() && isIndependent()`).
+    pub fn slider_constant_bounds(&self, id: Id) -> [Option<f64>; 2] {
+        let Some(bounds) = self.saved_slider_bounds.get(&id) else {
+            return self.slider_literal_bounds(id);
+        };
+        bounds.map(|bound| match bound? {
+            Bound::Literal(value) => Some(value),
+            Bound::Object(object) | Bound::Passive(object)
+                if self.label(object).starts_with('\0') && self.reads(object).is_empty() =>
+            {
+                match self.value(object) {
+                    Value::Number(value) => Some(value),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
     }
 
     /// `GeoNumeric.extendMinMax` with `setMaxFrom` and `setMinFrom`: a value
@@ -538,6 +561,15 @@ impl Construction {
     }
 }
 
+/// The free number or angle `def` with the value `value`: a slider of an
+/// angle stays an angle when its interval moves its value.
+fn free_scalar(def: Def, value: f64) -> Def {
+    match def {
+        Def::Angle(_) => Def::Angle(value),
+        _ => Def::Number(value),
+    }
+}
+
 fn bound_parents(bounds: [Option<Bound>; 2]) -> impl Iterator<Item = Id> {
     bounds.into_iter().flatten().filter_map(Bound::dependency)
 }
@@ -621,5 +653,37 @@ mod tests {
         c.set_number(a, 7.0).unwrap();
         assert_eq!(c.value(a), Value::Number(3.0));
         assert_eq!(c.value(d), Value::Number(6.0));
+    }
+
+    /// `Slider(0°, 180°)` makes an angle (`CmdSlider`), whose endpoints keep
+    /// their degrees; an endpoint that moves its value leaves it an angle.
+    #[test]
+    fn a_slider_of_angles_is_an_angle_and_stays_one() {
+        use crate::{Def, Kind};
+        let mut c = script::load(
+            "m = 3
+α = Slider(0°, m, 15°)
+β = 2α",
+        )
+        .unwrap();
+        let alpha = c.id("α").unwrap();
+        assert_eq!(c.kind(alpha), Kind::Angle);
+        assert_eq!(
+            c.slider_bound_sources(alpha),
+            [Some("0°".into()), Some("m".into())]
+        );
+        assert_eq!(c.slider_constant_bounds(alpha), [Some(0.0), None]);
+        assert_eq!(c.slider_animation_options(alpha)[0], Some("15°"));
+        let style = c.slider_style(alpha);
+        assert_eq!((style.width, style.fixed), (180.0, true));
+        c.set_number(alpha, 2.5).unwrap();
+        script::exec(&mut c, "m = 1").unwrap();
+        assert_eq!(c.value(alpha), Value::Number(1.0));
+        assert!(matches!(c.def(alpha), Def::Angle(_)));
+        assert_eq!(c.kind(alpha), Kind::Angle);
+        assert_eq!(c.value(c.id("β").unwrap()), Value::Number(2.0));
+        // a number slider takes no angle increment of its own
+        let c = script::load("a = Slider(0, 5)").unwrap();
+        assert_eq!(c.kind(c.id("a").unwrap()), Kind::Number);
     }
 }

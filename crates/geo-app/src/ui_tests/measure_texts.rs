@@ -61,6 +61,27 @@ fn a_new_slope_shows_its_name_and_value() {
     assert_eq!(wb.definition("m"), Some("Slope(a)"));
     assert_eq!(label_of(&h, "m").1, Some(1));
     assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    // the canvas draws its triangle (`DrawSlope`): from where the line meets
+    // the y-axis, one unit to the right and the slope up
+    h.run();
+    let corners = [world(0.0, 1.0), world(1.0, 1.0), world(1.0, 1.5)];
+    let drawn = h
+        .output()
+        .shapes
+        .iter()
+        .any(|clipped| match &clipped.shape {
+            egui::Shape::Path(path) => {
+                path.closed
+                    && path.points.len() == 3
+                    && path
+                        .points
+                        .iter()
+                        .zip(&corners)
+                        .all(|(p, q)| p.distance(*q) < 1.0)
+            }
+            _ => false,
+        });
+    assert!(drawn, "no slope triangle at {corners:?}");
 }
 
 #[test]

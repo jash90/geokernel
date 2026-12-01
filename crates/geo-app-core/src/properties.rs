@@ -309,6 +309,24 @@ pub fn file_tag<'a>(
     file_tags(c, saved, id).attr(name, key)
 }
 
+/// Whether the properties show the slider tab of `id`: a free number or a
+/// free angle installed as a slider (`SliderModel.isValidAt`: an
+/// independent `GeoNumeric`, which a `GeoAngle` is).
+pub fn is_slider(c: &Construction, id: Id) -> bool {
+    c.slider_default_slot(id).is_some()
+        && matches!(
+            (c.kind(id), c.def(id)),
+            (Kind::Number, Def::Number(_)) | (Kind::Angle, Def::Angle(_))
+        )
+}
+
+/// Whether `id` is an angle slider, whose interval and increment the
+/// slider tab shows in degrees (`SliderModel`, `AnimationStepModel`:
+/// `formatAngle`).
+pub fn is_angle_slider(c: &Construction, id: Id) -> bool {
+    c.kind(id) == Kind::Angle && is_slider(c, id)
+}
+
 impl Field {
     /// The views the object belongs to (`ViewLocationModel`).
     pub fn is_location(self) -> bool {
@@ -318,6 +336,10 @@ impl Field {
     pub fn input_for(self, c: &Construction, id: Id) -> Input {
         if self == Self::Thickness && c.has_slider_bounds(id) {
             return Number(-f64::MAX, 127.5);
+        }
+        // the increment of an angle is typed with its unit, `5°`
+        if self == Self::SliderStep && is_angle_slider(c, id) {
+            return Text;
         }
         self.input()
     }
@@ -350,9 +372,7 @@ impl Field {
         use Field::*;
         use Kind as K;
         let kind = c.kind(id);
-        let slider = kind == K::Number
-            && c.slider_default_slot(id).is_some()
-            && matches!(c.def(id), Def::Number(_));
+        let slider = is_slider(c, id);
         let checkbox = kind == K::Boolean && matches!(c.def(id), Def::Boolean(_));
         let text = kind == K::Text;
         let control = matches!(kind, K::InputBox | K::Button);

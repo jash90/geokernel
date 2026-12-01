@@ -3300,6 +3300,11 @@ pub(crate) fn constant_number(c: &Construction, text: &str) -> Option<(f64, bool
     finite_scalar(c, parsed)
 }
 
+/// Whether `text` is an angle expression (`30°`, `α + 1°`).
+pub(crate) fn is_angle_expression(c: &Construction, text: &str) -> bool {
+    parse::parse(c, text).is_ok_and(|parsed| parsed.tys[parsed.root as usize] == Ty::Num(1))
+}
+
 /// Evaluates the input of a numeric tool dialog against the current
 /// construction without creating objects. An angle result is in radians.
 pub fn dialog_number(c: &Construction, text: &str) -> Option<(f64, bool)> {

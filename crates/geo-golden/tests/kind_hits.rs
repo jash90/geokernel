@@ -16,24 +16,26 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 /// Cases whose recorded hits the kernel does not reproduce yet, with why.
-const OPEN: &[(&str, &str)] = &[(
-    "kindhits-number-003",
-    "the recorded track of `Slider(0, 10, 1)` lies about 6 px right of and 8 px below \
+const OPEN: &[(&str, &str)] = &[
+    (
+        "kindhits-number-003",
+        "the recorded track of `Slider(0, 10, 1)` lies about 6 px right of and 8 px below \
          the (30, 50) of `GeoNumeric.initScreenLocation` that the kernel uses",
-)];
+    ),
+    (
+        "kindhits-angle-001",
+        "the recorded track of `Slider(0°, 180°, 1°)` lies about 6 px right of and 8 px below \
+         the (30, 50) of `GeoNumeric.initScreenLocation` that the kernel uses, as the track \
+         of kindhits-number-003 does",
+    ),
+];
 
 /// Cases whose script the kernel refuses, with why; the other tests skip
 /// them.
-const UNBUILT: &[(&str, &str)] = &[
-    (
-        "kindhits-angle-001",
-        "the kernel's `Slider` takes no angles (DIFFERENCES.md, control and media commands)",
-    ),
-    (
-        "kindhits-implicit-004",
-        "the kernel's implicit curves are polynomials (`GeoImplicitCurve` of other functions)",
-    ),
-];
+const UNBUILT: &[(&str, &str)] = &[(
+    "kindhits-implicit-004",
+    "the kernel's implicit curves are polynomials (`GeoImplicitCurve` of other functions)",
+)];
 
 fn unbuilt(case: &Value) -> bool {
     UNBUILT.iter().any(|(id, _)| case["id"] == *id)
