@@ -24,6 +24,7 @@ mod set_coords;
 mod set_value;
 mod start_animation;
 mod style;
+mod tool_image;
 mod turtle;
 mod update_construction;
 mod view;
@@ -120,6 +121,9 @@ pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), Stri
         return Some(result);
     }
     if let Some(result) = turtle::construct(w, label, name, &args) {
+        return Some(result);
+    }
+    if let Some(result) = tool_image::construct(w, label, name, &args) {
         return Some(result);
     }
     copy_free_object::construct(w, line)

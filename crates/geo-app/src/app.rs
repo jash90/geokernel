@@ -132,6 +132,7 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
         || app.tool.control_request().is_some()
         || app.image_request.is_some()
         || app.animation_export.is_some()
+        || app.tool_dialog.is_some()
         || app.save_path.is_some()
     {
         return;
@@ -263,6 +264,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     control_dialog(app, &ctx);
     save_dialog(app, &ctx);
     crate::gif_export::dialog(app, &ctx);
+    crate::tool_dialog::show(app, &ctx);
     image_dialog(app, &ctx);
     function_inspector(app, &ctx);
     crate::properties::show(app, ui);
@@ -545,7 +547,7 @@ fn number_dialog(app: &mut App, ctx: &egui::Context) {
     let mut answer: Option<Option<f64>> = None;
     let modal = egui::Modal::new(egui::Id::unique("number_dialog")).show(ctx, |ui| {
         ui.set_width(300.0);
-        ui.heading(request.title);
+        ui.heading(app.tool.custom().map_or(request.title, |tool| &tool.name));
         ui.add_space(8.0);
         let prompt = ui.label(request.prompt);
         let field = ui.add(

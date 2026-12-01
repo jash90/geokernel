@@ -116,11 +116,12 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
     let (src, hidden, conditions, assets, label_offsets) =
         if geo_import::looks_like_construction(&bytes) {
             let imported = import_file(path, &bytes)?;
+            let assets = imported.assets();
             (
                 imported.script.join("\n"),
                 imported.hidden,
                 imported.conditions,
-                imported.image_assets,
+                assets,
                 imported.label_offsets,
             )
         } else {

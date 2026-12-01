@@ -41,6 +41,7 @@ use geo_import::SpreadsheetTrace;
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::kernel::control::{decode_text, encode_text, visibility_boolean};
 use geo_kernel::kernel::text::TextPosition;
+use geo_kernel::kernel::tools::{Tool, Tools};
 use geo_kernel::kernel::{Construction, Def, EquationForm, Id, Kind, Value};
 use geo_kernel::script::equation::{parse_style, Style as EquationStyle};
 use geo_kernel::script::saved::{self, mark_inline_arguments, Property, INLINE_ARGUMENTS};
@@ -544,6 +545,11 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             label: name(label),
             allowed: *allowed,
         },
+        Property::PathPoint { label, x, y } => Property::PathPoint {
+            label: name(label),
+            x: *x,
+            y: *y,
+        },
         Property::RegularVertex { label, x, y } => Property::RegularVertex {
             label: name(label),
             x: *x,
@@ -682,6 +688,12 @@ fn definition_outputs<'a>(
         .chain(outputs(c, from).filter(|&id| !c.is_blank_cell(id)))
 }
 
+/// Adds the tool a line of a saved script has.
+fn load_tool(c: &mut Construction, line: &str) -> Option<Result<(), String>> {
+    let tool = Tool::parse(line.trim())?;
+    Some(tool.and_then(|tool| c.add_tool(Arc::new(tool))))
+}
+
 pub(crate) fn is_internal(c: &Construction, id: Id) -> bool {
     is_internal_label(c.label(id))
 }
@@ -778,6 +790,8 @@ pub struct Log {
     removed: BTreeSet<String>,
     /// The objects traced to the sheet.
     pub(crate) traces: Arc<BTreeMap<String, SpreadsheetTrace>>,
+    /// The custom tools the lines may run; undo does not change them.
+    pub(crate) tools: Tools,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1696,6 +1710,7 @@ impl Log {
             conditions: Arc::new(conditions),
             protocol: self.protocol.renamed(from, to),
             removed: self.removed.iter().map(|l| name(l)).collect(),
+            tools: self.tools.clone(),
             traces: Arc::new(
                 self.traces
                     .iter()
@@ -1735,7 +1750,11 @@ impl Log {
         previous: Option<&Construction>,
     ) -> Result<(Construction, Log), String> {
         let mut c = Construction::new();
-        let mut kept = Log::default();
+        c.set_tools(self.tools.clone());
+        let mut kept = Log {
+            tools: self.tools.clone(),
+            ..Log::default()
+        };
         let mut gone = self.removed.clone();
         // The journal gives every label a slot takes; the freed labels
         // follow the edits again. A deletion leaves freeing to the next
@@ -2011,6 +2030,7 @@ impl Log {
             protocol: self.protocol.clone(),
             removed: self.removed.clone(),
             traces: self.traces.clone(),
+            tools: self.tools.clone(),
         }
     }
 
@@ -2022,7 +2042,11 @@ impl Log {
         previous: &Construction,
     ) -> Result<(Construction, Log), String> {
         let mut c = Construction::new();
-        let mut kept = Log::default();
+        c.set_tools(self.tools.clone());
+        let mut kept = Log {
+            tools: self.tools.clone(),
+            ..Log::default()
+        };
         let mut gone = self.removed.clone();
         // The journal gives every label a slot takes; the freed labels
         // follow the edits again. A deletion leaves freeing to the next
@@ -2208,6 +2232,7 @@ impl Log {
             protocol: self.protocol.clone(),
             removed: self.removed.clone(),
             traces: self.traces.clone(),
+            tools: self.tools.clone(),
         }
     }
 
@@ -2237,6 +2262,38 @@ impl Log {
         }
     }
 
+    /// The journal with the tools of `tools`: undo does not bring back the
+    /// tools of a state, and a call names its tool as it is called now.
+    pub(crate) fn with_tools(mut self, tools: &Tools) -> Log {
+        if Arc::ptr_eq(&self.tools, tools) {
+            return self;
+        }
+        let old = std::mem::replace(&mut self.tools, tools.clone());
+        for tool in old.iter() {
+            let renamed = tools.iter().find(|new| new.uid == tool.uid);
+            if let Some(new) = renamed.filter(|new| new.command != tool.command) {
+                self.rename_calls(&tool.command, &new.command);
+            }
+        }
+        self
+    }
+
+    fn rename_calls(&mut self, from: &str, to: &str) {
+        let mut ops = Chain::default();
+        for op in self.ops.items() {
+            let mut op = op.clone();
+            if let Op::Define(entry) = &mut op {
+                if let Some(line) =
+                    geo_kernel::script::tools::with_calls_renamed(&entry.line, from, to)
+                {
+                    entry.line = line;
+                }
+            }
+            ops.push(op);
+        }
+        self.ops = ops;
+    }
+
     /// The journal as a script that `load` reads back into the same
     /// construction and an equal log: every definition line and every move
     /// in their order, then the hidden objects. Numbers are written with
@@ -2257,6 +2314,9 @@ impl Log {
     fn write_script(&self, labels: bool) -> String {
         use std::fmt::Write;
         let mut out = String::new();
+        for tool in self.tools.iter() {
+            let _ = writeln!(out, "{tool}");
+        }
         for op in self.ops.items() {
             // Writing to a `String` cannot fail.
             let _ = match op {
@@ -2493,6 +2553,17 @@ impl Log {
         let defer_until = kept_labels_end(src);
         for (i, raw) in src.lines().enumerate() {
             groups.set_deferred(i < defer_until);
+            if let Some(tool) = load_tool(&mut c, raw) {
+                if let Err(reason) = tool {
+                    rejected.push(Rejected {
+                        line: i + 1,
+                        text: "$tool(…)".into(),
+                        reason,
+                        dependent: false,
+                    });
+                }
+                continue;
+            }
             if let Some(asset) = saved::load_image_asset(&mut c, raw) {
                 match asset {
                     Ok(asset) => log.record_asset(asset),
@@ -2600,6 +2671,7 @@ impl Log {
             log.reset_inequality_helpers(&mut c);
         }
         log.prune_image_assets(&mut c);
+        log.tools = c.tools().clone();
         Ok((c, log, rejected))
     }
 
@@ -2675,7 +2747,9 @@ impl Log {
         let mut log = Log::default();
         for asset in assets {
             asset.apply(&mut c)?;
-            log.record_asset(Some(asset.clone()));
+            if !matches!(asset, Property::Tool(_)) {
+                log.record_asset(Some(asset.clone()));
+            }
         }
         let mut groups = BoundaryOutputs::for_script(src);
         let mut reset_budget = ResetBudget::new();
@@ -2686,6 +2760,10 @@ impl Log {
         for (i, raw) in src.lines().enumerate() {
             groups.set_deferred(i < defer_until);
             let at = |e: String| format!("line {}: {e}", i + 1);
+            if let Some(tool) = load_tool(&mut c, raw) {
+                tool.map_err(at)?;
+                continue;
+            }
             if let Some(asset) = saved::load_image_asset(&mut c, raw) {
                 log.record_asset(asset.map_err(at)?);
                 continue;
@@ -2734,6 +2812,7 @@ impl Log {
             }
         }
         log.prune_image_assets(&mut c);
+        log.tools = c.tools().clone();
         Ok((c, log))
     }
 }

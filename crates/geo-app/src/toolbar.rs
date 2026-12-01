@@ -51,7 +51,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     // scroll sideways when they do not fit beside the buttons at the right;
     // otherwise (always on the desktop) they are laid out straight into the
     // bar, as they always were.
-    let strip = FIRST_LEFT + app.metrics.toolbar_pitch * GROUPS.len() as f32;
+    let custom = usize::from(crate::tool_dialog::in_toolbar(app).next().is_some());
+    let strip = FIRST_LEFT + app.metrics.toolbar_pitch * (GROUPS.len() + custom) as f32;
     let room = bar.width() - RIGHT_BUTTONS;
     if app.metrics.portrait_below > 0.0 && strip > room && room > 0.0 {
         let area = Rect::from_min_size(bar.min, vec2(room, bar.height()));
@@ -141,6 +142,7 @@ fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
             dropdown(app, &response, group);
         }
     }
+    crate::tool_dialog::toolbar_button(app, ui, button_rect(bar, GROUPS.len(), &app.metrics));
 }
 
 /// The list of a group's tools under its button.
@@ -222,6 +224,7 @@ fn main_menu(app: &mut App, button: &Response) {
                 ui.close();
             }
         });
+        ui.menu_button("Narzędzia", |ui| crate::tool_dialog::menu(app, ui));
         ui.menu_button(text::label(Label::Edit), |ui| {
             crate::shortcuts::edit_menu(app, ui)
         });

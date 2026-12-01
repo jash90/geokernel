@@ -215,6 +215,7 @@ fn move_property(
         | Property::OutlyingIntersections { label, .. }
         | Property::RegularVertex { label, .. }
         | Property::TurtleCoords { label, .. }
+        | Property::PathPoint { label, .. }
         | Property::SliderLabel { label, .. }
         | Property::SliderIncrement { label, .. }
         | Property::SliderStyle { label, .. }
@@ -223,6 +224,7 @@ fn move_property(
         | Property::ObjectScripts { label, .. }
         | Property::SliderRandom { label, .. } => move_label(label, to),
         Property::ImageAsset { .. }
+        | Property::Tool(_)
         | Property::NumberRounding(_)
         | Property::ResetCircleRecords
         | Property::ResetArcRecords

@@ -48,6 +48,9 @@ impl Workbench {
             .then(|| styles.style(defaults::POLYGON))
             .flatten();
         for id in ids {
+            if self.style_tool_output(id, layer) {
+                continue;
+            }
             if plain && self.construction.kind(id) != Kind::Function {
                 continue;
             }

@@ -5,7 +5,7 @@
 use crate::describe;
 use crate::history::History;
 use crate::interact::TextMove;
-use crate::labels::{next_label, next_numbered};
+use crate::labels::{next_greek, next_label, next_numbered, polygon_label};
 use crate::scriptlog::{exec_definition, normalize, Log, Setting};
 use crate::snap::check_decimal_fraction;
 use crate::style::{ImportedStyles, Palette, Sides};
@@ -469,6 +469,9 @@ impl Workbench {
         {
             return line;
         }
+        if geo_kernel::script::tools::is_call(&self.construction, &line) {
+            return self.with_tool_labels(line);
+        }
         let shape = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
             let id = exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()??;
             let id = scratch.id("Probe_").unwrap_or(id);
@@ -483,6 +486,46 @@ impl Workbench {
             None => next_label(Kind::Line, is_taken),
         };
         format!("{label} = {line}")
+    }
+
+    /// `with_label` for a call of a tool with several outputs.
+    pub(crate) fn with_tool_labels(&self, line: String) -> String {
+        let outputs = self.log.rebuild().ok().and_then(|(mut scratch, _)| {
+            let from = scratch.len();
+            exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()?;
+            let first = scratch
+                .ids_from(from)
+                .find(|&id| !crate::scriptlog::is_internal(&scratch, id))?;
+            let shapes = scratch.tool_outputs(first)?.iter().map(|&id| {
+                let matrix = scratch.elements(id).is_some_and(|list| list.is_matrix());
+                (scratch.kind(id), matrix, scratch.vertices(id).count())
+            });
+            Some(shapes.collect::<Vec<_>>())
+        });
+        let mut labels: Vec<String> = Vec::new();
+        for shape in outputs.unwrap_or_default() {
+            let is_taken = |label: &str| {
+                self.construction.id(label).is_some() || labels.iter().any(|taken| taken == label)
+            };
+            labels.push(match shape {
+                (Kind::List, true, _) => next_numbered("m", is_taken),
+                (Kind::Polygon, _, vertices) => polygon_label(vertices, is_taken),
+                (Kind::Angle, ..) => next_greek(is_taken),
+                (kind, ..) => next_label(kind, is_taken),
+            });
+        }
+        if let [label] = labels.as_slice() {
+            return format!("{label} = {line}");
+        }
+        if labels.is_empty() {
+            return format!(
+                "{} = {line}",
+                next_label(Kind::Line, |label| {
+                    self.construction.id(label).is_some()
+                })
+            );
+        }
+        format!("{{{}}} = {line}", labels.join(", "))
     }
 
     /// Runs several script lines as one undo step. If one fails, nothing of
@@ -1053,7 +1096,8 @@ impl Workbench {
         if next.view_only || next.cas_only {
             self.notice = None;
         } else {
-            self.restore_state(next.log, true, Some(next.file_object_styles))?;
+            let log = next.log.with_tools(&self.log.tools);
+            self.restore_state(log, true, Some(next.file_object_styles))?;
         }
         self.cas = next.cas;
         self.restore_options(next.options);
@@ -1759,6 +1803,7 @@ impl Workbench {
 #[cfg(test)]
 mod animation_tests;
 pub mod clipboard;
+mod customtools;
 mod defaults;
 #[cfg(test)]
 mod defaults_tests;

@@ -268,6 +268,8 @@ pub struct App {
     pub key_run: Option<(usize, usize)>,
     /// The dialog that exports an animated GIF.
     pub animation_export: Option<crate::animation_export::Dialog>,
+    /// The dialog that makes or manages custom tools.
+    pub tool_dialog: Option<crate::tool_dialog::Dialog>,
     /// Where the labels were painted in the last frame, in the area's
     /// coordinates and painting order (the buffer is reused).
     pub label_rects: RefCell<Vec<(Id, Rect)>>,
@@ -447,6 +449,7 @@ impl App {
             was_typing: false,
             key_run: None,
             animation_export: None,
+            tool_dialog: None,
             label_rects: RefCell::new(Vec::new()),
             text_rects: RefCell::new(Vec::new()),
             input_box_rects: Vec::new(),
@@ -632,13 +635,21 @@ impl App {
     pub fn select_tool(&mut self, tool: Tool) {
         self.reset_tool();
         self.property_selection.clear();
-        self.tool.set_tool(tool);
+        match tool {
+            Tool::Custom(uid) => match self.wb.custom_tool_by_uid(uid) {
+                Some(custom) => self.tool.set_custom(custom),
+                None => self.tool.set_tool(Tool::Move),
+            },
+            tool => self.tool.set_tool(tool),
+        }
         if tool == Tool::ShowHideLabel {
             if let Some(id) = self.wb.selected.take() {
                 self.wb.toggle_label_in_mode(id);
             }
         }
-        self.group_tools[tool.group()] = tool;
+        if !matches!(tool, Tool::Custom(_)) {
+            self.group_tools[tool.group()] = tool;
+        }
         self.tool_error = None;
     }
 
@@ -704,7 +715,10 @@ impl App {
     /// Reads the numeric dialog in its displayed units.
     pub fn tool_number_value(&self) -> Option<f64> {
         let tool = self.tool.tool();
-        if !matches!(tool, Tool::AngleFixed | Tool::SegmentFixed) {
+        if !matches!(
+            tool,
+            Tool::AngleFixed | Tool::SegmentFixed | Tool::Custom(_)
+        ) {
             return parse_number(&self.number_text);
         }
         if self.number_text.len() > 4096 {
@@ -715,7 +729,8 @@ impl App {
         }
         let (number, angle) =
             geo_kernel::expr::dialog_number(self.wb.construction(), &self.number_text)?;
-        Some(if angle && tool == Tool::AngleFixed {
+        let degrees = self.tool.asking().is_some_and(|request| request.degrees);
+        Some(if angle && degrees {
             number.to_degrees()
         } else {
             number
@@ -815,6 +830,22 @@ impl App {
                     self.reset_tool();
                 }
             },
+            Outcome::Run(lines) if self.tool.custom().is_some() => {
+                let lines: Vec<String> = lines
+                    .into_iter()
+                    .map(|line| self.wb.with_tool_labels(line))
+                    .collect();
+                match self.wb.run_tool_lines(&lines) {
+                    Ok(()) => {
+                        self.tool_error = None;
+                        self.select_only(None);
+                    }
+                    Err(e) => {
+                        self.tool_error = Some(errors::polish(&e));
+                        self.reset_tool();
+                    }
+                }
+            }
             Outcome::Run(lines) => match self.wb.run_tool_lines(&lines) {
                 Ok(()) => {
                     self.tool_error = None;

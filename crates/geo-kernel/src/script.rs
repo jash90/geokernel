@@ -69,6 +69,8 @@ use crate::kernel::locus::LocusDef;
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 use std::fmt;
 
+use saved::Property;
+
 pub use intersect::growth::{
     boundary_slot_owner, can_grow, first_slot_owner, free_label_for, growth_owner,
     restore_boundary_labels, BoundaryOutputs,
@@ -133,6 +135,7 @@ pub mod equation;
 pub mod image;
 pub mod saved;
 pub mod text;
+pub mod tools;
 
 /// Runs one line. An assignment returns its first output and a bare label
 /// returns the existing object. Directives with no output return `Ok(None)`.
@@ -333,6 +336,14 @@ fn define_assignment(
             return Err(format!("`{f}` is not a valid object name"));
         }
         check_label(f)?;
+        if !of_y && tools::is_call(c, rhs) {
+            return define_after_label(c, f, rhs);
+        }
+        if let Some(result) =
+            tools::define(c, f, rhs, |c, rhs| define_assignment(c, name, rhs, colon))
+        {
+            return result;
+        }
         // `g(x) = SlowPlot(f)` is a function of its own making
         if !of_y {
             if let Some(("SlowPlot", args)) = split_call(rhs.trim()) {
@@ -515,6 +526,9 @@ pub(crate) fn define_after_label(
     name: &str,
     rhs: &str,
 ) -> Result<Option<Id>, String> {
+    if let Some(result) = tools::define(c, name, rhs, |c, rhs| define_after_label(c, name, rhs)) {
+        return result;
+    }
     if let Some((command, _)) = split_call(rhs) {
         if ConicPartDef::reader_name(command).is_some() && c.id(command).is_some() {
             return crate::expr::define(c, name, rhs, is_vector_label(name)).map(Some);
@@ -3134,6 +3148,9 @@ fn exec_labelled(c: &mut Construction, line: &str) -> Result<Option<Id>, String>
         .strip_prefix('=')
         .ok_or("expected `=` after the output labels")?
         .trim();
+    if let Some(result) = tools::define_slots(c, &slots, rhs) {
+        return result;
+    }
     let work_start = crate::expr::work_done();
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);

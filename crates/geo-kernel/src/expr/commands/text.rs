@@ -164,7 +164,7 @@ fn parse_name(p: &mut Parser<'_>) -> Result<Option<u32>, String> {
     match args[..] {
         [arg] => match p.nodes[arg as usize] {
             Node::Obj(id) => {
-                let label = p.label(id).to_owned();
+                let label = p.name_in_tool(id).unwrap_or(p.label(id)).to_owned();
                 if label.starts_with('\0') {
                     return Err("`Name` needs an object with a label".into());
                 }
