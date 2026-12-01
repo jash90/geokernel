@@ -376,7 +376,10 @@ impl Construction {
 
     /// Records the box of the drawable of a text with a corner, as
     /// `DrawText.update` does. An undefined text leaves it where it was, at
-    /// the pixel origin and empty when the text was never drawn.
+    /// the pixel origin and empty when the text was never drawn. A text
+    /// without a corner keeps the box it was added with
+    /// (`DrawText.needsBoundingBoxUpdate`), also for a corner that is made
+    /// once the text is undefined (`openforms-textanchor-002`).
     pub(super) fn place_text(&mut self, id: Id) {
         if let Some(drawn) = self.text_box(id) {
             self.text_boxes.insert(id.0, drawn);
