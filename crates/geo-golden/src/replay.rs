@@ -192,7 +192,8 @@ fn replay_document(case: &Case) -> CaseOutcome {
             Step::ReloadGgb => document
                 .export_ggb(None)
                 .map_err(|error| error.to_string())
-                .and_then(|bytes| document.load_for_export(&bytes, "roundtrip.ggb")),
+                .and_then(|bytes| document.load_for_export(&bytes, "roundtrip.ggb"))
+                .map(|()| document.set_scripts_allowed(true)),
             Step::SliderAnimation { label, options } => {
                 check_slider_animation(&document, label, options)
             }
@@ -312,10 +313,38 @@ fn replay_document(case: &Case) -> CaseOutcome {
             }
             Step::Look { label, seen } => crate::look::check(&document, label.as_deref(), seen),
             Step::Animate { frames, fps } => {
+                // the harness steps a timer that was not started too
+                let started = document.construction().animation_running();
+                if !started {
+                    document.set_animation_running(true);
+                }
                 for _ in 0..*frames {
                     document.animate(fps.unwrap_or(30.0));
                 }
+                if !started {
+                    document.set_animation_running(false);
+                }
                 Ok(())
+            }
+            Step::Animation {
+                label,
+                mode: None,
+                speed: None,
+                step: None,
+                random: None,
+                seed: None,
+                playing: Some(playing),
+            } => {
+                let result = document
+                    .edit_property(
+                        std::slice::from_ref(label),
+                        geo_app_core::properties::Field::Animating,
+                        if *playing { "true" } else { "false" },
+                        None,
+                    )
+                    .map_err(|error| format!("animation of `{label}`: {error:?}"));
+                document.set_animation_running(true);
+                result
             }
             Step::Animation { .. } => Err("unexpected animation in a deletion case".into()),
         };
@@ -934,8 +963,13 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
         Step::Animation { .. } => animate_properties(c, step),
         Step::Animate { frames, fps } => {
             let fps = fps.unwrap_or(geo_kernel::kernel::animation::MAX_ANIMATION_FRAME_RATE);
+            let started = c.animation_running();
+            c.set_animation_running(true);
             for _ in 0..*frames {
                 c.animate(fps);
+            }
+            if !started {
+                c.set_animation_running(false);
             }
             Ok(None)
         }

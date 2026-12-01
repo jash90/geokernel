@@ -222,6 +222,8 @@ pub fn object_text(c: &Construction, id: Id) -> String {
         },
         Value::Function | Value::FunctionNVar => String::new(),
         Value::InputBox => c.input_box_text(id).into_owned(),
+        // `GeoButton.toValueString`
+        Value::Button => String::new(),
         Value::List { .. } => {
             let mut text = String::new();
             if let Some(list) = c.elements(id) {
@@ -232,6 +234,8 @@ pub fn object_text(c: &Construction, id: Id) -> String {
         }
         Value::Text => c.text(id).unwrap_or_default().to_owned(),
         // `GeoLocusStroke.toString` gives the label
+        // `DescriptionMode.DEFINITION`
+        _ if c.turtle(id).is_some() => "Turtle()".into(),
         Value::Image | Value::PenStroke { .. } => c.label(id).to_owned(),
         Value::Arc { length } => n2(length),
         Value::Sector { area } => n2(area),
@@ -345,6 +349,7 @@ pub fn is_known(v: &Value) -> bool {
             | Value::ImplicitCurve
             | Value::Text
             | Value::InputBox
+            | Value::Button
             | Value::List { .. }
             | Value::Image
             | Value::PieChart

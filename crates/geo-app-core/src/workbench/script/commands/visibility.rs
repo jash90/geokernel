@@ -93,6 +93,7 @@ fn set_visible_in_view(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         }
         w.put_in_view(id, graphics, shown);
         w.fire_update(&[id]);
+        w.turtle_shown(id, shown);
     }
     Ok(())
 }

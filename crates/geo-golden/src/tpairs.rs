@@ -215,6 +215,20 @@ fn object_template(c: &Construction, id: Id, template: &str) -> Option<String> {
             &|value| display_number(value, template),
         ));
     }
+    if let Some([keys, values]) = c.data_function_points(id) {
+        if template != "xml" {
+            return Some("DataFunction[x]".into());
+        }
+        let list = |cells: Vec<f64>| {
+            let cells: Vec<_> = cells.into_iter().map(ggb_double).collect();
+            cells.join(", ")
+        };
+        return Some(format!(
+            "DataFunction[{{{}}}, {{{}}},x]",
+            list(keys),
+            list(values)
+        ));
+    }
     if template == "xml" && c.kind(id) == Kind::Function {
         let marks = &c.chart(id)?.marks;
         if marks.len() >= 16_384 {

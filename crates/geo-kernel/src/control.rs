@@ -276,6 +276,10 @@ impl Default for InputBoxStyle {
 
 pub const MAX_INPUT_BOX_CHARS: usize = 256;
 
+/// The characters of a caption a button shows, and their size in pixels.
+pub const MAX_BUTTON_CHARS: usize = 128;
+pub const BUTTON_FONT_SIZE: f32 = 14.0;
+
 pub fn bounded_input_box_text(text: &str) -> &str {
     text.char_indices()
         .nth(MAX_INPUT_BOX_CHARS)
@@ -313,6 +317,34 @@ impl Construction {
             .filter(|caption| !caption.is_empty())
             .unwrap_or_else(|| self.label(id));
         bounded_input_box_text(caption)
+    }
+
+    /// What a button shows: the first line of its caption, else its name.
+    pub fn button_caption(&self, id: Id) -> &str {
+        let caption = self
+            .appearance(id)
+            .caption
+            .as_deref()
+            .or_else(|| self.control(id).map(|control| control.caption.as_str()))
+            .filter(|caption| !caption.is_empty())
+            .unwrap_or_else(|| self.label(id));
+        let line = caption.split('\n').next().unwrap_or_default();
+        line.char_indices()
+            .nth(MAX_BUTTON_CHARS)
+            .map_or(line, |(at, _)| &line[..at])
+    }
+
+    /// The place of a button in canvas pixels: its label offset
+    /// (`GeoButton.getScreenLocX`) and the size of its caption.
+    pub fn button_rect(&self, id: Id) -> [f64; 4] {
+        let [x, y] = self
+            .appearance(id)
+            .label_offset
+            .map(Option::unwrap_or_default);
+        let face = geo_latex::Face::default();
+        let width = geo_latex::plain_width(self.button_caption(id), BUTTON_FONT_SIZE, face);
+        let width = (f64::from(width) + 22.0).max(36.0);
+        [f64::from(x), f64::from(y), width, 28.0]
     }
 
     /// The preview used by the canvas, algebra panel and SVG.
@@ -573,6 +605,31 @@ impl Construction {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_button_takes_the_text_its_caption_has_now() {
+        let mut c = crate::script::load(
+            "n = 2\nt = \"Go\"\nb = Button()\nd = Button(\"Start, \\\"now\\\"\")\n\
+             e = Button(t)\nf = Button(\"n: \" + n)",
+        )
+        .unwrap();
+        let count = c.len();
+        let caption = |c: &crate::Construction, label: &str| {
+            let id = c.id(label).unwrap();
+            assert_eq!(c.kind(id), crate::Kind::Button);
+            c.control(id).unwrap().caption.clone()
+        };
+        let captions = ["b", "d", "e", "f"].map(|label| caption(&c, label));
+        assert_eq!(captions, ["", "Start, \"now\"", "Go", "n: 2"]);
+        assert_eq!(c.button_caption(c.id("b").unwrap()), "b");
+        assert_eq!(count, 6);
+        for line in ["g = Button(n)", "g = Button(1, 2)", "g = Button(missing)"] {
+            assert!(crate::script::exec(&mut c, line).is_err(), "{line}");
+            assert_eq!(c.len(), count);
+        }
+        let [x, y, width, height] = c.button_rect(c.id("b").unwrap());
+        assert_eq!([x, y, width, height], [0.0, 0.0, 36.0, 28.0]);
+    }
+
     #[test]
     fn a_small_explicit_slider_step_is_not_rounded_away() {
         let c = crate::script::load("a = Slider(0, 0.000000000001, 0.00000000000001)").unwrap();

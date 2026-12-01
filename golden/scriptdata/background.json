@@ -1,0 +1,920 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptdata-background-001",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(\"red\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-002",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(red)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-003",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(\"#80FF40\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              128,
+              255,
+              64
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-004",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(\"#8010FF40\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              16,
+              255,
+              64
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-005",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(t)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              0,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-006",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(n, 0, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              127,
+              0,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-007",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(2, -1, 0.2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              0,
+              51
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-008",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(\"#12\")", "reported": true, "message": "Command SetBackgroundColor:\u000aIllegal argument: Text \"#12\"\u000a\u000aSyntax:\u000aSetBackgroundColor( <Color> )\u000aSetBackgroundColor( <Object>, <Color> )\u000aSetBackgroundColor( <Red>, <Green>, <Blue> )\u000aSetBackgroundColor( <Object>, <Red>, <Green>, <Blue> )" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-009",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(A)", "reported": true, "message": "Command SetBackgroundColor:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aSetBackgroundColor( <Color> )\u000aSetBackgroundColor( <Object>, <Color> )\u000aSetBackgroundColor( <Red>, <Green>, <Blue> )\u000aSetBackgroundColor( <Object>, <Red>, <Green>, <Blue> )" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-010",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(A, 1, 1)", "reported": true, "message": "Command SetBackgroundColor:\u000aIllegal argument: Point A\u000a\u000aSyntax:\u000aSetBackgroundColor( <Color> )\u000aSetBackgroundColor( <Object>, <Color> )\u000aSetBackgroundColor( <Red>, <Green>, <Blue> )\u000aSetBackgroundColor( <Object>, <Red>, <Green>, <Blue> )" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-011",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "run", "line": "SetBackgroundColor(5)", "reported": true, "message": "Command SetBackgroundColor:\u000aIllegal argument: Number 5\u000a\u000aSyntax:\u000aSetBackgroundColor( <Color> )\u000aSetBackgroundColor( <Object>, <Color> )\u000aSetBackgroundColor( <Red>, <Green>, <Blue> )\u000aSetBackgroundColor( <Object>, <Red>, <Green>, <Blue> )" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-012",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "SetBackgroundColor(\"yellow\")\u000aSetValue(n, n + 1)\u000aSetBackgroundColor(0, n / 4, 1)" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              95,
+              255
+            ]
+          }
+        },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              95,
+              255
+            ]
+          }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              95,
+              255
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 1.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    },
+    {
+      "id": "scriptdata-background-013",
+      "group": "scriptdata",
+      "script": [
+        "A = (1, 2)",
+        "n = 0.5",
+        "t = \"blue\""
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "A", "event": "click", "text": "SetBackgroundColor(\"green\")" },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              255,
+              0
+            ]
+          }
+        },
+        { "action": "click", "label": "A", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              255,
+              0
+            ]
+          }
+        },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        { "action": "redo" },
+        {
+          "action": "look",
+          "fields": [
+            "background"
+          ],
+          "seen": {
+            "background": [
+              0,
+              255,
+              0
+            ]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 0.5 },
+          "t": { "type": "text", "defined": true, "text": "blue" }
+        }
+      ]
+    }
+  ]
+}

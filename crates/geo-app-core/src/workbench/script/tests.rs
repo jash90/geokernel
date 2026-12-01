@@ -1270,3 +1270,60 @@ fn a_long_animation_is_undone_and_saved() {
     assert!(wb.undo());
     assert_eq!(number(&wb, "n"), n);
 }
+
+#[test]
+fn a_turtle_keeps_its_path_until_the_construction_is_read_again() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1");
+    let steps = |wb: &Workbench, label: &str| {
+        let c = wb.construction();
+        c.turtle(c.id(label).unwrap()).unwrap().steps().len()
+    };
+    wb.run_command("T = Turtle()").unwrap();
+    wb.run_command("TurtleForward(T, 2)").unwrap();
+    let depth = wb.undo_depth();
+    // nothing that is saved changes
+    wb.run_command("TurtleLeft(T, pi / 2)").unwrap();
+    wb.run_command("TurtleUp(T)").unwrap();
+    wb.run_command("StartAnimation(T, false)").unwrap();
+    assert_eq!(wb.undo_depth(), depth);
+    let walked = steps(&wb, "T");
+    wb.run_command("Delete(a)").unwrap();
+    wb.run_command("Rename(T, \"U\")").unwrap();
+    assert_eq!(steps(&wb, "U"), walked);
+    let u = wb.construction().id("U").unwrap();
+    assert!(!wb.construction().animation(u).unwrap().playing);
+    assert!(wb.undo());
+    assert_eq!(steps(&wb, "T"), 5);
+    let t = wb.construction().id("T").unwrap();
+    assert_eq!(
+        wb.construction().value(t),
+        geo_kernel::Value::Point { x: 2.0, y: 0.0 }
+    );
+    assert!(wb.construction().animation(t).unwrap().playing);
+}
+
+#[test]
+fn a_turtle_script_stops_at_the_bounds() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "T = Turtle()\nB = (0, 0)");
+    wb.attach_script("B", "click", "Repeat(100000, \"TurtleLeft(T, 1)\")")
+        .unwrap();
+    wb.click("B", None).unwrap();
+    assert!(wb.notice.take().is_some());
+    let id = wb.construction().id("T").unwrap();
+    assert!(wb.construction().turtle(id).unwrap().steps().len() <= MAX_LINES + 5);
+    // one script that fills the path: the rest is reported and changes nothing
+    let full = geo_kernel::kernel::turtle::MAX_TURTLE_COMMANDS;
+    let mut error = None;
+    for _ in 0..full {
+        error = wb.run_command("TurtleUp(T)").err();
+        if error.is_some() {
+            break;
+        }
+    }
+    assert!(error.is_some_and(|e| e.contains("steps")));
+    assert!(wb.run_command("SetCoords(T, 1, 1)").is_err());
+    assert!(wb.run_command("U = Turtle()").is_ok());
+    assert!(wb.construction().turtle(id).unwrap().steps().len() <= full);
+}

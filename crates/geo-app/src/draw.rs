@@ -48,6 +48,7 @@ pub(crate) mod image;
 mod region;
 mod scan;
 mod text;
+mod turtle;
 
 /// What the picture needs besides the construction.
 pub struct Scene<'a> {
@@ -117,6 +118,8 @@ fn near_view(c: &Construction, id: Id, t: &ViewTransform, w: f64, h: f64) -> boo
         !any || (x1 >= -margin && x0 <= w + margin && y1 >= -margin && y0 <= h + margin)
     };
     match c.value(id) {
+        // its lines are cut at the view when they are drawn
+        Value::Point { .. } if c.turtle(id).is_some() => true,
         Value::Point { x, y } => near(&mut std::iter::once((x, y)), NEAR),
         Value::Segment { x1, y1, x2, y2 } => near(&mut [(x1, y1), (x2, y2)].into_iter(), NEAR),
         Value::Circle { cx, cy, r } => {
@@ -497,6 +500,12 @@ fn paint_layer<'c>(
             for path in drawn.paths() {
                 painter.add(Shape::line(path, glow));
             }
+            continue;
+        }
+        if let Some(turtle) = c.turtle(id) {
+            let alpha = if strong { 0.35 } else { 0.2 };
+            let glow = Stroke::new(8.0, scene.palette.color(id).egui().gamma_multiply(alpha));
+            turtle::paint_path(painter, rect, turtle, |x, y| t.world_to_screen(x, y), glow);
             continue;
         }
         if let Some(hl) = highlight::of_value(&c.value(id), t, w, h) {
@@ -1009,6 +1018,10 @@ fn paint_layer<'c>(
     let mut formulas = None;
     for &id in &ids {
         let value = c.value(id);
+        if let Some(turtle) = c.turtle(id) {
+            turtle::paint(painter, rect, turtle, screen);
+            continue;
+        }
         if let Value::Point { x, y } = value {
             if !(x.is_finite() && y.is_finite()) {
                 continue;

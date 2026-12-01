@@ -510,6 +510,13 @@ pub fn paint(painter: &Painter, tool: Tool, c: Pos2, half: f32) {
             );
             ink.line((-5.0, -3.0), (-5.0, 3.0));
         }
+        Tool::Button => {
+            ink.poly(
+                &[(-10.0, -6.0), (10.0, -6.0), (10.0, 6.0), (-10.0, 6.0)],
+                true,
+            );
+            ink.line((-5.0, 0.0), (5.0, 0.0));
+        }
         Tool::Checkbox => {
             ink.poly(&[(-8.0, -8.0), (8.0, -8.0), (8.0, 8.0), (-8.0, 8.0)], true);
             red.poly(&[(-4.0, 0.0), (-1.0, 3.0), (5.0, -4.0)], false);

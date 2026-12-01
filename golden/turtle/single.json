@@ -1,0 +1,861 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-single-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, 2.5)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                2.5,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.5, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.5, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-002",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, -2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                -2.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-003",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleBack(T, 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                -2.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-004",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleLeft(T, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "turn",
+                1.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 57.29577951308232,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-005",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleLeft(T, -1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "turn",
+                -1.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": -57.29577951308232,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-006",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleRight(T, 45°)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "turn",
+                -0.7853981633974483
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": -45.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-007",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleUp(T)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "pen",
+                false
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": false,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-008",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleDown(T)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "pen",
+                true
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-009",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, 0)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-010",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleLeft(T, 0)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "turn",
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-011",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetCoords(T, 2, 3)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                2.0,
+                3.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-single-012",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetCoords(T, 2, 3, 4)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                2.0,
+                3.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        }
+      ]
+    }
+  ]
+}

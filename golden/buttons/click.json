@@ -1,0 +1,240 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "buttons-click-001",
+      "group": "buttons",
+      "script": [
+        "n = 3",
+        "A = (1, n)",
+        "b = Button(\"More\")"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "b", "event": "click", "text": "SetValue(n, n + 1)\u000aSetCoords(b, 40, 50)" },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        { "action": "undo" },
+        { "action": "undo" },
+        { "action": "redo" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 5.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 4.0 },
+          "b": { "type": "button", "defined": true }
+        }
+      ]
+    },
+    {
+      "id": "buttons-click-002",
+      "group": "buttons",
+      "script": [
+        "T = Turtle()",
+        "b = Button(\"Walk\")",
+        "n = 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "b", "event": "click", "text": "TurtleForward(T, n)\u000aTurtleLeft(T, 90°)\u000aSetValue(n, n + 1)" },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_angle"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                1.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                1.0000000000000002,
+                2.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                -1.9999999999999998,
+                2.0000000000000004
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ]
+            ],
+            "turtle_angle": 270.0
+          }
+        },
+        { "action": "undo" }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": -1.9999999999999998, "y": 2.0000000000000004 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": -1.9999999999999998, "y": 2.0000000000000004 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+          "b": { "type": "button", "defined": true },
+          "n": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "buttons-click-003",
+      "group": "buttons",
+      "script": [
+        "check = true",
+        "b = Button(\"Hide\")",
+        "A = (1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "b", "event": "click", "text": "SetVisibleInView(A, 1, check)\u000aSetValue(check, false)" },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "A",
+          "fields": [
+            "in_view"
+          ],
+          "seen": { "in_view": true }
+        },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "A",
+          "fields": [
+            "in_view"
+          ],
+          "seen": { "in_view": false }
+        }
+      ],
+      "snapshots": [
+        {
+          "check": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "check": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "check": { "type": "boolean", "defined": true, "value": false },
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "check": { "type": "boolean", "defined": true, "value": false },
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "check": { "type": "boolean", "defined": true, "value": false },
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "check": { "type": "boolean", "defined": true, "value": false },
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        }
+      ]
+    }
+  ]
+}

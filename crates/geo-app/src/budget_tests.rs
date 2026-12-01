@@ -2021,3 +2021,33 @@ fn hatched_objects_fit_the_frame_budget() {
     assert!(zoomed.shapes <= hatched.shapes + objects, "{zoomed:?}");
     assert!(!zoomed.immediate, "{zoomed:?}");
 }
+
+#[test]
+fn a_long_turtle_path_fits_the_frame_budget() {
+    let mut w = Window::with("T = Turtle()\nU = Turtle()\n", String::new());
+    w.app.wb.set_scripts_allowed(true);
+    let script = "TurtleForward(T, 3)\nTurtleLeft(T, 2.5)\n".repeat(1000);
+    w.app.wb.attach_script("U", "click", &script).unwrap();
+    w.app.wb.click("U", None).unwrap();
+    w.app.wb.click("U", None).unwrap();
+    w.app.wb.set_animation_running(true);
+    for _ in 0..70_000 {
+        w.app.wb.animate(6.0);
+    }
+    w.app.wb.set_animation_running(false);
+    let id = w.app.wb.construction().id("T").unwrap();
+    let turtle = w.app.wb.construction().turtle(id).unwrap();
+    assert_eq!(turtle.completed(), turtle.steps().len());
+    assert!(turtle.completed() > 4000);
+    let frame = w.settled(20);
+    // one polyline, the animals, and a vertex or a few for each step
+    assert!(frame.shapes < 600, "{frame:?}");
+    assert!(frame.vertices < 60_000, "{frame:?}");
+    assert!(frame.allocs < 2_000, "{frame:?}");
+    // off the screen the path costs nothing
+    let mut camera = w.app.camera.unwrap();
+    camera.cx += 1e6;
+    w.app.camera = Some(camera);
+    let away = w.settled(20);
+    assert!(away.vertices + 3_000 < frame.vertices, "{away:?} {frame:?}");
+}

@@ -261,6 +261,7 @@ impl<const M: bool> Ctx<'_, M> {
                             d,
                             crate::algo::calculus::CalculusDef::Freehand { .. }
                                 | crate::algo::calculus::CalculusDef::EmptyData
+                                | crate::algo::calculus::CalculusDef::Data { .. }
                         ) {
                             return self.cas_slots(std::iter::empty::<Slot>());
                         }

@@ -1,0 +1,66 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-copies-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()",
+        "A = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, 2)", "reported": false, "message": null },
+        { "action": "run", "line": "C = T", "reported": false, "message": null },
+        { "action": "run", "line": "CopyFreeObject(T)", "reported": false, "message": null },
+        { "action": "run", "line": "P = CopyFreeObject(T)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(C, 1)", "reported": true, "message": "Command TurtleForward:\u000aIllegal argument: Point C\u000a\u000aSyntax:\u000aTurtleForward( <Turtle>, <Distance> )" },
+        { "action": "run", "line": "TurtleForward(T, 1)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": false }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": false }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": false }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": false },
+          "P": { "type": "point", "defined": false }
+        }
+      ]
+    }
+  ]
+}

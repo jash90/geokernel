@@ -1,0 +1,164 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "buttons-reload-001",
+      "group": "buttons",
+      "script": [
+        "n = 3",
+        "b = Button(\"More\")",
+        "c = Button()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "b", "event": "click", "text": "SetValue(n, n + 1)" },
+        { "action": "run", "line": "SetCoords(b, 120, 80)", "reported": false, "message": null },
+        { "action": "click", "label": "b", "reported": false, "message": null },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "More", "visible": true, "label_shown": true }
+        },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "", "visible": true, "label_shown": true }
+        },
+        { "action": "click", "label": "b", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "button", "defined": true },
+          "c": { "type": "button", "defined": true }
+        }
+      ]
+    },
+    {
+      "id": "buttons-reload-002",
+      "group": "buttons",
+      "script": [
+        "b = Button(\"More\")",
+        "A = (1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Delete(b)", "reported": false, "message": null },
+        { "action": "undo" },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "More", "visible": true, "label_shown": true }
+        },
+        { "action": "run", "line": "Rename(b, \"go\")", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "go",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "More", "visible": true, "label_shown": true }
+        },
+        { "action": "reload_ggb" },
+        {
+          "action": "look",
+          "label": "go",
+          "fields": [
+            "caption",
+            "visible",
+            "label_shown"
+          ],
+          "seen": { "caption": "More", "visible": true, "label_shown": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "button", "defined": true },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "b": { "type": "button", "defined": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "go": { "type": "button", "defined": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "go": { "type": "button", "defined": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "go": { "type": "button", "defined": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "go": { "type": "button", "defined": true }
+        }
+      ]
+    }
+  ]
+}

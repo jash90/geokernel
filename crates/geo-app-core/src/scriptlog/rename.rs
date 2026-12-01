@@ -214,6 +214,7 @@ fn move_property(
         | Property::ClosestCircleAngle { label, .. }
         | Property::OutlyingIntersections { label, .. }
         | Property::RegularVertex { label, .. }
+        | Property::TurtleCoords { label, .. }
         | Property::SliderLabel { label, .. }
         | Property::SliderIncrement { label, .. }
         | Property::SliderStyle { label, .. }

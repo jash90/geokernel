@@ -288,6 +288,10 @@ impl<const M: bool> Ctx<'_, M> {
             return format::list_value(self, i, latex).unwrap_or_else(|| "?".into());
         }
         if let Node::Obj(id) | Node::FunctionObject(id) = self.node(i) {
+            // `GeoTurtle.toValueString` gives a null
+            if self.c.turtle(id).is_some() {
+                return "null".into();
+            }
             let v = self.c.value(id);
             if !matches!(v, Value::Number(_) | Value::Undefined) {
                 return format::object_value(self, id, latex).unwrap_or_else(|| "?".into());

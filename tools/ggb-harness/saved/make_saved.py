@@ -936,6 +936,20 @@ case("export-point-increment-sum-shadow", [], [load_xml(
     '<incrementY val="Sum[L]"/></element>'
 )])
 
+# A turtle that moved, with a colour, speed and scripts of its own: the file has
+# the place of the turtle and not its path.
+case("turtle", ["a = 2", "T = Turtle()", "U = Turtle()", "TurtleForward(T, a)",
+                "TurtleLeft(T, 90°)", "TurtleForward(T, 1.5)"],
+     [{"action": "style", "label": "T", "color": [10, 200, 40], "layer": 2,
+       "caption": "walker", "label_visible": True},
+      {"action": "click_script", "label": "T", "text": "TurtleForward(T, a)"},
+      {"action": "style", "label": "U", "fixed": True}])
+
+# Data functions are expressions of a file.
+case("datafunction", ["l = {1, 2, 4, 7}", "m = {3, 5, 1, 2}", "f = DataFunction(l, m)", "a = f(3)",
+                      "g = DataFunction({0, 1}, {2, 3})", "h = DataFunction(l, m, 2 x)", "b = h(1.5)",
+                      "e = DataFunction()"], [])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

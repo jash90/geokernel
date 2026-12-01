@@ -445,6 +445,7 @@ pub fn tool(c: &Construction, id: Id, row: Option<&Row>) -> Option<Tool> {
     }
     match c.def(id) {
         Def::InputBox(_) => Some(Tool::InputBox),
+        Def::Button => Some(Tool::Button),
         _ => tool_of_definition(definition(c, row)),
     }
 }

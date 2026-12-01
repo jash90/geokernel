@@ -156,11 +156,9 @@ impl Format {
             // function its operation
             Def::Calculus(d) if d.keeps_tree_secret() => Some(self.secret_definition(ctx.c, &d)),
             Def::Calculus(CalculusDef::Freehand { .. }) => Some("freehand(x)".to_owned()),
-            Def::Calculus(CalculusDef::EmptyData) => Some(if self.latex {
-                r"DataFunction\left[x \right]".to_owned()
-            } else {
-                "DataFunction[x]".to_owned()
-            }),
+            Def::Calculus(CalculusDef::EmptyData | CalculusDef::Data { .. }) => {
+                Some(Self::data_operation("x", self.latex))
+            }
             Def::Calculus(d) if d.has_record() => {
                 let format = Self {
                     simplify_coefficients: true,
@@ -282,6 +280,15 @@ impl Format {
             )
         };
         Some(format!("{}{}{}", side(true)?, self.equals(), side(false)?))
+    }
+
+    /// `Operation.DATA` of the argument.
+    pub(super) fn data_operation(argument: &str, latex: bool) -> String {
+        if latex {
+            format!(r"DataFunction\left[{argument} \right]")
+        } else {
+            format!("DataFunction[{argument}]")
+        }
     }
 
     fn entry_value<const M: bool>(

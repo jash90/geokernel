@@ -397,6 +397,7 @@ impl Workbench {
         self.in_script_group = false;
         self.version += 1;
         self.rebuilds += 1;
+        self.reset_undrawn_turtles();
         if !self.construction.at_last_step() {
             self.note_protocol_order(true);
         }
@@ -472,12 +473,13 @@ impl Workbench {
             let id = exec_definition(&mut scratch, &format!("Probe_ = {line}")).ok()??;
             let id = scratch.id("Probe_").unwrap_or(id);
             let matrix = scratch.elements(id).is_some_and(|list| list.is_matrix());
-            Some((scratch.kind(id), matrix))
+            Some((scratch.kind(id), matrix, scratch.turtle(id).is_some()))
         });
         let is_taken = |label: &str| self.construction.id(label).is_some();
         let label = match shape {
-            Some((Kind::List, true)) => next_numbered("m", is_taken),
-            Some((kind, _)) => next_label(kind, is_taken),
+            Some((Kind::List, true, _)) => next_numbered("m", is_taken),
+            Some((_, _, true)) => self.construction.next_turtle_label(),
+            Some((kind, ..)) => next_label(kind, is_taken),
             None => next_label(Kind::Line, is_taken),
         };
         format!("{label} = {line}")
@@ -810,6 +812,18 @@ impl Workbench {
         snapshot: bool,
         file_object_styles: Option<FileObjectStyles>,
     ) -> Result<(), String> {
+        self.restore_renamed(log, snapshot, file_object_styles, None)
+    }
+
+    /// `restore_state` where an object has another label in `log`: the old
+    /// and the new one.
+    fn restore_renamed(
+        &mut self,
+        log: Log,
+        snapshot: bool,
+        file_object_styles: Option<FileObjectStyles>,
+        renamed: Option<(&str, &str)>,
+    ) -> Result<(), String> {
         #[cfg(test)]
         if let Some(e) = self.fail_rebuilds.clone() {
             self.notice = Some(format!("Nie można odtworzyć konstrukcji: {e}"));
@@ -834,8 +848,12 @@ impl Workbench {
         }
         let step_lines = self.log.protocol.step_lines;
         let carried = protocol::carried_step(&self.construction, &c);
+        if !snapshot {
+            c.carry_turtles_from(&self.construction, renamed);
+        }
         self.install_replay(c, kept);
         if snapshot {
+            self.reset_undrawn_turtles();
             self.step_after_undo(step_lines);
         } else {
             self.construction.go_to_step(carried);
@@ -1510,7 +1528,9 @@ impl Workbench {
         }
         let label = self.construction.label(id).to_owned();
         let style = self.construction.appearance(id);
-        if style.label_offset.iter().any(Option::is_some) {
+        // the offset of a button is its place
+        let button = self.construction.kind(id) == Kind::Button;
+        if button || style.label_offset.iter().any(Option::is_some) {
             let mut style = style.clone();
             style.label_offset = [Some(offset.0.round() as i32), Some(offset.1.round() as i32)];
             let property = geo_kernel::script::saved::Property::Appearance {

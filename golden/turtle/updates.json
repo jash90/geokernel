@@ -1,0 +1,126 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-updates-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()",
+        "n = 0",
+        "a = x(T)",
+        "m = 0"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_script", "label": "T", "event": "update", "text": "SetValue(n, n + 1)" },
+        { "action": "set_script", "label": "a", "event": "update", "text": "SetValue(m, m + 1)" },
+        { "action": "run", "line": "SetCoords(T, 2, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(T, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleUp(T)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleLeft(T, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "SetVisibleInView(T, 1, false)", "reported": false, "message": null },
+        { "action": "run", "line": "SetVisibleInView(T, 1, true)", "reported": false, "message": null },
+        { "action": "run", "line": "UpdateConstruction()", "reported": false, "message": null },
+        { "action": "run", "line": "StartAnimation(T, false)", "reported": false, "message": null },
+        { "action": "run", "line": "StartAnimation(T, true)", "reported": false, "message": null },
+        { "action": "animate", "frames": 1.0 },
+        { "action": "animate", "frames": 60.0 },
+        { "action": "animate", "frames": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "m": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 6.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 6.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 7.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 8.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 8.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 9.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 15.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 15.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 16.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 16.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 16.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 16.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 16.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 16.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 17.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 17.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 66.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 66.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "n": { "type": "number", "defined": true, "value": 66.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 66.0 }
+        }
+      ]
+    }
+  ]
+}

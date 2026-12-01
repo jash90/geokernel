@@ -111,7 +111,21 @@ pub fn visible_content_bounds_with_list_budget(
     };
     for id in c.ids().filter(|&id| visible(id)) {
         match c.value(id) {
-            Value::Point { x, y } => add(&mut b, x, y),
+            Value::Point { x, y } => {
+                add(&mut b, x, y);
+                if let Some(turtle) = c.turtle(id) {
+                    let pose = turtle.walk(
+                        |x, y| (x, y),
+                        |from, to, _| {
+                            add(&mut b, from.0, from.1);
+                            add(&mut b, to.0, to.1);
+                        },
+                    );
+                    if let Some(pose) = pose {
+                        add(&mut b, pose.at.0, pose.at.1);
+                    }
+                }
+            }
             Value::Segment { x1, y1, x2, y2 } => {
                 add(&mut b, x1, y1);
                 add(&mut b, x2, y2);
@@ -318,6 +332,23 @@ impl Camera {
                 // point's screen position (the reference truncates the
                 // position to an int) with the selection radius on every
                 // side.
+                // `DrawTurtle.getBounds`: the path and the animal
+                Value::Point { .. } if c.turtle(id).is_some() => {
+                    let half = geo_kernel::kernel::turtle::drawing::IMAGE_SIZE / 2.0;
+                    let pose = c.turtle(id).and_then(|turtle| {
+                        turtle.walk(
+                            |x, y| t.world_to_screen(x, y),
+                            |from, to, _| {
+                                grow(&mut b, from.0, from.1, to.0, to.1);
+                            },
+                        )
+                    });
+                    if let Some(pose) = pose {
+                        let (x, y) = pose.at;
+                        grow(&mut b, x - half, y - half, x + half, y + half);
+                        any = true;
+                    }
+                }
                 Value::Point { x, y } if x.is_finite() && y.is_finite() => {
                     let (sx, sy) = t.world_to_screen(x, y);
                     let (sx, sy) = (sx.trunc(), sy.trunc());

@@ -72,7 +72,21 @@ impl View {
                 }
             }
             match c.value(id) {
-                Value::Point { x, y } => grow(x, y),
+                Value::Point { x, y } => {
+                    grow(x, y);
+                    if let Some(turtle) = c.turtle(id) {
+                        let pose = turtle.walk(
+                            |x, y| (x, y),
+                            |from, to, _| {
+                                grow(from.0, from.1);
+                                grow(to.0, to.1);
+                            },
+                        );
+                        if let Some(pose) = pose {
+                            grow(pose.at.0, pose.at.1);
+                        }
+                    }
+                }
                 Value::Segment { x1, y1, x2, y2 } => {
                     grow(x1, y1);
                     grow(x2, y2);
@@ -361,6 +375,12 @@ fn render_geometry(
             }
             Value::Segment { x1, y1, x2, y2 } => write_line(&mut segments, [(x1, y1), (x2, y2)]),
             Value::Circle { cx, cy, r } if r.is_finite() => write_circle(&mut circles, cx, cy, r),
+            Value::Point { .. } if c.turtle(id).is_some() => {
+                if let Some(turtle) = c.turtle(id) {
+                    let bounds = [0.0, 0.0, w, h];
+                    write_turtle(turtle, &mut points, bounds, |x, y| (sx(x), sy(y)));
+                }
+            }
             Value::Point { x, y } if x.is_finite() && y.is_finite() => {
                 let free = c.def(id).is_free();
                 let (fill, radius) = if free {
@@ -688,6 +708,22 @@ fn render_geometry(
                     );
                 }
             }
+            Value::Button => {
+                let [x, y, width, height] = c.button_rect(id);
+                let (x, y) = label_offset(id).unwrap_or((x, y));
+                let caption = escape(c.button_caption(id));
+                let _ = writeln!(
+                    controls,
+                    r##"<rect x="{x:.2}" y="{y:.2}" width="{width:.2}" height="{height:.2}" rx="4" fill="#e6e6e6" stroke="#777777"/>"##,
+                );
+                let _ = writeln!(
+                    controls,
+                    r#"<text x="{:.2}" y="{:.2}" font-size="{}" text-anchor="middle">{caption}</text>"#,
+                    x + width / 2.0,
+                    y + 19.0,
+                    crate::kernel::control::BUTTON_FONT_SIZE
+                );
+            }
             Value::Text => {
                 let Some((source, style)) = c
                     .text(id)
@@ -767,7 +803,6 @@ fn render_geometry(
             | Value::HomogeneousPoint { .. }
             | Value::NormalizedPointAtInfinity { .. }
             | Value::UndefinedLine { .. }
-            | Value::Button
             | Value::Image
             | Value::PieChart
             | Value::Undefined => {}
@@ -822,6 +857,52 @@ fn escape(s: &str) -> String {
             },
             "\u{fffd}",
         )
+}
+
+/// The path of a turtle and the animal (`DrawTurtle`).
+fn write_turtle(
+    turtle: &crate::kernel::turtle::Turtle,
+    out: &mut String,
+    bounds: [f64; 4],
+    place: impl Fn(f64, f64) -> (f64, f64),
+) {
+    use crate::kernel::turtle::drawing::PEN_COLOR;
+    let pen = hex(PEN_COLOR);
+    let mut lines = String::new();
+    let Some(pose) = turtle.runs(place, bounds, |run| {
+        let _ = write!(lines, r#"<polyline points=""#);
+        for (x, y) in run {
+            let _ = write!(lines, "{x:.2},{y:.2} ");
+        }
+        let _ = writeln!(lines, r#"" fill="none" stroke="{pen}" stroke-width="1"/>"#);
+    }) else {
+        return;
+    };
+    out.push_str(&lines);
+    let [left, top, right, bottom] = bounds;
+    if !(pose.at.0 > left - 32.0
+        && pose.at.0 < right + 32.0
+        && pose.at.1 > top - 32.0
+        && pose.at.1 < bottom + 32.0)
+    {
+        return;
+    }
+    for [(x1, y1), (x2, y2)] in pose.legs() {
+        let _ = writeln!(
+            out,
+            r#"<line x1="{x1:.2}" y1="{y1:.2}" x2="{x2:.2}" y2="{y2:.2}" stroke="{pen}" stroke-width="2"/>"#,
+        );
+    }
+    let degrees = -pose.angle.to_degrees();
+    for ellipse in pose.ellipses() {
+        let ((x, y), (rx, ry)) = (ellipse.center, ellipse.radii);
+        let stroke = if ellipse.outlined { &pen } else { "none" };
+        let _ = writeln!(
+            out,
+            r#"<ellipse cx="{x:.2}" cy="{y:.2}" rx="{rx:.2}" ry="{ry:.2}" transform="rotate({degrees:.2} {x:.2} {y:.2})" fill="{}" stroke="{stroke}" stroke-width="1"/>"#,
+            hex(ellipse.fill),
+        );
+    }
 }
 
 /// The pieces of a locus into `out` (the segments group): every run of

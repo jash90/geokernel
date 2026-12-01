@@ -168,6 +168,11 @@ pub enum CalculusDef {
     /// `Function()` (`CmdDataFunction.emptyFunction`): the data function
     /// of no points, a defined function with no value anywhere.
     EmptyData,
+    /// `DataFunction(xs, ys)` (`CmdDataFunction`): the values
+    /// `ys` at `xs`, linear between them and undefined outside. Its readers
+    /// keep what they computed when the lists change, as in the reference,
+    /// where the function has no algorithm.
+    Data { xs: u32, ys: u32 },
 }
 
 /// The object index `x` as an `Id` again.
@@ -189,6 +194,7 @@ impl CalculusDef {
                 | CalculusDef::SymbolicOde { .. }
                 | CalculusDef::Freehand { .. }
                 | CalculusDef::EmptyData
+                | CalculusDef::Data { .. }
         )
     }
 
@@ -228,7 +234,11 @@ impl CalculusDef {
     /// all records can leave empty; a freehand or empty data function
     /// keeps none and is defined without.
     pub(crate) fn keeps_tree(&self) -> bool {
-        self.has_record() && !matches!(self, CalculusDef::Freehand { .. } | CalculusDef::EmptyData)
+        self.has_record()
+            && !matches!(
+                self,
+                CalculusDef::Freehand { .. } | CalculusDef::EmptyData | CalculusDef::Data { .. }
+            )
     }
 
     /// The value of the object `owner` at `x`, for a record-backed
@@ -242,9 +252,12 @@ impl CalculusDef {
     ) -> Option<f64> {
         let _ = owner;
         match *self {
-            // these two keep no tree: their values come from the list
+            // these keep no tree: their values come from the lists
             CalculusDef::Freehand { list } => Some(freehand_value(c, gid(list), x)),
             CalculusDef::EmptyData => Some(f64::NAN),
+            CalculusDef::Data { xs, ys } => {
+                Some(data_value(c, gid(xs), gid(ys), record.ascending, x))
+            }
             _ => record
                 .tree
                 .as_ref()
@@ -264,6 +277,7 @@ pub(crate) fn empty_record() -> CalcRecord {
     CalcRecord {
         tree: None,
         tree2: None,
+        ascending: false,
     }
 }
 
@@ -272,6 +286,8 @@ pub(crate) struct CalcRecord {
     /// The second coordinate tree of a curve derivative (`None` for every
     /// other record-backed object).
     pub(crate) tree2: Option<Entry>,
+    /// Whether the keys of a data function ascend.
+    pub(crate) ascending: bool,
 }
 
 impl CalcRecord {
@@ -307,11 +323,20 @@ pub(crate) fn refresh(c: &Construction, d: &CalculusDef) -> (Value, CalcRecord) 
             _ => Value::Undefined,
         },
         CalculusDef::Freehand { list } if freehand_defined(c, gid(list)) => Value::Function,
-        CalculusDef::EmptyData => Value::Function,
+        CalculusDef::EmptyData | CalculusDef::Data { .. } => Value::Function,
         _ if defined(&tree) => Value::Function,
         _ => Value::Undefined,
     };
-    (value, CalcRecord { tree, tree2 })
+    let ascending = match *d {
+        CalculusDef::Data { xs, .. } => data_ascends(c, gid(xs)),
+        _ => false,
+    };
+    let record = CalcRecord {
+        tree,
+        tree2,
+        ascending,
+    };
+    (value, record)
 }
 
 impl Group for CalculusDef {
@@ -326,7 +351,8 @@ impl Group for CalculusDef {
             | CalculusDef::PolynomialPoints { .. }
             | CalculusDef::SymbolicOde { .. }
             | CalculusDef::Freehand { .. }
-            | CalculusDef::EmptyData => Kind::Function,
+            | CalculusDef::EmptyData
+            | CalculusDef::Data { .. } => Kind::Function,
             CalculusDef::CurveDerivative { .. } => Kind::Curve,
         }
     }
@@ -385,6 +411,7 @@ impl Group for CalculusDef {
             },
             CalculusDef::Freehand { list } => Parents::of(&[gid(list)]),
             CalculusDef::EmptyData => Parents::none(),
+            CalculusDef::Data { xs, ys } => Parents::of(&[gid(xs), gid(ys)]),
         }
     }
 
@@ -478,13 +505,17 @@ impl Group for CalculusDef {
                 c.expect(gid(list), &[Kind::List])?;
             }
             CalculusDef::EmptyData => {}
+            CalculusDef::Data { xs, ys } => {
+                c.expect(gid(xs), &[Kind::List])?;
+                c.expect(gid(ys), &[Kind::List])?;
+            }
         }
         Ok(())
     }
 
     fn compute(&self, c: &Construction) -> Option<Value> {
         match *self {
-            CalculusDef::Freehand { .. } | CalculusDef::EmptyData => {
+            CalculusDef::Freehand { .. } | CalculusDef::EmptyData | CalculusDef::Data { .. } => {
                 Some(refresh(c, self).0).filter(Value::is_defined)
             }
             CalculusDef::Sum { .. } => sum_value(c, self),
@@ -874,6 +905,10 @@ fn definite_integral(c: &Construction, d: &CalculusDef) -> Option<Value> {
         let value = freehand_integration(c, gid(list), lower, upper);
         return value.is_finite().then_some(Value::Number(value));
     }
+    if let Def::Calculus(CalculusDef::Data { xs, ys }) = c.def(function) {
+        let value = data_integration(c, (gid(xs), gid(ys)), &f, lower, upper);
+        return value.is_finite().then_some(Value::Number(value));
+    }
     let entry = source_entry(c, function)?;
     let conditional = is_conditional(entry, entry.root);
     let div_by_var = includes_division_by_var(&entry.nodes, entry.root);
@@ -1040,6 +1075,153 @@ pub(crate) fn freehand_list(c: &Construction, id: Id) -> Option<Id> {
         Def::Calculus(CalculusDef::Freehand { list }) => Some(gid(list)),
         _ => None,
     }
+}
+
+impl Construction {
+    /// The keys and values of the data function `id`, NaN where a cell is no
+    /// number.
+    pub fn data_function_points(&self, id: Id) -> Option<[Vec<f64>; 2]> {
+        let (xs, ys) = match self.def(id) {
+            Def::Calculus(CalculusDef::EmptyData) => return Some([Vec::new(), Vec::new()]),
+            Def::Calculus(CalculusDef::Data { xs, ys }) => (gid(xs), gid(ys)),
+            _ => return None,
+        };
+        let cells = |id| {
+            let list = self.elements(id)?;
+            Some(
+                (0..list.len())
+                    .map(|k| list.numeric_cell(k).unwrap_or(f64::NAN))
+                    .collect(),
+            )
+        };
+        Some([cells(xs)?, cells(ys)?])
+    }
+}
+
+/// The key list a data function walks through when it does not ascend; a
+/// longer one has no value.
+const MAX_DATA_WALK: usize = 4096;
+
+fn data_ascends(c: &Construction, keys: Id) -> bool {
+    let Some(keys) = c.elements(keys) else {
+        return false;
+    };
+    let mut last = f64::NEG_INFINITY;
+    (0..keys.len()).all(|k| {
+        let key = keys.numeric_cell(k).unwrap_or(f64::NAN);
+        let ascends = last <= key;
+        last = key;
+        ascends
+    })
+}
+
+/// `Operation.DATA`: the value at `x` between the two keys around it. The
+/// keys of an ascending list are searched, others walked as in the
+/// reference.
+fn data_value(c: &Construction, keys: Id, values: Id, ascending: bool, x: f64) -> f64 {
+    let (Some(keys), Some(values)) = (c.elements(keys), c.elements(values)) else {
+        return f64::NAN;
+    };
+    let key = |k: usize| keys.numeric_cell(k).unwrap_or(f64::NAN);
+    let value = |k: usize| values.numeric_cell(k).unwrap_or(f64::NAN);
+    let len = keys.len();
+    if len == 0 || x.is_nan() {
+        return f64::NAN;
+    }
+    let (min, max) = (key(0), key(len - 1));
+    if len == 1 {
+        let hit = is_equal(max, x, STANDARD_PRECISION);
+        return if hit { value(0) } else { f64::NAN };
+    }
+    if max < x || min > x {
+        return f64::NAN;
+    }
+    let index = if ascending {
+        let (mut low, mut high) = (0, len);
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if key(middle) < x {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        low.saturating_sub(1)
+    } else {
+        if len > MAX_DATA_WALK {
+            return f64::NAN;
+        }
+        // Java's `(int)`: a NaN is 0, the rest saturates
+        let guess = (len as f64 * (x - min) / (max - min)) as i32;
+        let mut index = guess.clamp(0, len as i32 - 1) as usize;
+        let start = index;
+        while index > 0 && key(index) >= x {
+            index -= 1;
+        }
+        let lowest = index;
+        while index < len - 1 && key(index + 1) < x {
+            index += 1;
+        }
+        expr::charge((start - lowest + index - lowest) as u64);
+        index
+    };
+    let (x1, x2) = (key(index), key(index + 1));
+    let (y1, y2) = (value(index), value(index + 1));
+    ((x - x1) * y2 + y1 * (x2 - x)) / (x2 - x1)
+}
+
+/// `AlgoIntegralDefinite.dataIntegration`: the trapezoids between the keys
+/// of the interval.
+fn data_integration(
+    c: &Construction,
+    (keys, values): (Id, Id),
+    f: &impl Fn(f64) -> f64,
+    lower: f64,
+    upper: f64,
+) -> f64 {
+    let (lower, upper, sign) = if lower > upper {
+        (upper, lower, -1.0)
+    } else {
+        (lower, upper, 1.0)
+    };
+    let (Some(keys), Some(values)) = (c.elements(keys), c.elements(values)) else {
+        return f64::NAN;
+    };
+    let point = |k: usize| {
+        let cell = |list: &crate::expr::list::List| list.numeric_cell(k).unwrap_or(f64::NAN);
+        (cell(&keys), cell(&values))
+    };
+    let n = keys.len();
+    if n == 0 || point(n - 1).0 < upper || point(0).0 > lower {
+        return f64::NAN;
+    }
+    let (mut start, mut end) = (1, n);
+    for k in 0..n {
+        let x = point(k).0;
+        if x < lower {
+            start = k + 1;
+        }
+        if x > upper {
+            end = k;
+            break;
+        }
+    }
+    let area = |(x1, y1): (f64, f64), (x2, y2): (f64, f64)| (x2 - x1) * (y1 + y2) / 2.0;
+    let last = (upper, f(upper));
+    if start == end {
+        return sign * area((lower, f(lower)), last);
+    }
+    let mut total = 0.0;
+    for k in start..end.saturating_sub(1) {
+        total += area(point(k), point(k + 1));
+    }
+    let ((x1, y1), (x2, y2)) = (point(start - 1), point(start));
+    let first = ((lower - x1) * y2 + y1 * (x2 - lower)) / (x2 - x1);
+    total += area((lower, first), (x2, y2));
+    let Some(before) = end.checked_sub(1) else {
+        return f64::NAN;
+    };
+    sign * (total + area(point(before), last))
 }
 
 /// `AlgoFunctionFreehand.getPoints`: the point of every value of the

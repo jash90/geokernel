@@ -1,0 +1,383 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-reads-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()",
+        "A = (4, 3)",
+        "d = Distance(T, A)",
+        "s = Segment(T, A)",
+        "M = Midpoint(T, A)",
+        "a = x(T)",
+        "b = y(T)",
+        "B = T + (1, 1)",
+        "C = T",
+        "txt = \"at \" + T",
+        "v = Vector(T)",
+        "L = {T, A}",
+        "k = Circle(T, 2)",
+        "R = Rotate(T, 90°)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleLeft(T, pi / 2)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(T, 2)", "reported": false, "message": null },
+        { "action": "run", "line": "SetCoords(T, 1, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(T, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(A, T)", "reported": false, "message": null },
+        { "action": "run", "line": "n = Name(T)", "reported": false, "message": null },
+        { "action": "run", "line": "e = IsDefined(T)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(T, (5, 5))", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ],
+              [
+                "turn",
+                1.5707963267948966
+              ],
+              [
+                "move",
+                3.0,
+                2.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                1.0,
+                1.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                1.0,
+                2.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 90.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 5.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 2.0, "y": 1.5 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 0.0, "y": 0.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 3.1622776601683795 },
+          "s": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 4.0, "y2": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 3.5, "y": 1.5 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 0.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": 0.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 3.1622776601683795 },
+          "s": { "type": "segment", "defined": true, "x1": 3.0, "y1": 0.0, "x2": 4.0, "y2": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 3.5, "y": 1.5 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 0.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": 0.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 1.4142135623730951 },
+          "s": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 3.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 3.605551275463989 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 4.0, "y2": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -1.0, "y": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 3.1622776601683795 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 3.0 },
+          "M": { "type": "point", "defined": true, "x": 2.5, "y": 2.5 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 3.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 1.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 1.0 },
+          "n": { "type": "text", "defined": true, "text": "T" }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 1.0 },
+          "n": { "type": "text", "defined": true, "text": "T" },
+          "e": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 1.0 },
+          "n": { "type": "text", "defined": true, "text": "T" },
+          "e": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 2.0 },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "txt": { "type": "text", "defined": true, "text": "at null" },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          },
+          "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "R": { "type": "point", "defined": true, "x": -2.0, "y": 1.0 },
+          "n": { "type": "text", "defined": true, "text": "T" },
+          "e": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

@@ -289,7 +289,10 @@ impl Field {
         let pattern = crate::fill::fill(c, saved, id)
             .map_or(crate::hatching::Pattern::Standard, |fill| fill.pattern);
         let drawable = slider || checkbox || !matches!(kind, K::Number | K::Boolean);
-        let label = drawable && !matches!(kind, K::Image | K::Text | K::Locus | K::PenStroke);
+        // a turtle is a point without a point's drawing
+        let turtle = c.turtle(id).is_some();
+        let label =
+            drawable && !turtle && !matches!(kind, K::Image | K::Text | K::Locus | K::PenStroke);
         match self {
             Caption => label,
             Visible | Condition | Selectable | Layer | Tooltip | InFirstView | InSecondView => {
@@ -371,7 +374,9 @@ impl Field {
                 // (a point on a path too), the slider ones to a slider
                 slider
                     || (matches!(self, Animating | AnimationSpeed | AnimationMode)
-                        && c.is_animatable(id))
+                        && c.is_animatable(id)
+                        // a turtle has neither a speed nor a mode
+                        && (self == Animating || c.turtle(id).is_none()))
             }
         }
     }

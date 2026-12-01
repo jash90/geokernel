@@ -1,0 +1,258 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-label-001",
+      "group": "turtle",
+      "script": [
+        "A = (1, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "Turtle()", "reported": false, "message": null },
+        { "action": "run", "line": "Turtle()", "reported": false, "message": null },
+        { "action": "run", "line": "Turtle[]", "reported": false, "message": null },
+        { "action": "run", "line": "turtle1 = Turtle()", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(turtle1, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(turtle2, 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "turtle1",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                1.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        {
+          "action": "look",
+          "label": "turtle2",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                2.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "Rename(turtle2, \"Z\")", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(Z, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "Z",
+          "fields": [
+            "turtle_commands",
+            "turtle_completed",
+            "turtle_progress",
+            "turtle_angle",
+            "turtle_pen",
+            "turtle_speed"
+          ],
+          "seen": {
+            "turtle_commands": [
+              [
+                "pen",
+                false
+              ],
+              [
+                "move",
+                0.0,
+                0.0
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                false
+              ],
+              [
+                "pen",
+                true
+              ],
+              [
+                "move",
+                2.0,
+                0.0
+              ],
+              [
+                "move",
+                3.0,
+                0.0
+              ]
+            ],
+            "turtle_completed": 0.0,
+            "turtle_progress": 0.0,
+            "turtle_angle": 0.0,
+            "turtle_pen": true,
+            "turtle_speed": 1.0
+          }
+        },
+        { "action": "run", "line": "Delete(turtle1)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(turtle1, 1)", "reported": true, "message": "Please check your input :\u000aUndefined variable \u000aurtle1 " },
+        { "action": "run", "line": "Turtle()", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle2": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Z": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Z": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Z": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Z": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Z": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "turtle3": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "Z": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "turtle1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        }
+      ]
+    }
+  ]
+}

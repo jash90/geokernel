@@ -1,0 +1,106 @@
+{
+  "schema": 2,
+  "id": "saved-datafunction-001",
+  "script": [
+    "l = {1, 2, 4, 7}",
+    "m = {3, 5, 1, 2}",
+    "f = DataFunction(l, m)",
+    "a = f(3)",
+    "g = DataFunction({0, 1}, {2, 3})",
+    "h = DataFunction(l, m, 2 x)",
+    "b = h(1.5)",
+    "e = DataFunction()"
+  ],
+  "objects": {
+    "l": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 4.0 },
+        { "type": "number", "defined": true, "value": 7.0 }
+      ]
+    },
+    "m": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 3.0 },
+        { "type": "number", "defined": true, "value": 5.0 },
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 }
+      ]
+    },
+    "f": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, null],
+        [0.5, null],
+        [1.0, 3.0],
+        [2.0, 5.0],
+        [4.0, 1.0],
+        [8.0, null]
+      ]
+    },
+    "a": { "type": "number", "defined": true, "value": 3.0 },
+    "g": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, 2.0],
+        [0.5, 2.5],
+        [1.0, 3.0],
+        [2.0, null],
+        [4.0, null],
+        [8.0, null]
+      ]
+    },
+    "h": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, null],
+        [0.5, 3.0],
+        [1.0, 5.0],
+        [2.0, 1.0],
+        [4.0, null],
+        [8.0, null]
+      ]
+    },
+    "b": { "type": "number", "defined": true, "value": 3.0 },
+    "e": {
+      "type": "function",
+      "defined": true,
+      "samples": [
+        [-8.0, null],
+        [-4.0, null],
+        [-2.0, null],
+        [-1.0, null],
+        [-0.5, null],
+        [0.0, null],
+        [0.5, null],
+        [1.0, null],
+        [2.0, null],
+        [4.0, null],
+        [8.0, null]
+      ]
+    }
+  }
+}

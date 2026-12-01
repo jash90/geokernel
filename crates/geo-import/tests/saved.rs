@@ -810,6 +810,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 Kind::ImplicitCurve
                 | Kind::Arc
                 | Kind::Sector
+                | Kind::Function
                 | Kind::FunctionNVar
                 | Kind::PieChart => compare_construction_object(expected, &c, id),
                 Kind::List => compare_list(&c, expected, kind, c.elements(id)),

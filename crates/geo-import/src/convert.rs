@@ -1533,6 +1533,8 @@ impl Converter {
         }
         if el.kind == "point" {
             self.restore_closest_circle_angle(el)?;
+        } else if el.kind == "turtle" {
+            self.restore_turtle(el)?;
         }
         self.apply_text_style(el, font_size);
         self.record_element(el, expression.as_deref(), polygon);
@@ -1556,6 +1558,31 @@ impl Converter {
                 .map_err(ImportError::Internal)?;
             self.out.script.push(property.to_string());
         }
+        Ok(())
+    }
+
+    /// The place of a turtle; its path is not saved.
+    fn restore_turtle(&mut self, el: &Element) -> Result<(), ImportError> {
+        let turtle = self
+            .kernel
+            .id(&el.label)
+            .and_then(|id| self.kernel.turtle(id));
+        let (Some(turtle), Some([x, y, z])) = (turtle, raw_coords3(el)) else {
+            return Ok(());
+        };
+        let [x, y] = if z == 1.0 { [x, y] } else { [x / z, y / z] };
+        if turtle.coords() == [x, y] {
+            return Ok(());
+        }
+        let property = Property::TurtleCoords {
+            label: el.label.clone(),
+            x,
+            y,
+        };
+        property
+            .apply(&mut self.kernel)
+            .map_err(ImportError::Internal)?;
+        self.out.script.push(property.to_string());
         Ok(())
     }
 
@@ -2187,7 +2214,8 @@ impl Converter {
                     && self.kernel.ids_from(before).all(|made| {
                         made == id
                             || self.kernel.is_blank_cell(made)
-                            || kind == Some(Kind::Text) && self.kernel.label(made).starts_with('\0')
+                            || matches!(kind, Some(Kind::Text | Kind::Function))
+                                && self.kernel.label(made).starts_with('\0')
                     })
             }) else {
                 return Err(
@@ -2395,7 +2423,7 @@ fn unsupported_element(kind: &str) -> String {
     let reason = match kind {
         "audio" | "video" | "embed" => "out of scope: media playback and embedded applications",
         "implicitpoly" => "there is no implicit curve kind",
-        "turtle" => "there is no corresponding turtle kind",
+        "turtle" => "only the command `Turtle` makes a turtle",
         _ => return format!("the element type `{}` is not supported", quote(kind)),
     };
     format!("element type `{kind}`: {reason}")
@@ -2854,7 +2882,7 @@ fn is_transform_image(def: &Def) -> bool {
 /// when the file saved nothing to judge by.
 fn saved_defined(el: &Element) -> Option<bool> {
     match el.kind.as_str() {
-        "point" => el
+        "point" | "turtle" => el
             .coords
             .as_ref()
             .map(|_| coords3(el).is_some_and(|[_, _, z]| z != 0.0)),
@@ -3114,7 +3142,7 @@ fn polygon_agrees(c: &Construction, id: Id, saved: &[[f64; 2]]) -> bool {
 
 fn kind_agrees(saved: &str, actual: Kind) -> bool {
     let expected = match saved {
-        "point" => Kind::Point,
+        "point" | "turtle" => Kind::Point,
         "vector" => Kind::Vector,
         "line" => Kind::Line,
         "ray" => Kind::Ray,

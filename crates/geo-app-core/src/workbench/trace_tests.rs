@@ -221,3 +221,31 @@ fn a_cell_that_moves_keeps_its_breakpoint() {
     assert!(wb.log.protocol.breakpoints.contains("A2"));
     assert!(!wb.log.protocol.breakpoints.contains("A1"));
 }
+
+#[test]
+fn a_script_pauses_the_traces_as_one_step() {
+    let mut wb = slider();
+    wb.set_scripts_allowed(true);
+    drag(&mut wb, 1..=2);
+    let before = cells(&wb);
+    let (steps, _) = wb.undo_depth();
+    wb.run_command("StartRecord(false)").unwrap();
+    assert_eq!(wb.undo_depth().0, steps + 1);
+    assert!(wb.trace("n").unwrap().pause);
+    assert_eq!(cells(&wb), before);
+    drag(&mut wb, 5..=6);
+    assert_eq!(cells(&wb), before);
+    wb.run_command("StartRecord()").unwrap();
+    assert!(!wb.trace("n").unwrap().pause);
+    assert_eq!(cells(&wb).len(), before.len() + 1);
+    assert!(wb.undo());
+    assert!(wb.trace("n").unwrap().pause);
+    assert_eq!(cells(&wb), before);
+    assert!(wb.redo());
+    assert_eq!(cells(&wb).len(), before.len() + 1);
+    // Without a trace it is no step.
+    wb.remove_trace("n").unwrap();
+    let depth = wb.undo_depth();
+    wb.run_command("StartRecord(true)").unwrap();
+    assert_eq!(wb.undo_depth(), depth);
+}

@@ -1,0 +1,346 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "turtle-playback-001",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()",
+        "a = x(T)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleLeft(T, pi / 2)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleForward(T, 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 0.0, "turtle_progress": 0.0, "animating": true }
+        },
+        { "action": "animate", "frames": 1.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 5.0, "turtle_progress": 0.011111111111111112, "animating": true }
+        },
+        { "action": "animate", "frames": 29.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 5.0, "turtle_progress": 0.3333333333333333, "animating": true }
+        },
+        { "action": "animate", "frames": 60.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 5.0, "turtle_progress": 0.9999999999999997, "animating": true }
+        },
+        { "action": "animate", "frames": 15.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 6.0, "turtle_progress": 0.4999999999999989, "animating": true }
+        },
+        { "action": "animate", "frames": 30.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 7.0, "turtle_progress": 0.24999999999999933, "animating": true }
+        },
+        { "action": "animate", "frames": 60.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 8.0, "turtle_progress": 0.0, "animating": true }
+        },
+        { "action": "animate", "frames": 5.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 8.0, "turtle_progress": 0.0, "animating": true }
+        },
+        { "action": "run", "line": "TurtleForward(T, 1)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 8.0, "turtle_progress": 0.0, "animating": true }
+        },
+        { "action": "animate", "frames": 15.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 8.0, "turtle_progress": 0.49999999999999994, "animating": true }
+        },
+        { "action": "animate", "frames": 30.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 9.0, "turtle_progress": 0.0, "animating": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "turtle-playback-002",
+      "group": "turtle",
+      "script": [
+        "T = Turtle()"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "TurtleForward(T, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleUp(T)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleRight(T, pi)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleDown(T)", "reported": false, "message": null },
+        { "action": "run", "line": "TurtleBack(T, 2)", "reported": false, "message": null },
+        { "action": "animate", "fps": 6.0, "frames": 1.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 5.0, "turtle_progress": 0.05555555555555555, "animating": true }
+        },
+        { "action": "animate", "fps": 6.0, "frames": 17.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 5.0, "turtle_progress": 0.9999999999999997, "animating": true }
+        },
+        { "action": "animate", "fps": 6.0, "frames": 6.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 7.0, "turtle_progress": 0.4999999999999994, "animating": true }
+        },
+        { "action": "animate", "fps": 6.0, "frames": 30.0 },
+        {
+          "action": "look",
+          "label": "T",
+          "fields": [
+            "turtle_completed",
+            "turtle_progress",
+            "animating"
+          ],
+          "seen": { "turtle_completed": 10.0, "turtle_progress": 0.0, "animating": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        },
+        {
+          "T": { "type": "point", "defined": true, "x": 5.0, "y": 2.4492935982947064E-16 }
+        }
+      ]
+    }
+  ]
+}

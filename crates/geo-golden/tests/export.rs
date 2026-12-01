@@ -95,6 +95,8 @@ const SAVED_CASES: &[&str] = &[
     "saved-slider-bounds-001.xml",
     "saved-strokes-001.xml",
     "saved-texts-001.ggb",
+    "saved-datafunction-001.xml",
+    "saved-turtle-001.xml",
     "saved-text-equations-001.xml",
     "saved-projective-001.xml",
     "saved-projectiveoverflow-001.xml",
@@ -1630,6 +1632,8 @@ fn the_export_column_follows_the_journal_rule_and_the_recorded_proof() {
         let kind = match row["kind"] {
             // View settings round-trip in `archive_preserves_view_kernel_settings_and_application_edits`.
             "Axis" => continue,
+            // Turtles are points of the kernel; `a_turtle_draws_and_goes_through_files`.
+            "Turtle" => continue,
             "Formula" => "Text",
             _ => row["kernel_kind"],
         };

@@ -24,6 +24,7 @@ mod set_coords;
 mod set_value;
 mod start_animation;
 mod style;
+mod turtle;
 mod update_construction;
 mod view;
 mod visibility;
@@ -74,6 +75,12 @@ pub(crate) const COMMANDS: &[Command] = &[
     style::SET_TOOLTIP_MODE,
     style::SET_TRACE,
     style::SHOW_LABEL,
+    turtle::TURTLE_BACK,
+    turtle::TURTLE_DOWN,
+    turtle::TURTLE_FORWARD,
+    turtle::TURTLE_LEFT,
+    turtle::TURTLE_RIGHT,
+    turtle::TURTLE_UP,
     update_construction::COMMAND,
     view::CENTER_VIEW,
     view::PAN,
@@ -110,6 +117,9 @@ pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), Stri
     };
     let (name, args) = super::call(rhs)?;
     if let Some(result) = controls::construct(w, label, name, &args) {
+        return Some(result);
+    }
+    if let Some(result) = turtle::construct(w, label, name, &args) {
         return Some(result);
     }
     copy_free_object::construct(w, line)

@@ -1027,7 +1027,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     .collect();
                 create_list(app, hits, MAX_LIST_TOOL_WORK);
             }
-            Tool::Slider | Tool::Checkbox | Tool::InputBox => {
+            Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Button => {
                 if app.tool.control_request().is_none() {
                     app.control_fields = if tool == Tool::Slider {
                         ["-5".into(), "5".into(), "0.1".into()]
@@ -1382,46 +1382,24 @@ pub(crate) fn opening_camera(app: &mut App, size: (f32, f32)) -> Camera {
 fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
     app.button_overlays.clear();
     let active = app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
-    let mut buttons: Vec<(Id, String, egui::Pos2)> = Vec::new();
+    let mut buttons: Vec<(Id, String, [f32; 4])> = Vec::new();
     {
         let c = app.wb.construction();
         for id in c.ids() {
             if c.kind(id) != Kind::Button || !app.wb.is_drawn(id) {
                 continue;
             }
-            let (x, y) = app.wb.label_offset(id).unwrap_or_default();
-            let caption = match c.control(id) {
-                Some(control) if !control.caption.is_empty() => control.caption.as_str(),
-                _ => c.label(id),
-            };
-            let caption = caption.split('\n').next().unwrap_or_default();
-            let caption = match caption.char_indices().nth(128) {
-                Some((end, _)) => &caption[..end],
-                None => caption,
-            };
-            buttons.push((
-                id,
-                caption.to_owned(),
-                canvas.min + vec2(x as f32, y as f32),
-            ));
+            let rect = c.button_rect(id).map(|v| v as f32);
+            buttons.push((id, c.button_caption(id).to_owned(), rect));
             if buttons.len() == geo_app_core::layout::Overlays::MAX {
                 break;
             }
         }
     }
     let mut clicked = None;
-    for (id, caption, anchor) in buttons {
-        let width = ui
-            .painter()
-            .layout_no_wrap(
-                caption.clone(),
-                egui::FontId::proportional(14.0),
-                theme::TEXT,
-            )
-            .size()
-            .x;
-        let rect =
-            Rect::from_min_size(anchor, vec2((width + 22.0).max(36.0), 28.0)).intersect(canvas);
+    for (id, caption, [x, y, width, height]) in buttons {
+        let rect = Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height));
+        let rect = rect.intersect(canvas);
         let mut builder = egui::UiBuilder::new()
             .id_salt(("construction button", id))
             .max_rect(rect)
@@ -1434,8 +1412,11 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
         let mut button_ui = ui.new_child(builder);
         button_ui.set_clip_rect(ui.clip_rect().intersect(canvas));
         let response = button_ui.add(egui::Button::new(caption).truncate().min_size(rect.size()));
-        app.button_overlays
-            .add(response.rect.intersect(canvas).core());
+        // without its script a button is an object like the others
+        if active {
+            app.button_overlays
+                .add(response.rect.intersect(canvas).core());
+        }
         if response.clicked() {
             clicked = Some(id);
         }
@@ -1543,6 +1524,7 @@ fn zoom_click(app: &mut App, cam: &mut Camera, factor: f64, at: (f64, f64), w: f
 /// something (`adaptFrameRate`): only 80% of the time goes into them.
 fn animate_sliders(app: &mut App, ui: &Ui) {
     use geo_kernel::kernel::animation::{adapt_frame_rate, frame_delay, MAX_ANIMATION_FRAME_RATE};
+    app.wb.draw_shown_turtles();
     if !app.wb.is_animating() {
         app.animation_time = None;
         return;
