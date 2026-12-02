@@ -102,6 +102,64 @@ fn a_labelled_second_intersection_survives_a_tangency_and_resaving() {
 }
 
 #[test]
+fn both_tangent_labels_load_when_the_point_is_on_the_circle() {
+    use geo_kernel::{script, Value};
+
+    fn save(c: &geo_kernel::Construction, script: &[String]) -> Vec<u8> {
+        let definitions: Vec<(&String, Vec<String>)> = script
+            .iter()
+            .map(|line| {
+                let lhs = line.split(" = ").next().unwrap();
+                let outputs = lhs
+                    .trim_matches(|ch| ch == '{' || ch == '}')
+                    .split(", ")
+                    .map(str::to_owned)
+                    .collect();
+                (line, outputs)
+            })
+            .collect();
+        geo_import::export::ggb(
+            c,
+            definitions
+                .iter()
+                .map(|(line, outputs)| geo_import::export::Definition { line, outputs }),
+            &Default::default(),
+        )
+        .unwrap()
+    }
+
+    // P was moved onto k after both tangents were labelled; the reader then
+    // keeps the second one undefined (`AlgoTangentPointND.equalLines`). The
+    // saved values are those GeoGebra writes: the polar (2, 0, -4) and NaN.
+    let r = ok(&(free("C", "0", "0")
+        + &free("P", "2", "0")
+        + "<element type=\"numeric\" label=\"r\"><value val=\"2\"/></element>"
+        + "<command name=\"Circle\"><input a0=\"C\" a1=\"r\"/><output a0=\"k\"/></command>"
+        + "<command name=\"Tangent\"><input a0=\"P\" a1=\"k\"/>\
+           <output a0=\"f\" a1=\"g\"/></command>"
+        + "<element type=\"line\" label=\"f\"><coords x=\"2\" y=\"0\" z=\"-4\"/></element>"
+        + "<element type=\"line\" label=\"g\"><coords x=\"NaN\" y=\"NaN\" z=\"NaN\"/></element>"));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert!(r.mismatched.is_empty(), "{:?}", r.mismatched);
+    assert_eq!(r.script.last().unwrap(), "{f, g} = Tangent(P, k)");
+    let c = script::load(&r.script.join("\n")).unwrap();
+    let id = |c: &geo_kernel::Construction, label| c.id(label).unwrap();
+    assert!(matches!(c.value(id(&c, "f")), Value::Line { .. }));
+    assert_eq!(c.value(id(&c, "g")), Value::Undefined);
+
+    // Saved while g is undefined, the file opens again with both labels.
+    let again = geo_import::import(&save(&c, &r.script)).unwrap();
+    assert!(again.skipped.is_empty(), "{:?}", again.skipped);
+    assert!(again.mismatched.is_empty(), "{:?}", again.mismatched);
+    assert!(again.script.iter().any(|l| l == "{f, g} = Tangent(P, k)"));
+    let mut c = script::load(&again.script.join("\n")).unwrap();
+    assert_eq!(c.value(id(&c, "g")), Value::Undefined);
+    // Once P leaves the circle the second tangent is defined.
+    c.move_point(id(&c, "P"), 5.0, 0.0).unwrap();
+    assert!(matches!(c.value(id(&c, "g")), Value::Line { .. }));
+}
+
+#[test]
 fn an_unlabelled_optimizer_input_is_live_after_import() {
     use geo_kernel::{script, Construction, Value};
 

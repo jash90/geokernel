@@ -6786,6 +6786,16 @@ impl Construction {
             // The fit algorithm checks GeoLine.isDefined itself. Its finite inputs
             // can produce an infinite coefficient and a usable direction.
             Some(v @ Value::Line { .. }) if matches!(def, Def::Lines(LineDef::Fit { .. })) => v,
+            // `GeoVec3D.lineThroughPointVector` keeps the line of a vector with
+            // an infinite coordinate defined (`GeoLine.isDefined` refuses NaN).
+            Some(v @ Value::Line { .. })
+                if matches!(
+                    def,
+                    Def::Vector(VectorDef::LineVector(..) | VectorDef::OrthoLineVector(..))
+                ) =>
+            {
+                v
+            }
             _ => Value::Undefined,
         }
     }

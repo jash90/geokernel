@@ -54,6 +54,54 @@ pub(crate) fn implicit_matrices_agree(expected: &[Vec<f64>], matrix: &[Vec<f64>]
             .all(|(a, b)| a.len() == b.len() && a.iter().zip(b).all(|(&x, &y)| numbers_agree(x, y)))
 }
 
+/// Two lines of which one has an infinite coefficient (schema 5): the
+/// infinite coefficients must be the same with signs that agree up to a
+/// common sign, and the finite ones, scaled by their largest magnitude,
+/// must agree with that sign.
+fn infinite_lines_agree(want: [f64; 3], got: [f64; 3]) -> Result<Sign, String> {
+    let infinite = |l: [f64; 3]| l.map(f64::is_infinite);
+    if want.iter().chain(&got).any(|v| v.is_nan()) || infinite(want) != infinite(got) {
+        return Err("line differs: the infinite coefficients differ".into());
+    }
+    let signs: Vec<f64> = want
+        .iter()
+        .zip(&got)
+        .filter(|(w, _)| w.is_infinite())
+        .map(|(w, g)| w.signum() * g.signum())
+        .collect();
+    let sign = signs[0];
+    if signs.iter().any(|&s| s != sign) {
+        return Err("line differs: the signs of the infinite coefficients differ".into());
+    }
+    let finite = |l: [f64; 3]| {
+        let scale = l
+            .iter()
+            .filter(|v| v.is_finite())
+            .fold(0.0_f64, |m, v| m.max(v.abs()));
+        l.map(|v| {
+            if v.is_finite() && scale > 0.0 {
+                v / scale
+            } else {
+                0.0
+            }
+        })
+    };
+    let (w, g) = (finite(want), finite(got));
+    if all_agree(&[
+        (w[0], sign * g[0]),
+        (w[1], sign * g[1]),
+        (w[2], sign * g[2]),
+    ]) {
+        Ok(if sign > 0.0 {
+            Sign::Agrees
+        } else {
+            Sign::Flipped
+        })
+    } else {
+        Err("line differs even up to sign".into())
+    }
+}
+
 /// Scales `(a, b, c)` so that `(a, b)` has length 1. `None` for a zero `(a, b)`.
 fn normalise(a: f64, b: f64, c: f64) -> Option<(f64, f64, f64)> {
     let n = a.hypot(b);
@@ -518,6 +566,9 @@ pub fn compare_sampled(
                 c: ac,
             },
         ) => {
+            if [*a, *b, *c, aa, ab, ac].iter().any(|v| v.is_infinite()) {
+                return infinite_lines_agree([*a, *b, *c], [aa, ab, ac]);
+            }
             let e = normalise(*a, *b, *c).ok_or("expected line has a zero direction")?;
             let k = normalise(aa, ab, ac).ok_or("kernel line has a zero direction")?;
             let sign = if e.0 * k.0 + e.1 * k.1 >= 0.0 {
@@ -1081,6 +1132,33 @@ mod tests {
         // A different line fails.
         assert!(compare(&line(0.0, 1.0, -3.0), Kind::Line, &k).is_err());
         assert!(compare(&line(1.0, 0.0, -2.0), Kind::Line, &k).is_err());
+    }
+
+    #[test]
+    fn infinite_line_coefficients_agree_by_sign_and_position() {
+        let k = Value::Line {
+            a: f64::NEG_INFINITY,
+            b: 1.0,
+            c: 0.0,
+        };
+        let inf = f64::INFINITY;
+        assert_eq!(
+            compare(&line(-inf, 1.0, 0.0), Kind::Line, &k),
+            Ok(Sign::Agrees)
+        );
+        assert_eq!(
+            compare(&line(inf, -2.0, 0.0), Kind::Line, &k),
+            Ok(Sign::Flipped)
+        );
+        assert!(compare(&line(inf, 1.0, 0.0), Kind::Line, &k).is_err());
+        assert!(compare(&line(-inf, 1.0, 1.0), Kind::Line, &k).is_err());
+        assert!(compare(&line(1.0, 1.0, -inf), Kind::Line, &k).is_err());
+        let finite = Value::Line {
+            a: 1.0,
+            b: 1.0,
+            c: 0.0,
+        };
+        assert!(compare(&line(1.0, 1.0, -inf), Kind::Line, &finite).is_err());
     }
 
     #[test]
