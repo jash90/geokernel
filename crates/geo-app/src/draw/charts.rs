@@ -150,20 +150,6 @@ impl<'a> Frame<'a> {
             .world_to_screen(drawing.origin.0, drawing.origin.1);
         let offset = self.rect.min.to_vec2() + vec2(x as f32, y as f32);
         let bounds = drawing.bounds.translate(offset);
-        if self.rect.intersects(bounds) && super::dash::is_dashed(style.line_type) {
-            if let Some(pie) = &chart.pie {
-                let (cx, cy) = self.view.world_to_screen(pie.center.0, pie.center.1);
-                let center = self.rect.min + vec2(cx as f32, cy as f32);
-                let radius = vec2(
-                    (pie.radius * self.view.xscale()) as f32,
-                    (pie.radius * self.view.yscale()) as f32,
-                );
-                let stroke = Stroke::new(f32::from(line_thickness) * 0.5, color);
-                pie_outline(center, radius, pie, |points, closed| {
-                    super::dash::path(self.painter, points, closed, stroke, style.line_type);
-                });
-            }
-        }
         if self.rect.intersects(bounds) {
             match &drawing.drawing {
                 Drawing::Mesh(mesh) if !mesh.is_empty() => {
@@ -186,6 +172,22 @@ impl<'a> Frame<'a> {
                     );
                 }
                 Drawing::Mesh(_) => {}
+            }
+        }
+        // the outline goes over the slices (`DrawPieChart.draw` strokes
+        // after it fills), or opaque slices hide the rays
+        if self.rect.intersects(bounds) && super::dash::is_dashed(style.line_type) {
+            if let Some(pie) = &chart.pie {
+                let (cx, cy) = self.view.world_to_screen(pie.center.0, pie.center.1);
+                let center = self.rect.min + vec2(cx as f32, cy as f32);
+                let radius = vec2(
+                    (pie.radius * self.view.xscale()) as f32,
+                    (pie.radius * self.view.yscale()) as f32,
+                );
+                let stroke = Stroke::new(f32::from(line_thickness) * 0.5, color);
+                pie_outline(center, radius, pie, |points, closed| {
+                    super::dash::path(self.painter, points, closed, stroke, style.line_type);
+                });
             }
         }
         drawing
@@ -461,6 +463,38 @@ mod tests {
         );
         assert!(outlined.indices.len() > fill.indices.len());
         assert!(outlined.calc_bounds().contains_rect(fill.calc_bounds()));
+    }
+
+    #[test]
+    fn a_dashed_pie_draws_its_rays_and_rim_over_its_slices() {
+        let mut c = geo_kernel::script::load("p = PieChart({1, 1, 1, 1})").unwrap();
+        let p = c.id("p").unwrap();
+        let mut thick = c.drawing_style(p);
+        thick.line_thickness = 4;
+        c.set_drawing_style(p, thick);
+        let canvas = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
+        let view = Camera::STANDARD.transform(800.0, 600.0);
+        let ctx = egui::Context::default();
+        let input = headless::raw_input(canvas, 0.0, 1.0 / 60.0, Vec::new());
+        let mut out = ctx.run_ui(input, |ui| {
+            let painter = ui.ctx().layer_painter(egui::LayerId::background());
+            let frame = Frame::new(&painter, canvas, &c, &view, 0).unwrap();
+            let id = c.id("p").unwrap();
+            let style = Style {
+                opacity: 1.0,
+                line_type: 15,
+            };
+            frame.draw(&c, id, c.chart(id).unwrap(), Color32::BLUE, style);
+        });
+        out.textures_delta.clear();
+        let kinds: Vec<bool> = out
+            .shapes
+            .iter()
+            .map(|shape| matches!(shape.shape, Shape::Mesh(_)))
+            .collect();
+        let slices = kinds.iter().position(|&mesh| mesh).expect("slices");
+        let first_stroke = kinds.iter().position(|&mesh| !mesh).expect("outline");
+        assert!(slices < first_stroke, "{kinds:?}");
     }
 
     #[test]
