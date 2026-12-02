@@ -62,7 +62,9 @@ fn traceable(kind: Kind) -> bool {
 }
 
 impl<'a> Writer<'a> {
-    pub(super) fn element(&mut self, id: Id, line: &str) -> Result<(), ExportError> {
+    /// `bare`: no command or expression precedes the element, so its tag
+    /// creates the object.
+    pub(super) fn element(&mut self, id: Id, line: &str, bare: bool) -> Result<(), ExportError> {
         let c = self.c;
         let label = c.label(id);
         let object_kind = c.kind(id);
@@ -160,12 +162,15 @@ impl<'a> Writer<'a> {
                 self.slider(id, bounds, layout)?;
             }
         }
+        // The canvas draws nothing for a free number without bounds. Shown,
+        // the reference would make it a slider and clamp its value.
+        let free_number = shown && !bounded && matches!(c.def(id), Def::Number(_));
         let reader_decides = match saved {
-            // The file had no tag and the object is still visible.
-            Some(saved) => saved.untagged && shown && !style.label_edited,
-            // The canvas draws nothing for a free number without bounds. Shown,
-            // the reference would make it a slider and clamp its value.
-            None => shown && !bounded && matches!(c.def(id), Def::Number(_)),
+            // The file had no tag and the reader gives the object the
+            // visibility it has: it hides one that its element tag creates
+            // (`ConsElementXMLHandler`) and keeps another one visible.
+            Some(saved) => saved.untagged && (shown != bare || free_number) && !style.label_edited,
+            None => free_number,
         };
         let views = self
             .presentation

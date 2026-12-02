@@ -308,7 +308,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let xml = "<geogebra><construction>\
             <element type=\"point\" label=\"A\"><show object=\"false\"/><coords x=\"1\" y=\"2\" z=\"1\"/></element>\
-            <element type=\"point\" label=\"B\"><coords x=\"3\" y=\"4\" z=\"1\"/></element>\
+            <element type=\"point\" label=\"B\"><show object=\"true\"/><coords x=\"3\" y=\"4\" z=\"1\"/></element>\
             <element type=\"text\" label=\"T\"/>\
             </construction></geogebra>";
         let path = dir.join("a.xml");

@@ -302,6 +302,14 @@ pub(crate) struct PairState {
 }
 
 impl PairState {
+    /// The output `def` gets its label (`AlgoIntersect.avoidDoubleTangentPoint`
+    /// spares a labelled second point).
+    pub(crate) fn label_output(&mut self, def: PairDef) {
+        if def.output == Output::Slot(1) {
+            self.intersection.keep_labelled_duplicate();
+        }
+    }
+
     pub(crate) fn refresh_definition(&mut self, def: PairDef, c: &Construction) {
         self.common = def.common_array(c);
         self.special = self.circle_intersections(c).is_some();

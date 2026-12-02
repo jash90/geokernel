@@ -118,3 +118,27 @@ fn a_tangent_intersected_with_its_conic_follows_its_point() {
         assert_same_as_fresh(&c, &script(q), &format!("Q at {q:?}"));
     }
 }
+
+#[test]
+fn a_labelled_second_point_of_two_circles_survives_their_tangency() {
+    let point = |c: &Construction, label: &str| match c.value(c.id(label).unwrap()) {
+        Value::Point { x, y } => Some((x, y)),
+        _ => None,
+    };
+    let script = "A = (0, 0)\nB = (2.5, 0)\nk = Circle(A, 2)\nc = Circle(B, 1)\n";
+    // `AlgoIntersect.avoidDoubleTangentPoint` keeps a labelled second point.
+    let mut group = build(&format!("{script}{{P, Q, , }} = Intersect(k, c)\n"));
+    let mut indexed = build(&format!(
+        "{script}P = Intersect(k, c, 1)\nQ = Intersect(k, c, 2)\n"
+    ));
+    for c in [&mut group, &mut indexed] {
+        move_to(c, "B", 3.0, 0.0);
+        let (x, y) = point(c, "P").unwrap();
+        assert!((x - 2.0).abs() < 1e-6 && y.abs() < 1e-6, "P = ({x}, {y})");
+    }
+    assert_eq!(point(&group, "Q"), point(&group, "P"));
+    assert!(!defined(&indexed, "Q"));
+    move_to(&mut group, "B", 2.5, 0.0);
+    assert_ne!(point(&group, "Q"), point(&group, "P"));
+    assert!(defined(&group, "Q"));
+}
