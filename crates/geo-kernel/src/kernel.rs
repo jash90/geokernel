@@ -4369,6 +4369,14 @@ impl Construction {
         Ok(())
     }
 
+    /// `GeoElement.setUndefined` by a script: the object is undefined until
+    /// it is computed again (a free one until it is defined again), and what
+    /// depends on it is recomputed. `None` for an unknown id.
+    pub fn set_undefined_until_computed(&mut self, id: Id) -> Option<usize> {
+        *self.values.get_mut(id.0)? = Value::Undefined;
+        Some(self.propagate(id))
+    }
+
     /// Changes a free number and recomputes everything that depends on it.
     /// Returns how many dependent objects were recomputed.
     pub fn set_number(&mut self, id: Id, v: f64) -> Result<usize, Error> {

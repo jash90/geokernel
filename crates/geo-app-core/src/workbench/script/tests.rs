@@ -1371,3 +1371,36 @@ fn a_selected_element_is_kept_by_the_journal_and_the_file() {
         assert_eq!(index(&wb), 0, "{value}");
     }
 }
+
+#[test]
+fn a_typed_scripting_command_runs_without_the_consent_its_scripts_need() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1\nc = 0\nB = (0, 0)");
+    wb.attach_script("a", "update", "SetValue(c, c + 1)")
+        .unwrap();
+    wb.attach_script("B", "click", "SetValue(c, 10)").unwrap();
+    wb.set_scripts_allowed(false);
+    let depth = wb.undo_depth();
+    // The user typed it: it runs, and is one undo step.
+    wb.run_line("SetValue(a, 3)").unwrap();
+    assert_eq!(number(&wb, "a"), 3.0);
+    assert_eq!(wb.undo_depth(), (depth.0 + 1, 0));
+    // The scripts of the file still wait for the consent.
+    assert_eq!(number(&wb, "c"), 0.0);
+    wb.run_line("RunClickScript(B)").unwrap();
+    assert_eq!(number(&wb, "c"), 0.0);
+    assert!(wb.undo());
+    assert_eq!(number(&wb, "a"), 1.0);
+    // With the consent, the update script follows the typed command.
+    wb.set_scripts_allowed(true);
+    wb.run_line("SetValue(a, 4)").unwrap();
+    assert_eq!((number(&wb, "a"), number(&wb, "c")), (4.0, 1.0));
+    assert!(wb.undo());
+    assert_eq!((number(&wb, "a"), number(&wb, "c")), (1.0, 0.0));
+    // A failed command is the error of the input bar.
+    assert!(wb.run_line("SetValue(a)").is_err());
+    // A slider with a width and a free copy are typed lines too.
+    wb.run_line("s = Slider(0, 5, 1, 1, 200)").unwrap();
+    wb.run_line("d = CopyFreeObject(a)").unwrap();
+    assert_eq!(number(&wb, "d"), 1.0);
+}

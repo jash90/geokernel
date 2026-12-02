@@ -1,0 +1,146 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcommands-delete-001",
+      "group": "scriptcommands",
+      "script": [
+        "a = 1",
+        "b = a",
+        "c = b + 1",
+        "P = (1, 1)",
+        "Q = P",
+        "R = P + (1, 0)",
+        "A1 = 2",
+        "A2 = 3",
+        "A3 = 4",
+        "C1 = 5"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "B1 = A1 + 1", "reported": false, "message": null },
+        { "action": "run", "line": "B3 = A3 + A2", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(b)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(Q)", "reported": false, "message": null },
+        { "action": "run", "line": "SetFixed(B1, true)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(A1)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(B1)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(A2:A3)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(C1:C1)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(Missing1)", "reported": false, "message": null },
+        { "action": "run", "line": "Delete(C1, C1)", "reported": true, "message": "Command Delete:\u000aIllegal number of arguments: 2\u000a\u000aSyntax:\u000aDelete( <Object> )" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 2.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": true, "value": 2.0 },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": false },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": false },
+          "A2": { "type": "number", "defined": true, "value": 3.0 },
+          "A3": { "type": "number", "defined": true, "value": 4.0 },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": false },
+          "C1": { "type": "number", "defined": true, "value": 5.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "R": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "A1": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

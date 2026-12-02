@@ -38,6 +38,8 @@ pub(super) fn construct(
         Some(input_box(w, label, name, args))
     } else if is("Slider") && args.len() > 4 {
         Some(slider(w, label, args))
+    } else if is("Slider") {
+        Some(short_slider(w, label, args))
     } else {
         None
     }
@@ -148,6 +150,39 @@ fn input_box(
     w.define(&format!("{label} = $inputBox({linked}, _)"))
 }
 
+/// `GeoNumeric.DEFAULT_SLIDER_THICKNESS` and `DEFAULT_SLIDER_LINE_OPACITY`,
+/// which `CmdSlider` gives every slider it makes.
+const SLIDER_THICKNESS: u8 = 10;
+const SLIDER_LINE_OPACITY: i32 = 100;
+
+/// The track `CmdSlider` draws.
+fn slider_track(w: &mut Workbench, id: Id) -> Result<(), String> {
+    w.edit_drawing(id, |style| style.line_thickness = SLIDER_THICKNESS)?;
+    w.edit_appearance(id, |style| {
+        style.edited_thickness = true;
+        style.line_opacity = Some(SLIDER_LINE_OPACITY);
+    })
+}
+
+/// The short forms of `Slider`, which the kernel makes.
+fn short_slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), String> {
+    let call = format!("Slider({})", args.join(", "));
+    let line = match label {
+        Some(label) => format!("{label} = {call}"),
+        None => call,
+    };
+    let before = w.construction.len();
+    w.run_definition(line.clone())?;
+    let made = match label {
+        Some(label) => w.construction.id(label),
+        None => w.construction.ids_from(before).last(),
+    };
+    match made {
+        Some(id) => slider_track(w, id),
+        None => Err(format!("`{line}` made no slider")),
+    }
+}
+
 /// The forms of `Slider` with a width and with flags. The interval, the
 /// increment and the speed are those of the short form.
 fn slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), String> {
@@ -212,6 +247,7 @@ fn slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), S
     }
     let id = w.object(&label)?;
     w.edit_appearance(id, |style| style.label_mode = Some(LABEL_NAME_VALUE))?;
+    slider_track(w, id)?;
     w.show_label_of(&label)?;
     if args.len() > 7 {
         w.set_animating_flag(&label, animating)?;

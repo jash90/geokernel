@@ -786,6 +786,28 @@ impl Workbench {
                     );
                 }
             }
+            // A slider no file styled keeps the tag of an unstyled one: the
+            // exporter reads a style without `<animation>` as a file slider
+            // that had none.
+            if original.is_none()
+                && c.has_slider_bounds(id)
+                && c.animation(id).is_none()
+                && !animations.contains_key(label)
+            {
+                animations.insert(
+                    label,
+                    export::SliderAnimation {
+                        step: Some(
+                            slider
+                                .step
+                                .map_or_else(|| "0.1".to_owned(), |s| s.to_string()),
+                        ),
+                        speed: Some("1".to_owned()),
+                        mode: 0,
+                        playing: false,
+                    },
+                );
+            }
             if edited.dynamic.edited {
                 style.dynamic_color =
                     edited
@@ -2027,14 +2049,14 @@ mod tests {
             assert!(err.starts_with("x.geo: line 2: "), "{line}: {err}");
             assert!(err.contains("file directive"), "{line}: {err}");
         }
-        // Typed in the input bar, a directive becomes `f = SetCoords(...)`
-        // and is refused with a message that says what to do instead.
+        // Typed in the input bar, the line is the scripting command: it
+        // moves the point as one undo step.
         let mut wb = Workbench::from_script("A = (0, 0)\n").unwrap();
-        let err = wb.run_line("SetCoords(A, 1, 2)").unwrap_err();
-        assert!(
-            crate::errors::polish(&err).starts_with("`SetCoords` działa tylko w pliku zapisu"),
-            "{err}"
-        );
+        wb.run_line("SetCoords(A, 1, 2)").unwrap();
+        let a = wb.construction().id("A").unwrap();
+        assert_eq!(wb.construction().value(a), Value::Point { x: 1.0, y: 2.0 });
+        assert!(wb.undo());
+        assert_eq!(wb.construction().value(a), Value::Point { x: 0.0, y: 0.0 });
         let err = wb.run_line("SetValue = 3").unwrap_err();
         assert!(
             crate::errors::polish(&err).contains("nie może być nazwą obiektu"),

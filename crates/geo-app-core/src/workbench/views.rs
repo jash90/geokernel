@@ -496,10 +496,17 @@ impl Workbench {
                     self.set_layout(Some(apply(Some(&now), layout)));
                 }
             }
+            Request::Toolbar => self.toolbar_dialog_asked = true,
             Request::Other => return Err("no window opens for this text".into()),
             Request::Nothing => {}
         }
         Ok(())
+    }
+
+    /// Whether a script asked for the dialog that changes the toolbar since
+    /// the last call; the window opens it.
+    pub fn take_toolbar_dialog_request(&mut self) -> bool {
+        std::mem::take(&mut self.toolbar_dialog_asked)
     }
 
     fn layout_or_initial(&self) -> Layout {

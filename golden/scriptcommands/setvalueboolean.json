@@ -1,0 +1,42 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptcommands-setvalueboolean-001",
+      "group": "scriptcommands",
+      "script": [
+        "b = true"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(b, false)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(b, 1)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(b, 0)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(b, 2)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(b, true)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "b": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

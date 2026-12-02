@@ -238,6 +238,25 @@ impl Workbench {
         result
     }
 
+    /// A scripting command typed in the input bar, which runs them as a
+    /// script line does (`AlgebraProcessor` with the user's lookup). The
+    /// user typed it, so it runs whatever the consent of the document; the
+    /// scripts it triggers still wait for that consent. One undo step.
+    /// `None` when the line is no such command.
+    pub(crate) fn typed_command(&mut self, line: &str) -> Option<Result<(), String>> {
+        if !commands::typed(line) {
+            return None;
+        }
+        Some(self.outside_tool_use(|w| {
+            let top = w.start();
+            let group = w.begin_group();
+            let result = w.charged_line().and_then(|()| w.script_line(line));
+            w.end_group(group);
+            w.finish(top);
+            result
+        }))
+    }
+
     /// Makes `text` the GGB script of the object `label` for `event`
     /// (`click`, `update`, `dragEnd` or `change`), replacing its script for that event; an
     /// empty text removes it. One undo step.

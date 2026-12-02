@@ -118,3 +118,57 @@ fn randomslider_matches_geogebra() {
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
+
+/// The `run` steps typed into the input bar: the reference records them
+/// through the entry of its input bar, so the typed scripting commands must
+/// give the same documents as the script lines do.
+#[test]
+fn typed_scripting_commands_match_geogebra() {
+    const GROUPS: [&str; 12] = [
+        "ggbscripts-",
+        "scriptstyles-",
+        "scriptviews-",
+        "scriptobjects-",
+        "scriptevents-",
+        "scriptdata-",
+        "turtle-",
+        "buttons-",
+        "setimage-",
+        "attachview-",
+        "randomslider-",
+        "scriptcommands-",
+    ];
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| {
+        GROUPS.iter().any(|group| case.id.starts_with(group))
+            && case
+                .steps
+                .iter()
+                .any(|step| matches!(step, model::Step::Run { .. }))
+    });
+    assert!(cases.len() >= 40, "{} cases", cases.len());
+    let failures: Vec<String> = cases
+        .iter()
+        .flat_map(|case| {
+            geo_golden::replay::replay_typed(case)
+                .mismatches
+                .into_iter()
+                .map(move |m| {
+                    format!(
+                        "{} step {}: {} {:?} != {:?}",
+                        case.id, m.step, m.label, m.expected, m.actual
+                    )
+                })
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn scriptcommands_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("scriptcommands-"));
+    assert_eq!(cases.len(), 7);
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}

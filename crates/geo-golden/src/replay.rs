@@ -175,6 +175,17 @@ pub fn replay(case: &Case) -> CaseOutcome {
 }
 
 fn replay_document(case: &Case) -> CaseOutcome {
+    replay_steps(case, false)
+}
+
+/// [`replay`] of a document case with every `run` step typed into the input
+/// bar: the harness records `run` through `processAlgebraCommandNoExceptionHandling`,
+/// the entry of the input bar, without the script's lookup.
+pub fn replay_typed(case: &Case) -> CaseOutcome {
+    replay_steps(case, true)
+}
+
+fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
     let mut out = CaseOutcome::default();
     let mut document = Workbench::default();
     if let Err(error) = document.load_script(&case.script.join("\n")) {
@@ -306,7 +317,11 @@ fn replay_document(case: &Case) -> CaseOutcome {
             }
             Step::Run { line, reported } => {
                 document.notice = None;
-                let failed = document.run_command(line).is_err();
+                let failed = if typed {
+                    document.run_line(line).is_err()
+                } else {
+                    document.run_command(line).is_err()
+                };
                 check_reported(
                     failed || document.notice.is_some(),
                     document.notice.as_deref(),
