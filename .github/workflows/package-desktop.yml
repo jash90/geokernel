@@ -62,6 +62,7 @@ jobs:
           if [ "$VARIANT" = geokernel-giac ]; then
             args+=(--features geo-kernel/giac)
           fi
+          mkdir -p target
           cargo build --locked --release -p geo-cli -p geo-app "${args[@]}" \
             --message-format=json-render-diagnostics > target/package-build.jsonl
       - name: Archive
