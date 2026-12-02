@@ -461,7 +461,7 @@ impl Labeling {
     pub fn shows(self, c: &Construction, id: Id) -> Option<bool> {
         let kind = c.kind(id);
         match self {
-            // The algebra view is always there, so automatic is the same.
+            // without the algebra view automatic is `Off` (`Workbench::labeling`)
             Self::Automatic | Self::Defaults => None,
             Self::On => Some(true),
             Self::Off => Some(

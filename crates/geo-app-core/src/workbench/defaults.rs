@@ -12,14 +12,27 @@ impl Workbench {
         &self.defaults
     }
 
-    /// Which labels of new objects are shown.
+    /// Which labels of new objects are shown. Automatic labels follow the
+    /// algebra view: without it no new object has its label shown
+    /// (`App.getCurrentLabelingStyle`).
     pub fn labeling(&self) -> Labeling {
-        Labeling::from_code(
+        let labeling = Labeling::from_code(
             self.options
                 .get(Section::Gui, "labelingStyle", None, "val")
                 .and_then(|val| val.parse().ok())
                 .unwrap_or(0),
-        )
+        );
+        if labeling == Labeling::Automatic && self.algebra_hidden {
+            Labeling::Off
+        } else {
+            labeling
+        }
+    }
+
+    /// Tells whether the window shows the algebra view, which automatic
+    /// labels follow. A workbench without a window has it shown.
+    pub fn set_algebra_shown(&mut self, shown: bool) {
+        self.algebra_hidden = !shown;
     }
 
     /// Gives the objects from `from` on their default style

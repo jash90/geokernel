@@ -959,10 +959,11 @@ fn properties_merge_imports_five_presentation_fields() {
     h.get_by_label("Zamknij").click_accesskit();
     h.run();
     let [graphics, _] = rendered_views(&mut h);
+    // 70% of the font size 12 of the document
     assert!(graphics.iter().any(|shape| matches!(&shape.shape,
         egui::Shape::Text(text) if text.galley.text().starts_with("n = ")
             && text.galley.job.sections.iter().all(|part|
-                part.format.italics && part.format.font_id.size == 11.0)
+                part.format.italics && part.format.font_id.size == 8.0)
     )));
 }
 

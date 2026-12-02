@@ -20,6 +20,9 @@ pub struct Format {
     /// The rows of the algebra view: 0 the value, 1 and 2 the definition,
     /// 3 both.
     pub algebra: u8,
+    /// The font size of the document in points (`App.getFontSize`): of the
+    /// labels, of the texts relative to it, and of the axis numbers.
+    pub font_size: u8,
 }
 
 impl Default for Format {
@@ -35,6 +38,7 @@ impl Format {
         coordinates: 0,
         right_angle: 1,
         algebra: 3,
+        font_size: 16,
     };
 }
 
@@ -73,6 +77,11 @@ pub fn coordinates(x: f64, y: f64) -> String {
 /// How a right angle is marked.
 pub fn right_angle_style() -> u8 {
     format_in_use().right_angle
+}
+
+/// The size of the labels and the base of the texts (`EuclidianView.fontPoint`).
+pub fn font_size() -> f32 {
+    f32::from(format_in_use().font_size)
 }
 
 /// What the rows of the algebra view show.
@@ -389,6 +398,48 @@ pub fn degrees(radians: f64) -> String {
     format!("{}°", n2(radians.to_degrees()))
 }
 
+/// An angle typed in the unit of the document, in radians: `45`, `45°`,
+/// `0.79 rad`, `33°41'24"` (degrees, minutes and seconds also with `''`).
+/// A bare number is in the unit of the document.
+pub fn parse_angle(text: &str) -> Option<f64> {
+    let text = text.trim().replace(',', ".");
+    let number = |s: &str| s.trim().parse::<f64>().ok().filter(|v| v.is_finite());
+    if let Some(radians) = text.strip_suffix("rad") {
+        return number(radians);
+    }
+    if !text.contains(['°', '\'', '"']) {
+        let value = number(&text)?;
+        return Some(if format_in_use().angle_unit == 1 {
+            value
+        } else {
+            value.to_radians()
+        });
+    }
+    let (sign, text) = match text.strip_prefix('-') {
+        Some(rest) => (-1.0, rest.to_owned()),
+        None => (1.0, text.clone()),
+    };
+    let text = text.replace("''", "\"");
+    let mut degrees = 0.0;
+    let mut rest = text.as_str();
+    for (mark, size) in [('°', 1.0), ('\'', 60.0), ('"', 3600.0)] {
+        if let Some((part, after)) = rest.split_once(mark) {
+            degrees += number(part)? / size;
+            rest = after;
+        }
+    }
+    if !rest.trim().is_empty() {
+        return None;
+    }
+    Some(sign * f64::to_radians(degrees))
+}
+
+/// The unit angles are written in: 0 degrees, 1 radians, 2 degrees,
+/// minutes and seconds.
+pub fn angle_unit() -> u8 {
+    format_in_use().angle_unit
+}
+
 /// `MyDoubleDegreesMinutesSeconds.Value`, with a quotation mark for the
 /// sign of seconds, which the fonts of the window do not have.
 fn minutes(radians: f64) -> String {
@@ -416,6 +467,35 @@ fn minutes(radians: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn angles_are_typed_in_the_unit_of_the_document() {
+        let degree = std::f64::consts::PI / 180.0;
+        for (unit, text, radians) in [
+            (0, "45", 45.0 * degree),
+            (0, "45°", 45.0 * degree),
+            (0, "0.5 rad", 0.5),
+            (1, "0.5", 0.5),
+            (1, "90°", 90.0 * degree),
+            (
+                2,
+                "33°41'24\"",
+                (33.0 + 41.0 / 60.0 + 24.0 / 3600.0) * degree,
+            ),
+            (2, "-1°30'", -1.5 * degree),
+            (2, "2°0'36''", (2.0 + 36.0 / 3600.0) * degree),
+        ] {
+            let _format = in_format(Format {
+                angle_unit: unit,
+                ..Format::default()
+            });
+            let parsed = parse_angle(text).unwrap();
+            assert!((parsed - radians).abs() < 1e-12, "{text}: {parsed}");
+        }
+        for wrong in ["", "x", "1°x", "rad"] {
+            assert_eq!(parse_angle(wrong), None, "{wrong}");
+        }
+    }
 
     #[test]
     fn the_format_of_the_document_is_used_while_it_is_kept() {

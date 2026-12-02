@@ -1005,6 +1005,11 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 {
                     doc.protocol.read(&name, e)?;
                 }
+                "scripting" if !in_construction => {
+                    doc.settings.scripting_blocked = attr(e, "blocked")?.as_deref() == Some("true");
+                    doc.settings.scripting_disabled =
+                        attr(e, "disabled")?.as_deref() == Some("true");
+                }
                 "font" if in_gui && !in_construction => {
                     doc.settings.gui_font_size = attr(e, "size")?
                         .as_deref()

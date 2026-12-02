@@ -204,6 +204,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     crate::files::take_dropped(app, &ctx);
     crate::files::run(app, &ctx);
     app.sync_spreadsheet_document();
+    let algebra = app.shows_panel(geo_app_core::dock::ALGEBRA);
+    app.wb.set_algebra_shown(algebra);
     let _format = geo_app_core::describe::in_format(app.wb.number_format());
     if !app.modal() {
         shortcuts(app, &ctx);

@@ -1229,6 +1229,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         app.press_view = None;
     }
     let plane = geo_app_core::options::Plane::of(app.wb.options());
+    let _lines = draw::scale_lines(plane.line_scale(t.xscale()));
     painter.rect_filled(rect, 0.0, grid::background(&plane));
     let c = app.wb.construction();
     let visible = |id: Id| (show_all && app.wb.is_of_view(id)) || app.wb.is_drawn(id);
@@ -1339,6 +1340,7 @@ pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect) {
     sample_loci(app, ui, t);
     let painter = ui.painter_at(rect);
     let plane = geo_app_core::options::Plane::of(app.wb.options());
+    let _lines = draw::scale_lines(plane.line_scale(t.xscale()));
     painter.rect_filled(rect, 0.0, grid::background(&plane));
     let c = app.wb.construction();
     let visible = |id: Id| app.wb.is_drawn(id);

@@ -3774,8 +3774,9 @@ fn imported_library_is_omitted_from_export() {
         archive.by_name("geogebra_javascript.js"),
         Err(zip::result::ZipError::FileNotFound)
     ));
+    // the flags of scripting are those of the source (`App.getScriptingXML`)
     let xml = geo_import::archive::extract_xml(&exported).unwrap();
-    assert!(xml.contains("disabled=\"true\""));
+    assert!(xml.contains("<scripting blocked=\"false\" disabled=\"false\"/>"));
 }
 
 /// Attributes the reference reader hands to its command processor, filled
