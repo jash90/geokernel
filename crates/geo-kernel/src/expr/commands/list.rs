@@ -640,6 +640,13 @@ pub(super) fn list_type(
         ListOp::ElementRow => Ty::List(Elem::Any),
         // Keep the numeric fallback for an unclassified heterogeneous list.
         ListOp::Element(None) if elem == Elem::Any => Ty::Num(0),
+        // the same fallback for the last index of `m(i, j)`
+        ListOp::Index
+            if elem == Elem::Any
+                && matches!(nodes[l as usize], Node::ListOp(ListOp::Index, ..)) =>
+        {
+            Ty::Num(0)
+        }
         ListOp::Index | ListOp::Element(_) => ty_of(elem)?,
         ListOp::Reverse | ListOp::First | ListOp::Last => Ty::List(elem),
         ListOp::FirstFreehand => Ty::List(Elem::Vec),
@@ -703,6 +710,13 @@ pub(crate) fn call_type(
             Ty::List(Elem::Num)
         }
         CallOp::Frequency => {
+            // a class list of texts makes a contingency table (`CmdFrequency`)
+            if len == 2
+                && tys[args(0) as usize] == Ty::List(Elem::Text)
+                && matches!(tys[args(1) as usize], Ty::List(_))
+            {
+                return Ok(Ty::List(Elem::List));
+            }
             // the data list: the last argument that is a list
             for k in (0..len as usize).rev() {
                 if matches!(tys[args(k) as usize], Ty::List(_)) {
@@ -1451,7 +1465,13 @@ impl<const M: bool> Ctx<'_, M> {
         let mark = lists.len();
         let index = self.full_number(n);
         lists.truncate(mark);
+        lists.missing_row.set(false);
         let (start, len) = self.list(l)?;
+        // `l(i, j)`: a missing row makes the result undefined
+        // (`handleElementOf`, `sublistUndefined`)
+        let row_missing = op == ListOp::Index
+            && matches!(self.e.nodes[l as usize], Node::ListOp(ListOp::Index, ..))
+            && lists.missing_row.get();
         let mut k = match op {
             ListOp::Element(_) => math::element_index(index),
             ListOp::ElementRow if !index.is_nan() => {
@@ -1464,6 +1484,12 @@ impl<const M: bool> Ctx<'_, M> {
             k += i64::from(len) + 1;
         }
         let present = (0..i64::from(len)).contains(&k);
+        lists
+            .missing_row
+            .set(op == ListOp::Index && (row_missing || !present));
+        if row_missing {
+            return None;
+        }
         let selected = if present {
             lists.read(self.c, start + k as u32)
         } else {
@@ -1509,7 +1535,7 @@ impl<const M: bool> Ctx<'_, M> {
             let element = lists.read(self.c, row + j);
             let value = if let Value::Bool(value) = element.value {
                 Slot::number(f64::from(present && value))
-            } else if present || element.object_id().is_some() {
+            } else if present {
                 element
             } else {
                 Slot::undefined(element.kind)
@@ -2246,6 +2272,63 @@ impl<const M: bool> Ctx<'_, M> {
         Some((start, bounds.len() as u32))
     }
 
+    /// `Frequency(texts, texts)` (`AlgoFrequency.computeContingencyTable`):
+    /// a row per distinct text of the first list and a column per distinct
+    /// text of the second, both in natural order (`AlgoUnique`), holding
+    /// the number of indexes with that pair.
+    fn contingency_table(&self, rows: u32, columns: u32) -> Option<(u32, u32)> {
+        let lists = self.lists?;
+        let (rs, rsize) = self.list(rows)?;
+        let (cs, csize) = self.list(columns)?;
+        if rsize == 0 || csize == 0 || rsize != csize {
+            return None;
+        }
+        if !lists.charge(u64::from(rsize).saturating_mul(u64::from(2 + rsize.ilog2()))) {
+            return None;
+        }
+        let text = |slot: Slot| -> Option<Vec<u16>> {
+            (slot.kind == Kind::Text)
+                .then(|| slot.text_value().unwrap_or("").encode_utf16().collect())
+        };
+        let mut pairs = Vec::with_capacity(rsize as usize);
+        let mut row_keys: BTreeMap<Vec<u16>, usize> = BTreeMap::new();
+        let mut column_keys: BTreeMap<Vec<u16>, usize> = BTreeMap::new();
+        for k in 0..rsize {
+            let r = text(lists.read(self.c, rs + k))?;
+            let c = text(lists.read(self.c, cs + k))?;
+            row_keys.insert(r.clone(), 0);
+            column_keys.insert(c.clone(), 0);
+            pairs.push((r, c));
+        }
+        for (i, v) in row_keys.values_mut().enumerate() {
+            *v = i;
+        }
+        for (j, v) in column_keys.values_mut().enumerate() {
+            *v = j;
+        }
+        let (n1, n2) = (row_keys.len(), column_keys.len());
+        if !lists.charge((n1 as u64).saturating_mul(n2 as u64)) {
+            return None;
+        }
+        let mut counts = vec![0u32; n1 * n2];
+        for (r, c) in &pairs {
+            counts[row_keys[r] * n2 + column_keys[c]] += 1;
+        }
+        let mut row_slots = Vec::with_capacity(n1);
+        for i in 0..n1 {
+            let row = lists.reserve(n2 as u32)?;
+            for j in 0..n2 {
+                lists.set(row + j as u32, Slot::number(f64::from(counts[i * n2 + j])));
+            }
+            row_slots.push(Slot::list(row, n2 as u32));
+        }
+        let table = lists.reserve(n1 as u32)?;
+        for (i, slot) in row_slots.into_iter().enumerate() {
+            lists.set(table + i as u32, slot);
+        }
+        Some((table, n1 as u32))
+    }
+
     /// `Frequency` in its forms (`AlgoFrequency`).
     fn frequency(&self, first: u32, len: u32) -> Option<(u32, u32)> {
         let lists = self.lists?;
@@ -2259,6 +2342,9 @@ impl<const M: bool> Ctx<'_, M> {
             1 => (false, NONE, arg(0), false, NONE),
             2 if matches!(self.e.tys[arg(0) as usize], Ty::Bool) => {
                 (boolean(0), NONE, arg(1), false, NONE)
+            }
+            2 if self.e.tys[arg(0) as usize] == Ty::List(Elem::Text) => {
+                return self.contingency_table(arg(0), arg(1));
             }
             2 => (false, arg(0), arg(1), false, NONE),
             3 if matches!(self.e.tys[arg(0) as usize], Ty::Bool) => {

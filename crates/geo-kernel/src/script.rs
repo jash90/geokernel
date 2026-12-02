@@ -655,6 +655,12 @@ pub(crate) fn define_after_label(
             return crate::expr::define(c, name, rhs, is_vector_label(name)).map(Some);
         }
     }
+    // before the inline points become objects
+    if let Some(("PolyLine", args)) = split_call(rhs) {
+        if let Some(result) = polyline_pen_stroke(c, name, &args) {
+            return result;
+        }
+    }
     let work_start = crate::expr::work_done();
     let inline = inline_arguments(c, rhs);
     let rhs = inline.as_deref().unwrap_or(rhs);
@@ -1965,6 +1971,39 @@ fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String>
     Ok(id)
 }
 
+/// `PolyLine((x, y), ..., true)`: `CmdPolyLine.genericPolyline` makes a pen
+/// stroke of the point literals, each coordinate evaluated, and fails on an
+/// argument that is no literal. `None` leaves other forms to the polyline.
+fn polyline_pen_stroke(
+    c: &mut Construction,
+    name: &str,
+    args: &[&str],
+) -> Option<Result<Option<Id>, String>> {
+    let (flag, points) = args.split_last()?;
+    let first = points.first()?;
+    if !first.starts_with('(') || c.id(first).is_some() {
+        return None;
+    }
+    let pen = match c.id(flag) {
+        Some(id) => c.kind(id) == Kind::Boolean && c.value(id) == Value::Bool(true),
+        None => *flag == "true",
+    };
+    if !pen {
+        return None;
+    }
+    let mut input = Vec::with_capacity(points.len());
+    for point in points {
+        let pair = format!("P{point}");
+        let coordinates = match split_call(&pair) {
+            Some(("P", xy)) if point.ends_with(')') && xy.len() == 2 => xy,
+            _ => return Some(Err(format!("`{point}` is no point literal"))),
+        };
+        let coordinate = |text: &str| crate::expr::argument_number(c, text).unwrap_or(f64::NAN);
+        input.push((coordinate(coordinates[0]), coordinate(coordinates[1])));
+    }
+    Some(c.add_stroke_of_points(name, &input).map(Some))
+}
+
 /// `CmdPolyLine` reads its trailing flag at creation. A false flag leaves
 /// the ordinary point-based polyline, including its live point dependencies.
 fn exec_polyline_flag(
@@ -2252,7 +2291,23 @@ fn resolve_text_argument(c: &mut Construction, rhs: &str) -> Result<Option<Strin
     };
     let first = ungroup(first);
     let Some((command, args)) = split_call(first) else {
-        return Ok(None);
+        // an inline function of `x` (`Text(x^2 + a, A)`): the command
+        // processor makes it a function object of its own
+        if c.id(first).is_some() {
+            return Ok(None);
+        }
+        let label = format!("\0textarg{}", c.len());
+        let Some(id) = crate::expr::argument_function(c, first, &label) else {
+            return Ok(None);
+        };
+        c.remember_construction_source(id, first);
+        return Ok(Some(format!(
+            "{name}({})",
+            std::iter::once(label.as_str())
+                .chain(rest.iter().copied())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )));
     };
     let label = format!("\0textarg{}", c.len());
     let id = if matches!(
@@ -2985,6 +3040,9 @@ pub(crate) fn parse_def(c: &Construction, rhs: &str) -> Result<Def, String> {
     }
     if let Some(def) = OptimizeDef::parse(c, func, &args) {
         return def.map(Def::Optimize);
+    }
+    if let Some(def) = crate::algo::calculus::CalculusDef::parse(c, func, &args) {
+        return def.map(Def::Calculus);
     }
 
     match (func, args.len()) {

@@ -203,7 +203,13 @@ impl GeneralConicDef {
                 d.set_ellipse_hyperbola(a, b, length / 2.0);
             }
             GeneralConicDef::FociLength { f1, f2, length } => {
-                let a = c.number(length).unwrap_or(f64::NAN);
+                // a segment is the number of its length (`GeoSegment.getDouble`)
+                let a = match c.value(length) {
+                    Value::Segment { x1, y1, x2, y2 } => {
+                        super::measure::segment_length(x1, y1, x2, y2)
+                    }
+                    _ => c.number(length).unwrap_or(f64::NAN),
+                };
                 d.set_ellipse_hyperbola(pt(f1), pt(f2), a);
             }
             GeneralConicDef::Parabola { focus, directrix } => {
@@ -639,7 +645,7 @@ impl Group for GeneralConicDef {
             GeneralConicDef::FociLength { f1, f2, length } => {
                 c.expect(f1, POINT)?;
                 c.expect(f2, POINT)?;
-                c.expect(length, NUMBER_OR_ANGLE)
+                c.expect(length, &[Kind::Number, Kind::Angle, Kind::Segment])
             }
             GeneralConicDef::Parabola { focus, directrix } => {
                 c.expect(focus, POINT)?;
@@ -749,7 +755,7 @@ fn parse_foci(c: &Construction, func: &str, args: &[&str]) -> Result<GeneralConi
             through: third,
             hyperbola: func == "Hyperbola",
         }),
-        other if other.is_number() => Ok(GeneralConicDef::FociLength {
+        other if other.is_number() || other == Kind::Segment => Ok(GeneralConicDef::FociLength {
             f1,
             f2,
             length: third,

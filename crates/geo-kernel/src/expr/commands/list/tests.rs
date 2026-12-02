@@ -1836,3 +1836,21 @@ fn arithmetic_on_initially_undefined_list_helpers_uses_their_template() {
         assert_eq!(c.value(c.id(name).unwrap()), Value::List { len: 0 });
     }
 }
+
+#[test]
+fn a_missing_row_of_a_list_call_with_several_indexes_is_undefined() {
+    let c = load(
+        "aa = 1\n\
+         m = {{aa}}\n\
+         b = {{true}}\n\
+         p = m(2, 1)\n\
+         q = b(2, 1)\n\
+         r = m(1, 1)",
+    )
+    .unwrap();
+    assert!(!c.value(c.id("p").unwrap()).is_defined());
+    assert!(!c.value(c.id("q").unwrap()).is_defined());
+    assert_eq!(c.number(c.id("r").unwrap()), Some(1.0));
+    // the types know two levels: a third index is refused
+    assert!(load("d = {{{1}}}\ne = d(1, 1, 1)").is_err());
+}

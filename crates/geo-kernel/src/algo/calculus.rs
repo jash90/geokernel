@@ -173,6 +173,9 @@ pub enum CalculusDef {
     /// keep what they computed when the lists change, as in the reference,
     /// where the function has no algorithm.
     Data { xs: u32, ys: u32 },
+    /// `Last(f)` (`AlgoLastFunction`): the last value of a data function
+    /// (`DataFunction`, `LineGraph`), undefined for every other function.
+    LastData { function: u32 },
 }
 
 /// The object index `x` as an `Id` again.
@@ -344,7 +347,8 @@ impl Group for CalculusDef {
         match self {
             CalculusDef::Sum { .. }
             | CalculusDef::DefiniteIntegral { .. }
-            | CalculusDef::IntegralFunctions { .. } => Kind::Number,
+            | CalculusDef::IntegralFunctions { .. }
+            | CalculusDef::LastData { .. } => Kind::Number,
             CalculusDef::IndefiniteIntegral { .. }
             | CalculusDef::Derivative { .. }
             | CalculusDef::NumericInterval { .. }
@@ -412,6 +416,7 @@ impl Group for CalculusDef {
             CalculusDef::Freehand { list } => Parents::of(&[gid(list)]),
             CalculusDef::EmptyData => Parents::none(),
             CalculusDef::Data { xs, ys } => Parents::of(&[gid(xs), gid(ys)]),
+            CalculusDef::LastData { function } => Parents::of(&[gid(function)]),
         }
     }
 
@@ -509,6 +514,9 @@ impl Group for CalculusDef {
                 c.expect(gid(xs), &[Kind::List])?;
                 c.expect(gid(ys), &[Kind::List])?;
             }
+            CalculusDef::LastData { function } => {
+                c.expect(gid(function), &[Kind::Function])?;
+            }
         }
         Ok(())
     }
@@ -518,6 +526,7 @@ impl Group for CalculusDef {
             CalculusDef::Freehand { .. } | CalculusDef::EmptyData | CalculusDef::Data { .. } => {
                 Some(refresh(c, self).0).filter(Value::is_defined)
             }
+            CalculusDef::LastData { function } => last_data_value(c, gid(function)),
             CalculusDef::Sum { .. } => sum_value(c, self),
             CalculusDef::DefiniteIntegral { .. } => definite_integral(c, self),
             CalculusDef::IntegralFunctions { .. } => integral_functions(c, self),
@@ -542,9 +551,36 @@ impl Group for CalculusDef {
         }
     }
 
-    fn parse(_c: &Construction, _func: &str, _args: &[&str]) -> Option<Result<Self, String>> {
-        None
+    fn parse(c: &Construction, func: &str, args: &[&str]) -> Option<Result<Self, String>> {
+        // `Last(f)` of a named function (`CmdLast`); the list forms belong
+        // to the expressions
+        match (func, args) {
+            ("Last", [f]) => {
+                let id = c.id(f)?;
+                (c.kind(id) == Kind::Function).then_some(Ok(CalculusDef::LastData {
+                    function: id.0 as u32,
+                }))
+            }
+            _ => None,
+        }
     }
+}
+
+/// `AlgoLastFunction.compute`: undefined unless the function is defined
+/// and is a data function with at least one value.
+fn last_data_value(c: &Construction, function: Id) -> Option<Value> {
+    if !c.value(function).is_defined() {
+        return None;
+    }
+    let last = match c.def(function) {
+        Def::Calculus(CalculusDef::Data { ys, .. }) => {
+            let values = c.elements(gid(ys))?;
+            values.numeric_cell(values.len().checked_sub(1)?)?
+        }
+        Def::Chart(_) => c.chart(function)?.line_graph_last()?,
+        _ => return None,
+    };
+    Some(Value::Number(last))
 }
 
 // ----------------------------------------------------------------- the sums

@@ -1,0 +1,54 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparity-textparts-001",
+      "group": "kernelparity",
+      "script": [
+        "a = First(\"hello\", 2)",
+        "b = Last(\"hello\", 3)",
+        "c = Element(\"hello\", 2)",
+        "d = First(\"hello\")",
+        "e = Last(\"hello\")",
+        "k = 2",
+        "f = First(\"hello\", k)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": 4.0 },
+        { "action": "set_number", "label": "k", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "text", "defined": true, "text": "he" },
+          "b": { "type": "text", "defined": true, "text": "llo" },
+          "c": { "type": "text", "defined": true, "text": "e" },
+          "d": { "type": "text", "defined": true, "text": "h" },
+          "e": { "type": "text", "defined": true, "text": "o" },
+          "k": { "type": "number", "defined": true, "value": 2.0 },
+          "f": { "type": "text", "defined": true, "text": "he" }
+        },
+        {
+          "a": { "type": "text", "defined": true, "text": "he" },
+          "b": { "type": "text", "defined": true, "text": "llo" },
+          "c": { "type": "text", "defined": true, "text": "e" },
+          "d": { "type": "text", "defined": true, "text": "h" },
+          "e": { "type": "text", "defined": true, "text": "o" },
+          "k": { "type": "number", "defined": true, "value": 4.0 },
+          "f": { "type": "text", "defined": true, "text": "hell" }
+        },
+        {
+          "a": { "type": "text", "defined": true, "text": "he" },
+          "b": { "type": "text", "defined": true, "text": "llo" },
+          "c": { "type": "text", "defined": true, "text": "e" },
+          "d": { "type": "text", "defined": true, "text": "h" },
+          "e": { "type": "text", "defined": true, "text": "o" },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "f": { "type": "text", "defined": true, "text": "" }
+        }
+      ]
+    }
+  ]
+}

@@ -868,11 +868,20 @@ impl Construction {
             return self.add_stroke(label, StrokeData::default());
         }
         let input = input_points(args)?;
+        self.add_stroke_of_points(label, &input)
+    }
+
+    /// Adds the stroke `AlgoLocusStroke` smooths from `input` in the view.
+    pub(crate) fn add_stroke_of_points(
+        &mut self,
+        label: &str,
+        input: &[(f64, f64)],
+    ) -> Result<Id, String> {
         let data = if input.is_empty() {
             StrokeData::default()
         } else {
             within_saved_limit(StrokeData {
-                points: Arc::new(smooth(&input, StrokeView::of(self))),
+                points: Arc::new(smooth(input, StrokeView::of(self))),
                 defined: true,
             })
         };
@@ -883,6 +892,33 @@ impl Construction {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `CmdPolyLine.genericPolyline`: with a true flag the point literals,
+    /// each coordinate evaluated, make the stroke `PenStroke` makes of the
+    /// same points (`stroke` golden group); a named point is no literal and
+    /// the reference fails on it.
+    #[test]
+    fn polyline_with_a_true_flag_is_the_pen_stroke_of_its_literals() {
+        let c = crate::script::load(
+            "a = 2\nt = true\n\
+             p = PolyLine((0, 0), (a, 1), (3, 3), (5, 2), true)\n\
+             r = PolyLine((0, 0), (2, 1), (3, 3), (5, 2), t)\n\
+             q = PenStroke((0, 0), (2, 1), (3, 3), (5, 2))",
+        )
+        .unwrap();
+        let data = |label: &str| c.stroke(c.id(label).unwrap()).unwrap();
+        assert!(data("q").defined && !data("q").points.is_empty());
+        // the closing point is NaN: compare the printed points
+        let stroke = |label: &str| format!("{:?}", data(label));
+        assert_eq!(stroke("p"), stroke("q"));
+        assert_eq!(stroke("r"), stroke("q"));
+        assert_eq!(c.kind(c.id("p").unwrap()), crate::kernel::Kind::PenStroke);
+        assert!(crate::script::load(
+            "A = (0, 0)\nB = (1, 1)\nC = (2, 0)\np = PolyLine(A, B, C, true)"
+        )
+        .is_err());
+        assert!(crate::script::load("p = PolyLine((0, 0), B, true)").is_err());
+    }
 
     #[test]
     fn number_literals_follow_the_folded_forms() {

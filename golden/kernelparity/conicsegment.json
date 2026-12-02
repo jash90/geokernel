@@ -1,0 +1,163 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparity-conicsegment-001",
+      "group": "kernelparity",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "C = (0, 3)",
+        "D = (0, 8)",
+        "s = Segment(C, D)",
+        "e = Ellipse(A, B, s)",
+        "E = (1, 1)",
+        "F = (2, 1)",
+        "q = Segment(E, F)",
+        "h = Hyperbola(A, B, q)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "D", "x": 0.0, "y": 10.0 },
+        { "action": "move", "label": "F", "x": 3.0, "y": 1.0 },
+        { "action": "move", "label": "D", "x": 0.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 8.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 8.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [336.0, 400.0, -7056.0, 0.0, -672.0, -0.0],
+            "midpoint": [2.0, 0.0],
+            "half_axes": [5.0, 4.58257569495584],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-48.0, 16.0, -144.0, 0.0, 96.0, -0.0],
+            "midpoint": [2.0, -0.0],
+            "half_axes": [1.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 10.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 10.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [720.0, 784.0, -32400.0, 0.0, -1440.0, -0.0],
+            "midpoint": [2.0, 0.0],
+            "half_axes": [7.000000000000001, 6.708203932499369],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "q": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 2.0, "y2": 1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-48.0, 16.0, -144.0, 0.0, 96.0, -0.0],
+            "midpoint": [2.0, -0.0],
+            "half_axes": [1.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 10.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 10.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [720.0, 784.0, -32400.0, 0.0, -1440.0, -0.0],
+            "midpoint": [2.0, 0.0],
+            "half_axes": [7.000000000000001, 6.708203932499369],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "q": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 3.0, "x2": 0.0, "y2": 4.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "hyperbola",
+            "matrix": [-48.0, 16.0, -144.0, 0.0, 96.0, -0.0],
+            "midpoint": [2.0, -0.0],
+            "half_axes": [1.0, 1.7320508075688772],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "q": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "h": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

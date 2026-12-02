@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparity-textinline-001",
+      "group": "kernelparity",
+      "script": [
+        "a = 2",
+        "A = (1, 1)",
+        "t = Text(x^2 + a, A)",
+        "u = Text(x^2 + a)",
+        "v = Text(x^2 + a, A, true)",
+        "w = Text(x^2 + a, A, false, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 3.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "text", "defined": true, "text": "x² + 2" },
+          "u": { "type": "text", "defined": true, "text": "x² + 2" },
+          "v": { "type": "text", "defined": true, "text": "x² + 2" },
+          "w": { "type": "text", "defined": true, "text": "x² + a" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "t": { "type": "text", "defined": true, "text": "x² + 3" },
+          "u": { "type": "text", "defined": true, "text": "x² + 3" },
+          "v": { "type": "text", "defined": true, "text": "x² + 3" },
+          "w": { "type": "text", "defined": true, "text": "x^{2} + a" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": -1.0 },
+          "t": { "type": "text", "defined": true, "text": "x² + 3" },
+          "u": { "type": "text", "defined": true, "text": "x² + 3" },
+          "v": { "type": "text", "defined": true, "text": "x² + 3" },
+          "w": { "type": "text", "defined": true, "text": "x^{2} + a" }
+        }
+      ]
+    }
+  ]
+}
