@@ -603,6 +603,10 @@ impl Workbench {
                 self.rename_object(label, raw)
             } else if raw == self.property_value(id, Definition) {
                 Ok(())
+            } else if raw.contains('=') {
+                // an equation (`y = 3x`) or a comparison is typed with the
+                // label before a colon, as in the input bar (`f: y = 3x`)
+                self.run_line(&format!("{label}: {raw}"))
             } else {
                 self.run_line(&format!("{label} = {raw}"))
             };

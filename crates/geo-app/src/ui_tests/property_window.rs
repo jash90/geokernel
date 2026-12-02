@@ -530,7 +530,9 @@ fn scripts_of_an_object_are_written_in_the_scripting_tab() {
 #[test]
 fn the_name_and_the_definition_of_one_object_are_edited_in_the_basic_tab() {
     use Field::*;
-    let mut h = harness("A = (1, 2)\nB = (4, 1)\nM = Midpoint(A, B)\nt = \"plain\"");
+    let mut h = harness(
+        "A = (1, 2)\nB = (4, 1)\nM = Midpoint(A, B)\nt = \"plain\"\nf: y = 2x\nk: x^2 + y^2 = 4",
+    );
     open(&mut h, "M");
     let c = h.state().wb.construction();
     let m = c.id("M").unwrap();
@@ -544,6 +546,14 @@ fn the_name_and_the_definition_of_one_object_are_edited_in_the_basic_tab() {
         h.state().wb.construction().value(a),
         Value::Point { x: 3.0, y: 5.0 }
     );
+    // an object defined by an equation takes a new equation
+    for (label, equation) in [("f", "y = 3x"), ("k", "x² + y² = 9")] {
+        open(&mut h, label);
+        set(&mut h, Definition, equation);
+        let wb = &h.state().wb;
+        let id = wb.construction().id(label).unwrap();
+        assert_eq!(wb.property_value(id, Definition), equation, "{label}");
+    }
     // a name in use or not a name is refused, and nothing changes
     for name in ["B", "2x"] {
         let error = h
