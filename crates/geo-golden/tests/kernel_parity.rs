@@ -11,3 +11,13 @@ fn kernel_parity_cases_match_geogebra() {
     let report = report::evaluate(&cases, &gaps::Gaps::new());
     assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
 }
+
+/// The `kernelparitybis` group: the second round of those rows.
+#[test]
+fn kernel_parity_bis_cases_match_geogebra() {
+    let mut cases = model::load_all(&repo_root()).unwrap();
+    cases.retain(|case| case.id.starts_with("kernelparitybis-"));
+    assert!(!cases.is_empty());
+    let report = report::evaluate(&cases, &gaps::Gaps::new());
+    assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+}

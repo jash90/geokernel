@@ -358,7 +358,6 @@ fn misplaced_lists_are_errors() {
         "b = Sequence(k, 2, 1, 3)",
         "b = Sequence(k, k, 1, 2, 3, 4)",
         "b = Length(1, 2)",
-        "b = l(1, 2)",
         "b = If(l, 1, 2)",
     ] {
         let mut c = load(base).unwrap();
@@ -1851,6 +1850,9 @@ fn a_missing_row_of_a_list_call_with_several_indexes_is_undefined() {
     assert!(!c.value(c.id("p").unwrap()).is_defined());
     assert!(!c.value(c.id("q").unwrap()).is_defined());
     assert_eq!(c.number(c.id("r").unwrap()), Some(1.0));
-    // the types know two levels: a third index is refused
-    assert!(load("d = {{{1}}}\ne = d(1, 1, 1)").is_err());
+    // an index past the levels of the list: an undefined number
+    let c = load("m = {{1, 2}, {3, 4}}\ne = m(2, 1, 1)\nl = {1, 2}\nf = l(1, 2)").unwrap();
+    assert_eq!(c.kind(c.id("e").unwrap()), crate::Kind::Number);
+    assert!(!c.value(c.id("e").unwrap()).is_defined());
+    assert!(!c.value(c.id("f").unwrap()).is_defined());
 }

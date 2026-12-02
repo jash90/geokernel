@@ -128,8 +128,11 @@ fn a_function_value_recomputes_without_allocating() {
 
 #[test]
 fn sampling_a_function_does_not_allocate() {
-    let c = load("a = 0.1\nf(x) = x^2 + a\ng(x) = round(f(x) 0.1) + sin(x) 1.5").unwrap();
-    for name in ["f", "g"] {
+    let c = load(
+        "a = 0.1\nf(x) = x^2 + a\ng(x) = round(f(x) 0.1) + sin(x) 1.5\nh(x) = Sum(x^k a, k, 1, 4)",
+    )
+    .unwrap();
+    for name in ["f", "g", "h"] {
         let f = id(&c, name);
         let mut sum = 0.0;
         let n = allocations(|| {

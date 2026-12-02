@@ -2453,7 +2453,7 @@ impl Converter {
                     && self.kernel.ids_from(before).all(|made| {
                         made == id
                             || self.kernel.is_blank_cell(made)
-                            || (matches!(kind, Some(Kind::Text | Kind::Function))
+                            || (matches!(kind, Some(Kind::Text | Kind::Function | Kind::List))
                                 || !self.kernel.tools().is_empty())
                                 && self.kernel.label(made).starts_with('\0')
                     })
@@ -2463,7 +2463,10 @@ impl Converter {
                 );
             };
             let actual = self.kernel.kind(id);
-            if let Some(kind) = kind.filter(|&kind| kind != actual) {
+            // a saved conic is a circle when its expression makes one
+            if let Some(kind) = kind
+                .filter(|&kind| kind != actual && !(kind == Kind::Conic && actual == Kind::Circle))
+            {
                 return Err(format!(
                     "the expression gives a {actual}, expected a {kind}"
                 ));
@@ -2691,6 +2694,8 @@ fn expression_kind(saved_type: &str) -> Result<Kind, String> {
         "list" => Kind::List,
         "text" => Kind::Text,
         "line" => Kind::Line,
+        "segment" => Kind::Segment,
+        "ray" => Kind::Ray,
         "conic" => Kind::Conic,
         "implicitpoly" => Kind::ImplicitCurve,
         other => return Err(unsupported_element(other)),

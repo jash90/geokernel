@@ -1,0 +1,268 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparitybis-objectelements-001",
+      "group": "kernelparitybis",
+      "script": [
+        "A = (1, 2)",
+        "c = Circle(A, 1)",
+        "d = Circle(A, 2)",
+        "s = Segment(A, (4, 0))",
+        "l = {c, d}",
+        "e = Element(l, 2)",
+        "r = l(1)",
+        "m = {s, Line(A, (0, 0))}",
+        "f = Element(m, 1)",
+        "g = Element(m, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 0.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "r": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "line", "defined": true, "a": 2.0, "b": -1.0, "c": 0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 2.0, "b": -1.0, "c": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+          "d": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -0.0 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparitybis-objectelements-002",
+      "group": "kernelparitybis",
+      "script": [
+        "A = (1, 2)",
+        "s = Segment(A, (4, 0))",
+        "m = {s, Line(A, (0, 0))}",
+        "f = m(1)",
+        "g = m(2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 0.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "line", "defined": true, "a": 2.0, "b": -1.0, "c": 0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 2.0, "b": -1.0, "c": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 0.0 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparitybis-objectelements-003",
+      "group": "kernelparitybis",
+      "script": [
+        "A = (1, 2)",
+        "n = 3",
+        "l = Sequence(Circle(A, k), k, 1, n)",
+        "e = Element(l, 2)",
+        "r = Element(l, 3)",
+        "m = Sequence(Segment(A, (k, 0)), k, 1, 2)",
+        "f = Element(m, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": -1.0, "y": 0.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 3.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 2.0 },
+          "r": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 3.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 1.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 2.0, "y2": 0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 2.0, "y2": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 3.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 3.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "conic", "defined": false },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 }
+            ]
+          },
+          "e": { "type": "circle", "defined": true, "cx": -1.0, "cy": 0.0, "r": 2.0 },
+          "r": { "type": "conic", "defined": false },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 1.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+            ]
+          },
+          "f": { "type": "segment", "defined": true, "x1": -1.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+        }
+      ]
+    }
+  ]
+}

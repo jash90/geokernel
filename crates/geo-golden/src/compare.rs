@@ -502,7 +502,16 @@ pub fn compare_sampled(
     vertices: &[Option<(f64, f64)>],
     sample: Option<Sampler>,
 ) -> Result<Sign, String> {
-    if expected.kind != kind && !(expected.legacy_angle_number && kind == Kind::Angle) {
+    // The harness calls an undefined conic that no `Circle` command made a
+    // conic; a copy of a circle in a list keeps the circle kind here.
+    let undefined_copy = expected.kind == Kind::Conic
+        && kind == Kind::Circle
+        && expected.data.is_none()
+        && *actual == Value::Undefined;
+    if expected.kind != kind
+        && !(expected.legacy_angle_number && kind == Kind::Angle)
+        && !undefined_copy
+    {
         return Err(format!(
             "type mismatch: expected {}, got {kind}",
             expected.kind

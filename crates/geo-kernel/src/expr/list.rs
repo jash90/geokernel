@@ -593,6 +593,29 @@ impl Slot {
         }
     }
 
+    /// The current state of object `id` as an element that reads no object
+    /// (a copy, as `AlgoSequence` makes of its expression); `None` for a
+    /// kind it cannot hold.
+    pub(crate) fn detached(c: &Construction, id: Id) -> Option<Self> {
+        let kind = c.kind(id);
+        let value = c.value(id);
+        if !value.is_defined() {
+            return Some(Self::undefined(kind));
+        }
+        Some(match kind {
+            Kind::Number
+            | Kind::Angle
+            | Kind::Boolean
+            | Kind::Vector
+            | Kind::Segment
+            | Kind::Ray => Self::with_value(kind, value),
+            Kind::Point => Self::point(value),
+            Kind::Line => Self::line(value),
+            Kind::Circle | Kind::Conic => Self::with_conic(c.conic(id)?, kind, value),
+            _ => return None,
+        })
+    }
+
     pub(super) fn is_defined(&self) -> bool {
         self.value.is_defined() || matches!(self.extra.as_deref(), Some(SlotExtra::InfiniteCircle))
     }
@@ -697,11 +720,22 @@ pub(super) fn object_kind(kind: Kind) -> bool {
 
 /// The kinds a list element of which an object copies (`AlgoListElement`
 /// makes its element a copy of the selected one): a curve, a function, a
-/// polygon, a polyline, an arc or a sector.
+/// polygon, a polyline, an arc, a sector, a circle or another conic, a
+/// segment, a line or a ray.
 pub(crate) fn is_element_object(kind: Kind) -> bool {
     matches!(
         kind,
-        Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine | Kind::Arc | Kind::Sector
+        Kind::Curve
+            | Kind::Function
+            | Kind::Polygon
+            | Kind::PolyLine
+            | Kind::Arc
+            | Kind::Sector
+            | Kind::Circle
+            | Kind::Conic
+            | Kind::Segment
+            | Kind::Line
+            | Kind::Ray
     )
 }
 

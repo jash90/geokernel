@@ -553,6 +553,9 @@ pub enum Def {
     InputBox(Option<Id>),
     Image(IdList),
     Chart(algo::charts::ChartDef),
+    /// `Sequence` or `Zip` of an expression that makes a geometric object
+    /// by a command; its elements are kept by the construction.
+    Walk(algo::walk::WalkDef),
     /// A pen stroke; its frozen points are kept by the construction (see
     /// [`Construction::stroke`]) and it reads no objects.
     PenStroke,
@@ -775,6 +778,7 @@ impl Def {
             Def::InputBox(_) => Kind::InputBox,
             Def::Image(_) => Kind::Image,
             Def::Chart(d) => d.kind(),
+            Def::Walk(_) => Kind::List,
             Def::PenStroke => Kind::PenStroke,
             Def::Turtle => Kind::Point,
             Def::Angle(_)
@@ -820,6 +824,7 @@ impl Def {
             Def::Image(list) => Some(*list),
             Def::Conditional { args, .. } => Some(*args),
             Def::Chart(d) => Some(d.args),
+            Def::Walk(d) => Some(d.args),
             Def::Polygon(d) => d.list(),
             Def::GeneralConic(d) => d.list(),
             _ => None,
@@ -835,6 +840,10 @@ impl Def {
             Def::Chart(mut d) => {
                 d.args = list;
                 Def::Chart(d)
+            }
+            Def::Walk(mut d) => {
+                d.args = list;
+                Def::Walk(d)
             }
             Def::Polygon(d) => Def::Polygon(d.with_list(list)),
             Def::GeneralConic(d) => Def::GeneralConic(d.with_list(list)),
@@ -887,6 +896,7 @@ impl Def {
             | Def::InputBox(None)
             | Def::Image(_)
             | Def::Chart(_)
+            | Def::Walk(_)
             | Def::PenStroke
             | Def::Turtle
             | Def::Angle(_)
@@ -1207,6 +1217,7 @@ pub struct Construction {
     optimizer_final_update: Option<(Id, u64)>,
     images: image::Images,
     charts: std::collections::BTreeMap<Id, algo::charts::ChartData>,
+    walks: std::collections::BTreeMap<Id, algo::walk::WalkData>,
     proofs: std::collections::BTreeMap<Id, algo::prover::ProofData>,
     proof_intersections: algo::prover::IntersectionTranslations,
     /// The line coefficients a conditional segment took from a selected
@@ -2285,6 +2296,28 @@ impl Construction {
         self.charts.get(&id)
     }
 
+    pub(crate) fn walk(&self, id: Id) -> Option<&algo::walk::WalkData> {
+        self.walks.get(&id)
+    }
+
+    /// Puts `value` in the hidden variable `var` of a walk, without updating
+    /// anything.
+    pub(crate) fn set_walk_variable(&mut self, var: Id, value: Value) {
+        let i = var.0;
+        self.values[i] = if self.defs[i].kind() == Kind::Point {
+            self.store_point_coordinates(i, value)
+        } else {
+            value
+        };
+    }
+
+    fn record_walk(&mut self, id: Id, def: algo::walk::WalkDef) -> Value {
+        let data = def.record(self);
+        let value = data.value();
+        self.walks.insert(id, data);
+        value
+    }
+
     pub fn charts(&self) -> impl ExactSizeIterator<Item = (Id, &algo::charts::ChartData)> {
         self.charts.iter().map(|(&id, data)| (id, data))
     }
@@ -2600,6 +2633,7 @@ impl Construction {
             .truncate(self.controls.partition_point(|(id, _)| id.0 < at.len));
         self.images.discard_since(at.len, at.image_assets);
         self.charts.split_off(&Id(at.len));
+        self.walks.split_off(&Id(at.len));
         self.optimizers
             .truncate(self.optimizers.partition_point(|id| id.0 < at.len));
         self.proofs.split_off(&Id(at.len));
@@ -3905,6 +3939,7 @@ impl Construction {
                 value
             }
             Def::Prove(d) => self.record_proof(id, d),
+            Def::Walk(d) => self.record_walk(id, d),
             Def::Conditional {
                 args,
                 kind: Kind::Segment,
@@ -4147,6 +4182,7 @@ impl Construction {
         match self.def(id) {
             Def::Expr(_) => expr::list_value_revision(self, id).map(|revision| [1, revision]),
             Def::Chart(_) => self.chart(id).map(|chart| [2, chart.revision()]),
+            Def::Walk(_) => self.walk(id).map(|walk| [3, walk.revision]),
             Def::Prove(_) => self.proof(id).map(|proof| [1, proof.revision]),
             _ => None,
         }
@@ -5172,6 +5208,16 @@ impl Construction {
                     data.bump_revision();
                     self.values[i] = data.value;
                     self.charts.insert(id, data);
+                }
+                Def::Walk(d) => {
+                    let mut data = d.record(self);
+                    let id = Id(i);
+                    if self.walk(id).is_some_and(|old| old.same(&data)) {
+                        continue;
+                    }
+                    data.revision = expr::new_list_value_revision();
+                    self.values[i] = data.value();
+                    self.walks.insert(id, data);
                 }
                 Def::Locus(d) => {
                     if !self.update_locus(i, |c| locus::record(c, d, Id(i))) {
@@ -6282,6 +6328,7 @@ impl Construction {
             Def::GeneralConic(_) | Def::Equation(_) => {
                 self.conic_slot(id.0).map(|slot| self.conics[slot].1)
             }
+            Def::Expr(_) if self.kind(id) == Kind::Conic => expr::copied_conic(self, id),
             _ => match self.values[id.0] {
                 Value::Circle { cx, cy, r } => Some(ConicData::circle(cx, cy, r)),
                 _ => None,
@@ -6559,6 +6606,7 @@ impl Construction {
             | Def::PenStroke
             | Def::Turtle => Ok(()),
             Def::Chart(d) => d.check(self),
+            Def::Walk(d) => d.check(self),
             Def::Prove(d) => d.check(self),
             Def::Image(list) => self.expect_list(list, POINT),
             Def::Conditional { args, kind } => {
@@ -6841,6 +6889,8 @@ impl Construction {
             Def::Button => Some(Value::Button),
             Def::InputBox(_) => Some(Value::InputBox),
             Def::Chart(d) => Some(d.compute(self).value),
+            // the elements are kept by the construction (see `compute`)
+            Def::Walk(_) => None,
             // the stroke keeps its value in its record (see `compute`)
             Def::PenStroke => None,
             // and so does a turtle

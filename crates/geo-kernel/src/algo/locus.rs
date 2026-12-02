@@ -540,7 +540,7 @@ impl Saved {
         s
     }
 
-    fn with_expression_results(c: &Construction, ids: &[usize]) -> Option<Self> {
+    pub(crate) fn with_expression_results(c: &Construction, ids: &[usize]) -> Option<Self> {
         let mut expressions = Vec::new();
         for &i in ids {
             if let Def::Expr(d) = c.defs[i] {

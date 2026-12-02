@@ -264,6 +264,34 @@ fn functions_are_sampled_expanded_and_applied() {
 }
 
 #[test]
+fn folds_in_the_variable_of_a_function_are_sampled() {
+    let mut c = load(
+        "g(x) = Sum(x^k, k, 1, 3)\n\
+         h(x) = Product(x + k, k, 1, 2)\n\
+         a = g(2)\n\
+         n = 3\n\
+         p(x) = Sum(k x, k, 1, n)\n",
+    )
+    .unwrap();
+    assert_eq!(sample(&c, "g", 2.0), Some(14.0));
+    assert_eq!(sample(&c, "h", 1.0), Some(6.0));
+    assert_eq!(num(&c, "a"), 14.0);
+    assert_eq!(sample(&c, "p", 1.0), Some(6.0));
+    c.set_number(c.id("n").unwrap(), 1.0).unwrap();
+    assert_eq!(sample(&c, "p", 1.0), Some(1.0));
+    // the bare form is a function too
+    let c = load("g = Sum(x^k, k, 1, 3)\nh = Product(x + k, k, 1, 2)").unwrap();
+    assert_eq!(c.kind(c.id("g").unwrap()), Kind::Function);
+    assert_eq!(sample(&c, "g", 2.0), Some(14.0));
+    assert_eq!(sample(&c, "h", 2.0), Some(12.0));
+    // a sample does a bounded share of the work of an evaluation
+    let c = load("g(x) = Sum(x^k, k, 1, 1E12)").unwrap();
+    let before = crate::expr::work_done();
+    assert!(sample(&c, "g", 2.0).is_some_and(f64::is_nan));
+    assert!(crate::expr::work_done() - before <= 2 * crate::expr::SAMPLE_CALL_WORK);
+}
+
+#[test]
 fn a_function_is_undefined_when_an_input_is() {
     let mut c = load(
         "a = 1\nc = a/a\nd = 1/a\nf(x) = x + c\ng(x) = f(x) + 1\nh(x) = x + d\n\
@@ -2242,16 +2270,16 @@ fn line_operators_refuse_what_the_reference_refuses() {
             "w = g ∥ Max(Line(A, B), 1)",
             "a line made by a command is only an operand of `∥` and `⟂`",
         ),
-        (
-            "w = g ∥ {Line(A, B)}",
-            "a line made by a command is only an operand of `∥` and `⟂`",
-        ),
     ] {
         let len = c.len();
         assert_eq!(exec(&mut c, line).unwrap_err(), error, "{line}");
         assert_eq!(c.len(), len, "{line}");
         assert!(c.id("w").is_none(), "{line}");
     }
+    // a line made by a command in a list literal is a hidden object: the
+    // list holds lines, as a list of named lines does
+    exec(&mut c, "q = g ∥ {Line(A, B), h}").unwrap();
+    assert_eq!(elems(&c, "q"), "{1, 0}");
     // hostile input is refused, not overflowed
     let deep = format!("w = g {}{}h", "∥ (".repeat(100), "");
     assert!(exec(&mut c, &deep).is_err());

@@ -456,6 +456,10 @@ impl<const M: bool> Ctx<'_, M> {
             // which answers the only value of one sample (and fails past it)
             let lists = self.lists?;
             let (start, len) = self.list(first)?;
+            if len > 1 {
+                // `estimate` reads the sample at index -1
+                crate::expr::eval::throw();
+            }
             return (len == 1)
                 .then(|| magnitude_sample(lists.read(self.c, start)))
                 .flatten();
@@ -1085,8 +1089,14 @@ mod tests {
         let c = script::load("a = Percentile({4}, 0 / 0)").unwrap();
         assert_eq!(c.value(c.id("a").unwrap()), Value::Number(4.0));
 
+        // two samples and an undefined probability: the reference reads the
+        // sample at -1 and fails
+        assert!(script::load("a = Percentile({1, 10}, 0 / 0)").is_err());
+        let mut c = script::load("q = 0.5\na = Percentile({1, 10}, q)").unwrap();
+        script::exec(&mut c, "q = 0 / 0").unwrap();
+        assert!(!c.value(c.id("a").unwrap()).is_defined());
+
         for args in [
-            "{1, 10}, 0 / 0",
             "{1, 10}, {1, 1}, 0 / 0",
             "{1, 10}, {1, 2147483647}, 0.5",
             "{1, 10}, {2147483647, 1}, 0.5",

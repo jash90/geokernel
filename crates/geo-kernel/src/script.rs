@@ -861,6 +861,19 @@ pub(crate) fn define_after_label(
                 }
             }
             c.discard_since(retry);
+            let retry = c.checkpoint();
+            if let Some(call) = resolve_list_commands(c, rhs) {
+                if let Ok(output) = define_resolved(c, name, &call) {
+                    if let Some(id) = output {
+                        c.remember_construction_source(id, rhs);
+                    }
+                    return Ok(output);
+                }
+            }
+            c.discard_since(retry);
+            if let Some(result) = define_walk(c, Some(name), rhs) {
+                return result.map(Some).or(Err(error));
+            }
             // `CommandProcessor.resArgs`: an argument that names no object
             // is evaluated before the command checks its kind.
             if let Some(result) = define_from_arguments(c, name, rhs, work_start) {
@@ -952,6 +965,71 @@ fn implicit_multi_output(c: &Construction, rhs: &str) -> bool {
     })
 }
 
+/// Give a command written as an element of a list literal its own hidden
+/// object when it makes a line, ray, circle or conic, which the expression
+/// evaluator cannot compute in place (`{s, Line(A, (0, 0))}`).
+fn resolve_list_commands(c: &mut Construction, rhs: &str) -> Option<String> {
+    use crate::expr::lex::{tokens, Tok};
+    let tokens = tokens(rhs).ok()?;
+    let mut result = String::new();
+    let mut end = 0;
+    let mut braces = Vec::new();
+    let mut index = 0;
+    while index < tokens.len() {
+        let token = &tokens[index];
+        match &token.tok {
+            Tok::LParen | Tok::LBrace => braces.push(&token.tok),
+            Tok::RParen | Tok::RBrace => {
+                braces.pop()?;
+            }
+            Tok::Name { text, call: true }
+                if c.id(text).is_none()
+                    && matches!(braces.last(), Some(Tok::LBrace))
+                    && index > 0
+                    && matches!(tokens[index - 1].tok, Tok::LBrace | Tok::Comma) =>
+            {
+                let mut depth = 0usize;
+                let close = (index + 1..tokens.len()).find(|&j| {
+                    match tokens[j].tok {
+                        Tok::LParen | Tok::LBrace => depth += 1,
+                        Tok::RParen | Tok::RBrace => depth = depth.saturating_sub(1),
+                        _ => return false,
+                    }
+                    depth == 0
+                })?;
+                let stop = tokens[close].end;
+                let start = c.checkpoint();
+                let hidden = saved_argument(c, &rhs[token.start..stop], 0).ok();
+                let made = hidden
+                    .as_ref()
+                    .and_then(|label| c.id(label))
+                    .is_some_and(|id| {
+                        matches!(
+                            c.kind(id),
+                            Kind::Line | Kind::Ray | Kind::Circle | Kind::Conic
+                        )
+                    });
+                if made {
+                    result.push_str(&rhs[end..token.start]);
+                    result.push_str(hidden.as_deref()?);
+                    end = stop;
+                } else {
+                    c.discard_since(start);
+                }
+                index = close + 1;
+                continue;
+            }
+            _ => (),
+        }
+        index += 1;
+    }
+    if end == 0 {
+        return None;
+    }
+    result.push_str(&rhs[end..]);
+    Some(result)
+}
+
 /// Give a command used as the input of Defined its own hidden object when
 /// the expression evaluator does not support its result type.
 fn resolve_defined_arguments(c: &mut Construction, rhs: &str) -> Option<String> {
@@ -1023,7 +1101,16 @@ fn define_from_arguments(
             }
         };
         let defined = match define_geometry(c, name, &call) {
-            Err(error) if transforms_list(c, &call) => {
+            // `IndexOf(Circle(A, 2), {c, d})`: a command of the expressions
+            // reads the anonymous objects
+            Err(error)
+                if transforms_list(c, &call)
+                    || finds_object(&call)
+                    || operands.iter().any(|(label, _)| {
+                        c.id(label)
+                            .is_some_and(|id| matches!(c.def(id), Def::Walk(_)))
+                    }) =>
+            {
                 crate::expr::define(c, name, &call, false).map_or(Err(error), |id| Ok(Some(id)))
             }
             defined => defined,
@@ -1047,6 +1134,110 @@ fn define_from_arguments(
         }
     });
     retried.flatten()
+}
+
+/// `Sequence(expression, k, from, to[, step])` and `Zip(expression, k,
+/// list, ...)` of an expression that makes a geometric object by a command
+/// (`AlgoSequence`, `AlgoZip`): every variable becomes a hidden free object
+/// that the expression, a hidden object too, reads in its place (see
+/// [`crate::algo::walk`]). `None` when `rhs` is no such call.
+fn define_walk(c: &mut Construction, name: Option<&str>, rhs: &str) -> Option<Result<Id, String>> {
+    let (command, args) = split_call(rhs)?;
+    let zip = match command {
+        "Sequence" if (4..=5).contains(&args.len()) => false,
+        "Zip" if args.len() >= 3 && args.len() % 2 == 1 => true,
+        _ => return None,
+    };
+    split_call(args[0])?;
+    let names: Vec<&str> = args[1..].iter().step_by(2).copied().collect();
+    let names = if zip { names } else { names[..1].to_vec() };
+    let plain = |n: &str| {
+        crate::expr::lex::tokens(n).is_ok_and(|t| {
+            matches!(t.as_slice(), [token] if matches!(&token.tok,
+                crate::expr::lex::Tok::Name { text, call: false } if text == n))
+        })
+    };
+    if !names.iter().all(|n| plain(n)) {
+        return None;
+    }
+    let start = c.checkpoint();
+    let result = (|| {
+        let label = |c: &Construction| format!("\0walk{}", c.len());
+        let object = |c: &mut Construction, source: &str| -> Result<Id, String> {
+            let label = saved_argument(c, source, 0)?;
+            c.id(&label)
+                .ok_or_else(|| format!("unknown object `{source}`"))
+        };
+        let mut ids = vec![Id(0)];
+        let mut hidden = Vec::new();
+        if zip {
+            for pair in args[1..].chunks(2) {
+                let list = object(c, pair[1])?;
+                let first = c.elements(list).and_then(|l| l.get(0));
+                let def = match first {
+                    Some(crate::expr::Element::Value(Kind::Point, Value::Point { x, y })) => {
+                        Def::FreePoint { x, y }
+                    }
+                    Some(crate::expr::Element::Value(_, Value::Number(v))) => Def::Number(v),
+                    _ => Def::Number(f64::NAN),
+                };
+                let var = c.add(&label(c), def).map_err(|e| e.to_string())?;
+                hidden.push(c.label(var).to_owned());
+                ids.extend([var, list]);
+            }
+        } else {
+            let bounds: Vec<Id> = args[2..]
+                .iter()
+                .map(|&a| object(c, a))
+                .collect::<Result<_, _>>()?;
+            let from = c.number(bounds[0]).unwrap_or(f64::NAN);
+            let var = c
+                .add(&label(c), Def::Number(from))
+                .map_err(|e| e.to_string())?;
+            hidden.push(c.label(var).to_owned());
+            ids.push(var);
+            ids.extend(bounds);
+        }
+        let expression = rename_names(args[0], &names, &hidden)?;
+        ids[0] = object(c, &expression)?;
+        let list = c.store_list(&ids).map_err(|e| e.to_string())?;
+        let def = Def::Walk(crate::algo::walk::WalkDef { zip, args: list });
+        let anonymous = format!("\0arg{}", c.len());
+        let id = c
+            .add(name.unwrap_or(&anonymous), def)
+            .map_err(|e| e.to_string())?;
+        c.remember_construction_source(id, rhs);
+        Ok(id)
+    })();
+    if result.is_err() {
+        c.discard_since(start);
+    }
+    Some(result)
+}
+
+/// `source` with every name of `names` that is no call replaced by the
+/// label in the same place of `labels`.
+fn rename_names(source: &str, names: &[&str], labels: &[String]) -> Result<String, String> {
+    use crate::expr::lex::{tokens, Tok};
+    let mut out = String::new();
+    let mut end = 0;
+    for token in tokens(source)? {
+        let Tok::Name { text, call: false } = &token.tok else {
+            continue;
+        };
+        if let Some(k) = names.iter().position(|n| n == text) {
+            out.push_str(&source[end..token.start]);
+            out.push_str(&labels[k]);
+            end = token.end;
+        }
+    }
+    out.push_str(&source[end..]);
+    Ok(out)
+}
+
+/// Whether `call` looks an object up in a list (`IndexOf`).
+fn finds_object(call: &str) -> bool {
+    split_call(call).is_some_and(|(command, _)| command == "IndexOf")
 }
 
 /// Whether `call` transforms a list: an expression, which the geometry
@@ -1378,6 +1569,10 @@ fn lower_argument(c: &mut Construction, source: &str, depth: usize) -> Result<St
     let vector = matches!(call.as_ref(), Some(("Vector", _)));
     if !optimize && !vector && crate::expr::define_saved_argument(c, &label, source).is_ok() {
         return Ok(label);
+    }
+    // the walk makes hidden objects first, so its label comes last
+    if let Some(Ok(id)) = define_walk(c, None, source) {
+        return Ok(c.label(id).to_owned());
     }
     let Some((command, args)) = call else {
         if crate::expr::equation::split_equation(source).is_ok() {
