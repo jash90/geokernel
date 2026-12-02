@@ -124,8 +124,8 @@ const SCENARIOS: &[Scenario] = &[
         number: None,
         mid_expect: None,
         expect: &[
-            ("A", Kind::Point, "(0,0)"),
-            ("B", Kind::Point, "(2,-2)"),
+            ("A", Kind::Point, "(0, 0)"),
+            ("B", Kind::Point, "(2, -2)"),
             ("A'", Kind::Point, "Reflect(A, B)"),
             ("c", Kind::Conic, "x^2 + y^2 = 25"),
             ("c'", Kind::Conic, "Reflect(c, B)"),
@@ -143,24 +143,33 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "mirrorAtLineTool",
         tool: Tool::ReflectLine,
-        script: "P = (4,0)\nQ = (0,-4)\nf = Line(P, Q)\n",
+        script: "f: x - y = 4\n",
         drags: &[],
         right_button: false,
         tool_after_drags: None,
         hovers: &[],
         hovered: None,
         clicks: &[(0, 0), (100, 100)],
-        mid_script: "",
-        second_clicks: &[],
+        mid_script: "c: x^2 + y^2 = 25",
+        second_clicks: &[(150, 200), (100, 100)],
         number: None,
         mid_expect: None,
         expect: &[
-            ("f", Kind::Line, "Line(P, Q)"),
-            ("A", Kind::Point, "(0,0)"),
+            ("f", Kind::Line, "x - y = 4"),
+            ("A", Kind::Point, "(0, 0)"),
             ("A'", Kind::Point, "Reflect(A, f)"),
+            ("c", Kind::Conic, "x^2 + y^2 = 25"),
+            ("c'", Kind::Conic, "Reflect(c, f)"),
         ],
         points: &[("A'", 4.0, -4.0)],
-        values: &[],
+        values: &[(
+            "c'",
+            Expected::Circle {
+                cx: 4.0,
+                cy: -4.0,
+                r: 5.0,
+            },
+        )],
     },
     Scenario {
         name: "rotateByAngleToolPointToExistingPoint",
@@ -313,7 +322,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "rotateByAngleToolObjectToExistingPoint",
         tool: Tool::Rotate,
-        script: "U = (1,-1)\nV = (2,-2)\nW = (1,-2)\nt1 = Polygon(U, V, W)\nA = (3,-3)\n",
+        script: "t1 = Polygon((1,-1),(2,-2),(1,-2))\nA = (3, -3)\n",
         drags: &[],
         right_button: false,
         tool_after_drags: None,
@@ -324,7 +333,13 @@ const SCENARIOS: &[Scenario] = &[
         second_clicks: &[],
         number: Some("270°"),
         mid_expect: None,
+        // Upstream rotates by the typed angle itself and makes no number
+        // α (DIFFERENCES.md, numbers typed in a tool dialog).
         expect: &[
+            ("t1", Kind::Polygon, "Polygon((1,-1),(2,-2),(1,-2))"),
+            ("f", Kind::Segment, "Segment((1,-1),(2,-2),t1)"),
+            ("g", Kind::Segment, "Segment((2,-2),(1,-2),t1)"),
+            ("h", Kind::Segment, "Segment((1,-2),(1,-1),t1)"),
             ("A", Kind::Point, "(3, -3)"),
             ("α", Kind::Number, "4.71238898038469"),
             ("t1'", Kind::Polygon, "Rotate(t1, α, A)"),
@@ -686,6 +701,10 @@ fn run(s: &Scenario, h: &mut Harness<'_, App>) -> Vec<String> {
     for line in s.mid_script.lines() {
         h.state_mut().input = line.into();
         h.state_mut().submit_input();
+        // Upstream evaluates the line through the API (`t`): no input bar
+        // keeps the focus and no on-screen keyboard shrinks the view.
+        h.state_mut().focus_input = false;
+        h.state_mut().keyboard.open = false;
         h.run();
     }
     if let Some(mid) = s.mid_expect {
@@ -785,7 +804,8 @@ fn value_diff(c: &geo_kernel::Construction, id: geo_kernel::Id, want: &Expected)
     let value = c.value(id);
     let close = |a: f64, b: f64| (a - b).abs() <= 1e-9;
     let agrees = match (want, &value) {
-        (Expected::Area(a), Value::Polygon { area }) => close(*area, *a),
+        // `GeoPolygon.getArea` is the unsigned area.
+        (Expected::Area(a), Value::Polygon { area }) => close(area.abs(), *a),
         (Expected::Length(l), Value::Segment { x1, y1, x2, y2 }) => {
             close((x2 - x1).hypot(y2 - y1), *l)
         }

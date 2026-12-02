@@ -1226,6 +1226,7 @@ dependencies = [
  "geo-latex",
  "image",
  "libc",
+ "objc2 0.6.5",
  "png",
  "serde",
  "toml 0.8.23",

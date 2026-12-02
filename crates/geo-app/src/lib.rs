@@ -24,6 +24,8 @@ mod icons;
 mod keyboard;
 mod latex;
 pub mod local_time;
+#[cfg(target_os = "macos")]
+mod mac_quit;
 mod move_keys;
 mod options;
 mod play_button;
@@ -109,7 +111,10 @@ impl Window {
         let mut app = App::new(wb, load_error);
         app.wb.tool_pictures = Some(tool_icons::picture);
         app.set_metrics(metrics);
-        Window(windows::Windows::new(app, metrics))
+        let windows = windows::Windows::new(app, metrics);
+        #[cfg(target_os = "macos")]
+        mac_quit::install(&cc.egui_ctx, windows.quit_requests());
+        Window(windows)
     }
 
     /// Sets where the preferences are kept.

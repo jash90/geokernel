@@ -8,16 +8,6 @@
 # scenario and drop the entry.
 
 [[gap]]
-id = "mirrorAtPointTool"
-category = "behaviour"
-reason = "upstream clicks empty space twice and the reflection tool makes a new point each time, then types a circle and mirrors it at the same point; the window's reflect-at-point tool picks existing objects only and ignores clicks on empty space, so of the ported scenario only the typed circle appears (the input row reads the equation; nothing reflects)"
-
-[[gap]]
-id = "mirrorAtLineTool"
-category = "behaviour"
-reason = "upstream clicks empty space to make the point to reflect and again on the line; the window's reflect-at-line tool ignores a click on empty space"
-
-[[gap]]
 id = "rotateByAngleToolMultiplePointsToExistingPoint"
 category = "selection"
 reason = "upstream drag-selects two points in a box, then rotates both by 180deg around an existing point; the window has no box selection, so only one point rotates"
@@ -29,8 +19,8 @@ reason = "upstream drag-selects two points and rotates them by 270deg around a n
 
 [[gap]]
 id = "rotateByAngleToolObjectToExistingPoint"
-category = "unsupported-kind"
-reason = "upstream clicks a polygon and rotates it by 270deg; the rotate tool accepts points, lines, segments and circles only"
+category = "kernel"
+reason = "the tool rotates the polygon as upstream does, but the kernel's Rotate of a polygon whose vertices have no labels also labels the three image segments (i, j, k); upstream transforms such a polygon as one object (`Transform.transform` takes `transformPoly` only when all vertex labels are set), so its content ends at t1'"
 
 [[gap]]
 id = "rotateByAngleToolMultipleObjectsToNewPoint"

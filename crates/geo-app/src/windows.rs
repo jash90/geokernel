@@ -20,6 +20,7 @@ use geo_app_core::recent::Recent;
 use geo_app_core::workbench::clipboard::Clipboard;
 use geo_app_core::workbench::Workbench;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub const TITLE: &str = "geokernel";
@@ -51,6 +52,9 @@ struct Shared {
     metrics: Metrics,
     /// The last window was closed.
     exiting: bool,
+    /// The program was asked to quit (macOS: the Quit item of the
+    /// application menu); served as Close All.
+    quit: Arc<AtomicBool>,
 }
 
 /// The windows, as eframe runs them.
@@ -73,7 +77,15 @@ impl Windows {
             preferences: None,
             metrics,
             exiting: false,
+            quit: Arc::default(),
         })))
+    }
+
+    /// Set to ask the windows to quit: they close as Close All does. Only
+    /// the macOS application menu sends such requests.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub fn quit_requests(&self) -> Arc<AtomicBool> {
+        self.lock().quit.clone()
     }
 
     fn lock(&self) -> MutexGuard<'_, Shared> {
@@ -151,6 +163,9 @@ impl Windows {
         ctx.data_mut(|shown| std::mem::swap(shown, data));
         shared.take_back(at);
         shared.serve(at, &ctx);
+        if viewport == ViewportId::ROOT && shared.quit.swap(false, Ordering::Relaxed) {
+            shared.close_all(&ctx);
+        }
         shared.update_titles(&ctx);
     }
 }

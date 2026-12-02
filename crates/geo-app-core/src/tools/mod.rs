@@ -538,7 +538,8 @@ impl ToolState {
             label,
             style: CheckboxStyle {
                 position: Some([x as i32, y as i32]),
-                fixed: false,
+                // A new `GeoBoolean` is a fixed checkbox (`checkboxFixed`).
+                fixed: true,
             },
         };
         Outcome::Run(vec![definition, style.to_string()])
@@ -694,6 +695,20 @@ impl ToolState {
             && recipe::accepts(self.tool, &self.kinds(), None)
     }
 
+    /// The transformation modes make a new point only where nothing but a
+    /// polygon lies under the pointer (`hits.removePolygons()`, then
+    /// `createNewPoint` when the hits are empty).
+    fn new_point_on_empty_space_only(&self) -> bool {
+        matches!(
+            self.tool,
+            Tool::ReflectPoint
+                | Tool::ReflectLine
+                | Tool::ReflectCircle
+                | Tool::Rotate
+                | Tool::Translate
+        )
+    }
+
     /// A one-line Polish hint for what the next click should be.
     pub fn hint(&self) -> &'static str {
         crate::text::hint(recipe::hint(self.tool, &self.kinds()))
@@ -784,7 +799,11 @@ impl ToolState {
                 },
                 None,
             ),
-            _ if self.accepts_new_point() && !matches!(hit, Some((_, Kind::Point))) => {
+            _ if self.accepts_new_point()
+                && !matches!(hit, Some((_, Kind::Point)))
+                && !(self.new_point_on_empty_space_only()
+                    && hit.is_some_and(|(_, kind)| kind != Kind::Polygon)) =>
+            {
                 // an intersection is no complex number (`createNewPointND`)
                 let complex = self.tool == Tool::ComplexNumber
                     && !matches!(new_point, NewPoint::Intersection { .. });

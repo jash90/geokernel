@@ -277,6 +277,11 @@ pub enum Hint {
     FirstObject,
     SecondObject,
     TwoPointsSegmentOrCircle,
+    MidpointObjects,
+    PointOrDirection,
+    TangentObjects,
+    Conic,
+    PolarObjects,
     SecondPoint,
     FirstPointOfLine,
     SecondPointOfLine,
@@ -311,6 +316,8 @@ pub enum Hint {
     MirrorLine,
     MirrorPoint,
     CenterOfRotation,
+    CenterOrObjectToRotate,
+    VectorOrTwoPoints,
     CenterOfDilation,
     Vector,
     InversionCircle,
@@ -402,6 +409,13 @@ pub const fn hint(key: Hint) -> &'static str {
         Hint::FirstObject => "Kliknij pierwszy obiekt",
         Hint::SecondObject => "Kliknij drugi obiekt",
         Hint::TwoPointsSegmentOrCircle => "Kliknij dwa punkty, odcinek albo okrąg",
+        Hint::MidpointObjects => "Kliknij dwa punkty, odcinek, stożkową albo wielokąt",
+        Hint::PointOrDirection => "Kliknij punkt i prostą albo wektor",
+        Hint::TangentObjects => {
+            "Kliknij punkt lub prostą i stożkową, dwie stożkowe albo punkt i krzywą"
+        }
+        Hint::Conic => "Kliknij stożkową",
+        Hint::PolarObjects => "Kliknij punkt, prostą albo wektor i stożkową",
         Hint::SecondPoint => "Kliknij drugi punkt",
         Hint::FirstPointOfLine => "Kliknij pierwszy punkt prostej",
         Hint::SecondPointOfLine => "Kliknij drugi punkt prostej",
@@ -431,11 +445,17 @@ pub const fn hint(key: Hint) -> &'static str {
         Hint::AngleObjects => "Wybierz trzy punkty, dwie proste, dwa wektory lub wielokąt",
         Hint::VertexOfAngle => "Kliknij wierzchołek kąta",
         Hint::PointOnSecondArm => "Kliknij punkt na drugim ramieniu",
-        Hint::DistanceObjects => "Kliknij dwa punkty, punkt i prostą, odcinek albo okrąg",
+        Hint::DistanceObjects => {
+            "Kliknij dwa punkty, punkt i prostą, dwie proste, odcinek, okrąg albo wielokąt"
+        }
         Hint::ObjectToTransform => "Kliknij obiekt do przekształcenia",
         Hint::MirrorLine => "Kliknij oś symetrii",
         Hint::MirrorPoint => "Kliknij środek symetrii",
         Hint::CenterOfRotation => "Kliknij środek obrotu",
+        Hint::CenterOrObjectToRotate => {
+            "Kliknij środek obrotu albo obiekt do obrócenia wokół punktu"
+        }
+        Hint::VectorOrTwoPoints => "Kliknij wektor albo jego początek i koniec",
         Hint::CenterOfDilation => "Kliknij środek jednokładności",
         Hint::Vector => "Kliknij wektor",
         Hint::InversionCircle => "Kliknij okrąg inwersji",
