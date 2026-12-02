@@ -42,9 +42,9 @@
 //! `GeoVector` and `GeoConic`, including the sign flips of the line
 //! coefficients, so that an image line has the same orientation.
 //!
-//! Not covered: the inversion of a ray in a circle (GeoGebra labels the
-//! image after the ray instead of the command) and `Shear` or `Stretch` of
-//! a polyline (GeoGebra rejects it too).
+//! Not covered here: `Shear` or `Stretch` of a polyline (GeoGebra rejects
+//! it too). Functions and curves, and polygons, polylines and rays
+//! inverted in a circle, are mapped by `crate::script::single_image`.
 
 use super::arc::ArcDef;
 use super::general_conic::GeneralConicDef;
@@ -67,6 +67,20 @@ const TRANSFORMABLE: &[Kind] = &[
     Kind::PolyLine,
 ];
 const DILATABLE_CURVE_OR_IMAGE: &[Kind] = &[Kind::Curve, Kind::Image];
+/// An image is mirrored in a point or a line, rotated and dilated
+/// (`GeoImage` is `Mirrorable`, `Transformable` and `Dilateable`, not
+/// `ConicMirrorable`).
+const IMAGE: &[Kind] = &[Kind::Image];
+
+/// The kinds a mirror in a point or a line and a rotation take besides
+/// `kind` itself.
+fn transformable(kind: Kind) -> &'static [Kind] {
+    if kind == Kind::Image {
+        IMAGE
+    } else {
+        TRANSFORMABLE
+    }
+}
 const VECTOR: &[Kind] = &[Kind::Vector];
 pub(crate) fn shear_axis(shear: bool) -> &'static [Kind] {
     if shear {
@@ -882,12 +896,12 @@ impl Group for TransformDef {
         match *self {
             TransformDef::MirrorPoint { kind, src, center } => {
                 c.expect(src, of_kind(kind))?;
-                c.expect(src, TRANSFORMABLE)?;
+                c.expect(src, transformable(kind))?;
                 c.expect(center, POINT)
             }
             TransformDef::MirrorLine { kind, src, mirror } => {
                 c.expect(src, of_kind(kind))?;
-                c.expect(src, TRANSFORMABLE)?;
+                c.expect(src, transformable(kind))?;
                 c.expect(mirror, LINE_LIKE)
             }
             TransformDef::Invert { src, circle } => {
@@ -935,7 +949,7 @@ impl Group for TransformDef {
                     ) {
                         DILATABLE_CURVE_OR_IMAGE
                     } else {
-                        TRANSFORMABLE
+                        transformable(kind)
                     },
                 )?;
                 c.expect(second, NUMBER_OR_ANGLE)?;
@@ -1145,6 +1159,9 @@ pub(crate) fn parse_transform_for(
                 src,
                 circle: second,
             }),
+            Kind::Circle if matches!(kind, Kind::Vector | Kind::Image) => Err(format!(
+                "a {kind} cannot be inverted in a circle (GeoGebra rejects it too)"
+            )),
             Kind::Circle => Err(format!(
                 "inversion of a {kind} in a circle is not supported (only a point, a line, a \
                  segment, a circle, a conic, an arc and a sector can be inverted)"
@@ -1190,13 +1207,15 @@ pub(crate) fn parse_transform_for(
 }
 
 fn parse_transform(c: &Construction, func: &str, args: &[&str]) -> Result<TransformDef, String> {
-    let kinds = if func == "Dilate"
-        && args
-            .first()
-            .and_then(|label| c.id(label))
-            .is_some_and(|id| DILATABLE_CURVE_OR_IMAGE.contains(&c.kind(id)))
+    let first = args
+        .first()
+        .and_then(|label| c.id(label))
+        .map(|id| c.kind(id));
+    let kinds = if func == "Dilate" && first.is_some_and(|k| DILATABLE_CURVE_OR_IMAGE.contains(&k))
     {
         DILATABLE_CURVE_OR_IMAGE
+    } else if first == Some(Kind::Image) && matches!(func, "Mirror" | "Reflect" | "Rotate") {
+        IMAGE
     } else {
         TRANSFORMABLE
     };
@@ -1269,11 +1288,13 @@ mod tests {
         assert!(err("m = Rotate(A, w, l)").contains("expected a point"));
         assert!(err("m = Mirror(w, A)").contains("does not transform"));
         assert!(err("m = Mirror(A, w)").contains("expected a mirror"));
-        // the inversion of a ray is not supported (its ends are labelled
-        // like a ray's in GeoGebra); a line, a segment, a circle, a conic,
-        // an arc and a sector can be inverted
-        assert!(err("m = Mirror(r, k)").contains("not supported"));
-        assert!(err("m = Mirror(t, k)").contains("not supported"));
+        // a ray and a polyline are inverted as the elements of a list are
+        // (`crate::script::single_image`): an arc and a curve
+        exec(&mut c, "m1 = Mirror(r, k)").unwrap();
+        exec(&mut c, "m2 = Mirror(t, k)").unwrap();
+        assert_eq!(c.kind(c.id("m1").unwrap()), Kind::Arc);
+        assert_eq!(c.kind(c.id("m2").unwrap()), Kind::Curve);
+        let mut err = |line: &str| exec(&mut c, line).unwrap_err();
         assert!(err("m = Dilate(Z, w)").contains("unknown object"));
         assert!(err("m = Shear(A, l)").contains("`Shear` does not take 2"));
         assert!(err("m = Shear(A, B, w)").contains("expected a line or a vector"));

@@ -124,8 +124,9 @@ pub enum ArcDef {
     /// are recomputed from the images of the end points, and the orientation
     /// flips when the mirror's centre lies inside the part's circle.
     InvertPart { kind: Kind, src: Id, circle: Id },
-    /// `Mirror(s, k)`: the inversion of a segment in a circle, which is the
-    /// arc of the image circle between the images of the end points.
+    /// `Mirror(s, k)`: the inversion of a segment or a ray in a circle,
+    /// which is the arc of the image circle between the images of the end
+    /// points (the mirror's centre for the end of a ray).
     InvertSegment { src: Id, circle: Id },
 }
 
@@ -753,7 +754,10 @@ impl ArcDef {
                     a.set_undefined();
                     return a;
                 };
-                invert_segment(&mut a, c.value(src), &k);
+                match c.value(src) {
+                    ray @ Value::Ray { .. } => a = inverted_ray(ray, &k),
+                    segment => invert_segment(&mut a, segment, &k),
+                }
             }
             ArcDef::Length(_) | ArcDef::Area(_) | ArcDef::Perimeter(_) => a.set_undefined(),
         }
@@ -1177,7 +1181,21 @@ pub(crate) fn inverted_ray(ray: Value, k: &ConicData) -> ArcData {
     conic.mirror_conic(k, true);
     arc.conic = conic;
     if !conic.defined || conic.ty != ConicType::Circle {
-        arc.set_undefined();
+        // the carrier runs through the centre: the reference's arc through
+        // the images of two points of the ray and the centre is degenerate
+        let ahead = (x + b, y - a);
+        let ahead = if super::path::line_parameter_at((a, b, c), (x, y), ahead) >= 0.0 {
+            ahead
+        } else {
+            (x - b, y + a)
+        };
+        match (invert_point((x, y), centre), invert_point(ahead, centre)) {
+            (Some(pa), Some(pb)) => {
+                arc.conic = ConicData::new();
+                circum_degenerate(&mut arc, pa, pb, (centre.0, centre.1));
+            }
+            _ => arc.set_undefined(),
+        }
         return arc;
     }
     // from the image of the start point to the mirror's centre, which
@@ -1288,12 +1306,11 @@ fn parse_transform_command(
     let src = object(c, args.first()?).ok()?;
     let kind = c.kind(src);
     if !PART.contains(&kind) {
-        // only the inversion of a segment, which is an arc rather than a
-        // segment
+        // only the inversion of a segment or a ray, which is an arc
         let in_a_circle = matches!(func, "Mirror" | "Reflect")
             && c.id(args.get(1)?)
                 .is_some_and(|m| c.kind(m) == Kind::Circle);
-        if kind != Kind::Segment || !in_a_circle {
+        if !matches!(kind, Kind::Segment | Kind::Ray) || !in_a_circle {
             return None;
         }
         let circle = object(c, args[1]).ok()?;
@@ -1474,7 +1491,7 @@ impl Group for ArcDef {
                 c.expect(circle, CIRCLE)
             }
             ArcDef::InvertSegment { src, circle } => {
-                c.expect(src, &[Kind::Segment])?;
+                c.expect(src, &[Kind::Segment, Kind::Ray])?;
                 c.expect(circle, CIRCLE)
             }
             ArcDef::Length(a) | ArcDef::Area(a) | ArcDef::Perimeter(a) => c.expect(a, PART),

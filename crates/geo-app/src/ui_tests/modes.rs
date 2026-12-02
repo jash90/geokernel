@@ -23,6 +23,9 @@ fn on(label: &str) -> (f64, f64) {
         "a" => (8.0, -2.0),
         "b" => (8.0, -3.0),
         "empty" => (-6.0, 4.0),
+        "pic" => (-6.0, 4.5),
+        "cu" => (-8.0, -4.0),
+        "m" => (-5.5, 4.0),
         other => panic!("no place for {other}"),
     }
 }
@@ -312,5 +315,137 @@ fn translation_by_a_vector_or_by_two_points() {
         "e'",
         Kind::Conic,
         "Translate(e, v)",
+    );
+}
+
+/// Functions and polygons are transformed as the reference does: a
+/// function stays a function under a translation and is the curve of its
+/// graph under a reflection in a line; the inversion makes a curve of a
+/// polygon (`AlgoMirror`).
+#[test]
+fn transformations_take_functions_and_the_inversion_takes_polygons() {
+    makes(
+        SCENE,
+        Tool::Translate,
+        &["q", "u"],
+        "q_1",
+        Kind::Function,
+        "Translate(q, u)",
+    );
+    makes(
+        SCENE,
+        Tool::ReflectLine,
+        &["q", "a"],
+        "q_1",
+        Kind::Curve,
+        "Reflect(q, a)",
+    );
+    makes(
+        SCENE,
+        Tool::ReflectCircle,
+        &["p", "k"],
+        "p'",
+        Kind::Curve,
+        "Reflect(p, k)",
+    );
+}
+
+/// An image is mirrored, rotated, dilated and translated
+/// (`GeoImage.mirror`, `translate`), into an image named as a point's
+/// image is.
+#[test]
+fn transformations_take_images() {
+    let scene = format!(
+        "{SCENE}$imageAsset(_66697273742e706e67, _89504e470d0a1a0a0000000d494844520000000c00000008\
+         0802000000428689a60000001149444154789c63102c9f4910318c2a0200794a6c61e52114330000000049454e\
+         44ae426082)\npic = $image(_66697273742e706e67, 1, false, true, _, \
+         world(false, false, xy(-7.5, 3.5), xy(-4.5, 3.5), _))\n"
+    );
+    makes(
+        &scene,
+        Tool::ReflectLine,
+        &["pic", "a"],
+        "pic'",
+        Kind::Image,
+        "Reflect(pic, a)",
+    );
+    makes(
+        &scene,
+        Tool::Translate,
+        &["pic", "u"],
+        "pic'",
+        Kind::Image,
+        "Translate(pic, u)",
+    );
+    makes(
+        &scene,
+        Tool::Rotate,
+        &["pic", "K"],
+        "pic'",
+        Kind::Image,
+        "Rotate(pic, α, K)",
+    );
+    makes(
+        &scene,
+        Tool::Dilate,
+        &["pic", "K"],
+        "pic'",
+        Kind::Image,
+        "Dilate(pic, c, K)",
+    );
+}
+
+/// A curve and an implicit curve are transformed into their own kinds
+/// (`GeoCurveCartesian.mirror`, `GeoImplicitCurve.translate`).
+#[test]
+fn transformations_take_curves_and_implicit_curves() {
+    let scene = format!("{SCENE}cu = Curve(t, -4, t, -9, -7)\nm: (x + 6)^3 + (y - 4)^3 = 0.125\n");
+    makes(
+        &scene,
+        Tool::ReflectLine,
+        &["cu", "a"],
+        "cu'",
+        Kind::Curve,
+        "Reflect(cu, a)",
+    );
+    makes(
+        &scene,
+        Tool::Translate,
+        &["m", "u"],
+        "m'",
+        Kind::ImplicitCurve,
+        "Translate(m, u)",
+    );
+    makes(
+        &scene,
+        Tool::Rotate,
+        &["cu", "K"],
+        "cu'",
+        Kind::Curve,
+        "Rotate(cu, α, K)",
+    );
+    makes(
+        &scene,
+        Tool::Dilate,
+        &["cu", "K"],
+        "cu'",
+        Kind::Curve,
+        "Dilate(cu, c, K)",
+    );
+    makes(
+        &scene,
+        Tool::Rotate,
+        &["m", "K"],
+        "m'",
+        Kind::ImplicitCurve,
+        "Rotate(m, α, K)",
+    );
+    makes(
+        &scene,
+        Tool::Dilate,
+        &["m", "K"],
+        "m'",
+        Kind::ImplicitCurve,
+        "Dilate(m, c, K)",
     );
 }

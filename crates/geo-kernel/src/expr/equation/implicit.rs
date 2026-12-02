@@ -6,6 +6,9 @@ use crate::algo::{conic_nd::ConicData, general_conic};
 use crate::expr::{eval, parse, shift_children, Bin, Elem, Element, Lit, Node, Raw, Ty};
 use crate::{Construction, Def, Error, Id, Kind, Value};
 
+mod transform;
+pub(crate) use transform::{exec as exec_transform, is_image};
+
 /// Coefficients indexed by the power of x, then by the power of y.
 pub type Coefficients = Vec<Vec<f64>>;
 
@@ -41,6 +44,11 @@ enum Source {
     Triangle {
         vertices: [Id; 3],
         sides: [u32; 2],
+    },
+    /// The image of another implicit curve ([`transform`]).
+    Transform {
+        source: Id,
+        map: transform::ImplicitMap,
     },
 }
 
@@ -215,6 +223,10 @@ pub(crate) fn parents(c: &Construction, index: u32) -> Vec<Id> {
         #[cfg(feature = "giac")]
         Source::Giac { source, .. } => parents.push(source),
         Source::Cubic(inputs) => parents.extend(inputs),
+        Source::Transform { source, map } => {
+            parents.push(source);
+            map.parents(&mut parents);
+        }
         Source::LocusEquation(_) => {
             return record
                 .construction_parents
@@ -470,6 +482,12 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
                 return Value::Undefined;
             };
             let Ok((_, coefficients)) = normal(c, crate::expr::entry(c, def), None, None) else {
+                return Value::Undefined;
+            };
+            (Kind::ImplicitCurve, coefficients)
+        }
+        Source::Transform { source, map } => {
+            let Some(coefficients) = transform::coefficients(c, source, map) else {
                 return Value::Undefined;
             };
             (Kind::ImplicitCurve, coefficients)

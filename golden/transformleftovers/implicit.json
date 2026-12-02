@@ -1,0 +1,487 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "transformleftovers-implicit-001",
+      "group": "transformleftovers",
+      "script": [
+        "A = (1, 2)",
+        "B = (3, 1)",
+        "u = Vector((1, 1))",
+        "l = Line(A, B)",
+        "n = 2",
+        "m: x^3 + y^3 = 2",
+        "k: x^2 y - y^3 + x = 1",
+        "a = Translate(m, u)",
+        "b = Reflect(m, A)",
+        "d = Reflect(m, l)",
+        "e = Rotate(m, 90°, A)",
+        "g = Dilate(m, n, A)",
+        "h = Rotate(k, 30°)",
+        "q = Translate(k, u)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 0.0 },
+        { "action": "set_number", "label": "n", "value": -0.5 },
+        { "action": "move", "label": "B", "x": -1.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": 1.0, "b": 2.0, "c": -5.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = 2",
+            "input_form": true
+          },
+          "k": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, -1.0],
+              [1.0, 0.0, 0.0, 0.0],
+              [0.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "(x^(2) * y) - y^(3) + x = 1",
+            "input_form": true
+          },
+          "a": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, 3.0, -3.0, 1.0],
+              [3.0, 0.0, 0.0, 0.0],
+              [-3.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "b": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [70.0, -48.0, 12.0, -1.0],
+              [-12.0, 0.0, 0.0, 0.0],
+              [6.0, 0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [70.0, -38.4, 8.16, -0.728],
+              [-31.2, 5.760000000000002, 0.2879999999999999, 0.0],
+              [9.84, -2.0160000000000005, 0.0, 0.0],
+              [-0.2959999999999998, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "e": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [24.0, 3.0000000000000018, -3.0, 1.0],
+              [-27.0, -1.4695761589768238E-15, 1.8369701987210297E-16, 0.0],
+              [9.0, 1.8369701987210297E-16, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "g": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.875, 1.5, 0.75, 0.125],
+              [0.375, 0.0, 0.0, 0.0],
+              [0.375, 0.0, 0.0, 0.0],
+              [0.125, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "h": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.5, 0.0, -0.43301270189221924],
+              [0.8660254037844386, 0.0, 1.7499999999999996, 0.0],
+              [0.0, -0.4330127018922194, 0.0, 0.0],
+              [-0.24999999999999994, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "q": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, -2.0, 3.0, -1.0],
+              [3.0, -2.0, 0.0, 0.0],
+              [-1.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 2.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "m": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = 2",
+            "input_form": true
+          },
+          "k": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, -1.0],
+              [1.0, 0.0, 0.0, 0.0],
+              [0.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "(x^(2) * y) - y^(3) + x = 1",
+            "input_form": true
+          },
+          "a": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, 3.0, -3.0, 1.0],
+              [3.0, 0.0, 0.0, 0.0],
+              [-3.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "b": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [62.0, 0.0, 0.0, -1.0],
+              [-48.0, 0.0, 0.0, 0.0],
+              [12.0, 0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 12.0, 6.0, 1.0],
+              [12.0, 1.4695761589768238E-15, 1.8369701987210297E-16, 0.0],
+              [-6.0, -1.8369701987210297E-16, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "e": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [13.999999999999996, 11.999999999999996, 5.999999999999999, 1.0],
+              [-12.0, -9.860761315262648E-32, 1.8369701987210297E-16, 0.0],
+              [6.0, 1.8369701987210297E-16, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "g": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, 0.125],
+              [1.5, 0.0, 0.0, 0.0],
+              [0.75, 0.0, 0.0, 0.0],
+              [0.125, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "h": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.5, 0.0, -0.43301270189221924],
+              [0.8660254037844386, 0.0, 1.7499999999999996, 0.0],
+              [0.0, -0.4330127018922194, 0.0, 0.0],
+              [-0.24999999999999994, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "q": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, -2.0, 3.0, -1.0],
+              [3.0, -2.0, 0.0, 0.0],
+              [-1.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 2.0 },
+          "n": { "type": "number", "defined": true, "value": -0.5 },
+          "m": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = 2",
+            "input_form": true
+          },
+          "k": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, -1.0],
+              [1.0, 0.0, 0.0, 0.0],
+              [0.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "(x^(2) * y) - y^(3) + x = 1",
+            "input_form": true
+          },
+          "a": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, 3.0, -3.0, 1.0],
+              [3.0, 0.0, 0.0, 0.0],
+              [-3.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "b": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [62.0, 0.0, 0.0, -1.0],
+              [-48.0, 0.0, 0.0, 0.0],
+              [12.0, 0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 12.0, 6.0, 1.0],
+              [12.0, 1.4695761589768238E-15, 1.8369701987210297E-16, 0.0],
+              [-6.0, -1.8369701987210297E-16, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "e": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [13.999999999999996, 11.999999999999996, 5.999999999999999, 1.0],
+              [-12.0, -9.860761315262648E-32, 1.8369701987210297E-16, 0.0],
+              [6.0, 1.8369701987210297E-16, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "g": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [214.0, 0.0, 0.0, -8.0],
+              [-216.0, 0.0, 0.0, 0.0],
+              [72.0, 0.0, 0.0, 0.0],
+              [-8.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "h": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.5, 0.0, -0.43301270189221924],
+              [0.8660254037844386, 0.0, 1.7499999999999996, 0.0],
+              [0.0, -0.4330127018922194, 0.0, 0.0],
+              [-0.24999999999999994, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "q": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, -2.0, 3.0, -1.0],
+              [3.0, -2.0, 0.0, 0.0],
+              [-1.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -1.0, "y": 4.0 },
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "l": { "type": "line", "defined": true, "a": -4.0, "b": -3.0, "c": 8.0 },
+          "n": { "type": "number", "defined": true, "value": -0.5 },
+          "m": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(3) = 2",
+            "input_form": true
+          },
+          "k": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 0.0, -1.0],
+              [1.0, 0.0, 0.0, 0.0],
+              [0.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "(x^(2) * y) - y^(3) + x = 1",
+            "input_form": true
+          },
+          "a": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-4.0, 3.0, -3.0, 1.0],
+              [3.0, 0.0, 0.0, 0.0],
+              [-3.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "b": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [62.0, 0.0, 0.0, -1.0],
+              [-48.0, 0.0, 0.0, 0.0],
+              [12.0, 0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [21.855104000000008, -15.777792000000002, 7.529472000000001, -0.8627839999999996],
+              [-16.121856000000005, 1.0321920000000029, -0.9999360000000014, 0.0],
+              [5.910527999999999, 0.5483520000000003, 0.0, 0.0],
+              [-0.9066879999999997, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "e": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [13.999999999999996, 11.999999999999996, 5.999999999999999, 1.0],
+              [-12.0, -9.860761315262648E-32, 1.8369701987210297E-16, 0.0],
+              [6.0, 1.8369701987210297E-16, 0.0, 0.0],
+              [-1.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "g": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [214.0, 0.0, 0.0, -8.0],
+              [-216.0, 0.0, 0.0, 0.0],
+              [72.0, 0.0, 0.0, 0.0],
+              [-8.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "h": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.5, 0.0, -0.43301270189221924],
+              [0.8660254037844386, 0.0, 1.7499999999999996, 0.0],
+              [0.0, -0.4330127018922194, 0.0, 0.0],
+              [-0.24999999999999994, 0.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          },
+          "q": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, -2.0, 3.0, -1.0],
+              [3.0, -2.0, 0.0, 0.0],
+              [-1.0, 1.0, 0.0, 0.0]
+            ],
+            "equation": "",
+            "input_form": true
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -414,3 +414,47 @@ fn move_tool_alt_rectangle_selects_and_drags_the_selection() {
     assert_eq!(point(&h, "A"), (1.0, -1.0));
     assert_eq!(point(&h, "B"), (2.0, -3.0));
 }
+
+/// A tool chosen while the move tool's rectangle is still shown takes what
+/// it encloses (`setMode`, `usesSelectionRectangleAsInput`); a press in
+/// between ends the rectangle.
+#[test]
+fn a_transformation_chosen_after_the_alt_rectangle_takes_what_it_encloses() {
+    for press_between in [false, true] {
+        let mut h = harness(POINTS);
+        h.state_mut().select_tool(Tool::Move);
+        let alt = |h: &mut Harness<'_, App>, pos: Pos2, pressed: bool| {
+            h.input_mut().events.push(Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::ALT,
+            });
+            h.step();
+        };
+        let from = world(0.5, -0.5);
+        let to = world(2.5, -3.5);
+        moved(&mut h, from);
+        alt(&mut h, from, true);
+        move_to(&mut h, from, to, 6);
+        alt(&mut h, to, false);
+        h.run();
+        if press_between {
+            click(&mut h, world(6.0, 4.0));
+        }
+        h.state_mut().select_tool(Tool::ReflectPoint);
+        click(&mut h, world(3.0, -5.0));
+        let app = h.state();
+        let made: Vec<_> = labels(&h)
+            .iter()
+            .filter_map(|l| app.wb.definition(l).map(str::to_owned))
+            .filter(|d| d.starts_with("Reflect("))
+            .collect();
+        if press_between {
+            assert!(made.is_empty(), "{made:?}");
+        } else {
+            assert_eq!(made, ["Reflect(A, C)", "Reflect(B, C)"]);
+            assert_eq!(app.wb.undo_depth(), (1, 0));
+        }
+    }
+}

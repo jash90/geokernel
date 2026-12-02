@@ -134,6 +134,7 @@ mod analysis;
 pub mod equation;
 pub mod image;
 pub mod saved;
+mod single_image;
 pub mod text;
 pub mod tools;
 
@@ -661,6 +662,9 @@ pub(crate) fn define_after_label(
     {
         return result;
     }
+    if let Some(result) = single_image::define(c, name, rhs) {
+        return result;
+    }
     // `name = SetConstructionStep(n)` runs the script too: a scripting
     // command's returned argument is not labelable, so even the labelled
     // form creates no object (`CmdSetConstructionStep` via the algebra
@@ -884,6 +888,12 @@ pub(crate) fn define_after_label(
         let complex_expression = c.kind(*id) == Kind::Point
             && !rhs.trim_start().starts_with(['(', '$'])
             && crate::expr::plain_number(rhs).is_none();
+        // the image of an implicit curve keeps the line as typed: the
+        // resolved line names the hidden objects of its literal arguments
+        // (`Dilate(m, 2)`, not `Dilate(m, \0input9)`)
+        if crate::expr::equation::implicit::is_image(c, *id) {
+            c.remember_construction_source(*id, rhs);
+        }
         if let Some(definition) = saved.filter(|_| c.def(*id).is_free()) {
             c.remember_construction_source(*id, definition);
         } else if c.def(*id).is_free()
@@ -1420,6 +1430,9 @@ fn text_now(c: &mut Construction, text: &str) -> Result<String, String> {
 }
 
 fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option<Id>, String> {
+    if let Some(result) = crate::expr::equation::implicit::exec_transform(c, name, rhs) {
+        return result;
+    }
     if rhs.starts_with('$') {
         if let Some((form @ ("$checkBox" | "$button" | "$inputBox"), args)) = split_call(rhs) {
             return crate::kernel::control::define(c, name, form, &args).map(Some);
@@ -2420,10 +2433,18 @@ fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String>
         }
         ("Circle", [_, _]) => &[(0, Kind::Point)],
         ("Rotate", [_, _] | [_, _, _]) => &[(1, Kind::Number)],
-        ("Dilate", [src, _]) if is_kind(src, Kind::Curve) || is_kind(src, Kind::Image) => {
+        ("Dilate", [src, _])
+            if [Kind::Curve, Kind::Image, Kind::ImplicitCurve]
+                .iter()
+                .any(|&k| is_kind(src, k)) =>
+        {
             &[(1, Kind::Number)]
         }
-        ("Dilate", [src, _, _]) if is_kind(src, Kind::Curve) || is_kind(src, Kind::Image) => {
+        ("Dilate", [src, _, _])
+            if [Kind::Curve, Kind::Image, Kind::ImplicitCurve]
+                .iter()
+                .any(|&k| is_kind(src, k)) =>
+        {
             &[(1, Kind::Number), (2, Kind::Point)]
         }
         // the calculus commands: their number and boolean positions, in

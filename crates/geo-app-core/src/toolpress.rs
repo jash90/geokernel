@@ -1166,10 +1166,34 @@ impl App {
         if ids.is_empty() {
             return;
         }
+        self.kept_rectangle = Some((*t, *selection));
         let c = self.wb.construction();
         let labels: Vec<&str> = ids.iter().map(|&id| c.label(id)).collect();
         let list = format!("{{{}}}", labels.join(", "));
         self.insert_input(Some(list));
+    }
+
+    /// A tool chosen while the move tool's rectangle is still shown takes
+    /// what it encloses (`setMode`: `usesSelectionRectangleAsInput`, then
+    /// `processSelectionRectangle`): the fit line tool and the
+    /// transformations but the inversion. The reference clears the plain
+    /// selection before it reads it (`initNewMode`), so only the rectangle
+    /// carries objects into a tool.
+    pub(crate) fn take_kept_rectangle(
+        &mut self,
+        tool: Tool,
+        t: &ViewTransform,
+        selection: &Selection,
+    ) {
+        match tool {
+            Tool::FitLine => self.fit_line_rectangle(t, selection),
+            Tool::ReflectPoint
+            | Tool::ReflectLine
+            | Tool::Rotate
+            | Tool::Translate
+            | Tool::Dilate => self.transform_rectangle(t, selection),
+            _ => {}
+        }
     }
 
     /// A transformation tool's selection rectangle
@@ -2100,6 +2124,66 @@ mod tests {
             assert!(defs.iter().any(|d| d == want), "{want} in {defs:?}");
         }
         assert_eq!(defs.iter().filter(|d| d.starts_with("Vector(")).count(), 1);
+    }
+
+    /// A tool chosen while the move tool's rectangle is still shown takes
+    /// what it encloses (`setMode`, `usesSelectionRectangleAsInput`;
+    /// `FitLineToolTest.fitLineForPointsSelectedBeforeModeChange`); the
+    /// inversion does not, and a press ends the kept rectangle.
+    #[test]
+    fn a_tool_chosen_after_the_move_rectangle_takes_what_it_encloses() {
+        let src = "D = (1, 1)\nE = (2, 1)\nM = (5, 5)";
+        let mut app = app(src, Tool::Move);
+        app.move_rectangle(&t(), &selection((0.5, 0.5), (2.5, 1.5)));
+        assert!(app.kept_rectangle.is_some());
+        app.select_tool(Tool::ReflectPoint);
+        assert!(app.kept_rectangle.is_none());
+        let mut selected = app.selected_labels();
+        selected.sort();
+        assert_eq!(selected, ["D", "E"]);
+        click_tool(&mut app, 5.0, 5.0);
+        let defs = definitions(&app);
+        for want in ["Reflect(D, M)", "Reflect(E, M)"] {
+            assert!(defs.iter().any(|d| d == want), "{want} in {defs:?}");
+        }
+
+        let mut app = self::app(TWO_POINTS, Tool::Move);
+        app.move_rectangle(&t(), &selection((0.5, -0.5), (2.5, -3.5)));
+        app.select_tool(Tool::FitLine);
+        assert_eq!(app.wb.definition("f"), Some("FitLine({A, B})"));
+
+        let mut app = self::app(src, Tool::Move);
+        app.move_rectangle(&t(), &selection((0.5, 0.5), (2.5, 1.5)));
+        app.select_tool(Tool::ReflectCircle);
+        assert!(app.tool.picks().is_empty());
+
+        // nothing enclosed keeps nothing
+        let mut app = self::app(src, Tool::Move);
+        app.move_rectangle(&t(), &selection((8.0, 8.0), (9.0, 9.0)));
+        assert!(app.kept_rectangle.is_none());
+
+        // Escape, undo, a deletion and a loaded document end it
+        let ends: [fn(&mut App); 4] = [
+            |app| app.reset_tool(),
+            |app| {
+                app.undo();
+            },
+            |app| {
+                let id = app.wb.construction().id("M").unwrap();
+                app.delete_object(id);
+            },
+            |app| app.document_loaded(None),
+        ];
+        for end in ends {
+            let mut app = self::app(src, Tool::Move);
+            app.wb.run_line("N = (7, 7)").unwrap();
+            app.move_rectangle(&t(), &selection((0.5, 0.5), (2.5, 1.5)));
+            end(&mut app);
+            app.select_tool(Tool::ReflectPoint);
+            click_tool(&mut app, 7.0, 7.0);
+            let defs = definitions(&app);
+            assert!(!defs.iter().any(|d| d.starts_with("Reflect(")), "{defs:?}");
+        }
     }
 
     #[test]
