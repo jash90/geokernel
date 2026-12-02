@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="f" exp="f(t) = t^(2) + 1" type="function"/>
+<element type="function" label="f">
+	<show object="true" label="false"/>
+	<objColor r="204" g="0" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="0" playing="false"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<simplifyCoefficients val="true"/>
+</element>
+<command name="Sequence">
+	<input a0="f(k)" a1="k" a2="1" a3="4"/>
+	<output a0="a" randomResult="{2, 5, 10, 17}"/>
+</command>
+<element type="list" label="a">
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="Sequence">
+	<input a0="f(t)" a1="t" a2="1" a3="4"/>
+	<output a0="b" randomResult="{2, 5, 10, 17}"/>
+</command>
+<element type="list" label="b">
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="Sequence">
+	<input a0="f" a1="t" a2="1" a3="2"/>
+	<output a0="c"/>
+</command>
+<element type="list" label="c">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="Zip">
+	<input a0="f(t)" a1="t" a2="{1, 2, 3}"/>
+	<output a0="d"/>
+</command>
+<element type="list" label="d">
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="Sum">
+	<input a0="f(k)" a1="k" a2="1" a3="3"/>
+	<output a0="g"/>
+</command>
+<element type="numeric" label="g">
+	<value val="17"/>
+</element>
+<command name="KeepIf">
+	<input a0="f(t) &gt; 2" a1="t" a2="{0, 1, 2}"/>
+	<output a0="h"/>
+</command>
+<element type="list" label="h">
+	<objColor r="0" g="100" b="0" alpha="0.10000000149011612"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="Iteration">
+	<input a0="f(t)" a1="t" a2="{1}" a3="2"/>
+	<output a0="l"/>
+</command>
+<element type="numeric" label="l">
+	<value val="5"/>
+</element>
+<command name="CurveCartesian">
+	<input a0="f(t)" a1="f((2 * t))" a2="t" a3="0" a4="1"/>
+	<output a0="m"/>
+</command>
+<element type="curvecartesian" label="m">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+</element>
+<command name="CurveCartesian">
+	<input a0="f(s)" a1="s" a2="s" a3="0" a4="1"/>
+	<output a0="n"/>
+</command>
+<element type="curvecartesian" label="n">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+</element>
+<command name="Text">
+	<input a0="c"/>
+	<output a0="tvc"/>
+</command>
+<element type="text" label="tvc">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>
+<command name="LaTeX">
+	<input a0="c"/>
+	<output a0="tlc"/>
+</command>
+<element type="text" label="tlc">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<isLaTeX val="true"/>
+	<font serif="false" sizeM="1" size="0" style="0"/>
+</element>
+</construction>
+</geogebra>

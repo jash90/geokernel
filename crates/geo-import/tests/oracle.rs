@@ -314,7 +314,8 @@ fn compare_case(
             | Kind::Function
             | Kind::FunctionNVar
             | Kind::Curve
-            | Kind::ImplicitCurve => compare_construction_object(expected, &c, id),
+            | Kind::ImplicitCurve
+            | Kind::Text => compare_construction_object(expected, &c, id),
             _ => compare_object(expected, c.kind(id), &c.value(id), &vertices),
         };
         match compared {

@@ -76,13 +76,14 @@ fn new_name<'a>(word: &str, names: &'a Names) -> Option<&'a str> {
 /// the words that are no reference here (a bound variable).
 fn rename_labels(text: &str, names: &Names, keep: &dyn Fn(&str) -> bool) -> String {
     let mut out = String::with_capacity(text.len());
+    let bound = Bound::new(text);
     let (mut quoted, mut escaped) = (false, false);
     let mut at = 0;
     while let Some(c) = text[at..].chars().next() {
         if !quoted && is_word(c) {
             let end = label_end(text, at);
             let word = &text[at..end];
-            match new_name(word, names).filter(|_| !keep(word)) {
+            match new_name(word, names).filter(|_| !keep(word) && !bound.binds(word, at)) {
                 Some(name) => out.push_str(name),
                 None => out.push_str(word),
             }

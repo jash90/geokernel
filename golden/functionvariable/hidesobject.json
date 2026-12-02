@@ -1,0 +1,182 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-hidesobject-001",
+      "group": "functionvariable",
+      "script": [
+        "q = 1",
+        "f(A) = A^2 - 1",
+        "A = (1, 2)",
+        "g(A) = 3A q",
+        "h(P) = P + f(P)",
+        "P = A + A",
+        "a = g(2)",
+        "b = h(2)",
+        "c = f(x(A))",
+        "tvf = Text(f)",
+        "tdf = Text(f, false)",
+        "tlf = FormulaText(f)",
+        "tnf = FormulaText(f, true, true)",
+        "tvg = Text(g)",
+        "tdg = Text(g, false)",
+        "tlg = FormulaText(g)",
+        "tng = FormulaText(g, true, true)",
+        "tvh = Text(h)",
+        "tdh = Text(h, false)",
+        "tlh = FormulaText(h)",
+        "tnh = FormulaText(h, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 4.0, "y": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -24.0],
+              [-4.0, -12.0],
+              [-2.0, -6.0],
+              [-1.0, -3.0],
+              [-0.5, -1.5],
+              [0.0, 0.0],
+              [0.5, 1.5],
+              [1.0, 3.0],
+              [2.0, 6.0],
+              [4.0, 12.0],
+              [8.0, 24.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 55.0],
+              [-4.0, 11.0],
+              [-2.0, 1.0],
+              [-1.0, -1.0],
+              [-0.5, -1.25],
+              [0.0, -1.0],
+              [0.5, -0.25],
+              [1.0, 1.0],
+              [2.0, 5.0],
+              [4.0, 19.0],
+              [8.0, 71.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "b": { "type": "number", "defined": true, "value": 5.0 },
+          "c": { "type": "number", "defined": true, "value": 0.0 },
+          "tvf": { "type": "text", "defined": true, "text": "A² - 1" },
+          "tdf": { "type": "text", "defined": true, "text": "A² - 1" },
+          "tlf": { "type": "text", "defined": true, "text": "A^{2} - 1" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(A \\right)\\, = \\,A^{2} - 1" },
+          "tvg": { "type": "text", "defined": true, "text": "3A * 1" },
+          "tdg": { "type": "text", "defined": true, "text": "3A q" },
+          "tlg": { "type": "text", "defined": true, "text": "3 \\; A \\cdot 1" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(A \\right)\\, = \\,3 \\; A \\cdot 1" },
+          "tvh": { "type": "text", "defined": true, "text": "P + P² - 1" },
+          "tdh": { "type": "text", "defined": true, "text": "P + f(P)" },
+          "tlh": { "type": "text", "defined": true, "text": "P + P^{2} - 1" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(P \\right)\\, = \\,P + P^{2} - 1" }
+        },
+        {
+          "q": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 63.0],
+              [-4.0, 15.0],
+              [-2.0, 3.0],
+              [-1.0, 0.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -0.75],
+              [1.0, 0.0],
+              [2.0, 3.0],
+              [4.0, 15.0],
+              [8.0, 63.0]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 4.0, "y": -2.0 },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -24.0],
+              [-4.0, -12.0],
+              [-2.0, -6.0],
+              [-1.0, -3.0],
+              [-0.5, -1.5],
+              [0.0, 0.0],
+              [0.5, 1.5],
+              [1.0, 3.0],
+              [2.0, 6.0],
+              [4.0, 12.0],
+              [8.0, 24.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 55.0],
+              [-4.0, 11.0],
+              [-2.0, 1.0],
+              [-1.0, -1.0],
+              [-0.5, -1.25],
+              [0.0, -1.0],
+              [0.5, -0.25],
+              [1.0, 1.0],
+              [2.0, 5.0],
+              [4.0, 19.0],
+              [8.0, 71.0]
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 8.0, "y": -4.0 },
+          "a": { "type": "number", "defined": true, "value": 6.0 },
+          "b": { "type": "number", "defined": true, "value": 5.0 },
+          "c": { "type": "number", "defined": true, "value": 15.0 },
+          "tvf": { "type": "text", "defined": true, "text": "A² - 1" },
+          "tdf": { "type": "text", "defined": true, "text": "A² - 1" },
+          "tlf": { "type": "text", "defined": true, "text": "A^{2} - 1" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(A \\right)\\, = \\,A^{2} - 1" },
+          "tvg": { "type": "text", "defined": true, "text": "3A * 1" },
+          "tdg": { "type": "text", "defined": true, "text": "3A q" },
+          "tlg": { "type": "text", "defined": true, "text": "3 \\; A \\cdot 1" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(A \\right)\\, = \\,3 \\; A \\cdot 1" },
+          "tvh": { "type": "text", "defined": true, "text": "P + P² - 1" },
+          "tdh": { "type": "text", "defined": true, "text": "P + f(P)" },
+          "tlh": { "type": "text", "defined": true, "text": "P + P^{2} - 1" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(P \\right)\\, = \\,P + P^{2} - 1" }
+        }
+      ]
+    }
+  ]
+}

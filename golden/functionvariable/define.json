@@ -1,0 +1,136 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-define-001",
+      "group": "functionvariable",
+      "script": [
+        "f(t) = t^2",
+        "g(u) = 2u + 1",
+        "h(t) = 5",
+        "k(z) = z^2 - z",
+        "a = f(3)",
+        "b = g(f(2))",
+        "c = h(7)",
+        "d = k(-1)",
+        "tvf = Text(f)",
+        "tdf = Text(f, false)",
+        "tlf = FormulaText(f)",
+        "tnf = FormulaText(f, true, true)",
+        "tvg = Text(g)",
+        "tdg = Text(g, false)",
+        "tlg = FormulaText(g)",
+        "tng = FormulaText(g, true, true)",
+        "tvh = Text(h)",
+        "tdh = Text(h, false)",
+        "tlh = FormulaText(h)",
+        "tnh = FormulaText(h, true, true)",
+        "tvk = Text(k)",
+        "tdk = Text(k, false)",
+        "tlk = FormulaText(k)",
+        "tnk = FormulaText(k, true, true)",
+        "s = \"\" + f",
+        "n = \"f is \" + f + \" and g is \" + g"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -15.0],
+              [-4.0, -7.0],
+              [-2.0, -3.0],
+              [-1.0, -1.0],
+              [-0.5, 0.0],
+              [0.0, 1.0],
+              [0.5, 2.0],
+              [1.0, 3.0],
+              [2.0, 5.0],
+              [4.0, 9.0],
+              [8.0, 17.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 5.0],
+              [-4.0, 5.0],
+              [-2.0, 5.0],
+              [-1.0, 5.0],
+              [-0.5, 5.0],
+              [0.0, 5.0],
+              [0.5, 5.0],
+              [1.0, 5.0],
+              [2.0, 5.0],
+              [4.0, 5.0],
+              [8.0, 5.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 72.0],
+              [-4.0, 20.0],
+              [-2.0, 6.0],
+              [-1.0, 2.0],
+              [-0.5, 0.75],
+              [0.0, 0.0],
+              [0.5, -0.25],
+              [1.0, 0.0],
+              [2.0, 2.0],
+              [4.0, 12.0],
+              [8.0, 56.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 9.0 },
+          "b": { "type": "number", "defined": true, "value": 9.0 },
+          "c": { "type": "number", "defined": true, "value": 5.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "tvf": { "type": "text", "defined": true, "text": "t²" },
+          "tdf": { "type": "text", "defined": true, "text": "t²" },
+          "tlf": { "type": "text", "defined": true, "text": "t^{2}" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(t \\right)\\, = \\,t^{2}" },
+          "tvg": { "type": "text", "defined": true, "text": "2u + 1" },
+          "tdg": { "type": "text", "defined": true, "text": "2u + 1" },
+          "tlg": { "type": "text", "defined": true, "text": "2 \\; u + 1" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(u \\right)\\, = \\,2 \\; u + 1" },
+          "tvh": { "type": "text", "defined": true, "text": "5" },
+          "tdh": { "type": "text", "defined": true, "text": "5" },
+          "tlh": { "type": "text", "defined": true, "text": "5" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(t \\right)\\, = \\,5" },
+          "tvk": { "type": "text", "defined": true, "text": "z² - z" },
+          "tdk": { "type": "text", "defined": true, "text": "z² - z" },
+          "tlk": { "type": "text", "defined": true, "text": "z^{2} - z" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\left(z \\right)\\, = \\,z^{2} - z" },
+          "s": { "type": "text", "defined": true, "text": "t²" },
+          "n": { "type": "text", "defined": true, "text": "f is t² and g is 2u + 1" }
+        }
+      ]
+    }
+  ]
+}

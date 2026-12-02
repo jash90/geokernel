@@ -1,0 +1,214 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandtexts-derivatives-001",
+      "group": "commandtexts",
+      "script": [
+        "f(x) = x^3 - x",
+        "N = NDerivative(f)",
+        "M = NDerivative(f, 2)",
+        "tvN = Text(N)",
+        "tdN = Text(N, false)",
+        "tlN = FormulaText(N)",
+        "tnN = FormulaText(N, false, true)",
+        "tvM = Text(M)",
+        "tdM = Text(M, false)",
+        "tlM = FormulaText(M)",
+        "tnM = FormulaText(M, false, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "f(x) = x^2" },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -504.0],
+              [-4.0, -60.0],
+              [-2.0, -6.0],
+              [-1.0, 0.0],
+              [-0.5, 0.375],
+              [0.0, 0.0],
+              [0.5, -0.375],
+              [1.0, 0.0],
+              [2.0, 6.0],
+              [4.0, 60.0],
+              [8.0, 504.0]
+            ]
+          },
+          "N": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 191.0],
+              [-4.0, 47.0],
+              [-2.0, 11.0],
+              [-1.0, 2.0],
+              [-0.5, -0.25],
+              [0.0, -1.0],
+              [0.5, -0.25],
+              [1.0, 2.0],
+              [2.0, 11.0],
+              [4.0, 47.0],
+              [8.0, 191.0]
+            ]
+          },
+          "M": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -48.0],
+              [-4.0, -24.0],
+              [-2.0, -12.0],
+              [-1.0, -6.0],
+              [-0.5, -3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 6.0],
+              [2.0, 12.0],
+              [4.0, 24.0],
+              [8.0, 48.0]
+            ]
+          },
+          "tvN": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "tdN": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "tlN": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right)" },
+          "tnN": { "type": "text", "defined": true, "text": "N\\left(x \\right)\\, = \\,NDerivative\\left(f \\right)" },
+          "tvM": { "type": "text", "defined": true, "text": "NDerivative(f, 2)" },
+          "tdM": { "type": "text", "defined": true, "text": "NDerivative(f, 2)" },
+          "tlM": { "type": "text", "defined": true, "text": "NDerivative\\left(f, 2 \\right)" },
+          "tnM": { "type": "text", "defined": true, "text": "M\\left(x \\right)\\, = \\,NDerivative\\left(f, 2 \\right)" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "N": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "M": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "tvN": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "tdN": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "tlN": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right)" },
+          "tnN": { "type": "text", "defined": true, "text": "N\\left(x \\right)\\, = \\,NDerivative\\left(f \\right)" },
+          "tvM": { "type": "text", "defined": true, "text": "NDerivative(f, 2)" },
+          "tdM": { "type": "text", "defined": true, "text": "NDerivative(f, 2)" },
+          "tlM": { "type": "text", "defined": true, "text": "NDerivative\\left(f, 2 \\right)" },
+          "tnM": { "type": "text", "defined": true, "text": "M\\left(x \\right)\\, = \\,NDerivative\\left(f, 2 \\right)" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "N": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -16.0],
+              [-4.0, -8.0],
+              [-2.0, -4.0],
+              [-1.0, -2.0],
+              [-0.5, -1.0],
+              [0.0, 0.0],
+              [0.5, 1.0],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "M": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "tvN": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "tdN": { "type": "text", "defined": true, "text": "NDerivative(f)" },
+          "tlN": { "type": "text", "defined": true, "text": "NDerivative\\left(f \\right)" },
+          "tnN": { "type": "text", "defined": true, "text": "N\\left(x \\right)\\, = \\,NDerivative\\left(f \\right)" },
+          "tvM": { "type": "text", "defined": true, "text": "NDerivative(f, 2)" },
+          "tdM": { "type": "text", "defined": true, "text": "NDerivative(f, 2)" },
+          "tlM": { "type": "text", "defined": true, "text": "NDerivative\\left(f, 2 \\right)" },
+          "tnM": { "type": "text", "defined": true, "text": "M\\left(x \\right)\\, = \\,NDerivative\\left(f, 2 \\right)" }
+        }
+      ]
+    }
+  ]
+}

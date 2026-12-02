@@ -154,6 +154,8 @@ pub fn exec(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     if line.is_empty() {
         return Ok(None);
     }
+    let squared = square_calls(c, line);
+    let line = squared.as_deref().unwrap_or(line);
     if let Some(id) = c.id(line) {
         return Ok(Some(id));
     }
@@ -274,10 +276,44 @@ fn execute_assignment(
                 let name = format!("{original}{}", &name[label.len()..]);
                 return c.redefine(id, |c| define_assignment(c, &name, rhs, colon));
             }
-            return c.redefine(id, |c| define_assignment(c, name, rhs, colon));
+            return c
+                .redefine(id, |c| define_assignment(c, name, rhs, colon))
+                .inspect(|id| remember_command(c, *id, rhs));
         }
     }
-    define_assignment(c, name, rhs, colon)
+    define_assignment(c, name, rhs, colon).inspect(|id| remember_command(c, *id, rhs))
+}
+
+/// Keeps the call of a command whose object prints its definition as the
+/// call (see [`Construction::command_source`]).
+fn remember_command(c: &mut Construction, id: Option<Id>, rhs: &str) {
+    let Some(id) = id.filter(|&id| !c.label(id).starts_with('\0')) else {
+        return;
+    };
+    // a function prints its expression, which the reference expands
+    if matches!(c.def(id), Def::Equation(_))
+        || matches!(
+            c.kind(id),
+            Kind::Function | Kind::FunctionNVar | Kind::Curve | Kind::Text
+        )
+    {
+        return;
+    }
+    match split_call(rhs) {
+        // a built-in function (`Heaviside`, `NCR`, `NRoot`) is an operation
+        // that prints its own form
+        Some((name, _))
+            if name.starts_with(|ch: char| ch.is_ascii_uppercase())
+                && !crate::expr::names::is_builtin(name) =>
+        {
+            c.remember_command_source(id, rhs);
+        }
+        // `gamma(a, b, x)` is the command `Gamma` (`CmdGamma`)
+        Some(("gamma", args)) if args.len() == 3 => {
+            c.remember_command_source(id, &format!("Gamma({})", args.join(", ")));
+        }
+        _ => {}
+    }
 }
 
 /// The visible label assigned by a single-output definition.
@@ -309,6 +345,83 @@ fn assignment(line: &str) -> Option<(&str, &str, bool)> {
     Some((line[..i].trim(), rhs.trim(), colon))
 }
 
+/// The line with the calls written in square brackets (`Min[1, 2]`,
+/// `sin[x]`) in round ones, as the reference's parser reads a command or a
+/// built-in function; `None` when it has none. The left side of a
+/// definition, texts and the names of objects (`f[2]`) keep theirs.
+fn square_calls(c: &Construction, line: &str) -> Option<String> {
+    if !line.contains('[') {
+        return None;
+    }
+    let start = match assignment(line) {
+        Some((name, _, _)) if name.contains('[') => return None,
+        Some((name, _, _)) if !name.contains('"') => line.find([':', '='])? + 1,
+        _ => 0,
+    };
+    let bytes = line.as_bytes();
+    let mut out = line.as_bytes().to_vec();
+    let mut open = Vec::new();
+    let mut quoted = false;
+    let mut changed = false;
+    for i in start..bytes.len() {
+        match bytes[i] {
+            b'"' => quoted = !quoted,
+            b'[' if !quoted => {
+                let name_start = line[..i]
+                    .rfind(|ch: char| !(ch.is_alphanumeric() || ch == '_'))
+                    .map_or(0, |at| {
+                        at + line[at..].chars().next().map_or(1, char::len_utf8)
+                    });
+                let name = &line[name_start.max(start)..i];
+                let call = name.starts_with(char::is_alphabetic) && c.id(name).is_none();
+                if call {
+                    out[i] = b'(';
+                    changed = true;
+                }
+                open.push(call);
+            }
+            // the bracket a call opened closes it
+            b']' if !quoted && open.pop() == Some(true) => out[i] = b')',
+            _ => {}
+        }
+    }
+    changed.then(|| String::from_utf8(out).expect("ASCII brackets replaced"))
+}
+
+/// The label and the variable of the left side `f(t)` of a function of one
+/// variable.
+fn function_head(name: &str) -> Option<(&str, &str)> {
+    let (f, variable) = name.strip_suffix(')')?.split_once('(')?;
+    let variable = variable.trim();
+    is_variable(variable).then_some((f.trim_end(), variable))
+}
+
+/// Whether the parser reads `name` as a label where a function definition
+/// names its variable (`Parser.functionExpressionnode`): not the spelling of
+/// a constant.
+fn is_variable(name: &str) -> bool {
+    is_output_label(name)
+        && !name.starts_with('_')
+        && !matches!(
+            name,
+            "pi" | "Pi"
+                | "\u{3c0}"
+                | "\u{212f}"
+                | "euler_gamma"
+                | "deg"
+                | "rad"
+                | "true"
+                | "True"
+                | "false"
+                | "False"
+                | "inf"
+                | "infinity"
+                | "Infinity"
+                | "NaN"
+                | "Undefined"
+        )
+}
+
 fn define_assignment(
     c: &mut Construction,
     name: &str,
@@ -325,13 +438,9 @@ fn define_assignment(
         }
         return define_after_label(c, name, rhs);
     }
-    // Named functions use `x`, and also `y` for inequalities.
-    let function = name
-        .strip_suffix("(x)")
-        .map(|f| (f, false))
-        .or_else(|| name.strip_suffix("(y)").map(|f| (f, true)));
-    if let Some((f, of_y)) = function {
-        let f = f.trim_end();
+    // A function of `y` is an inequality, one of any other variable a graph.
+    if let Some((f, variable)) = function_head(name) {
+        let of_y = variable == "y";
         if !is_output_label(f) {
             return Err(format!("`{f}` is not a valid object name"));
         }
@@ -354,12 +463,12 @@ fn define_assignment(
                 return analysis::data_function(c, f, &args).map(Some);
             }
         }
-        return crate::expr::define_function(c, f, rhs.trim(), of_y).map(Some);
+        return crate::expr::define_function(c, f, rhs.trim(), variable).map(Some);
     }
     if let Some((label, arguments)) = split_call(name) {
         if (2..=17).contains(&arguments.len())
             && is_output_label(label)
-            && arguments.iter().all(|arg| is_identifier(arg))
+            && arguments.iter().all(|arg| is_variable(arg))
         {
             check_label(label)?;
             let distinct = arguments
@@ -757,7 +866,18 @@ pub(crate) fn define_after_label(
                         .split(',')
                         .any(|arg| crate::expr::plain_number(arg.trim()).is_none())
                 });
-        if c.def(*id).is_free() && (numeric_expression || coordinate_expression) {
+        // a complex number made by an expression (`sqrt(-64) + i`), typed
+        // or saved with its exact value: the free point keeps the expression
+        // as its definition
+        let saved = saved_definition(rhs).filter(|_| c.kind(*id) == Kind::Point);
+        let complex_expression = c.kind(*id) == Kind::Point
+            && !rhs.trim_start().starts_with(['(', '$'])
+            && crate::expr::plain_number(rhs).is_none();
+        if let Some(definition) = saved.filter(|_| c.def(*id).is_free()) {
+            c.remember_construction_source(*id, definition);
+        } else if c.def(*id).is_free()
+            && (numeric_expression || coordinate_expression || complex_expression)
+        {
             c.remember_construction_source(*id, rhs);
         }
     }

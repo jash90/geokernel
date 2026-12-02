@@ -15,8 +15,8 @@ mod object;
 use super::{format_angle, format_number_with_template, format_value, TextOp, MAX_TEXT_BYTES};
 use crate::algo::polygon::{Count, PolygonDef};
 use crate::algo::vector::VectorDef;
-use crate::expr::eval::{Ctx, Val};
-use crate::expr::{self, Node, Slot, Ty};
+use crate::expr::eval::{Ctx, Env, Val};
+use crate::expr::{self, Entry, Node, Slot, Ty};
 use crate::kernel::{Def, Id, Kind, Value};
 
 pub(in crate::expr::commands) fn function_has_value<const M: bool>(
@@ -131,6 +131,7 @@ fn defined<const M: bool>(ctx: &Ctx<'_, M>, i: u32) -> bool {
 fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option<String> {
     let input = args[0];
     let formula = op == TextOp::Formula;
+
     let id = match ctx.node(input) {
         Node::Obj(id) | Node::FunctionObject(id) => Some(id),
         _ => None,
@@ -203,7 +204,16 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
     if let Some(id) = id.filter(|&id| show_name && !ctx.c.label(id).starts_with('\0')) {
         let name = Format::label(ctx.c.label(id), true);
         value = match ctx.c.kind(id) {
-            Kind::Function => format!(r"{name}\left(x \right)\, = \,{value}"),
+            Kind::Function => {
+                let entry = expr::function_object_entry(ctx.c, id);
+                if entry.is_some_and(|e| e.tys.get(e.root as usize) == Some(&Ty::Bool)) {
+                    // `GeoFunction.getAssignmentLHS` of a boolean function
+                    format!(r"{name}\mathpunct{{:}}\,{value}")
+                } else {
+                    let variable = entry.map_or("x", |entry| entry.variable(ctx.c));
+                    format!(r"{name}\left({variable} \right)\, = \,{value}")
+                }
+            }
             Kind::Line | Kind::Circle | Kind::Conic | Kind::Ray => {
                 format!(r"{name}\mathpunct{{:}}\,{value}")
             }
@@ -214,6 +224,18 @@ fn describe<const M: bool>(ctx: &Ctx<'_, M>, op: TextOp, args: &[u32]) -> Option
         value = escape_percent(value);
     }
     Some(value)
+}
+
+/// `LatexVectorPrinter.printLaTeXVector`: a column, aligned on the decimal
+/// point when every coordinate has one.
+fn column(x: &str, y: &str) -> String {
+    let (x, y) = if x.contains('.') && y.contains('.') {
+        let align = |s: &str| s.replace('.', r"\hspace{-0.2em} &.");
+        (align(x), align(y))
+    } else {
+        (x.to_owned(), y.to_owned())
+    };
+    format!(r"\left( \begin{{align}}{x} \\ {y} \end{{align}} \right)")
 }
 
 fn escape_percent(value: String) -> String {
@@ -315,7 +337,7 @@ impl Format {
     fn vector(self, x: f64, y: f64) -> String {
         let (x, y) = (self.number(x), self.number(y));
         if self.latex {
-            format!(r"\left( \begin{{align}}{x} \\ {y} \end{{align}} \right)")
+            column(&x, &y)
         } else {
             self.pair(&x, &y)
         }
@@ -413,6 +435,13 @@ impl Format {
     ) -> String {
         match value {
             // a vector prints in its coordinate style too (`GeoVec2D`)
+            // `GeoVector.buildLatexString` writes the polar form without
+            // `\left(`
+            Value::Vector { x, y }
+                if self.latex && style == Some(crate::algo::point::CoordMode::Polar) =>
+            {
+                Format::new(false).point(x, y, style)
+            }
             Value::Point { x, y } | Value::Vector { x, y } if style.is_some() => {
                 self.point(x, y, style)
             }
@@ -428,6 +457,8 @@ impl Format {
             Value::Line { a, b, c } | Value::Ray { a, b, c, .. } => self.line(a, b, c, None),
             Value::Number(value) if kind == Kind::Angle => format_angle(value),
             Value::Number(value) => self.number(value),
+            // `GeoConicPart.toValueString`: the number in the template
+            Value::Arc { length: value } | Value::Sector { area: value } => self.number(value),
             _ => format_value(value),
         }
     }
@@ -485,7 +516,24 @@ impl Format {
         if !substitute && matches!(def, Def::Equation(_)) {
             return self.user_equation::<M>(ctx.c, id, ctx.meter, false);
         }
+        // the definition of a dependent vector, its coordinates in a column
+        // (`GeoVector.getColumnLaTeXfromExpression`)
+        if !substitute && self.latex && kind == Kind::Vector && !def.is_free() {
+            if let Def::Expr(def) = def {
+                let entry = expr::entry(ctx.c, def);
+                let nested = Ctx { e: entry, ..*ctx };
+                if let Node::Tuple(x, y) = entry.nodes[entry.root as usize] {
+                    let x = self.expression(&nested, x, false, 0)?;
+                    let y = self.expression(&nested, y, false, 0)?;
+                    return Some(column(&x, &y));
+                }
+                return self.expression(&nested, entry.root, false, 0);
+            }
+        }
         if !substitute && (!self.latex || kind != Kind::Vector) {
+            if let Some(call) = self.command_source(ctx, input, id) {
+                return Some(call);
+            }
             if let Def::Expr(def) = def {
                 let entry = expr::entry(ctx.c, def);
                 let nested = Ctx { e: entry, ..*ctx };
@@ -505,6 +553,90 @@ impl Format {
             return self.list(ctx, ctx.list(input), 0);
         }
         self.object_value(ctx, id)
+    }
+
+    /// The call that made `id` (see [`Construction::command_source`]), when
+    /// the kernel prints no definition of its own: where its expression
+    /// prints as the value.
+    fn command_source<const M: bool>(self, ctx: &Ctx<'_, M>, input: u32, id: Id) -> Option<String> {
+        // a saved command keeps its call as the construction source
+        let typed = ctx.c.command_source(id);
+        let saved = || {
+            let shown = !matches!(
+                ctx.c.kind(id),
+                Kind::Function | Kind::FunctionNVar | Kind::Curve | Kind::Text
+            );
+            ctx.c.construction_source(id).filter(|source| {
+                shown
+                    && crate::script::split_call(source).is_some_and(|(name, _)| {
+                        name.starts_with(|ch: char| ch.is_ascii_uppercase())
+                    })
+            })
+        };
+        let call = typed.or_else(saved)?;
+        let (name, args) = crate::script::split_call(call)?;
+        // a built-in function is an operation that prints its own form
+        if expr::names::is_builtin(name) {
+            return None;
+        }
+        // a copy of a list element prints its command (`AlgoListElement`)
+        let entry = match ctx.c.def(id) {
+            Def::Expr(def) => Some(expr::entry(ctx.c, def)),
+            _ => None,
+        };
+        if let Some(entry) = entry.filter(|entry| !entry.copies_element()) {
+            let nested = Ctx { e: entry, ..*ctx };
+            let printed = self.expression(&nested, entry.root, false, 0);
+            let value = if ctx.c.kind(id) == Kind::List {
+                self.list(ctx, ctx.list(input), 0)
+            } else {
+                self.object_value(ctx, id)
+            };
+            if printed != value {
+                return None;
+            }
+        }
+        // an argument may read the local variable another names
+        // (`Sequence(k^2, k, 1, 5)`)
+        let local = |arg: &str| {
+            args.iter()
+                .filter(|v| crate::script::is_identifier(v) && ctx.c.id(v).is_none())
+                .find_map(|&v| {
+                    let parsed = expr::parse::parse_parameter(ctx.c, arg, v).ok()?;
+                    let mut entry = Entry::new(ctx.c, parsed, false);
+                    entry.curve_parameter = Some(v.into());
+                    let nested = Ctx {
+                        e: &entry,
+                        env: &Env::None,
+                        ..*ctx
+                    };
+                    self.expression(&nested, entry.root, false, 0)
+                })
+        };
+        let args = args
+            .iter()
+            .map(|arg| match expr::parse::parse(ctx.c, arg) {
+                Err(_) => local(arg).or_else(|| self.source(ctx, arg, 1)),
+                Ok(_) => self.source(ctx, arg, 1),
+            })
+            .collect::<Option<Vec<_>>>()?;
+        // `CmdJoin` reads several lists as one list of them
+        if name == "Join" && args.len() > 1 {
+            // a saved file prints the list with the LaTeX list separator
+            let separator = if self.latex && typed.is_none() {
+                r",\;"
+            } else {
+                ", "
+            };
+            let list = args.join(separator);
+            let list = if self.latex {
+                format!(r"\left\{{{list}\right\}}")
+            } else {
+                format!("{{{list}}}")
+            };
+            return Some(self.command(name, &[list]));
+        }
+        Some(self.command(name, &args))
     }
 
     fn command_definition<const M: bool>(self, ctx: &Ctx<'_, M>, def: Def) -> Option<String> {

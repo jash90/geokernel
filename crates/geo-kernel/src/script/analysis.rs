@@ -218,7 +218,7 @@ pub(super) fn function(c: &mut Construction, text: &str) -> Result<Id, String> {
         return Ok(id);
     }
     let label = format!("\0arg{}", c.len());
-    expr::define_function(c, &label, text, false)
+    expr::define_function(c, &label, text, "x")
 }
 
 pub(super) fn argument(c: &mut Construction, text: &str, kind: Kind) -> Result<Id, String> {

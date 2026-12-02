@@ -572,7 +572,6 @@ fn unsupported_syntax_is_an_error_and_leaves_nothing_behind() {
     for line in [
         "b = 30\u{b0}15'",
         "b = 2 rad",
-        "b = sin[a]",
         "b = xcoord(A)",
         "B = (1 | 2)",
         "b = A < 3",

@@ -195,11 +195,13 @@ impl Workbench {
             (Kind::Function, Arg::Object(source)) => {
                 // `GeoFunction.set`: the function takes the expression of the other.
                 let source_label = self.construction.label(source).to_owned();
+                let variable = self.construction.function_variable(source).unwrap_or("x");
                 let rhs = match self.definition(&source_label) {
                     Some(rhs) if !rhs.starts_with('$') => rhs.to_owned(),
-                    _ => format!("{source_label}(x)"),
+                    _ => format!("{source_label}({variable})"),
                 };
-                self.define(&format!("{label}(x) = {rhs}"))
+                let line = format!("{label}({variable}) = {rhs}");
+                self.define(&line)
             }
             _ => Err(argument_error(from)),
         }

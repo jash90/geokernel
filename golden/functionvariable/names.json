@@ -1,0 +1,256 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-names-001",
+      "group": "functionvariable",
+      "script": [
+        "f(time) = time^2",
+        "g(T) = T + 1",
+        "h(x1) = x1 + 2",
+        "k(A1) = A1 - 1",
+        "l(α) = α + 1",
+        "m(θ) = sin(θ)",
+        "o(sin) = sin + 1",
+        "p(p) = p + 1",
+        "q(X) = X^2",
+        "a = f(2) + g(2) + h(2) + k(2) + l(2) + o(2) + p(2) + q(2)",
+        "tvf = Text(f)",
+        "tdf = Text(f, false)",
+        "tlf = FormulaText(f)",
+        "tnf = FormulaText(f, true, true)",
+        "tvg = Text(g)",
+        "tdg = Text(g, false)",
+        "tlg = FormulaText(g)",
+        "tng = FormulaText(g, true, true)",
+        "tvh = Text(h)",
+        "tdh = Text(h, false)",
+        "tlh = FormulaText(h)",
+        "tnh = FormulaText(h, true, true)",
+        "tvk = Text(k)",
+        "tdk = Text(k, false)",
+        "tlk = FormulaText(k)",
+        "tnk = FormulaText(k, true, true)",
+        "tvl = Text(l)",
+        "tdl = Text(l, false)",
+        "tll = FormulaText(l)",
+        "tnl = FormulaText(l, true, true)",
+        "tvm = Text(m)",
+        "tdm = Text(m, false)",
+        "tlm = FormulaText(m)",
+        "tnm = FormulaText(m, true, true)",
+        "tvo = Text(o)",
+        "tdo = Text(o, false)",
+        "tlo = FormulaText(o)",
+        "tno = FormulaText(o, true, true)",
+        "tvp = Text(p)",
+        "tdp = Text(p, false)",
+        "tlp = FormulaText(p)",
+        "tnp = FormulaText(p, true, true)",
+        "tvq = Text(q)",
+        "tdq = Text(q, false)",
+        "tlq = FormulaText(q)",
+        "tnq = FormulaText(q, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.0],
+              [-4.0, -3.0],
+              [-2.0, -1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.5],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, 9.0]
+            ]
+          },
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -6.0],
+              [-4.0, -2.0],
+              [-2.0, 0.0],
+              [-1.0, 1.0],
+              [-0.5, 1.5],
+              [0.0, 2.0],
+              [0.5, 2.5],
+              [1.0, 3.0],
+              [2.0, 4.0],
+              [4.0, 6.0],
+              [8.0, 10.0]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -9.0],
+              [-4.0, -5.0],
+              [-2.0, -3.0],
+              [-1.0, -2.0],
+              [-0.5, -1.5],
+              [0.0, -1.0],
+              [0.5, -0.5],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 3.0],
+              [8.0, 7.0]
+            ]
+          },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.0],
+              [-4.0, -3.0],
+              [-2.0, -1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.5],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, 9.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.0],
+              [-4.0, -3.0],
+              [-2.0, -1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.5],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, 9.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -7.0],
+              [-4.0, -3.0],
+              [-2.0, -1.0],
+              [-1.0, 0.0],
+              [-0.5, 0.5],
+              [0.0, 1.0],
+              [0.5, 1.5],
+              [1.0, 2.0],
+              [2.0, 3.0],
+              [4.0, 5.0],
+              [8.0, 9.0]
+            ]
+          },
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 25.0 },
+          "tvf": { "type": "text", "defined": true, "text": "time²" },
+          "tdf": { "type": "text", "defined": true, "text": "time²" },
+          "tlf": { "type": "text", "defined": true, "text": "time^{2}" },
+          "tnf": { "type": "text", "defined": true, "text": "f\\left(time \\right)\\, = \\,time^{2}" },
+          "tvg": { "type": "text", "defined": true, "text": "T + 1" },
+          "tdg": { "type": "text", "defined": true, "text": "T + 1" },
+          "tlg": { "type": "text", "defined": true, "text": "T + 1" },
+          "tng": { "type": "text", "defined": true, "text": "g\\left(T \\right)\\, = \\,T + 1" },
+          "tvh": { "type": "text", "defined": true, "text": "x1 + 2" },
+          "tdh": { "type": "text", "defined": true, "text": "x1 + 2" },
+          "tlh": { "type": "text", "defined": true, "text": "x1 + 2" },
+          "tnh": { "type": "text", "defined": true, "text": "h\\left(x1 \\right)\\, = \\,x1 + 2" },
+          "tvk": { "type": "text", "defined": true, "text": "A1 - 1" },
+          "tdk": { "type": "text", "defined": true, "text": "A1 - 1" },
+          "tlk": { "type": "text", "defined": true, "text": "A1 - 1" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\left(A1 \\right)\\, = \\,A1 - 1" },
+          "tvl": { "type": "text", "defined": true, "text": "α + 1" },
+          "tdl": { "type": "text", "defined": true, "text": "α + 1" },
+          "tll": { "type": "text", "defined": true, "text": "α + 1" },
+          "tnl": { "type": "text", "defined": true, "text": "l\\left(α \\right)\\, = \\,α + 1" },
+          "tvm": { "type": "text", "defined": true, "text": "sin(θ)" },
+          "tdm": { "type": "text", "defined": true, "text": "sin(θ)" },
+          "tlm": { "type": "text", "defined": true, "text": "\\operatorname{sin} \\left( θ \\right)" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\left(θ \\right)\\, = \\,\\operatorname{sin} \\left( θ \\right)" },
+          "tvo": { "type": "text", "defined": true, "text": "sin + 1" },
+          "tdo": { "type": "text", "defined": true, "text": "sin + 1" },
+          "tlo": { "type": "text", "defined": true, "text": "sin + 1" },
+          "tno": { "type": "text", "defined": true, "text": "o\\left(sin \\right)\\, = \\,sin + 1" },
+          "tvp": { "type": "text", "defined": true, "text": "p + 1" },
+          "tdp": { "type": "text", "defined": true, "text": "p + 1" },
+          "tlp": { "type": "text", "defined": true, "text": "p + 1" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\left(p \\right)\\, = \\,p + 1" },
+          "tvq": { "type": "text", "defined": true, "text": "X²" },
+          "tdq": { "type": "text", "defined": true, "text": "X²" },
+          "tlq": { "type": "text", "defined": true, "text": "X^{2}" },
+          "tnq": { "type": "text", "defined": true, "text": "q\\left(X \\right)\\, = \\,X^{2}" }
+        }
+      ]
+    }
+  ]
+}

@@ -107,7 +107,7 @@ pub const MAX_OVERRUN: u64 = FULL_VISIT + 4 * super::decimal::MAX_CHARGE;
 /// The units of visiting a node in the full evaluation (which carries an
 /// exact decimal along) and in `evaluateDouble`, and the extra units of a
 /// power or a function of a number (`Math.pow`, `Math.sin`, ...), measured.
-const FULL_VISIT: u64 = 3;
+pub(super) const FULL_VISIT: u64 = 3;
 const FAST_VISIT: u64 = 1;
 const POWER: u64 = 8;
 const FUNCTION: u64 = 4;
@@ -1203,6 +1203,8 @@ fn slot_element_raw(slot: &Slot) -> Raw {
         (Kind::Function, Value::Function) => Raw::Num(0.0),
         (Kind::Polygon, Value::Polygon { area }) => Raw::Num(area),
         (Kind::PolyLine, Value::PolyLine { length }) => Raw::Num(length),
+        (Kind::Arc, Value::Arc { length }) => Raw::Num(length),
+        (Kind::Sector, Value::Sector { area }) => Raw::Num(area),
         _ => Raw::Num(f64::NAN),
     }
 }
@@ -1344,6 +1346,12 @@ impl<const M: bool> Ctx<'_, M> {
         matches!(self.e.tys[i as usize], Ty::Vec | Ty::Complex)
     }
 
+    /// Whether node `i` takes a number as a complex one (see
+    /// `types::real_to_complex`).
+    fn wraps_complex(&self, i: u32, node: Node) -> bool {
+        self.e.tys[i as usize] == Ty::Complex && super::types::real_to_complex(node, &self.e.tys)
+    }
+
     fn is_complex(&self, i: u32) -> bool {
         self.e.tys[i as usize] == Ty::Complex
     }
@@ -1417,6 +1425,15 @@ impl<const M: bool> Ctx<'_, M> {
                 let (r, phi) = (self.fast(r), self.fast(phi));
                 Ex::plain(V(r * phi.cos(), r * phi.sin()))
             }
+            // `ExpressionNodeEvaluator.wrapComplex`: a number under forced
+            // complex arithmetic is a complex one
+            node @ Node::Un(op, a) if self.wraps_complex(i, node) => match self.operand(a).val {
+                Val::N(x) => {
+                    self.charge(FUNCTION);
+                    Ex::plain(complex_unary(op, x, 0.0))
+                }
+                _ => self.unary(op, a),
+            },
             Node::Un(op, a) => self.unary(op, a),
             // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
             Node::BetaIncomplete {
@@ -1437,6 +1454,16 @@ impl<const M: bool> Ctx<'_, M> {
                     _ => f64::NAN,
                 };
                 Ex::plain(Val::N(value))
+            }
+            // `Operation.NROOT` of a complex number: `GeoVec2D.complexPower`
+            node @ Node::Bin(Bin::RootPow, a, b) if self.wraps_complex(i, node) => {
+                match (self.operand(a).val, self.operand(b).val) {
+                    (Val::N(x), Val::N(e)) => {
+                        self.charge(POWER);
+                        Ex::plain(complex_power_number(x, 0.0, e))
+                    }
+                    _ => self.power(Bin::RootPow, a, b),
+                }
             }
             Node::Bin(op @ (Bin::Pow | Bin::RootPow), a, b) => self.power(op, a, b),
             Node::Bin(Bin::Round2, a, b) => self.round2(a, b),

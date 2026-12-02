@@ -525,6 +525,9 @@ fn capped(d: &CalculusDef, record: &CalcRecord, value: Value) -> Value {
     }
 }
 
+/// The mark of a command call among the construction sources.
+const COMMAND_SOURCE: char = '\u{1}';
+
 /// How an object is defined.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1258,7 +1261,9 @@ pub struct Construction {
     /// style the properties dialog set. A dependent point takes its style
     /// from what its expression evaluates to, so it has no entry.
     coordinate_styles: HashMap<Id, crate::algo::point::CoordMode>,
-    /// Original expressions whose structure is lost when bound to a value.
+    /// Original expressions whose structure is lost when bound to a value,
+    /// and the calls of [`Construction::command_source`], which start with
+    /// [`COMMAND_SOURCE`].
     construction_sources: HashMap<Id, String>,
     file_definitions: BTreeMap<Id, Box<str>>,
     definition_source_bytes: usize,
@@ -1861,14 +1866,24 @@ impl Construction {
             .unwrap_or_else(|| axis::get(id).expect("object id").value)
     }
 
-    /// The selected equation form, or the fit algorithm's explicit default.
+    /// The selected equation form, or the explicit default of a fit and of
+    /// a tangent to a function or a curve (`KernelCAS.tangent`,
+    /// `CmdTangent`: `setToExplicitForm`).
     pub fn equation_form(&self, id: Id) -> Option<&EquationForm> {
         self.equation_forms
             .get(&id)
             .map(|(form, _)| form)
             .or_else(|| {
-                matches!(self.defs.get(id.0), Some(Def::Lines(LineDef::Fit { .. })))
-                    .then_some(&EquationForm::Explicit)
+                matches!(
+                    self.defs.get(id.0),
+                    Some(Def::Lines(
+                        LineDef::Fit { .. }
+                            | LineDef::TangentFunctionNumber { .. }
+                            | LineDef::TangentFunctionPoint { .. }
+                            | LineDef::TangentCurvePoint { .. }
+                    ))
+                )
+                .then_some(&EquationForm::Explicit)
             })
     }
 
@@ -6310,7 +6325,25 @@ impl Construction {
 
     /// Original source retained for definitions that need it for display.
     pub fn construction_source(&self, id: Id) -> Option<&str> {
-        self.construction_sources.get(&id).map(String::as_str)
+        self.construction_sources
+            .get(&id)
+            .filter(|source| !source.starts_with(COMMAND_SOURCE))
+            .map(String::as_str)
+    }
+
+    /// The command call that made an object whose definition the kernel
+    /// does not keep in a form it can print (`First(L, 2)`): the definition
+    /// string of `AlgoElement.getDefinition`.
+    pub fn command_source(&self, id: Id) -> Option<&str> {
+        self.construction_sources
+            .get(&id)
+            .and_then(|source| source.strip_prefix(COMMAND_SOURCE))
+    }
+
+    pub(crate) fn remember_command_source(&mut self, id: Id, call: &str) {
+        if !self.construction_sources.contains_key(&id) {
+            self.remember_construction_source(id, &format!("{COMMAND_SOURCE}{call}"));
+        }
     }
 
     /// The accepted definition of a file object whose portable syntax cannot
@@ -6372,7 +6405,14 @@ impl Construction {
 
     /// The displayed value of a symbolic computation.
     pub fn symbolic_value(&self, id: Id) -> Option<String> {
-        expr::symbolic_value(self, id)
+        let value = expr::symbolic_value(self, id)?;
+        // the CAS names the variable of every function `x`
+        Some(match self.function_variable(id) {
+            Some(name) if self.kind(id) == Kind::Function && name != "x" => {
+                expr::rename_x(&value, name)
+            }
+            _ => value,
+        })
     }
 
     pub fn text(&self, id: Id) -> Option<&str> {

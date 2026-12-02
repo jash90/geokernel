@@ -422,19 +422,13 @@ pub fn description(c: &Construction, row: Option<&Row>) -> String {
 pub fn value(c: &Construction, id: Id, row: Option<&Row>) -> String {
     match c.kind(id) {
         Kind::Text => format!("\"{}\"", describe::object_text(c, id)),
-        kind @ (Kind::Function | Kind::FunctionNVar) => {
+        Kind::Function | Kind::FunctionNVar => {
             let defined = || row.map(|row| split_head(&row.head).1.to_owned());
             let rule = c.symbolic_value(id).or_else(defined).unwrap_or_default();
             if rule.is_empty() {
                 return c.label(id).to_owned();
             }
-            let variables = if kind == Kind::FunctionNVar {
-                "x, y"
-            } else if crate::scriptlog::tokens(&rule).any(|word| word == "y") {
-                "y"
-            } else {
-                "x"
-            };
+            let variables = c.function_variable(id).unwrap_or("x");
             format!("{}({variables}) = {rule}", c.label(id))
         }
         _ => format!("{} = {}", c.label(id), describe::object_text(c, id)),

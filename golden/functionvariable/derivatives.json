@@ -1,0 +1,334 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-derivatives-001",
+      "group": "functionvariable",
+      "script": [
+        "f(t) = t^3 - 2t",
+        "d = Derivative(f)",
+        "e2 = Derivative(f, 2)",
+        "o = Derivative(d)",
+        "p = Derivative(f, t)",
+        "tvd = Text(d)",
+        "tld = FormulaText(d)",
+        "tnd = FormulaText(d, true, true)",
+        "tve2 = Text(e2)",
+        "tle2 = FormulaText(e2)",
+        "tne2 = FormulaText(e2, true, true)",
+        "tvo = Text(o)",
+        "tlo = FormulaText(o)",
+        "tno = FormulaText(o, true, true)",
+        "tvp = Text(p)",
+        "tlp = FormulaText(p)",
+        "tnp = FormulaText(p, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "redefine", "line": "f(t) = t^2 + t" },
+        { "action": "redefine", "line": "f(u) = u^4" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -496.0],
+              [-4.0, -56.0],
+              [-2.0, -4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.875],
+              [0.0, 0.0],
+              [0.5, -0.875],
+              [1.0, -1.0],
+              [2.0, 4.0],
+              [4.0, 56.0],
+              [8.0, 496.0]
+            ]
+          },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 190.0],
+              [-4.0, 46.0],
+              [-2.0, 10.0],
+              [-1.0, 1.0],
+              [-0.5, -1.25],
+              [0.0, -2.0],
+              [0.5, -1.25],
+              [1.0, 1.0],
+              [2.0, 10.0],
+              [4.0, 46.0],
+              [8.0, 190.0]
+            ]
+          },
+          "e2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -48.0],
+              [-4.0, -24.0],
+              [-2.0, -12.0],
+              [-1.0, -6.0],
+              [-0.5, -3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 6.0],
+              [2.0, 12.0],
+              [4.0, 24.0],
+              [8.0, 48.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -48.0],
+              [-4.0, -24.0],
+              [-2.0, -12.0],
+              [-1.0, -6.0],
+              [-0.5, -3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 6.0],
+              [2.0, 12.0],
+              [4.0, 24.0],
+              [8.0, 48.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 190.0],
+              [-4.0, 46.0],
+              [-2.0, 10.0],
+              [-1.0, 1.0],
+              [-0.5, -1.25],
+              [0.0, -2.0],
+              [0.5, -1.25],
+              [1.0, 1.0],
+              [2.0, 10.0],
+              [4.0, 46.0],
+              [8.0, 190.0]
+            ]
+          },
+          "tvd": { "type": "text", "defined": true, "text": "3t² - 2" },
+          "tld": { "type": "text", "defined": true, "text": "3 \\; t^{2} - 2" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\left(t \\right)\\, = \\,3 \\; t^{2} - 2" },
+          "tve2": { "type": "text", "defined": true, "text": "6t" },
+          "tle2": { "type": "text", "defined": true, "text": "6 \\; t" },
+          "tne2": { "type": "text", "defined": true, "text": "e2\\left(t \\right)\\, = \\,6 \\; t" },
+          "tvo": { "type": "text", "defined": true, "text": "6t" },
+          "tlo": { "type": "text", "defined": true, "text": "6 \\; t" },
+          "tno": { "type": "text", "defined": true, "text": "o\\left(t \\right)\\, = \\,6 \\; t" },
+          "tvp": { "type": "text", "defined": true, "text": "3t² - 2" },
+          "tlp": { "type": "text", "defined": true, "text": "3 \\; t^{2} - 2" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\left(t \\right)\\, = \\,3 \\; t^{2} - 2" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 56.0],
+              [-4.0, 12.0],
+              [-2.0, 2.0],
+              [-1.0, 0.0],
+              [-0.5, -0.25],
+              [0.0, 0.0],
+              [0.5, 0.75],
+              [1.0, 2.0],
+              [2.0, 6.0],
+              [4.0, 20.0],
+              [8.0, 72.0]
+            ]
+          },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -15.0],
+              [-4.0, -7.0],
+              [-2.0, -3.0],
+              [-1.0, -1.0],
+              [-0.5, 0.0],
+              [0.0, 1.0],
+              [0.5, 2.0],
+              [1.0, 3.0],
+              [2.0, 5.0],
+              [4.0, 9.0],
+              [8.0, 17.0]
+            ]
+          },
+          "e2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -15.0],
+              [-4.0, -7.0],
+              [-2.0, -3.0],
+              [-1.0, -1.0],
+              [-0.5, 0.0],
+              [0.0, 1.0],
+              [0.5, 2.0],
+              [1.0, 3.0],
+              [2.0, 5.0],
+              [4.0, 9.0],
+              [8.0, 17.0]
+            ]
+          },
+          "tvd": { "type": "text", "defined": true, "text": "2t + 1" },
+          "tld": { "type": "text", "defined": true, "text": "2 \\; t + 1" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\left(t \\right)\\, = \\,2 \\; t + 1" },
+          "tve2": { "type": "text", "defined": true, "text": "2" },
+          "tle2": { "type": "text", "defined": true, "text": "2" },
+          "tne2": { "type": "text", "defined": true, "text": "e2\\left(t \\right)\\, = \\,2" },
+          "tvo": { "type": "text", "defined": true, "text": "2" },
+          "tlo": { "type": "text", "defined": true, "text": "2" },
+          "tno": { "type": "text", "defined": true, "text": "o\\left(t \\right)\\, = \\,2" },
+          "tvp": { "type": "text", "defined": true, "text": "2t + 1" },
+          "tlp": { "type": "text", "defined": true, "text": "2 \\; t + 1" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\left(t \\right)\\, = \\,2 \\; t + 1" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 4096.0],
+              [-4.0, 256.0],
+              [-2.0, 16.0],
+              [-1.0, 1.0],
+              [-0.5, 0.0625],
+              [0.0, 0.0],
+              [0.5, 0.0625],
+              [1.0, 1.0],
+              [2.0, 16.0],
+              [4.0, 256.0],
+              [8.0, 4096.0]
+            ]
+          },
+          "d": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -2048.0],
+              [-4.0, -256.0],
+              [-2.0, -32.0],
+              [-1.0, -4.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 4.0],
+              [2.0, 32.0],
+              [4.0, 256.0],
+              [8.0, 2048.0]
+            ]
+          },
+          "e2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 768.0],
+              [-4.0, 192.0],
+              [-2.0, 48.0],
+              [-1.0, 12.0],
+              [-0.5, 3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 12.0],
+              [2.0, 48.0],
+              [4.0, 192.0],
+              [8.0, 768.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 768.0],
+              [-4.0, 192.0],
+              [-2.0, 48.0],
+              [-1.0, 12.0],
+              [-0.5, 3.0],
+              [0.0, 0.0],
+              [0.5, 3.0],
+              [1.0, 12.0],
+              [2.0, 48.0],
+              [4.0, 192.0],
+              [8.0, 768.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -2048.0],
+              [-4.0, -256.0],
+              [-2.0, -32.0],
+              [-1.0, -4.0],
+              [-0.5, -0.5],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 4.0],
+              [2.0, 32.0],
+              [4.0, 256.0],
+              [8.0, 2048.0]
+            ]
+          },
+          "tvd": { "type": "text", "defined": true, "text": "4u³" },
+          "tld": { "type": "text", "defined": true, "text": "4 \\; u^{3}" },
+          "tnd": { "type": "text", "defined": true, "text": "d\\left(u \\right)\\, = \\,4 \\; u^{3}" },
+          "tve2": { "type": "text", "defined": true, "text": "12u²" },
+          "tle2": { "type": "text", "defined": true, "text": "12 \\; u^{2}" },
+          "tne2": { "type": "text", "defined": true, "text": "e2\\left(u \\right)\\, = \\,12 \\; u^{2}" },
+          "tvo": { "type": "text", "defined": true, "text": "12u²" },
+          "tlo": { "type": "text", "defined": true, "text": "12 \\; u^{2}" },
+          "tno": { "type": "text", "defined": true, "text": "o\\left(u \\right)\\, = \\,12 \\; u^{2}" },
+          "tvp": { "type": "text", "defined": true, "text": "4u³" },
+          "tlp": { "type": "text", "defined": true, "text": "4 \\; u^{3}" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\left(u \\right)\\, = \\,4 \\; u^{3}" }
+        }
+      ]
+    }
+  ]
+}

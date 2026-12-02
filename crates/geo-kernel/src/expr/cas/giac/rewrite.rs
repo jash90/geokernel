@@ -366,6 +366,7 @@ fn coordinate(
     let mut entry = crate::expr::function_entry(c, b.finish(c, root)?);
     if let Some(definition) = crate::expr::function_object_entry(c, source) {
         entry.curve_parameter = definition.curve_parameter.clone();
+        entry.take_variable(c, definition);
     }
     crate::expr::add_entry(
         c,

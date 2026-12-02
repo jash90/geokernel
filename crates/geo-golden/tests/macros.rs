@@ -289,14 +289,6 @@ const GAPS: &[(&str, &str)] = &[
         "the reference keeps a deleted tool as a user of the tools it runs",
     ),
     (
-        "macro-sequence-output",
-        "a saved command does not read a local variable, in a tool or not",
-    ),
-    (
-        "macro-sequence-of-points",
-        "a saved command does not read a local variable, in a tool or not",
-    ),
-    (
         "macro-sequence-of-runs",
         "`Sequence` does not take a geometric command, in a tool or not",
     ),
@@ -651,14 +643,6 @@ const MADE_GAPS: &[(&str, &str)] = &[
     (
         "macro-polyline-output",
         "the command has only its other name, PolyLine",
-    ),
-    (
-        "macro-sequence-of-points",
-        "a saved Sequence with its variable in an argument is not read",
-    ),
-    (
-        "macro-sequence-output",
-        "a saved Sequence with its variable in an argument is not read",
     ),
 ];
 

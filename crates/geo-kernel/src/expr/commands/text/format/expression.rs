@@ -224,17 +224,31 @@ impl Format {
                 }
             }
             Node::Bool(b) => b.to_string(),
-            Node::Var => ctx
-                .e
-                .curve_parameter
-                .as_deref()
-                .unwrap_or(if ctx.e.function_of_y { "y" } else { "x" })
-                .into(),
+            Node::Var => ctx.e.variable(ctx.c).into(),
             Node::VarY => "y".into(),
+            // an anonymous argument of a saved command (`$arg(r - 1)`)
+            // shows its definition
+            Node::Obj(id) if !substitute && ctx.c.label(id).starts_with('\0') => {
+                match ctx.c.def(id) {
+                    crate::kernel::Def::Expr(def) => {
+                        let entry = expr::entry(ctx.c, def);
+                        let nested = Ctx { e: entry, ..*ctx };
+                        self.expression(&nested, entry.root, false, outer)?
+                    }
+                    _ => self.object_value(ctx, id)?,
+                }
+            }
             Node::Obj(id) | Node::FunctionObject(id) if !substitute => {
                 Self::label(ctx.c.label(id), self.latex)
             }
             Node::Obj(id) | Node::FunctionObject(id) => self.object_value(ctx, id)?,
+            // an element of a named list keeps its call (`L(3)`)
+            Node::ListOp(expr::ListOp::Index, list, index)
+                if !substitute && named_list(ctx, list).is_some() =>
+            {
+                let name = Self::label(named_list(ctx, list)?, self.latex);
+                self.command(&name, &[term(index, 0)?])
+            }
             Node::ItemObject(id) if substitute => self.object_value(ctx, id)?,
             Node::ItemObject(id) => Self::label(ctx.c.label(id), self.latex),
             Node::Tuple(x, y) => self.pair(&term(x, 0)?, &term(y, 0)?),
@@ -362,13 +376,22 @@ impl Format {
             },
             Node::Probability(Probability::Exponential { function: true }, [_, rate, x, flag]) => {
                 let x = term(x, 0)?;
-                let rate = if substitute {
+                // The plain text writes the rate's value, after a space when
+                // it is a labelled object (`ExpressionNode.multiply` keeps
+                // it); LaTeX writes it without brackets.
+                let named = matches!(ctx.node(rate), Node::Obj(id)
+                    if !ctx.c.label(id).starts_with('\0'));
+                let rate = if substitute || !self.latex {
                     self.number(ctx.full_number(rate))
                 } else {
-                    term(rate, 60)?
+                    term(rate, 0)?
                 };
                 let cumulative = flag == NONE || matches!(ctx.full(flag).val, Val::B(true, _));
-                let product = if self.latex { r" \; " } else { " * " };
+                let product = match (self.latex, named) {
+                    (true, _) => r" \; ",
+                    (false, true) => " ",
+                    (false, false) => "",
+                };
                 let exponent = match rate.as_str() {
                     "1" => format!("-{x}"),
                     "-1" => x.clone(),
@@ -377,7 +400,7 @@ impl Format {
                 let survival = if self.latex {
                     format!(r"\mathit{{e}}^{{{exponent}}}")
                 } else {
-                    format!("exp({exponent})")
+                    format!("\u{212f}^({exponent})")
                 };
                 let branch = if cumulative {
                     format!("1 - {survival}")
@@ -1799,5 +1822,13 @@ fn minus_one(shape: &str, lowered: &str) -> String {
         "-1".to_owned()
     } else {
         format!("{lowered} - 1")
+    }
+}
+
+/// The visible label of a list node that names an object.
+fn named_list<'a, const M: bool>(ctx: &Ctx<'a, M>, list: u32) -> Option<&'a str> {
+    match ctx.node(list) {
+        Node::Obj(id) => Some(ctx.c.label(id)).filter(|label| !label.starts_with('\0')),
+        _ => None,
     }
 }

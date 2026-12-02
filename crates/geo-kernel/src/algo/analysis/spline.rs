@@ -485,6 +485,41 @@ mod tests {
 }
 
 #[cfg(test)]
+mod stack_tests {
+    use crate::{script, Construction, Value};
+
+    /// The derivatives of a long spline do not recurse per piece: they
+    /// fit a 1 MiB thread in a debug build.
+    #[test]
+    fn long_spline_derivatives_fit_a_small_stack() {
+        let worker = std::thread::Builder::new()
+            .stack_size(1 << 20)
+            .spawn(|| {
+                let mut c = Construction::new();
+                for line in [
+                    "n = 5",
+                    "s = Spline(Sequence((k, sin(k)), k, 1, n))",
+                    "d = Derivative(s)",
+                    "e = NDerivative(s)",
+                ] {
+                    script::exec(&mut c, line).unwrap();
+                }
+                let n = c.id("n").unwrap();
+                c.set_number(n, 3000.0).unwrap();
+                // the last piece is the end of the chain of conditions
+                ["s", "d", "e"].map(|label| {
+                    let id = c.id(label).unwrap();
+                    !matches!(c.value(id), Value::Undefined)
+                        && c.curve_sample(id, 1.0)
+                            .is_some_and(|(x, y)| x.is_finite() && y.is_finite())
+                })
+            })
+            .unwrap();
+        assert_eq!(worker.join().unwrap(), [true; 3]);
+    }
+}
+
+#[cfg(test)]
 mod locus_tests {
     use crate::{script, Construction, Value};
 

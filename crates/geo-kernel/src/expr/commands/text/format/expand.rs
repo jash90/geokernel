@@ -83,6 +83,7 @@ pub(super) fn expanded(c: &Construction, e: &Entry) -> Option<Entry> {
     );
     expanded.function_of_y = e.function_of_y;
     expanded.curve_parameter = e.curve_parameter.clone();
+    expanded.take_variable(c, e);
     Some(expanded)
 }
 

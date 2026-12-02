@@ -14,7 +14,7 @@
 mod filters;
 pub(crate) mod relation;
 
-use crate::expr::eval::{Ctx, Ex, Val};
+use crate::expr::eval::{Ctx, Ex, Val, FULL_VISIT};
 use crate::expr::lex::Tok;
 use crate::expr::parse::Parser;
 use crate::expr::{children, IfMode, Node, Ty, NONE};
@@ -296,7 +296,7 @@ impl<const M: bool> Ctx<'_, M> {
                 Ex::plain(Val::N(f64::NAN))
             }
         };
-        let chosen = self.if_alternative(i);
+        let mut chosen = self.if_alternative(i);
         // A function or a sequence body has no helper algorithms: each of
         // their samples is a new algorithm.
         if self.e.keeps_distributions
@@ -305,6 +305,20 @@ impl<const M: bool> Ctx<'_, M> {
             && !matches!(mode, IfMode::Else | IfMode::List)
         {
             self.update_unchosen_distributions(i, chosen);
+        }
+        // An `IF_LIST` whose rest is again an `IF_LIST` (one link per
+        // spline piece) hands on the rest's value: walk the chain here, as
+        // `full` would, so the stack does not grow with its length.
+        if mode == IfMode::List {
+            while let Some(next) = chosen {
+                if !matches!(self.node(next), Node::If(IfMode::List, ..)) {
+                    break;
+                }
+                if M && self.stop(FULL_VISIT) {
+                    return Ex::plain(Val::N(f64::NAN));
+                }
+                chosen = self.if_alternative(next);
+            }
         }
         let Some(chosen) = chosen else {
             return undefined();

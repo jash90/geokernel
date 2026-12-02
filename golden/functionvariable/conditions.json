@@ -1,0 +1,190 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "functionvariable-conditions-001",
+      "group": "functionvariable",
+      "script": [
+        "w = 1",
+        "f(t) = If(t > 2 w, t, w)",
+        "g(t) = If(t < 0, -t, t < w, t^2, 2t)",
+        "o(t) = If(0 ≤ t ≤ w, t)",
+        "k(t) = t > 2",
+        "l(t) = 1 < t < 3",
+        "m(t) = t ∈ {1, 2}",
+        "p(t) = t < 1 || t > 3",
+        "a = f(5)",
+        "b = k(3)",
+        "c = m(2)",
+        "tvf = Text(f)",
+        "tvo = Text(o)",
+        "tvk = Text(k)",
+        "tdk = Text(k, false)",
+        "tlk = FormulaText(k)",
+        "tnk = FormulaText(k, true, true)",
+        "tvl = Text(l)",
+        "tdl = Text(l, false)",
+        "tll = FormulaText(l)",
+        "tnl = FormulaText(l, true, true)",
+        "tvm = Text(m)",
+        "tdm = Text(m, false)",
+        "tlm = FormulaText(m)",
+        "tnm = FormulaText(m, true, true)",
+        "tvp = Text(p)",
+        "tdp = Text(p, false)",
+        "tlp = FormulaText(p)",
+        "tnp = FormulaText(p, true, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "w": { "type": "number", "defined": true, "value": 1.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 1.0],
+              [-2.0, 1.0],
+              [-1.0, 1.0],
+              [-0.5, 1.0],
+              [0.0, 1.0],
+              [0.5, 1.0],
+              [1.0, 1.0],
+              [2.0, 1.0],
+              [4.0, 4.0],
+              [8.0, 8.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 8.0],
+              [-4.0, 4.0],
+              [-2.0, 2.0],
+              [-1.0, 1.0],
+              [-0.5, 0.5],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 2.0],
+              [2.0, 4.0],
+              [4.0, 8.0],
+              [8.0, 16.0]
+            ]
+          },
+          "o": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, 0.0],
+              [0.5, 0.5],
+              [1.0, 1.0],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "k": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "m": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 1.0],
+              [2.0, 1.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.0],
+              [-4.0, 1.0],
+              [-2.0, 1.0],
+              [-1.0, 1.0],
+              [-0.5, 1.0],
+              [0.0, 1.0],
+              [0.5, 1.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "tvf": { "type": "text", "defined": true, "text": "If(t > 2 * 1, t, 1)" },
+          "tvo": { "type": "text", "defined": true, "text": "If(0 ≤ t ≤ 1, t)" },
+          "tvk": { "type": "text", "defined": true, "text": "t > 2" },
+          "tdk": { "type": "text", "defined": true, "text": "t > 2" },
+          "tlk": { "type": "text", "defined": true, "text": "t > 2" },
+          "tnk": { "type": "text", "defined": true, "text": "k\\mathpunct{:}\\,t > 2" },
+          "tvl": { "type": "text", "defined": true, "text": "1 < t < 3" },
+          "tdl": { "type": "text", "defined": true, "text": "1 < t < 3" },
+          "tll": { "type": "text", "defined": true, "text": "1 < t < 3" },
+          "tnl": { "type": "text", "defined": true, "text": "l\\mathpunct{:}\\,1 < t < 3" },
+          "tvm": { "type": "text", "defined": true, "text": "t ∈ {1, 2}" },
+          "tdm": { "type": "text", "defined": true, "text": "t ∈ {1, 2}" },
+          "tlm": { "type": "text", "defined": true, "text": "t \\in \\left\\{1,\\;2\\right\\}" },
+          "tnm": { "type": "text", "defined": true, "text": "m\\mathpunct{:}\\,t \\in \\left\\{1,\\;2\\right\\}" },
+          "tvp": { "type": "text", "defined": true, "text": "t < 1 ∨ t > 3" },
+          "tdp": { "type": "text", "defined": true, "text": "t < 1 ∨ t > 3" },
+          "tlp": { "type": "text", "defined": true, "text": "t < 1 \\vee t > 3" },
+          "tnp": { "type": "text", "defined": true, "text": "p\\mathpunct{:}\\,t < 1 \\vee t > 3" }
+        }
+      ]
+    }
+  ]
+}

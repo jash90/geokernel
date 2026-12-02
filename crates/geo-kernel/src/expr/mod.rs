@@ -220,7 +220,7 @@ pub(in crate::expr) use commands::text::TextOp;
 pub(crate) use list::{same_slots, Slot};
 pub use list::{CanvasMember, Element, List, MAX_CANVAS_LIST_ITEMS, MAX_FRAME_CANVAS_LIST_ITEMS};
 pub(crate) mod math;
-mod names;
+pub(crate) mod names;
 mod parse;
 pub(crate) mod special;
 pub(crate) use parse::{Parsed, MAX_DEPTH};
@@ -967,6 +967,15 @@ struct TransformOutput {
 
 type NestedTransforms = std::collections::BTreeMap<u32, TransformOutput>;
 
+/// The variable a function prints where it is not `x`; a function of several
+/// has their names.
+#[derive(Clone, Debug, PartialEq)]
+enum Variable {
+    Named(Box<str>),
+    /// The one of the first function the tree reads.
+    Read,
+}
+
 #[derive(Clone)]
 pub(crate) struct Entry {
     pub(crate) nodes: Vec<Node>,
@@ -980,6 +989,9 @@ pub(crate) struct Entry {
     function_of_y: bool,
     /// The name used by a Cartesian curve's coordinate function.
     curve_parameter: Option<Box<str>>,
+    /// The variable of a function defined with another one than `x`
+    /// (`f(t) = t^2`); the tree reads it as [`Node::Var`] all the same.
+    variable: Option<Variable>,
     /// Explicit domain of a function loaded from a legacy Function command.
     interval: Option<FunctionInterval>,
     /// Whether a function's tree requires checking its branches or transforms
@@ -1148,7 +1160,7 @@ fn body_root(nodes: &[Node], root: u32) -> u32 {
 
 impl Entry {
     /// Whether the object copies a list element (`AlgoListElement`): the
-    /// root selects a curve, a function, a polygon or a polyline.
+    /// root selects a curve, a function, a polygon, a polyline, an arc or a sector.
     pub(crate) fn copies_element(&self) -> bool {
         match self.nodes[self.root as usize] {
             Node::ListOp(ListOp::Element(Some(kind)), ..) => list::is_element_object(kind),
@@ -1249,6 +1261,7 @@ impl Entry {
             function,
             function_of_y: false,
             curve_parameter: None,
+            variable: None,
             inputs: p.inputs,
             raw: Raw::Num(f64::NAN),
             extra: StoredExtra::None,
@@ -1261,6 +1274,39 @@ impl Entry {
         };
         e.graph_rewrites = cas::graph::initial(c, &e);
         e
+    }
+
+    /// The name the variable prints as.
+    pub(crate) fn variable<'a>(&'a self, c: &'a Construction) -> &'a str {
+        let mut entry = self;
+        for _ in 0..parse::MAX_DEPTH {
+            if let Some(name) = entry.curve_parameter.as_deref() {
+                return name;
+            }
+            match &entry.variable {
+                Some(Variable::Named(name)) => return name,
+                Some(Variable::Read) => {
+                    match read_function(&entry.nodes).and_then(|f| function_object_entry(c, f)) {
+                        Some(read) => entry = read,
+                        None => break,
+                    }
+                }
+                None => break,
+            }
+        }
+        if entry.function_of_y {
+            "y"
+        } else {
+            "x"
+        }
+    }
+
+    /// Prints the variable as the function `source` does.
+    pub(crate) fn take_variable(&mut self, c: &Construction, source: &Entry) {
+        self.variable = match source.variable(c) {
+            "x" => None,
+            name => Some(Variable::Named(name.into())),
+        };
     }
 
     fn text(&self) -> Option<&str> {
@@ -1364,6 +1410,7 @@ enum Form {
         root: u32,
         angle_style: AngleStyle,
         function_of_y: bool,
+        variable: Option<Variable>,
     },
     /// A free number with its exact decimal and its definition's fraction
     /// (see [`Table`]).
@@ -1787,6 +1834,7 @@ pub(crate) fn same_definition(c: &Construction, a: Def, b: Def) -> bool {
                 })
                 && a.lits == b.lits
                 && a.function_of_y == b.function_of_y
+                && a.variable == b.variable
         }
         _ => a == b,
     }
@@ -1809,6 +1857,7 @@ pub(crate) fn expression(c: &Construction, id: Id) -> Option<Expression> {
                     root: e.root,
                     angle_style: d.angle_style,
                     function_of_y: e.function_of_y,
+                    variable: e.variable.clone(),
                 },
             })
         }
@@ -1833,14 +1882,15 @@ pub(crate) fn add_expression(
     name: &str,
     e: &Expression,
 ) -> Result<Id, Error> {
-    let (nodes, lits, root, angle_style, function_of_y) = match &e.form {
+    let (nodes, lits, root, angle_style, function_of_y, variable) = match &e.form {
         Form::Tree {
             nodes,
             lits,
             root,
             angle_style,
             function_of_y,
-        } => (nodes, lits, *root, *angle_style, *function_of_y),
+            variable,
+        } => (nodes, lits, *root, *angle_style, *function_of_y, variable),
         Form::Exact { def, dec, fraction } => {
             let id = c.add(name, *def)?;
             set_free_decimal(c, id, dec.clone());
@@ -1863,7 +1913,9 @@ pub(crate) fn add_expression(
     if !fits {
         return Err(Error::UnknownObject);
     }
-    add_parsed(c, name, parsed, e.kind, angle_style, function_of_y)
+    let id = add_parsed(c, name, parsed, e.kind, angle_style, function_of_y)?;
+    set_variable(c, id, variable.clone());
+    Ok(id)
 }
 
 /// What [`parse::parse`] would have given for a tree, or `None` when the
@@ -3167,6 +3219,8 @@ pub(crate) fn value(d: ExprDef, raw: Raw) -> Value {
         }
         (Kind::Polygon, Raw::Num(area)) if area.is_finite() => Value::Polygon { area },
         (Kind::PolyLine, Raw::Num(length)) if length.is_finite() => Value::PolyLine { length },
+        (Kind::Arc, Raw::Num(length)) if length.is_finite() => Value::Arc { length },
+        (Kind::Sector, Raw::Num(area)) if area.is_finite() => Value::Sector { area },
         _ => Value::Undefined,
     }
 }
@@ -3558,7 +3612,13 @@ fn define_with_coordinates(
         if parsed.uses_y && matches!(parsed.nodes[parsed.root as usize], Node::Cas(..)) {
             return add(c, name, parsed, Kind::FunctionNVar);
         }
-        return function(c, name, parsed, false);
+        // a right side that names functions and no `x` (`If(a > 0, f, g)`)
+        let reads = !names_x(rhs) && read_function(&parsed.nodes).is_some();
+        let id = function(c, name, parsed, false)?;
+        if reads {
+            set_variable(c, id, Some(Variable::Read));
+        }
+        return Ok(id);
     }
     // `Sum` or `Product` of a point or vector expression over a range
     // (`AlgoFoldExpression`): the result has the class of the expression,
@@ -3571,7 +3631,7 @@ fn define_with_coordinates(
         }
         _ => vector_label,
     };
-    // `Element(list, n)` of a curve, a function, a polygon or a polyline
+    // `Element(list, n)` of a curve, a function, a polygon, a polyline, an arc or a sector
     // copies that element and has its class.
     let element = match parsed.nodes[parsed.root as usize] {
         Node::ListOp(ListOp::Element(Some(kind)), ..) if list::is_element_object(kind) => {
@@ -3770,14 +3830,64 @@ pub(crate) fn define_function(
     c: &mut Construction,
     name: &str,
     rhs: &str,
-    of_y: bool,
+    variable: &str,
 ) -> Result<Id, String> {
-    let parsed = if of_y {
-        parse::parse_parameter(c, rhs, "y")?
-    } else {
-        parse::parse_function(c, rhs)?
-    };
-    function(c, name, parsed, of_y)
+    match variable {
+        "x" => {
+            let parsed = parse::parse_function(c, rhs)?;
+            function(c, name, parsed, false)
+        }
+        "y" => {
+            let parsed = parse::parse_parameter(c, rhs, "y")?;
+            function(c, name, parsed, true)
+        }
+        _ => {
+            let parsed = parse::parse_variable(c, rhs, variable)?;
+            let id = function(c, name, parsed, false)?;
+            set_variable(c, id, Some(Variable::Named(variable.into())));
+            Ok(id)
+        }
+    }
+}
+
+fn names_x(text: &str) -> bool {
+    text.split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+        .any(|name| name == "x")
+}
+
+/// The text with the variable `x` named `name`.
+pub(crate) fn rename_x(text: &str, name: &str) -> String {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = String::with_capacity(text.len());
+    let mut last = None;
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        let whole = !last.is_some_and(word) && !chars.peek().copied().is_some_and(word);
+        if ch == 'x' && whole {
+            out.push_str(name);
+        } else {
+            out.push(ch);
+        }
+        last = Some(ch);
+    }
+    out
+}
+
+/// The first function the tree reads at its own variable.
+fn read_function(nodes: &[Node]) -> Option<Id> {
+    nodes.iter().find_map(|node| match *node {
+        Node::Apply(f, argument) => matches!(nodes[argument as usize], Node::Var).then_some(f),
+        // the argument of a CAS command (`Expand(f)`)
+        Node::FunctionObject(f) => Some(f),
+        _ => None,
+    })
+}
+
+/// Names the variable of the function `id`.
+fn set_variable(c: &mut Construction, id: Id, variable: Option<Variable>) {
+    if let Def::Expr(def) = c.def(id) {
+        c.exprs.entries[def.index as usize].variable = variable;
+    }
 }
 
 /// The function whose value is the one of `outer` at the expression `rhs`.
@@ -3839,7 +3949,12 @@ pub(crate) fn define_system_function(
     parameters: &[&str],
 ) -> Result<Id, String> {
     let parsed = parse::parse_system(c, rhs, parameters)?;
-    add(c, label, parsed, Kind::FunctionNVar)
+    let id = add(c, label, parsed, Kind::FunctionNVar)?;
+    if parameters != ["x", "y"] {
+        let names = parameters.join(", ").into();
+        set_variable(c, id, Some(Variable::Named(names)));
+    }
+    Ok(id)
 }
 
 pub(crate) fn define_parametric_coordinate(
