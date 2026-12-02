@@ -1155,63 +1155,9 @@ reason = "the kernel refuses the input: unknown command `Ends`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1600"
-category = "app-command"
-reason = "the kernel refuses the input: `42` is not a valid object name"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1615"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1616"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1617"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1618"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1619"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:162"
 category = "incomplete-context"
 reason = "the kernel refuses the input: unknown command `Integral`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1620"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1621"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1622"
-category = "app-command"
-reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
@@ -1941,12 +1887,6 @@ reason = "values agree but `GeoFunction` of kind function has no the reference-s
 mismatches = ["interval"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2703"
-category = "app-command"
-reason = "the kernel refuses the input: illegal argument `?`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2704"
 category = "kernel-mismatch"
 reason = "Number(3.0) does not match `NaN` (expected undefined, kernel has a value)"
@@ -2321,37 +2261,37 @@ mismatches = ["a"]
 [[gap]]
 id = "commands/CommandsTest.java:3172"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
+reason = "the kernel refuses the input: `ParseToFunction` of one text makes an object that follows the text, which is not supported; name the object to set: `ParseToFunction(name, \"x^2\")`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3173"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
+reason = "the kernel refuses the input: illegal argument `\"x+y\"`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3174"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
+reason = "the kernel refuses the input: illegal argument `\"u+v\"`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3175"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
+reason = "the kernel refuses the input: `ParseToFunction` of one text makes an object that follows the text, which is not supported; name the object to set: `ParseToFunction(name, \"x+\")`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3176"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
+reason = "the kernel refuses the input: `ParseToFunction` of one text makes an object that follows the text, which is not supported; name the object to set: `ParseToFunction(name, \"y\")`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3177"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
+reason = "the kernel refuses the input: illegal argument `\"x+\"`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2362,33 +2302,9 @@ mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3180"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToFunction`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3185"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToNumber`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3186"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToNumber`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3189"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToNumber`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3190"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `ParseToNumber`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `(3 * x) + 1`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3213"
@@ -3213,18 +3129,6 @@ reason = "the kernel refuses the input: an equation may have only one `=`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4295"
-category = "app-command"
-reason = "the kernel refuses the input: illegal argument `Point(x^2+y^2=1)`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4296"
-category = "app-command"
-reason = "the kernel refuses the input: illegal argument `Point(x^2+y^2=1)`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4301"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `StemPlot`"
@@ -3697,12 +3601,6 @@ id = "commands/CommandsTest.java:4985"
 category = "unsupported-type"
 reason = "class `GeoCurveCartesian` has no schema object (unsupported-type); string `((0 * t^(3)) + (0 * ((1 - t) * t^(2))) + (3 * ((1 - t)^(2) * t)) + (1 * (1 - t)^(3)), (0 * t^(3)) + (3 * ((1 - t) * t^(2))) + (3 * ((1 - t)^(2) * t)) + (0 * (1 - t)^(3)))`"
 mismatches = ["a"]
-
-[[gap]]
-id = "commands/CommandsTest.java:499"
-category = "app-command"
-reason = "the kernel refuses the input: illegal argument `x^2`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:506"
@@ -4501,24 +4399,6 @@ id = "commands/RedefineTest.java:418"
 category = "incomplete-context"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `x < 3`"
 mismatches = ["b"]
-
-[[gap]]
-id = "commands/RedefineTest.java:423"
-category = "incomplete-context"
-reason = "the kernel refuses the input: illegal argument `?`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/RedefineTest.java:424"
-category = "incomplete-context"
-reason = "the kernel refuses the input: illegal argument `?`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/RedefineTest.java:425"
-category = "incomplete-context"
-reason = "Bool(true) does not match `false` (values differ)"
-mismatches = ["c"]
 
 [[gap]]
 id = "commands/RedefineTest.java:771"

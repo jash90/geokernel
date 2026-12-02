@@ -1521,7 +1521,9 @@ fn binary_type(op: Bin, a: Ty, b: Ty) -> Result<Ty, String> {
         return Err("a line operator needs lines or vectors".into());
     }
     if a == Ty::Text || b == Ty::Text {
-        return if op == Bin::Add {
+        // `handlePower` of a text and a number repeats the text.
+        let repeat = op == Bin::Pow && a == Ty::Text && matches!(b, Ty::Num(_));
+        return if op == Bin::Add || repeat {
             Ok(Ty::Text)
         } else {
             Err("text operands require concatenation".into())

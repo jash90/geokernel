@@ -1426,3 +1426,121 @@ fn a_typed_scripting_command_runs_without_the_consent_its_scripts_need() {
     wb.run_line("d = CopyFreeObject(a)").unwrap();
     assert_eq!(number(&wb, "d"), 1.0);
 }
+
+#[test]
+fn execute_shows_the_error_of_a_line_and_stops_there() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 0");
+    // `CmdExecute` shows the error and breaks; the command itself succeeds.
+    wb.run_command("Execute({\"42=42-1\", \"SetValue(a, 1)\"})")
+        .unwrap();
+    assert_eq!(number(&wb, "a"), 0.0);
+    assert!(wb.notice.take().is_some());
+    wb.run_command("Execute({\"SetValue(a, 2)\"})").unwrap();
+    assert_eq!(number(&wb, "a"), 2.0);
+    assert!(wb.notice.is_none());
+}
+
+#[test]
+fn set_value_gives_a_function_an_expression_or_undefines_it() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "f(x) = sin(x)\ninterval = 2 < x < 3\nA = (1, 2)");
+    let f = wb.construction().id("f").unwrap();
+    wb.run_command("SetValue(f, x^2)").unwrap();
+    assert_eq!(wb.construction().kind(f), Kind::Function);
+    assert_eq!(wb.construction().function_value(f, 3.0), Some(9.0));
+    wb.run_command("SetValue(f, 4)").unwrap();
+    assert_eq!(wb.construction().function_value(f, 3.0), Some(4.0));
+    wb.run_command("SetValue(f, ?)").unwrap();
+    assert_eq!(wb.construction().function_value(f, 3.0), None);
+    let interval = wb.construction().id("interval").unwrap();
+    assert_eq!(wb.construction().function_value(interval, 2.5), Some(1.0));
+    // an undefined inequality is false (`RedefineTest`)
+    wb.run_command("SetValue(interval, ?)").unwrap();
+    let interval = wb.construction().id("interval").unwrap();
+    assert_eq!(wb.construction().function_value(interval, 2.5), Some(0.0));
+    wb.run_command("SetValue(A, ?)").unwrap();
+    let a = wb.construction().id("A").unwrap();
+    assert!(
+        matches!(
+            wb.construction().value(a),
+            geo_kernel::Value::Point { x, .. } if x.is_nan()
+        ) || wb.construction().value(a) == geo_kernel::Value::Undefined
+    );
+    let text = wb.snapshot_text();
+    let mut again = Workbench::default();
+    again.load_script(&text).unwrap();
+    let c = again.construction();
+    assert_eq!(c.function_value(c.id("interval").unwrap(), 2.5), Some(0.0));
+    assert_eq!(c.function_value(c.id("f").unwrap(), 3.0), None);
+}
+
+#[test]
+fn start_animation_takes_an_unnamed_point() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "a = 1");
+    let before = wb.construction().len();
+    // The point moves and goes away with the command; the timer runs only
+    // with an object that plays.
+    wb.run_command("StartAnimation(Point(x^2 + y^2 = 1))")
+        .unwrap();
+    assert_eq!(wb.construction().len(), before);
+    wb.run_command("StartAnimation(false)").unwrap();
+    assert!(!wb.construction().animation_running());
+    // stopping an unnamed point leaves the timer alone
+    wb.run_command("StartAnimation(Point(x^2 + y^2 = 1), false)")
+        .unwrap();
+    assert!(!wb.construction().animation_running());
+    // a number without an interval does not move
+    assert!(wb.run_command("StartAnimation(5)").is_err());
+}
+
+#[test]
+fn parse_into_a_value_written_in_the_argument_does_nothing() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "n = 1");
+    let before = wb.construction().len();
+    wb.run_command("ParseToNumber(42, \"GeoGebra\")").unwrap();
+    wb.run_command("ParseToFunction(x^2, \"x\")").unwrap();
+    assert_eq!(wb.construction().len(), before);
+    assert!(wb.run_command("ParseToNumber(x^2, \"1\")").is_err());
+    assert!(wb.run_command("ParseToNumber(42, 7)").is_err());
+}
+
+#[test]
+fn parse_to_function_reads_a_function_definition() {
+    let mut wb = Workbench::default();
+    allowed(
+        &mut wb,
+        "f(x) = 3x^2 + 2\ntxt = \"f(x) = 3x + 1\"\ng(t) = t",
+    );
+    wb.run_command("ParseToFunction(f, txt)").unwrap();
+    let c = wb.construction();
+    assert_eq!(c.function_value(c.id("f").unwrap(), 2.0), Some(7.0));
+    wb.run_command("ParseToFunction(g, \"h(u) = 2u\")").unwrap();
+    let c = wb.construction();
+    let g = c.id("g").unwrap();
+    assert_eq!(c.function_value(g, 2.0), Some(4.0));
+    assert_eq!(c.function_variable(g), Some("u"));
+    wb.run_command("ParseToFunction(g, \"y = 5\")").unwrap();
+    let c = wb.construction();
+    assert_eq!(c.function_value(c.id("g").unwrap(), 2.0), Some(5.0));
+}
+
+#[test]
+fn parse_to_number_of_one_text_is_a_number_of_the_kernel() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "txt = \"6\"");
+    // one text is no script command; the kernel computes it
+    assert!(!Workbench::is_app_line("ParseToNumber(txt)"));
+    assert!(Workbench::is_app_line("ParseToNumber(n, txt)"));
+    let label = "n";
+    wb.run_command("n = ParseToNumber(txt)").unwrap();
+    assert_eq!(number(&wb, label), 6.0);
+    wb.run_command("txt = \"7\"").unwrap();
+    assert_eq!(number(&wb, label), 7.0);
+    let text = wb.snapshot_text();
+    let mut again = Workbench::default();
+    again.load_script(&text).unwrap();
+    assert_eq!(number(&again, label), 7.0);
+}

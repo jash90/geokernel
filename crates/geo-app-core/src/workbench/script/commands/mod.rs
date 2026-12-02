@@ -14,7 +14,7 @@ mod controls;
 mod copy_free_object;
 mod delete;
 mod execute;
-mod export_image;
+pub(crate) mod export_image;
 mod media;
 mod parse;
 mod rename;
@@ -142,10 +142,14 @@ pub(crate) fn typed(line: &str) -> bool {
         Some(at) => (Some(&line[..at]), line[at + 1..].trim()),
         None => (None, line),
     };
-    let Some((name, _)) = super::call(rhs) else {
+    let Some((name, args)) = super::call(rhs) else {
         return false;
     };
     let is = |other: &str| name.eq_ignore_ascii_case(other);
+    // `ParseToNumber` of one text is a number the kernel computes.
+    if is("ParseToNumber") && args.len() == 1 {
+        return false;
+    }
     (label.is_none() && lookup(name).is_some())
         || [
             "CopyFreeObject",

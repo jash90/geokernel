@@ -54,6 +54,7 @@ mod unlabelled_tests;
 pub(crate) mod view;
 
 pub(crate) use commands::attach_view::attaches_copy;
+pub use commands::export_image::{PictureRequest, PictureTarget};
 pub(crate) use commands::typed as typed_line;
 pub use edit::{ObjectScript, EVENTS};
 
@@ -840,6 +841,17 @@ impl Workbench {
             }
         }
         ok
+    }
+
+    /// Whether the run of the event was stopped by a bound.
+    pub(crate) fn stopped(&self) -> bool {
+        self.scripting.run.as_ref().is_some_and(|run| run.stop)
+    }
+
+    /// `app.showError` of a command that goes on: the user sees it once
+    /// the event is over.
+    pub(crate) fn show_error(&mut self, error: &str) {
+        self.report(crate::errors::polish(error));
     }
 
     fn report(&mut self, message: String) {

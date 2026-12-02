@@ -82,10 +82,34 @@ impl Canvas {
         primitives: &[eframe::egui::ClippedPrimitive],
         textures: &Textures,
     ) {
-        self.frame.pixels.fill([255; 3]);
+        self.draw_scaled(primitives, textures, 1.0, [255; 3]);
+    }
+
+    /// Draws `primitives`, tessellated at `scale` pixels a point, over `fill`.
+    pub(crate) fn draw_scaled(
+        &mut self,
+        primitives: &[eframe::egui::ClippedPrimitive],
+        textures: &Textures,
+        scale: f32,
+        fill: [u8; 3],
+    ) {
+        self.frame.pixels.fill(fill);
         for primitive in primitives {
             if let Primitive::Mesh(mesh) = &primitive.primitive {
-                self.mesh(mesh, primitive.clip_rect, textures);
+                if scale == 1.0 {
+                    self.mesh(mesh, primitive.clip_rect, textures);
+                    continue;
+                }
+                let mut scaled = mesh.clone();
+                for vertex in &mut scaled.vertices {
+                    vertex.pos = Pos2::new(vertex.pos.x * scale, vertex.pos.y * scale);
+                }
+                let clip = primitive.clip_rect;
+                let clip = Rect::from_min_max(
+                    Pos2::new(clip.min.x * scale, clip.min.y * scale),
+                    Pos2::new(clip.max.x * scale, clip.max.y * scale),
+                );
+                self.mesh(&scaled, clip, textures);
             }
         }
     }

@@ -11,6 +11,8 @@
 
 use super::super::Workbench;
 use super::{argument_error, count_error, Command};
+use crate::workbench::script::args::Arg;
+use geo_kernel::script::find_top_level;
 use geo_kernel::{Id, Kind};
 
 pub(crate) const PARSE_TO_NUMBER: Command = Command {
@@ -33,7 +35,7 @@ fn arguments(
     command: &str,
     args: &[&str],
     kind: Kind,
-) -> Result<(Id, String), String> {
+) -> Result<Option<(Id, String)>, String> {
     let [target, text] = args else {
         return Err(match args {
             [text] => format!(
@@ -43,9 +45,26 @@ fn arguments(
             _ => count_error(command, "1 or 2"),
         });
     };
-    let id = w
-        .object(target)
-        .map_err(|_| format!("undefined variable `{target}`"))?;
+    let id = match w.read(target) {
+        Ok(Arg::Object(id)) => id,
+        // A number or a function written in the argument takes the value
+        // and goes away with the command.
+        Ok(value) => {
+            let fits = match value {
+                Arg::Number(_) => kind == Kind::Number,
+                Arg::Unnamed(written) => written == kind,
+                _ => false,
+            };
+            if !fits {
+                return Err(argument_error(target));
+            }
+            w.read(text)?
+                .text(&w.construction)
+                .ok_or_else(|| argument_error(text))?;
+            return Ok(None);
+        }
+        Err(_) => return Err(format!("undefined variable `{target}`")),
+    };
     // A free function reads no object (`isIndependent`), also when the
     // kernel keeps its expression.
     let free = w.construction.def(id).is_free()
@@ -60,11 +79,13 @@ fn arguments(
     if text.len() > MAX_PARSE_BYTES {
         return Err("the text to parse is too long".into());
     }
-    Ok((id, text))
+    Ok(Some((id, text)))
 }
 
 fn run_number(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
-    let (id, text) = arguments(w, "ParseToNumber", args, Kind::Number)?;
+    let Some((id, text)) = arguments(w, "ParseToNumber", args, Kind::Number)? else {
+        return Ok(());
+    };
     let label = w.construction.label(id).to_owned();
     // A text that is no number makes the number undefined.
     match w.number(text.trim()) {
@@ -74,12 +95,40 @@ fn run_number(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 }
 
 fn run_function(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
-    let (id, text) = arguments(w, "ParseToFunction", args, Kind::Function)?;
+    let Some((id, text)) = arguments(w, "ParseToFunction", args, Kind::Function)? else {
+        return Ok(());
+    };
     let label = w.construction.label(id).to_owned();
     // The free function takes the expression of the text
     // (`GeoFunction.set`); one that is no function makes it undefined.
-    match w.define(&format!("{label}(x) = {}", text.trim())) {
+    let (variable, body) = function_text(text.trim());
+    match w.define(&format!("{label}({variable}) = {body}")) {
         Ok(()) => Ok(()),
-        Err(_) => w.define(&format!("{label}(x) = ?")),
+        Err(_) => w.define(&format!("{label}({variable}) = ?")),
     }
+}
+
+/// The variable and the expression of a function as text: `f(t) = 3t`
+/// and `y = 3x` define one as typed (`evaluateToFunction`).
+fn function_text(text: &str) -> (&str, &str) {
+    let Some(at) = find_top_level(text, '=') else {
+        return ("x", text);
+    };
+    let (lhs, rhs) = (text[..at].trim(), text[at + 1..].trim());
+    if lhs == "y" {
+        return ("x", rhs);
+    }
+    let name_and_variable = lhs
+        .strip_suffix(')')
+        .and_then(|lhs| lhs.split_once('('))
+        .filter(|(name, variable)| is_name(name.trim()) && is_name(variable.trim()));
+    match name_and_variable {
+        Some((_, variable)) => (variable.trim(), rhs),
+        None => ("x", text),
+    }
+}
+
+fn is_name(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next().is_some_and(char::is_alphabetic) && chars.all(|c| c.is_alphanumeric() || c == '_')
 }

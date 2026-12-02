@@ -291,6 +291,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     save_dialog(app, &ctx);
     crate::files::dialogs(app, &ctx);
     crate::gif_export::dialog(app, &ctx);
+    crate::picture_export::serve(app, &ctx);
     crate::tool_dialog::show(app, &ctx);
     image_dialog(app, &ctx);
     function_inspector(app, &ctx);

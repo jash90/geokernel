@@ -53,6 +53,7 @@ impl<const M: bool> Ctx<'_, M> {
             },
             Node::Obj(id) => self.c.text(id).map(Cow::Borrowed),
             Node::Bin(Bin::Add, a, b) => self.concatenate(a, b).map(Cow::Owned),
+            Node::Bin(Bin::Pow, a, b) => self.repeat_text(a, b).map(Cow::Owned),
             Node::TextCmd(op, first, count) => self.text_command(op, first, count).map(Cow::Owned),
             Node::ListOp(op, list, index) => self
                 .pick(op, list, index)?

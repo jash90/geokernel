@@ -40,8 +40,15 @@ fn execute(w: &mut Workbench, texts: Vec<String>, parameters: &[&str]) -> Result
                 .ok_or("the command is too long to run")?;
         }
         w.charged_line()?;
-        // The reference shows the error of a command and stops there.
-        w.script_line(command.trim())?;
+        // The reference shows the error of a command and stops there, and
+        // `Execute` itself succeeds; a stopped event still fails.
+        if let Err(error) = w.script_line(command.trim()) {
+            if w.stopped() {
+                return Err(error);
+            }
+            w.show_error(&error);
+            break;
+        }
     }
     Ok(())
 }

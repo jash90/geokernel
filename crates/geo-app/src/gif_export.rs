@@ -35,7 +35,7 @@ pub(crate) struct Area {
 
 /// `getExportWidth` and `getExportHeight`: the rectangle the points
 /// `Export_1` and `Export_2` span, else the whole view.
-fn area(app: &App, (w, h): (f32, f32)) -> Area {
+pub(crate) fn area(app: &App, (w, h): (f32, f32)) -> Area {
     let whole = Area {
         x: 0.0,
         y: 0.0,
@@ -78,49 +78,74 @@ pub(crate) struct ViewRenderer {
     view: (f32, f32),
     area: Area,
     time: f64,
+    /// Pixels of the picture a pixel of the view.
+    scale: f32,
+    /// Whether the view's background colour is painted.
+    pub(crate) background: bool,
 }
 
 impl ViewRenderer {
     /// A renderer of a view of `view` pixels; the caller has checked the area.
     fn new(view: (f32, f32), area: Area) -> Self {
+        Self::scaled(view, area, 1.0, (area.width, area.height))
+    }
+
+    /// A renderer of pictures of `size` pixels, `scale` of the view's.
+    pub(crate) fn scaled(view: (f32, f32), area: Area, scale: f32, size: (usize, usize)) -> Self {
         let ctx = egui::Context::default();
         theme::apply(&ctx);
         Self {
             ctx,
             textures: Textures::default(),
-            canvas: Canvas::new(area.width, area.height),
+            canvas: Canvas::new(size.0, size.1),
             view,
             area,
             time: 0.0,
+            scale,
+            background: true,
         }
     }
 
-    /// The picture of the drawing as it is: what the window paints without
-    /// the selection, the pointer and the widgets over it.
-    pub(crate) fn render(&mut self, app: &mut App) -> &Frame {
+    /// The picture over `fill` where nothing is painted.
+    pub(crate) fn render_on(&mut self, app: &mut App, fill: [u8; 3]) -> &Frame {
         self.time += 1.0;
         let size = vec2(self.area.width as f32, self.area.height as f32);
-        let input = egui::RawInput {
+        let mut input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)),
             time: Some(self.time),
             ..Default::default()
         };
+        if self.scale != 1.0 {
+            input
+                .viewports
+                .entry(egui::ViewportId::ROOT)
+                .or_default()
+                .native_pixels_per_point = Some(self.scale);
+        }
         let rect = Rect::from_min_size(
             pos2(-self.area.x as f32, -self.area.y as f32),
             vec2(self.view.0, self.view.1),
         );
         let overlays = std::mem::take(&mut app.button_overlays);
         let sampled = app.locus_sample_time.take();
+        let background = self.background;
         let mut out = self
             .ctx
-            .run_ui(input, |ui| canvas::paint_picture(app, ui, rect));
+            .run_ui(input, |ui| canvas::paint_picture(app, ui, rect, background));
         app.button_overlays = overlays;
         app.locus_sample_time = sampled;
         self.textures.set(&mut out.textures_delta);
-        let primitives = self.ctx.tessellate(out.shapes, 1.0);
-        self.canvas.draw(&primitives, &self.textures);
+        let primitives = self.ctx.tessellate(out.shapes, self.scale);
+        self.canvas
+            .draw_scaled(&primitives, &self.textures, self.scale, fill);
         self.textures.free(&mut out.textures_delta);
         self.canvas.frame()
+    }
+
+    /// The picture of the drawing as it is: what the window paints without
+    /// the selection, the pointer and the widgets over it.
+    pub(crate) fn render(&mut self, app: &mut App) -> &Frame {
+        self.render_on(app, [255; 3])
     }
 }
 

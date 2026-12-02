@@ -143,6 +143,9 @@ pub struct Workbench {
     pub selected: Option<Id>,
     /// Draws the icon of a tool as a PNG image, where there is a window.
     pub tool_pictures: Option<ToolPicture>,
+    /// The pictures of a view scripts asked for (`ExportImage`), for the
+    /// window to draw.
+    picture_requests: Vec<script::PictureRequest>,
     pub history: History,
     undo: Undo<UndoState>,
     gesture: Option<Gesture>,
@@ -1949,6 +1952,7 @@ mod sheet;
 mod show_hide;
 pub use script::get_time::set_local_offset;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
+pub use script::{PictureRequest, PictureTarget};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -2649,3 +2649,62 @@ fn function_texts_read_back() {
     exec(&mut c, "tr = Text(s, false)").unwrap();
     assert_eq!(c.text(c.id("tr").unwrap()), Some("tan⁻¹(a)"));
 }
+
+#[test]
+fn a_text_to_a_number_repeats_the_text() {
+    let mut c = load(
+        "n = 3\n\
+         ta = \"ab\"^n\n\
+         tb = \"ab\"^0\n\
+         tc = \"ab\"^(-1)\n\
+         td = \"ab\"^2.7\n\
+         te = \"ab\"^(1/0)\n",
+    )
+    .unwrap();
+    let text = |c: &Construction, label: &str| c.text(c.id(label).unwrap()).map(str::to_owned);
+    assert_eq!(text(&c, "ta").as_deref(), Some("ababab"));
+    assert_eq!(text(&c, "tb").as_deref(), Some(""));
+    assert_eq!(text(&c, "tc").as_deref(), Some(""));
+    assert_eq!(text(&c, "td").as_deref(), Some("abab"));
+    // more than a text may hold is undefined
+    assert_eq!(text(&c, "te"), None);
+    exec(&mut c, "n = 1").unwrap();
+    assert_eq!(text(&c, "ta").as_deref(), Some("ab"));
+    // a number to a text is no power
+    assert!(exec(&mut c, "tf = 2^\"ab\"").is_err());
+}
+
+#[test]
+fn parse_to_number_of_a_text_follows_the_text() {
+    let mut c = load(
+        "a = 5\n\
+         txt = \"6\"\n\
+         n = ParseToNumber(txt)\n\
+         m = ParseToNumber(\"/\")\n\
+         k = ParseToNumber(\"a + 1\")\n\
+         g = ParseToNumber(\"GeoGebra\")\n",
+    )
+    .unwrap();
+    let undefined = |c: &Construction, label: &str| {
+        matches!(c.value(c.id(label).unwrap()), Value::Undefined)
+            || matches!(c.value(c.id(label).unwrap()), Value::Number(v) if v.is_nan())
+    };
+    assert_eq!(num(&c, "n"), 6.0);
+    assert!(undefined(&c, "m"));
+    assert_eq!(num(&c, "k"), 6.0);
+    assert!(undefined(&c, "g"));
+    exec(&mut c, "txt = \"2 * 7\"").unwrap();
+    assert_eq!(num(&c, "n"), 14.0);
+    // the second argument of the script command is no number
+    assert!(exec(&mut c, "p = ParseToNumber(a, txt)").is_err());
+    // a text that parses itself is parsed only so deep, and is undefined
+    exec(&mut c, "self = \"ParseToNumber(self)\"").unwrap();
+    exec(&mut c, "q = ParseToNumber(self)").unwrap();
+    exec(&mut c, "u = \"ParseToNumber(v)\"").unwrap();
+    exec(&mut c, "v = \"ParseToNumber(u)\"").unwrap();
+    exec(&mut c, "r = ParseToNumber(u)").unwrap();
+    exec(&mut c, "q2 = ParseToNumber(\"ParseToNumber(\\\"1\\\")\")").unwrap();
+    assert!(undefined(&c, "q"));
+    assert!(undefined(&c, "r"));
+    assert_eq!(num(&c, "q2"), 1.0);
+}

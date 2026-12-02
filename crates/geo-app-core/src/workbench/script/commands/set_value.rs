@@ -179,6 +179,10 @@ impl Workbench {
                 }
                 Ok(())
             }
+            // `setValueIndependent` of the undefined number: `setUndefined`.
+            (Kind::Point, value) if value.number(&self.construction).is_some_and(f64::is_nan) => {
+                self.define(&format!("{label} = (?, ?)"))
+            }
             (Kind::Point | Kind::Vector, value) => {
                 let (x, y) = value
                     .coordinates(&self.construction)
@@ -217,6 +221,36 @@ impl Workbench {
                 };
                 let line = format!("{label}({variable}) = {rhs}");
                 self.define(&line)
+            }
+            // `setValueIndependent` of a number: the undefined one leaves the
+            // object undefined (`SetValue(interval, ?)`), another makes a
+            // constant function (`SetValue(f, 1)`).
+            (Kind::Function, Arg::Number(n)) => {
+                let variable = self.construction.function_variable(id).unwrap_or("x");
+                let value = match n {
+                    // an undefined inequality is false everywhere
+                    n if n.is_nan() && self.construction.is_boolean_function(id) => {
+                        format!("? < {variable}")
+                    }
+                    n if n.is_nan() => "?".into(),
+                    n if n.is_infinite() => format!("{}1/0", if n < 0.0 { "-" } else { "" }),
+                    n => n.to_string(),
+                };
+                self.define(&format!("{label}({variable}) = {value}"))
+            }
+            // A function written in the argument (`SetValue(f, x^2)`): the
+            // function takes its expression, or is undefined when it does
+            // not validate.
+            (Kind::Function, Arg::Unnamed(Kind::Function)) => {
+                let variable = self
+                    .construction
+                    .function_variable(id)
+                    .unwrap_or("x")
+                    .to_owned();
+                match self.define(&format!("{label}({variable}) = {from}")) {
+                    Ok(()) => Ok(()),
+                    Err(_) => self.define(&format!("{label}({variable}) = ?")),
+                }
             }
             _ => Err(argument_error(from)),
         }

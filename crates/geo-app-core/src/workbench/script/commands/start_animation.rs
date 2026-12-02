@@ -25,8 +25,10 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     match values.as_slice() {
         [] => w.set_animation_running(true),
         [only] => {
-            if let Some(id) = w.animatable(only) {
-                w.set_animating(id, true)?;
+            if let Some(target) = w.animatable(only, args[0]) {
+                if let Some(id) = target {
+                    w.set_animating(id, true)?;
+                }
                 w.set_animation_running(true);
             } else if let Some(running) = only.boolean(&w.construction) {
                 w.set_animation_running(running);
@@ -42,11 +44,11 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
             let mut targets = Vec::with_capacity(objects.len());
             for (value, argument) in objects.iter().zip(args) {
                 targets.push(
-                    w.animatable(value)
+                    w.animatable(value, argument)
                         .ok_or_else(|| argument_error(argument))?,
                 );
             }
-            for id in targets {
+            for id in targets.into_iter().flatten() {
                 w.set_animating(id, start)?;
             }
             if start {
@@ -58,10 +60,19 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 }
 
 impl Workbench {
-    fn animatable(&self, value: &Arg) -> Option<Id> {
+    /// `isAnimatable` of an argument: `Some(None)` for an object without a
+    /// label (`Point(c)`), which starts moving and goes away with the
+    /// command.
+    fn animatable(&mut self, value: &Arg, argument: &str) -> Option<Option<Id>> {
         match value {
-            Arg::Object(id) if self.construction.is_animatable(*id) => Some(*id),
-            _ => None,
+            Arg::Object(id) => self.construction.is_animatable(*id).then_some(Some(*id)),
+            // a boolean is the switch of the animation, not an object
+            Arg::Boolean(_) => None,
+            _ => self
+                .with_temporary(argument, |c, id, _| c.is_animatable(id))
+                .ok()
+                .filter(|&animatable| animatable)
+                .map(|_| None),
         }
     }
 
