@@ -1926,6 +1926,47 @@ mod tests {
         assert_eq!((open(&small), open(&large)), (false, true));
     }
 
+    /// `DrawInputBox`: the caption is in the label font of the saved size and
+    /// sits in the middle of the field, which starts right after it.
+    #[test]
+    fn the_caption_of_a_scaled_input_box_lines_up_with_its_field() {
+        let load = |extra: &str| {
+            let file = format!(
+                r#"<geogebra format="5.0"><construction>
+                <element type="numeric" label="a"><value val="7"/></element>
+                <command name="InputBox"><input a0="a"/><output a0="field"/></command>
+                <element type="textfield" label="field"><show object="true" label="true"/><caption val="Answer:"/><length val="10"/>{extra}</element>
+                </construction></geogebra>"#
+            );
+            let mut wb = crate::workbench::Workbench::default();
+            wb.load_bytes(file.as_bytes(), "field").unwrap();
+            frame(&wb)
+        };
+        let parts = |shapes: &[Shape]| {
+            let field = shapes.iter().find_map(|s| match s {
+                Shape::Rect(r) if r.stroke.width == 1.0 => Some(r.rect),
+                _ => None,
+            });
+            let caption = shapes.iter().find_map(|s| match s {
+                Shape::Text(t) if t.galley.text() == "Answer:" => Some((
+                    Rect::from_min_size(t.pos, t.galley.size()),
+                    t.galley.job.sections[0].format.font_id.size,
+                )),
+                _ => None,
+            });
+            (field.expect("a field"), caption.expect("a caption"))
+        };
+        let (plain_field, (plain_caption, plain_size)) = parts(&load(""));
+        let (field, (caption, size)) = parts(&load(r#"<font serif="false" sizeM="2" style="0"/>"#));
+        assert_eq!(size, 2.0 * plain_size);
+        assert!((caption.center().y - field.center().y).abs() < 1.0);
+        assert!((plain_caption.center().y - plain_field.center().y).abs() < 1.0);
+        // the gap of `getLabelGap`, give or take the measure of the face
+        let gap = field.left() - caption.right();
+        let plain_gap = plain_field.left() - plain_caption.right();
+        assert!((gap - plain_gap).abs() < 4.0, "{gap} {plain_gap}");
+    }
+
     /// `DrawInputBox`: the saved background, font and alignment.
     #[test]
     fn an_input_box_draws_its_saved_background_font_and_alignment() {

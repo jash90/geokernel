@@ -118,14 +118,20 @@ pub(super) fn paint(
             if caption.is_empty() || x > rect.width() || y > rect.height() || y < -30.0 {
                 continue;
             }
+            // `DrawInputBox`: the caption is in the label font of the saved
+            // size (`setLabelFontSize`) and sits in the middle of the field
+            let look = geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id);
+            let size = label_font() * look.multiplier as f32;
+            let height = look.input_box_rect(c, id)[3] as f32;
             let entry = cache
                 .entries
                 .entry(id)
-                .or_insert_with(|| Layout::new(painter, caption, label_font(), false));
-            if entry.galley.text() != caption {
-                *entry = Layout::new(painter, caption, label_font(), false);
+                .or_insert_with(|| Layout::new(painter, caption, size, false));
+            if entry.galley.text() != caption || entry.size != size {
+                *entry = Layout::new(painter, caption, size, false);
             }
-            let at = rect.min + eframe::egui::vec2(x, y + 15.0 - entry.galley.size().y / 2.0);
+            let at =
+                rect.min + eframe::egui::vec2(x, y + height / 2.0 - entry.galley.size().y / 2.0);
             painter.galley(at, entry.galley.clone(), color(id));
             continue;
         }
