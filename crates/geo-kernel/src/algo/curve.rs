@@ -1199,12 +1199,46 @@ fn function_image(value: f64, transform: &ImageTransform) -> Option<f64> {
     }
 }
 
+/// Half the number of pieces `plot` samples a curve with.
+const PLOT_STEPS: u32 = 256;
+
+/// The samples `plot` joins, in order and before clipping, under the same
+/// expression allowance; `visit` can stop early. Nothing for an object that
+/// is no Cartesian curve.
+pub fn plot_samples(
+    c: &Construction,
+    id: Id,
+    mut visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
+) {
+    let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
+    crate::expr::with_work_deadline(deadline, || {
+        let Some(curve) = Cartesian::new(c, id) else {
+            return;
+        };
+        let sample = |i: u32| {
+            let f = f64::from(i) / f64::from(2 * PLOT_STEPS);
+            curve.value(curve.start * (1.0 - f) + curve.end * f)
+        };
+        if visit(sample(0)).is_break() {
+            return;
+        }
+        for i in 1..=PLOT_STEPS {
+            if crate::expr::work_done() >= deadline || !curve.has_budget() {
+                return;
+            }
+            if visit(sample(2 * i - 1)).is_break() || visit(sample(2 * i)).is_break() {
+                return;
+            }
+        }
+    });
+}
+
 /// Samples a Cartesian curve with one shared expression allowance and clips
 /// each continuous run to the frame.
 pub fn plot(c: &Construction, id: Id, frame: &crate::plot::Frame) -> Vec<crate::plot::Path> {
     let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
-        const STEPS: u32 = 256;
+        const STEPS: u32 = PLOT_STEPS;
         let Some(curve) = Cartesian::new(c, id) else {
             return Vec::new();
         };

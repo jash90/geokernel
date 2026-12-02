@@ -1,0 +1,291 @@
+{
+ "cases": [
+  {
+   "id": "kindhits-curve-001",
+   "topic": "curve",
+   "script": [
+    "c = Curve(cos(t), sin(t), t, 0, 2pi)"
+   ],
+   "target": "c",
+   "note": "closed curve"
+  },
+  {
+   "id": "kindhits-curve-002",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, t^2, t, -2, 2)"
+   ],
+   "target": "c",
+   "note": "open curve"
+  },
+  {
+   "id": "kindhits-curve-003",
+   "topic": "curve",
+   "script": [
+    "c = Curve(3cos(t), 2sin(t), t, 0, pi)"
+   ],
+   "target": "c",
+   "note": "half ellipse"
+  },
+  {
+   "id": "kindhits-curve-004",
+   "topic": "curve",
+   "script": [
+    "r = 2",
+    "O = (1, -1)",
+    "c = Curve(t^2, sin(t), t, 0, 3)",
+    "a = Dilate(c, r, O)"
+   ],
+   "target": "a",
+   "note": "image of a curve"
+  },
+  {
+   "id": "kindhits-curve-005",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, sin(3t), t, -5, 5)"
+   ],
+   "target": "c",
+   "note": "curve leaving the view"
+  },
+  {
+   "id": "kindhits-region-001",
+   "topic": "region",
+   "script": [
+    "q(x,y) = x > 0 && y > 0 && x + y < 2"
+   ],
+   "target": "q",
+   "note": "bounded conjunction"
+  },
+  {
+   "id": "kindhits-region-002",
+   "topic": "region",
+   "script": [
+    "q(x,y) = y > x^2"
+   ],
+   "target": "q",
+   "note": "unbounded region"
+  },
+  {
+   "id": "kindhits-region-003",
+   "topic": "region",
+   "script": [
+    "h = 3",
+    "q(x,y) = x > 0 && y > 0 && x + y < h"
+   ],
+   "target": "q",
+   "note": "region reading a number"
+  },
+  {
+   "id": "kindhits-region-004",
+   "topic": "region",
+   "script": [
+    "q(x,y) = x > 0 && y > 0 && x + y < 2 && x y + sin(x) > 5"
+   ],
+   "target": "q",
+   "note": "empty region"
+  },
+  {
+   "id": "kindhits-region-005",
+   "topic": "region",
+   "script": [
+    "f(x, y) = x^2 - y^2"
+   ],
+   "target": "f",
+   "note": "numeric function"
+  },
+  {
+   "id": "kindhits-region-006",
+   "topic": "region",
+   "script": [
+    "f(x, y) = x + y"
+   ],
+   "target": "f",
+   "note": "numeric linear function"
+  },
+  {
+   "id": "kindhits-region-007",
+   "topic": "region",
+   "script": [
+    "q(x,y) = x^2 + y^2 < 4 || x > 3"
+   ],
+   "target": "q",
+   "note": "disjunction"
+  },
+  {
+   "id": "kindhits-number-001",
+   "topic": "number",
+   "script": [
+    "a = 3"
+   ],
+   "target": "a",
+   "note": "typed free number"
+  },
+  {
+   "id": "kindhits-number-002",
+   "topic": "number",
+   "script": [
+    "n = GCD(4, 6)"
+   ],
+   "target": "n",
+   "note": "dependent number"
+  },
+  {
+   "id": "kindhits-number-003",
+   "topic": "number",
+   "script": [
+    "a = Slider(0, 10, 1)"
+   ],
+   "target": "a",
+   "note": "slider"
+  },
+  {
+   "id": "kindhits-boolean-001",
+   "topic": "boolean",
+   "script": [
+    "b = true"
+   ],
+   "target": "b",
+   "note": "typed free boolean"
+  },
+  {
+   "id": "kindhits-boolean-002",
+   "topic": "boolean",
+   "script": [
+    "b = IsInteger(42)"
+   ],
+   "target": "b",
+   "note": "dependent boolean"
+  },
+  {
+   "id": "kindhits-boolean-003",
+   "topic": "boolean",
+   "script": [
+    "b = Checkbox()"
+   ],
+   "target": "b",
+   "note": "checkbox"
+  },
+  {
+   "id": "kindhits-boolean-004",
+   "topic": "boolean",
+   "script": [
+    "b = false"
+   ],
+   "target": "b",
+   "note": "typed false"
+  },
+  {
+   "id": "kindhits-conic-001",
+   "topic": "conic",
+   "script": [
+    "k: x^2 + 1 = 0"
+   ],
+   "target": "k",
+   "note": "empty conic"
+  },
+  {
+   "id": "kindhits-conic-002",
+   "topic": "conic",
+   "script": [
+    "k: x^2 + 4y^2 = 4"
+   ],
+   "target": "k",
+   "note": "ellipse"
+  },
+  {
+   "id": "kindhits-arc-001",
+   "topic": "arc",
+   "script": [
+    "A = (1, 1)",
+    "B = (1, 1)",
+    "C = (1, 1)",
+    "a = CircumcircularArc(A, B, C)"
+   ],
+   "target": "a",
+   "note": "degenerate arc"
+  },
+  {
+   "id": "kindhits-arc-002",
+   "topic": "arc",
+   "script": [
+    "A = (1, 0)",
+    "B = (0, 1)",
+    "C = (-1, 0)",
+    "a = CircumcircularArc(A, B, C)"
+   ],
+   "target": "a",
+   "note": "half circle"
+  },
+  {
+   "id": "kindhits-implicit-001",
+   "topic": "implicit",
+   "script": [
+    "A = (-3, 0)",
+    "B = (3, 0)",
+    "g = Line(A, B)",
+    "P = Point(g)",
+    "r = 2",
+    "k = Circle(P, r)",
+    "c = Envelope(k, P)"
+   ],
+   "target": "c",
+   "note": "envelope 0 = 0"
+  },
+  {
+   "id": "kindhits-implicit-002",
+   "topic": "implicit",
+   "script": [
+    "c: x^4 - 4x^3 + 2x^2 y^2 + 14x^2 - 4x y^2 - 20x + y^4 - 6y^2 = -25"
+   ],
+   "target": "c",
+   "note": "two isolated points"
+  },
+  {
+   "id": "kindhits-implicit-003",
+   "topic": "implicit",
+   "script": [
+    "c: x^3 + y^3 = 1"
+   ],
+   "target": "c",
+   "note": "cubic"
+  },
+  {
+   "id": "kindhits-pie-001",
+   "topic": "pie",
+   "script": [
+    "chart = PieChart({2, 3}, (1, 1), -1)"
+   ],
+   "target": "chart",
+   "note": "negative radius"
+  },
+  {
+   "id": "kindhits-pie-002",
+   "topic": "pie",
+   "script": [
+    "chart = PieChart({2, 3}, (1, 1), 1)"
+   ],
+   "target": "chart",
+   "note": "positive radius"
+  },
+  {
+   "id": "kindhits-function-001",
+   "topic": "function",
+   "script": [
+    "a = 1",
+    "f(x) = x < a"
+   ],
+   "target": "f",
+   "note": "inequality in x"
+  },
+  {
+   "id": "kindhits-function-002",
+   "topic": "function",
+   "script": [
+    "f(x) = x^2 - 2"
+   ],
+   "target": "f",
+   "note": "graph"
+  }
+ ]
+}

@@ -5,7 +5,9 @@
 //! the enum is `#[non_exhaustive]`) has exactly one row, a row names only
 //! kernel kinds that exist, and every 2D object class of upstream has a row.
 //!
-//! The cells are `yes`, `partial` or `no`. Checked against the code, for
+//! The cells are `yes`, `partial`, `no` or `n/a`: `n/a` when the reference
+//! has nothing of the kind to match (no tool makes the kind, or the kind is a
+//! decoration of the view), with the reason in the notes. Checked against the code, for
 //! many objects of the kind (up to [`PER_KIND`] golden cases each, so the
 //! shapes a kind takes in golden data are covered):
 //!
@@ -21,6 +23,10 @@
 //! * `pointer_hit`, exact: `geo_app_core::hit::hit` hits the object somewhere
 //!   on a 400 x 300 view, graded over the samples as for `svg`. A separate
 //!   long locus witness tests the desktop sample cap;
+//! * for `svg` and `pointer_hit`, an object the reference does not show is no
+//!   sample ([`reference_draws`]), nor for `pointer_hit` one it shows but
+//!   never hits ([`reference_hits`]), nor one with no piece inside the view.
+//!   `tests/kind_hits.rs` checks each rule against the recorded reference;
 //! * `algebra_text`, exact: per sample, the text is proper when
 //!   `geo_app_core::describe::is_known` knows the value and
 //!   `describe::object_text` is not just its debug form, a fallback when it is
@@ -1061,7 +1067,99 @@ fn has_something_to_draw(lines: &[String]) -> bool {
             && (c.kind(id) != Kind::Angle || c.angle_geometry(id).is_some())
             && (!matches!(c.value(id), Value::Function)
                 || (0..400).any(|i| inside(id, i) && inside(id, i + 1)))
+            && reference_draws(&c, id)
+            && has_a_piece_in_view(&c, id, view)
     })
+}
+
+/// Whether the reference shows the object in the graphics view, by the
+/// predicate the canvas and the SVG writer use for it. The recorded cases of
+/// `tests/kind_hits.rs` (`shown`) confirm each rule:
+///
+/// * a number only as a slider (`GeoNumeric` is created hidden and
+///   `showInEuclidianView` needs `isDrawable`, which an interval sets);
+/// * a Boolean only as a checkbox (`GeoBoolean` is created hidden);
+/// * a conic without real points never (`DrawConic`, `CONIC_EMPTY`);
+/// * a function of two variables only as a region (`DrawInequality.update`
+///   needs a Boolean function).
+fn reference_draws(c: &Construction, id: Id) -> bool {
+    match c.value(id) {
+        Value::Number(_) if c.kind(id) == Kind::Number => c.slider_interval(id).is_some(),
+        Value::Bool(_) => c.checkbox_position(id).is_some(),
+        Value::Conic {
+            ty: geo_kernel::ConicType::Empty,
+        } => false,
+        Value::FunctionNVar => c.is_plane_inequality(id),
+        _ => true,
+    }
+}
+
+/// Whether the reference can hit an object it shows (recorded in
+/// `tests/kind_hits.rs`): a background image never (`DrawImage.hit`), an arc
+/// of no length never (its stroked path is empty).
+fn reference_hits(c: &Construction, id: Id) -> bool {
+    match c.value(id) {
+        Value::Image => c.image(id).is_some_and(|image| !image.style.background),
+        Value::Arc { length } => length != 0.0,
+        _ => true,
+    }
+}
+
+/// Whether a curve, region or implicit curve has a piece inside `view`,
+/// probed independently of the plotters: two neighbouring curve samples of
+/// 401, a positive point of a 41 x 41 grid, or a sign change of an implicit
+/// polynomial between neighbouring points of that grid. The reference draws
+/// nothing for the rest (`kindhits-region-004`, `kindhits-implicit-001` and
+/// `kindhits-implicit-002`, whose real points are isolated).
+fn has_a_piece_in_view(c: &Construction, id: Id, view: View) -> bool {
+    let at = |i: u32, j: u32| {
+        (
+            view.xmin + (view.xmax - view.xmin) * f64::from(i) / 40.0,
+            view.ymin + (view.ymax - view.ymin) * f64::from(j) / 40.0,
+        )
+    };
+    let in_view = |(x, y): (f64, f64)| {
+        (view.xmin..=view.xmax).contains(&x) && (view.ymin..=view.ymax).contains(&y)
+    };
+    match c.value(id) {
+        Value::Curve { start, end } => {
+            let sample = |i: u32| {
+                c.curve_point(id, start + (end - start) * f64::from(i) / 400.0)
+                    .filter(|&p| in_view(p))
+            };
+            (0..400).any(|i| sample(i).is_some() && sample(i + 1).is_some())
+        }
+        Value::FunctionNVar => (0..=40).any(|i| {
+            (0..=40).any(|j| {
+                let (x, y) = at(i, j);
+                c.function_value_xy(id, x, y) == Some(1.0)
+            })
+        }),
+        Value::ImplicitCurve => {
+            let Some(coefficients) = c.implicit_coefficients(id) else {
+                return false;
+            };
+            let value = |i: u32, j: u32| {
+                let (x, y) = at(i, j);
+                let mut sum = 0.0;
+                for (k, row) in coefficients.iter().enumerate() {
+                    for (l, a) in row.iter().enumerate() {
+                        sum += a * x.powi(k as i32) * y.powi(l as i32);
+                    }
+                }
+                sum
+            };
+            (0..40).any(|i| {
+                (0..40).any(|j| {
+                    let v = value(i, j);
+                    [value(i + 1, j), value(i, j + 1)]
+                        .into_iter()
+                        .any(|w| v * w < 0.0)
+                })
+            })
+        }
+        _ => true,
+    }
 }
 
 /// Whether `id` is no pen stroke, or one with a point to draw.
@@ -1186,12 +1284,12 @@ fn every_kernel_kind_and_upstream_kind_has_a_row() {
             ));
         }
         for col in CELLS {
-            if !["yes", "partial", "no"].contains(&r[col].as_str()) {
+            if !["yes", "partial", "no", "n/a"].contains(&r[col].as_str()) {
                 errors.push(format!("row `{}`: {col} is `{}`", r["kind"], r[col]));
             }
             if kk.is_empty()
                 && !matches!(r["kind"].as_str(), "Axis" | "Formula" | "Turtle")
-                && r[col] != "no"
+                && !matches!(r[col].as_str(), "no" | "n/a")
             {
                 errors.push(format!(
                     "row `{}` has no kernel kind but {col} is `{}`",
@@ -1236,6 +1334,9 @@ fn text_grade(c: &Construction, id: Id) -> u8 {
         0
     } else if v == Value::PieChart && describe::object_text(c, id) == "PieChart" {
         2
+    } else if matches!(v, Value::Curve { .. }) && describe::object_text(c, id) == "?" {
+        // the reference prints the coordinate expressions of every defined curve
+        1
     } else if describe::object_text(c, id) == format!("{v:?}") {
         1
     } else {
@@ -1283,17 +1384,28 @@ fn checked_cells_agree_with_the_code() {
             exact(
                 "svg",
                 if matches!(k.as_str(), "Number" | "Boolean") {
-                    grade(s.any.get(k).into_iter().flatten().map(|(lines, label)| {
-                        let (c, id) = object(lines, label);
-                        let frame = View::fit(&c);
-                        let without =
-                            svg::render_visible(&c, frame, 400, 300, |candidate| candidate != id);
-                        let with = svg::render(&c, frame, 400, 300);
-                        // A definition by itself contributes a description, which
-                        // is not a rendered SVG shape.
-                        let graphic = |s: String| s[s.find("<rect").unwrap()..].to_owned();
-                        graphic(with) != graphic(without)
-                    }))
+                    grade(
+                        s.any
+                            .get(k)
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|(lines, label)| {
+                                let (c, id) = object(lines, label);
+                                if !reference_draws(&c, id) {
+                                    return None;
+                                }
+                                let frame = View::fit(&c);
+                                let without =
+                                    svg::render_visible(&c, frame, 400, 300, |candidate| {
+                                        candidate != id
+                                    });
+                                let with = svg::render(&c, frame, 400, 300);
+                                // A definition by itself contributes a description, which
+                                // is not a rendered SVG shape.
+                                let graphic = |s: String| s[s.find("<rect").unwrap()..].to_owned();
+                                Some(graphic(with) != graphic(without))
+                            }),
+                    )
                 } else {
                     s.single.get(k).and_then(|v| {
                         grade(
@@ -1320,6 +1432,8 @@ fn checked_cells_agree_with_the_code() {
                             || c.text(*id).is_some_and(|text| !text.is_empty())
                     })
                     .filter(|(c, id)| c.kind(*id) != Kind::Angle || c.angle_geometry(*id).is_some())
+                    .filter(|(c, id)| reference_draws(c, *id) && reference_hits(c, *id))
+                    .filter(|(c, id)| has_a_piece_in_view(c, *id, View::fit(c)))
                     .map(|(c, id)| pointer_hits(c, *id)),
             );
             // All short witnesses must remain hittable. The partial grade is
@@ -1534,7 +1648,7 @@ fn axis_view_settings_round_trip_without_axis_kind() {
     let row = table().into_iter().find(|r| r["kind"] == "Axis").unwrap();
     assert_eq!(
         CELLS.map(|col| row[col].as_str()),
-        ["no", "no", "yes", "yes", "yes", "no", "yes", "yes"]
+        ["n/a", "n/a", "yes", "yes", "yes", "n/a", "yes", "yes"]
     );
     let canvas = code_only(&read("crates/geo-app/src/canvas.rs"));
     assert!(canvas.contains("grid::paint("));
@@ -1617,7 +1731,7 @@ fn a_turtle_draws_and_goes_through_files() {
     let row = table().into_iter().find(|r| r["kind"] == "Turtle").unwrap();
     assert_eq!(
         CELLS.map(|col| row[col].as_str()),
-        ["yes", "yes", "yes", "yes", "no", "yes", "yes", "yes"]
+        ["yes", "yes", "yes", "yes", "n/a", "yes", "yes", "yes"]
     );
     let draw = code_only(&read("crates/geo-app/src/draw.rs"));
     assert!(draw.contains("turtle::paint("));
@@ -1713,4 +1827,45 @@ fn editor_tool_cells_match_the_toolbar() {
             assert!(tools.contains(*maker), "{kind}.tool requires {maker}");
         }
     }
+}
+
+/// The cells with nothing in the reference to match, with where that is so.
+const NOT_APPLICABLE: &[(&str, &str, &str)] = &[
+    (
+        "Axis",
+        "kernel_golden",
+        "axes are view settings, not construction objects",
+    ),
+    ("Axis", "svg", "axes are a decoration of the view"),
+    ("Axis", "algebra_text", "the algebra view lists no axes"),
+    (
+        "CurveCartesian",
+        "tool",
+        "no mode makes a GeoCurveCartesian",
+    ),
+    (
+        "ImplicitCurve",
+        "tool",
+        "no mode makes a GeoImplicitCurve; the controller only copies one on move",
+    ),
+    ("FunctionNVar", "tool", "no mode makes a GeoFunctionNVar"),
+    ("PieChart", "tool", "no mode makes a GeoPieChart"),
+    ("Turtle", "tool", "no mode makes a GeoTurtle"),
+];
+
+#[test]
+fn not_applicable_cells_are_those_without_a_reference_counterpart() {
+    let mut actual = BTreeSet::new();
+    for row in table() {
+        for col in CELLS {
+            if row[col] == "n/a" {
+                actual.insert((row["kind"].clone(), col.to_owned()));
+            }
+        }
+    }
+    let expected: BTreeSet<_> = NOT_APPLICABLE
+        .iter()
+        .map(|(kind, col, _)| (kind.to_string(), col.to_string()))
+        .collect();
+    assert_eq!(actual, expected);
 }

@@ -12,10 +12,26 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
         if !frame.resolves() || !c.is_plane_inequality(id) {
             return tiles;
         }
-        let columns = ((frame.width() / 10.0).ceil() as usize).clamp(8, 64);
-        let rows = ((frame.height() / 10.0).ceil() as usize).clamp(8, 64);
-        let (dx, dy) = (frame.width() / columns as f64, frame.height() / rows as f64);
+        let mut columns = ((frame.width() / 10.0).ceil() as usize).clamp(8, 64);
+        let mut rows = ((frame.height() / 10.0).ceil() as usize).clamp(8, 64);
         let work = crate::expr::IntersectionWork::new();
+        // Five probes price a sample; a region too dear for the allowance at
+        // ten pixels a cell is sampled with larger cells instead of not at all.
+        let start = crate::expr::work_done();
+        let mut price = 1;
+        for (fx, fy) in [(0.5, 0.5), (0.1, 0.1), (0.9, 0.1), (0.1, 0.9), (0.9, 0.9)] {
+            let before = crate::expr::work_done();
+            let (wx, wy) = frame.screen_to_world(fx * frame.width(), fy * frame.height());
+            let _ = work.sample_system(c, id, wx, &[wy]);
+            price = price.max(crate::expr::work_done() - before);
+        }
+        let left = crate::plot::DRAW_DEADLINE.saturating_sub(crate::expr::work_done() - start);
+        let cells = left * 3 / 4 / price;
+        while (columns * rows) as u64 > cells && (columns > 8 || rows > 8) {
+            columns = (columns * 7 / 8).max(8);
+            rows = (rows * 7 / 8).max(8);
+        }
+        let (dx, dy) = (frame.width() / columns as f64, frame.height() / rows as f64);
         for row in 0..rows {
             let y = row as f64 * dy;
             let mut start = None;
