@@ -3225,3 +3225,27 @@ fn the_kept_corner_of_an_undefined_text_survives_replay_until_a_reload() {
     set(&mut w, "n", 4.0);
     assert_eq!(corner(&w), kept);
 }
+
+/// The image of an implicit curve under a literal factor or angle keeps the
+/// line as typed, not the hidden object the literal argument resolved to:
+/// the document saves and the reopened file rebuilds the image.
+#[test]
+fn implicit_curve_images_with_literal_arguments_save_as_typed() {
+    for line in ["Dilate(m, 2)", "Rotate(m, 90°)", "Rotate(m, 90°, A)"] {
+        let mut w = Workbench::from_script("A = (1, 2)\nm: x^3 + y^3 = 2").unwrap();
+        w.run_line(&format!("d = {line}")).unwrap();
+        let c = w.construction();
+        let d = c.id("d").unwrap();
+        assert_eq!(c.kind(d), geo_kernel::Kind::ImplicitCurve, "{line}");
+        assert_eq!(c.construction_source(d), Some(line));
+        let value = format!("{:?}", c.value(d));
+        let bytes = w.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "archive").unwrap();
+        let c = reopened.construction();
+        let d = c.id("d").unwrap();
+        assert_eq!(c.kind(d), geo_kernel::Kind::ImplicitCurve, "{line}");
+        assert_eq!(c.construction_source(d), Some(line));
+        assert_eq!(format!("{:?}", c.value(d)), value, "{line}");
+    }
+}

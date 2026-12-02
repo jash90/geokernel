@@ -888,6 +888,12 @@ pub(crate) fn define_after_label(
         let complex_expression = c.kind(*id) == Kind::Point
             && !rhs.trim_start().starts_with(['(', '$'])
             && crate::expr::plain_number(rhs).is_none();
+        // the image of an implicit curve keeps the line as typed: the
+        // resolved line names the hidden objects of its literal arguments
+        // (`Dilate(m, 2)`, not `Dilate(m, \0input9)`)
+        if crate::expr::equation::implicit::is_image(c, *id) {
+            c.remember_construction_source(*id, rhs);
+        }
         if let Some(definition) = saved.filter(|_| c.def(*id).is_free()) {
             c.remember_construction_source(*id, definition);
         } else if c.def(*id).is_free()
