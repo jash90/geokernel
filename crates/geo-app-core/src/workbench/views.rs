@@ -200,6 +200,11 @@ impl Workbench {
     /// Whether the dialog offers the field: the views of an object matter
     /// only where there are two.
     pub(crate) fn offers(&self, field: crate::properties::Field, ids: &[Id]) -> bool {
+        use crate::properties::Field;
+        // the name and the definition of one object at a time
+        if matches!(field, Field::Name | Field::Definition) {
+            return ids.len() == 1;
+        }
         !field.is_location()
             || self.shows_view(ViewId::Second)
             || ids

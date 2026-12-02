@@ -6468,6 +6468,27 @@ impl Construction {
         expr::relation_reports(self, id)
     }
 
+    /// Whether an intersection algorithm of the reference made the point
+    /// (`AlgoIntersectAbstract`, which can draw trimmed lines). The crossing
+    /// of a path with the edges of a polygon or a broken line is not one.
+    pub fn is_intersection(&self, id: Id) -> bool {
+        match self.def(id) {
+            Def::IntersectLines(..)
+            | Def::IntersectLineCircle { .. }
+            | Def::IntersectCircles { .. }
+            | Def::IntersectConics(_)
+            | Def::IntersectLineConic(_) => true,
+            Def::IntersectBoundary(def) => !def.crosses_edges(),
+            _ => false,
+        }
+    }
+
+    /// Whether `id` is a function of one variable but y with true or false
+    /// values, an inequality the reference can draw on the x-axis.
+    pub fn is_line_inequality(&self, id: Id) -> bool {
+        self.kind(id) == Kind::Function && expr::inequality::is_line_inequality(self, id)
+    }
+
     /// Whether a function of two coordinates defines a filled plane region.
     pub fn is_plane_inequality(&self, id: Id) -> bool {
         expr::inequality::is_inequality(self, id)

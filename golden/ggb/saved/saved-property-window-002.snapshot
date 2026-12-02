@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "id": "saved-property-window-002",
+  "script": [
+    "L = {Segment((0, 0), (1, 1)), Segment((1, 0), (2, 2))}",
+    "a = 2",
+    "field = InputBox(a)",
+    "A = (1, 2)",
+    "B = (3, 1)",
+    "M = Midpoint(A, B)"
+  ],
+  "objects": {
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+        { "type": "segment", "defined": true, "x1": 1.0, "y1": 0.0, "x2": 2.0, "y2": 2.0 }
+      ]
+    },
+    "a": { "type": "number", "defined": true, "value": 2.0 },
+    "field": { "type": "TextField", "defined": true },
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+    "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+    "Mid": { "type": "point", "defined": true, "x": 2.0, "y": 1.5 }
+  }
+}

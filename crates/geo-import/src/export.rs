@@ -21,6 +21,13 @@ use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::io::{Cursor, Write};
 
+/// The `type` of the `<element>` a saved object of `kind` has, which also
+/// keys the tags it keeps without a live field; empty for a kind that is
+/// not saved.
+pub fn element_class(kind: Kind) -> &'static str {
+    element::kind(kind)
+}
+
 /// One definition and the labelled outputs it created, in slot order.
 pub struct Definition<'a> {
     pub line: &'a str,

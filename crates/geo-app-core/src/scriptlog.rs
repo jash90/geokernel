@@ -1434,6 +1434,18 @@ impl Log {
         }
     }
 
+    /// The head of the function that `label` names, as its line defines
+    /// it (`f(t)`, `g(a, b)`), so a new body keeps the variables.
+    pub fn function_head(&self, label: &str) -> Option<&str> {
+        let entry = self
+            .entries_rev()
+            .find(|entry| entry.labels.iter().any(|l| l == label))?;
+        let body = split_comment(&entry.line).0;
+        let head = body.get(..body.find([':', '='])?)?.trim();
+        let (name, _) = head.strip_suffix(')')?.split_once('(')?;
+        (name.trim_end() == label).then_some(head)
+    }
+
     /// The label lists of the lines that created several objects.
     pub fn multi_output(&self) -> impl Iterator<Item = &[String]> {
         self.entries()

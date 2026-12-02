@@ -2028,6 +2028,66 @@ mod tests {
         assert!(first.x > large.center().x && second.x > first.x);
     }
 
+    /// The window's edits and the tags a snapshot kept draw as the file's.
+    #[test]
+    fn an_input_box_draws_the_look_the_window_set_and_a_snapshot_kept() {
+        use geo_app_core::properties::Field;
+        let file = |extra: &str| {
+            format!(
+                r#"<geogebra format="5.0"><construction>
+                <element type="numeric" label="a"><value val="7"/></element>
+                <command name="InputBox"><input a0="a"/><output a0="field"/></command>
+                <element type="textfield" label="field"><show object="true" label="false"/><length val="10"/>{extra}</element>
+                </construction></geogebra>"#
+            )
+        };
+        let field = |shapes: &[Shape]| -> (Rect, Pos2) {
+            let rect = shapes
+                .iter()
+                .find_map(|s| match s {
+                    Shape::Rect(r) if r.stroke.width == 1.0 => Some(r.rect),
+                    _ => None,
+                })
+                .expect("a field");
+            let text = shapes
+                .iter()
+                .find_map(|s| match s {
+                    Shape::Text(t) if t.galley.text() == "7" => Some(t.pos),
+                    _ => None,
+                })
+                .expect("a text");
+            (rect, text)
+        };
+        let mut edited = crate::workbench::Workbench::default();
+        edited.load_bytes(file("").as_bytes(), "field").unwrap();
+        let labels = ["field".to_owned()];
+        edited
+            .edit_property(&labels, Field::TextSize, "200", None)
+            .unwrap();
+        edited
+            .edit_property(&labels, Field::TextAlign, "2", None)
+            .unwrap();
+        let mut loaded = crate::workbench::Workbench::default();
+        let tags = r#"<font serif="false" sizeM="2" style="0"/><textAlign val="right"/>"#;
+        loaded.load_bytes(file(tags).as_bytes(), "field").unwrap();
+        let mut kept = crate::workbench::Workbench::default();
+        assert!(kept
+            .restore_text(&loaded.snapshot_text())
+            .unwrap()
+            .is_empty());
+        let mut reopened = crate::workbench::Workbench::default();
+        assert!(reopened
+            .restore_text(&edited.snapshot_text())
+            .unwrap()
+            .is_empty());
+        let (large, at) = field(&frame(&loaded));
+        assert_eq!((large.width(), large.height()), (259.0, 49.0));
+        assert!(at.x > large.center().x);
+        for wb in [&edited, &kept, &reopened] {
+            assert_eq!(field(&frame(wb)), (large, at));
+        }
+    }
+
     #[test]
     fn charts_draw_by_layer_kind_and_construction_order() {
         let wb = crate::Workbench::from_script(

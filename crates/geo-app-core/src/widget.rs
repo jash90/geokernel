@@ -55,31 +55,27 @@ impl Default for Look {
 }
 
 impl Look {
-    /// What the file saved for the widget `id`; the default look otherwise.
+    /// What the file saved for the widget `id` (`saved`, else the tags a
+    /// snapshot kept) with the edits of the properties window; the default
+    /// look otherwise.
     pub fn of(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Look {
-        let Some(saved) = saved else {
+        if !matches!(c.kind(id), Kind::Button | Kind::InputBox | Kind::List) {
             return Look::default();
-        };
-        let class = match c.kind(id) {
-            Kind::Button => "button",
-            Kind::InputBox => "textfield",
-            Kind::List => "list",
-            _ => return Look::default(),
-        };
-        let font = saved.widget_font(class);
+        }
+        let tags = crate::properties::file_tags(c, saved, id);
+        let font = tags.widget_font();
         let style = font.map_or(0, |font| font.style);
         let multiplier = font
             .map(|font| font.multiplier)
             .filter(|m| m.is_finite() && *m > 0.0)
             .map_or(1.0, |m| m.min(MAX_MULTIPLIER));
-        let align = match saved.text_align().filter(|_| class == "textfield") {
+        let align = match tags.text_align() {
             Some("center") => Align::Center,
             Some("right") => Align::Right,
             _ => Align::Left,
         };
-        let fixed_size = saved
+        let fixed_size = tags
             .button_size()
-            .filter(|_| class == "button")
             .map(|size| size.map(|side| side.min(1e5)));
         Look {
             multiplier,
@@ -206,5 +202,34 @@ mod tests {
             Look::of(&c, Some(&button), id).button_rect(&c, id),
             c.button_rect(id)
         );
+    }
+
+    /// What the properties window sets draws as a saved look, also after
+    /// a snapshot.
+    #[test]
+    fn a_button_takes_the_font_and_fixed_size_the_window_set() {
+        use crate::properties::Field::*;
+        let mut wb = crate::workbench::Workbench::from_script("b = Button(\"Apply\")").unwrap();
+        let labels = ["b".to_owned()];
+        for (field, value) in [
+            (ButtonFixedSize, "true"),
+            (ButtonWidth, "120"),
+            (ButtonHeight, "42"),
+            (TextItalic, "true"),
+            (TextSize, "125"),
+        ] {
+            wb.edit_property(&labels, field, value, None).unwrap();
+        }
+        let mut back = crate::workbench::Workbench::default();
+        assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        for wb in [&wb, &back] {
+            let c = wb.construction();
+            let id = c.id("b").unwrap();
+            let look = Look::of(c, wb.saved_style("b"), id);
+            assert_eq!(look.multiplier, 1.25);
+            assert!(look.italic && !look.bold && !look.serif);
+            assert_eq!(look.fixed_size, Some([120.0, 42.0]));
+            assert_eq!(look.button_rect(c, id)[2..], [120.0, 42.0]);
+        }
     }
 }

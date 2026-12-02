@@ -55,6 +55,12 @@ impl BoundaryDef {
         Self(Intersection::Implicit(def))
     }
 
+    /// Whether the intersection is the crossing of a path with the edges of
+    /// a polygon or a broken line.
+    pub(crate) fn crosses_edges(self) -> bool {
+        matches!(self.0, Intersection::Edges(_))
+    }
+
     pub(crate) fn retains_output(self, c: &Construction) -> bool {
         match self.0 {
             Intersection::Implicit(d) => d.retains_output(c),

@@ -31,6 +31,16 @@ pub(crate) fn is_inequality(c: &Construction, id: Id) -> bool {
         if e.tys[root as usize] == Ty::Bool)
 }
 
+/// `GeoFunction.isBooleanFunction` for a function whose variable is not
+/// y, which can be drawn on the x-axis (`IneqStyleModel`).
+pub(crate) fn is_line_inequality(c: &Construction, id: Id) -> bool {
+    let Def::Expr(def) = c.def(id) else {
+        return false;
+    };
+    let e = entry(c, def);
+    e.function && e.tys[e.root as usize] == Ty::Bool && e.variable(c) != "y"
+}
+
 /// Helper classes belong to a construction, separate from the per-update
 /// cache of output coordinates.
 #[derive(Default)]

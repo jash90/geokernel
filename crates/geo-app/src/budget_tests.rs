@@ -1852,7 +1852,11 @@ fn open_properties_stays_in_the_thousand_object_frame_budget() {
     assert!(open.shapes <= idle.shapes + 90, "{open:?}");
     assert!(open.texts <= idle.texts + 40, "{open:?}");
     assert!(open.vertices <= idle.vertices + 6000, "{open:?}");
-    assert!(open.allocs <= idle.allocs + 220, "{open:?}");
+    // the name and definition fields lead the first tab
+    assert!(
+        open.allocs <= idle.allocs + 240,
+        "idle {idle:?}; open {open:?}"
+    );
     // The dialog shares the original idle byte allowance.
     assert!(open.bytes <= 565_000, "idle {idle:?}; open {open:?}");
     assert!(!open.immediate, "{open:?}");

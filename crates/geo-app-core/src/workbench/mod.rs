@@ -361,6 +361,11 @@ impl Workbench {
         self.log.rhs_of(label)
     }
 
+    /// The head of the function `label` (`f(t)`), when its line names one.
+    pub(crate) fn function_head(&self, label: &str) -> Option<&str> {
+        self.log.function_head(label)
+    }
+
     /// See the field of the same name.
     pub fn rebuilds(&self) -> u64 {
         self.rebuilds

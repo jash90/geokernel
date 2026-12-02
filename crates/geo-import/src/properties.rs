@@ -8,7 +8,8 @@ use geo_kernel::kernel::appearance::{SavedTag, SavedTags};
 use geo_kernel::kernel::image::RasterAsset;
 use geo_kernel::{Construction, Def, Id, Kind};
 use quick_xml::events::BytesStart;
-use std::{collections::BTreeSet, fmt, sync::Arc};
+use std::collections::{BTreeMap, BTreeSet};
+use std::{fmt, sync::Arc};
 
 /// Additional presentation attached to a saved object. Storing its original
 /// class prevents old properties from being applied after a change of kind.
@@ -223,56 +224,30 @@ impl crate::export::ObjectStyle {
     /// The `<font>` of a button, input box or list read for `class`
     /// (`ConsElementXMLHandler.handleTextFont`).
     pub fn widget_font(&self, class: &str) -> Option<WidgetFont> {
-        let tag = self.saved_tag(class, "font")?;
-        let multiplier = match tag.attr("sizeM") {
-            Some(size) => xml::java_double(size)?,
-            None => {
-                let size = f64::from(xml::java_int(tag.attr("size")?)?);
-                (APP_FONT_SIZE + size).max(MIN_TEXT_SIZE) / APP_FONT_SIZE
-            }
-        };
-        Some(WidgetFont {
-            multiplier,
-            serif: tag.attr("serif") == Some("true"),
-            style: tag.attr("style").and_then(xml::java_int).unwrap_or(0),
-        })
+        FileTags::saved(class, Some(self)).widget_font()
     }
 
     /// `<textAlign val=>` of an input box: `left`, `center` or `right`.
     pub fn text_align(&self) -> Option<&str> {
-        self.saved_tag("textfield", "textAlign")?.attr("val")
+        FileTags::saved("textfield", Some(self)).text_align()
     }
 
     /// The fixed size of a button: `<dimensions>` fixes it, and sets the
     /// size when both sides exceed 10; a later `<fixedSize>` decides.
     pub fn button_size(&self) -> Option<[f64; 2]> {
-        let properties = self.preserved.as_deref()?;
-        let (mut fixed, mut size) = (false, None);
-        for tag in properties.for_class("button") {
-            match tag.name {
-                "dimensions" => {
-                    let side = |key| tag.attr(key).and_then(xml::java_double);
-                    if let (Some(width), Some(height)) = (side("width"), side("height")) {
-                        fixed = true;
-                        if width > 10.0 && height > 10.0 {
-                            size = Some([width, height]);
-                        }
-                    }
-                }
-                "fixedSize" => fixed = tag.attr("val") == Some("true"),
-                _ => {}
-            }
-        }
-        size.filter(|_| fixed)
+        FileTags::saved("button", Some(self)).button_size()
     }
 
-    fn saved_tag(&self, class: &str, name: &str) -> Option<&Tag> {
-        let properties = self.preserved.as_deref()?;
-        properties
-            .for_class(class)
-            .iter()
-            .rev()
-            .find(|tag| tag.name == name)
+    /// The attribute `key` of the element tag `name` that the file saved
+    /// for an object of the class `class`, among the tags without a live
+    /// field (the last one wins, as in the reader).
+    pub fn preserved_attribute<'a>(
+        &'a self,
+        class: &'a str,
+        name: &str,
+        key: &str,
+    ) -> Option<&'a str> {
+        FileTags::saved(class, Some(self)).attr(name, key)
     }
 
     /// The saved tags a journal can keep: all but the images of chart bars.
@@ -324,6 +299,233 @@ impl crate::export::ObjectStyle {
         if !properties.tags.is_empty() {
             self.preserved = Some(Box::new(properties));
         }
+    }
+
+    /// Replaces the element tag `name` of an object of the class `class`
+    /// with `attributes`, in the order the reader lists them; no attributes
+    /// remove the tag. Only the plain flags and sizes of the properties
+    /// window can be set; for any other tag, or one the class does not
+    /// keep, nothing changes and the result is false.
+    pub fn set_preserved_tag(
+        &mut self,
+        class: &str,
+        name: &str,
+        attributes: &[(String, String)],
+    ) -> bool {
+        let Some((name, keys)) = editable(class, name) else {
+            return false;
+        };
+        let properties = self
+            .preserved
+            .get_or_insert_with(|| Box::new(Properties::new(class)));
+        // tags of an earlier kind are never written
+        if properties.class != class {
+            **properties = Properties::new(class);
+        }
+        properties.tags.retain(|tag| tag.name != name);
+        if !attributes.is_empty() {
+            let attributes = keys
+                .iter()
+                .filter_map(|&key| {
+                    let (_, value) = attributes.iter().find(|(k, _)| k == key)?;
+                    Some((key, value.clone()))
+                })
+                .collect();
+            properties.tags.push(Tag {
+                name,
+                attributes,
+                children: Vec::new(),
+                extra: None,
+            });
+        }
+        true
+    }
+}
+
+/// The tags the properties window may set for an object of the class
+/// `class`, with the attributes the reader takes, in its order.
+pub(crate) fn editable(class: &str, name: &str) -> Option<(&'static str, &'static [&'static str])> {
+    let editable = matches!(
+        name,
+        "comboBox"
+            | "slopeTriangleSize"
+            | "showOnAxis"
+            | "symbolic"
+            | "simplifyCoefficients"
+            | "textAlign"
+            | "contentSerif"
+            | "font"
+            | "fixedSize"
+            | "dimensions"
+    );
+    known(class, name).filter(|_| editable)
+}
+
+/// The element tags without a live field of one object, as the window,
+/// the canvas and the writer see them. The file's tags come from its saved
+/// style (`loaded`), else from those a snapshot kept (`kept`); an edit of
+/// the properties window (`edits`) replaces a tag of the same name, and
+/// none of its attributes removes it. Edited tags follow the others, as
+/// `set_preserved_tag` writes them.
+#[derive(Clone, Copy)]
+pub struct FileTags<'a> {
+    class: &'a str,
+    edits: &'a BTreeMap<String, Vec<(String, String)>>,
+    loaded: Option<&'a Properties>,
+    kept: Option<&'a SavedTags>,
+}
+
+static NO_EDITS: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+
+#[derive(Clone, Copy)]
+enum TagRef<'a> {
+    Loaded(&'a Tag),
+    Kept(&'a SavedTag),
+    Edited(&'a str, &'a [(String, String)]),
+}
+
+impl<'a> TagRef<'a> {
+    fn name(self) -> &'a str {
+        match self {
+            Self::Loaded(tag) => tag.name,
+            Self::Kept(tag) => &tag.name,
+            Self::Edited(name, _) => name,
+        }
+    }
+
+    fn attr(self, key: &str) -> Option<&'a str> {
+        match self {
+            Self::Loaded(tag) => tag.attr(key),
+            Self::Kept(tag) => tag
+                .attributes
+                .iter()
+                .find_map(|[k, value]| (k == key).then_some(value.as_str())),
+            Self::Edited(_, attributes) => attributes
+                .iter()
+                .find_map(|(k, value)| (k == key).then_some(value.as_str())),
+        }
+    }
+}
+
+impl<'a> FileTags<'a> {
+    /// The tags of an object of the class `class`: its saved style
+    /// `style`, and the kept tags and edits of `appearance`.
+    pub fn new(
+        class: &'a str,
+        style: Option<&'a crate::export::ObjectStyle>,
+        appearance: &'a geo_kernel::kernel::appearance::Appearance,
+    ) -> Self {
+        Self {
+            class,
+            edits: &appearance.file_tags,
+            loaded: style.and_then(|style| style.preserved.as_deref()),
+            kept: appearance.saved_tags.as_ref(),
+        }
+    }
+
+    /// The tags a file saved, without edits.
+    pub fn saved(class: &'a str, style: Option<&'a crate::export::ObjectStyle>) -> Self {
+        Self {
+            class,
+            edits: &NO_EDITS,
+            loaded: style.and_then(|style| style.preserved.as_deref()),
+            kept: None,
+        }
+    }
+
+    fn tags(self) -> impl Iterator<Item = TagRef<'a>> {
+        let Self {
+            class,
+            edits,
+            loaded,
+            kept,
+        } = self;
+        let loaded_tags = loaded
+            .into_iter()
+            .flat_map(move |properties| properties.for_class(class))
+            .map(TagRef::Loaded);
+        // the writer restores the kept tags only without saved ones
+        let kept_tags = kept
+            .filter(|kept| loaded.is_none() && kept.class == class)
+            .into_iter()
+            .flat_map(|kept| &kept.tags)
+            .map(TagRef::Kept);
+        let edited = move |name: &str| editable(class, name).is_some() && edits.contains_key(name);
+        let edited_tags = edits
+            .iter()
+            .filter(move |(name, attributes)| !attributes.is_empty() && edited(name))
+            .map(|(name, attributes)| TagRef::Edited(name, attributes));
+        loaded_tags
+            .chain(kept_tags)
+            .filter(move |tag| !edited(tag.name()))
+            .chain(edited_tags)
+    }
+
+    fn last(self, name: &str) -> Option<TagRef<'a>> {
+        self.tags().filter(|tag| tag.name() == name).last()
+    }
+
+    /// The attribute `key` of the tag `name` (the last one wins, as in the
+    /// reader).
+    pub fn attr(self, name: &str, key: &str) -> Option<&'a str> {
+        self.last(name)?.attr(key)
+    }
+
+    /// The `<font>` of a button, input box or list
+    /// (`ConsElementXMLHandler.handleTextFont`).
+    pub fn widget_font(self) -> Option<WidgetFont> {
+        let tag = self.last("font")?;
+        let multiplier = match tag.attr("sizeM") {
+            Some(size) => xml::java_double(size)?,
+            None => {
+                let size = f64::from(xml::java_int(tag.attr("size")?)?);
+                (APP_FONT_SIZE + size).max(MIN_TEXT_SIZE) / APP_FONT_SIZE
+            }
+        };
+        Some(WidgetFont {
+            multiplier,
+            serif: tag.attr("serif") == Some("true"),
+            style: tag.attr("style").and_then(xml::java_int).unwrap_or(0),
+        })
+    }
+
+    /// `<textAlign val=>` of an input box: `left`, `center` or `right`.
+    pub fn text_align(self) -> Option<&'a str> {
+        (self.class == "textfield")
+            .then(|| self.attr("textAlign", "val"))
+            .flatten()
+    }
+
+    /// Whether a button has a fixed size, and the size `<dimensions>` sets
+    /// when both sides exceed 10 (`handleDimensions`); a later
+    /// `<fixedSize>` decides.
+    pub fn button_fixed_size(self) -> (bool, Option<[f64; 2]>) {
+        let (mut fixed, mut size) = (false, None);
+        if self.class != "button" {
+            return (fixed, size);
+        }
+        for tag in self.tags() {
+            match tag.name() {
+                "dimensions" => {
+                    let side = |key| tag.attr(key).and_then(xml::java_double);
+                    if let (Some(width), Some(height)) = (side("width"), side("height")) {
+                        fixed = true;
+                        if width > 10.0 && height > 10.0 {
+                            size = Some([width, height]);
+                        }
+                    }
+                }
+                "fixedSize" => fixed = tag.attr("val") == Some("true"),
+                _ => {}
+            }
+        }
+        (fixed, size)
+    }
+
+    /// The size of a button with a fixed size.
+    pub fn button_size(self) -> Option<[f64; 2]> {
+        let (fixed, size) = self.button_fixed_size();
+        size.filter(|_| fixed)
     }
 }
 
@@ -572,8 +774,31 @@ pub(crate) fn read(
     name: &str,
     event: &BytesStart,
 ) -> Result<Option<Tag>, ImportError> {
+    let Some((name, keys)) = known(class, name) else {
+        return Ok(None);
+    };
+    let mut attributes = Vec::new();
+    for attr in event.attributes().with_checks(false) {
+        let attr = attr.map_err(xml::bad)?;
+        if let Some(&key) = keys.iter().find(|key| **key == attr.key.as_ref()) {
+            if !attributes.iter().any(|(seen, _)| *seen == key) {
+                attributes.push((key, xml::value_of(&attr)?));
+            }
+        }
+    }
+    Ok(Some(Tag {
+        name,
+        attributes,
+        children: Vec::new(),
+        extra: None,
+    }))
+}
+
+/// The element tags an object of the class `class` keeps without a live
+/// field, with the attributes the reader takes.
+fn known(class: &str, name: &str) -> Option<(&'static str, &'static [&'static str])> {
     let takes_angle_style = matches!(class, "angle" | "list");
-    let (name, keys): (_, &[_]) = match name {
+    Some(match name {
         "angleStyle" if takes_angle_style => ("angleStyle", &["val"]),
         "allowReflexAngle" if takes_angle_style => ("allowReflexAngle", &["val"]),
         "forceReflexAngle" if takes_angle_style => ("forceReflexAngle", &["val"]),
@@ -633,21 +858,6 @@ pub(crate) fn read(
         "autocolor" => ("autocolor", &["val"]),
         "tags" if matches!(class, "piechart" | "numeric") => ("tags", &[]),
         "tag" if matches!(class, "piechart" | "numeric") => ("tag", &["key", "value", "barNumber"]),
-        _ => return Ok(None),
-    };
-    let mut attributes = Vec::new();
-    for attr in event.attributes().with_checks(false) {
-        let attr = attr.map_err(xml::bad)?;
-        if let Some(&key) = keys.iter().find(|key| **key == attr.key.as_ref()) {
-            if !attributes.iter().any(|(seen, _)| *seen == key) {
-                attributes.push((key, xml::value_of(&attr)?));
-            }
-        }
-    }
-    Ok(Some(Tag {
-        name,
-        attributes,
-        children: Vec::new(),
-        extra: None,
-    }))
+        _ => return None,
+    })
 }

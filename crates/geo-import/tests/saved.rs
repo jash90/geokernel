@@ -686,6 +686,11 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 .chain(&[
                     "saved-controls-001",
                     "saved-controls-002",
+                    // Rays, an input box and a list that commands inside it
+                    // make are outside this comparison; geo-app's property
+                    // window tests compare these fixtures.
+                    "saved-property-window-001",
+                    "saved-property-window-002",
                     // The export oracle checks linked objects, widget style and rounding.
                     "saved-input-box-001",
                     "saved-input-rounding-001",

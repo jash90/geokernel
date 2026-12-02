@@ -41,12 +41,19 @@ fn visibility_edit_updates_canvas_and_algebra_in_one_undo_step() {
         .any(|row| row.label == "A"));
 }
 
+/// The window centres itself again a frame after its content changes,
+/// and a scroll bar may still be fading in.
 fn pick(h: &mut Harness<'_, App>, label: &str) {
+    // the window centres itself again a frame after its size changes
+    for _ in 0..3 {
+        h.run_ok();
+    }
     h.get_by_label(label).click();
     h.run();
 }
 
 fn enter(h: &mut Harness<'_, App>, label: &str, value: &str) {
+    h.run_ok();
     h.get_by_label(label).focus();
     h.run();
     assert!(h.get_by_label(label).is_focused(), "{label}");
@@ -380,7 +387,10 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
         walk_tab_order(&mut h, id, &fields);
         println!("{kind:?} {label}: {} fields", fields.len());
         for field in fields {
-            if !covered.insert(field) {
+            // Renaming a vertex renames the edges the polygon named after
+            // it, which the rename refuses; the property window tests cover
+            // the name field.
+            if field == Field::Name || !covered.insert(field) {
                 continue;
             }
             let tab = match field.tab() {
@@ -428,6 +438,7 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                 Input::Text => {
                     let value = match field {
                         Field::Condition => "flag",
+                        Field::Definition => "(3, 2)",
                         Field::SliderMin => "-2",
                         Field::SliderMax => "3",
                         Field::Anchor => "A",
@@ -457,8 +468,11 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
             let canvas_changes = matches!(
                 field,
                 Field::Visible
+                    | Field::Name
+                    | Field::Definition
                     | Field::ShowLabel
                     | Field::LabelMode
+                    | Field::Trace
                     | Field::Color
                     | Field::PointSize
                     | Field::PointStyle
@@ -501,6 +515,8 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
             let algebra_changes = matches!(
                 field,
                 Field::Visible
+                    | Field::Name
+                    | Field::Definition
                     | Field::Auxiliary
                     | Field::CoordStyle
                     | Field::Color
@@ -533,12 +549,24 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
     // dialog was opened while the fills were plain:
     // `fill_fields_follow_the_pattern_through_the_dialog` edits them.
     // The views of an object show with the second view (`views`).
+    // The kinds the scene has no object of, and the name, are edited in
+    // `property_window`.
     let elsewhere = [
         Field::FillSymbol,
         Field::HatchAngle,
         Field::HatchDistance,
         Field::InFirstView,
         Field::InSecondView,
+        Field::Name,
+        Field::TrimmedLines,
+        Field::ListAsCombo,
+        Field::SlopeTriangleSize,
+        Field::DrawArrows,
+        Field::ShowOnAxis,
+        Field::ButtonFixedSize,
+        Field::ButtonWidth,
+        Field::ButtonHeight,
+        Field::SimplifyCoefficients,
     ];
     let missing: Vec<_> = Field::ALL
         .iter()
@@ -550,7 +578,17 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
 
 #[test]
 fn linked_number_rounding_changes_the_input_box_preview_and_undo_restores_it() {
-    let mut h = harness("a = 1.234567\nfield = $inputBox(a, _)");
+    // the scroll bar of the taller tab fades in over a few frames
+    let app = App::new(
+        Workbench::from_script("a = 1.234567\nfield = $inputBox(a, _)").unwrap(),
+        None,
+    );
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(SIZE.0 + 2.0 * MARGIN, SIZE.1 + 2.0 * MARGIN))
+        .with_pixels_per_point(1.0)
+        .with_max_steps(8)
+        .build_ui_state(|ui, app: &mut App| crate::app::show(app, ui), app);
+    h.run();
     let find = |app: &App| app.wb.construction().id("field").unwrap();
     let id = find(h.state());
     h.state_mut().open_properties(id);

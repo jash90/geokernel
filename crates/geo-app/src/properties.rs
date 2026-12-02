@@ -11,7 +11,7 @@ pub(crate) fn canvas_id() -> Id {
     Id::unique("properties_canvas_focus")
 }
 
-fn tab_label(tab: Tab) -> &'static str {
+pub(crate) fn tab_label(tab: Tab) -> &'static str {
     match tab {
         Tab::Basic => "Podstawowe",
         Tab::Color => "Kolor",
@@ -66,8 +66,9 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         let previous_draft = dialog.draft.take();
         let mut blurred = None;
         let mut changes = Vec::new();
+        // each object's window starts at the top of its tabs
         egui::ScrollArea::vertical()
-            .id_salt(dialog.tab as u8)
+            .id_salt((dialog.tab as u8, id))
             .max_height((ctx.content_rect().height() - 155.0).clamp(55.0, 540.0))
             .auto_shrink([false, true])
             .show(ui, |ui| {
@@ -121,8 +122,24 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                     app.view.as_ref().map(|(_, view)| view),
                 )
                 .err();
+            if error.is_none() && field == Field::Name {
+                if let Some(name) = value.split_whitespace().next() {
+                    dialog.retarget(name);
+                }
+            }
             if error.is_none()
-                && matches!(field, Field::Anchor | Field::TextLatex | Field::FillType)
+                && matches!(
+                    field,
+                    Field::Name
+                        | Field::Definition
+                        | Field::Anchor
+                        | Field::TextLatex
+                        | Field::FillType
+                        | Field::Visible
+                        | Field::Condition
+                        | Field::ListAsCombo
+                        | Field::ButtonFixedSize
+                )
             {
                 app.wb.refresh_properties(&mut dialog);
             }
