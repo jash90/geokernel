@@ -987,6 +987,37 @@ case("property-window", [
      "language": "GGBSCRIPT", "text": "SetValue(a, 5)"},
     {"action": "rename", "label": "M", "name": "Mid"},
 ])
+# Saved presentation the canvas paints: end styles 8 to 11, a slope
+# triangle, a drop-down list, the styles of inequalities and pie charts and
+# the labels of curves.
+topic("painting")
+case("painting", ["A = (0, 0)", "B = (4, 0)", "C = (0, 2)", "D = (4, 2)",
+                  "s = Segment(A, B)", "t = Segment(C, D)"], [
+    st("s", ends=["SQUARE", "SQUARE_OUTLINE"]),
+    st("t", ends=["DIAMOND", "DIAMOND_OUTLINE"], line=[0, 9]),
+])
+case("painting", ["A = (1, 1)", "B = (3, 2)", "g = Line(A, B)", "m = Slope(g)"], [
+    st("m", slope_triangle_size=2, alpha=0.5, fill=["HATCH", 45, 10],
+       label_visible=True, label_mode=1),
+])
+case("painting", [], [load_xml(
+    '<expression label="L" exp="{1.25, 2.5, 3.75}"/><element type="list" label="L">'
+    '<show object="true" label="true"/><labelOffset x="40" y="60"/>'
+    '<bgColor r="255" g="200" b="0" alpha="255"/><selectedIndex val="1"/>'
+    '<comboBox val="true"/><font serif="false" sizeM="1.5" size="6" style="1"/></element>'
+    '<expression label="M" exp="{1.25, 2.5, 3.75}"/><element type="list" label="M">'
+    '<show object="true" label="true"/><labelOffset x="40" y="160"/>'
+    '<selectedIndex val="1"/><comboBox val="true"/></element>'
+)])
+case("painting", ["g(x) = x < -1", "h(x, y) = x + y < 2", "pie = PieChart({1, 2, 3})"], [
+    st("g", line=[15, 5], alpha=0.5, fill=["HATCH", 45, 10]),
+    st("h", line=[20, 4], alpha=0.4, fill=["CROSSHATCHED", 30, 12]),
+    st("pie", line=[15, 4], alpha=0.6),
+])
+case("painting", ["c = Curve(cos(t), sin(t), t, 0, 3)", "f(x) = x^2 / 4"], [
+    st("c", label_visible=True, label_mode=1),
+    st("f", label_visible=True, label_mode=1),
+])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

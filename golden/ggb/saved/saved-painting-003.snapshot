@@ -1,0 +1,25 @@
+{
+  "schema": 2,
+  "id": "saved-painting-003",
+  "script": [],
+  "objects": {
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.25 },
+        { "type": "number", "defined": true, "value": 2.5 },
+        { "type": "number", "defined": true, "value": 3.75 }
+      ]
+    },
+    "M": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.25 },
+        { "type": "number", "defined": true, "value": 2.5 },
+        { "type": "number", "defined": true, "value": 3.75 }
+      ]
+    }
+  }
+}

@@ -78,6 +78,14 @@ fn list_fillable(c: &Construction, id: Id) -> bool {
 pub fn is_fillable(c: &Construction, id: Id) -> bool {
     match c.kind(id) {
         Kind::List => list_fillable(c, id),
+        // `GeoNumeric.isFillable`: a drawn number, here a slope triangle
+        Kind::Number => matches!(
+            c.def(id),
+            geo_kernel::Def::Measure(geo_kernel::algo::measure::MeasureDef::Slope(_))
+        ),
+        // `GeoFunctionNVar.isFillable`: a function of two variables, drawn
+        // here as the region of an inequality
+        Kind::FunctionNVar => c.is_plane_inequality(id),
         kind => kind_fillable(kind),
     }
 }

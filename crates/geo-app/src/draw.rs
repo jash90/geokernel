@@ -63,14 +63,19 @@ fn label_font() -> f32 {
 }
 
 pub(crate) mod appearance;
+mod arrows;
 pub(crate) mod charts;
 mod dash;
+mod dropdown;
 mod fill;
 mod fill_image;
 mod hatch;
 pub(crate) mod image;
+#[cfg(test)]
+mod painting_tests;
 mod region;
 mod scan;
+mod slope;
 mod text;
 mod turtle;
 mod widget;
@@ -116,6 +121,10 @@ impl Scene<'_> {
 /// stay within it, and so does the label rule below (an anchor at most
 /// 20 px outside).
 const NEAR: f64 = 32.0;
+
+/// `ConstructionDefaults.DEFAULT_INEQUALITY_ALPHA`.
+const INEQUALITY_OPACITY: f64 = 0.25;
+
 /// An angle's sector, highlight and label stay within this distance
 /// of its vertex, including the label margin.
 const NEAR_ANGLE: f64 = 48.0;
@@ -562,7 +571,17 @@ fn paint_layer<'c>(
             return;
         };
         let col = color(id);
-        if let Some(at) = frame.draw(c, id, chart, col) {
+        // `GeoPieChart` starts opaque; the file or the dialog may set another
+        // alpha for its slices.
+        let style = charts::Style {
+            opacity: c
+                .dynamic_fill_opacity(id)
+                .or(c.appearance(id).fill_opacity)
+                .or_else(|| scene.palette.imported_style(id)?.alpha)
+                .unwrap_or(1.0),
+            line_type: line_type(id),
+        };
+        if let Some(at) = frame.draw(c, id, chart, col, style) {
             let local = at - origin;
             labels.push(label(
                 id,
@@ -954,9 +973,9 @@ fn paint_layer<'c>(
                 continue;
             }
             let [a, b] = [p(x1, y1), p(x2, y2)];
-            line(id, [a, b]);
             let props = c.appearance(id);
             let ends = segment_ends(props.segment_ends, saved_ends(id));
+            line(id, appearance::trimmed_segment(a, b, curve(id), ends));
             let marks = segment_decoration(props.decoration, saved_decoration(id));
             if ends != [None; 2] || marks != 0 {
                 appearance::segment_marks(painter, a, b, curve(id), ends, marks);
@@ -1045,6 +1064,21 @@ fn paint_layer<'c>(
             line_type,
             scene.generation,
         );
+        // A slope field saved with arrows (`<lineStyle drawArrow="true">`).
+        for &id in &ids {
+            let arrows = arrows::is_slope_field(c, id)
+                && saved_line(id).and_then(|line| line.draw_arrow) == Some(true);
+            let Some(locus) = c.locus(id).filter(|l| arrows && l.defined) else {
+                continue;
+            };
+            let stroke = Stroke::new(line_width(c, id, CURVE_WIDTH), stroke_color(id));
+            // two strokes a head, without a buffer of its own
+            for head in arrows::heads(&locus.points) {
+                let [a, tip, b] = head.map(|(x, y)| p(x, y));
+                painter.line_segment([a, tip], stroke);
+                painter.line_segment([tip, b], stroke);
+            }
+        }
     }
     for &id in &ids {
         // A pen stroke: its subpaths with round ends; a lone point is the
@@ -1157,6 +1191,64 @@ fn paint_layer<'c>(
                         Align2::LEFT_BOTTOM,
                     ));
                 }
+            } else if let Some(triangle) = slope::triangle(c, id, (t.xscale(), t.yscale()), screen)
+            {
+                // `DrawSlope.draw`: the fill, the outline, the label right
+                // of the vertical side and the size under the horizontal one.
+                if let Some((fill, opacity)) = interior(id) {
+                    if let Some(region) = fill::Region::closed(triangle.corners.to_vec()) {
+                        paint_region(id, region, &fill, opacity);
+                    }
+                }
+                let corners: Vec<Pos2> = triangle
+                    .corners
+                    .iter()
+                    .map(|&(x, y)| origin + vec2(x as f32, y as f32))
+                    .collect();
+                if c.drawing_style(id).line_thickness > 0 {
+                    outline(id, corners, true);
+                }
+                if c.drawing_style(id).show_label {
+                    let col = color(id);
+                    let [(x, y), (right, _), (_, top)] = triangle.corners;
+                    let saved = scene.palette.imported_style(id);
+                    let mode = c
+                        .appearance(id)
+                        .label_mode()
+                        .or_else(|| saved?.label_mode)
+                        .unwrap_or(0);
+                    let text = match slope::label(c, id, &triangle, mode) {
+                        Some(text) => Cow::Owned(text),
+                        None => Cow::Owned(
+                            object_label(
+                                c,
+                                id,
+                                Cow::Borrowed(c.label(id)),
+                                saved.and_then(|s| s.label_mode),
+                                saved.map(|s| s.caption.as_str()),
+                            )
+                            .into_owned(),
+                        ),
+                    };
+                    labels.push(label(
+                        id,
+                        text,
+                        (right.trunc() + 5.0, (y + (top - y) / 2.0 + 6.0).trunc()),
+                        col,
+                        Align2::LEFT_BOTTOM,
+                    ));
+                    painter.text(
+                        origin
+                            + vec2(
+                                ((x + right) / 2.0).trunc() as f32,
+                                (y + f64::from(label_font()) + 2.0).trunc() as f32,
+                            ),
+                        Align2::LEFT_BOTTOM,
+                        triangle.size.to_string(),
+                        FontId::proportional(label_font()),
+                        col,
+                    );
+                }
             }
         } else if let Value::FunctionNVar = value {
             if *regions_left > 0 && c.is_plane_inequality(id) {
@@ -1166,15 +1258,52 @@ fn paint_layer<'c>(
                     let (x, y) = frame.screen_to_world(sx, sy);
                     p(x, y)
                 };
-                let mut mesh = Mesh::default();
-                let fill = color(id).gamma_multiply(0.18);
+                // `DrawInequality`: the region in the fill of the object, at
+                // `DEFAULT_INEQUALITY_ALPHA` unless the file or the dialog
+                // set another.
+                let saved = scene.palette.imported_style(id);
+                let opacity = c
+                    .dynamic_fill_opacity(id)
+                    .or(c.appearance(id).fill_opacity)
+                    .or_else(|| saved.and_then(|s| s.alpha))
+                    .unwrap_or(INEQUALITY_OPACITY)
+                    .clamp(0.0, 1.0);
+                let mut triangles = Vec::new();
                 for [x0, y0, x1, y1] in geo_kernel::plot::inequality::tiles(c, id, &frame) {
-                    mesh.add_colored_rect(Rect::from_min_max(place(x0, y0), place(x1, y1)), fill);
+                    let [a, b] = [place(x0, y0), place(x1, y1)].map(|q| {
+                        let q = q - origin;
+                        (f64::from(q.x), f64::from(q.y))
+                    });
+                    triangles.push([a, (b.0, a.1), b]);
+                    triangles.push([a, b, (a.0, b.1)]);
                 }
-                if !mesh.is_empty() {
-                    painter.add(mesh);
+                if let Some(fill) =
+                    geo_app_core::fill::fill(c, saved, id).filter(|f| f.paints(opacity))
+                {
+                    fill::paint(painter, &anchor, &triangles, &look(id, &fill, opacity));
                 }
             }
+        } else if matches!(value, Value::List { .. }) && dropdown::is_drop_down(c, id) {
+            let label = c.drawing_style(id).show_label.then(|| {
+                let saved = scene.palette.imported_style(id);
+                object_label(
+                    c,
+                    id,
+                    Cow::Borrowed(c.label(id)),
+                    saved.and_then(|s| s.label_mode),
+                    saved.map(|s| s.caption.as_str()),
+                )
+            });
+            let frame = dropdown::Frame {
+                origin,
+                at: (scene.label_offset)(id).unwrap_or_default(),
+                color: color(id),
+                background: scene.palette.text_background(id),
+                look: geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id),
+                base_font: label_font(),
+                label: label.as_deref(),
+            };
+            dropdown::paint(painter, c, id, &frame);
         } else if let Value::List { .. } = value {
             use std::ops::ControlFlow;
             if let Some(list) = c.elements(id).filter(|_| *list_items_left > 0) {
@@ -1399,8 +1528,11 @@ fn paint_layer<'c>(
         if sx < -20.0 || sy < -20.0 || sx > wf + 20.0 || sy > hf + 20.0 {
             continue;
         }
-        // The slider formatter already applies its caption and file rounding.
-        let text = if c.kind(id) == Kind::Number && c.has_slider_bounds(id) {
+        // The slider formatter already applies its caption and file rounding,
+        // a slope triangle its size.
+        let text = if c.kind(id) == Kind::Number
+            && (c.has_slider_bounds(id) || slope::measured(c, id).is_some())
+        {
             text
         } else {
             let saved = scene.palette.imported_style(id);
@@ -1522,11 +1654,26 @@ fn object_label<'a>(
         1 if c.kind(id) == Kind::Point => {
             Cow::Owned(format!("{}{}", crate::describe::point_sign(name), value()))
         }
-        1 => Cow::Owned(format!("{name} = {}", value())),
+        // `DrawParametricCurve.updateLabel`: a function or curve names its
+        // variable before the value.
+        1 => match variable_of_curve(c, id) {
+            Some(variable) => Cow::Owned(format!("{name}({variable}) = {}", value())),
+            None => Cow::Owned(format!("{name} = {}", value())),
+        },
         2 => Cow::Owned(value()),
         3 => caption(),
         9 => Cow::Owned(format!("{} = {}", caption(), value())),
         _ => Cow::Borrowed(name),
+    }
+}
+
+/// The variable a function or curve drawn by `DrawParametricCurve` names in
+/// its label.
+fn variable_of_curve(c: &Construction, id: Id) -> Option<&str> {
+    match c.kind(id) {
+        Kind::Function => c.function_variable(id),
+        Kind::Curve => c.curve_parameter(id),
+        _ => None,
     }
 }
 

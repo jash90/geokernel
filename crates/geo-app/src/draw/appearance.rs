@@ -236,6 +236,64 @@ pub(crate) fn line(painter: &Painter, points: [Pos2; 2], stroke: Stroke, style: 
     }
 }
 
+/// The half size of a square or diamond end (`DrawSegmentWithEndings`):
+/// the line thickness, twice the stroke width.
+fn end_size(stroke: Stroke) -> f32 {
+    2.0 * stroke.width
+}
+
+/// The ends of a segment with the line taken out of its outlined squares
+/// and diamonds, as the reference subtracts the end shapes from the line.
+pub(super) fn trimmed_segment(
+    a: Pos2,
+    b: Pos2,
+    stroke: Stroke,
+    ends: [Option<u8>; 2],
+) -> [Pos2; 2] {
+    let d = b - a;
+    let length = d.length();
+    if length == 0.0 || !length.is_finite() {
+        return [a, b];
+    }
+    let unit = d / length;
+    let cut = |style: Option<u8>| match style {
+        Some(8) => end_size(stroke),
+        Some(10) => end_size(stroke) + DIAMOND_GROWTH,
+        _ => 0.0,
+    };
+    let (start, end) = (cut(ends[0]), cut(ends[1]));
+    if start + end >= length {
+        return [a, a];
+    }
+    [a + unit * start, b - unit * end]
+}
+
+/// How far the tips of a diamond end reach beyond its size: the outline of
+/// half a pixel the reference adds to the path, at a corner of 45 degrees.
+const DIAMOND_GROWTH: f32 = 0.25 * std::f32::consts::SQRT_2;
+
+/// `SegmentStyle` 8 to 11: a square of twice the line thickness turned
+/// with the segment, or a diamond with its tips on the line, outlined in
+/// the undashed stroke (8, 10) or filled (9, 11).
+fn square_or_diamond(painter: &Painter, at: Pos2, unit: Vec2, stroke: Stroke, style: u8) {
+    let normal = vec2(-unit.y, unit.x);
+    let size = end_size(stroke);
+    let corners = if style <= 9 {
+        [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)]
+            .map(|(u, v)| at + (unit * u + normal * v) * size)
+    } else {
+        let tip = size + DIAMOND_GROWTH;
+        [unit, normal, -unit, -normal].map(|d| at + d * tip)
+    };
+    let fill = if style % 2 == 1 {
+        stroke.color
+    } else {
+        Color32::TRANSPARENT
+    };
+    let outline = if style % 2 == 1 { Stroke::NONE } else { stroke };
+    painter.add(Shape::convex_polygon(corners.to_vec(), fill, outline));
+}
+
 pub(super) fn segment_marks(
     painter: &Painter,
     a: Pos2,
@@ -284,6 +342,7 @@ pub(super) fn segment_marks(
             7 => {
                 painter.circle_filled(point, radius, stroke.color);
             }
+            8..=11 => square_or_diamond(painter, point, unit, stroke, style),
             _ => {}
         }
     }

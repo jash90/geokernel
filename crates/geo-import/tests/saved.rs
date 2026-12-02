@@ -799,6 +799,12 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
             {
                 continue;
             }
+            // The harness records the region `h(x, y) = x + y < 2` as a
+            // function of x (`Session.schemaType`); `draw/painting_tests.rs`
+            // checks the region the file paints.
+            if snap.id == "saved-painting-004" && label == "h" {
+                continue;
+            }
             let Some(id) = c.id(label) else {
                 // An object that is undefined when saved has no label in the file.
                 if expected.data.is_some() {
