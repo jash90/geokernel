@@ -9,10 +9,12 @@ on:
       - NOTICE
       - Cargo.lock
       - tools/giac/fetch*.sh
-      - tools/giac/source-offer.txt
+      - tools/giac/build-arm64.sh
+      - tools/giac/source-offer*.txt
       - docs/releases/1.0.md
       - crates/geo-app/src/cli.rs
       - crates/geo-app/src/main.rs
+      - crates/geo-giac/src/native.rs
   workflow_dispatch:
     inputs:
       version:
@@ -47,6 +49,12 @@ on:
       giac_source_sha256:
         description: SHA-256 of the Giac 70507 publisher archive
         type: string
+      giac_macos_arm64_url:
+        description: HTTPS URL of a Giac library rebuilt by tools/giac/build-arm64.sh (empty keeps macOS GPL on Intel only)
+        type: string
+      giac_macos_arm64_sha256:
+        description: SHA-256 of the rebuilt library; it must equal the macOS arm64 pin in crates/geo-giac
+        type: string
       publish:
         description: Publish verified assets to the existing version tag
         type: boolean
@@ -67,6 +75,8 @@ env:
   GIAC_SOURCE_SHA256: ${{ github.event_name != 'pull_request' && (inputs.giac_source_sha256 || vars.GIAC_SOURCE_SHA256) || '' }}
   GIAC_DEPENDENCY_SOURCE_URL: ${{ vars.GIAC_DEPENDENCY_SOURCE_URL }}
   GIAC_DEPENDENCY_SOURCE_SHA256: ${{ vars.GIAC_DEPENDENCY_SOURCE_SHA256 }}
+  GIAC_MACOS_ARM64_URL: ${{ github.event_name != 'pull_request' && (inputs.giac_macos_arm64_url || vars.GIAC_MACOS_ARM64_URL) || '' }}
+  GIAC_MACOS_ARM64_SHA256: ${{ github.event_name != 'pull_request' && (inputs.giac_macos_arm64_sha256 || vars.GIAC_MACOS_ARM64_SHA256) || '' }}
 
 jobs:
   plan:
@@ -118,6 +128,18 @@ jobs:
               giac='Omitted. The Giac 70507 source gate failed. See the workflow log for details.'
             fi
           fi
+          arm64=false
+          if [ -n "$GIAC_MACOS_ARM64_URL" ] || [ -n "$GIAC_MACOS_ARM64_SHA256" ]; then
+            # Opt-in only: fails unless the loader pins the rebuilt library.
+            python3 tools/release/packaging_release.py arm64-gate
+            arm64=true
+            rebuilt='The macOS arm64 GPL package uses Giac rebuilt from source by tools/giac/build-arm64.sh.'
+            if [ "$gpl" = true ]; then
+              giac="$giac $rebuilt"
+            else
+              giac="Included for macOS arm64 only. $rebuilt The x86_64 GPL packages need the verified Giac and GMP/MPFR sources."
+            fi
+          fi
           echo "$giac" >> "$GITHUB_STEP_SUMMARY"
           {
             echo "version=$version"
@@ -130,7 +152,7 @@ jobs:
             echo "giac=$giac"
             echo "publish=$PUBLISH"
             printf 'matrix='
-            python3 tools/release/release_matrix.py "$gpl"
+            python3 tools/release/release_matrix.py "$gpl" "$arm64"
           } >> "$GITHUB_OUTPUT"
 
   package:
@@ -191,7 +213,9 @@ jobs:
           flags=()
           if [ "$PLATFORM" = macos ]; then
             status='unsigned and un-notarized'
-            if [ "$VARIANT" = gpl ]; then
+            if [ "$VARIANT" = gpl ] && [ "$ARCHITECTURE" = arm64 ]; then
+              status='unsigned and un-notarized (Giac rebuilt from source; signing would change its pinned SHA-256)'
+            elif [ "$VARIANT" = gpl ]; then
               status='unsigned and un-notarized (the pinned Intel Giac library is unsigned)'
             elif [ -n "$APPLE_CERTIFICATES_P12" ] &&
               [ -n "$APPLE_CERTIFICATES_PASSWORD" ] && [ -n "$APPLE_APPLICATION_IDENTITY" ] &&

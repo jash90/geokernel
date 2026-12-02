@@ -4,8 +4,9 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$here/../.."
-variant="${1:?usage: package-desktop.sh <variant> <binaries-dir>}"
+variant="${1:?usage: package-desktop.sh <variant> <binaries-dir> <cargo-build-messages>}"
 binaries="${2:?missing binaries directory}"
+messages="${3:?missing JSON build messages of the cargo build}"
 case "$variant" in
   geokernel | geokernel-giac) ;;
   *) echo "invalid variant: $variant" >&2; exit 2 ;;
@@ -24,10 +25,11 @@ verify() {
 }
 
 suffix=''
+python=python3
 case "$(uname -s)" in
   Darwin) os=macos ;;
   Linux) os=linux ;;
-  MINGW* | MSYS* | CYGWIN*) os=windows; suffix=.exe ;;
+  MINGW* | MSYS* | CYGWIN*) os=windows; suffix=.exe; python=python ;;
   *) echo 'unsupported packaging host' >&2; exit 2 ;;
 esac
 platform="$os-$(uname -m)"
@@ -38,6 +40,20 @@ trap 'rm -rf "$tmp"' EXIT
 root="$tmp/$variant"
 mkdir -p "$root"
 cp NOTICE LICENSE "$root/"
+# NOTICE names these files; the binaries embed the fonts and crates.
+mkdir "$root/licenses"
+cp -R tools/release/licenses/fonts "$root/licenses/fonts"
+"$python" -I - "$messages" "$root/licenses" <<'PY'
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path.cwd() / "tools/release"))
+from dependency_notices import copy_crate_notices, copy_rust_notices
+
+messages, licenses = map(Path, sys.argv[1:])
+copy_crate_notices(messages, licenses / "crates")
+copy_rust_notices(licenses / "rust")
+PY
 cp "$binaries/geokernel$suffix" "$root/"
 printf 'geokernel %s\nPlatform %s\n' "$(git rev-parse HEAD)" "$platform" > "$root/REVISION"
 

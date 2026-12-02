@@ -1,0 +1,20 @@
+geokernel with Giac
+===================
+
+This combined work is licensed under the GNU General Public License,
+version 3 or later. See GPL-3.0.txt for the licence text and NOTICE
+for the component notices. The original application source remains
+available under the EUPL 1.2 (see LICENSE).
+
+The archive geokernel-source.tar.gz contains the application's source
+and build scripts from the revision named in REVISION.
+
+The bundled Giac JNI library was rebuilt for macOS arm64 from Giac
+70507 by build-arm64.sh. Its complete corresponding source is included:
+giac-70507-source.archive (the verified publisher archive),
+gmp-6.2.1.tar.xz and mpfr-4.1.0.tar.xz (the GNU release archives), and
+build-arm64.sh (the build script). REVISION records the library's
+SHA-256 and NOTICE records the SHA-256 of each source archive.
+
+Questions about the source can be filed at
+https://github.com/jash90/geokernel/issues/new.
