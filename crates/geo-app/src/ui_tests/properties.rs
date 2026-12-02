@@ -303,7 +303,8 @@ fn a_dynamic_color_expression_updates_both_views_when_its_input_changes() {
         let id = app.wb.construction().id("A").unwrap();
         app.wb.palette().color(id).r
     };
-    assert_eq!(channel(h.state()), 128);
+    // `GeoElement.getObjectColor` cuts 0.5 * 255 off to 127
+    assert_eq!(channel(h.state()), 127);
     let mut archive = Workbench::default();
     archive
         .load_bytes(&h.state().wb.export_ggb(None).unwrap(), "dynamic color")
@@ -318,9 +319,9 @@ fn a_dynamic_color_expression_updates_both_views_when_its_input_changes() {
     h.run();
     assert_eq!(channel(h.state()), 255);
     assert!(h.state_mut().undo());
-    assert_eq!(channel(h.state()), 128);
+    assert_eq!(channel(h.state()), 127);
     assert!(h.state_mut().undo());
-    assert_ne!(channel(h.state()), 128);
+    assert_ne!(channel(h.state()), 127);
 }
 
 fn rendered_views(h: &mut Harness<'_, App>) -> [Vec<egui::epaint::ClippedShape>; 2] {

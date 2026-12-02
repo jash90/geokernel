@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.936.0" app="classic" platform="a" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="800" height="600"/>
+	<labelingStyle val="3"/>
+	<font size="12"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="800" height="600"/>
+	<coordSystem xZero="215" yZero="315" scale="50" yscale="50"/>
+	<evSettings axes="true" grid="false" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView>
+	<mode val="1"/>
+</algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="2"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="0" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="" author="" date="">
+<expression label="A" exp="(0, 0)" type="point"/>
+<element type="point" label="A">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="0" y="0" z="1"/>
+</element>
+<expression label="B" exp="(4, 1)" type="point"/>
+<element type="point" label="B">
+	<show object="true" label="true"/>
+	<objColor r="77" g="77" b="255" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<animation step="0.1" type="1" playing="false"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="4" y="1" z="1"/>
+</element>
+<command name="Midpoint">
+	<input a0="A" a1="B"/>
+	<output a0="M"/>
+</command>
+<element type="point" label="M">
+	<show object="true" label="true"/>
+	<objColor r="110" g="109" b="115" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="4"/>
+	<pointStyle val="0"/>
+	<coords x="2" y="0.5" z="1"/>
+</element>
+<command name="mean">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{1}"/>
+</command>
+<element type="numeric" label="m_{1}">
+	<value val="NaN"/>
+</element>
+<command name="Variance">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{2}"/>
+</command>
+<element type="numeric" label="m_{2}">
+	<value val="NaN"/>
+</element>
+<command name="stdevp">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{3}"/>
+</command>
+<element type="numeric" label="m_{3}">
+	<value val="NaN"/>
+</element>
+<command name="SampleVariance">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{4}"/>
+</command>
+<element type="numeric" label="m_{4}">
+	<value val="NaN"/>
+</element>
+<command name="stdev">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{5}"/>
+</command>
+<element type="numeric" label="m_{5}">
+	<value val="NaN"/>
+</element>
+<command name="mad">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{6}"/>
+</command>
+<element type="numeric" label="m_{6}">
+	<value val="NaN"/>
+</element>
+<command name="Median">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{7}"/>
+</command>
+<element type="numeric" label="m_{7}">
+	<value val="NaN"/>
+</element>
+<command name="Q1">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{8}"/>
+</command>
+<element type="numeric" label="m_{8}">
+	<value val="NaN"/>
+</element>
+<command name="Q3">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{9}"/>
+</command>
+<element type="numeric" label="m_{9}">
+	<value val="NaN"/>
+</element>
+<command name="Mode">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{10}"/>
+</command>
+<element type="list" label="m_{10}">
+	<show object="true" label="false"/>
+	<objColor r="0" g="100" b="0" alpha="-1"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<angleStyle val="0"/>
+</element>
+<command name="GeometricMean">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{11}"/>
+</command>
+<element type="numeric" label="m_{11}">
+	<value val="NaN"/>
+</element>
+<command name="HarmonicMean">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{12}"/>
+</command>
+<element type="numeric" label="m_{12}">
+	<value val="NaN"/>
+</element>
+<command name="RootMeanSquare">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{13}"/>
+</command>
+<element type="numeric" label="m_{13}">
+	<value val="NaN"/>
+</element>
+<command name="SigmaXX">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{14}"/>
+</command>
+<element type="numeric" label="m_{14}">
+	<value val="33"/>
+</element>
+<command name="FitLineX">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{15}"/>
+</command>
+<element type="line" label="m_{15}">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="explicit"/>
+	<coords x="-2.171875" y="-0.90625" z="5.453125"/>
+</element>
+<command name="FitLineY">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{16}"/>
+</command>
+<element type="line" label="m_{16}">
+	<show object="true" label="false"/>
+	<objColor r="28" g="28" b="31" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="explicit"/>
+	<coords x="-0.90625" y="-3.1875" z="4.03125"/>
+</element>
+<command name="SXX">
+	<input a0="{A, M, (2, 3), (5, -1)}"/>
+	<output a0="m_{17}"/>
+</command>
+<element type="numeric" label="m_{17}">
+	<value val="12.75"/>
+</element>
+</construction>
+</geogebra>

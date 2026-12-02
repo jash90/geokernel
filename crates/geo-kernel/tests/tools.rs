@@ -164,6 +164,7 @@ fn a_saved_tool_reads_back() {
         condition: "x(A) > 1".into(),
         channels: ["1".into(), "x(B), 2".into(), "0".into(), String::new()],
         space: 2,
+        initial: ["1", "", "0.5", "0", ""].map(String::from).to_vec(),
     };
     let line = t.to_string();
     assert_eq!(Tool::parse(&line).unwrap().unwrap(), t);
@@ -185,6 +186,7 @@ fn styled(condition: &str, channels: [&str; 4]) -> Tool {
         condition: condition.into(),
         channels: channels.map(String::from),
         space: 0,
+        initial: Vec::new(),
     };
     tool
 }

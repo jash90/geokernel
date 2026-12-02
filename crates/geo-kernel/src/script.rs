@@ -428,6 +428,17 @@ fn define_assignment(
     rhs: &str,
     colon: bool,
 ) -> Result<Option<Id>, String> {
+    // `GeoElement.setLabel` takes the `$` out of a label: `B$1` is `B1`.
+    let without_dollars;
+    let name = if name.contains('$') {
+        without_dollars = name.replace('$', "");
+        if !without_dollars.starts_with(char::is_alphabetic) {
+            return Err("illegal assignment".into());
+        }
+        without_dollars.as_str()
+    } else {
+        name
+    };
     if colon {
         if !is_output_label(name) {
             return Err(format!("`{name}` is not a valid object name"));
@@ -1739,6 +1750,19 @@ pub fn frozen_stroke_line(c: &Construction, id: Id, line: &str) -> Option<String
     Some(format!("{lhs} = $saved({saved}, {rhs})"))
 }
 
+/// A line whose one-list statistics read a freehand function, with the
+/// function replaced by the list of its sample points of this moment
+/// (`CommandProcessor.wrapFreehandFunctionArgInList` makes free points, so
+/// the reference keeps and saves those values).
+pub fn frozen_freehand_line(c: &Construction, line: &str) -> Option<String> {
+    if split_comment(line).1.is_some() || line.contains("$saved(") {
+        return None;
+    }
+    let separator = line.find([':', '='])?;
+    let rhs = crate::expr::wrap::freeze_freehand_calls(c, &line[separator + 1..])?;
+    Some(format!("{}{rhs}", &line[..=separator]))
+}
+
 /// The definition text saved with an independent object's exact value.
 pub fn saved_definition(rhs: &str) -> Option<&str> {
     if rhs.starts_with("$saved(") {
@@ -2273,6 +2297,12 @@ fn inline_polygon(c: &mut Construction, label: &str, args: &[&str]) -> Result<Id
 /// named inputs of these commands. Their normal dispatch reads the labels.
 fn resolve_geometry_arguments(c: &mut Construction, rhs: &str) -> Option<String> {
     let (name, _) = rhs.split_once('(')?;
+    if matches!(name.trim(), "FitLine" | "FitLineX" | "FitLineY") {
+        let (func, args) = split_call(rhs)?;
+        if let Some(wrapped) = crate::expr::wrap::wrap_fit_call(c, func, &args) {
+            return Some(resolve_geometry_arguments(c, &wrapped).unwrap_or(wrapped));
+        }
+    }
     if matches!(name.trim(), "Corner" | "Vertex") {
         if let Some((func, args)) = split_call(rhs) {
             if let Some(id) = PointDef::inline_inequality_source(c, func, &args) {

@@ -6187,3 +6187,204 @@ command = "Text"
 form = "any,point"
 cases = ["openforms-textpoint-001", "textformat-signatures-001"]
 difference = "text-objects-and-commands: `Text(any)`, `Text(any, boolean)`, `Text(any, point)`, `Text(any, point, boolean)`, `Text(any, point, boolean, boolean)`, `Text(any, point, boolean, boolean, number)`, `Text(any, point, boolean, boolean, number, number)`"
+
+[[form]]
+command = "Maximize"
+form = "number,number"
+cases = ["misc-optimize-001", "misc-optimize-002", "misc-optimize-004"]
+
+[[form]]
+command = "Minimize"
+form = "number,number"
+cases = ["misc-optimize-001", "misc-optimize-002", "misc-optimize-003"]
+
+[[form]]
+command = "Minimize"
+form = "number,point"
+cases = ["misc-minimizepoint-001", "misc-minimizepoint-002", "misc-minimizepoint-005"]
+
+[[form]]
+command = "mean"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "mean"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "Variance"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "Variance"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "stdevp"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "stdevp"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "SampleVariance"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "SampleVariance"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "stdev"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "stdev"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "mad"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "mad"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "Median"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "Median"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "Q1"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "Q1"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "Q3"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "Q3"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "Mode"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "Mode"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "GeometricMean"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "GeometricMean"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "HarmonicMean"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "HarmonicMean"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "RootMeanSquare"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "RootMeanSquare"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "SigmaXX"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "SigmaXX"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "FitLineX"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "FitLineX"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "FitLineY"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "FitLineY"
+form = "function"
+cases = ["statwrap-freehand-001", "statwrap-reject-001"]
+
+[[form]]
+command = "SXX"
+form = "point,point,..."
+cases = ["statwrap-points-001", "statwrap-points-002", "statwrap-points-003", "statwrap-edit-002"]
+
+[[form]]
+command = "FitLineX"
+form = "number,number,..."
+cases = ["statwrap-numbers-001"]
+
+[[form]]
+command = "FitLineY"
+form = "number,number,..."
+cases = ["statwrap-numbers-001"]
+
+[[form]]
+command = "SigmaXX"
+form = "number,number,..."
+cases = ["statwrap-numbers-001"]
+
+
+[[form]]
+command = "Type"
+form = "conic"
+cases = ["conictype-types-001", "conictype-moves-001", "conictype-edit-001"]

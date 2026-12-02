@@ -3960,5 +3960,96 @@
    "ToolImage(100001)"
   ],
   "steps": []
+ },
+ {
+  "id": "macro-old-condition",
+  "tools": [
+   {
+    "name": "Old",
+    "xml": "<macro cmdName=\"Old\" toolName=\"Old\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"false\">\n\t<macroInput a0=\"A\" a1=\"B\"/>\n\t<macroOutput a0=\"C\"/>\n<construction title=\"\" author=\"\" date=\"\">\n<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\n<element type=\"point\" label=\"A\">\n\t<show object=\"true\" label=\"true\"/>\n\t<coords x=\"0\" y=\"0\" z=\"1\"/>\n</element>\n<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\n<element type=\"point\" label=\"B\">\n\t<show object=\"true\" label=\"true\"/>\n\t<coords x=\"4\" y=\"2\" z=\"1\"/>\n</element>\n<command name=\"Midpoint\">\n\t<input a0=\"A\" a1=\"B\"/>\n\t<output a0=\"C\"/>\n</command>\n<element type=\"point\" label=\"C\">\n\t<show object=\"true\" label=\"true\"/>\n\t<condition showObject=\"x(A) &lt; 1\"/>\n\t<coords x=\"2\" y=\"1\" z=\"1\"/>\n</element>\n</construction>\n</macro>\n"
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Old(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    3,
+    3
+   ],
+   [
+    "run",
+    "N = Old(B, A)"
+   ],
+   [
+    "move",
+    "B",
+    -2,
+    0
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
+ },
+ {
+  "id": "macro-old-condition-false",
+  "tools": [
+   {
+    "name": "Old",
+    "xml": "<macro cmdName=\"Old\" toolName=\"Old\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"false\">\n\t<macroInput a0=\"A\" a1=\"B\"/>\n\t<macroOutput a0=\"C\"/>\n<construction title=\"\" author=\"\" date=\"\">\n<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\n<element type=\"point\" label=\"A\">\n\t<show object=\"true\" label=\"true\"/>\n\t<coords x=\"0\" y=\"0\" z=\"1\"/>\n</element>\n<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\n<element type=\"point\" label=\"B\">\n\t<show object=\"true\" label=\"true\"/>\n\t<coords x=\"4\" y=\"2\" z=\"1\"/>\n</element>\n<command name=\"Midpoint\">\n\t<input a0=\"A\" a1=\"B\"/>\n\t<output a0=\"C\"/>\n</command>\n<element type=\"point\" label=\"C\">\n\t<show object=\"true\" label=\"true\"/>\n\t<condition showObject=\"x(A) &lt; 1\"/>\n\t<coords x=\"2\" y=\"1\" z=\"1\"/>\n</element>\n</construction>\n</macro>\n"
+   }
+  ],
+  "script": [
+   "A = (2, 0)",
+   "B = (4, 2)",
+   "M = Old(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "A",
+    -3,
+    3
+   ],
+   [
+    "reload"
+   ]
+  ]
+ },
+ {
+  "id": "macro-old-dynamic-color",
+  "tools": [
+   {
+    "name": "Old",
+    "xml": "<macro cmdName=\"Old\" toolName=\"Old\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"false\">\n\t<macroInput a0=\"A\" a1=\"B\"/>\n\t<macroOutput a0=\"C\"/>\n<construction title=\"\" author=\"\" date=\"\">\n<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\n<element type=\"point\" label=\"A\">\n\t<show object=\"true\" label=\"true\"/>\n\t<coords x=\"0\" y=\"0\" z=\"1\"/>\n</element>\n<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\n<element type=\"point\" label=\"B\">\n\t<show object=\"true\" label=\"true\"/>\n\t<coords x=\"4\" y=\"2\" z=\"1\"/>\n</element>\n<command name=\"Midpoint\">\n\t<input a0=\"A\" a1=\"B\"/>\n\t<output a0=\"C\"/>\n</command>\n<element type=\"point\" label=\"C\">\n\t<show object=\"true\" label=\"true\"/>\n\t<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"x(B) / 8\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\n\t<coords x=\"2\" y=\"1\" z=\"1\"/>\n</element>\n</construction>\n</macro>\n"
+   }
+  ],
+  "script": [
+   "A = (0, 0)",
+   "B = (4, 2)",
+   "M = Old(A, B)"
+  ],
+  "steps": [
+   [
+    "move",
+    "B",
+    8,
+    3
+   ],
+   [
+    "run",
+    "N = Old(A, (2, 2))"
+   ],
+   [
+    "reload"
+   ]
+  ],
+  "save": true
  }
 ]

@@ -303,7 +303,12 @@ fn tool(
             look: if raw.captions {
                 look(&converted, &label)
             } else {
-                OutputLook::default()
+                // `AlgoMacro` copies them once, from the tool's construction
+                let mut look = look(&converted, &label);
+                if look != OutputLook::default() {
+                    look.initial = kernel.tool_look_values(&look);
+                }
+                look
             },
             label,
         });

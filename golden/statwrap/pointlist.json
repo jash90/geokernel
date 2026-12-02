@@ -1,0 +1,83 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "statwrap-pointlist-001",
+      "group": "statwrap",
+      "script": [
+        "P = (1, 2)",
+        "Q = (3, 5)",
+        "R = (4, 4)",
+        "m_{1} = Mean({P, Q, R})",
+        "m_{2} = Variance({P, Q, R})",
+        "m_{3} = SD({P, Q, R})",
+        "m_{4} = SampleVariance({P, Q, R})",
+        "m_{5} = SampleSD({P, Q, R})",
+        "m_{6} = MAD({P, Q, R})",
+        "m_{7} = Median({P, Q, R})",
+        "m_{8} = Q1({P, Q, R})",
+        "m_{9} = Q3({P, Q, R})",
+        "m_{10} = Mode({P, Q, R})",
+        "m_{11} = GeometricMean({P, Q, R})",
+        "m_{12} = HarmonicMean({P, Q, R})",
+        "m_{13} = RootMeanSquare({P, Q, R})",
+        "m_{14} = SigmaXX({P, Q, R})",
+        "m_{15} = FitLineX({P, Q, R})",
+        "m_{16} = FitLineY({P, Q, R})",
+        "m_{17} = SXX({P, Q, R})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "R", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "R": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+          "m_{1}": { "type": "number", "defined": false },
+          "m_{2}": { "type": "number", "defined": false },
+          "m_{3}": { "type": "number", "defined": false },
+          "m_{4}": { "type": "number", "defined": false },
+          "m_{5}": { "type": "number", "defined": false },
+          "m_{6}": { "type": "number", "defined": false },
+          "m_{7}": { "type": "number", "defined": false },
+          "m_{8}": { "type": "number", "defined": false },
+          "m_{9}": { "type": "number", "defined": false },
+          "m_{10}": { "type": "list", "defined": false },
+          "m_{11}": { "type": "number", "defined": false },
+          "m_{12}": { "type": "number", "defined": false },
+          "m_{13}": { "type": "number", "defined": false },
+          "m_{14}": { "type": "number", "defined": true, "value": 26.0 },
+          "m_{15}": { "type": "line", "defined": true, "a": -2.333333333333332, "b": 1.833333333333334, "c": -0.5000000000000053 },
+          "m_{16}": { "type": "line", "defined": true, "a": 0.916666666666667, "b": -1.166666666666667, "c": 1.8333333333333335 },
+          "m_{17}": { "type": "number", "defined": true, "value": 4.666666666666668 }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "R": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "m_{1}": { "type": "number", "defined": false },
+          "m_{2}": { "type": "number", "defined": false },
+          "m_{3}": { "type": "number", "defined": false },
+          "m_{4}": { "type": "number", "defined": false },
+          "m_{5}": { "type": "number", "defined": false },
+          "m_{6}": { "type": "number", "defined": false },
+          "m_{7}": { "type": "number", "defined": false },
+          "m_{8}": { "type": "number", "defined": false },
+          "m_{9}": { "type": "number", "defined": false },
+          "m_{10}": { "type": "list", "defined": false },
+          "m_{11}": { "type": "number", "defined": false },
+          "m_{12}": { "type": "number", "defined": false },
+          "m_{13}": { "type": "number", "defined": false },
+          "m_{14}": { "type": "number", "defined": true, "value": 10.0 },
+          "m_{15}": { "type": "line", "defined": true, "a": -12.666666666666668, "b": 7.666666666666666, "c": -1.0 },
+          "m_{16}": { "type": "line", "defined": true, "a": 7.666666666666666, "b": -4.666666666666667, "c": 0.6666666666666696 },
+          "m_{17}": { "type": "number", "defined": true, "value": 4.666666666666667 }
+        }
+      ]
+    }
+  ]
+}

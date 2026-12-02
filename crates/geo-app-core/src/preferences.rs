@@ -24,6 +24,8 @@ pub struct Preferences {
     pub defaults: Defaults,
     /// The window of a new document.
     pub window: Window,
+    /// The custom tools of a new document: a `.ggt` file, empty for none.
+    pub tools: Vec<u8>,
 }
 
 /// A bigger file is not read.
@@ -32,6 +34,10 @@ pub const MAX_BYTES: u64 = 1 << 20;
 /// The names of the reference's files, which have the same content.
 const OPTIONS_FILE: &str = "prefs.xml";
 const DEFAULTS_FILE: &str = "defaults.xml";
+const TOOLS_FILE: &str = "macros.ggt";
+
+/// A bigger file of tools is not read: it holds their icons.
+pub const MAX_TOOLS_BYTES: u64 = 64 << 20;
 
 /// The directory with the preferences.
 #[derive(Clone, Debug)]
@@ -59,6 +65,7 @@ impl Store {
             defaults: read(DEFAULTS_FILE)
                 .and_then(|xml| Defaults::from_file(&xml).ok())
                 .unwrap_or_default(),
+            tools: read_bytes(&self.0.join(TOOLS_FILE), MAX_TOOLS_BYTES).unwrap_or_default(),
         }
     }
 
@@ -74,7 +81,17 @@ impl Store {
         .map_err(invalid)?;
         let defaults = preferences.defaults.file().map_err(invalid)?;
         write(&self.0.join(OPTIONS_FILE), options.as_bytes())?;
-        write(&self.0.join(DEFAULTS_FILE), defaults.as_bytes())
+        write(&self.0.join(DEFAULTS_FILE), defaults.as_bytes())?;
+        // `GeoGebraPreferencesD.saveXMLPreferences` keeps the tools too.
+        let tools = self.0.join(TOOLS_FILE);
+        if preferences.tools.is_empty() {
+            match std::fs::remove_file(&tools) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            }
+        } else {
+            write(&tools, &preferences.tools)
+        }
     }
 }
 
@@ -85,6 +102,15 @@ pub(crate) fn read(path: &Path) -> Option<String> {
         return None;
     }
     std::fs::read_to_string(path).ok()
+}
+
+/// The bytes of a file of at most `limit` bytes.
+fn read_bytes(path: &Path, limit: u64) -> Option<Vec<u8>> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > limit {
+        return None;
+    }
+    std::fs::read(path).ok()
 }
 
 /// Replaces a file in one step, so that a crash leaves the old one.
@@ -172,5 +198,55 @@ mod tests {
         let long = vec![b' '; MAX_BYTES as usize + 1];
         std::fs::write(store.directory().join(OPTIONS_FILE), long).unwrap();
         assert_eq!(store.load(), Preferences::default());
+    }
+
+    #[test]
+    fn saved_settings_keep_the_custom_tools_for_a_new_window() {
+        let store = Store::new(directory("tools"));
+        let mut wb = Workbench::default();
+        for line in ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"] {
+            wb.run_line(line).unwrap();
+        }
+        let texts = geo_import::tools::draft::Texts {
+            command: "Mid".into(),
+            name: "Middle".into(),
+            show_in_toolbar: true,
+            ..Default::default()
+        };
+        let owned = |labels: &[&str]| labels.iter().map(|l| (*l).to_owned()).collect::<Vec<_>>();
+        let tool = wb
+            .tool_draft()
+            .unwrap()
+            .create(
+                &owned(&["A", "B"]),
+                &owned(&["C"]),
+                &texts,
+                wb.custom_tools(),
+            )
+            .unwrap();
+        wb.add_custom_tool(tool).unwrap();
+        store.save(&wb.preferences()).unwrap();
+        assert!(store.directory().join(TOOLS_FILE).is_file());
+
+        // `loadXMLPreferences`: the tools are there in a new window
+        let mut new = Workbench::default();
+        new.set_preferences(store.load());
+        new.take_preferred_options();
+        assert_eq!(new.custom_tools().len(), 1);
+        assert_eq!(new.custom_tools()[0].command, "Mid");
+        new.run_line("P = Mid((0, 0), (2, 6))").unwrap();
+        let p = new.construction().id("P").unwrap();
+        assert_eq!(
+            new.construction().value(p),
+            geo_kernel::Value::Point { x: 1.0, y: 3.0 }
+        );
+
+        // without tools the file goes
+        store.save(&Workbench::default().preferences()).unwrap();
+        assert!(!store.directory().join(TOOLS_FILE).exists());
+        let mut empty = Workbench::default();
+        empty.set_preferences(store.load());
+        empty.take_preferred_options();
+        assert!(empty.custom_tools().is_empty());
     }
 }

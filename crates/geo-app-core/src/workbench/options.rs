@@ -171,6 +171,7 @@ impl Workbench {
         self.window.preferred = preferences.window;
         self.preferred_toolbars = Arc::new(self.window.preferred.toolbars.clone());
         self.defaults = Arc::new(preferences.defaults);
+        self.preferred_tools = Arc::new(preferences.tools);
         self.version += 1;
     }
 
@@ -181,7 +182,18 @@ impl Workbench {
             document: (*self.options).clone(),
             defaults: (*self.defaults).clone(),
             window: self.preferred_window(),
+            tools: self.preferred_tools_file(),
         }
+    }
+
+    /// The `.ggt` file of all custom tools "Save settings" keeps
+    /// (`AppD.getMacroFileAsByteArray`); empty without tools.
+    fn preferred_tools_file(&self) -> Vec<u8> {
+        let tools = self.custom_tools();
+        if tools.is_empty() {
+            return Vec::new();
+        }
+        geo_import::export::tools::ggt(tools).unwrap_or_default()
     }
 
     /// Gives an empty document the options new documents have.
@@ -189,6 +201,11 @@ impl Workbench {
         self.take_options(self.preferred.clone());
         self.take_preferred_window();
         self.set_toolbars((*self.preferred_toolbars).clone());
+        // `loadXMLPreferences` adds the saved tools to the new window.
+        if self.custom_tools().is_empty() && !self.preferred_tools.is_empty() {
+            let tools = self.preferred_tools.clone();
+            let _ = self.open_custom_tools(&tools);
+        }
         self.apply_options();
         self.version += 1;
     }
@@ -205,6 +222,7 @@ impl Workbench {
         self.program = Arc::default();
         self.preferred = Arc::default();
         self.preferred_toolbars = Arc::default();
+        self.preferred_tools = Arc::default();
         self.set_toolbars(Default::default());
         self.defaults = Arc::default();
         self.restore_window();

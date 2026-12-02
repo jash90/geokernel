@@ -4109,13 +4109,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:4665"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Type`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4666"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Type`"
+reason = "`Type` of a sphere: a quadric of space is 3D, out of scope"
 mismatches = ["step"]
 
 [[gap]]

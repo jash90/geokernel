@@ -617,6 +617,16 @@ fn expand(c: &mut Construction, tool: &Tool, ids: &[Id]) -> Result<Vec<Id>, Stri
     c.reserve_tool_lines(tool.body.len() + 1)?;
     let layer = c.drawing_layers().max().unwrap_or(0);
     let first = c.len();
+    let depth = c.tool_depth();
+    // a tool of 3.2 or older copies its looks before the run computes
+    let mut once: Vec<_> = match tool.copy_captions {
+        true => Vec::new(),
+        false => tool
+            .outputs
+            .iter()
+            .map(|o| c.once_look(tool, &o.look))
+            .collect(),
+    };
     let outputs = c.with_tool_scope(tool, ids, |c| {
         for line in &tool.body {
             if let Some(property) = super::saved::parse(line) {
@@ -637,18 +647,26 @@ fn expand(c: &mut Construction, tool: &Tool, ids: &[Id]) -> Result<Vec<Id>, Stri
         }
         tool.outputs
             .iter()
-            .map(|output| {
+            .enumerate()
+            .map(|(k, output)| {
                 let id = c.id(&output.label).filter(|id| id.index() >= first);
                 let id = id.ok_or_else(|| {
                     let label = &output.label;
                     format!("the tool `{}` makes no object `{label}`", tool.command)
                 })?;
                 let id = typed(c, &output.type_name, id)?;
-                c.look_of_tool_output(id, &output.look);
+                if tool.copy_captions {
+                    c.look_of_tool_output(id, &output.look);
+                } else {
+                    c.set_once_look(id, once.get_mut(k).and_then(Option::take));
+                }
                 Ok(id)
             })
             .collect::<Result<Vec<_>, String>>()
     })?;
+    if !tool.copy_captions {
+        c.note_tool_run(tool, first, depth, [ids, &outputs]);
+    }
     for &id in &outputs {
         let style = c.drawing_style(id);
         if style.layer != layer {

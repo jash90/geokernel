@@ -114,6 +114,8 @@ pub struct Workbench {
     /// What the window keeps beside the document.
     window: crate::window::Session,
     preferred_toolbars: Arc<geo_import::toolbar::Toolbars>,
+    /// The custom tools a new document starts with: a `.ggt` file.
+    preferred_tools: Arc<Vec<u8>>,
     /// How the algebra rows write their numbers.
     rows_format: crate::describe::Format,
     /// The rows the algebra view shows, when they are not all of them in
@@ -468,8 +470,10 @@ impl Workbench {
         // it does not skip the labels of its points.
         let line = self.outside_tool_use(|w| {
             let line = w.with_label(line);
-            w.exec_lines(std::slice::from_ref(&line), false)
-                .map(|()| line)
+            match w.exec_lines(std::slice::from_ref(&line), false) {
+                Ok(()) => Ok(line),
+                Err(error) => w.redefine_by_replay(&line, error).map(|()| line),
+            }
         })?;
         if !line.is_empty() {
             self.history.push(input.trim());
@@ -725,6 +729,10 @@ impl Workbench {
             self.construction.take_hidden_requests();
             // Only lines that succeeded go into the log: a failed one would
             // fail again on every replay.
+            // A statistic of a freehand function keeps the samples of
+            // this moment, in the log and in a saved file.
+            let line =
+                geo_kernel::script::frozen_freehand_line(&self.construction, &line).unwrap_or(line);
             match exec_definition(&mut self.construction, &line) {
                 Ok(first) => {
                     let added = self.construction.len() > before;
@@ -1020,6 +1028,44 @@ impl Workbench {
             None => Ok(()),
         })
         .is_ok()
+    }
+
+    /// A new definition of an object the kernel cannot replace in place
+    /// (the output of a command or of a tool): the journal with the line in
+    /// the place of the entry that made the object, replayed as one undo
+    /// step, as `Construction.replace` builds the construction again. Any
+    /// other refusal, or a line that cannot take that place, keeps `error`.
+    fn redefine_by_replay(&mut self, line: &str, error: String) -> Result<(), String> {
+        const IN_PLACE: [&str; 3] = [
+            "cannot be replaced in place",
+            "cannot be installed in place",
+            "a tool made other objects with it",
+        ];
+        if !IN_PLACE.iter().any(|refusal| error.contains(refusal)) {
+            return Err(error);
+        }
+        let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
+            return Err(error);
+        };
+        let label = self.construction.label(target).to_owned();
+        let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
+            .unwrap_or(line.into());
+        let snapshot = self.copy(&self.log);
+        let Some(next) = snapshot.replaced(&label, &line) else {
+            return Err(error);
+        };
+        let group = self.begin_event_group();
+        let before = self.state(snapshot);
+        if self.restore(next).is_err() {
+            self.abandon_group(group);
+            return Err(error);
+        }
+        self.note_change_with(|_| before);
+        if self.construction.id(&label).is_some() {
+            self.fire_update_labels(&[label]);
+        }
+        self.end_group(group);
+        Ok(())
     }
 
     fn delete_label(&mut self, label: &str) -> bool {

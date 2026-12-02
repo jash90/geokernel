@@ -226,6 +226,7 @@ pub(crate) mod special;
 pub(crate) use parse::{Parsed, MAX_DEPTH};
 mod types;
 mod wide;
+pub(crate) mod wrap;
 
 use crate::algo::intersect::Hint;
 use crate::algo::vector::VectorDef;

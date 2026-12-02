@@ -206,6 +206,54 @@ case("help-text", [tool("Helped", AB + ["C = Midpoint(A, B)"], ["A", "B"], ["C"]
 case("tool-image", [], ["t = ToolImage(-1)", "a = -1", "s = ToolImage(a, (1, 1))"], ("set", "a", 2),
      ("run", "ToolImage()"), ("run", "ToolImage(\"x\")"), ("run", "ToolImage(-1, 2)"), ("run", "ToolImage(-2)"))
 
+# Properties of the outputs, outputs in cells and the icons of tools as images.
+case("condition", [tool("Sty", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "SetConditionToShowObject(C, x(A) < 1)"], ["A", "B"], ["C"])], ["A = (0, 0)", "B = (4, 2)", "M = Sty(A, B)"], ("move", "A", 3, 3), ("run", "N = Sty(B, A)"), ("update",), ("reload",), save=True)
+case("condition-false", [tool("Sty", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "SetConditionToShowObject(C, x(A) > 1)"], ["A", "B"], ["C"])], ["A = (0, 0)", "B = (4, 2)", "M = Sty(A, B)"], ("move", "A", 3, 3), ("reload",))
+case("condition-of-number", [tool("Sty", ["a = 2", "D = (a, 1)", "SetConditionToShowObject(D, a > 1)"], ["a"], ["D"])], ["n = 0", "P = Sty(n)"], ("set", "n", 5), ("run", "Q = Sty(0)"))
+case("condition-of-output", [tool("Sty", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "c = x(C) > 1", "SetConditionToShowObject(C, c)"], ["A", "B"], ["C", "c"])], ["A = (0, 0)", "B = (4, 2)", "Sty(A, B)"], ("move", "B", -9, 0), ("reload",))
+case("condition-nested", [tool("Sty", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "SetConditionToShowObject(C, x(A) > 1)"], ["A", "B"], ["C"]), tool("Out", ["A = (0, 0)", "B = (4, 2)", "C = Sty(A, B)"], ["A", "B"], ["C"])], ["A = (0, 0)", "B = (4, 2)", "M = Out(A, B)"], ("reload",))
+case("dynamic-color", [tool("Sty", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "SetDynamicColor(C, x(B) / 8, 0.5, 1)"], ["A", "B"], ["C"])], ["A = (0, 0)", "B = (4, 2)", "M = Sty(A, B)"], ("move", "B", 8, 3), ("run", "N = Sty(A, (2, 2))"), ("reload",), save=True)
+case("dynamic-color-number", [tool("Sty", ["a = 2", "D = (a, 1)", "SetDynamicColor(D, a / 4, a / 8, 0, 1)"], ["a"], ["D"])], ["n = 1", "P = Sty(n)"], ("set", "n", 3), ("reload",))
+case("cell-output", [tool("Mid", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"], ["A", "B"], ["C"])], ["A1 = (0, 0)", "A2 = (4, 2)", "B1 = Mid(A1, A2)"], ("move", "A2", 6, 8), ("run", "C1 = B1 + (1, 1)"), ("reload",), save=True)
+case("cell-number", [tool("Plus", ["a = 2", "b = 3", "c = a + b"], ["a", "b"], ["c"])], ["A1 = 1", "A2 = 5", "B1 = Plus(A1, A2)"], ("set", "A2", 7), ("run", "C1 = Plus(B1, A1) + 1"), ("reload",), ("undo",))
+case("cell-outputs", [tool("Two", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "D = Midpoint(A, C)"], ["A", "B"], ["C", "D"])], ["A1 = (0, 0)", "A2 = (4, 2)", "B1 = Two(A1, A2)"], ("reload",))
+case("cell-outputs-taken", [tool("Two", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "D = Midpoint(A, C)"], ["A", "B"], ["C", "D"])], ["A1 = (0, 0)", "A2 = (4, 2)", "C1 = 7", "B1 = Two(A1, A2)"], ("reload",))
+case("cell-outputs-hidden", [tool("Two", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "D = Midpoint(A, C)"], ["A", "B"], ["C", "D"], hide=["D"])], ["A1 = (0, 0)", "A2 = (4, 2)", "B1 = Two(A1, A2)"])
+case("cell-list", [tool("Two", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)", "D = Midpoint(A, C)"], ["A", "B"], ["C", "D"])], ["A1 = (0, 0)", "A2 = (4, 2)", "{B1, C3} = Two(A1, A2)"])
+case("cell-again", [tool("Mid", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"], ["A", "B"], ["C"])], ["A1 = (0, 0)", "A2 = (4, 2)", "B1 = 7", "B1 = Mid(A1, A2)"], ("run", "B1 = Mid(A1, (8, 8))"), ("run", "B1 = 3"), ("undo",))
+case("cell-used", [tool("Plus", ["a = 2", "b = 3", "c = a + b"], ["a", "b"], ["c"])], ["A1 = 1", "B1 = 2", "D1 = B1 + 1", "B1 = Plus(A1, 5)"], ("reload",))
+case("cell-blank", [tool("Plus", ["a = 2", "b = 3", "c = a + b"], ["a", "b"], ["c"])], ["A1 = 1", "B1 = Plus(A1, A9)"], ("run", "A9 = 4"))
+case("cell-wrong", [tool("Mid", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"], ["A", "B"], ["C"])], ["A1 = 1", "B1 = Mid(A1, A1)"])
+case("cell-fixed", [tool("Mid", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"], ["A", "B"], ["C"])], ["A1 = (0, 0)", "A2 = (4, 2)", "B$1 = Mid($A$1, A2)"])
+case("tool-image-icon", [], ["A = (1, 2)", "B = (3, 4)", "ToolImage(2)"], ("run", "ToolImage(2, (1, 1))"), ("run", "q = ToolImage(10, A)"), ("run", "ToolImage(10, A, B)"), ("move", "B", 5, 2), ("run", "ToolImage(10.9, A, (9, 9))"), ("run", "ToolImage(999)"), ("run", "ToolImage(100001)"), ("run", "ToolImage(2, q)"), ("run", "ToolImage(2, A, B, A)"), save=True)
+case("tool-image-macro", [tool("Mid", ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"], ["A", "B"], ["C"])], ["ToolImage(100001)"])
+
+# A tool of 3.2 or older (`copyCaptions` false) with a condition to show and a
+# dynamic colour: `AlgoMacro` copies them when it makes the outputs.
+def old_tool(name, style):
+    point = lambda label, x, y: (
+        f'<expression label="{label}" exp="({x}, {y})" type="point"/>\n'
+        f'<element type="point" label="{label}">\n\t<show object="true" label="true"/>\n'
+        f'\t<coords x="{x}" y="{y}" z="1"/>\n</element>\n')
+    return {"name": name, "xml": (
+        f'<macro cmdName="{name}" toolName="{name}" toolHelp="" iconFile="" showInToolBar="true" '
+        f'copyCaptions="false">\n\t<macroInput a0="A" a1="B"/>\n\t<macroOutput a0="C"/>\n'
+        f'<construction title="" author="" date="">\n' + point("A", 0, 0) + point("B", 4, 2)
+        + '<command name="Midpoint">\n\t<input a0="A" a1="B"/>\n\t<output a0="C"/>\n</command>\n'
+        f'<element type="point" label="C">\n\t<show object="true" label="true"/>\n{style}'
+        '\t<coords x="2" y="1" z="1"/>\n</element>\n</construction>\n</macro>\n')}
+
+
+OLD_CONDITION = old_tool("Old", '\t<condition showObject="x(A) &lt; 1"/>\n')
+OLD_COLOR = old_tool("Old", '\t<objColor r="110" g="109" b="115" alpha="0" dynamicr="x(B) / 8" '
+                     'dynamicg="0.5" dynamicb="1" colorSpace="0"/>\n')
+case("old-condition", [OLD_CONDITION], AB + ["M = Old(A, B)"], ("move", "A", 3, 3),
+     ("run", "N = Old(B, A)"), ("move", "B", -2, 0), ("reload",), save=True)
+case("old-condition-false", [OLD_CONDITION], ["A = (2, 0)", "B = (4, 2)", "M = Old(A, B)"],
+     ("move", "A", -3, 3), ("reload",))
+case("old-dynamic-color", [OLD_COLOR], AB + ["M = Old(A, B)"], ("move", "B", 8, 3),
+     ("run", "N = Old(A, (2, 2))"), ("reload",), save=True)
+
 OUT = Path(__file__).parent / "macros" / "inputs.json"
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text(json.dumps(CASES, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

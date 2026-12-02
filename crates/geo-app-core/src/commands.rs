@@ -311,6 +311,7 @@ pub const NAMES: &[&str] = &[
     "TriangleCurve",
     "Trilinear",
     "TurningPoint",
+    "Type",
     "UnicodeToLetter",
     "UnicodeToText",
     "Union",
