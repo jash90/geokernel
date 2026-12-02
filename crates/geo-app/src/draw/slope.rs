@@ -10,22 +10,19 @@
 use geo_kernel::algo::measure::MeasureDef;
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 
-/// The attribute `key` of the last tag `name` the file saved for `id`.
+/// The attribute `key` of the last tag `name` of `id`: what the
+/// properties window set, else what the file saved.
 pub(super) fn saved_attr<'c>(
     c: &'c Construction,
     id: Id,
     name: &str,
     key: &str,
 ) -> Option<&'c str> {
-    let tags = c.appearance(id).saved_tags.as_ref()?;
-    let tag = tags.tags.iter().rev().find(|tag| tag.name == name)?;
-    tag.attributes
-        .iter()
-        .find(|[k, _]| k == key)
-        .map(|[_, value]| value.as_str())
+    geo_app_core::properties::file_tag(c, None, id, name, key)
 }
 
-/// `GeoNumeric.slopeTriangleSize`: 1 unless the file saved another.
+/// `GeoNumeric.slopeTriangleSize`: 1 unless the window or the file set
+/// another.
 pub(super) fn triangle_size(c: &Construction, id: Id) -> i32 {
     saved_attr(c, id, "slopeTriangleSize", "val")
         .and_then(|v| v.trim().parse().ok())

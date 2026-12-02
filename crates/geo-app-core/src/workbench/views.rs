@@ -191,12 +191,6 @@ impl Workbench {
         self.in_view(id, self.views.at)
     }
 
-    /// Whether the object belongs to the view the document is at, at the
-    /// step of the construction.
-    pub fn is_of_view(&self, id: Id) -> bool {
-        self.at_step(id) && self.in_view(id, self.views.at)
-    }
-
     /// Whether the dialog offers the field: the views of an object matter
     /// only where there are two.
     pub(crate) fn offers(&self, field: crate::properties::Field, ids: &[Id]) -> bool {
@@ -215,12 +209,14 @@ impl Workbench {
     /// `addView` and `removeView`; returns whether it changed.
     pub(super) fn put_in_view(&mut self, id: Id, view: ViewId, member: bool) -> bool {
         let label = self.construction.label(id).to_owned();
-        let now = self.log.views.get(&label) & view.bit() != 0;
-        if now == member {
+        let fresh = self.fresh_in_first_view.contains(&label);
+        let now = !fresh && self.log.views.get(&label) & view.bit() != 0;
+        if now == member && !fresh {
             return false;
         }
         self.note_change();
-        self.log.set_in_view(&label, view, member);
+        self.fresh_in_first_view.remove(&label);
+        self.log.set_in_view(&label, view, member, fresh);
         self.version += 1;
         true
     }
@@ -236,7 +232,8 @@ impl Workbench {
                 continue;
             }
             let label = self.construction.label(id).to_owned();
-            changed |= self.log.set_in_view(&label, view, member);
+            let fresh = self.fresh_in_first_view.remove(&label);
+            changed |= self.log.set_in_view(&label, view, member, fresh);
         }
         if changed {
             self.record_undo(before);
@@ -247,12 +244,16 @@ impl Workbench {
     /// A new object belongs to the view it was made in (the constructor of
     /// `GeoElement`).
     pub(super) fn put_new_objects_in_view(&mut self, from: usize) {
-        if self.views.active == ViewId::First {
-            return;
-        }
+        let first = self.views.active == ViewId::First;
         for id in self.construction.ids().skip(from) {
             let label = self.construction.label(id);
-            if !label.starts_with('\0') {
+            if label.starts_with('\0') {
+                continue;
+            }
+            if first {
+                self.fresh_in_first_view.insert(label.to_owned());
+            } else {
+                self.fresh_in_first_view.remove(label);
                 self.log.views.set(label, ViewId::Second.bit());
             }
         }

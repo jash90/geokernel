@@ -1,0 +1,62 @@
+{
+  "schema": 2,
+  "id": "saved-text-docrounding-004",
+  "script": [
+    "a = 3.14159",
+    "b = 2.5",
+    "c = 12345.678",
+    "d = -0.004",
+    "e = 0.125",
+    "s = 0.1 + 0.2",
+    "n = 123456789",
+    "p = pi",
+    "α = 30.12345°",
+    "A = (1.23456, -7.891)",
+    "L = {1.23456, 2.5, 100}",
+    "t = 0.000012345",
+    "m = 1234567890123",
+    "plain = \"a = \" + a + \", b = \" + b + \", c = \" + c + \", d = \" + d",
+    "exact = \"e = \" + e + \", s = \" + s",
+    "point = \"A = \" + A",
+    "list = \"L = \" + L",
+    "angle = \"α = \" + α",
+    "large = \"p = \" + p + \", n = \" + n",
+    "small = \"t = \" + t + \", m = \" + m",
+    "own = \"a = \" + a + \", t = \" + t",
+    "command = Text(a)",
+    "table = TableText({{a, b}, {c, d}})"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 7.777777 },
+    "b": { "type": "number", "defined": true, "value": 2.5 },
+    "c": { "type": "number", "defined": true, "value": 12345.678 },
+    "d": { "type": "number", "defined": true, "value": -0.004 },
+    "e": { "type": "number", "defined": true, "value": 0.125 },
+    "s": { "type": "number", "defined": true, "value": 0.3 },
+    "n": { "type": "number", "defined": true, "value": 1.23456789E8 },
+    "p": { "type": "number", "defined": true, "value": 3.141592653589793 },
+    "α": { "type": "angle", "defined": true, "value": 0.5257533845598859 },
+    "A": { "type": "point", "defined": true, "x": 1.23456, "y": -7.891 },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.23456 },
+        { "type": "number", "defined": true, "value": 2.5 },
+        { "type": "number", "defined": true, "value": 100.0 }
+      ]
+    },
+    "t": { "type": "number", "defined": true, "value": 1.2345E-5 },
+    "m": { "type": "number", "defined": true, "value": 1.234567890123E12 },
+    "plain": { "type": "text", "defined": true, "text": "a = 7.78, b = 2.50, c = 12300, d = -0.00400" },
+    "exact": { "type": "text", "defined": true, "text": "e = 0.125, s = 0.300" },
+    "point": { "type": "text", "defined": true, "text": "A = (1.23, -7.89)" },
+    "list": { "type": "text", "defined": true, "text": "L = {1.23, 2.50, 100}" },
+    "angle": { "type": "text", "defined": true, "text": "α = 30.1°" },
+    "large": { "type": "text", "defined": true, "text": "p = π, n = 123000000" },
+    "small": { "type": "text", "defined": true, "text": "t = 0.0000123, m = 1230000000000" },
+    "own": { "type": "text", "defined": true, "text": "a = 7.8, t = 0.000012" },
+    "command": { "type": "text", "defined": true, "text": "7.78" },
+    "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\textcolor{#1C1C1F}{7.78}&\\textcolor{#1C1C1F}{2.50} \\\\ \\textcolor{#1C1C1F}{12300}&\\textcolor{#1C1C1F}{-0.00400} \\\\ \\end{array}}" }
+  }
+}

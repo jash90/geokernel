@@ -97,6 +97,11 @@ pub struct Workbench {
     construction: Construction,
     cas: crate::cas::Table,
     log: Log,
+    /// The objects made in the first view since the document was opened or
+    /// undone, whose list of views the reference has not made yet
+    /// (`viewFlags` is null): putting them into a view or taking them out
+    /// starts from no view (`GeoElement.setVisibility`).
+    fresh_in_first_view: std::collections::BTreeSet<String>,
     boundary_outputs: BoundaryOutputs,
     file_settings: geo_import::Settings,
     file_import_losses: (usize, usize),
@@ -142,6 +147,7 @@ pub struct Workbench {
     undo: Undo<UndoState>,
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
+    show_hide: Option<show_hide::ShowHideUse>,
     tool_use: Option<ToolUse>,
     /// The journal before the rows that animation frames traced.
     trace_base: Option<Log>,
@@ -371,6 +377,11 @@ impl Workbench {
         self.rebuilds
     }
 
+    /// Counts the documents opened or replaced.
+    pub fn document_generation(&self) -> u64 {
+        self.document_generation
+    }
+
     /// Replaces the whole document. On error the document is unchanged.
     pub fn load_script(&mut self, src: &str) -> Result<(), String> {
         // A byte order mark (from a Windows editor) is not part of line 1.
@@ -386,6 +397,7 @@ impl Workbench {
     /// Makes `c` and `log` the whole document.
     fn replace(&mut self, c: Construction, log: Log) {
         self.document_generation += 1;
+        self.fresh_in_first_view.clear();
         self.boundary_outputs = log.boundary_outputs(&c);
         self.construction = c;
         self.cas = crate::cas::Table::default();
@@ -395,6 +407,7 @@ impl Workbench {
         self.file_settings = geo_import::Settings::default();
         self.file_import_losses = (0, 0);
         self.style_before = None;
+        self.show_hide = None;
         self.file_object_styles = Arc::default();
         self.file_slider_animation.clear();
         self.file_view = None;
@@ -1122,7 +1135,10 @@ impl Workbench {
     /// Whether `undo` does something: a step to go back to, or the pending
     /// points of a tool use to take away.
     pub fn can_undo(&self) -> bool {
-        self.style_before.is_some() || self.tool_use_pending() || self.undo.can_undo()
+        self.style_before.is_some()
+            || self.show_hide_pending()
+            || self.tool_use_pending()
+            || self.undo.can_undo()
     }
 
     pub fn can_redo(&self) -> bool {
@@ -1143,10 +1159,14 @@ impl Workbench {
     /// points away and is no real undo (`Kernel.undo` calls
     /// `restoreStateForModeStarting`).
     pub fn undo(&mut self) -> bool {
+        self.end_show_hide();
         self.finish_style_edits();
         if self.tool_use.is_some() {
             return self.cancel_tool_use();
         }
+        // the reference undoes by reading the file again: every object has
+        // its list of views
+        self.fresh_in_first_view.clear();
         let mut current = self.state(self.copy(&self.log));
         if let Some(base) = self.take_trace_base() {
             current.log = base;
@@ -1194,6 +1214,7 @@ impl Workbench {
             return false;
         }
         self.cancel_tool_use();
+        self.fresh_in_first_view.clear();
         let mut current = self.state(self.copy(&self.log));
         // As in `undo`: the way back over a view-only step is view-only.
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
@@ -1360,7 +1381,9 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return true;
         }
-        self.construction.available_at_step(id) && self.log.is_visible(&self.construction, id)
+        self.construction.available_at_step(id)
+            && (self.log.is_visible(&self.construction, id)
+                || self.shown_by_show_hide(self.construction.label(id)))
     }
 
     /// Shows or hides an object in the drawing, as one undo step.
@@ -1369,6 +1392,9 @@ impl Workbench {
             return;
         }
         let label = self.construction.label(id).to_owned();
+        if self.hide_shown(&label) {
+            return;
+        }
         let _ = self.outside_tool_use(|w| {
             // An object the open tool use placed went with it.
             if w.construction.id(&label).is_some() {
@@ -1379,24 +1405,6 @@ impl Workbench {
             }
             Ok(())
         });
-    }
-
-    /// Shows or hides an object with the show/hide tool: the changes of one
-    /// use of the tool are one undo step, recorded when the tool is left
-    /// (`EuclidianController.endOfMode` stores the undo info once).
-    pub(crate) fn toggle_visible_in_mode(&mut self, id: Id) {
-        if id.index() >= self.construction.len() {
-            return;
-        }
-        if self.style_before.is_none() {
-            self.style_before = Some(self.state(self.copy(&self.log)));
-            self.undo.clear_redo();
-        }
-        let label = self.construction.label(id).to_owned();
-        if !self.log.hidden.remove(&label) {
-            self.log.hidden.insert(label);
-        }
-        self.version += 1;
     }
 
     pub fn toggle_label(&mut self, id: Id) {
@@ -1448,6 +1456,7 @@ impl Workbench {
     }
 
     fn record_undo(&mut self, mut before: UndoState) {
+        self.show_hide_before_step();
         self.finish_style_edits();
         if self.in_script_group && self.gesture.as_ref().is_none_or(|g| g.committed) {
             // The group of a script records its one step when it ends, and
@@ -1930,6 +1939,7 @@ mod protocol;
 mod rows;
 mod script;
 mod sheet;
+mod show_hide;
 pub use script::get_time::set_local_offset;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
 #[cfg(test)]
@@ -1941,4 +1951,6 @@ mod trace;
 mod trace_tests;
 mod vector_polygon;
 mod views;
+#[cfg(test)]
+mod views_tests;
 mod window;

@@ -214,6 +214,15 @@ pub struct TextOverrides<P = Id> {
     pub rounding: Option<super::control::NumberRounding>,
 }
 
+/// How the numbers of a text print: with its own rounding (the template
+/// `printDecimals` or `printFigures`, scientific past 20 digits), or with the
+/// document's (the kernel's formats, scientific past 16).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TextRounding {
+    pub(crate) rounding: super::control::NumberRounding,
+    pub(crate) own: bool,
+}
+
 impl<P> Default for TextOverrides<P> {
     fn default() -> Self {
         Self {
@@ -523,6 +532,30 @@ impl Construction {
             .or_else(|| self.text_presentations.get(&id)?.rounding)
     }
 
+    /// The rounding the numbers of the text `id` print with: its own, else
+    /// the document's (`StringTemplate.defaultTemplate` takes the kernel's
+    /// `nf` and `sf`). `None` is the document's default of two places.
+    pub(crate) fn text_number_rounding(&self, id: Id) -> Option<TextRounding> {
+        match self.text_rounding(id) {
+            Some(rounding) => Some(TextRounding {
+                rounding,
+                own: true,
+            }),
+            None => self.document_text_rounding(),
+        }
+    }
+
+    /// The document's rounding of the numbers of a text without its own,
+    /// unless it is the default of two places.
+    pub(crate) fn document_text_rounding(&self) -> Option<TextRounding> {
+        (self.number_rounding != super::control::NumberRounding::default()).then_some(
+            TextRounding {
+                rounding: self.number_rounding,
+                own: false,
+            },
+        )
+    }
+
     fn is_text(&self, id: Id) -> bool {
         self.defs
             .get(id.0)
@@ -530,7 +563,7 @@ impl Construction {
     }
 
     /// Prints a text again after its rounding changed.
-    pub(super) fn refresh_text_rounding(&mut self, id: Id) {
+    pub(crate) fn refresh_text_rounding(&mut self, id: Id) {
         if self.is_text(id)
             && matches!(self.def(id), super::Def::Expr(def) if self.update_expr(id.0, def))
         {

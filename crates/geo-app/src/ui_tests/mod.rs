@@ -1830,23 +1830,99 @@ fn label_tool_toggles_hits_and_groups_changes_until_mode_exit() {
 
 #[test]
 fn show_hide_tool_groups_its_changes_until_mode_exit() {
-    let mut h = harness("A = (2, 1)\nB = (4, 1)");
+    let mut h = harness("A = (2, 1)\nB = (4, 1)\nC = (6, 1)\nD = (8, 1)\na = 5");
+    let id = |app: &App, label| app.wb.construction().id(label).unwrap();
+    let visible = |app: &App, label| app.wb.is_visible(id(app, label));
+    for label in ["C", "D", "a"] {
+        let hidden = id(h.state(), label);
+        h.state_mut().wb.toggle_visible(hidden);
+    }
+    let steps = h.state().wb.undo_depth().0;
     h.state_mut().select_tool(Tool::ShowHide);
+    // `initNewMode` shows and selects the hidden objects, but for the
+    // independent numbers, which would become sliders.
+    assert!(visible(h.state(), "C") && visible(h.state(), "D"));
+    assert!(!visible(h.state(), "a"));
+    // A click selects a shown object and deselects a selected one; the
+    // objects stay drawn while the tool is active.
     click(&mut h, world(2.0, 1.0));
     click(&mut h, world(4.0, 1.0));
-    let visible = |app: &App, label| {
+    click(&mut h, world(6.0, 1.0));
+    for label in ["A", "B", "C", "D"] {
+        assert!(visible(h.state(), label), "{label}");
+    }
+    let marked: Vec<String> = {
+        let app = h.state();
         let c = app.wb.construction();
-        app.wb.is_visible(c.id(label).unwrap())
+        app.wb
+            .marked_to_hide()
+            .map(|id| c.label(id).to_owned())
+            .collect()
     };
-    assert!(!visible(h.state(), "A"));
-    assert!(!visible(h.state(), "B"));
-    // `endOfMode` stores the undo info once, when the tool is left.
-    assert_eq!(h.state().wb.undo_depth().0, 0);
+    assert_eq!(marked, ["A", "B", "D"]);
+    // `endOfMode` hides the selection and stores the undo info once.
+    assert_eq!(h.state().wb.undo_depth().0, steps);
     h.state_mut().select_tool(Tool::Move);
-    assert_eq!(h.state().wb.undo_depth().0, 1);
+    assert_eq!(h.state().wb.undo_depth().0, steps + 1);
+    for (label, shown) in [
+        ("A", false),
+        ("B", false),
+        ("C", true),
+        ("D", false),
+        ("a", false),
+    ] {
+        assert_eq!(visible(h.state(), label), shown, "{label}");
+    }
+    assert!(h.state_mut().undo());
+    for (label, shown) in [
+        ("A", true),
+        ("B", true),
+        ("C", false),
+        ("D", false),
+        ("a", false),
+    ] {
+        assert_eq!(visible(h.state(), label), shown, "{label}");
+    }
+    // A use with no click stores nothing and leaves the hidden objects hidden.
+    h.state_mut().select_tool(Tool::ShowHide);
+    h.state_mut().select_tool(Tool::Move);
+    assert_eq!(h.state().wb.undo_depth().0, steps);
+    assert!(!visible(h.state(), "C"));
+    // The selection of the move tool changes its visibility on the way in.
+    let b = id(h.state(), "B");
+    h.state_mut().select_only(Some(b));
+    h.state_mut().select_tool(Tool::ShowHide);
+    assert_eq!(h.state().wb.selected, None);
+    assert!(visible(h.state(), "B"));
+    h.state_mut().select_tool(Tool::Move);
+    assert!(!visible(h.state(), "B"));
+}
+
+#[test]
+fn a_step_made_while_show_hide_is_active_is_undone_on_its_own() {
+    let mut h = harness("A = (2, 1)\nB = (4, 1)\nD = (8, 1)");
+    let id = |app: &App, label| app.wb.construction().id(label);
+    let visible = |app: &App, label| app.wb.is_visible(id(app, label).unwrap());
+    let d = id(h.state(), "D").unwrap();
+    h.state_mut().wb.toggle_visible(d);
+    let steps = h.state().wb.undo_depth().0;
+    h.state_mut().select_tool(Tool::ShowHide);
+    click(&mut h, world(2.0, 1.0));
+    h.state_mut().wb.run_line("C = (5, 5)").unwrap();
+    // D, which the tool shows, is hidden from the algebra view: it stays
+    // hidden and leaves the tool's selection.
+    h.state_mut().wb.toggle_visible(d);
+    assert!(!visible(h.state(), "D"));
+    h.state_mut().select_tool(Tool::Move);
+    assert_eq!(h.state().wb.undo_depth().0, steps + 2);
+    assert!(!visible(h.state(), "A") && !visible(h.state(), "D"));
+    // The tool's step is the last one: it shows A again and keeps C.
     assert!(h.state_mut().undo());
     assert!(visible(h.state(), "A"));
-    assert!(visible(h.state(), "B"));
+    assert!(id(h.state(), "C").is_some());
+    assert!(h.state_mut().undo());
+    assert!(id(h.state(), "C").is_none());
+    assert!(!visible(h.state(), "D"));
 }
 
 #[test]

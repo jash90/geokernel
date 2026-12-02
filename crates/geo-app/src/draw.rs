@@ -66,7 +66,7 @@ pub(crate) mod appearance;
 mod arrows;
 pub(crate) mod charts;
 mod dash;
-mod dropdown;
+pub(crate) mod dropdown;
 mod fill;
 mod fill_image;
 mod hatch;
@@ -108,7 +108,8 @@ pub struct Scene<'a> {
     pub label_rects: Option<&'a RefCell<Vec<(Id, geom::Rect)>>>,
     /// The bodies of visible texts, in canvas coordinates for picking.
     pub text_rects: Option<&'a RefCell<Vec<(Id, geom::Rect)>>>,
-    /// Visible InputBox widget positions in window coordinates.
+    /// Visible InputBox and drop-down list widget positions in window
+    /// coordinates.
     pub input_box_rects: Option<&'a RefCell<Vec<(Id, geom::Rect)>>>,
 }
 
@@ -1337,7 +1338,12 @@ fn paint_layer<'c>(
                 base_font: label_font(),
                 label: label.as_deref(),
             };
-            dropdown::paint(painter, c, id, &frame);
+            // the box takes the clicks that open the list
+            if let Some(bounds) = dropdown::paint(painter, c, id, &frame) {
+                if let Some(rects) = scene.input_box_rects.filter(|_| rect.intersects(bounds)) {
+                    rects.borrow_mut().push((id, bounds.core()));
+                }
+            }
         } else if let Value::List { .. } = value {
             use std::ops::ControlFlow;
             if let Some(list) = c.elements(id).filter(|_| *list_items_left > 0) {

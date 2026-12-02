@@ -2528,7 +2528,7 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
             c,
             entry(c, d),
             c.text_latex_override(id),
-            c.text_rounding(id),
+            c.text_number_rounding(id),
         );
         let e = &mut c.exprs.entries[d.index as usize];
         e.nested_transforms.extend(transforms);

@@ -218,3 +218,84 @@ fn the_canvas_draws_the_drop_down_face_and_segment_ends_the_window_sets() {
         assert_ne!(shapes(&wb), before, "{label} {field:?} = {value}");
     }
 }
+
+/// `DrawSlope` takes the size the window sets (`SlopeTriangleSizeModel`),
+/// over the one the file saved.
+#[test]
+fn a_slope_draws_its_triangle_of_the_size_the_window_sets() {
+    // `m = 0.5` at (1, 1) with a triangle of size 2
+    let mut wb = load(include_bytes!(
+        "../../../../golden/ggb/saved/saved-painting-002.xml"
+    ));
+    edit(&mut wb, "m", Field::SlopeTriangleSize, "4");
+    let corners = [screen(1.0, 1.0), screen(5.0, 1.0), screen(5.0, 3.0)];
+    let shapes = frame(&wb);
+    assert!(
+        paths(&shapes)
+            .iter()
+            .any(|p| p.closed && p.points == corners),
+        "no triangle {corners:?}"
+    );
+}
+
+/// `ListAsComboModel`: the window turns a list into a drop-down list and
+/// the canvas draws its box with the selected element.
+#[test]
+fn a_list_the_window_shows_as_a_drop_down_list_is_drawn_as_one() {
+    let mut wb = crate::workbench::Workbench::default();
+    wb.run_line("L = {7, 8, 9}").unwrap();
+    let has = |wb: &crate::workbench::Workbench, text: &str| {
+        texts(&frame(wb)).iter().any(|(t, _)| t == text)
+    };
+    assert!(!has(&wb, "7"));
+    edit(&mut wb, "L", Field::ListAsCombo, "true");
+    assert!(has(&wb, "7"), "{:?}", texts(&frame(&wb)));
+    assert!(geo_app_core::widget::is_drop_down(
+        wb.construction(),
+        wb.construction().id("L").unwrap()
+    ));
+}
+
+/// `GeoElement.rename` renames the object itself, so a vector keeps its
+/// start point under the new name (`<startPoint exp=>` writes the current
+/// label): the window shows it, the canvas draws from it, and a saved and
+/// reopened file keeps it, whether the window or the file gave it.
+#[test]
+fn a_start_point_keeps_its_vector_after_a_rename() {
+    let mut edited = crate::workbench::Workbench::from_script("A = (1, 2)\nv = (2, 1)").unwrap();
+    edit(&mut edited, "v", Field::StartPoint, "A");
+    // a file that saved `<startPoint exp="A"/>`
+    let mut loaded = crate::workbench::Workbench::default();
+    loaded
+        .load_bytes(&edited.export_ggb(None).unwrap(), "start point")
+        .unwrap();
+    for (case, mut wb) in [("edited", edited), ("loaded", loaded)] {
+        wb.run_line("Rename(A, \"Q\")").unwrap();
+        let mut native = crate::workbench::Workbench::default();
+        assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        let mut archive = crate::workbench::Workbench::default();
+        archive
+            .load_bytes(&wb.export_ggb(None).unwrap(), "renamed")
+            .unwrap();
+        for (form, wb) in [("live", &wb), ("native", &native), ("archive", &archive)] {
+            let v = wb.construction().id("v").unwrap();
+            assert_eq!(
+                wb.property_value(v, Field::StartPoint),
+                "Q",
+                "{case} {form}"
+            );
+            let tips = vector_tips(wb);
+            assert!(
+                tips.iter().any(|&tip| near(tip, screen(3.0, 3.0))),
+                "{case} {form}: {tips:?}"
+            );
+        }
+        wb.undo();
+        let v = wb.construction().id("v").unwrap();
+        assert_eq!(
+            wb.property_value(v, Field::StartPoint),
+            "A",
+            "{case} undone"
+        );
+    }
+}

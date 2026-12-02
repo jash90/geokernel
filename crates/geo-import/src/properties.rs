@@ -116,6 +116,19 @@ impl Properties {
         self.tags.iter().any(|tag| tag.missing_start_point(c))
     }
 
+    /// Whether a saved start point names `label`.
+    pub fn names_start_point(&self, label: &str) -> bool {
+        self.tags.iter().any(|tag| {
+            tag.name == "startPoint"
+                && (tag
+                    .attributes
+                    .iter()
+                    .any(|(key, value)| matches!(*key, "exp" | "label") && value.contains(label))
+                    || matches!(tag.extra.as_deref(), Some(TagExtra::PointInputs(inputs))
+                    if inputs.iter().any(|(input, _)| input == label)))
+        })
+    }
+
     /// Makes a copy of an object refer to the copies of its anchors.
     pub fn rename_start_points(&mut self, new_name: impl Fn(&str) -> Option<String>) {
         for tag in self.tags.iter_mut().filter(|tag| tag.name == "startPoint") {

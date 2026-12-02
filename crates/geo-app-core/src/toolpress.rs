@@ -318,9 +318,9 @@ fn is_path(c: &geo_kernel::kernel::Construction, id: Id) -> bool {
 
 impl App {
     /// Whether the object `id` is drawn (and so can be hit); the show/hide
-    /// tool shows hidden objects too.
+    /// tool draws the hidden objects it shows.
     fn hittable(&self, id: Id) -> bool {
-        (self.tool.tool() == Tool::ShowHide && self.wb.is_of_view(id)) || self.wb.is_drawn(id)
+        self.wb.is_drawn(id)
     }
 
     /// What a new point made by a click at `pos` (in the area, `t` the view
@@ -1246,9 +1246,9 @@ impl App {
         hits
     }
 
-    /// The move tool's Alt selection rectangle (`processSelectionRectangle`,
-    /// its default branch): selects what lies inside, and puts the labels as
-    /// a list into the input row (`replaceInputSelection(" {A, B} ")`).
+    /// The move tool's selection rectangle (`processSelectionRectangle`,
+    /// its default branch): selects what lies inside, and with Alt puts the
+    /// labels as a list into the input row (`replaceInputSelection(" {A, B} ")`).
     pub fn move_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
         let mut ids = self.enclosed(t, selection);
         ids.retain(|&id| self.wb.selection_allowed(id));
@@ -1257,6 +1257,9 @@ impl App {
             return;
         }
         self.kept_rectangle = Some((*t, *selection));
+        if !self.press_alt {
+            return;
+        }
         let c = self.wb.construction();
         let labels: Vec<&str> = ids.iter().map(|&id| c.label(id)).collect();
         let list = format!("{{{}}}", labels.join(", "));

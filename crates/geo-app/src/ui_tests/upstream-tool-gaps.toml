@@ -12,12 +12,6 @@ id = "rotateByAngleToolObjectToExistingPoint"
 category = "kernel"
 reason = "the tool rotates the polygon as upstream does and names no image sides, but the sides f, g, h of a polygon with unnamed vertices print their definition as the polygon's (`Polygon((1,-1),(2,-2),(1,-2))`) where upstream prints `Segment((1,-1),(2,-2),t1)`"
 
-
-[[gap]]
-id = "fitLineForPointsSelectedBeforeModeChange"
-category = "selection"
-reason = "upstream right-drags a selection rectangle in the move mode, which selects the three points, then switches to the fit line mode, which takes the rectangle still drawn as its input (usesSelectionRectangleAsInput); the window's move tool takes a selection rectangle with Alt only (a right drag pans the view), so no rectangle is left for the fit line mode and no line is made; a tool chosen after an Alt rectangle takes what it encloses (a_transformation_chosen_after_the_alt_rectangle_takes_what_it_encloses)"
-
 [[missing]]
 method = "EuclidianControllerTest.penTool"
 tool = "pen"

@@ -9,6 +9,7 @@
 use crate::expr::eval::Ctx;
 use crate::expr::list::Slot;
 use crate::expr::Ty;
+use crate::kernel::text::TextRounding;
 use crate::{Kind, Value};
 use std::fmt::Write as _;
 
@@ -314,11 +315,11 @@ fn write_cell<const M: bool>(
     let shown = slot.shown();
     if matches!(justification, '.' | 'a') {
         if matches!(shown, Value::Number(_)) {
-            value = super::format_value(shown);
+            value = super::format_value_in(shown, ctx.text_rounding);
         }
         value = pad_decimal(&value, justification == '.', "");
     } else if let (Value::Number(n), '%' | 'p') = (shown, justification) {
-        let percent = super::format_value(Value::Number(n * 100.0));
+        let percent = super::format_value_in(Value::Number(n * 100.0), ctx.text_rounding);
         value = pad_decimal(&percent, justification == '%', "%");
     }
     if options.decimal_comma {
@@ -422,16 +423,16 @@ fn slot_tex<const M: bool>(ctx: &Ctx<'_, M>, slot: &Slot, out: &mut String) -> O
     } else {
         let shown = slot.shown();
         if let (Value::Number(v), Kind::Angle) = (shown, slot.kind) {
-            out.push_str(&super::format_angle(v));
+            out.push_str(&super::format_angle_in(v, ctx.text_rounding));
         } else {
-            out.push_str(&value_tex(shown));
+            out.push_str(&value_tex(shown, ctx.text_rounding));
         }
     }
     (out.len() <= super::MAX_TEXT_BYTES).then_some(())
 }
 
-fn value_tex(value: Value) -> String {
-    let number = |v| super::format_value(Value::Number(v));
+fn value_tex(value: Value, rounding: Option<TextRounding>) -> String {
+    let number = |v| super::format_value_in(Value::Number(v), rounding);
     match value {
         Value::Number(v) if v == std::f64::consts::PI => "\\pi ".into(),
         Value::Point { x, y } => format!("\\left({},\\;{} \\right)", number(x), number(y)),
@@ -440,6 +441,6 @@ fn value_tex(value: Value) -> String {
             number(x),
             number(y)
         ),
-        _ => super::format_value(value),
+        _ => super::format_value_in(value, rounding),
     }
 }

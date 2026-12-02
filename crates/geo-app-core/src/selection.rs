@@ -81,7 +81,10 @@ impl App {
             .iter()
             .filter_map(|label| c.id(label));
         ids.extend(others.filter(|&id| id.index() < c.len() && Some(id) != self.wb.selected));
+        // what the show/hide tool hides when it is left
+        ids.extend(self.wb.marked_to_hide());
         ids.sort_unstable();
+        ids.dedup();
     }
 
     /// The labels of the selected objects, the one selected last at the end.

@@ -58,3 +58,26 @@ fn a_text_keeps_its_saved_rounding_after_a_rename_and_in_a_pasted_copy() {
         .expect("a pasted text");
     assert_eq!(text(&w, copy), "a = 3.1416, b = 2.5, c = 12345.678");
 }
+
+/// Options > Rounding prints again the texts without a rounding of their
+/// own, as one undo step, and the file keeps it.
+#[test]
+fn the_rounding_of_the_document_prints_the_texts_without_their_own() {
+    use crate::options::Opt;
+    let mut w = Workbench::default();
+    w.load_bytes(SAVED.as_bytes(), "saved").unwrap();
+    // 0 places
+    w.set_option(Opt::Rounding, "0").unwrap();
+    assert_eq!(text(&w, "plain"), "a = 3");
+    assert_eq!(text(&w, "point"), "A = (1.235, -7.891)");
+    assert_eq!(text(&w, "places4"), "a = 3.1416, b = 2.5, c = 12345.678");
+    // 5 figures
+    w.set_option(Opt::Rounding, "10").unwrap();
+    assert_eq!(text(&w, "plain"), "a = 3.1416");
+    assert!(w.undo());
+    assert_eq!(text(&w, "plain"), "a = 3");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "archive").unwrap();
+    assert_eq!(text(&reopened, "plain"), "a = 3");
+}

@@ -288,7 +288,7 @@ fn a_point_picked_first_is_the_center_of_the_rotation() {
         &["K", "p"],
         "p'",
         Kind::Polygon,
-        "Rotate(p, α, K)",
+        "Rotate(p, 45°, K)",
     );
 }
 
@@ -385,7 +385,7 @@ fn transformations_take_images() {
         &["pic", "K"],
         "pic'",
         Kind::Image,
-        "Rotate(pic, α, K)",
+        "Rotate(pic, 45°, K)",
     );
     makes(
         &scene,
@@ -393,7 +393,7 @@ fn transformations_take_images() {
         &["pic", "K"],
         "pic'",
         Kind::Image,
-        "Dilate(pic, c, K)",
+        "Dilate(pic, 2, K)",
     );
 }
 
@@ -424,7 +424,7 @@ fn transformations_take_curves_and_implicit_curves() {
         &["cu", "K"],
         "cu'",
         Kind::Curve,
-        "Rotate(cu, α, K)",
+        "Rotate(cu, 45°, K)",
     );
     makes(
         &scene,
@@ -432,7 +432,7 @@ fn transformations_take_curves_and_implicit_curves() {
         &["cu", "K"],
         "cu'",
         Kind::Curve,
-        "Dilate(cu, c, K)",
+        "Dilate(cu, 2, K)",
     );
     makes(
         &scene,
@@ -440,7 +440,7 @@ fn transformations_take_curves_and_implicit_curves() {
         &["m", "K"],
         "m'",
         Kind::ImplicitCurve,
-        "Rotate(m, α, K)",
+        "Rotate(m, 45°, K)",
     );
     makes(
         &scene,
@@ -448,6 +448,6 @@ fn transformations_take_curves_and_implicit_curves() {
         &["m", "K"],
         "m'",
         Kind::ImplicitCurve,
-        "Dilate(m, c, K)",
+        "Dilate(m, 2, K)",
     );
 }

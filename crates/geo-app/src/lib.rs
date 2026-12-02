@@ -16,6 +16,7 @@ pub mod cli;
 mod curves;
 mod custom_icons;
 mod draw;
+mod drop_down;
 mod files;
 mod floating;
 mod geom;

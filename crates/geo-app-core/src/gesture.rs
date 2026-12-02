@@ -71,7 +71,10 @@ const FINGERS: usize = 4;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
     Primary,
-    /// The secondary or middle button: it can pan but never taps.
+    /// The secondary button: its drag is the tool's to decide, as the
+    /// primary's, but it never taps (`isRightClick`).
+    Secondary,
+    /// The middle button: it can pan but never taps.
     Other,
 }
 
@@ -711,7 +714,7 @@ impl Gesture {
         let mut mode = self.ended.take().or(self.mode);
         if let Some((origin, button, held)) = undecided {
             let g = match button {
-                Button::Primary => grab(origin),
+                Button::Primary | Button::Secondary => grab(origin),
                 Button::Other => Grab::Pan,
             };
             mode = Some(g.into());

@@ -20,7 +20,7 @@ use std::ops::Range;
 use crate::expr::eval::{Ctx, Val};
 use crate::expr::parse::Parser;
 use crate::expr::{types, Elem, Node, Ty, NONE};
-use crate::kernel::control::NumberRounding;
+use crate::kernel::text::TextRounding;
 use crate::kernel::text::{TextPosition, TextPresentation};
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 
@@ -470,12 +470,8 @@ impl<const M: bool> Ctx<'_, M> {
     }
 }
 
-pub(super) fn format_angle(value: f64) -> String {
-    format_angle_in(value, None)
-}
-
 /// An angle in degrees, with the rounding of the text when it has one.
-pub(super) fn format_angle_in(value: f64, rounding: Option<NumberRounding>) -> String {
+pub(super) fn format_angle_in(value: f64, rounding: Option<TextRounding>) -> String {
     let degrees = value.to_degrees();
     let nearest = (degrees * 100_000.0).round();
     let degrees = if (degrees * 100_000.0 - nearest).abs() < 1e-7 {
@@ -541,14 +537,21 @@ pub(crate) fn superscript(s: &str) -> Option<String> {
         .collect()
 }
 
-fn format_coords(x: f64, y: f64) -> String {
-    format!("({}, {})", format_number(x), format_number(y))
+pub(super) fn format_value(value: Value) -> String {
+    format_value_in(value, None)
 }
 
-pub(super) fn format_value(value: Value) -> String {
+/// `format_value` with the rounding of a text.
+pub(super) fn format_value_in(value: Value, rounding: Option<TextRounding>) -> String {
+    let format = |v| match rounding {
+        Some(rounding) => rounding::number(v, false, rounding),
+        None => format_number(v),
+    };
     let number = match value {
         Value::Number(v) => v,
-        Value::Point { x, y } | Value::Vector { x, y } => return format_coords(x, y),
+        Value::Point { x, y } | Value::Vector { x, y } => {
+            return format!("({}, {})", format(x), format(y))
+        }
         Value::Bool(b) => return b.to_string(),
         Value::Segment { x1, y1, x2, y2 } => crate::algo::measure::segment_length(x1, y1, x2, y2),
         Value::Polygon { area, .. } => area.abs(),
@@ -557,7 +560,7 @@ pub(super) fn format_value(value: Value) -> String {
         Value::Sector { area, .. } => area,
         _ => f64::NAN,
     };
-    format_number(number)
+    format(number)
 }
 
 pub(in crate::expr) fn is_independent(c: &Construction, id: crate::Id) -> bool {

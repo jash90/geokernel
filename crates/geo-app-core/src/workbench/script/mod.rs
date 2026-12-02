@@ -348,6 +348,7 @@ impl Workbench {
                 if let Some(base) = self.take_trace_base() {
                     before.log = base;
                 }
+                self.show_hide_before_step();
                 self.undo.record(before);
             } else {
                 before.view_only = true;
@@ -924,9 +925,26 @@ impl Workbench {
         if let Some(animation) = self.file_slider_animation.remove(label) {
             self.file_slider_animation.insert(new.to_owned(), animation);
         }
+        if self.fresh_in_first_view.remove(label) {
+            self.fresh_in_first_view.insert(new.to_owned());
+        }
         let styles = std::sync::Arc::make_mut(&mut self.file_object_styles);
         if let Some(style) = styles.remove(label) {
             styles.insert(std::sync::Arc::from(new), style);
+        }
+        // a start point the file saved names the object by its new label
+        for style in styles.values_mut() {
+            if style
+                .preserved
+                .as_ref()
+                .is_some_and(|tags| tags.names_start_point(label))
+            {
+                if let Some(tags) = &mut std::sync::Arc::make_mut(style).preserved {
+                    tags.rename_start_points(|text| {
+                        Some(crate::scriptlog::rename_words(text, label, new))
+                    });
+                }
+            }
         }
         let styles = self.file_object_styles.clone();
         // a rename inside a drag keeps it: the drag is one undo step
