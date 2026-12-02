@@ -8,29 +8,20 @@
 # scenario and drop the entry.
 
 [[gap]]
-id = "rotateByAngleToolMultiplePointsToExistingPoint"
-category = "selection"
-reason = "upstream drag-selects two points in a box, then rotates both by 180deg around an existing point; the window has no box selection, so only one point rotates"
-
-[[gap]]
 id = "rotateByAngleToolMultiplePointsToNewPoint"
-category = "selection"
-reason = "upstream drag-selects two points and rotates them by 270deg around a new point; no box selection in the window"
+category = "dialog"
+reason = "both points are box-selected and rotated around the new point C, but upstream's headless dialog rotates clockwise (`DialogManagerNoGui.getClockwise()` is true), so its 270deg images are the window's counterclockwise 90deg ones"
 
 [[gap]]
 id = "rotateByAngleToolObjectToExistingPoint"
 category = "kernel"
-reason = "the tool rotates the polygon as upstream does, but the kernel's Rotate of a polygon whose vertices have no labels also labels the three image segments (i, j, k); upstream transforms such a polygon as one object (`Transform.transform` takes `transformPoly` only when all vertex labels are set), so its content ends at t1'"
+reason = "the tool rotates the polygon as upstream does and names no image sides, but the sides f, g, h of a polygon with unnamed vertices print their definition as the polygon's (`Polygon((1,-1),(2,-2),(1,-2))`) where upstream prints `Segment((1,-1),(2,-2),t1)`"
 
-[[gap]]
-id = "rotateByAngleToolMultipleObjectsToNewPoint"
-category = "selection"
-reason = "upstream drag-selects two circles and rotates them by 180deg around a new point; no box selection in the window"
 
 [[gap]]
 id = "fitLineForPointsSelectedBeforeModeChange"
 category = "selection"
-reason = "upstream right-drags a selection rectangle in the move mode, which selects the three points, then switches to the fit line mode, which takes the rectangle still drawn as its input (usesSelectionRectangleAsInput); the window's move tool has no selection rectangle (a right drag pans the view), and the rectangle exists for the fit line tool alone, so no line is made"
+reason = "upstream right-drags a selection rectangle in the move mode, which selects the three points, then switches to the fit line mode, which takes the rectangle still drawn as its input (usesSelectionRectangleAsInput); the window's move tool takes a selection rectangle with Alt only (a right drag pans the view), and a tool chosen afterwards does not take the selection as its input, so no line is made"
 
 [[missing]]
 method = "EuclidianControllerTest.penTool"

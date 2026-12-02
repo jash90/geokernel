@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"id": "linefunction-linear-001", "group": "linefunction", "script": ["A = (1, 2)", "a = 2", "b = 1", "f(x) = a x + b", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": -3.0, "y": 0.5}, {"action": "set_number", "label": "a", "value": 0.0}, {"action": "set_number", "label": "a", "value": -3.0}, {"action": "set_number", "label": "b", "value": 2.0}]},
+    {"id": "linefunction-linear-002", "group": "linefunction", "script": ["A = (1, 2)", "a = -0.5", "b = 3", "f(x) = a x + b", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": -3.0, "y": 0.5}, {"action": "set_number", "label": "a", "value": 0.0}, {"action": "set_number", "label": "a", "value": -3.0}, {"action": "set_number", "label": "b", "value": 2.0}]},
+    {"id": "linefunction-linear-003", "group": "linefunction", "script": ["A = (1, 2)", "a = 1", "b = 0", "f(x) = a x + b", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": -3.0, "y": 0.5}, {"action": "set_number", "label": "a", "value": 0.0}, {"action": "set_number", "label": "a", "value": -3.0}, {"action": "set_number", "label": "b", "value": 2.0}]},
+    {"id": "linefunction-linear-004", "group": "linefunction", "script": ["A = (2, -1)", "f(x) = 3 (x - 1) + x", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 0.0, "y": 0.0}]},
+    {"id": "linefunction-other-001", "group": "linefunction", "script": ["A = (1, 2)", "f(x) = x^2", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 4.0, "y": -1.0}]},
+    {"id": "linefunction-other-002", "group": "linefunction", "script": ["A = (1, 2)", "f(x) = 3", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 4.0, "y": -1.0}]},
+    {"id": "linefunction-other-003", "group": "linefunction", "script": ["A = (1, 2)", "f(x) = sin(x)", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 4.0, "y": -1.0}]},
+    {"id": "linefunction-other-004", "group": "linefunction", "script": ["A = (1, 2)", "f(x) = x^2 - x^2 + 2x", "g = Line(A, f)", "h = PerpendicularLine(A, f)"], "steps": [{"action": "initial"}, {"action": "move", "label": "A", "x": 4.0, "y": -1.0}]}
+  ]
+}

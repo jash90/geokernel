@@ -1852,6 +1852,10 @@ pub(super) fn add_transform(
         }
         _ => image_vertices(c, src).into_owned(),
     };
+    // `Transform.transform` names the sides only when every vertex of the
+    // source has a label (`isAllVertexLabelsSet`); otherwise the image is
+    // one object.
+    let named_sides = source.iter().all(|&v| !c.label(v).starts_with('\0'));
     let checkpoint = c.checkpoint();
     let result = (|| {
         let poly = c.add(name, def).map_err(|e| e.to_string())?;
@@ -1872,7 +1876,7 @@ pub(super) fn add_transform(
             let vertex = Def::Polygon(PolygonDef::ImageVertex { poly, source });
             image.push(c.add(&label, vertex).map_err(|e| e.to_string())?);
         }
-        if kind == Kind::Polygon {
+        if kind == Kind::Polygon && named_sides {
             plan_sides(c, &mut plan, &image, &image)?;
             if !plan.items.is_empty() {
                 plan.commit(c)?;

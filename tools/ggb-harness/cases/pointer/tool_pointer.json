@@ -1052,6 +1052,1417 @@
       "observe": [
         "A"
       ]
+    },
+    {
+      "name": "tool_tangents_point_conic",
+      "tool_mode": 13,
+      "initial_script": [
+        "K = (-1, 3)",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_tangents_line_conic",
+      "tool_mode": 13,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_tangents_circle_conic",
+      "tool_mode": 13,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_tangents_function_point",
+      "tool_mode": 13,
+      "initial_script": [
+        "q(x) = 0.1x^2 - 5",
+        "A = (-6, 4)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            -4.61
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -4.61
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_midpoint_center_of_conic",
+      "tool_mode": 19,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_midpoint_centroid_of_polygon",
+      "tool_mode": 19,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_midpoint_of_segment",
+      "tool_mode": 19,
+      "initial_script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "s = Segment(A, B)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            -0.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_polar_point_conic",
+      "tool_mode": 44,
+      "initial_script": [
+        "K = (-1, 3)",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_polar_conic_line",
+      "tool_mode": 44,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "b: y = -3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -3.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_polar_vector_circle",
+      "tool_mode": 44,
+      "initial_script": [
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)",
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_parallel_point_vector",
+      "tool_mode": 3,
+      "initial_script": [
+        "A = (-6, 4)",
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_perpendicular_vector_point",
+      "tool_mode": 4,
+      "initial_script": [
+        "A = (-6, 4)",
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_point_polygon",
+      "tool_mode": 29,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "K = (-1, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_point_new_point",
+      "tool_mode": 29,
+      "initial_script": [
+        "K = (-1, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_line_mirror_first",
+      "tool_mode": 30,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "b: y = -3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_line_point_first",
+      "tool_mode": 30,
+      "initial_script": [
+        "A = (-6, 4)",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_translate_circle_by_vector",
+      "tool_mode": 31,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)",
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_translate_polygon_by_two_points",
+      "tool_mode": 31,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "A = (-6, 4)",
+        "K = (-1, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 400,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 460,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_line_in_circle",
+      "tool_mode": 54,
+      "initial_script": [
+        "a: y = -2",
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_new_point_in_circle",
+      "tool_mode": 54,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_two_lines",
+      "tool_mode": 38,
+      "initial_script": [
+        "a: y = -2",
+        "b: y = -3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -3.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_conic_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "a: y = 1.5"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1.49
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            8,
+            1.49
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_click_on_crossing",
+      "tool_mode": 5,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "a: y = 1.5"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            4.74,
+            1.49
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            4.74,
+            1.49
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polynomial_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "q(x) = 0.5x^2 - 4",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polynomial_line_crossing",
+      "tool_mode": 5,
+      "initial_script": [
+        "q(x) = 0.5x^2 - 4",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            -2.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -2.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_two_polynomials",
+      "tool_mode": 5,
+      "initial_script": [
+        "q(x) = 0.5x^2 - 4",
+        "r(x) = -0.5x^2 + 4"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            -4.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            -4.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_function_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "g(x) = 4 / (x^2 + 1)",
+        "a: y = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            2.5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            2.5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polygon_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "a: y = 2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            1.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_segment_circle",
+      "tool_mode": 5,
+      "initial_script": [
+        "s = Segment((-6, 2), (-2, 2))",
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.5,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.5,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            2.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            2.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polyline_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "l = PolyLine((-6, -5), (-4, -3), (-2, -5))",
+        "b: y = -4"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -5.5,
+            -4.51
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -5.5,
+            -4.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            -4.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            -4.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_two_polygons",
+      "tool_mode": 5,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "r = Polygon((1, 2), (3, 2), (2, 0))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            2.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            2.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.39
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            0.39
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_function_conic",
+      "tool_mode": 5,
+      "initial_script": [
+        "h(x) = x - 2",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            7,
+            4.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            7,
+            4.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_curve_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "c = Curve(t, 0.25t^2 - 5, t, -6, 6)",
+        "b: y = -4"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            -1.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            -1.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            7,
+            -4.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            7,
+            -4.01
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_implicit_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "i: x^4 + y^4 = 16",
+        "a: y = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1.68,
+            1.67
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1.68,
+            1.67
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            0.99
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tool_circle_radius_by_drag",
+      "tool_mode": 34,
+      "initial_script": [
+        "A = (1, 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            0.99
+          ]
+        },
+        {
+          "t": 50,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            1.99
+          ]
+        },
+        {
+          "t": 100,
+          "type": "mouse_move",
+          "pos": [
+            3,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            4.99
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1321,6 +1321,24 @@ impl Workbench {
         });
     }
 
+    /// Shows or hides an object with the show/hide tool: the changes of one
+    /// use of the tool are one undo step, recorded when the tool is left
+    /// (`EuclidianController.endOfMode` stores the undo info once).
+    pub(crate) fn toggle_visible_in_mode(&mut self, id: Id) {
+        if id.index() >= self.construction.len() {
+            return;
+        }
+        if self.style_before.is_none() {
+            self.style_before = Some(self.state(self.copy(&self.log)));
+            self.undo.clear_redo();
+        }
+        let label = self.construction.label(id).to_owned();
+        if !self.log.hidden.remove(&label) {
+            self.log.hidden.insert(label);
+        }
+        self.version += 1;
+    }
+
     pub fn toggle_label(&mut self, id: Id) {
         self.toggle_label_in_mode(id);
         self.finish_style_edits();

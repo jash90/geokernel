@@ -561,10 +561,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // press on an axis rescales that axis instead of panning when the view
     // can be scaled there (`moveAxesPossible`): the view-move tool, or any
     // tool with Shift. The zoom in tool drags a rectangle out (`processZoomRectangle`);
-    // its zoom out kin has no rectangle. The create list tool and the fit
-    // line tool drag a selection rectangle out and take what it encloses
-    // at the release (`allowSelectionRectangle`); the fit line tool's
-    // starts only from empty space.
+    // its zoom out kin has no rectangle. The create list, fit line and
+    // relation tools drag a selection rectangle out and take what it
+    // encloses at the release (`allowSelectionRectangle`); the fit line and
+    // relation tools' start only from empty space.
     let shift = fed.pressed_mods.shift && !fed.pressed_mods.ctrl;
     let space = ui.input(|i| i.key_down(egui::Key::Space));
     let modifiers_pan = shift || space;
@@ -583,12 +583,28 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     }
     let mut fixed_checkbox = None;
+    // A press on one of several selected objects keeps them all selected and
+    // drags them together (`handleMovedElement(geo, selGeos.size() > 1)`).
+    let press_on_selection = |app: &App, pos: egui::Pos2| {
+        let (local, pt) = at_press(app, pos);
+        let ids = app.selected_ids();
+        ids.len() > 1
+            && app.label_at(local).is_none()
+            && matches!(target(app, &pt, local), Target::Object(id) if ids.contains(&id))
+    };
+    let earlier_multiple = app.press_multiple;
     if let (true, Some(pos)) = (move_tool, fed.owned) {
-        app.property_selection.clear();
+        app.press_multiple = !modifiers_pan && press_on_selection(app, pos);
+        app.press_alt = fed.pressed_mods.alt;
+        if !app.press_multiple {
+            app.property_selection.clear();
+        }
         let (local, pt) = at_press(app, pos);
         if app.label_at(local).is_none() {
             if let Target::Object(id) = target(app, &pt, local) {
-                app.select_only(Some(id));
+                if !app.press_multiple {
+                    app.select_only(Some(id));
+                }
                 if !modifiers_pan {
                     let c = app.wb.construction();
                     if c.kind(id) == Kind::Number {
@@ -717,6 +733,12 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
             let id = match target(app, &pt, (sx, sy)) {
                 Target::Object(id) => id,
+                // With Alt held, a drag on empty space draws a selection
+                // rectangle (`allowSelectionRectangle`).
+                Target::Nothing if app.press_alt => {
+                    rectangle = Some(Rectangle::selection((sx, sy)));
+                    return Grab::Rect;
+                }
                 Target::Nothing => return Grab::Pan,
                 Target::Inert => return Grab::Nothing,
             };
@@ -725,7 +747,14 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             let press = app
                 .snap(pt.xscale(), pt.yscale())
                 .capture(pt.screen_to_world(sx, sy), (0.0, 0.0));
-            grabbed = if c.kind(id) == Kind::Text {
+            let multiple = if fed.early_release.is_some() && fed.owned.is_some() {
+                earlier_multiple
+            } else {
+                app.press_multiple
+            };
+            grabbed = if multiple {
+                Some(Drag::selection(id, press))
+            } else if c.kind(id) == Kind::Text {
                 Drag::text(c, id, (sx, sy), press)
             } else if c.kind(id) == Kind::Boolean {
                 Drag::checkbox(c, id, (sx, sy))
@@ -758,7 +787,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 return Grab::Nothing;
             }
         }
-        if tool == Tool::FitLine {
+        if matches!(tool, Tool::FitLine | Tool::Relation) || app.tool.takes_selection_rectangle() {
             // The selection rectangle starts from empty space only; a drag
             // that begins on an object drags nothing (`view.getHits()
             // .isEmpty()` in `wrapMouseDraggedND`).
@@ -802,7 +831,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             if !matches!(drag.hold(), Hold::Slider) || !app.wb.gesture_open() {
                 app.wb.begin_gesture();
             }
-            if !matches!(drag.hold(), Hold::Label { .. }) {
+            if !matches!(drag.hold(), Hold::Label { .. } | Hold::Selection { .. }) {
                 app.select_only(Some(drag.id()));
             }
         }
@@ -830,6 +859,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
             Step::Translate { dx, dy } => {
                 let points = interact::free_input_points(app.wb.construction(), drag.id());
+                app.wb.translate(&points, (dx, dy));
+            }
+            Step::TranslateSelection { dx, dy } => {
+                let ids = app.selected_ids();
+                let points = interact::selection_points(app.wb.construction(), &ids);
                 app.wb.translate(&points, (dx, dy));
             }
             Step::Rotate { center, angle } => {
@@ -932,6 +966,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                             }
                         }
                         Tool::FitLine if dragged => app.fit_line_rectangle(&t, &selection),
+                        Tool::Relation if dragged => app.relation_rectangle(&t, &selection),
+                        Tool::Move if dragged => app.move_rectangle(&t, &selection),
+                        _ if dragged && app.tool.takes_selection_rectangle() => {
+                            app.transform_rectangle(&t, &selection)
+                        }
                         _ => {}
                     }
                 }
@@ -1013,6 +1052,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     } else {
                         Default::default()
                     };
+                    app.slider_integer = false;
+                    app.slider_width = "200".into();
+                    app.slider_fixed = false;
                     app.tool.begin_control(local);
                 }
             }
@@ -2258,6 +2300,16 @@ fn preview(
         let (sx, sy) = t.world_to_screen(x, y);
         rect.min + vec2(sx as f32, sy as f32)
     };
+    if let Some(p) = pointer.filter(|p| rect.contains(*p)) {
+        let local = ((p.x - rect.min.x) as f64, (p.y - rect.min.y) as f64);
+        let reach = hit::Reach::of(&app.metrics, false);
+        if let Some(center) = app.radius_drag_preview(local, &reach) {
+            let from = screen(center);
+            let stroke = Stroke::new(draw::CURVE_WIDTH, theme::CURVE);
+            painter.circle_stroke(from, (p - from).length(), stroke);
+            return;
+        }
+    }
     let picks = app.tool.picks();
     if picks.is_empty() {
         return;

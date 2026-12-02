@@ -390,6 +390,13 @@ fn hit_with_work(
             let (cx, cy) = pie.center;
             ((x - cx).hypot(y - cy) <= pie.radius).then_some(HitType::Filling)
         }
+        // `DrawParametricCurve.hit`: the drawn pieces near the pointer.
+        Value::Curve { .. } => {
+            let t = t + CURVE_STROKE / 2.0;
+            boundary(c.curve_any_piece(id, |a, b| {
+                segment_meets_square(to_screen(a.0, a.1), to_screen(b.0, b.1), p, t)
+            }))
+        }
         Value::Locus { .. } => {
             let locus = c.locus(id)?;
             let half = t + f64::from(c.drawing_style(id).line_thickness) * 0.25;

@@ -28,7 +28,8 @@ fn on(label: &str) -> (f64, f64) {
 }
 
 /// Clicks `on` the objects with `tool` in `script` and expects one new
-/// object `label` defined as `rhs`, made as one undo step.
+/// object `label` defined as `rhs`, made as one undo step (two when a
+/// transformation places a point).
 fn makes(script: &str, tool: Tool, clicks: &[&str], label: &str, kind: Kind, rhs: &str) {
     let mut h = harness(script);
     let before = labels(&h);
@@ -59,8 +60,17 @@ fn makes(script: &str, tool: Tool, clicks: &[&str], label: &str, kind: Kind, rhs
         "{tool:?}: {:?}",
         app.tool.picks()
     );
-    assert_eq!(app.wb.undo_depth(), (1, 0), "{tool:?}");
-    undo(&mut h);
+    // A point that a transformation places is an undo step of its own
+    // (`tool_reflect_point_new_point`).
+    let steps = if tool.is_transform() && clicks.contains(&"empty") {
+        2
+    } else {
+        1
+    };
+    assert_eq!(app.wb.undo_depth(), (steps, 0), "{tool:?}");
+    for _ in 0..steps {
+        undo(&mut h);
+    }
     assert_eq!(labels(&h), before, "{tool:?}: undo");
 }
 
@@ -111,7 +121,7 @@ fn tangents_to_conics_functions_and_from_a_line() {
         SCENE,
         Tool::Tangents,
         &["K", "e"],
-        "i_{1}",
+        "i",
         Kind::Line,
         "Tangent(K, e)",
     );
@@ -119,7 +129,7 @@ fn tangents_to_conics_functions_and_from_a_line() {
         SCENE,
         Tool::Tangents,
         &["e", "a"],
-        "i_{1}",
+        "i",
         Kind::Line,
         "Tangent(a, e)",
     );
@@ -127,7 +137,7 @@ fn tangents_to_conics_functions_and_from_a_line() {
         SCENE,
         Tool::Tangents,
         &["k", "e"],
-        "i_{1}",
+        "i",
         Kind::Line,
         "Tangent(k, e)",
     );
@@ -293,7 +303,7 @@ fn translation_by_a_vector_or_by_two_points() {
         &["p", "A", "K"],
         "p'",
         Kind::Polygon,
-        "Translate(p, Vector(A, K))",
+        "Translate(p, v)",
     );
     makes(
         SCENE,
@@ -301,6 +311,6 @@ fn translation_by_a_vector_or_by_two_points() {
         &["e", "A", "empty"],
         "e'",
         Kind::Conic,
-        "Translate(e, Vector(A, B))",
+        "Translate(e, v)",
     );
 }

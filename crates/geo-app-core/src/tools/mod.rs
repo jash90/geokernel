@@ -21,7 +21,7 @@ mod custom;
 pub mod freehand;
 mod recipe;
 
-pub(crate) use recipe::intersection_pair;
+pub(crate) use recipe::{cut_arg_rank, cut_of, cuts, cuts_single, intersection_pair};
 
 use crate::describe::exact;
 use crate::labels::{complex_label, next_label};
@@ -228,6 +228,22 @@ impl Tool {
         )
     }
 
+    /// The transformation tools: a point they place on empty space is an
+    /// undo step of its own, before the image, as in the reference
+    /// recordings (`tool_reflect_point_new_point`; a point placed by the
+    /// last click of a translation is a step of its own too).
+    pub fn is_transform(self) -> bool {
+        matches!(
+            self,
+            Tool::ReflectPoint
+                | Tool::ReflectLine
+                | Tool::ReflectCircle
+                | Tool::Rotate
+                | Tool::Translate
+                | Tool::Dilate
+        )
+    }
+
     /// Tools that act on the view or on whole objects instead of building
     /// something from picks.
     pub fn is_direct(self) -> bool {
@@ -308,6 +324,41 @@ pub struct NumberRequest {
     pub degrees: bool,
 }
 
+/// What the slider dialog sets (`SliderDialogD`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SliderOptions {
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+    /// The length of the track in pixels.
+    pub width: f64,
+    pub fixed: bool,
+    pub integer: bool,
+}
+
+impl SliderOptions {
+    /// The interval of an integer slider (`rbInteger`: 1 to 30 by 1).
+    pub const INTEGER: (f64, f64, f64) = (1.0, 30.0, 1.0);
+    /// The interval of a number slider (`GeoNumeric.DEFAULT_SLIDER_MIN`,
+    /// `_MAX`, `_INCREMENT`).
+    pub const NUMBER: (f64, f64, f64) = (-5.0, 5.0, 0.1);
+}
+
+impl Default for SliderOptions {
+    fn default() -> Self {
+        let (min, max, step) = Self::NUMBER;
+        Self {
+            min,
+            max,
+            step,
+            // `GeoNumeric.DEFAULT_SLIDER_WIDTH_PIXEL`; the default number is not fixed.
+            width: 200.0,
+            fixed: false,
+            integer: false,
+        }
+    }
+}
+
 /// What a click did.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outcome {
@@ -318,7 +369,7 @@ pub enum Outcome {
     /// Run these script lines as one change.
     Run(Vec<String>),
     /// Compare objects without changing the construction.
-    Relation([String; 2]),
+    Relation(Vec<String>),
     /// Copy an existing polygon using the current view's offset.
     RigidCopy(String),
     /// Build a vector polygon, positioning each vertex relative to the first.
@@ -425,6 +476,9 @@ pub fn creates_by_drag(tool: Tool) -> bool {
 pub struct ToolState {
     tool: Tool,
     picks: Vec<Pick>,
+    /// The other objects a transformation's selection rectangle chose; the
+    /// first one is the first pick (`processSelectionRectangleForTransformations`).
+    group: Vec<Pick>,
     /// Set while the dialog for the number is open.
     asking: Option<NumberRequest>,
     control_at: Option<(f64, f64)>,
@@ -439,6 +493,7 @@ impl ToolState {
         ToolState {
             tool,
             picks: Vec::new(),
+            group: Vec::new(),
             asking: None,
             control_at: None,
             text_anchor: None,
@@ -497,18 +552,50 @@ impl ToolState {
         step: f64,
         taken: impl Fn(&str) -> bool,
     ) -> Outcome {
+        self.finish_slider_with(
+            SliderOptions {
+                min,
+                max,
+                step,
+                ..SliderOptions::default()
+            },
+            taken,
+        )
+    }
+
+    /// The slider of the dialog (`SliderDialogD`): a number or an integer
+    /// (`rbInteger`: named `n`, `i`, `j`, ...), its interval and increment,
+    /// the width of its track in pixels and whether it is fixed.
+    pub fn finish_slider_with(
+        &mut self,
+        options: SliderOptions,
+        taken: impl Fn(&str) -> bool,
+    ) -> Outcome {
         use geo_kernel::kernel::control::SliderStyle;
         use geo_kernel::script::saved::Property;
 
+        let SliderOptions {
+            min,
+            max,
+            step,
+            width,
+            fixed,
+            integer,
+        } = options;
         if self.tool != Tool::Slider
             || !(min.is_finite() && max.is_finite() && min < max && step.is_finite() && step > 0.0)
+            || !(width.is_finite() && width > 0.0)
         {
             return Outcome::Ignored;
         }
         let Some(position) = self.control_at.take() else {
             return Outcome::Ignored;
         };
-        let label = next_label(Kind::Number, taken);
+        let label = if integer {
+            crate::labels::next_integer_label(taken)
+        } else {
+            next_label(Kind::Number, taken)
+        };
         let value = 1.0_f64.clamp(min, max);
         let definition = format!("{label} = $slider({value}, {min}, {max})");
         let style = Property::SliderStyle {
@@ -516,6 +603,8 @@ impl ToolState {
             style: SliderStyle {
                 position: Some(position),
                 step: Some(step),
+                width,
+                fixed,
                 ..SliderStyle::default()
             },
         };
@@ -680,6 +769,10 @@ impl ToolState {
             Tool::Image | Tool::MoveRotate => kind == Kind::Point,
             _ if self.asking.is_some() => false,
             _ if self.picked(label) => true,
+            // With a group, what the first pick was cannot change role: the
+            // next pick is the centre or the mirror.
+            Tool::Rotate if self.has_group() => kind == Kind::Point,
+            Tool::ReflectLine if self.has_group() => recipe::line_like(Some(kind)),
             Tool::Custom(_) => self.custom_accepts(kind),
             tool => recipe::accepts(tool, &self.kinds(), Some(kind)),
         }
@@ -714,9 +807,46 @@ impl ToolState {
         crate::text::hint(recipe::hint(self.tool, &self.kinds()))
     }
 
+    fn has_group(&self) -> bool {
+        !self.group.is_empty() && self.picks.len() == 1
+    }
+
+    /// Whether the transformation tool may take a selection rectangle now
+    /// (`allowSelectionRectangle`; the translation not once the first point
+    /// of its vector is picked).
+    pub fn takes_selection_rectangle(&self) -> bool {
+        match self.tool {
+            Tool::ReflectPoint
+            | Tool::ReflectLine
+            | Tool::ReflectCircle
+            | Tool::Rotate
+            | Tool::Dilate => self.asking.is_none(),
+            Tool::Translate => self.asking.is_none() && self.picks.len() < 2,
+            _ => false,
+        }
+    }
+
+    /// Whether the transformation tool takes an object of `kind` as the
+    /// object to transform (`TestGeo.TRANSFORMABLE`, `DILATEABLE`).
+    pub(crate) fn transforms(&self, kind: Kind) -> bool {
+        recipe::accepts(self.tool, &[], Some(kind))
+    }
+
+    /// Takes the transformable objects a selection rectangle chose: the
+    /// first is picked, the others are transformed with it.
+    pub(crate) fn set_group(&mut self, mut picks: Vec<Pick>) {
+        self.reset();
+        if picks.is_empty() {
+            return;
+        }
+        self.group = picks.split_off(1);
+        self.picks = picks;
+    }
+
     /// Forgets the picks (after an error, on Escape, or a cancelled dialog).
     pub fn reset(&mut self) {
         self.picks.clear();
+        self.group.clear();
         self.asking = None;
         self.control_at = None;
         self.text_anchor = None;
@@ -917,7 +1047,7 @@ impl ToolState {
     fn build(&mut self, number: Option<f64>, is_taken: &dyn Fn(&str) -> bool) -> Outcome {
         let picks = std::mem::take(&mut self.picks);
         if self.tool == Tool::Relation {
-            return Outcome::Relation([picks[0].label().to_owned(), picks[1].label().to_owned()]);
+            return Outcome::Relation(picks.iter().map(|p| p.label().to_owned()).collect());
         }
         if self.tool == Tool::VectorPolygon {
             return Outcome::VectorPolygon {
@@ -925,13 +1055,74 @@ impl ToolState {
                 copy_offset: 0.0,
             };
         }
-        let taken = |l: &str| is_taken(l) || picks.iter().any(|p| p.label() == l);
-        let lines = recipe::build(self.tool, &picks, number, &taken);
+        let group = std::mem::take(&mut self.group);
+        let taken = |l: &str| {
+            is_taken(l)
+                || picks.iter().any(|p| p.label() == l)
+                || group.iter().any(|p| p.label() == l)
+        };
+        let mut lines = recipe::build(self.tool, &picks, number, None, &taken);
+        if !group.is_empty() && !lines.is_empty() {
+            self.build_group(&mut lines, &picks, &group, number, &taken);
+        }
         if lines.is_empty() {
             // The point tool: the placed point was all it makes.
             Outcome::Pending
         } else {
             Outcome::Run(lines)
+        }
+    }
+
+    /// The results for the other objects of a selection rectangle, with
+    /// the rest of the picks of the first (`mirrorAtPoint`, `rotateByAngle`
+    /// and the others loop over the selected objects). The number and the
+    /// vector of two points that the first result made are shared, and an
+    /// object that is itself the mirror or the centre is skipped.
+    fn build_group(
+        &self,
+        lines: &mut Vec<String>,
+        picks: &[Pick],
+        group: &[Pick],
+        number: Option<f64>,
+        is_taken: &dyn Fn(&str) -> bool,
+    ) {
+        let first_label = |lines: &[String]| {
+            let (label, _) = lines.first()?.split_once(" = ")?;
+            Some(label.to_owned())
+        };
+        let mut shared_number = None;
+        let rest: Vec<Pick> = match self.tool {
+            Tool::Rotate | Tool::Dilate if number.is_some() => {
+                shared_number = first_label(lines);
+                picks[1..].to_vec()
+            }
+            Tool::Translate if picks.len() == 3 => match first_label(lines) {
+                Some(label) => vec![Pick::Object {
+                    label,
+                    kind: Kind::Vector,
+                }],
+                None => return,
+            },
+            _ => picks[1..].to_vec(),
+        };
+        for member in group {
+            if rest.iter().any(|p| p.label() == member.label()) {
+                continue;
+            }
+            let made: Vec<String> = lines
+                .iter()
+                .filter_map(|l| Some(l.split_once(" = ")?.0.to_owned()))
+                .collect();
+            let taken = |l: &str| is_taken(l) || made.iter().any(|m| m == l);
+            let mut member_picks = vec![member.clone()];
+            member_picks.extend(rest.iter().cloned());
+            lines.extend(recipe::build(
+                self.tool,
+                &member_picks,
+                number,
+                shared_number.as_deref(),
+                &taken,
+            ));
         }
     }
 

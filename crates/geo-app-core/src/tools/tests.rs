@@ -124,12 +124,23 @@ fn perpendicular_with_a_new_point_after_the_line() {
 }
 
 #[test]
-fn perpendicular_and_parallel_reject_rays_and_intersect_takes_whole_lines_and_circles() {
+fn perpendicular_and_parallel_reject_rays_and_intersect_takes_every_path_kind() {
     let s = ToolState::new(Tool::Perpendicular);
     assert!(!s.accepts_object("r", Kind::Ray));
     let i = ToolState::new(Tool::Intersect);
     assert!(i.accepts_object("c", Kind::Circle) && i.accepts_object("f", Kind::Line));
-    assert!(!i.accepts_object("s", Kind::Segment) && !i.accepts_object("r", Kind::Ray));
+    // `addSelectedLine` takes segments and rays (`tool_intersect_segment_circle`).
+    assert!(i.accepts_object("s", Kind::Segment) && i.accepts_object("r", Kind::Ray));
+    for kind in [
+        Kind::Function,
+        Kind::Polygon,
+        Kind::PolyLine,
+        Kind::Curve,
+        Kind::ImplicitCurve,
+    ] {
+        assert!(i.accepts_object("o", kind), "{kind:?}");
+    }
+    assert!(!i.accepts_object("u", Kind::Vector) && !i.accepts_object("A", Kind::Point));
     let s = ToolState::new(Tool::Parallel);
     assert!(s.accepts_object("f", Kind::Segment));
     assert!(!s.accepts_object("r", Kind::Ray));
@@ -488,11 +499,6 @@ fn the_wider_kinds_make_the_reference_commands() {
         ),
         (
             Tool::Translate,
-            &[("l1", List), ("A", Point), ("B", Point)],
-            "l1' = Translate(l1, Vector(A, B))",
-        ),
-        (
-            Tool::Translate,
             &[("u", Vector), ("v", Vector)],
             "u' = Translate(u, v)",
         ),
@@ -500,9 +506,14 @@ fn the_wider_kinds_make_the_reference_commands() {
     for (tool, picks, want) in cases {
         assert_eq!(run(*tool, picks), [*want], "{tool:?} {picks:?}");
     }
-    // Still refused: a function as a direction, a curve with a line, a
-    // polygon in an inversion.
-    assert!(!ToolState::new(Tool::Parallel).accepts_object("q", Function));
+    // The vector of two points is named first (`vectorND(null, ..)`).
+    assert_eq!(
+        run(Tool::Translate, &[("l1", List), ("A", Point), ("B", Point)]),
+        ["u = Vector(A, B)", "l1' = Translate(l1, u)"]
+    );
+    // A function is a direction (`Lineable2D`); still refused: a curve
+    // with a line, a polygon in an inversion.
+    assert!(ToolState::new(Tool::Parallel).accepts_object("q", Function));
     let mut s = ToolState::new(Tool::Tangents);
     s.click(obj("q", Function), (0.0, 0.0), &none);
     assert!(!s.accepts_object("g", Line));

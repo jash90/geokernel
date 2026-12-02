@@ -20,6 +20,21 @@ def case(name, mode, script, clicks, answer=None, observe=None):
     return scenario
 
 
+def drag(name, mode, script, path):
+    """A press at the first position, moves through the others, release at the last."""
+    events = [dict(t=0, type="mouse_down", pos=path[0])]
+    for i, pos in enumerate(path[1:-1], 1):
+        events.append(dict(t=i * 50, type="mouse_move", pos=pos))
+    events.append(dict(t=len(path) * 50, type="mouse_up", pos=path[-1]))
+    return dict(name=name, tool_mode=mode, initial_script=script, events=events)
+
+
+ELLIPSE = "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+TRIANGLE = "p = Polygon((1, 1), (3, 1), (2, 3))"
+CIRCLE = "k = Circle((-4, 2), 1)"
+VECTOR = ["P = (-7, -5)", "Q = (-5, -4)", "u = Vector(P, Q)"]
+PARABOLA = "q(x) = 0.5x^2 - 4"
+
 scenarios = [
     case("tool_relation_compares_points", 14, ["A = (1, 1)", "B = (2, 1)"],
          [[1, 0.99], [4, 3.99], [2, 0.99]]),
@@ -79,6 +94,61 @@ scenarios = [
     case("tool_relation_compares_large_polygon", 14,
          ["L = Sequence((k, k^2), k, 1, 4097)", "p = Polygon(L)", "A = (2, 4)"],
          [[1, 0.99], [2, 3.99]], observe=["A"]),
+
+    # The kinds the transform and construction modes take besides points.
+    case("tool_tangents_point_conic", 13, ["K = (-1, 3)", ELLIPSE], [[-1, 2.99], [5, 0.99]]),
+    case("tool_tangents_line_conic", 13, [ELLIPSE, "a: y = -2"], [[5, 0.99], [6, -2.01]]),
+    case("tool_tangents_circle_conic", 13, ["k = Circle((-4, 2), 1)", ELLIPSE],
+         [[-3, 1.99], [5, 0.99]]),
+    case("tool_tangents_function_point", 13, ["q(x) = 0.1x^2 - 5", "A = (-6, 4)"],
+         [[2, -4.61], [-6, 3.99]]),
+    case("tool_midpoint_center_of_conic", 19, [ELLIPSE], [[5, 0.99]]),
+    case("tool_midpoint_centroid_of_polygon", 19, [TRIANGLE], [[2, 1.59]]),
+    case("tool_midpoint_of_segment", 19, ["A = (0, 0)", "B = (4, 0)", "s = Segment(A, B)"],
+         [[1, -0.01]]),
+    case("tool_polar_point_conic", 44, ["K = (-1, 3)", ELLIPSE], [[-1, 2.99], [5, 0.99]]),
+    case("tool_polar_conic_line", 44, [ELLIPSE, "b: y = -3"], [[5, 0.99], [6, -3.01]]),
+    case("tool_polar_vector_circle", 44, VECTOR + [CIRCLE], [[-6, -4.51], [-3, 1.99]]),
+    case("tool_parallel_point_vector", 3, ["A = (-6, 4)"] + VECTOR, [[-6, 3.99], [-6, -4.51]]),
+    case("tool_perpendicular_vector_point", 4, ["A = (-6, 4)"] + VECTOR,
+         [[-6, -4.51], [-6, 3.99]]),
+    case("tool_reflect_point_polygon", 29, [TRIANGLE, "K = (-1, 3)"], [[2, 1.59], [-1, 2.99]]),
+    case("tool_reflect_point_new_point", 29, ["K = (-1, 3)"], [[-6, 3.99], [-1, 2.99]]),
+    case("tool_reflect_line_mirror_first", 30, [ELLIPSE, "b: y = -3"], [[6, -3.01], [5, 0.99]]),
+    case("tool_reflect_line_point_first", 30, ["A = (-6, 4)", "a: y = -2"],
+         [[-6, 3.99], [6, -2.01]]),
+    case("tool_translate_circle_by_vector", 31, [CIRCLE] + VECTOR, [[-3, 1.99], [-6, -4.51]]),
+    case("tool_translate_polygon_by_two_points", 31, [TRIANGLE, "A = (-6, 4)", "K = (-1, 3)"],
+         [[2, 1.59], [-6, 3.99], [-1, 2.99]]),
+    case("tool_invert_line_in_circle", 54, ["a: y = -2", CIRCLE], [[6, -2.01], [-3, 1.99]]),
+    case("tool_invert_new_point_in_circle", 54, [CIRCLE], [[-6, 3.99], [-3, 1.99]]),
+    case("tool_distance_two_lines", 38, ["a: y = -2", "b: y = -3"], [[6, -2.01], [6, -3.01]]),
+    # Intersect: every kind pair the mode takes, and one click on a crossing.
+    case("tool_intersect_conic_line", 5, [ELLIPSE, "a: y = 1.5"], [[5, 0.99], [8, 1.49]]),
+    case("tool_intersect_click_on_crossing", 5, [ELLIPSE, "a: y = 1.5"], [[4.74, 1.49]]),
+    case("tool_intersect_polynomial_line", 5, [PARABOLA, "a: y = -2"],
+         [[-4, 3.99], [6, -2.01]]),
+    case("tool_intersect_polynomial_line_crossing", 5, [PARABOLA, "a: y = -2"], [[2, -2.01]]),
+    case("tool_intersect_two_polynomials", 5, [PARABOLA, "r(x) = -0.5x^2 + 4"],
+         [[-4, 3.99], [4, -4.01]]),
+    case("tool_intersect_function_line", 5, ["g(x) = 4 / (x^2 + 1)", "a: y = 1"],
+         [[1, 1.99], [2.5, 0.99]]),
+    case("tool_intersect_polygon_line", 5, [TRIANGLE, "a: y = 2"], [[2, 1.59], [6, 1.99]]),
+    case("tool_intersect_segment_circle", 5, ["s = Segment((-6, 2), (-2, 2))", CIRCLE],
+         [[-5.5, 1.99], [-4, 2.99]]),
+    case("tool_intersect_polyline_line", 5,
+         ["l = PolyLine((-6, -5), (-4, -3), (-2, -5))", "b: y = -4"],
+         [[-5.5, -4.51], [4, -4.01]]),
+    case("tool_intersect_two_polygons", 5, [TRIANGLE, "r = Polygon((1, 2), (3, 2), (2, 0))"],
+         [[2, 2.59], [2, 0.39]]),
+    case("tool_intersect_function_conic", 5, ["h(x) = x - 2", ELLIPSE], [[7, 4.99], [5, 0.99]]),
+    case("tool_intersect_curve_line", 5, ["c = Curve(t, 0.25t^2 - 5, t, -6, 6)", "b: y = -4"],
+         [[4, -1.01], [7, -4.01]]),
+    case("tool_intersect_implicit_line", 5, ["i: x^4 + y^4 = 16", "a: y = 1"],
+         [[1.68, 1.67], [6, 0.99]]),
+    # Circle with radius: a drag from a point takes the radius from the release.
+    drag("tool_circle_radius_by_drag", 34, ["A = (1, 1)"],
+         [[1, 0.99], [2, 1.99], [3, 3.99], [4, 4.99]]),
 ]
 
 (Path(__file__).parent / "pointer" / "tool_pointer.json").write_text(

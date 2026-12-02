@@ -2116,6 +2116,3665 @@
       "undo": []
     },
     {
+      "name": "tool_tangents_point_conic",
+      "tool_mode": 13,
+      "initial_script": [
+        "K = (-1, 3)",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "f": { "type": "line", "defined": true, "a": 2.4114378277661475, "b": 2.1771243444677046, "c": -4.119935205636966 },
+            "g": { "type": "line", "defined": true, "a": 1.0885621722338523, "b": 4.822875655532295, "c": -13.380064794363035 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_tangents_line_conic",
+      "tool_mode": 13,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+            "g": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -0.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_tangents_circle_conic",
+      "tool_mode": 13,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "f": { "type": "line", "defined": true, "a": -0.14581602850564845, "b": -0.9893117232633117, "c": 0.39535933250402877 },
+            "g": { "type": "line", "defined": true, "a": 0.13750444339409507, "b": 0.990501149924663, "c": -2.430984526272944 },
+            "h": { "type": "line", "defined": true, "a": 0.4516929127491309, "b": 0.8921734767020428, "c": -0.977575302407562 },
+            "i": { "type": "line", "defined": true, "a": 0.14914456160195533, "b": -0.9888154022378686, "c": 1.5742090508835602 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_tangents_function_point",
+      "tool_mode": 13,
+      "initial_script": [
+        "q(x) = 0.1x^2 - 5",
+        "A = (-6, 4)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            -4.61
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -4.61
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        }
+      ],
+      "initial": {
+        "q": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 1.4000000000000004],
+            [-4.0, -3.4],
+            [-2.0, -4.6],
+            [-1.0, -4.9],
+            [-0.5, -4.975],
+            [0.0, -5.0],
+            [0.5, -4.975],
+            [1.0, -4.9],
+            [2.0, -4.6],
+            [4.0, -3.4],
+            [8.0, 1.4000000000000004]
+          ]
+        },
+        "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 1.4000000000000004],
+                [-4.0, -3.4],
+                [-2.0, -4.6],
+                [-1.0, -4.9],
+                [-0.5, -4.975],
+                [0.0, -5.0],
+                [0.5, -4.975],
+                [1.0, -4.9],
+                [2.0, -4.6],
+                [4.0, -3.4],
+                [8.0, 1.4000000000000004]
+              ]
+            },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 1.4000000000000004],
+                [-4.0, -3.4],
+                [-2.0, -4.6],
+                [-1.0, -4.9],
+                [-0.5, -4.975],
+                [0.0, -5.0],
+                [0.5, -4.975],
+                [1.0, -4.9],
+                [2.0, -4.6],
+                [4.0, -3.4],
+                [8.0, 1.4000000000000004]
+              ]
+            },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "f": { "type": "line", "defined": true, "a": 1.2000000000000002, "b": 1.0, "c": 8.600000000000001 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 1.4000000000000004],
+              [-4.0, -3.4],
+              [-2.0, -4.6],
+              [-1.0, -4.9],
+              [-0.5, -4.975],
+              [0.0, -5.0],
+              [0.5, -4.975],
+              [1.0, -4.9],
+              [2.0, -4.6],
+              [4.0, -3.4],
+              [8.0, 1.4000000000000004]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "tool_midpoint_center_of_conic",
+      "tool_mode": 19,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_midpoint_centroid_of_polygon",
+      "tool_mode": 19,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        }
+      ],
+      "initial": {
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "A": { "type": "point", "defined": true, "x": 2.0, "y": 1.6666666666666667, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_midpoint_of_segment",
+      "tool_mode": 19,
+      "initial_script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "s = Segment(A, B)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            -0.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0, "on_path": false, "in_region": false },
+        "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0, "on_path": false, "in_region": false },
+            "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+            "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0, "on_path": false, "in_region": false },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_polar_point_conic",
+      "tool_mode": 44,
+      "initial_script": [
+        "K = (-1, 3)",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "f": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": 0.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_polar_conic_line",
+      "tool_mode": 44,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "b: y = -3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -3.01
+          ]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        },
+        "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 },
+            "f": { "type": "line", "defined": true, "a": 0.25, "b": 0.0, "c": -0.75 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_polar_vector_circle",
+      "tool_mode": 44,
+      "initial_script": [
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)",
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        }
+      ],
+      "initial": {
+        "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+        "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+        "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "f": { "type": "line", "defined": true, "a": 2.0, "b": 1.0, "c": 6.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+          "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_parallel_point_vector",
+      "tool_mode": 3,
+      "initial_script": [
+        "A = (-6, 4)",
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+        "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+        "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+        "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+            "f": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": -14.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+          "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+          "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_perpendicular_vector_point",
+      "tool_mode": 4,
+      "initial_script": [
+        "A = (-6, 4)",
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+        "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+        "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+        "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+            "f": { "type": "line", "defined": true, "a": -2.0, "b": -1.0, "c": -8.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+          "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+          "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_point_polygon",
+      "tool_mode": 29,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "K = (-1, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        }
+      ],
+      "initial": {
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+        "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "p'": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [-3.0, 5.0],
+                [-5.0, 5.0],
+                [-4.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": -2.0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+          "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_point_new_point",
+      "tool_mode": 29,
+      "initial_script": [
+        "K = (-1, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        }
+      ],
+      "initial": {
+        "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "A'": { "type": "point", "defined": true, "x": 4.0, "y": 2.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+        },
+        {
+          "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_line_mirror_first",
+      "tool_mode": 30,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "b: y = -3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        },
+        "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 },
+            "e'": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 50.25, 0.0, -0.75, 7.0],
+              "midpoint": [3.0, -7.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, -0.0],
+                [-0.0, -1.0]
+              ]
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_reflect_line_point_first",
+      "tool_mode": 30,
+      "initial_script": [
+        "A = (-6, 4)",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "A'": { "type": "point", "defined": true, "x": -6.0, "y": -8.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_translate_circle_by_vector",
+      "tool_mode": 31,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)",
+        "P = (-7, -5)",
+        "Q = (-5, -4)",
+        "u = Vector(P, Q)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            -4.51
+          ]
+        }
+      ],
+      "initial": {
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+        "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+        "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+        "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+            "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 },
+            "k'": { "type": "circle", "defined": true, "cx": -2.0, "cy": 3.0, "r": 1.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+          "P": { "type": "point", "defined": true, "x": -7.0, "y": -5.0, "on_path": false, "in_region": false },
+          "Q": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+          "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_translate_polygon_by_two_points",
+      "tool_mode": 31,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "A = (-6, 4)",
+        "K = (-1, 3)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 400,
+          "type": "mouse_down",
+          "pos": [
+            -1,
+            2.99
+          ]
+        },
+        {
+          "t": 460,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.99
+          ]
+        }
+      ],
+      "initial": {
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+        "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+        "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 460,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 5.0, "y": -1.0 },
+            "p'": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [6.0, 0.0],
+                [8.0, 0.0],
+                [7.0, 2.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+          "K": { "type": "point", "defined": true, "x": -1.0, "y": 3.0, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_line_in_circle",
+      "tool_mode": 54,
+      "initial_script": [
+        "a: y = -2",
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        }
+      ],
+      "initial": {
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "a'": { "type": "circle", "defined": true, "cx": -4.0, "cy": 1.875, "r": 0.125 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_new_point_in_circle",
+      "tool_mode": 54,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -6,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -3,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -3,
+            1.99
+          ]
+        }
+      ],
+      "initial": {
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false },
+            "A'": { "type": "point", "defined": true, "x": -4.25, "y": 2.25, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+          "A": { "type": "point", "defined": true, "x": -6.0, "y": 4.0, "on_path": false, "in_region": false }
+        },
+        {
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_two_lines",
+      "tool_mode": 38,
+      "initial_script": [
+        "a: y = -2",
+        "b: y = -3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -3.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -3.01
+          ]
+        }
+      ],
+      "initial": {
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+        "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 },
+            "c": { "type": "number", "defined": true, "value": 1.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 3.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_conic_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "a: y = 1.5"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            8,
+            1.49
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            8,
+            1.49
+          ]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 },
+            "A": { "type": "point", "defined": true, "x": 1.2679491924311228, "y": 1.5, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 4.732050807568877, "y": 1.5, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_click_on_crossing",
+      "tool_mode": 5,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1",
+        "a: y = 1.5"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [4.74, 1.49]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [4.74, 1.49]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 },
+            "A": { "type": "point", "defined": true, "x": 4.732050807568877, "y": 1.5, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.5 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polynomial_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "q(x) = 0.5x^2 - 4",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ],
+      "initial": {
+        "q": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 28.0],
+            [-4.0, 4.0],
+            [-2.0, -2.0],
+            [-1.0, -3.5],
+            [-0.5, -3.875],
+            [0.0, -4.0],
+            [0.5, -3.875],
+            [1.0, -3.5],
+            [2.0, -2.0],
+            [4.0, 4.0],
+            [8.0, 28.0]
+          ]
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 28.0],
+                [-4.0, 4.0],
+                [-2.0, -2.0],
+                [-1.0, -3.5],
+                [-0.5, -3.875],
+                [0.0, -4.0],
+                [0.5, -3.875],
+                [1.0, -3.5],
+                [2.0, -2.0],
+                [4.0, 4.0],
+                [8.0, 28.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 28.0],
+                [-4.0, 4.0],
+                [-2.0, -2.0],
+                [-1.0, -3.5],
+                [-0.5, -3.875],
+                [0.0, -4.0],
+                [0.5, -3.875],
+                [1.0, -3.5],
+                [2.0, -2.0],
+                [4.0, 4.0],
+                [8.0, 28.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "A": { "type": "point", "defined": true, "x": -2.0, "y": -2.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": -2.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 28.0],
+              [-4.0, 4.0],
+              [-2.0, -2.0],
+              [-1.0, -3.5],
+              [-0.5, -3.875],
+              [0.0, -4.0],
+              [0.5, -3.875],
+              [1.0, -3.5],
+              [2.0, -2.0],
+              [4.0, 4.0],
+              [8.0, 28.0]
+            ]
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polynomial_line_crossing",
+      "tool_mode": 5,
+      "initial_script": [
+        "q(x) = 0.5x^2 - 4",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            -2.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            -2.01
+          ]
+        }
+      ],
+      "initial": {
+        "q": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 28.0],
+            [-4.0, 4.0],
+            [-2.0, -2.0],
+            [-1.0, -3.5],
+            [-0.5, -3.875],
+            [0.0, -4.0],
+            [0.5, -3.875],
+            [1.0, -3.5],
+            [2.0, -2.0],
+            [4.0, 4.0],
+            [8.0, 28.0]
+          ]
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 28.0],
+                [-4.0, 4.0],
+                [-2.0, -2.0],
+                [-1.0, -3.5],
+                [-0.5, -3.875],
+                [0.0, -4.0],
+                [0.5, -3.875],
+                [1.0, -3.5],
+                [2.0, -2.0],
+                [4.0, 4.0],
+                [8.0, 28.0]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "A": { "type": "point", "defined": true, "x": 2.0, "y": -2.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 28.0],
+              [-4.0, 4.0],
+              [-2.0, -2.0],
+              [-1.0, -3.5],
+              [-0.5, -3.875],
+              [0.0, -4.0],
+              [0.5, -3.875],
+              [1.0, -3.5],
+              [2.0, -2.0],
+              [4.0, 4.0],
+              [8.0, 28.0]
+            ]
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_two_polynomials",
+      "tool_mode": 5,
+      "initial_script": [
+        "q(x) = 0.5x^2 - 4",
+        "r(x) = -0.5x^2 + 4"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            -4.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            -4.01
+          ]
+        }
+      ],
+      "initial": {
+        "q": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 28.0],
+            [-4.0, 4.0],
+            [-2.0, -2.0],
+            [-1.0, -3.5],
+            [-0.5, -3.875],
+            [0.0, -4.0],
+            [0.5, -3.875],
+            [1.0, -3.5],
+            [2.0, -2.0],
+            [4.0, 4.0],
+            [8.0, 28.0]
+          ]
+        },
+        "r": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, -28.0],
+            [-4.0, -4.0],
+            [-2.0, 2.0],
+            [-1.0, 3.5],
+            [-0.5, 3.875],
+            [0.0, 4.0],
+            [0.5, 3.875],
+            [1.0, 3.5],
+            [2.0, 2.0],
+            [4.0, -4.0],
+            [8.0, -28.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 28.0],
+                [-4.0, 4.0],
+                [-2.0, -2.0],
+                [-1.0, -3.5],
+                [-0.5, -3.875],
+                [0.0, -4.0],
+                [0.5, -3.875],
+                [1.0, -3.5],
+                [2.0, -2.0],
+                [4.0, 4.0],
+                [8.0, 28.0]
+              ]
+            },
+            "r": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -28.0],
+                [-4.0, -4.0],
+                [-2.0, 2.0],
+                [-1.0, 3.5],
+                [-0.5, 3.875],
+                [0.0, 4.0],
+                [0.5, 3.875],
+                [1.0, 3.5],
+                [2.0, 2.0],
+                [4.0, -4.0],
+                [8.0, -28.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "q": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 28.0],
+                [-4.0, 4.0],
+                [-2.0, -2.0],
+                [-1.0, -3.5],
+                [-0.5, -3.875],
+                [0.0, -4.0],
+                [0.5, -3.875],
+                [1.0, -3.5],
+                [2.0, -2.0],
+                [4.0, 4.0],
+                [8.0, 28.0]
+              ]
+            },
+            "r": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -28.0],
+                [-4.0, -4.0],
+                [-2.0, 2.0],
+                [-1.0, 3.5],
+                [-0.5, 3.875],
+                [0.0, 4.0],
+                [0.5, 3.875],
+                [1.0, 3.5],
+                [2.0, 2.0],
+                [4.0, -4.0],
+                [8.0, -28.0]
+              ]
+            },
+            "A": { "type": "point", "defined": true, "x": -2.8284271247461903, "y": 8.881784197001252E-16, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.8284271247461903, "y": 8.881784197001252E-16, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "q": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 28.0],
+              [-4.0, 4.0],
+              [-2.0, -2.0],
+              [-1.0, -3.5],
+              [-0.5, -3.875],
+              [0.0, -4.0],
+              [0.5, -3.875],
+              [1.0, -3.5],
+              [2.0, -2.0],
+              [4.0, 4.0],
+              [8.0, 28.0]
+            ]
+          },
+          "r": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -28.0],
+              [-4.0, -4.0],
+              [-2.0, 2.0],
+              [-1.0, 3.5],
+              [-0.5, 3.875],
+              [0.0, 4.0],
+              [0.5, 3.875],
+              [1.0, 3.5],
+              [2.0, 2.0],
+              [4.0, -4.0],
+              [8.0, -28.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_function_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "g(x) = 4 / (x^2 + 1)",
+        "a: y = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [2.5, 0.99]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [2.5, 0.99]
+        }
+      ],
+      "initial": {
+        "g": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 0.06153846153846154],
+            [-4.0, 0.23529411764705882],
+            [-2.0, 0.8],
+            [-1.0, 2.0],
+            [-0.5, 3.2],
+            [0.0, 4.0],
+            [0.5, 3.2],
+            [1.0, 2.0],
+            [2.0, 0.8],
+            [4.0, 0.23529411764705882],
+            [8.0, 0.06153846153846154]
+          ]
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 0.06153846153846154],
+                [-4.0, 0.23529411764705882],
+                [-2.0, 0.8],
+                [-1.0, 2.0],
+                [-0.5, 3.2],
+                [0.0, 4.0],
+                [0.5, 3.2],
+                [1.0, 2.0],
+                [2.0, 0.8],
+                [4.0, 0.23529411764705882],
+                [8.0, 0.06153846153846154]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "g": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 0.06153846153846154],
+                [-4.0, 0.23529411764705882],
+                [-2.0, 0.8],
+                [-1.0, 2.0],
+                [-0.5, 3.2],
+                [0.0, 4.0],
+                [0.5, 3.2],
+                [1.0, 2.0],
+                [2.0, 0.8],
+                [4.0, 0.23529411764705882],
+                [8.0, 0.06153846153846154]
+              ]
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+            "A": { "type": "point", "defined": true, "x": -1.7320508075688772, "y": 1.0000000000000002, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 1.7320508075688772, "y": 1.0000000000000002, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.06153846153846154],
+              [-4.0, 0.23529411764705882],
+              [-2.0, 0.8],
+              [-1.0, 2.0],
+              [-0.5, 3.2],
+              [0.0, 4.0],
+              [0.5, 3.2],
+              [1.0, 2.0],
+              [2.0, 0.8],
+              [4.0, 0.23529411764705882],
+              [8.0, 0.06153846153846154]
+            ]
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polygon_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "a: y = 2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            1.99
+          ]
+        }
+      ],
+      "initial": {
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+            "A": { "type": "point", "defined": true, "x": 1.5, "y": 2.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.5, "y": 2.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_segment_circle",
+      "tool_mode": 5,
+      "initial_script": [
+        "s = Segment((-6, 2), (-2, 2))",
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [-5.5, 1.99]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [-5.5, 1.99]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            2.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            2.99
+          ]
+        }
+      ],
+      "initial": {
+        "s": { "type": "segment", "defined": true, "x1": -6.0, "y1": 2.0, "x2": -2.0, "y2": 2.0 },
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "s": { "type": "segment", "defined": true, "x1": -6.0, "y1": 2.0, "x2": -2.0, "y2": 2.0 },
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "s": { "type": "segment", "defined": true, "x1": -6.0, "y1": 2.0, "x2": -2.0, "y2": 2.0 },
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "A": { "type": "point", "defined": true, "x": -5.0, "y": 2.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": -3.0, "y": 2.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "s": { "type": "segment", "defined": true, "x1": -6.0, "y1": 2.0, "x2": -2.0, "y2": 2.0 },
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_polyline_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "l = PolyLine((-6, -5), (-4, -3), (-2, -5))",
+        "b: y = -4"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [-5.5, -4.51]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [-5.5, -4.51]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            -4.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            -4.01
+          ]
+        }
+      ],
+      "initial": {
+        "l": {
+          "type": "polyline",
+          "defined": true,
+          "vertices": [
+            [-6.0, -5.0],
+            [-4.0, -3.0],
+            [-2.0, -5.0]
+          ],
+          "length": 5.656854249492381
+        },
+        "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "l": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [-6.0, -5.0],
+                [-4.0, -3.0],
+                [-2.0, -5.0]
+              ],
+              "length": 5.656854249492381
+            },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "l": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [-6.0, -5.0],
+                [-4.0, -3.0],
+                [-2.0, -5.0]
+              ],
+              "length": 5.656854249492381
+            },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 },
+            "A": { "type": "point", "defined": true, "x": -5.0, "y": -4.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": -3.0, "y": -4.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "l": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [-6.0, -5.0],
+              [-4.0, -3.0],
+              [-2.0, -5.0]
+            ],
+            "length": 5.656854249492381
+          },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_two_polygons",
+      "tool_mode": 5,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))",
+        "r = Polygon((1, 2), (3, 2), (2, 0))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            2.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            2.59
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.39
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            0.39
+          ]
+        }
+      ],
+      "initial": {
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+        "r": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 2.0],
+            [3.0, 2.0],
+            [2.0, 0.0]
+          ],
+          "area": 2.0,
+          "signed_area": -2.0
+        },
+        "i": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 2.0 },
+        "j": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.0, "x2": 2.0, "y2": 0.0 },
+        "k": { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "r": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 2.0],
+                [3.0, 2.0],
+                [2.0, 0.0]
+              ],
+              "area": 2.0,
+              "signed_area": -2.0
+            },
+            "i": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 2.0 },
+            "j": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.0, "x2": 2.0, "y2": 0.0 },
+            "k": { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "r": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 2.0],
+                [3.0, 2.0],
+                [2.0, 0.0]
+              ],
+              "area": 2.0,
+              "signed_area": -2.0
+            },
+            "i": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 2.0 },
+            "j": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.0, "x2": 2.0, "y2": 0.0 },
+            "k": { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+            "A": { "type": "point", "defined": true, "x": 2.5, "y": 1.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 1.5, "y": 1.0, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 2.5, "y": 2.0, "on_path": false, "in_region": false },
+            "D": { "type": "point", "defined": true, "x": 2.75, "y": 1.5, "on_path": false, "in_region": false },
+            "E": { "type": "point", "defined": true, "x": 1.5, "y": 2.0, "on_path": false, "in_region": false },
+            "F": { "type": "point", "defined": true, "x": 1.25, "y": 1.5, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+          "r": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 2.0],
+              [3.0, 2.0],
+              [2.0, 0.0]
+            ],
+            "area": 2.0,
+            "signed_area": -2.0
+          },
+          "i": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 2.0 },
+          "j": { "type": "segment", "defined": true, "x1": 3.0, "y1": 2.0, "x2": 2.0, "y2": 0.0 },
+          "k": { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_function_conic",
+      "tool_mode": 5,
+      "initial_script": [
+        "h(x) = x - 2",
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            7,
+            4.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            7,
+            4.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "h": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, -10.0],
+            [-4.0, -6.0],
+            [-2.0, -4.0],
+            [-1.0, -3.0],
+            [-0.5, -2.5],
+            [0.0, -2.0],
+            [0.5, -1.5],
+            [1.0, -1.0],
+            [2.0, 0.0],
+            [4.0, 2.0],
+            [8.0, 6.0]
+          ]
+        },
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "h": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -10.0],
+                [-4.0, -6.0],
+                [-2.0, -4.0],
+                [-1.0, -3.0],
+                [-0.5, -2.5],
+                [0.0, -2.0],
+                [0.5, -1.5],
+                [1.0, -1.0],
+                [2.0, 0.0],
+                [4.0, 2.0],
+                [8.0, 6.0]
+              ]
+            },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "h": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, -10.0],
+                [-4.0, -6.0],
+                [-2.0, -4.0],
+                [-1.0, -3.0],
+                [-0.5, -2.5],
+                [0.0, -2.0],
+                [0.5, -1.5],
+                [1.0, -1.0],
+                [2.0, 0.0],
+                [4.0, 2.0],
+                [8.0, 6.0]
+              ]
+            },
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "A": { "type": "point", "defined": true, "x": 2.1055728090000843, "y": 0.10557280900008426, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 3.8944271909999157, "y": 1.8944271909999157, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "h": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -10.0],
+              [-4.0, -6.0],
+              [-2.0, -4.0],
+              [-1.0, -3.0],
+              [-0.5, -2.5],
+              [0.0, -2.0],
+              [0.5, -1.5],
+              [1.0, -1.0],
+              [2.0, 0.0],
+              [4.0, 2.0],
+              [8.0, 6.0]
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_curve_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "c = Curve(t, 0.25t^2 - 5, t, -6, 6)",
+        "b: y = -4"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            -1.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            -1.01
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            7,
+            -4.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            7,
+            -4.01
+          ]
+        }
+      ],
+      "initial": {
+        "c": { "type": "curve", "defined": true, "start": -6.0, "end": 6.0 },
+        "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "c": { "type": "curve", "defined": true, "start": -6.0, "end": 6.0 },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "c": { "type": "curve", "defined": true, "start": -6.0, "end": 6.0 },
+            "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 },
+            "A": { "type": "point", "defined": true, "x": -2.0, "y": -4.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": -4.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "c": { "type": "curve", "defined": true, "start": -6.0, "end": 6.0 },
+          "b": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 4.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_intersect_implicit_line",
+      "tool_mode": 5,
+      "initial_script": [
+        "i: x^4 + y^4 = 16",
+        "a: y = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.68, 1.67]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [1.68, 1.67]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "i": {
+          "type": "implicit",
+          "defined": true,
+          "coefficients": [
+            [-16.0, 0.0, 0.0, 0.0, 1.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 0.0, 0.0]
+          ],
+          "equation": "x^(4) + y^(4) = 16",
+          "input_form": true
+        },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [-16.0, 0.0, 0.0, 0.0, 1.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0, 0.0]
+              ],
+              "equation": "x^(4) + y^(4) = 16",
+              "input_form": true
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [-16.0, 0.0, 0.0, 0.0, 1.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0, 0.0]
+              ],
+              "equation": "x^(4) + y^(4) = 16",
+              "input_form": true
+            },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 },
+            "A": { "type": "point", "defined": true, "x": -1.9679896712654303, "y": 1.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 1.9679896712654301, "y": 1.0, "on_path": false, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "i": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-16.0, 0.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + y^(4) = 16",
+            "input_form": true
+          },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_circle_radius_by_drag",
+      "tool_mode": 34,
+      "initial_script": [
+        "A = (1, 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            0.99
+          ]
+        },
+        {
+          "t": 50,
+          "type": "mouse_move",
+          "pos": [
+            2,
+            1.99
+          ]
+        },
+        {
+          "t": 100,
+          "type": "mouse_move",
+          "pos": [
+            3,
+            3.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            4.99
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 200,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+            "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 4.992003605767929 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
       "name": "tool_text_places_literal",
       "tool_mode": 17,
       "initial_script": [],

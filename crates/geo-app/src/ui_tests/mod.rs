@@ -715,6 +715,34 @@ fn slider_tool_opens_on_click_and_places_the_default_slider() {
     );
 }
 
+/// The slider dialog's integer choice sets its interval (`rbInteger`: 1 to
+/// 30 by 1) and the name `n`; the width and the fixed box go to the slider.
+#[test]
+fn slider_dialog_makes_a_fixed_integer_slider_of_the_given_width() {
+    let mut h = harness("");
+    h.state_mut().select_tool(Tool::Slider);
+    let at = at(ALGEBRA_WIDTH + SPLITTER + 100.0, TOOLBAR_HEIGHT + 100.0);
+    click(&mut h, at);
+    assert_eq!(h.state().slider_width, "200");
+    h.get_by_label("Liczba całkowita").click();
+    h.run();
+    assert_eq!(h.state().control_fields, ["1", "30", "1"]);
+    h.state_mut().slider_width = "120".into();
+    h.get_by_label("Ustalony").click();
+    h.run();
+    h.get_by_label("OK").click();
+    h.run();
+    let c = h.state().wb.construction();
+    let id = c.id("n").expect("an integer slider is named n");
+    assert_eq!(c.slider_interval(id), Some((1.0, 30.0)));
+    let style = c.slider_style(id);
+    assert_eq!(
+        (style.step, style.width, style.fixed),
+        (Some(1.0), 120.0, true)
+    );
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+}
+
 #[test]
 fn slider_drag_snaps_updates_dependents_and_is_one_undo_step() {
     let mut h = harness("a = Slider(0, 8, 0.5)\nb = 2 a");
@@ -1792,6 +1820,27 @@ fn label_tool_toggles_hits_and_groups_changes_until_mode_exit() {
     assert!(h.state_mut().undo());
     assert!(shown(h.state(), "A"));
     assert!(shown(h.state(), "B"));
+}
+
+#[test]
+fn show_hide_tool_groups_its_changes_until_mode_exit() {
+    let mut h = harness("A = (2, 1)\nB = (4, 1)");
+    h.state_mut().select_tool(Tool::ShowHide);
+    click(&mut h, world(2.0, 1.0));
+    click(&mut h, world(4.0, 1.0));
+    let visible = |app: &App, label| {
+        let c = app.wb.construction();
+        app.wb.is_visible(c.id(label).unwrap())
+    };
+    assert!(!visible(h.state(), "A"));
+    assert!(!visible(h.state(), "B"));
+    // `endOfMode` stores the undo info once, when the tool is left.
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+    h.state_mut().select_tool(Tool::Move);
+    assert_eq!(h.state().wb.undo_depth().0, 1);
+    assert!(h.state_mut().undo());
+    assert!(visible(h.state(), "A"));
+    assert!(visible(h.state(), "B"));
 }
 
 #[test]
