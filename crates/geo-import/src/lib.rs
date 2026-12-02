@@ -46,6 +46,7 @@ pub mod export;
 pub mod layout;
 pub mod options;
 mod properties;
+pub use properties::WidgetFont;
 pub mod toolbar;
 pub mod tools;
 pub mod xml;

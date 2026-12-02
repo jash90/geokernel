@@ -11,6 +11,7 @@ publish = false
 # logic usable by another front end (for example a phone build).
 [dependencies]
 geo-kernel = { path = "../geo-kernel" }
+geo-latex = { path = "../geo-latex" }
 geo-import = { path = "../geo-import" }
 
 [dev-dependencies]

@@ -58,6 +58,7 @@ pub mod undo;
 pub mod view;
 pub mod view_state;
 pub mod views;
+pub mod widget;
 pub mod window;
 pub mod workbench;
 
