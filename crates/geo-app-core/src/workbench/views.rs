@@ -116,16 +116,20 @@ impl Workbench {
             ..
         } = std::mem::take(&mut self.views);
         self.views.area = area;
-        self.views.kept = self.ignores_layout().then_some((layout, arranged));
+        self.views.kept = Some((layout, arranged));
     }
 
-    /// With "Ignore document layout" every new document, a script and
-    /// File > New as much as a file, keeps the window's panels and bars.
-    pub(super) fn take_kept_views(&mut self) {
+    /// The panels and bars of the window before the new document came:
+    /// back with "Ignore document layout", as the options of the new
+    /// document (its file's, or the program's) have it. A script and File >
+    /// New keep them as much as a file does.
+    pub(super) fn settle_kept_views(&mut self) {
         if let Some((layout, arranged)) = self.views.kept.take() {
-            self.views.layout = layout;
-            self.views.arranged = arranged;
-            self.views.layout_changes += 1;
+            if self.ignores_layout() {
+                self.views.layout = layout;
+                self.views.arranged = arranged;
+                self.views.layout_changes += 1;
+            }
         }
     }
 
@@ -137,8 +141,10 @@ impl Workbench {
         styles: &FileObjectStyles,
     ) {
         self.views.parked.file_view = second;
-        // `replace` already put the kept panels and bars back
-        if !self.ignores_layout() {
+        if self.ignores_layout() {
+            self.settle_kept_views();
+        } else {
+            self.views.kept = None;
             self.views.arranged = layout.as_ref().is_some_and(|layout| !is_default(layout));
             self.views.layout = layout.map(Arc::new);
         }

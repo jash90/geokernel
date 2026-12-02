@@ -731,6 +731,7 @@ impl Workbench {
         log.reset_distribution_caches(&mut c);
         log.reset_text_boxes(&mut c);
         self.replace(c, log);
+        self.settle_kept_views();
         self.notice = rejected_notice(&rejected);
         Ok(rejected)
     }

@@ -229,6 +229,28 @@ mod tests {
         assert!(wb.bars().toolbar);
     }
 
+    /// A file whose own settings ignore document layouts keeps the window.
+    #[test]
+    fn a_file_that_ignores_layouts_keeps_the_window() {
+        let file = concat!(
+            r#"<geogebra format="5.0" version="5.0.507.0" app="classic" platform="d">"#,
+            r#"<gui><perspectives><perspective id="tmp"><panes><pane location="" divider="0.25" orientation="1"/></panes>"#,
+            r#"<views><view id="1" visible="true" inframe="false" stylebar="false" location="1" size="500" window="100,100,600,400"/>"#,
+            r#"<view id="2" visible="true" inframe="false" stylebar="false" location="3" size="200" window="100,100,600,400"/></views>"#,
+            r#"<toolbar show="true" items="0 1 | 2" position="1" help="true"/><input show="true" cmd="true" top="algebra"/>"#,
+            r#"<dockBar show="true" east="true"/></perspective></perspectives><settings ignoreDocument="true"/></gui>"#,
+            "<construction/></geogebra>"
+        );
+        let mut wb = Workbench::default();
+        wb.set_perspective("AS").unwrap();
+        wb.set_bar(Bar::Toolbar, "false").unwrap();
+        assert!(!wb.ignores_layout());
+        wb.load_bytes(file.as_bytes(), "a.xml").unwrap();
+        assert!(wb.ignores_layout());
+        assert!(wb.arranged().unwrap().is_visible(dock::SPREADSHEET));
+        assert!(!wb.bars().toolbar);
+    }
+
     #[test]
     fn the_options_of_the_layout_belong_to_the_program() {
         let mut wb = Workbench::default();

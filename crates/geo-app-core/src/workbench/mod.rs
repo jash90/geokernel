@@ -360,6 +360,7 @@ impl Workbench {
         let src = src.strip_prefix('\u{feff}').unwrap_or(src);
         let (c, log) = Log::load(src)?;
         self.replace(c, log);
+        self.settle_kept_views();
         // The scripts of another document need their own consent.
         self.scripting = script::Scripting::default();
         Ok(())
@@ -384,7 +385,6 @@ impl Workbench {
         self.file_spreadsheet_view = None;
         self.reset_views();
         self.take_preferred_window();
-        self.take_kept_views();
         self.take_options(self.preferred.clone());
         self.apply_options();
         self.selected = None;
@@ -414,7 +414,9 @@ impl Workbench {
         hidden: &[String],
         notice: Option<String>,
     ) -> Result<(), String> {
-        self.load_imported_with_conditions(src, &[], hidden, &[], notice)
+        self.load_imported_with_conditions(src, &[], hidden, &[], notice)?;
+        self.settle_kept_views();
+        Ok(())
     }
 
     fn load_imported_with_conditions(
