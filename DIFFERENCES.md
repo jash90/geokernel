@@ -1256,7 +1256,7 @@ Each cascade names a recorded producer of the missing label. A failed inline ope
 | `commands/CommandsTest.java:4648` | **unsupported-command.** the kernel refuses the input: unknown command `TTestPaired` |
 | `commands/CommandsTest.java:4653`, `commands/CommandsTest.java:4654` | **unsupported-command.** the kernel refuses the input: unknown command `TTest2` |
 | `commands/CommandsTest.java:4659`, `commands/CommandsTest.java:4660` | **unsupported-command.** the kernel refuses the input: unknown command `InflectionPoint` |
-| `commands/CommandsTest.java:4665`, `commands/CommandsTest.java:4666` | **unsupported-command.** the kernel refuses the input: unknown command `Type` |
+| `commands/CommandsTest.java:4665` | **unsupported-command.** `Type` of a sphere: a quadric of space is 3D, out of scope |
 | `commands/CommandsTest.java:4752` | **unsupported-command.** the kernel refuses the input: `UnitVector` does not take 3 argument(s) |
 | `commands/CommandsTest.java:4811` | **unsupported-command.** the kernel refuses the input: unknown command `UpperSum` |
 | `commands/CommandsTest.java:4872` | **unsupported-command.** the kernel refuses the input: unknown command `Zip` |
