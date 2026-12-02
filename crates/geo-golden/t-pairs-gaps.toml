@@ -4661,8 +4661,8 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:750"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `AttachCopyToView`"
-mismatches = ["step"]
+reason = "string `(0.6200000000000021, 13.680000000000005)`, the reference prints `(0.6200000000000008, 13.680000000000005)`"
+mismatches = ["A"]
 
 [[gap]]
 id = "commands/CommandsTest.java:757"

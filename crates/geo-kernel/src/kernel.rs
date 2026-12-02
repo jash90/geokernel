@@ -1884,6 +1884,8 @@ impl Construction {
             Kind::Ray,
             Kind::Circle,
             Kind::Conic,
+            Kind::Arc,
+            Kind::Sector,
             Kind::ImplicitCurve,
         ];
         let kind = self.defs.get(id.0).ok_or(Error::UnknownObject)?.kind();
@@ -1966,6 +1968,12 @@ impl Construction {
         }
     }
 
+    /// Whether [`Construction::set_coordinate_style`] takes the object: a
+    /// point or a vector whose style does not follow its definition.
+    pub fn takes_coordinate_style(&self, id: Id) -> bool {
+        matches!(self.kind(id), Kind::Point | Kind::Vector) && !self.coordinate_mode_is_fixed(id)
+    }
+
     /// Whether the coordinate style follows the definition of the object,
     /// so that another one would not last.
     fn coordinate_mode_is_fixed(&self, id: Id) -> bool {
@@ -1988,12 +1996,7 @@ impl Construction {
         mode: crate::algo::point::CoordMode,
     ) -> Result<usize, Error> {
         use crate::algo::point::CoordMode;
-        let point_or_vector = match self.def(id) {
-            Def::FreePoint { .. } | Def::Vector(VectorDef::Free { .. }) => true,
-            Def::Expr(d) => matches!(d.kind(), Kind::Point | Kind::Vector),
-            _ => false,
-        };
-        if !point_or_vector || self.coordinate_mode_is_fixed(id) {
+        if !self.takes_coordinate_style(id) {
             return Err(Error::NotFree(self.label(id).to_owned()));
         }
         let style = (mode != CoordMode::Cartesian).then_some(mode);

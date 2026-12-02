@@ -213,7 +213,11 @@ fn replay_document(case: &Case) -> CaseOutcome {
                 .ok_or_else(|| "cannot redo".into()),
             Step::Reload => {
                 let snapshot = document.snapshot_text();
-                document.restore_text(&snapshot).and_then(|rejected| {
+                let camera = document.current_view();
+                let restored = document.restore_text(&snapshot);
+                // The window saves its camera apart from the document.
+                document.set_camera(camera);
+                restored.and_then(|rejected| {
                     if rejected.is_empty() {
                         Ok(())
                     } else {
@@ -348,6 +352,7 @@ fn replay_document(case: &Case) -> CaseOutcome {
             }
             Step::Animation { .. } => Err("unexpected animation in a deletion case".into()),
         };
+        crate::look::publish_view(&mut document);
         if let Err(error) = result {
             out.mismatches
                 .push(failure(i, "step", "the document applies the step", error));

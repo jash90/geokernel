@@ -59,8 +59,21 @@ impl Workbench {
                     dependent.push(target);
                 }
             }
-            for target in free.into_iter().chain(dependent) {
-                self.dispatch(Event::Update, &target, None, false);
+            for target in &free {
+                self.dispatch(Event::Update, target, None, false);
+            }
+            // `updateAllFreeRandomGeosNoCascade`
+            for target in &free {
+                let Some(id) = self.construction.id(target) else {
+                    continue;
+                };
+                if let Some(value) = self.construction.next_random_value(id) {
+                    self.put_number(id, value, false);
+                    self.dispatch(Event::Update, target, None, false);
+                }
+            }
+            for target in &dependent {
+                self.dispatch(Event::Update, target, None, false);
             }
             if self.scripting.run.as_ref().is_some_and(|run| run.stop) {
                 break;

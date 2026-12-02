@@ -3,6 +3,7 @@ use crate::geom::Rgba;
 use crate::properties::{EditError, Field, Input, MAX_EDIT_TARGETS};
 use crate::views::ViewId;
 use geo_import::export::ObjectStyle;
+use geo_kernel::algo::point::CoordMode;
 use geo_kernel::kernel::angle::AngleStyle;
 use geo_kernel::kernel::appearance::{FillStyle, Playback};
 use geo_kernel::kernel::control::{resolve_label_mode, NumberRounding};
@@ -27,6 +28,7 @@ pub(super) fn fill_record(fill: &crate::fill::Fill) -> FillStyle {
             .then_some([fill.angle, fill.distance]),
         symbol: fill.symbol.clone(),
         inverse: Some(fill.inverse),
+        image: fill.image_name.clone(),
     }
 }
 
@@ -144,6 +146,12 @@ impl Workbench {
                 .to_string(),
             CheckboxFixed => checkbox.fixed.to_string(),
             ImageBackground => image.is_some_and(|im| im.style.background).to_string(),
+            CoordStyle => match c.coordinate_mode(id) {
+                Some(CoordMode::Polar) => "1",
+                Some(CoordMode::Complex) => "2",
+                _ => "0",
+            }
+            .to_owned(),
             AngleInterval => c.angle_style(id).unwrap_or_default().xml_code().to_string(),
             RightAngle => a
                 .right_angle
@@ -168,7 +176,10 @@ impl Workbench {
                 .or_else(|| saved.and_then(|s| s.background))
                 .filter(|color| color[3] != 0)
                 .map_or(String::new(), |[r, g, b, _]| hex([r, g, b])),
-            SliderTrackColor => hex(a.slider_track_color.unwrap_or([0, 0, 0])),
+            SliderTrackColor => hex(a
+                .slider_track_color
+                .or_else(|| saved?.background.map(|[r, g, b, _]| [r, g, b]))
+                .unwrap_or_default()),
             PointSize => a
                 .point_size
                 .or_else(|| saved.and_then(|s| s.point_size))
@@ -239,8 +250,8 @@ impl Workbench {
             }
             VectorArrow => a
                 .vector_arrow
-                .or_else(|| saved.and_then(|s| s.head_style.map(|h| h != 0)))
-                .unwrap_or(true)
+                .or_else(|| saved.and_then(|s| s.head_style.map(|h| h == 1)))
+                .unwrap_or(false)
                 .to_string(),
             SegmentDecoration => a
                 .decoration
@@ -337,6 +348,7 @@ impl Workbench {
             SliderWidth => show(slider.width),
             SliderHorizontal => slider.horizontal.to_string(),
             SliderFixed => slider.fixed.to_string(),
+            SliderRandom => c.is_random_slider(id).to_string(),
             SliderStep => show(
                 c.slider_animation_options(id)[0]
                     .and_then(|src| c.numeric_value(src))
@@ -390,6 +402,7 @@ impl Workbench {
 enum Change<'a> {
     Saved(Property),
     Angle(AngleStyle),
+    Coordinates(CoordMode),
     Text(TextOverrides),
     Visibility(bool),
     View(ViewId, bool),
@@ -443,6 +456,7 @@ impl Workbench {
         // objects. Keyed appearance records only need the target-count limit.
         let charged_targets = match field {
             AngleInterval
+            | CoordStyle
             | LineEquation
             | ConicEquation
             | SliderMin
@@ -598,6 +612,14 @@ impl Workbench {
                         .record_set(label, crate::scriptlog::Setting::AngleStyle(style))
                 })
                 .map_err(|error| error.to_string()),
+            Change::Coordinates(mode) => self
+                .construction
+                .set_coordinate_style(id, mode)
+                .map(|_| {
+                    self.log
+                        .record_set(label, crate::scriptlog::Setting::CoordStyle(mode))
+                })
+                .map_err(|error| error.to_string()),
             Change::Text(mut overrides) => {
                 let anchor = match overrides.position {
                     Some(TextPosition::Point(point) | TextPosition::ScreenPoint(point)) => {
@@ -723,6 +745,13 @@ impl Workbench {
             InSecondView => return Ok(Change::View(ViewId::Second, checked)),
             Condition => return Ok(Change::Condition(raw)),
             AngleInterval => return Ok(Change::Angle(AngleStyle::from_xml(integral))),
+            CoordStyle => {
+                return Ok(Change::Coordinates(match integral {
+                    1 => CoordMode::Polar,
+                    2 => CoordMode::Complex,
+                    _ => CoordMode::Cartesian,
+                }))
+            }
             OutlyingIntersections => {
                 return saved(Property::OutlyingIntersections {
                     label: label_owned(),
@@ -739,6 +768,12 @@ impl Workbench {
                 return saved(Property::EquationForm {
                     label: label_owned(),
                     form,
+                });
+            }
+            SliderRandom => {
+                return saved(Property::SliderRandom {
+                    label: label_owned(),
+                    random: checked,
                 });
             }
             SliderMin | SliderMax => {
@@ -807,6 +842,10 @@ impl Workbench {
                 let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
                 fill.pattern =
                     crate::hatching::Pattern::from_code(integral as u8).ok_or(invalid)?;
+                // The dialog does not choose a picture: it shows one there is.
+                if fill.pattern == crate::hatching::Pattern::Image && fill.image.is_none() {
+                    return Err(invalid);
+                }
                 // `FillingModel.updateGeoFillType`: symbols start as a dollar.
                 if fill.pattern == crate::hatching::Pattern::Symbols && fill.symbol.is_none() {
                     fill.symbol = Some("$".into());

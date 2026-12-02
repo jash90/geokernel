@@ -68,6 +68,16 @@ pub fn next_label(kind: Kind, is_taken: impl Fn(&str) -> bool) -> String {
     next_from(alphabet(kind), is_taken)
 }
 
+/// `Construction.getIndexLabel("z")`, the name of a complex number:
+/// `z_{1}`, `z_{2}`, ..., where the short form `z_1` must be free too.
+pub fn complex_label(is_taken: impl Fn(&str) -> bool) -> String {
+    (1..)
+        .map(|n| (n, format!("z_{{{n}}}")))
+        .find(|(n, long)| !is_taken(long) && (*n >= 10 || !is_taken(&format!("z_{n}"))))
+        .map(|(_, long)| long)
+        .unwrap_or_default()
+}
+
 pub(crate) fn next_numbered(prefix: &str, is_taken: impl Fn(&str) -> bool) -> String {
     (1..)
         .map(|i| format!("{prefix}{i}"))

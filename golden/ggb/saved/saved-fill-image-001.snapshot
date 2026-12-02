@@ -1,0 +1,72 @@
+{
+  "schema": 2,
+  "id": "saved-fill-image-001",
+  "script": [
+    "A = (1, 2)",
+    "B = (4, 6)",
+    "C = (5, 0)",
+    "tri = Polygon(A, B, C)",
+    "k = Circle(A, 1)",
+    "L = Dilate({k, tri}, 1)",
+    "go = Button(\"Go\")",
+    "T = Turtle()",
+    "sector = CircularSector(A, B, C)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 },
+    "C": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+    "tri": {
+      "type": "polygon",
+      "defined": true,
+      "vertices": [
+        [1.0, 2.0],
+        [4.0, 6.0],
+        [5.0, 0.0]
+      ],
+      "area": 11.0,
+      "signed_area": -11.0
+    },
+    "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 2.0, "x2": 4.0, "y2": 6.0 },
+    "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 6.0, "x2": 5.0, "y2": 0.0 },
+    "b": { "type": "segment", "defined": true, "x1": 5.0, "y1": 0.0, "x2": 1.0, "y2": 2.0 },
+    "k": { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "circle", "defined": true, "cx": 1.0, "cy": 2.0, "r": 1.0 },
+        {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 2.0],
+            [4.0, 6.0],
+            [5.0, 0.0]
+          ],
+          "area": 11.0,
+          "signed_area": -11.0
+        }
+      ]
+    },
+    "go": { "type": "Button", "defined": true },
+    "T": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "sector": {
+      "type": "sector",
+      "defined": true,
+      "value": 61.1530310022146,
+      "conic_type": "circle",
+      "orientation": "positive",
+      "start": 0.9272952180016122,
+      "end": 5.81953769817878,
+      "arc_length": 24.461212400885838,
+      "area": 61.1530310022146,
+      "midpoint": [1.0, 2.0],
+      "half_axes": [5.0, 5.0],
+      "eigenvectors": [
+        [1.0, 0.0],
+        [-0.0, 1.0]
+      ]
+    }
+  }
+}

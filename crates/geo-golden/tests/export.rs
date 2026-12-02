@@ -101,6 +101,7 @@ const SAVED_CASES: &[&str] = &[
     "saved-texts-001.ggb",
     "saved-datafunction-001.xml",
     "saved-turtle-001.xml",
+    "saved-fill-image-001.ggb",
     "saved-text-equations-001.xml",
     "saved-projective-001.xml",
     "saved-projectiveoverflow-001.xml",
@@ -2838,6 +2839,77 @@ fn archived_widget_icons_survive_reference_reload() {
     }
 }
 
+/// The labels of `saved-fill-image-001.ggb` and the picture of each.
+const PICTURES: [(&str, &str); 6] = [
+    ("tri", "tile.png"),
+    ("k", "photo.jpg"),
+    ("L", "tile.png"),
+    ("go", "tile.png"),
+    ("T", "photo.jpg"),
+    ("sector", "tile.png"),
+];
+
+/// The bytes of an entry of an archive.
+fn archive_entry(bytes: &[u8], name: &str) -> Vec<u8> {
+    use std::io::Read;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    let mut data = Vec::new();
+    zip.by_name(name).unwrap().read_to_end(&mut data).unwrap();
+    data
+}
+
+#[test]
+fn image_fills_are_read_kept_and_written() {
+    use geo_import::export::{Fill, FillImage};
+    let input = saved_review_file("saved-fill-image-001.ggb");
+    let imported = geo_import::import_for_replay(&input).unwrap();
+    assert!(
+        !imported.notes.iter().any(|note| note.contains("image")),
+        "{:?}",
+        imported.notes
+    );
+    let output = review_workbench(&input).export_ggb(None).unwrap();
+    let mut again = Workbench::default();
+    again.load_for_export(&output, "again").unwrap();
+    for (label, name) in PICTURES {
+        let style = again.exported_style(label).unwrap();
+        let fill = style.fill.unwrap_or_else(|| panic!("{label}"));
+        assert_eq!(fill.pattern, Fill::IMAGE_PATTERN, "{label}");
+        let Some(FillImage::Raster(asset)) = fill.image else {
+            panic!("{label}: no picture");
+        };
+        assert_eq!(asset.bytes(), archive_entry(&input, name), "{label}");
+    }
+}
+
+#[test]
+#[ignore = "requires the GeoGebra Java harness"]
+fn image_fills_survive_reference_reload() {
+    let input = saved_review_file("saved-fill-image-001.ggb");
+    let output = review_workbench(&input).export_ggb(None).unwrap();
+    let (source, exported) = review_oracle(&input, &output);
+    for (label, name) in PICTURES {
+        let color = |oracle: &Value| oracle["reloadedTags"][label]["objColor"][0].clone();
+        let (expected, actual) = (color(&source), color(&exported));
+        assert_eq!(expected["image"], name, "{label}");
+        for field in [
+            "fillType",
+            "hatchAngle",
+            "hatchDistance",
+            "alpha",
+            "inverseFill",
+        ] {
+            assert_eq!(expected[field], actual[field], "{label} {field}");
+        }
+        let written = actual["image"].as_str().unwrap();
+        assert_eq!(
+            archive_entry(&input, name),
+            archive_entry(&output, written),
+            "{label}"
+        );
+    }
+}
+
 #[test]
 fn widget_icons_obey_the_raster_entry_limit() {
     use std::io::{Cursor, Write};
@@ -4174,6 +4246,38 @@ fn fit_line_archive_checks_definedness_before_the_coefficient_tolerance() {
 }
 
 #[test]
+fn the_equation_form_of_an_arc_and_a_random_slider_survive_a_round_trip() {
+    use geo_app_core::properties::Field;
+    let mut wb = Workbench::from_script(
+        "A = (0,0)\nB = (2,0)\nC = (0,2)\nc = CircularArc(A,B,C)\nd = CircularSector(A,B,C)\na = Slider(0,5,1)",
+    )
+    .unwrap();
+    for (label, field, value) in [
+        ("c", Field::ConicEquation, "2"),
+        ("d", Field::ConicEquation, "1"),
+        ("a", Field::SliderRandom, "true"),
+    ] {
+        wb.edit_property(&[label.to_owned()], field, value, None)
+            .unwrap_or_else(|e| panic!("{label}: {e:?}"));
+    }
+    let (bytes, reloaded) = round_trip("forms of conic parts", &wb, None);
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains(r#"<eqnStyle style="parametric" parameter="t"/>"#));
+    assert!(xml.contains(r#"<eqnStyle style="specific"/>"#));
+    let c = reloaded.construction();
+    use geo_kernel::kernel::EquationForm;
+    assert_eq!(
+        c.equation_form(c.id("c").unwrap()),
+        Some(&EquationForm::Parametric("t".to_owned()))
+    );
+    assert_eq!(
+        c.equation_form(c.id("d").unwrap()),
+        Some(&EquationForm::Specific)
+    );
+    assert!(c.is_random_slider(c.id("a").unwrap()));
+}
+
+#[test]
 fn reloaded_fit_lines_keep_their_infinite_intercepts() {
     let wb = Workbench::from_script(
         "t = 2^341\ng = FitLine({(0,4*t),(t,5*t)})\nh = FitLineX({(4*t,0),(5*t,t)})",
@@ -4918,6 +5022,67 @@ fn export_widget_xml(wb: &Workbench) -> String {
     geo_import::archive::extract_xml(&bytes)
         .unwrap()
         .into_owned()
+}
+
+#[test]
+fn the_coordinate_style_of_dependent_points_survives_a_round_trip() {
+    use geo_app_core::properties::Field;
+    use geo_kernel::algo::point::CoordMode;
+    let mut wb = Workbench::from_script(
+        "A = (1,2)\nB = (3,4)\nM = Midpoint(A,B)\nk = Circle(A,B)\nP = Point(k)\nv = Vector(A,B)",
+    )
+    .unwrap();
+    for (label, value) in [("A", "2"), ("M", "2"), ("P", "1"), ("v", "1")] {
+        wb.edit_property(&[label.to_owned()], Field::CoordStyle, value, None)
+            .unwrap_or_else(|e| panic!("{label}: {e:?}"));
+    }
+    let (_, reloaded) = round_trip("styles of dependent points", &wb, None);
+    for wb in [&wb, &reloaded] {
+        let c = wb.construction();
+        for (label, mode) in [
+            ("A", Some(CoordMode::Complex)),
+            ("B", None),
+            ("M", Some(CoordMode::Complex)),
+            ("P", Some(CoordMode::Polar)),
+            ("v", Some(CoordMode::Polar)),
+        ] {
+            assert_eq!(c.coordinate_mode(c.id(label).unwrap()), mode, "{label}");
+        }
+        let text = geo_app_core::describe::object_text(c, c.id("M").unwrap());
+        assert_eq!(text, "2 + 3\u{3af}");
+    }
+}
+
+#[test]
+fn track_colours_line_types_and_vector_heads_survive_a_round_trip() {
+    use geo_app_core::properties::Field;
+    let wb = {
+        let mut wb = Workbench::from_script(
+            "A = (1,2)\nB = (3,4)\na = Slider(0,5,1)\nk = Circle(A,B)\nv = Vector(A,B)",
+        )
+        .unwrap();
+        for (label, field, value) in [
+            ("a", Field::SliderTrackColor, "#0A0B0C"),
+            ("k", Field::LineType, "2"),
+            ("v", Field::VectorArrow, "true"),
+        ] {
+            wb.edit_property(&[label.to_owned()], field, value, None)
+                .unwrap_or_else(|e| panic!("{label}: {e:?}"));
+        }
+        wb
+    };
+    let (bytes, reloaded) = round_trip("painted styles", &wb, None);
+    let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+    assert!(xml.contains(r#"<bgColor r="10" g="11" b="12" alpha="255"/>"#));
+    assert!(xml.contains(r#"<headStyle val="1"/>"#));
+    for (label, field) in [
+        ("a", Field::SliderTrackColor),
+        ("k", Field::LineType),
+        ("v", Field::VectorArrow),
+    ] {
+        let value = |wb: &Workbench| wb.property_value(wb.construction().id(label).unwrap(), field);
+        assert_eq!(value(&wb), value(&reloaded), "{label}");
+    }
 }
 
 #[test]

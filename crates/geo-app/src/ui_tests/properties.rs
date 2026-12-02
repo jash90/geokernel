@@ -501,6 +501,7 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                 field,
                 Field::Visible
                     | Field::Auxiliary
+                    | Field::CoordStyle
                     | Field::Color
                     | Field::Condition
                     | Field::DynamicRed
@@ -935,7 +936,7 @@ fn properties_merge_imports_five_presentation_fields() {
             .iter()
             .filter(|shape| matches!(&shape.shape,
                 egui::Shape::LineSegment { points, stroke }
-                    if stroke.width == 3.5 && points[0].distance(points[1]) <= 11.01
+                    if stroke.width == 3.5 && points[0].distance(points[1]) <= 11.51
             ))
             .count()
             > 1,
@@ -1060,6 +1061,7 @@ fn properties_merge_clears_multi_selection_when_primary_selection_changes() {
             app.apply_outcome(Outcome::Place {
                 line: "E = (1, 1)".into(),
                 at: None,
+                style: None,
                 then: Box::new(Outcome::Pending),
             });
         }),

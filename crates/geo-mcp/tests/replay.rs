@@ -405,6 +405,7 @@ fn tool_name(mode: i64) -> Option<&'static str> {
         64 => "rigid_polygon",
         67 => "attach_detach",
         75 => "extremum",
+        72 => "complex_number",
         76 => "roots",
         501 => "point_on_object",
         16 => "polygon",
@@ -1923,7 +1924,7 @@ fn the_observed_pointer_scenarios_replay() {
         ));
         captured_passes += usize::from(!scenarios().any(|scenario| scenario["name"] == name));
     }
-    assert_eq!((captured_passes, recaptured, bounded), (23, 5, 4));
+    assert_eq!((captured_passes, recaptured, bounded), (24, 5, 4));
     for s in scenarios() {
         let name = s["name"].as_str().unwrap();
         assert!(
@@ -2023,7 +2024,7 @@ fn the_observed_pointer_scenarios_replay() {
     assert_eq!((replayed, ours), (107, 4), "scenarios replayed");
     let unique_replayed = replayed + ours + captured_passes;
     let unique_scenarios = names.len() + captures.len() - recaptured;
-    assert_eq!((unique_replayed, unique_scenarios), (134, 138));
+    assert_eq!((unique_replayed, unique_scenarios), (135, 139));
     println!(
         "{replayed} reference cases, {ours} application expectations, 0 skipped; \
          {unique_replayed} unique replays, {bounded} over the shape cap"

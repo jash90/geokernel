@@ -724,6 +724,26 @@ impl Construction {
         true
     }
 
+    /// `getRandom`: one of the values the increment fits in.
+    fn random_value(&mut self, [min, max]: [f64; 2], increment: f64) -> f64 {
+        let n = 1i32.wrapping_add(java_round((max - min) / increment) as i32);
+        let value = min + (self.random.next_double() * f64::from(n)).floor() * increment;
+        check_decimal_fraction(value)
+    }
+
+    /// `GeoNumeric.updateRandomNoCascade`: the next value of a random slider
+    /// with an interval.
+    pub fn next_random_value(&mut self, id: Id) -> Option<f64> {
+        if !self.random_sliders.contains(&id) {
+            return None;
+        }
+        let [Some(min), Some(max)] = self.slider_bounds(id) else {
+            return None;
+        };
+        let increment = self.key_increment(id)?;
+        Some(self.random_value([min, max], increment))
+    }
+
     /// Seeds the numbers a random slider jumps to (`setRandomSeed`).
     pub fn set_random_seed(&mut self, seed: i32) {
         self.random = JavaRandom::new(seed);
@@ -933,10 +953,7 @@ impl Construction {
             a.position += step.abs();
             if a.position > increment {
                 a.position -= increment;
-                // `getRandom`: one of the `n` values the increment fits in
-                let n = 1i32.wrapping_add(java_round((max - min) / increment) as i32);
-                let value = min + (self.random.next_double() * f64::from(n)).floor() * increment;
-                let value = check_decimal_fraction(value);
+                let value = self.random_value([min, max], increment);
                 return self.set_animated_number(id, a, self.styled_angle(id, angle, value));
             }
             self.animations.insert(id, a);

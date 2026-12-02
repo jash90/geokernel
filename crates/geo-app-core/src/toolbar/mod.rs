@@ -263,6 +263,7 @@ pub const TOOLS: &[(i32, Tool)] = &[
     (68, Tool::FunctionInspector),
     (70, Tool::VectorPolygon),
     (71, Tool::CreateList),
+    (72, Tool::ComplexNumber),
     (73, Tool::FreehandShape),
     (74, Tool::FreehandFunction),
     (75, Tool::Extremum),

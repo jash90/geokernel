@@ -282,7 +282,7 @@ pub fn value(style: &Style, field: Field) -> Option<String> {
         }
         SegmentStart => choice("startStyle", "val", &ENDS),
         SegmentEnd => choice("endStyle", "val", &ENDS),
-        VectorArrow => Some((style.get("headStyle", "val") != Some("0")).to_string()),
+        VectorArrow => Some((style.get("headStyle", "val") == Some("1")).to_string()),
         LineEquation => choice("eqnStyle", "style", &["implicit", "explicit", "parametric"]),
         ConicEquation => choice("eqnStyle", "style", &["implicit", "specific", "parametric"]),
         SliderWidth => text("slider", "width"),

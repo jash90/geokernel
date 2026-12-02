@@ -33,7 +33,6 @@ fn digest(bytes: &[u8]) -> u64 {
     STATE.get_or_init(RandomState::new).hash_one(bytes)
 }
 
-#[derive(Debug)]
 pub struct RasterAsset {
     id: u64,
     digest: u64,
@@ -41,6 +40,19 @@ pub struct RasterAsset {
     size: [u32; 2],
     rgba: Vec<u8>,
     decode_bytes: u64,
+}
+
+/// By the contents: the id differs between two readings of one picture.
+impl std::fmt::Debug for RasterAsset {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "RasterAsset({:x}, {} bytes, {:?})",
+            self.digest,
+            self.bytes.len(),
+            self.size
+        )
+    }
 }
 
 impl PartialEq for RasterAsset {
@@ -371,7 +383,7 @@ impl RasterImage {
 }
 
 pub(super) struct Images {
-    assets: HashMap<Arc<str>, (usize, Arc<RasterAsset>)>,
+    pub(super) assets: HashMap<Arc<str>, (usize, Arc<RasterAsset>)>,
     contents: HashMap<u64, Vec<Weak<RasterAsset>>>,
     bad_contents: HashMap<u64, String>,
     next: usize,
@@ -605,16 +617,31 @@ impl Construction {
         Ok(())
     }
 
-    /// Release sources that have no instance in this construction.
+    /// The asset registered under `name`.
+    pub fn image_asset(&self, name: &str) -> Option<&Arc<RasterAsset>> {
+        self.images.assets.get(name).map(|(_, asset)| asset)
+    }
+
+    /// Release sources that have no instance in this construction and fill
+    /// no object.
     pub fn prune_image_assets(&mut self) {
         let images = &mut self.images;
         images.bad_contents.clear();
         if images.assets.is_empty() {
             return;
         }
-        let live: HashSet<_> = images.instances.values().map(|image| &image.name).collect();
+        let fills = self
+            .appearances
+            .values()
+            .filter_map(|appearance| appearance.fill.as_ref()?.image.as_deref());
+        let live: HashSet<&str> = images
+            .instances
+            .values()
+            .map(|image| &*image.name)
+            .chain(fills)
+            .collect();
         let before = images.assets.len();
-        images.assets.retain(|name, _| live.contains(name));
+        images.assets.retain(|name, _| live.contains(&**name));
         if images.assets.len() != before {
             images.refresh_accounting();
         }

@@ -389,6 +389,8 @@ mod tests {
             distance,
             symbol: symbol.map(str::to_owned),
             inverse: false,
+            image: None,
+            image_name: None,
         }
     }
 

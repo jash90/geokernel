@@ -693,6 +693,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     "saved-property-review-001",
                     // The widget archive uses control types outside this snapshot schema.
                     "saved-property-review-003",
+                    "saved-fill-image-001",
                     "saved-elements-001",
                     // images.rs checks the archive assets and quad snapshots.
                     "saved-images-001",

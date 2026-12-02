@@ -27,6 +27,54 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 }
 
 impl Workbench {
+    /// The index of a list as a command or its file set it.
+    fn saved_index(&self, list: Id) -> i32 {
+        let edited = self.construction.appearance(list).selected_index;
+        edited
+            .or_else(|| {
+                let style = self.saved_style(self.construction.label(list))?;
+                style.preserved.as_ref()?.selected_index()
+            })
+            .unwrap_or(0)
+    }
+
+    /// The selected element of a list, from 0 (`GeoList.getSelectedIndex`).
+    pub fn selected_index(&self, list: Id) -> i32 {
+        let count = self.construction.elements(list).map_or(0, |e| e.len());
+        let index = self.saved_index(list);
+        if usize::try_from(index).is_ok_and(|index| index < count) {
+            index
+        } else {
+            0
+        }
+    }
+
+    fn save_index(&mut self, list: Id, index: i32) -> Result<(), String> {
+        self.edit_appearance(list, |appearance| {
+            appearance.selected_index = Some(index);
+        })
+    }
+
+    /// `GeoList.setSelectedIndex` of a drop-down list: the element `n`, from
+    /// 1, or the first one when there is no such element.
+    fn select_element(&mut self, list: Id, n: f64) -> Result<(), String> {
+        // `(int) Math.round(n) - 1`
+        let index = ((n + 0.5).floor() as i64 as i32).wrapping_sub(1);
+        if self.selected_index(list) == index {
+            return Ok(());
+        }
+        let count = self.construction.elements(list).map_or(0, |e| e.len());
+        let index = match usize::try_from(index) {
+            Ok(inside) if inside < count => index,
+            _ => 0,
+        };
+        if self.saved_index(list) != index {
+            self.save_index(list, index)?;
+        }
+        self.fire_update(&[list]);
+        Ok(())
+    }
+
     /// `CmdSetValue.setValue2`: `target` takes the value of `from` and its
     /// update event is delivered.
     pub(crate) fn set_value(&mut self, target: &str, from: &str) -> Result<(), String> {
@@ -38,14 +86,13 @@ impl Workbench {
         let def = self.construction.def(id);
         let value = self.read(from)?;
         // A number selects an element of a drop-down list.
-        if kind == Kind::List
-            && value
-                .number(&self.construction)
-                .is_some_and(|n| !n.is_nan())
-        {
-            return Err(format!(
-                "`{label}` is not a drop-down list: its element cannot be selected"
-            ));
+        if kind == Kind::List {
+            // a boolean is a number here (`NumberValue`)
+            let boolean = value.boolean(&self.construction).map(f64::from);
+            let number = boolean.or_else(|| value.number(&self.construction));
+            if let Some(n) = number.filter(|n| !n.is_nan()) {
+                return self.select_element(id, n);
+            }
         }
         // A number, a boolean, a text or a function that reads no object is
         // independent in the reference (`isIndependent`), also when the
@@ -138,7 +185,12 @@ impl Workbench {
                     .iter()
                     .map(|item| item.definition_text(&self.construction))
                     .collect::<Result<_, _>>()?;
-                self.define(&format!("{label} = {{{}}}", parts.join(", ")))
+                self.define(&format!("{label} = {{{}}}", parts.join(", ")))?;
+                // `ensureSelectedIndexInRange`
+                if parts.len() <= self.saved_index(id).unsigned_abs() as usize {
+                    self.save_index(id, 0)?;
+                }
+                Ok(())
             }
             (Kind::Function, Arg::Object(source)) => {
                 // `GeoFunction.set`: the function takes the expression of the other.

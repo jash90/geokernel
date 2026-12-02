@@ -17,7 +17,9 @@ use crate::theme;
 use eframe::egui::emath::TSTransform;
 use eframe::egui::epaint::{CircleShape, PathShape, TessellationOptions, Tessellator};
 use eframe::egui::{vec2, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke};
+use geo_app_core::fill::FillImage;
 use geo_app_core::geom;
+use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::vector;
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Kind, Value};
 use geo_kernel::{ConicType, LocusPoint};
@@ -42,7 +44,9 @@ const LABEL_FONT: f32 = 16.0;
 
 pub(crate) mod appearance;
 pub(crate) mod charts;
+mod dash;
 mod fill;
+mod fill_image;
 mod hatch;
 pub(crate) mod image;
 mod region;
@@ -226,6 +230,10 @@ pub fn paint_with_list_budget(
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .begin_frame();
+    fill_image::cache(painter.ctx())
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .begin_frame();
     let mut curves = None;
     let mut regions_left = 2;
     for layer in c.drawing_layers() {
@@ -351,6 +359,21 @@ fn paint_layer<'c>(
     };
     let look = |id: Id, fill: &geo_app_core::fill::Fill, opacity: f64| {
         let color = color(id);
+        if fill.pattern == Pattern::Image {
+            let background = c
+                .appearance(id)
+                .text_background
+                .or_else(|| scene.palette.imported_style(id)?.background)
+                .map(|[r, g, b, a]| Color32::from_rgba_unmultiplied(r, g, b, a));
+            return fill_image::look(
+                painter,
+                fill.image.as_ref(),
+                color,
+                background,
+                opacity,
+                (scene.ghost)(id),
+            );
+        }
         if !fill.pattern.is_hatch() {
             return fill::Look::plain(color, opacity);
         }
@@ -385,16 +408,15 @@ fn paint_layer<'c>(
             fill::paint(painter, &anchor, &triangles, &look);
         };
     let curve = |id: Id| Stroke::new(line_width(c, id, CURVE_WIDTH), stroke_color(id));
-    let line = |id: Id, points| {
-        appearance::line(
-            painter,
-            points,
-            curve(id),
-            c.appearance(id)
-                .line_type
-                .or_else(|| saved_line(id).map(|line| line.kind))
-                .unwrap_or(0),
-        );
+    let line_type = |id: Id| {
+        c.appearance(id)
+            .line_type
+            .or_else(|| saved_line(id).map(|line| line.kind))
+            .unwrap_or(0)
+    };
+    let line = |id: Id, points| appearance::line(painter, points, curve(id), line_type(id));
+    let outline = |id: Id, points: Vec<Pos2>, closed: bool| {
+        dash::path(painter, points, closed, curve(id), line_type(id));
     };
 
     // Used to draw an "infinite" line as a segment longer than the view.
@@ -573,7 +595,7 @@ fn paint_layer<'c>(
         };
         let end = angle.start + angle.sweep;
         // A pattern covers the sector in the object's colour over white.
-        let pattern = interior(id).filter(|(fill, _)| fill.pattern.is_hatch());
+        let pattern = interior(id).filter(|(fill, _)| fill.pattern != Pattern::Standard);
         let paint_sector = |points: &[Pos2]| {
             if let Some((fill, opacity)) = &pattern {
                 let outline: Vec<fill::Point> = points
@@ -725,7 +747,8 @@ fn paint_layer<'c>(
                 .map(|&(x, y)| origin + vec2(x as f32, y as f32))
                 .collect();
             // A pattern, or an inverse fill, covers other triangles.
-            match interior(id).filter(|(fill, _)| fill.pattern.is_hatch() || fill.inverse) {
+            match interior(id).filter(|(fill, _)| fill.pattern != Pattern::Standard || fill.inverse)
+            {
                 Some((fill, opacity)) => {
                     if let Some(region) = fill::Region::closed(pts) {
                         paint_region(id, region, &fill, opacity);
@@ -743,7 +766,7 @@ fn paint_layer<'c>(
                     painter.add(Shape::mesh(mesh));
                 }
             }
-            painter.add(Shape::closed_line(points, curve(id)));
+            outline(id, points, true);
         } else {
             // An undefined vertex leaves a gap.
             let mut run: Vec<Pos2> = Vec::new();
@@ -751,7 +774,7 @@ fn paint_layer<'c>(
                 match v {
                     Some((x, y)) => run.push(p(x, y)),
                     None if run.len() >= 2 => {
-                        painter.add(Shape::line(std::mem::take(&mut run), curve(id)));
+                        outline(id, std::mem::take(&mut run), false);
                     }
                     None => run.clear(),
                 }
@@ -772,7 +795,8 @@ fn paint_layer<'c>(
                     paint_region(id, region, &fill, opacity);
                 }
             }
-            paint_circle(painter, rect, t, (cx, cy, r), curve(id), &mut |pos| {
+            let stroke = (curve(id), line_type(id));
+            paint_circle(painter, rect, t, (cx, cy, r), stroke, &mut |pos| {
                 labels.push(label(
                     id,
                     Cow::Borrowed(c.label(id)),
@@ -815,7 +839,11 @@ fn paint_layer<'c>(
                     paint_region(id, region, &fill, opacity);
                 }
             }
-            if !drawn.mesh.is_empty() {
+            if dash::is_dashed(line_type(id)) {
+                for path in drawn.paths() {
+                    outline(id, path, false);
+                }
+            } else if !drawn.mesh.is_empty() {
                 let idx = painter.add(Shape::Mesh(drawn.mesh.clone()));
                 if drawn.mesh_transform != TSTransform::IDENTITY {
                     painter.ctx().graphics_mut(|layers| {
@@ -931,17 +959,25 @@ fn paint_layer<'c>(
             continue;
         }
         let (from, to) = (p(x0, y0), p(x0 + x, y0 + y));
-        painter.line_segment([from, to], curve(id));
+        line(id, [from, to]);
         let d = to - from;
-        if d.length() > 0.0 && c.appearance(id).vector_arrow.unwrap_or(true) {
+        if d.length() > 0.0 {
             let u = d / d.length();
             let n = vec2(-u.y, u.x);
             let base = to - 12.0 * u;
-            painter.add(Shape::convex_polygon(
-                vec![to, base + 4.5 * n, base - 4.5 * n],
-                stroke_color(id),
-                Stroke::NONE,
-            ));
+            let (left, right) = (base + 4.5 * n, base - 4.5 * n);
+            // `VectorHeadStyle`: a filled head, or the two sides of an arrow
+            let open = c.appearance(id).vector_arrow.unwrap_or_else(|| {
+                scene
+                    .palette
+                    .imported_style(id)
+                    .is_some_and(|style| style.head_style == Some(1))
+            });
+            painter.add(if open {
+                Shape::line(vec![left, to, right], curve(id))
+            } else {
+                Shape::convex_polygon(vec![to, left, right], stroke_color(id), Stroke::NONE)
+            });
         }
         let pos = labelpos::segment_label(screen(x0, y0), screen(x0 + x, y0 + y), 12.0);
         labels.push(label(
@@ -985,6 +1021,7 @@ fn paint_layer<'c>(
             &ids,
             (t, origin),
             stroke_color,
+            line_type,
             scene.generation,
         );
     }
@@ -1008,7 +1045,7 @@ fn paint_layer<'c>(
                     );
                 }
                 _ => {
-                    painter.add(Shape::line(points, curve(id)));
+                    outline(id, points, false);
                 }
             }
         }
@@ -1019,7 +1056,14 @@ fn paint_layer<'c>(
     for &id in &ids {
         let value = c.value(id);
         if let Some(turtle) = c.turtle(id) {
-            turtle::paint(painter, rect, turtle, screen);
+            let saved = scene.palette.imported_style(id);
+            let picture = geo_app_core::fill::image(c, saved, id).or_else(|| {
+                saved?
+                    .widget_icon
+                    .clone()
+                    .map(|(_, icon)| FillImage::Raster(icon))
+            });
+            turtle::paint(painter, rect, turtle, picture.as_ref(), screen);
             continue;
         }
         if let Value::Point { x, y } = value {
@@ -1061,6 +1105,10 @@ fn paint_layer<'c>(
                 let props = c.appearance(id);
                 let track = props
                     .slider_track_color
+                    .or_else(|| {
+                        let saved = scene.palette.imported_style(id)?.background;
+                        saved.map(|[r, g, b, _]| [r, g, b])
+                    })
                     .map_or(col, |[r, g, b]| Color32::from_rgb(r, g, b));
                 let alpha = props
                     .line_opacity
@@ -1113,6 +1161,21 @@ fn paint_layer<'c>(
                 // members it draws itself.
                 let inside = interior(id);
                 let marks = segment_decoration(c.appearance(id).decoration, saved_decoration(id));
+                // and its point style (`GeoList.setPointSize`)
+                let member_point = {
+                    let props = c.appearance(id);
+                    let saved = scene.palette.imported_style(id);
+                    (
+                        props
+                            .point_size
+                            .or_else(|| saved?.point_size)
+                            .map_or(DEPENDENT_POINT_RADIUS, |size| size.clamp(1, 9) as f32),
+                        props
+                            .point_style
+                            .or_else(|| saved?.point_style)
+                            .unwrap_or(0),
+                    )
+                };
                 list.canvas_members(list_items_left, |member| {
                     if member.object.is_some() {
                         return ControlFlow::Continue(());
@@ -1120,8 +1183,9 @@ fn paint_layer<'c>(
                     match member.value {
                         Value::Point { x, y } => {
                             let pos = p(x, y);
-                            if rect.expand(DEPENDENT_POINT_RADIUS).contains(pos) {
-                                point_shape(painter, pos, color(id), DEPENDENT_POINT_RADIUS);
+                            if rect.expand(member_point.0).contains(pos) {
+                                let (radius, style) = member_point;
+                                appearance::point(painter, pos, color(id), radius, style);
                             }
                         }
                         Value::Vector { x, y } => {
@@ -1133,7 +1197,8 @@ fn paint_layer<'c>(
                                     paint_region(id, region, fill, *opacity);
                                 }
                             }
-                            paint_circle(painter, rect, t, (cx, cy, r), curve(id), &mut |_| {});
+                            let stroke = (curve(id), line_type(id));
+                            paint_circle(painter, rect, t, (cx, cy, r), stroke, &mut |_| {});
                         }
                         Value::Conic { .. } => {
                             if let Some(conic) = member.conic(c) {
@@ -1149,10 +1214,7 @@ fn paint_layer<'c>(
                                     p(wx, wy)
                                 };
                                 for path in plot.paths {
-                                    painter.add(Shape::line(
-                                        path.into_iter().map(place).collect(),
-                                        curve(id),
-                                    ));
+                                    outline(id, path.into_iter().map(place).collect(), false);
                                 }
                                 if let Some(at) = plot.point {
                                     point_shape(
@@ -1170,7 +1232,7 @@ fn paint_layer<'c>(
                         Value::Segment { .. } => {
                             if let Some(ends) = member.straight_endpoints(t.view()) {
                                 let [a, b] = ends.map(|(x, y)| p(x, y));
-                                painter.line_segment([a, b], curve(id));
+                                line(id, [a, b]);
                                 if marks != 0 {
                                     appearance::segment_marks(
                                         painter,
@@ -1185,7 +1247,7 @@ fn paint_layer<'c>(
                         }
                         _ => {
                             if let Some(ends) = member.straight_endpoints(t.view()) {
-                                painter.line_segment(ends.map(|(x, y)| p(x, y)), curve(id));
+                                line(id, ends.map(|(x, y)| p(x, y)));
                             }
                         }
                     }
@@ -1320,6 +1382,11 @@ fn paint_layer<'c>(
                 saved.map(|s| s.caption.as_str()),
             )
         };
+        // The text that stands for the caption (`Drawable.drawLabel`).
+        let text = match dynamic_caption(c, scene, id) {
+            Some(caption) => Cow::Borrowed(caption),
+            None => text,
+        };
         let galley = painter.layout_no_wrap(text.into_owned(), font.clone(), color);
         let r = align.anchor_size(origin + vec2(sx, sy), galley.size());
         painter.galley(r.min, galley, color);
@@ -1384,6 +1451,18 @@ fn curve_regions(
     }
 }
 
+/// The content of the text that takes the place of the label of `id`
+/// (`<dynamicCaption>`, `DrawDynamicCaption`).
+fn dynamic_caption<'c>(c: &'c Construction, scene: &Scene, id: Id) -> Option<&'c str> {
+    let name = scene
+        .palette
+        .imported_style(id)?
+        .dynamic_caption
+        .as_deref()?;
+    let text = c.id(name).filter(|&text| c.kind(text) == Kind::Text)?;
+    Some(c.text(text).unwrap_or_default())
+}
+
 fn object_label<'a>(
     c: &'a Construction,
     id: Id,
@@ -1428,7 +1507,7 @@ fn paint_circle(
     rect: Rect,
     t: &ViewTransform,
     (cx, cy, r): (f64, f64, f64),
-    stroke: Stroke,
+    (stroke, line_type): (Stroke, i32),
     label: &mut dyn FnMut((f64, f64)),
 ) {
     let (w, h) = (rect.width() as f64, rect.height() as f64);
@@ -1477,7 +1556,7 @@ fn paint_circle(
             .iter()
             .map(|&(x, y)| origin + vec2(x as f32, y as f32))
             .collect();
-        painter.add(Shape::line(points, stroke));
+        dash::path(painter, points, false, stroke, line_type);
         // Label on the arc point nearest to the upper right corner.
         let best = pts
             .iter()
@@ -1490,11 +1569,17 @@ fn paint_circle(
         }
         return;
     }
-    painter.add(Shape::Ellipse(eframe::egui::epaint::EllipseShape::stroke(
-        origin + vec2(sx as f32, sy as f32),
-        vec2(rx as f32, ry as f32),
-        stroke,
-    )));
+    let center = origin + vec2(sx as f32, sy as f32);
+    if dash::is_dashed(line_type) {
+        let points = dash::ellipse(center, rx as f32, ry as f32);
+        dash::path(painter, points, true, stroke, line_type);
+    } else {
+        painter.add(Shape::Ellipse(eframe::egui::epaint::EllipseShape::stroke(
+            center,
+            vec2(rx as f32, ry as f32),
+            stroke,
+        )));
+    }
     // Prefer the upper right of the circle, then the other diagonals.
     for deg in [-45.0f64, -135.0, 45.0, 135.0] {
         let a = deg.to_radians();
@@ -1562,6 +1647,7 @@ fn paint_loci(
     ids: &[Id],
     (view, origin): (&ViewTransform, Pos2),
     color: impl Fn(Id) -> Color32,
+    line_type: impl Fn(Id) -> i32,
     generation: u64,
 ) {
     let ctx = painter.ctx();
@@ -1589,6 +1675,31 @@ fn paint_loci(
         };
         let color = color(id);
         let width = line_width(c, id, CURVE_WIDTH);
+        let style = line_type(id);
+        if dash::is_dashed(style) {
+            let stroke = Stroke::new(width, color);
+            let flush = |run: &mut Vec<Pos2>| match run.as_slice() {
+                [] => {}
+                [at] => {
+                    painter.circle_filled(*at, width / 2.0, color);
+                    run.clear();
+                }
+                _ => dash::path(painter, std::mem::take(run), false, stroke, style),
+            };
+            let mut run = Vec::new();
+            for sample in geo_app_core::hit::canvas_locus_samples(&locus.points) {
+                let (sx, sy) = view.world_to_screen(sample.x, sample.y);
+                let at = origin + vec2(sx as f32, sy as f32);
+                if !sample.line_to || !at.is_finite() {
+                    flush(&mut run);
+                }
+                if at.is_finite() && run.last() != Some(&at) {
+                    run.push(at);
+                }
+            }
+            flush(&mut run);
+            continue;
+        }
         let mesh = entries
             .get(&id)
             .filter(|entry| {
@@ -1678,7 +1789,11 @@ mod tests {
 
     /// How many shapes a frame of `script` puts on the canvas.
     fn shapes(script: &str) -> usize {
-        let wb = crate::workbench::Workbench::from_script(script).unwrap();
+        frame(&crate::workbench::Workbench::from_script(script).unwrap()).len()
+    }
+
+    /// The shapes a frame of `wb` puts on the canvas.
+    fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
         let c = wb.construction();
         let t = Camera::STANDARD.transform(800.0, 600.0);
         let ctx = Context::default();
@@ -1701,7 +1816,84 @@ mod tests {
             paint(ui.painter(), rect, c, &t, &scene);
         });
         out.textures_delta.clear();
-        out.shapes.len()
+        out.shapes.into_iter().map(|shape| shape.shape).collect()
+    }
+
+    /// Every kind with a stroke draws the line type of its style.
+    #[test]
+    fn a_line_type_breaks_every_kind_of_stroke() {
+        const SCENE: &str = "A = (1, 1)\nB = (3, 1)\nC = (2, 3)\n\
+            k = Circle(A, B)\ne = Ellipse(A, B, C)\na = CircularArc(A, B, C)\n\
+            s = CircularSector(A, B, C)\nf(x) = x^2\nv = Vector(A, B)\n\
+            p = PolyLine(A, B, C)\n\
+            q = Curve(cos(t), sin(t), t, 0, 5)\ni: x^3 + y^3 = 1\n\
+            g = Polygon(A, B, C)\nD = Point(k)\nM = Midpoint(D, C)\nl = Locus(M, D)\n";
+        for label in ["k", "e", "a", "s", "f", "v", "p", "q", "i", "g", "l"] {
+            let count = |line_type: &str| {
+                let mut wb = crate::workbench::Workbench::from_script(SCENE).unwrap();
+                wb.edit_property(
+                    &[label.to_owned()],
+                    geo_app_core::properties::Field::LineType,
+                    line_type,
+                    None,
+                )
+                .unwrap();
+                frame(&wb).len()
+            };
+            let (full, dashed) = (count("0"), count("1"));
+            assert!(dashed > full + 5, "{label}: {full} {dashed}");
+        }
+    }
+
+    /// A list hands its point style to its points, a text stands for the
+    /// caption that names it, and a vector has one of two heads.
+    #[test]
+    fn saved_styles_of_lists_captions_and_vectors_are_painted() {
+        let load = |size: &str, head: &str| {
+            let line_type = if head.is_empty() { 0 } else { 15 };
+            let file = format!(
+                r#"<geogebra format="5.0"><construction>
+                <element type="point" label="A"><coords x="2" y="2" z="1"/><show object="true" label="true"/><dynamicCaption val="t"/></element>
+                <element type="vector" label="v"><coords x="1" y="0" z="0"/><show object="true" label="true"/>{head}</element>
+                <element type="numeric" label="n"><value val="1"/><slider min="0" max="5" width="3" x="-4" y="-2" fixed="true" horizontal="true" showAlgebra="true"/><show object="true" label="true"/><bgColor r="9" g="8" b="7" alpha="255"/></element>
+                <expression label="t" exp="&quot;In place&quot;"/>
+                <element type="text" label="t"><show object="false" label="false"/></element>
+                <expression label="L" exp="{{(1, 1), (2, 1)}}"/>
+                <element type="list" label="L"><show object="true" label="false"/><pointSize val="{size}"/><pointStyle val="10"/></element>
+                <command name="Circle"><input a0="A" a1="2"/><output a0="c"/></command>
+                <element type="conic" label="c"><show object="true" label="false"/></element>
+                <command name="Translate"><input a0="{{c}}" a1="v"/><output a0="M"/></command>
+                <element type="list" label="M"><show object="true" label="false"/><lineStyle thickness="3" type="{line_type}"/></element>
+                </construction></geogebra>"#
+            );
+            let mut wb = crate::workbench::Workbench::default();
+            wb.load_bytes(file.as_bytes(), "styles").unwrap();
+            assert!(wb.construction().id("M").is_some());
+            frame(&wb)
+        };
+        let dots = |shapes: &[Shape], radius: f32| {
+            shapes
+                .iter()
+                .filter(|s| matches!(s, Shape::Circle(c) if c.radius == radius))
+                .count()
+        };
+        let small = load("4", "");
+        let large = load("9", r#"<headStyle val="1"/>"#);
+        assert_eq!((dots(&small, 9.0), dots(&large, 9.0)), (0, 2));
+        assert!(small
+            .iter()
+            .any(|s| matches!(s, Shape::Text(text) if text.galley.text() == "In place")));
+        assert!(small
+            .iter()
+            .any(|s| matches!(s, Shape::LineSegment { stroke, .. }
+            if stroke.color == Color32::from_rgb(9, 8, 7).gamma_multiply(0.45))));
+        assert!(large.len() > small.len() + 5);
+        let open = |shapes: &[Shape]| {
+            shapes
+                .iter()
+                .any(|s| matches!(s, Shape::Path(p) if p.points.len() == 3 && !p.closed))
+        };
+        assert_eq!((open(&small), open(&large)), (false, true));
     }
 
     #[test]

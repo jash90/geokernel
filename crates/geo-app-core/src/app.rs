@@ -813,7 +813,15 @@ impl App {
 
     fn apply_pick(&mut self, outcome: Outcome) {
         match outcome {
-            Outcome::Place { line, at, then } => match self.wb.run_tool_lines(&[line]) {
+            Outcome::Place {
+                line,
+                at,
+                style,
+                then,
+            } => match self
+                .wb
+                .run_tool_lines(&std::iter::once(line).chain(style).collect::<Vec<_>>())
+            {
                 Ok(()) => {
                     self.tool_error = None;
                     let new = self.wb.construction().ids().last();

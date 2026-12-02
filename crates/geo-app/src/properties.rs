@@ -241,6 +241,9 @@ pub(crate) fn field_input<K: Copy + PartialEq>(
                 .selected_text(choices[current])
                 .show_ui(ui, |ui| {
                     for (i, choice) in choices.iter().enumerate() {
+                        if *choice == geo_app_core::properties::IMAGE_FILL && i != current {
+                            continue;
+                        }
                         if ui.selectable_label(i == current, *choice).clicked() {
                             chosen = Some(i);
                         }

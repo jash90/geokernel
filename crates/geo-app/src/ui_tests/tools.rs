@@ -14,7 +14,7 @@ fn every_tool_works_with_real_clicks() {
     let (f, k, u, empty) = ((0.0, -3.0), (4.0, 0.0), (-5.0, 3.5), (0.0, 2.0));
     let plan = |tool: Tool| -> Vec<(f64, f64)> {
         match tool {
-            Tool::Point | Tool::PointOnObject => vec![empty],
+            Tool::Point | Tool::PointOnObject | Tool::ComplexNumber => vec![empty],
             Tool::SegmentFixed => vec![a],
             Tool::AngleFixed => vec![a, c],
             Tool::Extremum => vec![(1.0, 1.0)],
@@ -54,6 +54,7 @@ fn every_tool_works_with_real_clicks() {
         match tool {
             Tool::Point => ("F", Kind::Point, "(0, 2)"),
             Tool::PointOnObject => ("F", Kind::Point, "Point(yAxis)"),
+            Tool::ComplexNumber => ("z_{1}", Kind::Point, "$point(0, 2)"),
             Tool::RigidPolygon => ("t1", Kind::Polygon, "RigidPolygon(A, B, C)"),
             Tool::SegmentFixed => ("g", Kind::Segment, "Segment(A, 2)"),
             Tool::AngleFixed => ("α", Kind::Angle, "Angle(A, C, 0.7853981633974483)"),

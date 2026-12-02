@@ -15,7 +15,7 @@ use std::process::Command;
 const FILE: &str = include_str!("two_views.xml");
 
 /// What is run in the file, here and in the reference.
-const LINES: [&str; 29] = [
+const LINES: [&str; 34] = [
     "A = (1, 1)",
     "SetActiveView(2)",
     "B = (2, 1)",
@@ -45,6 +45,11 @@ const LINES: [&str; 29] = [
     "F = (4, 5)",
     "SetVisibleInView(E, 2, true)",
     "SetVisibleInView(F, 2, false)",
+    "G = AttachCopyToView(A, 2)",
+    "H = AttachCopyToView(A, 1)",
+    "SetActiveView(2)",
+    "I = AttachCopyToView(A, 1)",
+    "ZoomIn(2)",
 ];
 
 /// Objects made in the first view, whose list of views is empty in the

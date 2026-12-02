@@ -150,6 +150,10 @@ macro_rules! fields {
     };
 }
 
+/// The fill with a picture. A command or a file gives it: the dialog has no
+/// way to choose the picture.
+pub const IMAGE_FILL: &str = "Obraz";
+
 use Input::{Check, Choice, Color, Integer, Number, Text};
 
 // The order follows PropertiesPanelD. Slider, text and algebra controls
@@ -177,7 +181,7 @@ fields! {
     LineType, Style, "Styl linii", Choice(&["Ciągła", "Krótkie kreski", "Długie kreski", "Kropki", "Kreski i kropki"]);
     LineOpacity, Style, "Krycie linii (%)", Integer(0, 100);
     AngleRadius, Style, "Rozmiar łuku kąta (px)", Integer(10, 100);
-    FillType, Style, "Wypełnienie", Choice(&["Standardowe", "Kreskowanie", "Podwójne kreskowanie", "Szachownica", "Kropki", "Plaster miodu", "Cegła", "Splot", "Symbole"]);
+    FillType, Style, "Wypełnienie", Choice(&["Standardowe", "Kreskowanie", "Podwójne kreskowanie", "Szachownica", "Kropki", "Plaster miodu", "Cegła", "Splot", "Symbole", IMAGE_FILL]);
     FillInverse, Style, "Odwrócone wypełnienie", Check;
     HatchAngle, Style, "Kąt kreskowania (°)", Integer(0, 180);
     HatchDistance, Style, "Odstęp kreskowania (px)", Integer(5, 50);
@@ -187,7 +191,7 @@ fields! {
     AngleDecoration, Style, "Znaczniki kąta", Choice(&["Brak", "Dwa łuki", "Trzy łuki", "Jedna kreska", "Dwie kreski", "Trzy kreski", "Strzałka przeciwnie do wskazówek zegara", "Strzałka zgodnie ze wskazówkami zegara"]);
     SegmentStart, Style, "Początek odcinka", Choice(&["Domyślny", "Kreska", "Strzałka", "Widełki", "Pusty grot", "Pełny grot", "Puste koło", "Pełne koło"]);
     SegmentEnd, Style, "Koniec odcinka", Choice(&["Domyślny", "Kreska", "Strzałka", "Widełki", "Pusty grot", "Pełny grot", "Puste koło", "Pełne koło"]);
-    VectorArrow, Style, "Grot wektora", Check;
+    VectorArrow, Style, "Otwarty grot wektora", Check;
     SegmentDecoration, Style, "Znaczniki odcinka", Choice(&["Brak", "Jedna kreska", "Dwie kreski", "Trzy kreski", "Jedna strzałka", "Dwie strzałki", "Trzy strzałki"]);
     TextSize, Style, "Rozmiar tekstu (%)", Number(1.0, 10000.0);
     TextBold, Style, "Pogrubienie", Check;
@@ -211,11 +215,13 @@ fields! {
     Selectable, Advanced, "Zezwalaj na wybieranie", Check;
     LineEquation, Advanced, "Postać równania prostej", Choice(&["Ogólna", "Kierunkowa", "Parametryczna"]);
     ConicEquation, Advanced, "Postać równania krzywej stożkowej", Choice(&["Ogólna", "Kanoniczna", "Parametryczna"]);
+    CoordStyle, Position, "Współrzędne", Choice(&["Współrzędne kartezjańskie", "Współrzędne biegunowe", "Liczba zespolona"]);
     SliderMin, Advanced, "Minimum suwaka", Text;
     SliderMax, Advanced, "Maksimum suwaka", Text;
     SliderWidth, Advanced, "Długość suwaka", Number(0.1, 10000.0);
     SliderHorizontal, Advanced, "Suwak poziomy", Check;
     SliderFixed, Advanced, "Zablokuj położenie suwaka", Check;
+    SliderRandom, Advanced, "Losowe wartości suwaka", Check;
     SliderStep, Advanced, "Krok suwaka", Number(0.0, 1e9);
     AnimationSpeed, Advanced, "Prędkość animacji", Number(-100.0, 100.0);
     DecimalPlaces, Advanced, "Miejsca po przecinku", Integer(0, 15);
@@ -319,6 +325,8 @@ impl Field {
             ImageBackground | ImageInterpolate => image,
             AngleInterval => angle && !c.def(id).is_free(),
             RightAngle | AngleRadius => angle,
+            // `CoordsModel`: not for a fixed object
+            CoordStyle => c.takes_coordinate_style(id) && !c.appearance(id).fixed.unwrap_or(false),
             // The dialog offers it to every LimitedPath (OutlyingIntersectionsModel).
             OutlyingIntersections => kind.is_limited_path(),
             PointSize | PointStyle => kind == K::Point,
@@ -330,6 +338,7 @@ impl Field {
                         K::Circle
                             | K::Conic
                             | K::Arc
+                            | K::Sector
                             | K::Curve
                             | K::Function
                             | K::ImplicitCurve
@@ -337,7 +346,23 @@ impl Field {
                             | K::PenStroke
                     )
             }
-            LineType => matches!(kind, K::Line | K::Ray | K::Segment),
+            // every path (`GeoElement.showLineProperties`); a list is one
+            // only for some of its elements and is left out
+            LineType => {
+                line || matches!(
+                    kind,
+                    K::Polygon
+                        | K::Circle
+                        | K::Conic
+                        | K::Arc
+                        | K::Sector
+                        | K::Curve
+                        | K::Function
+                        | K::ImplicitCurve
+                        | K::Locus
+                        | K::PenStroke
+                )
+            }
             LineOpacity => {
                 line || fill
                     || slider
@@ -346,6 +371,7 @@ impl Field {
                         K::Circle
                             | K::Conic
                             | K::Arc
+                            | K::Sector
                             | K::Curve
                             | K::Function
                             | K::ImplicitCurve
@@ -367,9 +393,10 @@ impl Field {
             Absolute => unanchored_text || slider,
             PositionX | PositionY => slider || checkbox || unanchored_text || kind == K::InputBox,
             LineEquation => kind == K::Line,
-            ConicEquation => matches!(kind, K::Circle | K::Conic),
+            ConicEquation => matches!(kind, K::Circle | K::Conic | K::Arc | K::Sector),
             Animating | SliderTrackColor | SliderKnob | SliderMin | SliderMax | SliderWidth
-            | SliderHorizontal | SliderFixed | SliderStep | AnimationSpeed | AnimationMode => {
+            | SliderHorizontal | SliderFixed | SliderRandom | SliderStep | AnimationSpeed
+            | AnimationMode => {
                 // the animation fields belong to every object that can animate
                 // (a point on a path too), the slider ones to a slider
                 slider

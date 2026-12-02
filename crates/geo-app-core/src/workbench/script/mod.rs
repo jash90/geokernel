@@ -46,9 +46,12 @@ mod commands;
 mod edit;
 pub(crate) mod get_time;
 #[cfg(test)]
+mod image_tests;
+#[cfg(test)]
 mod tests;
 pub(crate) mod view;
 
+pub(crate) use commands::attach_view::attaches_copy;
 pub use edit::{ObjectScript, EVENTS};
 
 use super::{UndoState, Workbench};
@@ -842,6 +845,11 @@ impl Workbench {
         if let Some(result) = commands::construct(self, &line) {
             return result;
         }
+        self.run_definition(line)
+    }
+
+    /// A construction line that the kernel makes.
+    fn run_definition(&mut self, line: String) -> Result<(), String> {
         let line = self.with_label(line);
         self.exec_lines(std::slice::from_ref(&line), false)
     }

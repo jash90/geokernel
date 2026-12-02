@@ -7,6 +7,7 @@
 //! The scripting commands a script line can start with. A later slice adds
 //! one with a module and a line in [`COMMANDS`].
 
+pub(crate) mod attach_view;
 mod color;
 mod color_names;
 mod controls;
@@ -21,6 +22,7 @@ mod repeat;
 mod run_script;
 mod select_objects;
 mod set_coords;
+mod set_image;
 mod set_value;
 mod start_animation;
 mod style;
@@ -60,6 +62,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     run_script::RUN_UPDATE_SCRIPT,
     select_objects::COMMAND,
     set_coords::COMMAND,
+    set_image::COMMAND,
     set_value::COMMAND,
     start_animation::COMMAND,
     style::SET_CAPTION,
@@ -118,6 +121,9 @@ pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), Stri
     };
     let (name, args) = super::call(rhs)?;
     if let Some(result) = controls::construct(w, label, name, &args) {
+        return Some(result);
+    }
+    if let Some(result) = attach_view::construct(w, label, name, &args) {
         return Some(result);
     }
     if let Some(result) = turtle::construct(w, label, name, &args) {

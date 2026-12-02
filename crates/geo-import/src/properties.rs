@@ -184,12 +184,39 @@ impl Properties {
         self.tags.iter().find(|tag| tag.name == name)
     }
 
+    /// The `selectedIndex` of a list.
+    pub fn selected_index(&self) -> Option<i32> {
+        self.tag("selectedIndex")?.attr("val")?.parse().ok()
+    }
+
+    /// `<selectedIndex>` of a list, which the index 0 leaves out.
+    fn set_selected_index(&mut self, index: i32) {
+        self.tags.retain(|tag| tag.name != "selectedIndex");
+        if index != 0 {
+            self.tags.push(Tag {
+                name: "selectedIndex",
+                attributes: vec![("val", index.to_string())],
+                children: Vec::new(),
+                extra: None,
+            });
+        }
+    }
+
     pub(crate) fn for_class(&self, class: &str) -> &[Tag] {
         if self.class == class {
             &self.tags
         } else {
             &[]
         }
+    }
+}
+
+impl crate::export::ObjectStyle {
+    /// The selected element of a list, as `<selectedIndex>` keeps it.
+    pub fn set_selected_index(&mut self, index: i32) {
+        self.preserved
+            .get_or_insert_with(|| Box::new(Properties::new("list")))
+            .set_selected_index(index);
     }
 }
 

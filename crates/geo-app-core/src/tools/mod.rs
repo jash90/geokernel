@@ -24,7 +24,7 @@ mod recipe;
 pub(crate) use recipe::intersection_pair;
 
 use crate::describe::exact;
-use crate::labels::next_label;
+use crate::labels::{complex_label, next_label};
 use geo_kernel::kernel::tools::Tool as CustomTool;
 use geo_kernel::kernel::Kind;
 use std::sync::Arc;
@@ -38,6 +38,7 @@ pub enum Tool {
     Extremum,
     Roots,
     PointOnObject,
+    ComplexNumber,
     AttachDetach,
     Move,
     Point,
@@ -120,6 +121,7 @@ pub const GROUPS: &[&[Tool]] = &[
         Tool::Intersect,
         Tool::Midpoint,
         Tool::AttachDetach,
+        Tool::ComplexNumber,
     ],
     &[
         Tool::Line,
@@ -327,6 +329,8 @@ pub enum Outcome {
     Place {
         line: String,
         at: Option<(f64, f64)>,
+        /// The directive that makes the new point a complex number.
+        style: Option<String>,
         then: Box<Outcome>,
     },
     /// The picks are complete; ask for a number, then call
@@ -370,6 +374,7 @@ pub fn new_points_on_objects(tool: Tool, picks: &[Pick]) -> bool {
     match tool {
         Tool::Point
         | Tool::PointOnObject
+        | Tool::ComplexNumber
         | Tool::SegmentFixed
         | Tool::Line
         | Tool::Segment
@@ -736,9 +741,10 @@ impl ToolState {
             (Tool::Delete, Some((label, _))) => return Outcome::Delete(label.to_owned()),
             (Tool::ShowHide, Some((label, _))) => return Outcome::ToggleVisible(label.to_owned()),
             (Tool::Delete | Tool::ShowHide, None) => return Outcome::Ignored,
-            (Tool::Point | Tool::PointOnObject, Some((label, Kind::Point))) => {
-                return Outcome::Select(label.to_owned())
-            }
+            (
+                Tool::Point | Tool::PointOnObject | Tool::ComplexNumber,
+                Some((label, Kind::Point)),
+            ) => return Outcome::Select(label.to_owned()),
             (Tool::AttachDetach, _) => return Outcome::Ignored,
             _ if self.asking.is_some() => return Outcome::Ignored,
             _ => {}
@@ -779,9 +785,26 @@ impl ToolState {
                 None,
             ),
             _ if self.accepts_new_point() && !matches!(hit, Some((_, Kind::Point))) => {
-                let label = next_label(Kind::Point, |l| is_taken(l) || self.picked(l));
+                // an intersection is no complex number (`createNewPointND`)
+                let complex = self.tool == Tool::ComplexNumber
+                    && !matches!(new_point, NewPoint::Intersection { .. });
+                let taken = |l: &str| is_taken(l) || self.picked(l);
+                let label = if complex {
+                    complex_label(taken)
+                } else {
+                    next_label(Kind::Point, taken)
+                };
                 let (rhs, at) = match new_point {
-                    NewPoint::Free(x, y) => (format!("({}, {})", exact(*x), exact(*y)), None),
+                    // a pair named like a vector would be one
+                    NewPoint::Free(x, y) => (
+                        format!(
+                            "{}({}, {})",
+                            if complex { "$point" } else { "" },
+                            exact(*x),
+                            exact(*y)
+                        ),
+                        None,
+                    ),
                     NewPoint::OnPath { path, x, y } => (format!("Point({path})"), Some((*x, *y))),
                     NewPoint::InRegion { region, x, y } => {
                         (format!("PointIn({region})"), Some((*x, *y)))
@@ -800,7 +823,11 @@ impl ToolState {
                         label: label.clone(),
                         kind: Kind::Point,
                     },
-                    Some((format!("{label} = {rhs}"), at)),
+                    Some((
+                        format!("{label} = {rhs}"),
+                        at,
+                        complex.then(|| format!("$coordStyle({label}, complex)")),
+                    )),
                 )
             }
             _ => return self.custom_number().unwrap_or(Outcome::Ignored),
@@ -812,9 +839,10 @@ impl ToolState {
             self.picks.push(pick);
             if let Some(then) = self.custom_next() {
                 return match place {
-                    Some((line, at)) => Outcome::Place {
+                    Some((line, at, style)) => Outcome::Place {
                         line,
                         at,
+                        style,
                         then: Box::new(then),
                     },
                     None => then,
@@ -830,9 +858,10 @@ impl ToolState {
             }
         };
         match place {
-            Some((line, at)) => Outcome::Place {
+            Some((line, at, style)) => Outcome::Place {
                 line,
                 at,
+                style,
                 then: Box::new(then),
             },
             None => then,

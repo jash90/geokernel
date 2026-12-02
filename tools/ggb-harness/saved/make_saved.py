@@ -945,6 +945,20 @@ case("turtle", ["a = 2", "T = Turtle()", "U = Turtle()", "TurtleForward(T, a)",
       {"action": "click_script", "label": "T", "text": "TurtleForward(T, a)"},
       {"action": "style", "label": "U", "fixed": True}])
 
+# Pictures that fill objects.
+case("fill-image", ["A = (1, 2)", "B = (4, 6)", "C = (5, 0)", "tri = Polygon(A, B, C)",
+                    "k = Circle(A, 1)", "L = Dilate({k, tri}, 1)",
+                    'go = Button("Go")', "T = Turtle()", "sector = CircularSector(A, B, C)"], [
+    {"action": "fill_image", "label": "tri", "file": "tile.png"},
+    {"action": "fill_image", "label": "k", "file": "photo.jpg"},
+    {"action": "style", "label": "k", "alpha": 0.5, "inverse_fill": True},
+    {"action": "fill_image", "label": "L", "file": "tile.png"},
+    {"action": "fill_image", "label": "go", "file": "tile.png"},
+    {"action": "fill_image", "label": "T", "file": "photo.jpg"},
+    {"action": "fill_image", "label": "sector", "file": "tile.png"},
+    {"action": "style", "label": "sector", "alpha": 0.0},
+], archive=True)
+
 # Data functions are expressions of a file.
 case("datafunction", ["l = {1, 2, 4, 7}", "m = {3, 5, 1, 2}", "f = DataFunction(l, m)", "a = f(3)",
                       "g = DataFunction({0, 1}, {2, 3})", "h = DataFunction(l, m, 2 x)", "b = h(1.5)",

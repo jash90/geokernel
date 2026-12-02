@@ -1099,6 +1099,8 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                 && !arg.starts_with("$arg(")
                 && (equations && crate::expr::equation::split_equation(arg).is_ok()
                     || point_arguments && arg.starts_with('(')
+                    || command == crate::algo::attach::NAME
+                        && (arg.starts_with('(') || split_call(arg).is_some())
                     || distribution_segment
                     || conic_reader.is_some() && split_call(arg).is_some()
                     || matches!(
@@ -1364,6 +1366,9 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
         return result.map(Some);
     }
     if let Some(result) = crate::algo::vector::matrix::exec(c, name, rhs) {
+        return result;
+    }
+    if let Some(result) = crate::algo::attach::exec(c, name, rhs) {
         return result;
     }
     if let Some(result) = crate::algo::polygon::exec(c, name, rhs) {

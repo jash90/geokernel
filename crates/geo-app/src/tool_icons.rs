@@ -151,6 +151,12 @@ pub fn paint(painter: &Painter, tool: Tool, c: Pos2, half: f32) {
             );
             new_dot(0.0, -4.0);
         }
+        Tool::ComplexNumber => {
+            ink.line((-10.0, 8.0), (10.0, 8.0));
+            ink.line((-8.0, 10.0), (-8.0, -10.0));
+            red.line((-8.0, 8.0), (4.0, -4.0));
+            new_dot(4.0, -4.0);
+        }
         Tool::AttachDetach => {
             ink.line((-10.0, 7.0), (10.0, 7.0));
             dot(0.0, -7.0);

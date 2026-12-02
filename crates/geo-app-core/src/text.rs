@@ -198,6 +198,7 @@ pub const fn tool_caption(tool: Tool) -> &'static str {
         Tool::Extremum => "Ekstremum",
         Tool::Roots => "Miejsca zerowe",
         Tool::PointOnObject => "Punkt na obiekcie",
+        Tool::ComplexNumber => "Liczba zespolona",
         Tool::AttachDetach => "Dołącz lub odłącz punkt",
         Tool::Intersect => "Przecięcie",
         Tool::Midpoint => "Środek",

@@ -795,6 +795,7 @@ fn presentation_tags_are_kept_as_the_saved_style() {
                 hatch: Some([60, 12]),
                 symbol: Some("*".into()),
                 inverse: Some(true),
+                image: None,
             })),
             // An empty channel is 0, as the reference reader fills it in.
             dynamic_color: Some(Box::new(DynamicColor {
@@ -954,6 +955,7 @@ fn a_fill_is_read_up_to_the_number_the_reference_reader_stops_at() {
                 hatch: Some([60, Fill::DEFAULT_DISTANCE]),
                 symbol: None,
                 inverse: Some(true),
+                image: None,
             }),
             None,
             true
@@ -970,6 +972,7 @@ fn a_fill_is_read_up_to_the_number_the_reference_reader_stops_at() {
                 hatch: Some([60, 7]),
                 symbol: None,
                 inverse: None,
+                image: None,
             }),
             None,
             true
@@ -998,6 +1001,7 @@ fn a_fill_is_read_up_to_the_number_the_reference_reader_stops_at() {
                 hatch: Some([60, 7]),
                 symbol: None,
                 inverse: None,
+                image: None,
             }),
             Some(0.5),
             false
