@@ -107,7 +107,7 @@ pub const MAX_OVERRUN: u64 = FULL_VISIT + 4 * super::decimal::MAX_CHARGE;
 /// The units of visiting a node in the full evaluation (which carries an
 /// exact decimal along) and in `evaluateDouble`, and the extra units of a
 /// power or a function of a number (`Math.pow`, `Math.sin`, ...), measured.
-const FULL_VISIT: u64 = 3;
+pub(super) const FULL_VISIT: u64 = 3;
 const FAST_VISIT: u64 = 1;
 const POWER: u64 = 8;
 const FUNCTION: u64 = 4;
