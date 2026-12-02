@@ -15928,6 +15928,3862 @@
           "after": 7
         }
       ]
+    },
+    {
+      "id": "macro-condition",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "SetConditionToShowObject(C, x(A) < 1)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Sty[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"x(A) &lt; 1\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A = (0, 0)"
+        ],
+        [
+          "run",
+          "B = (4, 2)"
+        ],
+        [
+          "run",
+          "M = Sty(A, B)"
+        ],
+        [
+          "move",
+          "A",
+          3,
+          3
+        ],
+        [
+          "run",
+          "N = Sty(B, A)"
+        ],
+        [
+          "update"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"true\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "N": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(B, A)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "N": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(B, A)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 5
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "N": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(B, A)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 6
+        }
+      ],
+      "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"x(A) &lt; 1\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a</geogebra>\u000a",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3\" y=\"3\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Sty\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"M\"/>\u000a</command>\u000a<element type=\"point\" label=\"M\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"false\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3.5\" y=\"2.5\" z=\"1\"/>\u000a</element>\u000a<command name=\"Sty\">\u000a\u0009<input a0=\"B\" a1=\"A\"/>\u000a\u0009<output a0=\"N\"/>\u000a</command>\u000a<element type=\"point\" label=\"N\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"false\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3.5\" y=\"2.5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
+    },
+    {
+      "id": "macro-condition-false",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "SetConditionToShowObject(C, x(A) > 1)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Sty[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"x(A) &gt; 1\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A = (0, 0)"
+        ],
+        [
+          "run",
+          "B = (4, 2)"
+        ],
+        [
+          "run",
+          "M = Sty(A, B)"
+        ],
+        [
+          "move",
+          "A",
+          3,
+          3
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"true\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"true\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 4
+        }
+      ]
+    },
+    {
+      "id": "macro-condition-of-number",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "a = 2",
+            "D = (a, 1)",
+            "SetConditionToShowObject(D, a > 1)"
+          ],
+          "inputs": [
+            "a"
+          ],
+          "outputs": [
+            "D"
+          ],
+          "offered_inputs": [
+            "a"
+          ],
+          "offered_outputs": [
+            "D"
+          ],
+          "chosen_inputs": [
+            "a"
+          ],
+          "chosen_outputs": [
+            "D"
+          ],
+          "needed": "Number",
+          "text": "Sty[ <Number> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"a\"/>\u000a\u0009<macroOutput a0=\"D\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"a\" exp=\"2\"/>\u000a<element type=\"numeric\" label=\"a\">\u000a\u0009<value val=\"2\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"D\" exp=\"(a, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"a &gt; 1\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "n = 0"
+        ],
+        [
+          "run",
+          "P = Sty(n)"
+        ],
+        [
+          "set",
+          "n",
+          5
+        ],
+        [
+          "run",
+          "Q = Sty(0)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "n": {
+              "value": { "type": "number", "defined": true, "value": 0.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "0"
+            },
+            "P": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(n)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 1
+        },
+        {
+          "objects": {
+            "n": {
+              "value": { "type": "number", "defined": true, "value": 5.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "P": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(n)",
+              "styled": [
+                "<condition showObject=\"true\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "n": {
+              "value": { "type": "number", "defined": true, "value": 5.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "P": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(n)",
+              "styled": [
+                "<condition showObject=\"true\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "Q": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(0)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 3
+        }
+      ]
+    },
+    {
+      "id": "macro-condition-of-output",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "c = x(C) > 1",
+            "SetConditionToShowObject(C, c)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C",
+            "c"
+          ],
+          "offered_inputs": [
+            "A",
+            "B",
+            "C"
+          ],
+          "offered_outputs": [
+            "c",
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C",
+            "c"
+          ],
+          "needed": "Point, Point",
+          "text": "Sty[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\" a1=\"c\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"c\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<expression label=\"c\" exp=\"x(C) &gt; 1\"/>\u000a<element type=\"boolean\" label=\"c\">\u000a\u0009<value val=\"true\"/>\u000a\u0009<show object=\"false\" label=\"true\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<checkbox fixed=\"true\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A = (0, 0)"
+        ],
+        [
+          "run",
+          "B = (4, 2)"
+        ],
+        [
+          "run",
+          "Sty(A, B)"
+        ],
+        [
+          "move",
+          "B",
+          -9,
+          0
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "C": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"true\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "a": {
+              "value": { "type": "boolean", "defined": true, "value": true },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": -9.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "C": {
+              "value": { "type": "point", "defined": true, "x": -4.5, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "a": {
+              "value": { "type": "boolean", "defined": true, "value": false },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": -9.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "C": {
+              "value": { "type": "point", "defined": true, "x": -4.5, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            },
+            "a": {
+              "value": { "type": "boolean", "defined": true, "value": false },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 4
+        }
+      ]
+    },
+    {
+      "id": "macro-condition-nested",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "SetConditionToShowObject(C, x(A) > 1)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Sty[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"x(A) &gt; 1\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        },
+        {
+          "name": "Out",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Sty(A, B)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Out[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Out\" toolName=\"Out\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Sty\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<condition showObject=\"false\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A = (0, 0)"
+        ],
+        [
+          "run",
+          "B = (4, 2)"
+        ],
+        [
+          "run",
+          "M = Out(A, B)"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Out(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty",
+            "Out"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Out(A, B)",
+              "styled": [
+                "<condition showObject=\"false\"/>"
+              ],
+              "shown": false,
+              "color": "rgba(110,109,115,1.0)"
+            }
+          },
+          "tools": [
+            "Sty",
+            "Out"
+          ],
+          "after": 3
+        }
+      ]
+    },
+    {
+      "id": "macro-dynamic-color",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "SetDynamicColor(C, x(B) / 8, 0.5, 1)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Sty[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"x(B) / 8\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A = (0, 0)"
+        ],
+        [
+          "run",
+          "B = (4, 2)"
+        ],
+        [
+          "run",
+          "M = Sty(A, B)"
+        ],
+        [
+          "move",
+          "B",
+          8,
+          3
+        ],
+        [
+          "run",
+          "N = Sty(A, (2, 2))"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"0.5\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(127,127,255,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 1.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"1\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(255,127,255,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 1.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"1\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(255,127,255,1.0)"
+            },
+            "N": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, (2, 2))",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"0.25\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(63,127,255,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 8.0, "y": 3.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "M": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 1.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, B)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"1\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(255,127,255,1.0)"
+            },
+            "N": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(A, (2, 2))",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"0.25\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(63,127,255,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 5
+        }
+      ],
+      "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"x(B) / 8\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a</geogebra>\u000a",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"8\" y=\"3\" z=\"1\"/>\u000a</element>\u000a<command name=\"Sty\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"M\"/>\u000a</command>\u000a<element type=\"point\" label=\"M\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"1\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"1.5\" z=\"1\"/>\u000a</element>\u000a<command name=\"Sty\">\u000a\u0009<input a0=\"A\" a1=\"(2, 2)\"/>\u000a\u0009<output a0=\"N\"/>\u000a</command>\u000a<element type=\"point\" label=\"N\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\" dynamicr=\"0.25\" dynamicg=\"0.5\" dynamicb=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
+    },
+    {
+      "id": "macro-dynamic-color-number",
+      "tools": [
+        {
+          "name": "Sty",
+          "build": [
+            "a = 2",
+            "D = (a, 1)",
+            "SetDynamicColor(D, a / 4, a / 8, 0, 1)"
+          ],
+          "inputs": [
+            "a"
+          ],
+          "outputs": [
+            "D"
+          ],
+          "offered_inputs": [
+            "a"
+          ],
+          "offered_outputs": [
+            "D"
+          ],
+          "chosen_inputs": [
+            "a"
+          ],
+          "chosen_outputs": [
+            "D"
+          ],
+          "needed": "Number",
+          "text": "Sty[ <Number> ]",
+          "saved": "<macro cmdName=\"Sty\" toolName=\"Sty\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"a\"/>\u000a\u0009<macroOutput a0=\"D\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"a\" exp=\"2\"/>\u000a<element type=\"numeric\" label=\"a\">\u000a\u0009<value val=\"2\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"D\" exp=\"(a, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"1\" dynamicr=\"a / 4\" dynamicg=\"a / 8\" dynamicb=\"0\" dynamica=\"1\" colorSpace=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "n = 1"
+        ],
+        [
+          "run",
+          "P = Sty(n)"
+        ],
+        [
+          "set",
+          "n",
+          3
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "n": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "P": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(n)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"1\" dynamicr=\"0.25\" dynamicg=\"0.125\" dynamicb=\"0\" dynamica=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(63,31,0,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 1
+        },
+        {
+          "objects": {
+            "n": {
+              "value": { "type": "number", "defined": true, "value": 3.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "P": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(n)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"1\" dynamicr=\"0.75\" dynamicg=\"0.375\" dynamicb=\"0\" dynamica=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(191,95,0,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "n": {
+              "value": { "type": "number", "defined": true, "value": 3.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "P": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Sty(n)",
+              "styled": [
+                "<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"1\" dynamicr=\"0.75\" dynamicg=\"0.375\" dynamicb=\"0\" dynamica=\"1\" colorSpace=\"0\"/>"
+              ],
+              "shown": true,
+              "color": "rgba(191,95,0,1.0)"
+            }
+          },
+          "tools": [
+            "Sty"
+          ],
+          "after": 3
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-output",
+      "tools": [
+        {
+          "name": "Mid",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Mid[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Mid\" toolName=\"Mid\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "B1 = Mid(A1, A2)"
+        ],
+        [
+          "move",
+          "A2",
+          6,
+          8
+        ],
+        [
+          "run",
+          "C1 = B1 + (1, 1)"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, A2)"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, A2)"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "B1 + (1, 1)"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 6.0, "y": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 5.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "B1 + (1, 1)"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 5
+        }
+      ],
+      "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<macro cmdName=\"Mid\" toolName=\"Mid\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a</geogebra>\u000a",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A1\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A1\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"A2\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"6\" y=\"8\" z=\"1\"/>\u000a</element>\u000a<command name=\"Mid\">\u000a\u0009<input a0=\"A1\" a1=\"A2\"/>\u000a\u0009<output a0=\"B1\"/>\u000a</command>\u000a<element type=\"point\" label=\"B1\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"3\" y=\"4\" z=\"1\"/>\u000a</element>\u000a<expression label=\"C1\" exp=\"B1 + (1, 1)\" type=\"point\"/>\u000a<element type=\"point\" label=\"C1\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
+    },
+    {
+      "id": "macro-cell-number",
+      "tools": [
+        {
+          "name": "Plus",
+          "build": [
+            "a = 2",
+            "b = 3",
+            "c = a + b"
+          ],
+          "inputs": [
+            "a",
+            "b"
+          ],
+          "outputs": [
+            "c"
+          ],
+          "offered_inputs": [
+            "a",
+            "b"
+          ],
+          "offered_outputs": [
+            "c"
+          ],
+          "chosen_inputs": [
+            "a",
+            "b"
+          ],
+          "chosen_outputs": [
+            "c"
+          ],
+          "needed": "Number, Number",
+          "text": "Plus[ <Number>, <Number> ]",
+          "saved": "<macro cmdName=\"Plus\" toolName=\"Plus\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"a\" a1=\"b\"/>\u000a\u0009<macroOutput a0=\"c\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"a\" exp=\"2\"/>\u000a<element type=\"numeric\" label=\"a\">\u000a\u0009<value val=\"2\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"b\" exp=\"3\"/>\u000a<element type=\"numeric\" label=\"b\">\u000a\u0009<value val=\"3\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"c\" exp=\"a + b\"/>\u000a<element type=\"numeric\" label=\"c\">\u000a\u0009<value val=\"5\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = 1"
+        ],
+        [
+          "run",
+          "A2 = 5"
+        ],
+        [
+          "run",
+          "B1 = Plus(A1, A2)"
+        ],
+        [
+          "set",
+          "A2",
+          7
+        ],
+        [
+          "run",
+          "C1 = Plus(B1, A1) + 1"
+        ],
+        [
+          "reload"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A2": {
+              "value": { "type": "number", "defined": true, "value": 5.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "5"
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 6.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A2)"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A2": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A2)"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A2": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "number", "defined": true, "value": 10.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(B1, A1) + 1"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A2": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "number", "defined": true, "value": 10.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(B1, A1) + 1"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 5
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A2": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 8.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "number", "defined": true, "value": 10.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(B1, A1) + 1"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 6
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-outputs",
+      "tools": [
+        {
+          "name": "Two",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "D = Midpoint(A, C)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C",
+            "D"
+          ],
+          "offered_inputs": [
+            "A",
+            "B",
+            "C"
+          ],
+          "offered_outputs": [
+            "C",
+            "D"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C",
+            "D"
+          ],
+          "needed": "Point, Point",
+          "text": "Two[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Two\" toolName=\"Two\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\" a1=\"D\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"C\"/>\u000a\u0009<output a0=\"D\"/>\u000a</command>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"0.5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "B1 = Two(A1, A2)"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 0.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            }
+          },
+          "tools": [
+            "Two"
+          ],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 0.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            }
+          },
+          "tools": [
+            "Two"
+          ],
+          "after": 3
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-outputs-taken",
+      "tools": [
+        {
+          "name": "Two",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "D = Midpoint(A, C)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C",
+            "D"
+          ],
+          "offered_inputs": [
+            "A",
+            "B",
+            "C"
+          ],
+          "offered_outputs": [
+            "C",
+            "D"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C",
+            "D"
+          ],
+          "needed": "Point, Point",
+          "text": "Two[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Two\" toolName=\"Two\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\" a1=\"D\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"C\"/>\u000a\u0009<output a0=\"D\"/>\u000a</command>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"0.5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "C1 = 7"
+        ],
+        [
+          "run",
+          "B1 = Two(A1, A2)"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "C1": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "7"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            },
+            "C1_{1}": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 0.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            }
+          },
+          "tools": [
+            "Two"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "C1": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "7"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            },
+            "C1_{1}": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 0.5 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            }
+          },
+          "tools": [
+            "Two"
+          ],
+          "after": 4
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-outputs-hidden",
+      "tools": [
+        {
+          "name": "Two",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "D = Midpoint(A, C)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C",
+            "D"
+          ],
+          "hide": [
+            "D"
+          ],
+          "offered_inputs": [
+            "A",
+            "B",
+            "C"
+          ],
+          "offered_outputs": [
+            "C",
+            "D"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C",
+            "D"
+          ],
+          "needed": "Point, Point",
+          "text": "Two[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Two\" toolName=\"Two\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\" a1=\"D\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"C\"/>\u000a\u0009<output a0=\"D\"/>\u000a</command>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"false\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"0.5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "B1 = Two(A1, A2)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            },
+            "C1": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 0.5 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Two(A1, A2)"
+            }
+          },
+          "tools": [
+            "Two"
+          ],
+          "after": 2
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-list",
+      "tools": [
+        {
+          "name": "Two",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "D = Midpoint(A, C)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C",
+            "D"
+          ],
+          "offered_inputs": [
+            "A",
+            "B",
+            "C"
+          ],
+          "offered_outputs": [
+            "C",
+            "D"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C",
+            "D"
+          ],
+          "needed": "Point, Point",
+          "text": "Two[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Two\" toolName=\"Two\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\" a1=\"D\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"C\"/>\u000a\u0009<output a0=\"D\"/>\u000a</command>\u000a<element type=\"point\" label=\"D\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"0.5\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "{B1, C3} = Two(A1, A2)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "number", "defined": false },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "C3": {
+              "value": { "type": "number", "defined": false },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [
+            "Two"
+          ],
+          "error": "no object",
+          "after": 2
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-again",
+      "tools": [
+        {
+          "name": "Mid",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Mid[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Mid\" toolName=\"Mid\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "B1 = 7"
+        ],
+        [
+          "run",
+          "B1 = Mid(A1, A2)"
+        ],
+        [
+          "run",
+          "B1 = Mid(A1, (8, 8))"
+        ],
+        [
+          "run",
+          "B1 = 3"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, A2)"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, (8, 8))"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 4
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 3.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "3"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 5
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid(A1, (8, 8))"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 6
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-used",
+      "tools": [
+        {
+          "name": "Plus",
+          "build": [
+            "a = 2",
+            "b = 3",
+            "c = a + b"
+          ],
+          "inputs": [
+            "a",
+            "b"
+          ],
+          "outputs": [
+            "c"
+          ],
+          "offered_inputs": [
+            "a",
+            "b"
+          ],
+          "offered_outputs": [
+            "c"
+          ],
+          "chosen_inputs": [
+            "a",
+            "b"
+          ],
+          "chosen_outputs": [
+            "c"
+          ],
+          "needed": "Number, Number",
+          "text": "Plus[ <Number>, <Number> ]",
+          "saved": "<macro cmdName=\"Plus\" toolName=\"Plus\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"a\" a1=\"b\"/>\u000a\u0009<macroOutput a0=\"c\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"a\" exp=\"2\"/>\u000a<element type=\"numeric\" label=\"a\">\u000a\u0009<value val=\"2\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"b\" exp=\"3\"/>\u000a<element type=\"numeric\" label=\"b\">\u000a\u0009<value val=\"3\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"c\" exp=\"a + b\"/>\u000a<element type=\"numeric\" label=\"c\">\u000a\u0009<value val=\"5\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = 1"
+        ],
+        [
+          "run",
+          "B1 = 2"
+        ],
+        [
+          "run",
+          "D1 = B1 + 1"
+        ],
+        [
+          "run",
+          "B1 = Plus(A1, 5)"
+        ],
+        [
+          "reload"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 6.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, 5)"
+            },
+            "D1": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "B1 + 1"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 6.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, 5)"
+            },
+            "D1": {
+              "value": { "type": "number", "defined": true, "value": 7.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "B1 + 1"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 4
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-blank",
+      "tools": [
+        {
+          "name": "Plus",
+          "build": [
+            "a = 2",
+            "b = 3",
+            "c = a + b"
+          ],
+          "inputs": [
+            "a",
+            "b"
+          ],
+          "outputs": [
+            "c"
+          ],
+          "offered_inputs": [
+            "a",
+            "b"
+          ],
+          "offered_outputs": [
+            "c"
+          ],
+          "chosen_inputs": [
+            "a",
+            "b"
+          ],
+          "chosen_outputs": [
+            "c"
+          ],
+          "needed": "Number, Number",
+          "text": "Plus[ <Number>, <Number> ]",
+          "saved": "<macro cmdName=\"Plus\" toolName=\"Plus\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"a\" a1=\"b\"/>\u000a\u0009<macroOutput a0=\"c\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"a\" exp=\"2\"/>\u000a<element type=\"numeric\" label=\"a\">\u000a\u0009<value val=\"2\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"b\" exp=\"3\"/>\u000a<element type=\"numeric\" label=\"b\">\u000a\u0009<value val=\"3\"/>\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a</element>\u000a<expression label=\"c\" exp=\"a + b\"/>\u000a<element type=\"numeric\" label=\"c\">\u000a\u0009<value val=\"5\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = 1"
+        ],
+        [
+          "run",
+          "B1 = Plus(A1, A9)"
+        ],
+        [
+          "run",
+          "A9 = 4"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A9": {
+              "value": { "type": "number", "defined": false },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "B1": {
+              "value": { "type": "number", "defined": false },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A9)"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 1
+        },
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            },
+            "A9": {
+              "value": { "type": "number", "defined": true, "value": 4.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "4"
+            },
+            "B1": {
+              "value": { "type": "number", "defined": true, "value": 5.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Plus(A1, A9)"
+            }
+          },
+          "tools": [
+            "Plus"
+          ],
+          "after": 2
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-wrong",
+      "tools": [
+        {
+          "name": "Mid",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Mid[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Mid\" toolName=\"Mid\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = 1"
+        ],
+        [
+          "run",
+          "B1 = Mid(A1, A1)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "number", "defined": true, "value": 1.0 },
+              "visible": false,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "1"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "error": "no object",
+          "after": 1
+        }
+      ]
+    },
+    {
+      "id": "macro-cell-fixed",
+      "tools": [
+        {
+          "name": "Mid",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Mid[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Mid\" toolName=\"Mid\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "A1 = (0, 0)"
+        ],
+        [
+          "run",
+          "A2 = (4, 2)"
+        ],
+        [
+          "run",
+          "B$1 = Mid($A$1, A2)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A1": {
+              "value": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(0, 0)"
+            },
+            "A2": {
+              "value": { "type": "point", "defined": true, "x": 4.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(4, 2)"
+            },
+            "B1": {
+              "value": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": false,
+              "changeable": false,
+              "definition": "Mid($A$1, A2)"
+            }
+          },
+          "tools": [
+            "Mid"
+          ],
+          "after": 2
+        }
+      ]
+    },
+    {
+      "id": "macro-tool-image-icon",
+      "tools": [],
+      "steps": [
+        [
+          "run",
+          "A = (1, 2)"
+        ],
+        [
+          "run",
+          "B = (3, 4)"
+        ],
+        [
+          "run",
+          "ToolImage(2)"
+        ],
+        [
+          "run",
+          "ToolImage(2, (1, 1))"
+        ],
+        [
+          "run",
+          "q = ToolImage(10, A)"
+        ],
+        [
+          "run",
+          "ToolImage(10, A, B)"
+        ],
+        [
+          "move",
+          "B",
+          5,
+          2
+        ],
+        [
+          "run",
+          "ToolImage(10.9, A, (9, 9))"
+        ],
+        [
+          "run",
+          "ToolImage(999)"
+        ],
+        [
+          "run",
+          "ToolImage(100001)"
+        ],
+        [
+          "run",
+          "ToolImage(2, q)"
+        ],
+        [
+          "run",
+          "ToolImage(2, A, B, A)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(3, 4)"
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "after": 2
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(3, 4)"
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "after": 3
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(3, 4)"
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "after": 4
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(3, 4)"
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "after": 5
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "after": 6
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic4": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "after": 7
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic4": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "error": "no object",
+          "after": 8
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic4": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "error": "no object",
+          "after": 9
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic4": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "error": "no object",
+          "after": 10
+        },
+        {
+          "objects": {
+            "A": {
+              "value": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": "(1, 2)"
+            },
+            "B": {
+              "value": { "type": "point", "defined": true, "x": 5.0, "y": 2.0 },
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic1": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic2": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "q": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic3": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            },
+            "pic4": {
+              "value": { "defined": true, "type": "image" },
+              "unrecorded": true,
+              "visible": true,
+              "caption": "",
+              "layer": 0,
+              "free": true,
+              "changeable": true,
+              "definition": ""
+            }
+          },
+          "tools": [],
+          "error": "no object",
+          "after": 11
+        }
+      ],
+      "macro_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggt.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a</geogebra>\u000a",
+      "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\u000a<geogebra format=\"5.0\" version=\"5.4.936.0\" app=\"classic\" platform=\"a\" xsi:noNamespaceSchemaLocation=\"https://www.geogebra.org/apps/xsd/ggb.xsd\" xmlns=\"\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\u000a<gui>\u000a\u0009<window width=\"800\" height=\"600\"/>\u000a\u0009<labelingStyle val=\"3\"/>\u000a\u0009<font size=\"12\"/>\u000a</gui>\u000a<euclidianView>\u000a\u0009<viewNumber viewNo=\"1\"/>\u000a\u0009<size width=\"800\" height=\"600\"/>\u000a\u0009<coordSystem xZero=\"215\" yZero=\"315\" scale=\"50\" yscale=\"50\"/>\u000a\u0009<evSettings axes=\"true\" grid=\"false\" gridIsBold=\"false\" pointCapturing=\"3\" rightAngleStyle=\"1\" checkboxSize=\"26\" gridType=\"3\"/>\u000a\u0009<bgColor r=\"255\" g=\"255\" b=\"255\"/>\u000a\u0009<axesColor r=\"28\" g=\"28\" b=\"31\"/>\u000a\u0009<gridColor r=\"180\" g=\"179\" b=\"186\"/>\u000a\u0009<lineStyle axes=\"1\" grid=\"0\"/>\u000a\u0009<axis id=\"0\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a\u0009<axis id=\"1\" show=\"true\" label=\"\" unitLabel=\"\" tickStyle=\"1\" showNumbers=\"true\"/>\u000a</euclidianView>\u000a<algebraView>\u000a\u0009<mode val=\"1\"/>\u000a</algebraView>\u000a<kernel>\u000a\u0009<continuous val=\"false\"/>\u000a\u0009<usePathAndRegionParameters val=\"true\"/>\u000a\u0009<decimals val=\"2\"/>\u000a\u0009<angleUnit val=\"degree\"/>\u000a\u0009<algebraStyle val=\"0\" spreadsheet=\"0\"/>\u000a\u0009<coordStyle val=\"0\"/>\u000a</kernel>\u000a<tableview min=\"0\" max=\"0\" step=\"0\"/>\u000a<scripting blocked=\"false\" disabled=\"false\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(1, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"1\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"5\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<element type=\"image\" label=\"pic1\">\u000a\u0009<file name=\"\"/>\u000a\u0009<inBackground val=\"false\"/>\u000a\u0009<startPoint number=\"0\" x=\"0\" y=\"0\" z=\"1\"/>\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"1\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<tooltipMode val=\"2\"/>\u000a\u0009<animation step=\"0.1\" type=\"0\" playing=\"false\"/>\u000a</element>\u000a<element type=\"image\" label=\"pic2\">\u000a\u0009<file name=\"\"/>\u000a\u0009<inBackground val=\"false\"/>\u000a\u0009<startPoint number=\"0\" x=\"1\" y=\"1\" z=\"1\"/>\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"1\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<tooltipMode val=\"2\"/>\u000a\u0009<animation step=\"0.1\" type=\"0\" playing=\"false\"/>\u000a</element>\u000a<element type=\"image\" label=\"q\">\u000a\u0009<file name=\"\"/>\u000a\u0009<inBackground val=\"false\"/>\u000a\u0009<startPoint number=\"0\" exp=\"A\"/>\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"1\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<tooltipMode val=\"2\"/>\u000a\u0009<animation step=\"0.1\" type=\"0\" playing=\"false\"/>\u000a</element>\u000a<element type=\"image\" label=\"pic3\">\u000a\u0009<file name=\"\"/>\u000a\u0009<inBackground val=\"false\"/>\u000a\u0009<startPoint number=\"0\" exp=\"A\"/>\u000a\u0009<startPoint number=\"1\" exp=\"B\"/>\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"1\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<tooltipMode val=\"2\"/>\u000a\u0009<animation step=\"0.1\" type=\"0\" playing=\"false\"/>\u000a</element>\u000a<element type=\"image\" label=\"pic4\">\u000a\u0009<file name=\"\"/>\u000a\u0009<inBackground val=\"false\"/>\u000a\u0009<startPoint number=\"0\" exp=\"A\"/>\u000a\u0009<startPoint number=\"1\" x=\"9\" y=\"9\" z=\"1\"/>\u000a\u0009<show object=\"true\" label=\"false\"/>\u000a\u0009<objColor r=\"28\" g=\"28\" b=\"31\" alpha=\"1\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<tooltipMode val=\"2\"/>\u000a\u0009<animation step=\"0.1\" type=\"0\" playing=\"false\"/>\u000a</element>\u000a</construction>\u000a</geogebra>\u000a"
+    },
+    {
+      "id": "macro-tool-image-macro",
+      "tools": [
+        {
+          "name": "Mid",
+          "build": [
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)"
+          ],
+          "inputs": [
+            "A",
+            "B"
+          ],
+          "outputs": [
+            "C"
+          ],
+          "offered_inputs": [
+            "A",
+            "B"
+          ],
+          "offered_outputs": [
+            "C"
+          ],
+          "chosen_inputs": [
+            "A",
+            "B"
+          ],
+          "chosen_outputs": [
+            "C"
+          ],
+          "needed": "Point, Point",
+          "text": "Mid[ <Point>, <Point> ]",
+          "saved": "<macro cmdName=\"Mid\" toolName=\"Mid\" toolHelp=\"\" iconFile=\"\" showInToolBar=\"true\" copyCaptions=\"true\">\u000a\u0009<macroInput a0=\"A\" a1=\"B\"/>\u000a\u0009<macroOutput a0=\"C\"/>\u000a<construction title=\"\" author=\"\" date=\"\">\u000a<expression label=\"A\" exp=\"(0, 0)\" type=\"point\"/>\u000a<element type=\"point\" label=\"A\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"0\" y=\"0\" z=\"1\"/>\u000a</element>\u000a<expression label=\"B\" exp=\"(4, 2)\" type=\"point\"/>\u000a<element type=\"point\" label=\"B\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"77\" g=\"77\" b=\"255\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<animation step=\"0.1\" type=\"1\" playing=\"false\"/>\u000a\u0009<pointSize val=\"5\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"4\" y=\"2\" z=\"1\"/>\u000a</element>\u000a<command name=\"Midpoint\">\u000a\u0009<input a0=\"A\" a1=\"B\"/>\u000a\u0009<output a0=\"C\"/>\u000a</command>\u000a<element type=\"point\" label=\"C\">\u000a\u0009<show object=\"true\" label=\"true\"/>\u000a\u0009<objColor r=\"110\" g=\"109\" b=\"115\" alpha=\"0\"/>\u000a\u0009<layer val=\"0\"/>\u000a\u0009<labelMode val=\"0\"/>\u000a\u0009<pointSize val=\"4\"/>\u000a\u0009<pointStyle val=\"0\"/>\u000a\u0009<coords x=\"2\" y=\"1\" z=\"1\"/>\u000a</element>\u000a</construction>\u000a</macro>\u000a",
+          "accepted": true
+        }
+      ],
+      "steps": [
+        [
+          "run",
+          "ToolImage(100001)"
+        ]
+      ],
+      "states": [
+        {
+          "objects": {},
+          "tools": [
+            "Mid"
+          ],
+          "error": "no object",
+          "after": 0
+        }
+      ]
     }
   ]
 }

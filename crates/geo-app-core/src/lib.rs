@@ -50,6 +50,7 @@ pub mod style;
 pub mod text;
 pub mod ticks;
 pub mod tool_dialog;
+pub mod toolbar;
 pub mod toolpress;
 pub mod tools;
 pub mod undo;

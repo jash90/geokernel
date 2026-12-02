@@ -168,6 +168,7 @@ impl Workbench {
         self.program = Arc::new(preferences.program);
         self.preferred = Arc::new(preferences.document);
         self.window.preferred = preferences.window;
+        self.preferred_toolbars = Arc::new(self.window.preferred.toolbars.clone());
         self.defaults = Arc::new(preferences.defaults);
         self.version += 1;
     }
@@ -186,6 +187,7 @@ impl Workbench {
     pub fn take_preferred_options(&mut self) {
         self.take_options(self.preferred.clone());
         self.take_preferred_window();
+        self.set_toolbars((*self.preferred_toolbars).clone());
         self.apply_options();
         self.version += 1;
     }
@@ -201,6 +203,8 @@ impl Workbench {
         self.take_options(Arc::default());
         self.program = Arc::default();
         self.preferred = Arc::default();
+        self.preferred_toolbars = Arc::default();
+        self.set_toolbars(Default::default());
         self.defaults = Arc::default();
         self.restore_window();
         self.file_settings = geo_import::Settings {

@@ -390,6 +390,7 @@ pub struct CommandLine {
 /// window. An existing file is replaced.
 pub fn export(wb: Workbench, command: &CommandLine) -> Result<(), String> {
     let mut app = App::new(wb, None);
+    app.wb.tool_pictures = Some(crate::tool_icons::picture);
     let size = app
         .wb
         .file_view()

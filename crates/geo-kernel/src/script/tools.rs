@@ -13,6 +13,7 @@ use super::{check_label, exec, is_output_label, saved_argument, split_call, Prop
 use crate::expr::lex::{tokens, Tok};
 use crate::kernel::tools::{InputTest, Tool};
 use crate::kernel::{Construction, Id, Kind};
+use crate::spreadsheet::Address;
 use std::sync::Arc;
 
 /// Tools run by tools run by tools ...
@@ -544,6 +545,17 @@ fn run(
     result
 }
 
+/// `GeoElement.getFreeLabel`.
+fn free_label(c: &Construction, label: String) -> String {
+    if c.resolve_label(&label).is_none() {
+        return label;
+    }
+    (1..)
+        .map(|n| format!("{label}_{{{n}}}"))
+        .find(|label| c.resolve_label(label).is_none())
+        .expect("a label is free")
+}
+
 /// `LabelManager.setLabels`.
 fn labels(c: &Construction, slots: &[&str], count: usize) -> Result<Vec<String>, String> {
     let hidden = |index: usize| format!("\0mo{}_{index}", c.len());
@@ -552,6 +564,18 @@ fn labels(c: &Construction, slots: &[&str], count: usize) -> Result<Vec<String>,
         [name] if name.starts_with('\0') => (0..count).map(hidden).collect(),
         [name] => {
             let mut labels = Vec::with_capacity(count);
+            // the outputs fill the cells to the right
+            if let Some(first) = Address::parse(name) {
+                let cells = (0..count).map_while(|right| {
+                    let column = first.column.checked_add(u16::try_from(right).ok()?)?;
+                    Address::new(column, first.row).map(Address::label)
+                });
+                labels.extend(cells.map(|label| free_label(c, label)));
+                if labels.len() == count {
+                    return Ok(labels);
+                }
+                labels.clear();
+            }
             let mut n = 1;
             while labels.len() < count {
                 let label = format!("{name}_{{{n}}}");
@@ -619,7 +643,9 @@ fn expand(c: &mut Construction, tool: &Tool, ids: &[Id]) -> Result<Vec<Id>, Stri
                     let label = &output.label;
                     format!("the tool `{}` makes no object `{label}`", tool.command)
                 })?;
-                typed(c, &output.type_name, id)
+                let id = typed(c, &output.type_name, id)?;
+                c.look_of_tool_output(id, &output.look);
+                Ok(id)
             })
             .collect::<Result<Vec<_>, String>>()
     })?;

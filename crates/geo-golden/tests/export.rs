@@ -20,6 +20,8 @@ use std::process::Command;
 
 #[path = "export/options.rs"]
 mod options;
+#[path = "export/toolbars.rs"]
+mod toolbars;
 #[path = "export/views.rs"]
 mod views;
 #[path = "export/window.rs"]

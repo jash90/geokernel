@@ -174,6 +174,7 @@ pub struct Document {
     pub cas_rows: Vec<SavedCasRow>,
     pub cas_visible: Option<bool>,
     pub layout: Option<crate::layout::Layout>,
+    pub toolbars: crate::toolbar::Toolbars,
     pub second_view: Option<crate::export::View>,
     pub spreadsheet_view: Option<crate::SpreadsheetView>,
     pub protocol: crate::protocol::ProtocolSettings,
@@ -784,6 +785,7 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
     let mut in_gui = false;
     let mut perspective_depth = None;
     let mut perspective_seen = false;
+    let mut outside_bars = crate::layout::Layout::default();
     let mut views_depth = None;
     let mut spreadsheet_depth = None;
     let mut view = None;
@@ -958,6 +960,13 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 "toolbar" | "input" | "dockBar" if perspective_depth == Some(child_depth) => {
                     if let Some(layout) = &mut doc.layout {
                         layout.read_bar(&name, e)?;
+                    }
+                }
+                "toolbar" if in_gui && !in_construction && child_depth == 2 => {
+                    // A perspective that comes later takes its place.
+                    match &mut doc.layout {
+                        Some(layout) => layout.read_bar(&name, e)?,
+                        None => outside_bars.read_bar(&name, e)?,
                     }
                 }
                 "pane" if perspective_depth.is_some() => {
@@ -1509,5 +1518,6 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
     if let Some(sheet) = &mut doc.spreadsheet_view {
         sheet.prepare_grid();
     }
+    doc.toolbars = crate::toolbar::Toolbars::of(doc.layout.as_ref().unwrap_or(&outside_bars));
     Ok(doc)
 }

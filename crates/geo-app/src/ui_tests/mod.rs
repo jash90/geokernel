@@ -9,6 +9,7 @@ use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 use geo_app_core::app::OwnerRules;
 use geo_app_core::metrics::Metrics;
+use geo_app_core::toolbar::Item;
 use geo_kernel::kernel::Value;
 
 mod chrome;

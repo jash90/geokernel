@@ -390,6 +390,17 @@ public final class MacroProbe {
             object.put("free", geo.isIndependent());
             object.put("changeable", geo.isPointerChangeable());
             object.put("definition", geo.getDefinition(StringTemplate.defaultTemplate));
+            var styled = new ArrayList<String>();
+            for (String tag : geo.getXML().split("\n")) {
+                if (tag.contains("<condition ") || tag.contains(" dynamic")) {
+                    styled.add(tag.trim());
+                }
+            }
+            if (!styled.isEmpty()) {
+                object.put("styled", styled);
+                object.put("shown", geo.isEuclidianVisible());
+                object.put("color", geo.getObjectColor().toString());
+            }
             objects.put(geo.getLabelSimple(), object);
         }
         var result = new LinkedHashMap<String, Object>();

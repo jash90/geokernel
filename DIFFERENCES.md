@@ -495,7 +495,7 @@ is needed.
 | Algebra label of a free object | The reader shows the algebra label again when it names an object that only its element tag creates. | The writer saves a free point, a free number, a button and an image as a bare element, whatever the file did, so a hidden algebra label of such an object is shown after the export. For an object of a command or an expression the flag is kept. | The reference application itself loses the flag for an image or a button. A free point typed as an expression keeps it there and loses it here. |
 | Arrows of a slope field | `<lineStyle drawArrow=>` draws the locus of a slope field as arrows. The same setting has no effect on a pen stroke. | The exporter retains the attribute on a slope field. The oracle compares the full arrow geometry between both reference reloads and all 1,600 pairs of shaft endpoints against the live and reopened kernel. | The reference adds three arrowhead vertices to each two-point shaft. The kernel locus stores shafts. |
 | Reader rules for old formats | For a file of format 3.19 or older the opacity of a list is not read. Below format 3.3 a point takes the point style of the document, also for `<pointStyle val="-1">`. | The list rule is followed. The point style of an old document is not: `-1` is kept and written into a file of the current format, where it means the default of the view. | Files of 2009 and earlier. |
-| Graphics and worksheet settings | Multiple views, view-dependent bounds, per-axis options, grid spacing, dock layout and worksheet metadata can be saved. | Both graphics views store origin, size, two scales, axis visibility and grid visibility, and the panels of 2D documents are read, changed and saved. A window with one panel left of the first view is drawn without title bars; a panel saved in its own window is docked; toolbars of single views are kept only. The app has one axes toggle. Kernel rounding and angle unit pass through the file. | The application has one window and one toolbar. |
+| Graphics and worksheet settings | Multiple views, view-dependent bounds, per-axis options, grid spacing, dock layout and worksheet metadata can be saved. | Both graphics views store origin, size, two scales, axis visibility and grid visibility, and the panels of 2D documents are read, changed and saved. A window with one panel left of the first view is drawn without title bars; a panel saved in its own window is docked; the toolbar of the spreadsheet is drawn in place of the general one while the spreadsheet has the focus; toolbars of other single views are kept only. The app has one axes toggle. Kernel rounding and angle unit pass through the file. | The application has one window and one toolbar. |
 | Archive extras | Optional thumbnails, construction defaults and non-raster assets can be included. | The archive includes construction XML, custom tools with their icons and referenced PNG, JPEG or GIF bytes. It omits the JavaScript library because GeoGebra can run its initialization function even when object scripting is disabled. Per-object scripts are retained with scripting disabled. | The application stores raster assets and treats imported scripts as data. |
 | Deleting the first output of `Point(list)` after more coordinate rows appear | Keeps the later row labels and their values. | Removes the group with its first output (`keptvalues-pointgrowth-003`). | The journal keys the growth group and its appended slot definitions to the first label. Keeping the later points requires a group owner that survives deleting that label. |
 | `Point(list)` with a list of paths | Uses the list as a path. A point on a one-element list follows the element and recovers when the element becomes defined again. | Supports coordinate rows. A list literal containing an inline path command is refused, and a named list of paths cannot be used as a path (`keptvalues-pointpath-001`). | The path machinery takes one object ID. A list path needs persistent element identities and a parameter that selects both an element and its position on that element. |
@@ -617,7 +617,7 @@ are recorded from the reference (`harness.sh protocol`,
 | Continuity | Holds for every dependent object. | Holds for intersections of conics. | Other commands have no branch history. |
 | Algebra view | Groups have headings that collapse. The description of an object is in words. | The order of the groups is kept without headings. The description is the definition. | The list of rows is flat. |
 | Kept only | Parameters of paths and regions, the font size of the document, the language of tooltips, localized digits and labels, the settings of the on-screen keyboard, the icons of the protocol, the open style bar of a view, collapsed groups and thickness that scales with zoom. | Read, kept and written. The first two, the digits and labels and the keyboard can be set. | They have no effect here. |
-| Not kept | `<toolbar>` outside a perspective, `<splitDivider>` and `<dataAnalysis>` of `<gui>`; `<tableview>`, `<probabilityCalculator>`, `<spreadsheetLayoutSuite>` and the flags of `<scripting>`. | Read past. A document is written with blocked scripts. | The statistics and the scripts are other parts of the application. |
+| Not kept | `<splitDivider>` and `<dataAnalysis>` of `<gui>`; `<tableview>`, `<probabilityCalculator>`, `<spreadsheetLayoutSuite>` and the flags of `<scripting>`. | Read past. A document is written with blocked scripts. | The statistics and the scripts are other parts of the application. |
 | Undo | The flags of shown axes and grid are part of an undo state. | They belong to the view. | As before these options. |
 | Bars of the window | A perspective without the tag of a bar hides the bar. The sidebar and the row of the algebra view are there at the start. | A missing tag leaves the bar as a new window has it; a saved perspective has the tags of all bars. A new window and restored defaults have no sidebar. | A bar does not vanish without a setting that says so. The sidebar narrows a small window. |
 | Input bar | Two positions in the dialog, above and below. Completion and the syntax of the chosen command. A command list with groups beside every input. | Three positions, with the row of the algebra view. The list beside the bar has the names of the commands. | The help texts of the commands are not part of this project. |
@@ -633,7 +633,7 @@ are recorded from the reference (`harness.sh protocol`,
 ## Custom tools
 
 `crates/geo-golden/tests/macros.rs` compares custom tools with `Macro`, `AlgoMacro`,
-`MacroManager` and `ToolCreationDialogModel` in 96 recorded cases of running them and 104 of
+`MacroManager` and `ToolCreationDialogModel` in 116 recorded cases of running them and 124 of
 making them; its tables `GAPS` and `MADE_GAPS` name the cases that differ, with the reason.
 The test `the_reference_opens_saved_tools` opens the `.ggt` and `.ggb` files saved here in the
 reference, and the `.ggt` files it saves here.
@@ -650,12 +650,27 @@ reference, and the `.ggt` files it saves here.
 | Polygon for its points (`macro-polygon-points`) | The definition of the output names the points. | It names the polygon. |
 | Order of tools | A tool may be moved before a tool it runs (read from the source, not recorded). | It stays after it. |
 | Incomplete documents | A tool may be made from any document. | Not from a document that cannot be saved whole. |
-| Icons | Drawn in the toolbar. | Kept and saved; the toolbar draws one icon for all custom tools. |
-| Toolbar | Custom tools are in the last group or where the toolbar definition of the document has them; the definition can be customised. | They are in one list behind one button after the groups. The definition is not read. |
+| Icons | Drawn in the toolbar. | Drawn scaled to 64 pixels. A picture that cannot be read, or of more than 8 MiB of pixels, is drawn as the general icon of custom tools; its bytes are kept. |
+| Toolbar | Custom tools are in the last group or where the toolbar definition of the document has them. | The same; see the section on toolbar definitions. |
 | Numbers of a tool used by clicks | The dialog takes any expression. | The dialog takes a number or an angle. |
-| Properties of outputs | A condition to show and dynamic colours are copied. | They are not. |
-| `ToolImage` | Places the icon of a built-in tool as an image; the mode -1 makes a text with the version of the application. | The text of the mode -1 is made in scripts and in the input row. The icons are artwork of the reference, so the other modes are refused; the replay of `t-pairs` has no script commands. |
-| Output in a cell | `B1 = Mid(A1, A2)` puts the output into a cell. | Refused with an error. |
+| Properties of outputs (`macro-condition*`, `macro-dynamic-color*`) | The condition to show and the dynamic colour are copied as values whenever the tool runs. A tool of 3.2 or older (`copyCaptions` false) copies them once. An undefined output keeps what it had. | The same values, read when they are drawn or saved, so they replace what a user sets on the output at once and not at the next run. Nothing is copied from a tool of 3.2 or older. A channel is rounded to a byte, where the reference cuts it off. A condition that reads the output itself is lost when the run redefines an existing object. |
+| `ToolImage` (`macro-tool-image-icon`) | Places the icon of a built-in tool as an image; the mode -1 makes a text with the version of the application. | The same in scripts, with the icon this program draws, 64 pixels on white. Without a window, and for a tool the program does not have, it is refused. A corner that is an expression is placed where it is now. The replay of `t-pairs` has no script commands. |
+| Output in a cell (`macro-cell-again`, `macro-cell-list`, `macro-cell-blank`, `macro-cell-fixed`) | A cell is redefined as the output of a tool. `{B1, C3} = Two(A1, A2)` is refused and leaves empty cells. An empty cell that is read is an object. `B$1 = ...` sets the cell `B1`. | A cell is redefined where the output of the same command is; a list of cells is filled, as saved commands need it; an empty cell is no object of the document; `B$1` is no name to assign to. |
+
+## Toolbar definitions
+
+`crates/geo-golden/tests/toolbars.rs` compares the definitions of toolbars with `ToolBar`,
+`Perspective` and the readers and writers of `<toolbar>` as recorded (`fixtures/toolbars.json`).
+The container test of the same name in `tests/export.rs` opens the saved files in the reference.
+
+| Area | Reference | geokernel |
+| --- | --- | --- |
+| Default toolbar | The groups of `ToolBar.getAllTools`, or those of the perspective. | The program keeps its own groups while the definition is missing or is a default one of the reference. Any other definition is drawn as it is written, so the first change shows the groups of the reference. |
+| Unknown tools | Skipped when drawn. | Skipped too, kept on save. Tools of 3D, CAS and others that this program does not have count as unknown, and the dialog does not offer them. |
+| Toolbars of views | The spreadsheet, CAS, probability and data analysis views have toolbars of their own. | The one of the spreadsheet is drawn when it differs from the default; the one of the CAS can be edited and is kept; others are kept. |
+| Dialog | Separators may follow each other. | One separator at most. The dialog (`ToolbarConfigPanel`, `ToolbarD`) is translated from the source, not recorded. |
+| Bounds | None. | A definition of more than 16 KiB is not kept and at most 4096 modes of it are read; 64 groups of 256 entries are drawn; 32 views have one. |
+| Undo | Not part of it. | Not part of it. |
 
 ## Object clipboard, selection and keyboard shortcuts
 

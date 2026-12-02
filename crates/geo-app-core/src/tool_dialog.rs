@@ -24,6 +24,7 @@ pub use geo_import::tools::MAX_BYTES;
 pub enum Dialog {
     Create(Box<Creation>),
     Manage(Box<Manager>),
+    Toolbar(Box<crate::toolbar::customize::Customize>),
 }
 
 /// Making a tool of the objects of the document.

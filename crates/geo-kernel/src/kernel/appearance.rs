@@ -83,6 +83,16 @@ pub(super) enum Channel {
     Expression(Box<expr::Entry>),
 }
 
+impl Channel {
+    pub(super) fn inputs(&self) -> &[Id] {
+        match self {
+            Self::Literal(_) => &[],
+            Self::Object(id) => std::slice::from_ref(id),
+            Self::Expression(entry) => expr::presentation_inputs(entry),
+        }
+    }
+}
+
 impl DynamicColor {
     /// The object's static color in the selected coordinate system.
     pub fn components(&self, rgb: [u8; 3]) -> [f64; 3] {
@@ -267,7 +277,7 @@ impl Construction {
         Ok(())
     }
 
-    fn prepare_color_channel(&self, source: &str) -> Option<Channel> {
+    pub(super) fn prepare_color_channel(&self, source: &str) -> Option<Channel> {
         if let Ok(value) = source.parse::<f64>() {
             return value.is_finite().then_some(Channel::Literal(value));
         }
@@ -277,29 +287,49 @@ impl Construction {
         expr::presentation_number(self, source).map(Channel::Expression)
     }
 
+    pub(super) fn channel_value(&self, channel: &Channel) -> Option<f64> {
+        match channel {
+            Channel::Literal(value) => Some(*value),
+            Channel::Object(id) => self.number(*id),
+            Channel::Expression(entry) => expr::presentation_value(self, entry),
+        }
+    }
+
     fn color_channel(&self, channel: Option<&Channel>) -> Option<f64> {
-        let value = match channel? {
-            Channel::Literal(value) => *value,
-            Channel::Object(id) => self.number(*id)?,
-            Channel::Expression(entry) => expr::presentation_value(self, entry)?,
-        };
+        let value = self.channel_value(channel?)?;
         value.is_finite().then(|| {
             let x = value.rem_euclid(2.0);
             x.min(2.0 - x)
         })
     }
 
+    /// The channels that colour `id` and their colour space.
+    fn color_channels(&self, id: Id) -> Option<(&[Option<Channel>; 4], u8)> {
+        match self.tool_looks.get(&id) {
+            Some(look) if look.channels.iter().any(Option::is_some) => {
+                Some((&look.channels, look.space))
+            }
+            _ => Some((
+                self.appearance_channels.get(&id)?,
+                self.appearance(id).dynamic.space,
+            )),
+        }
+    }
+
     pub fn dynamic_fill_opacity(&self, id: Id) -> Option<f64> {
-        self.color_channel(self.appearance_channels.get(&id)?[3].as_ref())
+        self.color_channel(self.color_channels(id)?.0[3].as_ref())
     }
 
     pub fn dynamic_color(&self, id: Id, rgb: [u8; 3]) -> Option<[u8; 3]> {
-        let channels = self.appearance_channels.get(&id)?;
-        let space = self.appearance(id).dynamic.space;
+        let (channels, space) = self.color_channels(id)?;
         if channels[..3].iter().all(Option::is_none) {
             return None;
         }
-        let base = self.appearance(id).dynamic.components(rgb);
+        let dynamic = DynamicColor {
+            space,
+            ..DynamicColor::default()
+        };
+        let base = dynamic.components(rgb);
         let [x, y, z] =
             std::array::from_fn(|i| self.color_channel(channels[i].as_ref()).unwrap_or(base[i]));
         let rgb = match space {

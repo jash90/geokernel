@@ -24,6 +24,8 @@ const MAX_TRANSFORM_DEPTH: usize = 32;
 // Failed decodes do not return work to either allowance.
 const MAX_ASSET_INPUT: u64 = 64 << 20;
 const MAX_DECODE_BYTES: u64 = 128 << 20;
+/// The bytes of the pixels of an icon.
+const MAX_ICON_PIXELS: u64 = 8 << 20;
 static NEXT_ASSET: AtomicU64 = AtomicU64::new(0);
 
 fn digest(bytes: &[u8]) -> u64 {
@@ -49,10 +51,29 @@ impl PartialEq for RasterAsset {
 
 impl Eq for RasterAsset {}
 
+/// A PNG file of opaque pixels, three bytes each.
+pub fn encode_png(width: usize, height: usize, rgb: &[u8]) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let size = [u32::try_from(width).ok()?, u32::try_from(height).ok()?];
+    let mut encoder = png::Encoder::new(&mut bytes, size[0], size[1]);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().ok()?;
+    writer.write_image_data(rgb).ok()?;
+    writer.finish().ok()?;
+    Some(bytes)
+}
+
 impl RasterAsset {
     pub fn decode(bytes: Vec<u8>) -> Result<Self, String> {
         let mut budget = MAX_DECODE_BYTES;
         Self::decode_with_budget(bytes, MAX_RASTER_MEMORY, &mut budget)
+    }
+
+    /// Decodes a picture that is drawn small. A large one is refused before
+    /// its pixels are read.
+    pub fn decode_icon(bytes: Vec<u8>) -> Result<Self, String> {
+        let mut budget = MAX_ICON_PIXELS;
+        Self::decode_with_budget(bytes, MAX_ICON_PIXELS, &mut budget)
     }
 
     fn decode_with_budget(

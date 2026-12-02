@@ -810,13 +810,14 @@ impl Log {
     pub(crate) fn is_visible(&self, c: &Construction, id: Id) -> bool {
         let label = c.label(id);
         !is_internal_label(label)
-            && self
-                .condition(label)
-                .and_then(|boolean| c.id(boolean))
-                .map_or_else(
-                    || !self.hidden.contains(label),
-                    |boolean| c.value(boolean) == Value::Bool(true),
-                )
+            && c.tool_condition(id).unwrap_or_else(|| {
+                self.condition(label)
+                    .and_then(|boolean| c.id(boolean))
+                    .map_or_else(
+                        || !self.hidden.contains(label),
+                        |boolean| c.value(boolean) == Value::Bool(true),
+                    )
+            })
     }
 
     pub(crate) fn condition_source(&self, label: &str) -> Option<&str> {

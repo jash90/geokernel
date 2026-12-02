@@ -3,6 +3,64 @@
 use super::{ExportError, Xml};
 use crate::layout::Layout;
 use crate::options::Tag;
+use crate::toolbar::Toolbars;
+
+/// A perspective with nothing but definitions of toolbars, and the bars of
+/// the program.
+pub(super) fn toolbars(xml: &mut Xml, toolbars: &Toolbars) -> Result<(), ExportError> {
+    xml.open("perspectives", &[])?;
+    xml.open("perspective", &[("id", "tmp")])?;
+    xml.open("panes", &[])?;
+    xml.close("panes");
+    xml.open("views", &[])?;
+    hidden_panels(xml, toolbars, &[])?;
+    xml.close("views");
+    program_bars(xml, toolbars)?;
+    xml.close("perspective");
+    xml.close("perspectives");
+    Ok(())
+}
+
+/// Panels that are not among `written`, for their definitions.
+pub(super) fn hidden_panels(
+    xml: &mut Xml,
+    toolbars: &Toolbars,
+    written: &[&str],
+) -> Result<(), ExportError> {
+    for (id, definition) in toolbars.panels() {
+        let id = id.to_string();
+        if written.contains(&id.as_str()) {
+            continue;
+        }
+        xml.tag(
+            "view",
+            &[
+                ("id", id.as_str()),
+                ("toolbar", definition),
+                ("visible", "false"),
+                ("inframe", "false"),
+                ("stylebar", "false"),
+                ("location", "1"),
+                ("size", "300"),
+                ("window", "100,100,600,400"),
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+/// The bars of the window as the program has them, the toolbar with the
+/// definition of the window.
+pub(super) fn program_bars(xml: &mut Xml, toolbars: &Toolbars) -> Result<(), ExportError> {
+    for (name, attributes) in crate::bars::PROGRAM {
+        let mut attributes = attributes.to_vec();
+        if let (true, Some(definition)) = (*name == "toolbar", toolbars.general()) {
+            attributes.insert(1, ("items", definition));
+        }
+        xml.tag(name, &attributes)?;
+    }
+    Ok(())
+}
 
 pub(super) fn write(xml: &mut Xml, layout: &Layout) -> Result<(), ExportError> {
     let flag = |on| if on { "true" } else { "false" };

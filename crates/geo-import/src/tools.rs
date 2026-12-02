@@ -13,10 +13,10 @@ pub mod draft;
 use crate::archive::{is_zip, AssetArchive};
 use crate::export::ObjectStyle;
 use crate::xml::{self, attr, bad, numbered, Element, Item};
-use crate::ImportError;
+use crate::{ImportError, Imported};
 use geo_kernel::kernel::tools::{
-    find, free_command, InputTest, Tool, ToolInput, ToolOutput, Tools, MAX_BODY_LINES, MAX_TOOLS,
-    MAX_TOOL_BYTES,
+    find, free_command, InputTest, OutputLook, Tool, ToolInput, ToolOutput, Tools, MAX_BODY_LINES,
+    MAX_TOOLS, MAX_TOOL_BYTES,
 };
 use geo_kernel::kernel::{Construction, Id, Kind};
 use geo_kernel::script::saved;
@@ -300,6 +300,11 @@ fn tool(
             } else {
                 test == Some(InputTest::Angle)
             },
+            look: if raw.captions {
+                look(&converted, &label)
+            } else {
+                OutputLook::default()
+            },
             label,
         });
     }
@@ -336,6 +341,29 @@ fn tool(
         xml: raw.xml.into(),
         uid,
     })
+}
+
+/// What shows and colours the output `label` of a tool.
+fn look(converted: &Imported, label: &str) -> OutputLook {
+    let condition = converted
+        .conditions
+        .iter()
+        .find(|(owner, _)| owner == label);
+    let mut look = OutputLook {
+        condition: condition.map_or_else(String::new, |(_, source)| source.clone()),
+        ..OutputLook::default()
+    };
+    let style = converted.object_styles.get(label);
+    if let Some(color) = style.and_then(|style| style.dynamic_color.as_deref()) {
+        look.channels = [
+            color.red.clone(),
+            color.green.clone(),
+            color.blue.clone(),
+            color.alpha.clone().unwrap_or_default(),
+        ];
+        look.space = color.space.clamp(0, 2) as u8;
+    }
+    look
 }
 
 /// How the outputs of `tool` look, in their order: what
@@ -411,7 +439,16 @@ pub fn renamed_in(xml: &str, from: &str, to: &str) -> String {
 
 /// The lines the outputs need, without the definitions of the inputs.
 fn body(script: &[String], inputs: &BTreeSet<String>, outputs: &[ToolOutput]) -> Vec<String> {
-    let mut needed: BTreeSet<String> = outputs.iter().map(|o| o.label.clone()).collect();
+    let mut needed = BTreeSet::new();
+    for output in outputs {
+        needed.insert(output.label.clone());
+        needed.extend(names(&output.look.condition));
+        output
+            .look
+            .channels
+            .iter()
+            .for_each(|channel| needed.extend(names(channel)));
+    }
     let mut kept = Vec::new();
     for line in script.iter().rev() {
         if let Some(Ok(property)) = saved::parse(line) {

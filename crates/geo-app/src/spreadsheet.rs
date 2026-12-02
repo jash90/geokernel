@@ -17,7 +17,7 @@ use geo_kernel::Construction;
 
 mod cell;
 mod keys;
-mod modes;
+pub(crate) mod modes;
 mod trace;
 
 const HEADER_HEIGHT: f32 = 24.0;

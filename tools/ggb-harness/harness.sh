@@ -347,6 +347,20 @@ case "$cmd" in
     java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.MacroProbe \
       "$here/cases/macros/inputs.json" "$repo/crates/geo-golden/tests/fixtures/macros.json" "$commit"
     ;;
+  toolbars)
+    commit="${GEOGEBRA_REV:-$(git -C "$ggb" rev-parse HEAD)}"
+    probe="$(mktemp -d)"
+    trap 'rm -rf "$probe"' EXIT
+    cp="$build/classes:$(classpath)"
+    src="$here/src/main/java/geokernel/harness"
+    javac --release 17 -encoding UTF-8 -cp "$cp" -d "$probe" "$src/Json.java" "$src/ToolbarProbe.java"
+    if [ "${1:-}" = --open ]; then
+      java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ToolbarProbe "$@"
+      exit
+    fi
+    java "${java_opts[@]}" -cp "$probe:$cp" geokernel.harness.ToolbarProbe \
+      "$here/cases/toolbars/inputs.json" "$repo/crates/geo-golden/tests/fixtures/toolbars.json" "$commit"
+    ;;
   text-canvas)
     java "${java_opts[@]}" -cp "$build/classes:$(classpath)" \
       geokernel.harness.TextCanvas

@@ -26,6 +26,7 @@ export GEOGEBRA_SRC=<path to the GeoGebra checkout>
 tools/ggb-harness/harness.sh build    # build GeoGebra's common-jre, compile the harness
 tools/ggb-harness/harness.sh golden   # rewrite golden/<group>/*.json for every group
 tools/ggb-harness/harness.sh golden lines   # rewrite one group only
+tools/ggb-harness/harness.sh toolbars # rewrite the recorded toolbar definitions (cases/toolbars/make.py)
 tools/ggb-harness/harness.sh chain    # time the bench() chain (optional: number of steps)
 python3 tools/ggb-harness/cases/make_cases.py   # rewrite cases/geometry.json
 python3 tools/ggb-harness/cases/make_lines.py   # rewrite cases/lines.json (one script per group)

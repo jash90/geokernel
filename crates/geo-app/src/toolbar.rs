@@ -5,13 +5,15 @@ use crate::app::{App, ViewRequest};
 use crate::icons::{self, Icon};
 use crate::theme;
 use crate::tool_icons;
-use crate::tools::{Tool, GROUPS};
+use crate::tools::Tool;
 use eframe::egui::{
     self, pos2, vec2, Align2, Color32, CursorIcon, FontId, Rect, Response, Sense, Stroke, Ui,
 };
 use geo_app_core::metrics::Metrics;
 use geo_app_core::text::{self, Label};
+use geo_app_core::toolbar::Item;
 use geo_app_core::window::Edge;
+use std::borrow::Cow;
 
 const FIRST_LEFT: f32 = 5.0;
 const ITEM_HEIGHT: f32 = 44.0;
@@ -84,8 +86,8 @@ fn groups(app: &mut App, ui: &mut Ui, bar: Rect) {
     // scroll sideways when they do not fit beside the buttons at the right;
     // otherwise (always on the desktop) they are laid out straight into the
     // bar, as they always were.
-    let custom = usize::from(crate::tool_dialog::in_toolbar(app).next().is_some());
-    let strip = FIRST_LEFT + app.metrics.toolbar_pitch * (GROUPS.len() + custom) as f32;
+    app.update_toolbar();
+    let strip = FIRST_LEFT + app.metrics.toolbar_pitch * app.toolbar.groups.len() as f32;
     let room = bar.width() - RIGHT_BUTTONS;
     if vertical(bar) && strip > bar.height() - RIGHT_BUTTONS {
         // a toolbar at the side scrolls in every profile
@@ -150,15 +152,23 @@ fn buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
 /// The tool group buttons laid out from the left of `bar`.
 fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
     let painter = ui.painter().clone();
-    for (i, group) in GROUPS.iter().enumerate() {
-        let shown = app.group_tools[i];
+    for i in 0..app.toolbar.groups.len() {
+        let group = &app.toolbar.groups[i];
+        let shown = group.shown;
+        // The list names a custom tool, which has no icon of its own.
+        let list = group.items().nth(1).is_some() || matches!(shown, Item::Tool(Tool::Custom(_)));
+        let active = group.contains(Item::Tool(app.tool.tool()));
         let rect = button_rect(bar, i, &app.metrics);
         let response = ui
             .interact(rect, ui.scope_id().with(("group", i)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
-        response
-            .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, shown.caption()));
-        let active = group.contains(&app.tool.tool());
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, true, caption(app, shown))
+        });
+        let response = match shown {
+            Item::Tool(Tool::Custom(_)) => response.on_hover_text(caption(app, shown)),
+            _ => response,
+        };
         painter.rect_filled(rect, 2.0, theme::WHITE);
         if active {
             painter.rect_stroke(
@@ -175,11 +185,11 @@ fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
                 egui::StrokeKind::Inside,
             );
         }
-        tool_icons::paint(&painter, shown, rect.center(), 15.0);
+        tool_icons::paint_item(&painter, app.wb.custom_tools(), shown, rect.center(), 15.0);
         if response.clicked() {
-            app.select_tool(shown);
+            run(app, ui, shown);
         }
-        if group.len() > 1 {
+        if list {
             // A small corner mark: the button opens a list.
             let c = rect.right_bottom() - vec2(5.0, 5.0);
             painter.add(egui::Shape::convex_polygon(
@@ -187,43 +197,79 @@ fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
                 Color32::from_gray(0x90),
                 Stroke::NONE,
             ));
-        }
-        if group.len() > 1 {
-            dropdown(app, &response, group);
+            dropdown(app, &response, i);
         }
     }
-    crate::tool_dialog::toolbar_button(app, ui, button_rect(bar, GROUPS.len(), &app.metrics));
 }
 
-/// The list of a group's tools under its button.
-fn dropdown(app: &mut App, button: &Response, group: &[Tool]) {
+/// Does what an item of the toolbar is for.
+fn run(app: &mut App, ui: &Ui, item: Item) {
+    match item {
+        Item::Tool(tool) => app.select_tool(tool),
+        Item::Create(kind) => app.open_spreadsheet_create(kind),
+        Item::Function(function) => {
+            let shift = ui.input(|input| input.modifiers.shift);
+            app.run_spreadsheet_function(function, shift);
+        }
+    }
+    app.toolbar.pick(item);
+}
+
+/// The name of an item.
+pub(crate) fn caption(app: &App, item: Item) -> Cow<'static, str> {
+    match item {
+        Item::Tool(Tool::Custom(uid)) => app
+            .wb
+            .custom_tool_by_uid(uid)
+            .map_or(Cow::Borrowed(""), |tool| tool.name.clone().into()),
+        Item::Tool(tool) => tool.caption().into(),
+        Item::Create(kind) => crate::spreadsheet::modes::create_name(kind).into(),
+        Item::Function(function) => crate::spreadsheet::modes::function_name(function).into(),
+    }
+}
+
+/// The list of a group's items under its button.
+fn dropdown(app: &mut App, button: &Response, group: usize) {
     egui::Popup::menu(button)
         .gap(4.0)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            for &tool in group {
+            let entries = app.toolbar.groups[group].entries.clone();
+            for entry in entries {
+                let Some(item) = entry else {
+                    // Only a definition has separators.
+                    ui.add(egui::Separator::default().spacing(5.0));
+                    continue;
+                };
                 let (rect, response) =
                     ui.allocate_exact_size(vec2(260.0, ITEM_HEIGHT), Sense::click());
+                let caption = caption(app, item);
                 response.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::Role::Button, true, tool.caption())
+                    egui::WidgetInfo::labeled(egui::Role::Button, true, caption.as_ref())
                 });
                 let painter = ui.painter();
-                if app.tool.tool() == tool {
+                if Item::Tool(app.tool.tool()) == item {
                     painter.rect_filled(rect, 0.0, theme::SELECTED_ROW);
                 } else if response.hovered() {
                     painter.rect_filled(rect, 0.0, theme::HOVER_ROW);
                 }
-                tool_icons::paint(painter, tool, rect.left_center() + vec2(26.0, 0.0), 14.0);
-                painter.text(
+                tool_icons::paint_item(
+                    painter,
+                    app.wb.custom_tools(),
+                    item,
+                    rect.left_center() + vec2(26.0, 0.0),
+                    14.0,
+                );
+                painter.with_clip_rect(rect).text(
                     rect.left_center() + vec2(56.0, 0.0),
                     Align2::LEFT_CENTER,
-                    tool.caption(),
+                    caption,
                     FontId::proportional(16.0),
                     theme::TEXT,
                 );
                 if response.clicked() {
-                    app.select_tool(tool);
+                    run(app, ui, item);
                     ui.close();
                 }
             }

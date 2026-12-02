@@ -287,7 +287,7 @@ pub fn state(h: &Headless, verbose: bool) -> Json {
         "objects": objects,
         "tool": {
             "id": tool_id(tool),
-            "group": tool.group(),
+            "group": app.toolbar.group_of(tool),
             "picks": app.tool.picks().iter().map(|p| p.label()).collect::<Vec<_>>(),
             "hint": app.tool.hint(),
             "asking": asking,

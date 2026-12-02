@@ -4,7 +4,7 @@ use crate::{theme, App};
 use eframe::egui::{Button, Id, Modal, Role, TextEdit, Ui, WidgetInfo};
 use geo_app_core::spreadsheet::{can_create, AutoFunction, CreateKind};
 
-fn create_name(kind: CreateKind) -> &'static str {
+pub(crate) fn create_name(kind: CreateKind) -> &'static str {
     match kind {
         CreateKind::List => "Lista",
         CreateKind::ListOfPoints => "Lista punktów",
@@ -14,7 +14,7 @@ fn create_name(kind: CreateKind) -> &'static str {
     }
 }
 
-fn function_name(function: AutoFunction) -> &'static str {
+pub(crate) fn function_name(function: AutoFunction) -> &'static str {
     match function {
         AutoFunction::Sum => "Suma",
         AutoFunction::Mean => "Średnia",

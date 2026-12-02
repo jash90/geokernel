@@ -3314,6 +3314,11 @@ pub(crate) fn presentation_value(c: &Construction, entry: &Entry) -> Option<f64>
     })
 }
 
+/// The objects a presentation expression reads.
+pub(crate) fn presentation_inputs(entry: &Entry) -> &[Id] {
+    &entry.parents
+}
+
 pub(crate) fn argument_number(c: &Construction, text: &str) -> Option<f64> {
     let parsed = parse::parse_argument(c, text).ok()?;
     if parsed.uses_var || parsed.uses_y || !matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) {
