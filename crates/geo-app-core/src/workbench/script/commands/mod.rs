@@ -153,6 +153,7 @@ pub(crate) fn typed(line: &str) -> bool {
             "Checkbox",
             "Textfield",
             "InputBox",
+            "ToolImage",
         ]
         .into_iter()
         .any(is)

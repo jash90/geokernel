@@ -83,31 +83,31 @@ mismatches = ["f"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:205"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:206"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:207"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:208"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:209"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
@@ -119,13 +119,13 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:211"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:212"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
@@ -161,13 +161,13 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:226"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `1..5` is not a number"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:249"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `x+y` is not a valid object name"
+reason = "the kernel refuses the input: the right side of the equation must be a number"
 mismatches = ["step"]
 
 [[gap]]
@@ -191,25 +191,25 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:267"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `1..2` is not a valid object name"
+reason = "the kernel refuses the input: the left side of the equation must be a number"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:268"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `1..2` is not a valid object name"
+reason = "the kernel refuses the input: the left side of the equation must be a number"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:280"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `1..2` is not a number"
+reason = "the kernel refuses the input: a function cannot give a list"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:281"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `1..3` is not a number"
+reason = "the kernel refuses the input: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
@@ -275,7 +275,7 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:372"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `y` needs arguments"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -317,7 +317,7 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:384"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `f(x):` is not a valid object name"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -347,7 +347,7 @@ mismatches = ["f"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:405"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: a function must give a number or a boolean"
 mismatches = ["step"]
 
 [[gap]]
@@ -419,25 +419,25 @@ mismatches = ["g"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:506"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:507"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:508"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:509"
 category = "unsupported-form"
-reason = "the kernel refuses the input: the function `f` needs an argument"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
@@ -454,15 +454,15 @@ mismatches = ["g"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:516"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = (3 * x) + 2`"
+mismatches = ["ff"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:517"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = 1`"
+mismatches = ["gg"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:518"
@@ -503,7 +503,7 @@ mismatches = ["s"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:682"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `s^3.2+3` is not a valid object name"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
@@ -580,8 +580,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:739"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `x^3+y^3+z^3` is not a valid object name"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
@@ -730,15 +730,15 @@ mismatches = ["myList"]
 
 [[gap]]
 id = "commands/CmdCopyFreeObjectTest.java:29"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `CopyFreeObject`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoList` of kind list has no the reference-style text yet; the reference prints `{(3 * 1)}`"
+mismatches = ["myCopy"]
 
 [[gap]]
 id = "commands/CmdCopyFreeObjectTest.java:31"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `myCopy`; the method's step `commands/CmdCopyFreeObjectTest.java:29` was expected to create the missing label"
-mismatches = ["step"]
+category = "kernel-mismatch"
+reason = "List { len: 1 } does not match `{(3 * 1)}` (element 1: at x = -8: expected Some(3.0), got Some(6.0))"
+mismatches = ["myCopy"]
 
 [[gap]]
 id = "commands/CmdCopyFreeObjectTest.java:37"
@@ -754,15 +754,15 @@ mismatches = ["myList2"]
 
 [[gap]]
 id = "commands/CmdCopyFreeObjectTest.java:39"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `CopyFreeObject`"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoList` has no schema object (unsupported-type); string `{(3 * 1) + x + y}`"
+mismatches = ["myCopy2"]
 
 [[gap]]
 id = "commands/CmdCopyFreeObjectTest.java:41"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `myCopy2`; the method's step `commands/CmdCopyFreeObjectTest.java:39` was expected to create the missing label"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoList` has no schema object (unsupported-type); string `{(3 * 1) + x + y}`"
+mismatches = ["myCopy2"]
 
 [[gap]]
 id = "commands/CmdImplicitSurfaceTest.java:38"
@@ -861,15 +861,9 @@ reason = "values agree but `GeoFunction` of kind function has no the reference-s
 mismatches = ["s"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1166"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1167"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `ClosestPoint` does not take 3 argument(s)"
+reason = "the kernel refuses the input: `x⁴ + 2x² y² - 4x² + 3.6x + y⁴ - 4y² = 0.81` is a implicit, expected a path"
 mismatches = ["step"]
 
 [[gap]]
@@ -881,19 +875,19 @@ mismatches = ["t"]
 [[gap]]
 id = "commands/CommandsTest.java:1170"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `ClosestPoint` does not take 3 argument(s)"
+reason = "the kernel refuses the input: `x⁴ + 2x² y² - 4x² + 3.6x + y⁴ - 4y² = 0.81` is a implicit, expected a path"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1181"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Coefficients`"
+reason = "the kernel refuses the input: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1183"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Coefficients`"
+reason = "the kernel refuses the input: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
@@ -917,7 +911,7 @@ mismatches = ["f_1"]
 [[gap]]
 id = "commands/CommandsTest.java:1208"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `CopyFreeObject`"
+reason = "the kernel treats the inline operand `Polygon((1,1),(2,1/2),4)` as an object label"
 mismatches = ["step"]
 
 [[gap]]
@@ -993,12 +987,6 @@ reason = "recorded without a CAS, where CommonDenominator of two rational functi
 mismatches = ["f"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1286"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `CenterView`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:129"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `0`"
@@ -1017,12 +1005,6 @@ reason = "class `GeoLocus` has no schema object (unsupported-type); string `Dela
 mismatches = ["graph1"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1322"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Delete`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:134"
 category = "unsupported-type"
 reason = "class `GeoFunctionNVar` has no schema object (unsupported-type); string `x + y`"
@@ -1030,9 +1012,9 @@ mismatches = ["s"]
 
 [[gap]]
 id = "commands/CommandsTest.java:135"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `s(1,2)*x` is not a valid object name"
-mismatches = ["step"]
+category = "kernel-mismatch"
+reason = "Undefined does not match `((1 + 2) * x) = 1` (expected a value, kernel is undefined)"
+mismatches = ["eq1"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1358"
@@ -1155,15 +1137,9 @@ reason = "the kernel refuses the input: unknown command `Dot`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1538"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1548"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `DynamicCoordinates`"
+reason = "the kernel refuses the input: `DynamicCoordinates` with four arguments needs 3D"
 mismatches = ["step"]
 
 [[gap]]
@@ -1191,51 +1167,39 @@ reason = "the kernel refuses the input: unknown command `Ends`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1599"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Execute`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1600"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `Execute`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1614"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
+reason = "the kernel refuses the input: `42` is not a valid object name"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1615"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1616"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1617"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1618"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1619"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
@@ -1247,31 +1211,25 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:1620"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1621"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1622"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `ExportImage`"
+reason = "the kernel refuses the input: `ExportImage` does not write png"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:163"
 category = "incomplete-context"
 reason = "the kernel refuses the input: unknown command `Integral`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1632"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1289,7 +1247,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:1643"
 category = "cas"
-reason = "the kernel refuses the input: unknown command `Factor`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1313,7 +1271,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:1667"
 category = "redefine"
-reason = "the kernel refuses the input: object `A1` already exists: a replacement must have one visible output"
+reason = "the kernel refuses the input: object `A1` already exists: this definition cannot be replaced in place"
 mismatches = ["step"]
 
 [[gap]]
@@ -1324,8 +1282,8 @@ mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:171"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1342,26 +1300,14 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:172"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1723"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `FitGrowth`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:173"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:174"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1378,14 +1324,14 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:176"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:177"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1397,19 +1343,19 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:1777"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Coefficients`"
+reason = "the kernel refuses the input: unknown command `FitPoly`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1778"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Coefficients`"
+reason = "the kernel refuses the input: unknown command `FitPoly`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1779"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Coefficients`"
+reason = "the kernel refuses the input: unknown command `FitPoly`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1421,7 +1367,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:1782"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Coefficients`"
+reason = "the kernel refuses the input: unknown command `FitPoly`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1479,12 +1425,6 @@ reason = "the kernel refuses the input: unknown command `FrequencyTable`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:185"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:1853"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `FrequencyTable`"
@@ -1494,12 +1434,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:1858"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `FrequencyTable`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:186"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1528,14 +1462,14 @@ mismatches = ["h"]
 
 [[gap]]
 id = "commands/CommandsTest.java:188"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `X`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:189"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `X`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1554,12 +1488,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:1929"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `Height`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:1934"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `HideLayer`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1589,7 +1517,7 @@ mismatches = ["e"]
 [[gap]]
 id = "commands/CommandsTest.java:2059"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IFactor`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1601,7 +1529,7 @@ mismatches = ["c"]
 [[gap]]
 id = "commands/CommandsTest.java:2090"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Insert`"
+reason = "the kernel refuses the input: unknown command `Polygon`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1613,13 +1541,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:2096"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IntegralBetween`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2138"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
+reason = "the kernel refuses the input: the fifth argument must be a boolean"
 mismatches = ["step"]
 
 [[gap]]
@@ -1655,19 +1577,19 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:2228"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `IntersectPath`"
+reason = "the kernel refuses the input: expected points or two points and a vertex count"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2253"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `IntersectPath`"
+reason = "the kernel refuses the input: expected points or two points and a vertex count"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2267"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `IntersectPath`"
+reason = "the kernel refuses the input: nested `x+y+z=sqrt`: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
@@ -1675,12 +1597,6 @@ id = "commands/CommandsTest.java:2282"
 category = "kernel-mismatch"
 reason = "the reference creates a `GeoSegment` here, the kernel has no object with this label"
 mismatches = ["h"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2287"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2294"
@@ -1823,19 +1739,19 @@ mismatches = ["t"]
 [[gap]]
 id = "commands/CommandsTest.java:2412"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsFactored`"
+reason = "the kernel refuses the input: `x()` and `y()` need a point or a vector"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2413"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsFactored`"
+reason = "the kernel refuses the input: `x()` and `y()` need a point or a vector"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2415"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsFactored`"
+reason = "the kernel refuses the input: `x()` and `y()` need a point or a vector"
 mismatches = ["step"]
 
 [[gap]]
@@ -1865,37 +1781,37 @@ mismatches = ["redef2"]
 [[gap]]
 id = "commands/CommandsTest.java:2465"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsFactored`"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2483"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsInRegion`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2484"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsInRegion`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2485"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsInRegion`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2486"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsInRegion`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2488"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `IsInRegion`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -1907,7 +1823,7 @@ mismatches = ["a"]
 [[gap]]
 id = "commands/CommandsTest.java:2570"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `LeftSum`"
+reason = "the kernel refuses the input: `a` must be a number"
 mismatches = ["step"]
 
 [[gap]]
@@ -1955,37 +1871,37 @@ mismatches = ["g"]
 [[gap]]
 id = "commands/CommandsTest.java:2603"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Line` does not take 5 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(5,1/5,-1)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2604"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Line` does not take 5 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(5,1/5,-1)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2605"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Line` does not take 6 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(5,1/5,-1)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2606"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Line` does not take 5 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(5,1/5,-1)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2607"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Line` does not take 5 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(5,1/5,-1)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2608"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Line` does not take 6 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(5,1/5,-1)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2021,13 +1937,13 @@ mismatches = ["loc"]
 [[gap]]
 id = "commands/CommandsTest.java:2645"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Locus(Q, slider)` needs a point that depends on the slider `slider`"
+reason = "the kernel refuses the input: `Locus(Q,slider)` is a locus, not a number, a point, a boolean or a segment"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2672"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `LowerSum`"
+reason = "the kernel refuses the input: `a` must be a number"
 mismatches = ["step"]
 
 [[gap]]
@@ -2039,7 +1955,7 @@ mismatches = ["interval"]
 [[gap]]
 id = "commands/CommandsTest.java:2703"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+reason = "the kernel refuses the input: illegal argument `?`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2069,7 +1985,7 @@ mismatches = ["graph1"]
 [[gap]]
 id = "commands/CommandsTest.java:2777"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Reflect` does not take 6 argument(s)"
+reason = "the kernel refuses the input: `x^2+y^2=1` is a conic, expected a mirror"
 mismatches = ["step"]
 
 [[gap]]
@@ -2111,31 +2027,31 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:2827"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2828"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Reflect` does not take 3 argument(s)"
+reason = "the kernel refuses the input: `e` is a number, expected a mirror"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2831"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Reflect` does not take 6 argument(s)"
+reason = "the kernel refuses the input: `e` is a number, expected a mirror"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2832"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Reflect` does not take 7 argument(s)"
+reason = "the kernel refuses the input: nested `Polyline`: unknown command `Polyline`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2833"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Reflect` does not take 5 argument(s)"
+reason = "the kernel refuses the input: `e` is a number, expected a mirror"
 mismatches = ["step"]
 
 [[gap]]
@@ -2147,7 +2063,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:2835"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Reflect` does not take 3 argument(s)"
+reason = "the kernel refuses the input: `e` is a number, expected a mirror"
 mismatches = ["step"]
 
 [[gap]]
@@ -2157,15 +2073,9 @@ reason = "the kernel refuses the input: `x^3+y^3=0` is a implicit, which `Reflec
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:2837"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `ToolImage`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:2838"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown object `picT`"
+reason = "the kernel refuses the input: `e` is a number, expected a mirror"
 mismatches = ["step"]
 
 [[gap]]
@@ -2177,7 +2087,7 @@ mismatches = ["f"]
 [[gap]]
 id = "commands/CommandsTest.java:2858"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Name`"
+reason = "the kernel refuses the input: unknown command `Polygon`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2261,7 +2171,7 @@ mismatches = ["l1"]
 [[gap]]
 id = "commands/CommandsTest.java:3023"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Slope` does not take 4 argument(s)"
+reason = "the kernel refuses the input: `Element(NormalQuantilePlot( {2,3,4}),4)` is a number, expected a line or segment or ray or function"
 mismatches = ["step"]
 
 [[gap]]
@@ -2297,7 +2207,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:3042"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Segment` does not take 4 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(x1,y1)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2321,7 +2231,7 @@ mismatches = ["numericalIntegral1", "numericalIntegral2"]
 [[gap]]
 id = "commands/CommandsTest.java:3108"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `OsculatingCircle`"
+reason = "the kernel refuses the input: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
@@ -2412,12 +2322,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:3147"
 category = "error-behaviour"
 reason = "the kernel refuses the input: unknown object `z`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3152"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Pan`"
 mismatches = ["step"]
 
 [[gap]]
@@ -2559,42 +2463,6 @@ reason = "the kernel refuses the input: unknown command `PlaneBisector`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3230"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `PlaySound`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3231"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `PlaySound`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3232"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `PlaySound`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3233"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `PlaySound`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3234"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `PlaySound`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3235"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `PlaySound`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3263"
 category = "incomplete-context"
 reason = "class `GeoLocus` has no schema object (unsupported-type); string `Locus[Q, P]`"
@@ -2675,7 +2543,7 @@ mismatches = ["e"]
 [[gap]]
 id = "commands/CommandsTest.java:3363"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Polynomial`"
+reason = "the kernel refuses the input: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
@@ -2705,7 +2573,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:3441"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Product`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -2957,7 +2825,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:3591"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `RectangleSum`"
+reason = "the kernel refuses the input: `a` must be a number"
 mismatches = ["step"]
 
 [[gap]]
@@ -2973,57 +2841,15 @@ reason = "the kernel refuses the input: unknown object `sint`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3627"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetActiveView`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3628"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `ReadText`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:363"
 category = "incomplete-context"
 reason = "string `(x * π)`, the reference prints `(x * pi)`"
 mismatches = ["p"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3639"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Rename`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3641"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Rename`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3644"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Rename`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3655"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Rename`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3662"
 category = "unsupported-form"
 reason = "the kernel treats the inline operand `sin(x)+sin(y)` as an object label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3673"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Repeat`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3045,12 +2871,6 @@ reason = "the kernel refuses the input: `Root(If(-.1<x<2,x^3-x))`: a command ins
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3733"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3734"
 category = "kernel-mismatch"
 reason = "the values agree within the tolerance, but a numerically polished root differs from the reference's in its last digits (6.28318530725133 against 6.283185305816606), so the full-precision strings cannot agree"
@@ -3061,18 +2881,6 @@ id = "commands/CommandsTest.java:3739"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `(2.00011 * sin(x / 2)) - x`"
 mismatches = ["flat"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3771"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `RunClickScript`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3776"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `RunUpdateScript`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3781"
@@ -3135,45 +2943,9 @@ reason = "the kernel refuses the input: unknown command `SelectedIndex`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3880"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SelectObjects`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3881"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SelectObjects`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3891"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetActiveView`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3892"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetActiveView`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3897"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetAxesRatio`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3902"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetCaption`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3907"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetConditionToShowObject`"
+reason = "the kernel refuses the input: unknown command `Plane`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3195,165 +2967,21 @@ reason = "the kernel refuses the input: unknown command `SetViewDirection`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3919"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetDynamicColor`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3920"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetDynamicColor`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3925"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetFilling`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3930"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetFixed`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3931"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetFixed`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3937"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `x^(2) + y^(2) = 1`"
+mismatches = ["c"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3938"
+id = "commands/CommandsTest.java:3940"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `ToolImage`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3939"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetImage`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3945"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetLabelMode`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3950"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetLayer`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3955"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetLineStyle`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3960"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetDecoration`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3961"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetDecoration`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3966"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetLineOpacity`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3971"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetLineThickness`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3976"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetSeed`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3981"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetPerspective`"
+reason = "forced by the reference's test setup: its headless application has no image manager (`App.getImageManager()` is null), so `SetImage(c, \"play\")` throws NullPointerException; the application gives `c` the built-in picture"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:3986"
 category = "app-command"
 reason = "the kernel refuses the input: unknown command `SetSpinSpeed`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3991"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetPointSize`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:3996"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetPointStyle`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4001"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetTooltipMode`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4006"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetTrace`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4007"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetTrace`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4012"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4013"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4014"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4019"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetVisibleInView`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3364,32 +2992,32 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4025"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetColor`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `A`; the method's step `commands/CommandsTest.java:4024` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4028"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetColor`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `A`; the method's step `commands/CommandsTest.java:4024` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4030"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetColor`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `A1`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4031"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetColor`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `A`; the method's step `commands/CommandsTest.java:4024` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4033"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetColor`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `A`; the method's step `commands/CommandsTest.java:4024` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -3399,21 +3027,9 @@ reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4043"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetCoords`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4044"
-category = "kernel-mismatch"
-reason = "Point { x: 1.0, y: 1.0 } does not match `(3, 3)` (values differ)"
-mismatches = ["A"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4045"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetCoords`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `B`; the method's step `commands/CommandsTest.java:4042` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -3424,8 +3040,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4047"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetCoords`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `B`; the method's step `commands/CommandsTest.java:4042` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -3435,22 +3051,10 @@ reason = "the kernel refuses the input: unknown object `B`; the method's step `c
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4051"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetCoords`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4052"
 category = "kernel-mismatch"
 reason = "Point { x: 0.0, y: 0.0 } does not match `(Infinity, 0)` (expected undefined, kernel has a value)"
 mismatches = ["A"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4055"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetCoords`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4056"
@@ -3465,57 +3069,33 @@ reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4063"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4066"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4069"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
+reason = "the kernel refuses the input: illegal argument `\"orange\"^z(A)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4072"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4075"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4079"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `A`; the method's step `commands/CommandsTest.java:4062` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4081"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `A`; the method's step `commands/CommandsTest.java:4062` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4083"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `A1`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4084"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetBackgroundColor`"
+category = "error-behaviour"
+reason = "the kernel refuses the input: unknown object `A1`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3543,69 +3123,15 @@ reason = "the kernel refuses the input: `Length(Unique(Sequence( random(),t,1,10
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4148"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowLabel`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4153"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowLayer`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4158"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowAxes`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4161"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowAxes`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4164"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowAxes`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4166"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowAxes`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:417"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `x` is a reserved name"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4172"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowGrid`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4175"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowGrid`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4178"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ShowGrid`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:418"
 category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3617,19 +3143,13 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:419"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `x-1` is not a valid object name"
+reason = "the kernel refuses the input: an equation may have only one `=`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:420"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `(x-1)/3` is not a valid object name"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4207"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Slider` does not take 9 argument(s)"
+reason = "the kernel refuses the input: an equation may have only one `=`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3671,7 +3191,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:423"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `1-x` is not a valid object name"
+reason = "the kernel refuses the input: an equation may have only one `=`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3707,49 +3227,19 @@ mismatches = ["g"]
 [[gap]]
 id = "commands/CommandsTest.java:424"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `x+x-1` is not a valid object name"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4250"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartRecord`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4251"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartRecord`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4252"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartRecord`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4293"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartAnimation`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4294"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartAnimation`"
+reason = "the kernel refuses the input: an equation may have only one `=`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4295"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartAnimation`"
+reason = "the kernel refuses the input: illegal argument `Point(x^2+y^2=1)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4296"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `StartAnimation`"
+reason = "the kernel refuses the input: illegal argument `Point(x^2+y^2=1)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -3767,43 +3257,43 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:431"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Zip`"
+reason = "the kernel refuses the input: a function cannot give a list"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:433"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Zip`"
+reason = "the kernel refuses the input: `y` needs arguments"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:434"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `Zip`"
+reason = "the kernel refuses the input: unknown command `Curve`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4347"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Sum`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4348"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Sum`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4349"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Sum`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4350"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Sum`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -3815,13 +3305,13 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:4355"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Sum`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4356"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Sum`"
+reason = "the kernel refuses the input: a list in a function is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -3928,15 +3418,15 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4511"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `InputBox`"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoInputBox` has no schema object (unsupported-type); string ``"
+mismatches = ["InputBox1"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4513"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `InputBox`"
-mismatches = ["step"]
+category = "unsupported-type"
+reason = "class `GeoInputBox` has no schema object (unsupported-type); string `(2, 1 / 2)`"
+mismatches = ["InputBox2"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4543"
@@ -3969,39 +3459,21 @@ reason = "the kernel refuses the input: unknown command `Top`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4571"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ToolImage`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4572"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ToolImage`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4573"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ToolImage`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4599"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Translate` does not take 7 argument(s)"
+reason = "the kernel refuses the input: `(1,1)` is a point, expected a vector"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4600"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Translate` does not take 4 argument(s)"
+reason = "the kernel refuses the input: `(3,1/3)` is a point, expected a vector"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4611"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `TrapezoidalSum`"
+reason = "the kernel refuses the input: `a` must be a number"
 mismatches = ["step"]
 
 [[gap]]
@@ -4077,42 +3549,6 @@ reason = "class `GeoPieChart` has no schema object (unsupported-type); string `P
 mismatches = ["p3"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4699"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `TurtleForward`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4704"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `TurtleBack`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4709"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `TurtleLeft`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4714"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `TurtleRight`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4719"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `TurtleUp`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4724"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `TurtleDown`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4742"
 category = "unsupported-form"
 reason = "the kernel treats the inline operand `2x+2y+z=1` as an object label"
@@ -4139,37 +3575,19 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:4769"
 category = "unsupported-command"
-reason = "the kernel refuses the input: the nested `Polygon((1,1,0),(1,0,0),(0,1,0))` has 3D points; expected points or two points and a vertex count"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4788"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `UpdateConstruction`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4789"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `UpdateConstruction`"
+reason = "the kernel refuses the input: expected points or two points and a vertex count"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4811"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `UpperSum`"
+reason = "the kernel refuses the input: `a` must be a number"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4836"
 category = "unsupported-form"
-reason = "the kernel refuses the input: `Vertex(...)` inside the list: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:485"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
+reason = "the kernel refuses the input: `Unique({Vertex( x>y && x>0 && x^2+y^2 < 2 && 4x>y^3 && 4y> x^3)})`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]
@@ -4181,61 +3599,19 @@ mismatches = ["graph1"]
 [[gap]]
 id = "commands/CommandsTest.java:4872"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Zip`"
+reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4877"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `x = y`"
+mismatches = ["a"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4878"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `RemoveUndefined(Zip(Object(xx),xx,{\"y\",\"a\",\"x\"}))`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4896"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4897"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4898"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4899"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4900"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4905"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomOut`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:4906"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomOut`"
 mismatches = ["step"]
 
 [[gap]]
@@ -4324,9 +3700,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:497"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `sin(x)`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4980"
@@ -4343,67 +3719,55 @@ mismatches = ["a"]
 [[gap]]
 id = "commands/CommandsTest.java:499"
 category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+reason = "the kernel refuses the input: illegal argument `x^2`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:506"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:508"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `f`; the method's step `commands/CommandsTest.java:506` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:516"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:518"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `y = (2 * x)`"
+mismatches = ["l"]
 
 [[gap]]
 id = "commands/CommandsTest.java:526"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:528"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `y = (2 * x^(2))`"
+mismatches = ["c"]
 
 [[gap]]
 id = "commands/CommandsTest.java:536"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:538"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `a`; the method's step `commands/CommandsTest.java:536` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:546"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:548"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `q`; the method's step `commands/CommandsTest.java:546` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -4439,7 +3803,7 @@ mismatches = ["g"]
 [[gap]]
 id = "commands/CommandsTest.java:592"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
 mismatches = ["step"]
 
 [[gap]]
@@ -4535,13 +3899,13 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/CommandsTest.java:684"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: `ApplyMatrix` does not take 5 argument(s)"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:69"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `-y^2` is not a valid object name"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
@@ -4553,7 +3917,7 @@ mismatches = ["eq4"]
 [[gap]]
 id = "commands/CommandsTest.java:70"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: unknown object `z`"
 mismatches = ["step"]
 
 [[gap]]
@@ -4569,22 +3933,10 @@ reason = "values agree but `GeoLine` of kind line has no the reference-style tex
 mismatches = ["f", "g"]
 
 [[gap]]
-id = "commands/CommandsTest.java:763"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomOut`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:764"
 category = "kernel-mismatch"
 reason = "follows ZoomOut(2000), an app command the kernel does not run: the axis step stays the 1 of the view it has, GeoGebra's zoomed view has 2000"
 mismatches = ["b"]
-
-[[gap]]
-id = "commands/CommandsTest.java:770"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomOut`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:771"
@@ -4635,30 +3987,6 @@ reason = "class `GeoButton` has no schema object (unsupported-type)"
 mismatches = ["button2"]
 
 [[gap]]
-id = "commands/CommandsTest.java:864"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Checkbox`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:865"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Checkbox`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:866"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Checkbox`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:867"
-category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Checkbox`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:896"
 category = "text-formatting"
 reason = "values agree but `GeoConic` of kind circle has no the reference-style text yet; the reference prints `(x - 1)² + (y - 1)² = 1764`"
@@ -4685,13 +4013,13 @@ mismatches = ["f"]
 [[gap]]
 id = "commands/CommandsTest.java:907"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Circle` does not take 4 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(1,1,0)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:910"
 category = "incomplete-context"
-reason = "the kernel refuses the input: `Circle` does not take 4 argument(s)"
+reason = "the kernel refuses the input: cannot evaluate command input `(1,1,0)`"
 mismatches = ["step"]
 
 [[gap]]
@@ -4847,25 +4175,25 @@ mismatches = ["l1"]
 [[gap]]
 id = "commands/CommandsUsingMockedCasTest.java:222"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `LocusEquation`"
+reason = "the kernel refuses the input: expected a named object, got `Locus(2*A,A)`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsUsingMockedCasTest.java:223"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `LocusEquation`"
+reason = "the kernel refuses the input: expected a named object, got `2*A`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsUsingMockedCasTest.java:224"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `LocusEquation`"
+reason = "the kernel refuses the input: expected a named object, got `x(A)==2`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsUsingMockedCasTest.java:230"
 category = "unsupported-command"
-reason = "the kernel refuses the input: unknown command `Envelope`"
+reason = "the kernel refuses the input: Envelope needs a named path and a named moving point"
 mismatches = ["step"]
 
 [[gap]]
@@ -4967,7 +4295,7 @@ mismatches = ["f"]
 [[gap]]
 id = "commands/FormulaTextTest.java:42"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `FormulaText`"
+reason = "the kernel refuses the input: a function must give a number or a boolean"
 mismatches = ["step"]
 
 [[gap]]
@@ -5032,8 +4360,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:198"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `a`; the method's step `commands/RedefineTest.java:197` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -5050,8 +4378,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:206"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `a`; the method's step `commands/RedefineTest.java:205` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -5068,8 +4396,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:214"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `L_1`; the method's step `commands/RedefineTest.java:213` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -5098,8 +4426,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:236"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+category = "cascade"
+reason = "the kernel refuses the input: undefined variable `P`; the method's step `commands/RedefineTest.java:235` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -5117,32 +4445,26 @@ mismatches = ["f"]
 [[gap]]
 id = "commands/RedefineTest.java:251"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:274"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `x^(2) + y = 0`"
+mismatches = ["B20"]
 
 [[gap]]
 id = "commands/RedefineTest.java:275"
 category = "incomplete-context"
-reason = "Number(0.0) does not match `x^(2) + y = 0` (type mismatch: expected conic, got number)"
-mismatches = ["D20"]
+reason = "the kernel refuses the input: this object cannot be assigned as an expression"
+mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:296"
 category = "text-formatting"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `(1 * x^(2))`"
 mismatches = ["f"]
-
-[[gap]]
-id = "commands/RedefineTest.java:305"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `ZoomIn`"
-mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:308"
@@ -5153,7 +4475,7 @@ mismatches = ["f"]
 [[gap]]
 id = "commands/RedefineTest.java:309"
 category = "unsupported-command"
-reason = "the kernel refuses the input: `Point` needs a line, segment, ray, circle, polygon, polyline, arc or sector, and `f` is a function"
+reason = "the kernel refuses the input: `f` is a function, expected a line or segment or vector or ray or circle or conic or polygon or polyline or arc or sector or curve"
 mismatches = ["step"]
 
 [[gap]]
@@ -5165,13 +4487,13 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/RedefineTest.java:330"
 category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:332"
 category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
 mismatches = ["step"]
 
 [[gap]]
@@ -5193,24 +4515,6 @@ reason = "the kernel refuses the input: unknown command `f'`; the method's step 
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/RedefineTest.java:382"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/RedefineTest.java:383"
-category = "kernel-mismatch"
-reason = "Point { x: 1.0, y: 1.0 } does not match `(NaN, NaN)` (expected undefined, kernel has a value)"
-mismatches = ["A"]
-
-[[gap]]
-id = "commands/RedefineTest.java:384"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/RedefineTest.java:417"
 category = "incomplete-context"
 reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `-3 < x < 6`"
@@ -5225,13 +4529,13 @@ mismatches = ["b"]
 [[gap]]
 id = "commands/RedefineTest.java:423"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+reason = "the kernel refuses the input: illegal argument `?`"
 mismatches = ["step"]
 
 [[gap]]
 id = "commands/RedefineTest.java:424"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+reason = "the kernel refuses the input: illegal argument `?`"
 mismatches = ["step"]
 
 [[gap]]
@@ -5243,8 +4547,8 @@ mismatches = ["c"]
 [[gap]]
 id = "commands/RedefineTest.java:771"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `y = x^(2)`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/RedefineTest.java:772"
@@ -5255,8 +4559,8 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/RedefineTest.java:778"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
+reason = "values agree but `GeoConic` of kind conic has no the reference-style text yet; the reference prints `y = x^(2)`"
+mismatches = ["f"]
 
 [[gap]]
 id = "commands/RedefineTest.java:779"
@@ -5267,7 +4571,7 @@ mismatches = ["step"]
 [[gap]]
 id = "commands/RedefineTest.java:780"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unexpected `=`"
+reason = "the kernel refuses the input: object `f` already exists: this definition cannot be replaced in place"
 mismatches = ["step"]
 
 [[gap]]
@@ -5303,13 +4607,13 @@ mismatches = ["step"]
 [[gap]]
 id = "geos/GeoInputBoxLinkedGeoTest.java:355"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+reason = "the kernel refuses the input: undefined variable `z1`"
 mismatches = ["step"]
 
 [[gap]]
 id = "geos/GeoInputBoxLinkedGeoTest.java:362"
 category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `SetValue`"
+reason = "the kernel refuses the input: undefined variable `z1`"
 mismatches = ["step"]
 
 [[gap]]
@@ -5326,8 +4630,8 @@ mismatches = ["step"]
 
 [[gap]]
 id = "geos/GeoInputBoxLinkedGeoTest.java:882"
-category = "incomplete-context"
-reason = "the kernel refuses the input: unknown command `InputBox`"
+category = "cascade"
+reason = "the kernel refuses the input: unknown object `f`; the method's step `geos/GeoInputBoxLinkedGeoTest.java:881` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -5344,21 +4648,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "implicit/GeoImplicitCurveTest.java:57"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unexpected `=`"
-mismatches = ["step"]
-
-[[gap]]
-id = "implicit/GeoImplicitCurveTest.java:59"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `Delete`"
-mismatches = ["step"]
-
-[[gap]]
-id = "implicit/GeoImplicitCurveTest.java:60"
-category = "app-command"
-reason = "the kernel refuses the input: unknown command `SetValue`"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoLine` of kind line has no the reference-style text yet; the reference prints `(x^(1) + y^(1))^(1 / 1) = 1`"
+mismatches = ["c"]
 
 [[gap]]
 id = "kernelND/GeoSurfaceCartesian3DTest.java:54"

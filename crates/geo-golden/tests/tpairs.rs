@@ -268,12 +268,24 @@ fn preserved_reason(gaps: &geo_golden::tpairs::Gaps, out: &tpairs::StepOutcome) 
         .iter()
         .map(|d| (d.label.clone(), ()))
         .collect();
+    let current = out.disagreements.first().map(|d| {
+        d.why
+            .replace('\n', " ")
+            .replace("GeoGebra", "the reference")
+    });
+    // A refusal the runner wrote is the kernel's own text: it follows the
+    // kernel, a hand-written reason stays.
+    let stale_refusal = |reason: &str| {
+        reason.starts_with("the kernel refuses the input: ")
+            && current.as_deref().is_some_and(|now| now != reason)
+    };
     match gaps.get(&out.id) {
         Some((category, reason, ls))
             if *category == out.category.unwrap()
                 && *category != tpairs::Category::Cascade
                 && *ls == labels
                 && !STALE_RUNNER_REASONS.iter().any(|s| reason.contains(s))
+                && !stale_refusal(reason)
                 && !(*category == tpairs::Category::Redefine
                     && reason.ends_with("already exists")
                     && out.disagreements.first().is_some_and(|d| d.why != *reason)) =>

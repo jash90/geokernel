@@ -49,9 +49,12 @@ pub(crate) mod get_time;
 mod image_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unlabelled_tests;
 pub(crate) mod view;
 
 pub(crate) use commands::attach_view::attaches_copy;
+pub(crate) use commands::typed as typed_line;
 pub use edit::{ObjectScript, EVENTS};
 
 use super::{UndoState, Workbench};

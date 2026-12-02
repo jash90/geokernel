@@ -85,9 +85,13 @@ impl Workbench {
     /// `CmdSetValue.setValue2`: `target` takes the value of `from` and its
     /// update event is delivered.
     pub(crate) fn set_value(&mut self, target: &str, from: &str) -> Result<(), String> {
-        let id = self
-            .object(target)
-            .map_err(|_| format!("undefined variable `{target}`"))?;
+        let id = match self.read(target) {
+            Ok(Arg::Object(id)) => id,
+            // `setValue2` of an object the argument made: it goes away
+            // with the command.
+            Ok(_) => return self.read(from).map(drop),
+            Err(_) => return Err(format!("undefined variable `{target}`")),
+        };
         let label = self.construction.label(id).to_owned();
         let kind = self.construction.kind(id);
         let def = self.construction.def(id);
@@ -225,7 +229,20 @@ impl Workbench {
         let place = self.read(index)?;
         let value = self.read(value)?;
         let Arg::Object(id) = target else {
-            return Err(argument_error(list));
+            // A list written in the argument (`setValue3` of a list that
+            // goes away with the command): only the index is checked.
+            let size = match target {
+                Arg::List(items) => items.len(),
+                _ => return Err(argument_error(list)),
+            };
+            let place = self
+                .number_value(&place)
+                .ok_or_else(|| argument_error(index))? as i32;
+            return usize::try_from(place)
+                .ok()
+                .filter(|place| (1..=size + 1).contains(place))
+                .map(drop)
+                .ok_or_else(|| argument_error(index));
         };
         let independent = self.construction.reads(id).is_empty();
         let items = target.list(&self.construction).filter(|_| independent);

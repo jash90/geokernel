@@ -8,6 +8,7 @@
 //! `RunClickScript` and `RunUpdateScript`: the script of another object
 //! runs, whatever the block on update scripts.
 
+use super::super::args::Arg;
 use super::super::{Event, Workbench};
 use super::{count_error, Command};
 use geo_kernel::kernel::control::{CLICK, UPDATE};
@@ -23,18 +24,23 @@ pub(crate) const RUN_UPDATE_SCRIPT: Command = Command {
     run: run_update,
 };
 
-fn target(w: &mut Workbench, command: &str, args: &[&str]) -> Result<String, String> {
+/// The label of the object whose script runs. `None` for an object the
+/// argument made (`RunClickScript((1, 1))`): it has no script.
+fn target(w: &mut Workbench, command: &str, args: &[&str]) -> Result<Option<String>, String> {
     let [target] = args else {
         return Err(count_error(command, "1"));
     };
-    let id = w
-        .object(target)
-        .map_err(|_| format!("undefined variable `{target}`"))?;
-    Ok(w.construction.label(id).to_owned())
+    match w.read(target) {
+        Ok(Arg::Object(id)) => Ok(Some(w.construction.label(id).to_owned())),
+        Ok(_) => Ok(None),
+        Err(_) => Err(format!("undefined variable `{target}`")),
+    }
 }
 
 fn run_click(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
-    let label = target(w, "RunClickScript", args)?;
+    let Some(label) = target(w, "RunClickScript", args)? else {
+        return Ok(());
+    };
     // An object without a click script is unchanged.
     if w.construction.ggbscript(&label, CLICK).is_none() {
         return Ok(());
@@ -54,7 +60,9 @@ fn run_click(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 }
 
 fn run_update(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
-    let label = target(w, "RunUpdateScript", args)?;
+    let Some(label) = target(w, "RunUpdateScript", args)? else {
+        return Ok(());
+    };
     if w.construction.ggbscript(&label, UPDATE).is_none() {
         return Ok(());
     }
