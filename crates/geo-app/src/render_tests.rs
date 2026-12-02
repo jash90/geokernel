@@ -364,3 +364,24 @@ fn render_fills(inverse: bool, name: &str, camera: crate::view::Camera) -> PathB
         app.camera = Some(camera);
     })
 }
+
+#[test]
+#[ignore = "needs a GPU adapter"]
+fn render_bars_at_the_sides() {
+    use geo_app_core::window::Bar;
+    let path = render(
+        include_str!("../../../examples/four-lines.geo"),
+        "bars.png",
+        |app| {
+            for (bar, value) in [
+                (Bar::ToolbarSide, "3"),
+                (Bar::ToolbarHelp, "true"),
+                (Bar::InputPlace, "2"),
+                (Bar::Sidebar, "true"),
+            ] {
+                app.wb.set_bar(bar, value).unwrap();
+            }
+        },
+    );
+    println!("{}", path.display());
+}

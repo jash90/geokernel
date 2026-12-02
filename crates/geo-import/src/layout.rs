@@ -116,12 +116,8 @@ impl Layout {
                 name,
                 attributes: Vec::new(),
             };
-            let needed: &[(&'static str, &str)] = match *name {
-                "toolbar" => &[("show", "true"), ("items", "")],
-                "input" => &[("show", "true"), ("cmd", "true"), ("top", "false")],
-                _ => &[("show", "true"), ("east", "true")],
-            };
-            for (key, value) in needed {
+            let needed = crate::bars::PROGRAM.iter().find(|(known, _)| known == name);
+            for (key, value) in needed.map_or(&[][..], |(_, needed)| *needed) {
                 bar.set(key, Some((*value).into()));
             }
             self.bars.push(bar);

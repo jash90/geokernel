@@ -197,7 +197,10 @@ pub(super) fn collect(
                 w.kind = WidgetKind::RowValue;
                 w.object = Some(object.to_owned());
             }
-        } else if role == Role::TextInput && regions.algebra.egui().contains(center) {
+        } else if role == Role::TextInput
+            && (regions.algebra.egui().contains(center)
+                || regions.input.is_some_and(|bar| bar.egui().contains(center)))
+        {
             w.kind = WidgetKind::InputBar;
             w.label = text::label(Label::InputHint).to_owned();
         }

@@ -78,10 +78,12 @@ pub enum Section {
     Kernel,
     Gui,
     Algebra,
+    /// `<keyboard>`, a section that is one tag.
+    Keyboard,
 }
 
 impl Section {
-    const COUNT: usize = 5;
+    const COUNT: usize = 6;
 
     fn of(name: &str) -> Option<Self> {
         Some(match name {
@@ -99,6 +101,7 @@ impl Section {
             Self::Kernel => KERNEL,
             Self::Gui => GUI,
             Self::Algebra => ALGEBRA,
+            Self::Keyboard => KEYBOARD,
         }
     }
 }
@@ -202,6 +205,11 @@ const GUI: &[(&str, &[&str])] = &[
 ];
 
 const ALGEBRA: &[(&str, &[&str])] = &[("mode", VAL), ("auxiliary", &["show"]), ("collapsed", VAL)];
+
+const KEYBOARD: &[(&str, &[&str])] = &[(
+    "keyboard",
+    &["width", "height", "opacity", "language", "show"],
+)];
 
 /// The option tags of one section, in the order of the file.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -333,6 +341,16 @@ const PROGRAM: &[(Section, &str, &[&str])] = &[
     (Section::Kernel, "localization", &["digits", "labels"]),
     (Section::Gui, "menuFont", &["size"]),
     (Section::Gui, "tooltipSettings", &["language", "timeout"]),
+    (
+        Section::Gui,
+        "settings",
+        &["ignoreDocument", "showTitleBar", "allowStyleBar"],
+    ),
+    (
+        Section::Keyboard,
+        "keyboard",
+        &["width", "height", "opacity", "language", "show"],
+    ),
 ];
 
 /// What belongs to one document and not to a new one.
@@ -407,6 +425,12 @@ impl Options {
             let style = style.map(str::to_owned);
             self.set(Section::Kernel, "algebraStyle", None, "spreadsheet", style);
         }
+        // a cell has no definition and value (`setAlgebraStyleSpreadsheet`)
+        let style = self.get(Section::Kernel, "algebraStyle", None, "spreadsheet");
+        if style.is_some_and(|style| !matches!(style, "0" | "1" | "2")) {
+            let value = Some("0".to_owned());
+            self.set(Section::Kernel, "algebraStyle", None, "spreadsheet", value);
+        }
         // the reader takes both distances or none
         if ["distX", "distY"]
             .iter()
@@ -429,16 +453,34 @@ impl Options {
     }
 }
 
-/// Reads the options of the program and those of a new document from the
-/// preferences file (`XML_USER_PREFERENCES`).
-pub fn read_preferences(text: &str) -> Result<(Options, Options), ImportError> {
-    Ok(xml::parse(text)?.options.split())
+/// The window in the preferences: the perspective, of which a new document
+/// takes the bars, and how the construction protocol is shown.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Window {
+    pub layout: Option<crate::layout::Layout>,
+    pub protocol: crate::protocol::ProtocolSettings,
+}
+
+/// Reads the options of the program, those of a new document and its window
+/// from the preferences file (`XML_USER_PREFERENCES`).
+pub fn read_preferences(text: &str) -> Result<(Options, Options, Window), ImportError> {
+    let document = xml::parse(text)?;
+    let (program, options) = document.options.split();
+    let mut protocol = document.protocol;
+    // of the bar a new document takes no step
+    if let Some(bar) = &mut protocol.navigation {
+        (bar.step, bar.through_step) = (None, Vec::new());
+    }
+    protocol.visible = None;
+    let layout = document.layout.filter(|layout| !layout.panels.is_empty());
+    Ok((program, options, Window { layout, protocol }))
 }
 
 /// The preferences file.
 pub fn preferences_xml(
     program: &Options,
     document: &Options,
+    window: &Window,
 ) -> Result<String, crate::export::ExportError> {
     let mut all = document.clone().split().1;
     for &(section, tag, keys) in PROGRAM {
@@ -447,7 +489,7 @@ pub fn preferences_xml(
             all.set(section, tag, None, key, value);
         }
     }
-    crate::export::options::options_xml(&all)
+    crate::export::options::options_xml(&all, window)
 }
 
 /// Collects the options while the document is read.
@@ -468,6 +510,11 @@ impl Collector {
         let name: &str = name.as_ref();
         if ancestors == 1 {
             self.section = Section::of(name);
+            if let [(tag, keys)] = KEYBOARD {
+                if name == *tag {
+                    options.keep(Section::Keyboard, Tag::read(tag, keys, e)?);
+                }
+            }
             return Ok(());
         }
         let Some(section) = self.section.filter(|_| ancestors == 2) else {

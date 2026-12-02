@@ -10,7 +10,7 @@
 //! two files of the program, never in a document.
 
 use geo_import::defaults::Defaults;
-use geo_import::options::Options;
+use geo_import::options::{Options, Window};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -22,6 +22,8 @@ pub struct Preferences {
     pub document: Options,
     /// The default styles of a new document.
     pub defaults: Defaults,
+    /// The window of a new document.
+    pub window: Window,
 }
 
 /// A bigger file is not read.
@@ -47,12 +49,13 @@ impl Store {
     /// The saved preferences. What is missing or damaged is the program's.
     pub fn load(&self) -> Preferences {
         let read = |name: &str| read(&self.0.join(name));
-        let (program, document) = read(OPTIONS_FILE)
+        let (program, document, window) = read(OPTIONS_FILE)
             .and_then(|xml| geo_import::options::read_preferences(&xml).ok())
             .unwrap_or_default();
         Preferences {
             program,
             document,
+            window,
             defaults: read(DEFAULTS_FILE)
                 .and_then(|xml| Defaults::from_file(&xml).ok())
                 .unwrap_or_default(),
@@ -63,9 +66,12 @@ impl Store {
         std::fs::create_dir_all(&self.0)?;
         let invalid =
             |e: geo_import::export::ExportError| io::Error::new(io::ErrorKind::InvalidData, e);
-        let options =
-            geo_import::options::preferences_xml(&preferences.program, &preferences.document)
-                .map_err(invalid)?;
+        let options = geo_import::options::preferences_xml(
+            &preferences.program,
+            &preferences.document,
+            &preferences.window,
+        )
+        .map_err(invalid)?;
         let defaults = preferences.defaults.file().map_err(invalid)?;
         write(&self.0.join(OPTIONS_FILE), options.as_bytes())?;
         write(&self.0.join(DEFAULTS_FILE), defaults.as_bytes())
@@ -142,9 +148,9 @@ mod tests {
         let file = "<geogebra><euclidianView><evSettings allowToolTips=\"0\"/></euclidianView>\
             <construction/></geogebra>";
         wb.load_bytes(file.as_bytes(), "a.xml").unwrap();
-        assert_eq!(wb.option_value(Opt::Tooltips), "0");
-        wb.set_option(Opt::Tooltips, "1").unwrap();
         assert_eq!(wb.option_value(Opt::Tooltips), "1");
+        wb.set_option(Opt::Tooltips, "0").unwrap();
+        assert_eq!(wb.option_value(Opt::Tooltips), "0");
         assert!(!Opt::Tooltips.is_set(wb.options()));
     }
 

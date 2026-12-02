@@ -26,18 +26,22 @@ pub enum Page {
     AxisY,
     Grid,
     Algebra,
+    Spreadsheet,
+    Layout,
     Program,
     Defaults,
 }
 
 impl Page {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::Document,
         Self::Graphics,
         Self::AxisX,
         Self::AxisY,
         Self::Grid,
         Self::Algebra,
+        Self::Spreadsheet,
+        Self::Layout,
         Self::Program,
         Self::Defaults,
     ];
@@ -50,6 +54,8 @@ impl Page {
             Self::AxisY => "Oś Y",
             Self::Grid => "Siatka",
             Self::Algebra => "Algebra",
+            Self::Spreadsheet => "Arkusz",
+            Self::Layout => "Układ",
             Self::Program => "Program",
             Self::Defaults => "Style domyślne",
         }
@@ -91,6 +97,7 @@ pub enum Key {
     Ratio,
     Default(i32, Field),
     Option(Opt),
+    Bar(crate::window::Bar),
 }
 
 /// Where a file keeps an option.
@@ -171,6 +178,8 @@ const ROUNDING_DIGITS: [u32; 13] = [0, 1, 2, 3, 4, 5, 10, 13, 15, 3, 5, 10, 15];
 const ROUNDING_FIGURES: usize = 9;
 
 const TICKS: Input = Choice(&["Główne i pośrednie", "Główne", "Brak"]);
+/// `EuclidianStyleConstants.TOOLTIPS_*` in the order of the dialog.
+const TIPS: &[&str] = &["1", "0", "2"];
 const COUNT: &[&str] = &["0", "1", "2", "3", "4"];
 const LINES: &[&str] = &["0", "15", "10", "20", "30"];
 const FONTS: &[&str] = &["12", "14", "16", "18", "20", "24", "28", "32", "48"];
@@ -246,23 +255,66 @@ options! {
         Plain(Kernel, "algebraStyle", None, "val"), "3";
     Auxiliary, Algebra, "Pokaż obiekty pomocnicze", Check, Plain(Algebra, "auxiliary", None, "show"), "false";
 
+    SpreadsheetStyle, Spreadsheet, "Opisy w arkuszu", Choice(&["Wartość", "Opis", "Definicja"]),
+        Plain(Kernel, "algebraStyle", None, "spreadsheet"), "0";
+
+    TitleBar, Layout, "Pokaż paski tytułu", Check, Own, "true";
+    StyleBar, Layout, "Zezwalaj na pasek stylu", Check, Own, "true";
+    IgnoreDocument, Layout, "Ignoruj układ dokumentu", Check, Own, "false";
+
     MouseCoordinates, Program, "Pokaż współrzędne wskaźnika", Check,
         Plain(View, "evSettings", None, "allowShowMouseCoords"), "false";
     Tooltips, Program, "Podpowiedzi", Choice(&["Włączone", "Automatycznie", "Wyłączone"]),
-        Coded(View, "evSettings", None, "allowToolTips", COUNT), "1";
+        Coded(View, "evSettings", None, "allowToolTips", TIPS), "1";
     TooltipTimeout, Program, "Czas podpowiedzi (s)", Choice(TIMEOUT_NAMES),
-        Coded(Gui, "tooltipSettings", None, "timeout", TIMEOUTS), "3";
+        Coded(Gui, "tooltipSettings", None, "timeout", TIMEOUTS), "7";
     GuiFontSize, Program, "Rozmiar czcionki interfejsu", Choice(GUI_FONT_NAMES),
         Coded(Gui, "menuFont", None, "size", GUI_FONTS), "0";
     LocalizedDigits, Program, "Cyfry w zapisie języka", Check,
         Plain(Kernel, "localization", None, "digits"), "false";
     LocalizedLabels, Program, "Etykiety w zapisie języka", Check,
         Plain(Kernel, "localization", None, "labels"), "true";
+    KeyboardLanguage, Program, "Klawiatura ekranowa: język", Choice(KEYBOARD_NAMES), Own, "0";
+    KeyboardWidth, Program, "Klawiatura ekranowa: szerokość", Integer(1, 10_000), Own, "400";
+    KeyboardHeight, Program, "Klawiatura ekranowa: wysokość", Integer(1, 10_000), Own, "235";
+    KeyboardOpacity, Program, "Klawiatura ekranowa: krycie", Number(0.25, 1.0), Own, "0.7";
+    KeyboardShow, Program, "Klawiatura ekranowa: pokazuj automatycznie", Check, Own, "false";
 }
 
-const TIMEOUTS: &[&str] = &["1", "3", "5", "10", "20", "30", "60", "0"];
+/// `KeyboardSettings.supportedLocales`, after the default one.
+const KEYBOARDS: [&str; 22] = [
+    "ar", "hr", "sr", "sl", "cs", "da", "enGB", "fr", "de", "el", "fi", "he", "hi", "hu", "ko",
+    "mk", "no", "fa", "ru", "sk", "es", "yi",
+];
+const KEYBOARD_NAMES: &[&str] = &[
+    "Domyślny",
+    "arabski",
+    "chorwacki",
+    "serbski",
+    "słoweński",
+    "czeski",
+    "duński",
+    "angielski (Wielka Brytania)",
+    "francuski",
+    "niemiecki",
+    "grecki",
+    "fiński",
+    "hebrajski",
+    "hindi",
+    "węgierski",
+    "koreański",
+    "macedoński",
+    "norweski",
+    "perski",
+    "rosyjski",
+    "słowacki",
+    "hiszpański",
+    "jidysz",
+];
+
+pub const TIMEOUTS: &[&str] = &["1", "3", "5", "10", "20", "30", "60", "0"];
 const TIMEOUT_NAMES: &[&str] = &["1", "3", "5", "10", "20", "30", "60", "bez końca"];
-const GUI_FONTS: &[&str] = &["-1", "12", "14", "16", "18", "20", "24", "28", "32", "48"];
+pub const GUI_FONTS: &[&str] = &["-1", "12", "14", "16", "18", "20", "24", "28", "32", "48"];
 const GUI_FONT_NAMES: &[&str] = &[
     "Domyślny",
     "12",
@@ -283,14 +335,91 @@ impl Opt {
     /// Whether the option belongs to the program: the reference keeps it in
     /// its preferences and writes it to no document.
     pub fn is_of_program(self) -> bool {
-        self.page() == Page::Program
+        matches!(self.page(), Page::Program | Page::Layout)
     }
 
     /// Takes the option of the program out of `options`.
     pub fn remove(self, options: &mut Options) {
         if let Plain(section, tag, id, key) | Coded(section, tag, id, key, _) = self.place() {
             options.set(section, tag, id, key, None);
+        } else if let Some((section, tag, key)) = self.shared() {
+            options.set(section, tag, None, key, None);
         }
+    }
+
+    /// The place of an option in a tag of the program that is read from its
+    /// first attribute to the first it cannot read.
+    fn shared(self) -> Option<(Section, &'static str, &'static str)> {
+        use Opt::*;
+        let keyboard = (Section::Keyboard, "keyboard");
+        let ((section, tag), key) = match self {
+            IgnoreDocument => ((Gui, "settings"), "ignoreDocument"),
+            TitleBar => ((Gui, "settings"), "showTitleBar"),
+            StyleBar => ((Gui, "settings"), "allowStyleBar"),
+            KeyboardWidth => (keyboard, "width"),
+            KeyboardHeight => (keyboard, "height"),
+            KeyboardOpacity => (keyboard, "opacity"),
+            KeyboardShow => (keyboard, "show"),
+            KeyboardLanguage => (keyboard, "language"),
+            _ => return None,
+        };
+        Some((section, tag, key))
+    }
+
+    /// The options of a shared tag that have to be there before this one is.
+    fn before(self) -> &'static [Opt] {
+        use Opt::*;
+        match self {
+            TitleBar => &[IgnoreDocument],
+            StyleBar => &[IgnoreDocument, TitleBar],
+            KeyboardHeight => &[KeyboardWidth],
+            KeyboardOpacity => &[KeyboardWidth, KeyboardHeight],
+            KeyboardShow | KeyboardLanguage => &[KeyboardWidth, KeyboardHeight, KeyboardOpacity],
+            _ => &[],
+        }
+    }
+
+    fn read_shared(self, options: &Options) -> Option<String> {
+        use Opt::*;
+        let (section, tag, key) = self.shared()?;
+        let value = options.get(section, tag, None, key)?;
+        let value = match self {
+            KeyboardWidth | KeyboardHeight => value.parse::<i32>().ok()?.to_string(),
+            KeyboardOpacity => number(value)?.to_string(),
+            KeyboardShow => value.eq_ignore_ascii_case("true").to_string(),
+            KeyboardLanguage => {
+                (KEYBOARDS.iter().position(|known| *known == value)? + 1).to_string()
+            }
+            _ => (value != "false").to_string(),
+        };
+        let readable = self
+            .before()
+            .iter()
+            .all(|option| option.read_shared(options).is_some());
+        readable.then_some(value)
+    }
+
+    fn set_shared(self, options: &mut Options, raw: &str) -> bool {
+        let Some((section, tag, key)) = self.shared() else {
+            return false;
+        };
+        for option in self.before() {
+            if option.read_shared(options).is_none() {
+                if let Some((section, tag, key)) = option.shared() {
+                    options.set(section, tag, None, key, Some(option.default().into()));
+                }
+            }
+        }
+        let value = match self {
+            Opt::KeyboardLanguage => match raw.parse::<usize>() {
+                Ok(0) => None,
+                Ok(at) => KEYBOARDS.get(at - 1).map(|code| (*code).to_owned()),
+                Err(_) => return false,
+            },
+            Opt::KeyboardOpacity => number(raw).map(|value| value.to_string()),
+            _ => Some(raw.to_owned()),
+        };
+        options.set(section, tag, None, key, value)
     }
 
     fn axis(self) -> Option<usize> {
@@ -360,7 +489,11 @@ impl Opt {
             }
             Coded(section, tag, id, key, codes) => {
                 let value = options.get(section, tag, id, key)?;
-                let at = codes.iter().position(|code| *code == value)?;
+                let at = match self {
+                    TooltipTimeout => timeout(value),
+                    GuiFontSize => gui_font(value)?,
+                    _ => codes.iter().position(|code| *code == value)?,
+                };
                 Some(at.to_string())
             }
             Place::Color(_) => self.color_is_set(options).then(|| {
@@ -410,7 +543,7 @@ impl Opt {
                 GridY => number("grid", None, "distY").map(|v| v.to_string()),
                 GridAngle => number("grid", None, "distTheta")
                     .map(|v| ((v.to_degrees() * 1e6).round() / 1e6).to_string()),
-                _ => None,
+                _ => self.read_shared(options),
             },
         }
     }
@@ -528,7 +661,7 @@ impl Opt {
                     let angle = number(raw).map(|v| v.to_radians().to_string());
                     put("grid", None, "distTheta", angle)
                 }
-                _ => false,
+                _ => self.set_shared(options, raw),
             },
         }
     }
@@ -539,6 +672,34 @@ impl Opt {
             .and_then(|value| value.parse().ok())
             .unwrap_or(if tag == "lineStyle" { 1 } else { 0 })
     }
+}
+
+/// The choice of a saved timeout (`AppD.setTooltipTimeout`): the next one
+/// that is offered, and no end for what is no time.
+fn timeout(value: &str) -> usize {
+    let last = TIMEOUTS.len() - 1;
+    match value.parse::<i32>() {
+        Ok(seconds) if seconds > 0 => TIMEOUTS[..last]
+            .iter()
+            .position(|known| known.parse().is_ok_and(|known: i32| known >= seconds))
+            .unwrap_or(last - 1),
+        _ => last,
+    }
+}
+
+/// The choice of a saved size (`handleMenuFont`).
+fn gui_font(value: &str) -> Option<usize> {
+    let size: i32 = value.parse().ok()?;
+    if size <= 0 {
+        return Some(0);
+    }
+    let sizes = GUI_FONTS.iter().skip(1);
+    Some(
+        sizes
+            .enumerate()
+            .find(|(_, known)| known.parse().is_ok_and(|known: i32| known >= size))
+            .map_or(GUI_FONTS.len() - 1, |(at, _)| at + 1),
+    )
 }
 
 /// `EuclidianStyleConstants.getLineStyleOptionsAxes`, without the bold bit.
@@ -748,6 +909,7 @@ mod tests {
                 Check => vec!["true".into(), "false".into()],
                 Choice(choices) => (0..choices.len()).map(|i| i.to_string()).collect(),
                 Integer(min, max) => vec![min.to_string(), max.to_string()],
+                Number(_, max) if max < 45.0 => vec!["0.5".into(), max.to_string()],
                 Number(..) => vec!["45".into(), "1.5".into()],
                 Input::Color => vec!["#123456".into()],
                 Text => vec!["2".into(), String::new()],

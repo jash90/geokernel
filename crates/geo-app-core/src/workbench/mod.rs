@@ -108,6 +108,8 @@ pub struct Workbench {
     /// The options of the program, and those a new document starts with.
     program: Arc<geo_import::options::Options>,
     preferred: Arc<geo_import::options::Options>,
+    /// What the window keeps beside the document.
+    window: crate::window::Session,
     /// How the algebra rows write their numbers.
     rows_format: crate::describe::Format,
     /// The rows the algebra view shows, when they are not all of them in
@@ -358,6 +360,7 @@ impl Workbench {
         let src = src.strip_prefix('\u{feff}').unwrap_or(src);
         let (c, log) = Log::load(src)?;
         self.replace(c, log);
+        self.settle_kept_views();
         // The scripts of another document need their own consent.
         self.scripting = script::Scripting::default();
         Ok(())
@@ -380,8 +383,8 @@ impl Workbench {
         self.file_view = None;
         self.file_cas_visible = None;
         self.file_spreadsheet_view = None;
-        self.protocol_settings = Default::default();
-        self.views = Default::default();
+        self.reset_views();
+        self.take_preferred_window();
         self.take_options(self.preferred.clone());
         self.apply_options();
         self.selected = None;
@@ -411,7 +414,9 @@ impl Workbench {
         hidden: &[String],
         notice: Option<String>,
     ) -> Result<(), String> {
-        self.load_imported_with_conditions(src, &[], hidden, &[], notice)
+        self.load_imported_with_conditions(src, &[], hidden, &[], notice)?;
+        self.settle_kept_views();
+        Ok(())
     }
 
     fn load_imported_with_conditions(
@@ -1834,3 +1839,4 @@ mod trace;
 mod trace_tests;
 mod vector_polygon;
 mod views;
+mod window;

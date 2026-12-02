@@ -54,7 +54,8 @@ fn the_options_open_from_the_menu_and_close_with_escape() {
     assert!(h.state().options.is_some());
     for page in Page::ALL {
         h.get_by_label(page.label()).click();
-        h.run_steps(8);
+        // the dialog takes a while to find its height
+        h.run_steps(24);
         assert_eq!(h.state().options.as_ref().unwrap().page, page);
     }
     h.key_press(egui::Key::Escape);

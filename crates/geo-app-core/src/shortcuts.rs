@@ -666,7 +666,14 @@ impl App {
     fn next_algebra_style(&mut self) -> bool {
         let style = Opt::AlgebraStyle;
         let next = (style.code(self.wb.options()) + 1) % 4;
-        self.wb.set_option(style, &next.to_string()).is_ok()
+        let changed = self.wb.set_option(style, &next.to_string()).is_ok();
+        if changed {
+            // the cells follow; they have no definition and value
+            let cells = if next == 3 { 0 } else { next };
+            self.wb
+                .follow_option(Opt::SpreadsheetStyle, &cells.to_string());
+        }
+        changed
     }
 
     /// The properties of the selected objects, or of the whole construction
@@ -744,6 +751,15 @@ impl App {
             .first_selected()
             .map(|id| self.wb.construction().label(id).to_owned());
         self.insert_input(label)
+    }
+
+    /// Puts a command at the cursor of the input row, the cursor inside its
+    /// brackets.
+    pub fn insert_command(&mut self, name: &str) {
+        self.insert_input(Some(format!("{name}()")));
+        self.input_cursor -= 2;
+        self.cursor_request = Some(self.input_cursor);
+        self.focus_input = true;
     }
 
     fn insert_input(&mut self, text: Option<String>) -> bool {

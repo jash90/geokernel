@@ -33,11 +33,13 @@ mod script_editor;
 mod shortcuts;
 mod spreadsheet;
 mod theme;
+mod tips;
 mod tool_dialog;
 mod tool_icons;
 mod toolbar;
 mod trace;
 mod views;
+mod window;
 mod windows;
 
 #[cfg(test)]

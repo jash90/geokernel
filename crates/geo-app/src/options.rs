@@ -5,11 +5,13 @@ use crate::properties::{append_to_scene, canvas_id, field_input};
 use crate::App;
 use eframe::egui::{self, ComboBox, Id, Key as Press, Modal, Modifiers, Ui};
 use geo_app_core::defaults;
-use geo_app_core::options::{Dialog, Key, Opt, Page};
+use geo_app_core::options::{Dialog, Key, Opt, Page, GUI_FONTS};
 use geo_app_core::preferences::Preferences;
 use geo_app_core::properties::{EditError, Input};
+use geo_app_core::window::Bar;
 
 pub(crate) const TITLE: &str = "Opcje";
+const NAVIGATION: &str = "Pasek nawigacji";
 
 /// What a page asks for besides a change of one input.
 enum Action {
@@ -18,6 +20,13 @@ enum Action {
     AutoColor(bool),
     SavePreferences,
     RestorePreferences,
+}
+
+/// The size of the texts of the menus and dialogs, when one was chosen.
+pub(crate) fn gui_font_size(app: &App) -> Option<f32> {
+    let chosen = Opt::GuiFontSize.code(app.wb.options_for(Opt::GuiFontSize));
+    let size = GUI_FONTS.get(chosen)?.parse::<f32>().ok()?;
+    (size > 0.0).then_some(size)
 }
 
 pub(crate) fn show(app: &mut App, root: &Ui) {
@@ -83,6 +92,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                 Key::Border(at) => app.set_view_border(at, &value),
                 Key::Ratio => app.set_axes_ratio(&value),
                 Key::Option(option) => app.wb.set_option(option, &value),
+                Key::Bar(bar) => app.wb.set_bar(bar, &value),
             };
             dialog.error = dialog.error.or(error.err());
         }
@@ -180,10 +190,17 @@ fn page(
                 }
             });
             ui.checkbox(&mut app.decor.axes, "Pokaż osie");
+            let view = app.view_at().panel();
+            crate::protocol::navigation_check(app, ui, view, NAVIGATION);
+        }
+        Page::Spreadsheet => {
+            let view = geo_app_core::dock::SPREADSHEET;
+            crate::protocol::navigation_check(app, ui, view, NAVIGATION);
         }
         Page::Grid => {
             ui.checkbox(&mut app.decor.grid, "Pokaż siatkę");
         }
+        Page::Layout => bars(app, ui, dialog, previous, edits),
         _ => {}
     }
     for &option in Opt::ALL {
@@ -220,6 +237,28 @@ fn page(
             *action = Some(Action::RestorePreferences);
         }
     }
+}
+
+/// The bars of the window.
+fn bars(
+    app: &App,
+    ui: &mut Ui,
+    dialog: &mut Dialog,
+    previous: Option<&(Key, String)>,
+    edits: &mut Vec<(Key, String)>,
+) {
+    let shown = app.wb.bars();
+    for bar in Bar::ALL {
+        let key = Key::Bar(bar);
+        let mut value = bar.value(&shown);
+        ui.push_id(bar, |ui| {
+            let (input, label, draft) = (bar.input(), bar.label(), &mut dialog.draft);
+            if field_input(ui, key, input, label, &mut value, previous, draft) {
+                edits.push((key, value));
+            }
+        });
+    }
+    ui.separator();
 }
 
 fn styles(
@@ -320,9 +359,11 @@ fn act(app: &mut App, dialog: &mut Dialog, action: Action) {
         }
         Action::RestorePreferences => {
             app.wb.restore_options_to_factory();
+            // the first view keeps its axes
+            let first = app.view_at() == geo_app_core::views::ViewId::First;
             app.decor = geo_app_core::app::Decor {
                 grid: true,
-                axes: true,
+                axes: app.decor.axes || !first,
             };
             if let Some(Err(error)) = app
                 .preferences

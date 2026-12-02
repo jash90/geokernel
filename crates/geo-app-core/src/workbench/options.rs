@@ -73,6 +73,16 @@ impl Workbench {
         Ok(())
     }
 
+    /// Changes an option of the document in the undo step of the last change.
+    pub(crate) fn follow_option(&mut self, option: Opt, raw: &str) {
+        let mut options = self.options().clone();
+        if option.set(&mut options, raw) {
+            self.take_options_at(options);
+            self.apply_options();
+            self.version += 1;
+        }
+    }
+
     /// Changes an option of the document inside the undo step of a script.
     pub(super) fn script_option(&mut self, option: Opt, raw: &str) {
         let mut options = (*self.options).clone();
@@ -157,6 +167,7 @@ impl Workbench {
     pub fn set_preferences(&mut self, preferences: crate::preferences::Preferences) {
         self.program = Arc::new(preferences.program);
         self.preferred = Arc::new(preferences.document);
+        self.window.preferred = preferences.window;
         self.defaults = Arc::new(preferences.defaults);
         self.version += 1;
     }
@@ -167,12 +178,14 @@ impl Workbench {
             program: (*self.program).clone(),
             document: (*self.options).clone(),
             defaults: (*self.defaults).clone(),
+            window: self.preferred_window(),
         }
     }
 
     /// Gives an empty document the options new documents have.
     pub fn take_preferred_options(&mut self) {
         self.take_options(self.preferred.clone());
+        self.take_preferred_window();
         self.apply_options();
         self.version += 1;
     }
@@ -184,11 +197,12 @@ impl Workbench {
             self.cancel_tool_use();
         }
         let mut before = self.state(self.copy(&self.log));
-        before.cas_only = true;
+        before.cas_only = !self.restore_sliders();
         self.take_options(Arc::default());
         self.program = Arc::default();
         self.preferred = Arc::default();
         self.defaults = Arc::default();
+        self.restore_window();
         self.file_settings = geo_import::Settings {
             start_animation: self.file_settings.start_animation,
             ..Default::default()

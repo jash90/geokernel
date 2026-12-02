@@ -18,6 +18,8 @@ use std::sync::{Arc, Mutex};
 
 /// Row heights: one line for a free object, two for a dependent one.
 const ROW_FREE: f32 = 50.0;
+/// The height of the input row across the window.
+pub(crate) const ROW_BAR: f32 = 44.0;
 const ROW_DEPENDENT: f32 = 102.0;
 const FONT: f32 = 22.0;
 const TEXT_X: f32 = theme::MARKER_CELL + 13.0;
@@ -89,7 +91,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 top += height;
             }
             ui.add_space(skipped);
-            input_row(app, ui);
+            if crate::window::input_in_algebra(app) {
+                input_row(app, ui, ROW_FREE);
+            }
             (origin, width, keep)
         });
     let (origin, width, keep) = output.inner;
@@ -701,14 +705,14 @@ fn paint_control(
     response.has_focus()
 }
 
-fn input_row(app: &mut App, ui: &mut Ui) {
+pub(crate) fn input_row(app: &mut App, ui: &mut Ui, height: f32) {
     let error_height = if app.input_error.is_some() { 26.0 } else { 0.0 };
     let (rect, _) = ui.allocate_exact_size(
-        vec2(ui.available_width(), ROW_FREE + error_height),
+        vec2(ui.available_width(), height + error_height),
         Sense::hover(),
     );
     let painter = ui.painter_at(rect);
-    let row = Rect::from_min_size(rect.min, vec2(rect.width(), ROW_FREE));
+    let row = Rect::from_min_size(rect.min, vec2(rect.width(), height));
     painter.vline(
         rect.left() + theme::MARKER_CELL,
         row.y_range(),

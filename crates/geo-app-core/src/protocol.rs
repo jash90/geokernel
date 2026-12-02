@@ -5,6 +5,7 @@
 
 use crate::app::App;
 use crate::describe;
+use crate::dock;
 use crate::tools::Tool;
 use crate::workbench::{Row, Workbench};
 use geo_kernel::algo::polygon::PolygonDef;
@@ -141,7 +142,10 @@ impl ProtocolRows {
 }
 
 /// The graphics view among the views that show a navigation bar.
-const GRAPHICS_VIEW: i32 = 1;
+const GRAPHICS_VIEW: i32 = dock::GRAPHICS;
+
+/// The views that can have a navigation bar, as the settings number them.
+pub const NAVIGATION_VIEWS: [i32; 3] = [dock::GRAPHICS, dock::GRAPHICS_2, dock::SPREADSHEET];
 /// The bounds and the step of the seconds between two steps while playing
 /// (`ConstructionProtocolNavigationD`).
 pub const PLAY_DELAYS: std::ops::RangeInclusive<f64> = 0.25..=10.0;
@@ -206,15 +210,24 @@ impl App {
 
     /// Whether the drawing has a navigation bar.
     pub fn navigation_bar(&self) -> bool {
+        self.navigation_bar_of(GRAPHICS_VIEW)
+    }
+
+    /// Whether the view has a navigation bar.
+    pub fn navigation_bar_of(&self, view: i32) -> bool {
         self.wb
             .protocol_settings()
             .navigation
             .as_ref()
-            .is_some_and(|bar| bar.views.contains(&GRAPHICS_VIEW))
+            .is_some_and(|bar| bar.views.contains(&view))
     }
 
     pub fn show_navigation_bar(&mut self, on: bool) {
-        if on == self.navigation_bar() {
+        self.show_navigation_bar_of(GRAPHICS_VIEW, on);
+    }
+
+    pub fn show_navigation_bar_of(&mut self, view: i32, on: bool) {
+        if on == self.navigation_bar_of(view) {
             return;
         }
         self.wb.edit_protocol_settings(|settings| {
@@ -223,16 +236,19 @@ impl App {
                 .get_or_insert_with(Default::default)
                 .views;
             if on {
-                views.push(GRAPHICS_VIEW);
+                views.push(view);
             } else {
-                views.retain(|&view| view != GRAPHICS_VIEW);
+                views.retain(|&other| other != view);
             }
         });
         self.leave_steps_without_controls();
     }
 
     fn leave_steps_without_controls(&mut self) {
-        if !self.protocol_open() && !self.navigation_bar() {
+        let bars = NAVIGATION_VIEWS
+            .iter()
+            .any(|&view| self.navigation_bar_of(view));
+        if !self.protocol_open() && !bars {
             self.protocol.playing = None;
             let last = self.wb.last_construction_step();
             if self.wb.construction_step() != last {

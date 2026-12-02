@@ -517,6 +517,34 @@ impl Workbench {
         Ok(())
     }
 
+    /// Gives every slider the look a new one has (`OptionsMenuD`); the answer
+    /// is whether one changed. The undo step is the caller's.
+    pub(super) fn restore_sliders(&mut self) -> bool {
+        let sliders: Vec<_> = self
+            .object_ids()
+            .filter(|&id| self.construction.has_slider_bounds(id))
+            .map(|id| (id, self.construction.label(id).to_owned()))
+            .collect();
+        let mut changed = false;
+        for (id, label) in sliders {
+            for (field, raw) in [
+                (Field::Thickness, "10"),
+                (Field::SliderWidth, "200"),
+                (Field::SliderKnob, "5"),
+            ] {
+                if !field.supports_with(&self.construction, self.saved_style(&label), id)
+                    || self.property_value(id, field) == raw
+                {
+                    continue;
+                }
+                if let Ok(change) = self.prepare_property(id, &label, field, raw, None) {
+                    changed |= self.apply_property(id, &label, field, change).is_ok();
+                }
+            }
+        }
+        changed
+    }
+
     /// Makes one prepared change and writes it to the journal.
     fn apply_property(
         &mut self,

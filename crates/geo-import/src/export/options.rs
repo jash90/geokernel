@@ -2,7 +2,7 @@
 
 use super::{failure, ExportError, Writer, Xml};
 use crate::defaults::Defaults;
-use crate::options::{is_of_program, Options, Section, Tag};
+use crate::options::{is_of_program, Options, Section, Tag, Window};
 
 /// The text of `geogebra_defaults2d.xml`.
 pub(crate) fn defaults_xml(defaults: &Defaults) -> Result<String, ExportError> {
@@ -33,7 +33,7 @@ pub(crate) fn defaults_xml(defaults: &Defaults) -> Result<String, ExportError> {
     Ok(xml.buffer)
 }
 
-fn write(xml: &mut Xml, tag: &Tag) -> Result<(), ExportError> {
+pub(super) fn write(xml: &mut Xml, tag: &Tag) -> Result<(), ExportError> {
     let attributes: Vec<_> = tag
         .attributes
         .iter()
@@ -43,7 +43,7 @@ fn write(xml: &mut Xml, tag: &Tag) -> Result<(), ExportError> {
 }
 
 /// The sections of the preferences file.
-pub(crate) fn options_xml(options: &Options) -> Result<String, ExportError> {
+pub(crate) fn options_xml(options: &Options, window: &Window) -> Result<String, ExportError> {
     let mut xml = Xml::default();
     xml.buffer.push_str(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<geogebra format=\"5.0\" app=\"classic\">\n",
@@ -58,7 +58,16 @@ pub(crate) fn options_xml(options: &Options) -> Result<String, ExportError> {
         for tag in options.section(section).iter() {
             write(&mut xml, tag)?;
         }
+        if section == Section::Gui {
+            if let Some(layout) = &window.layout {
+                super::layout::write(&mut xml, layout)?;
+            }
+            window.protocol.write(&mut xml)?;
+        }
         xml.close(name);
+    }
+    for tag in options.section(Section::Keyboard).iter() {
+        write(&mut xml, tag)?;
     }
     xml.buffer.push_str("<construction/>\n");
     xml.close("geogebra");
@@ -69,7 +78,7 @@ pub(crate) fn options_xml(options: &Options) -> Result<String, ExportError> {
 const NEEDED: &[(&str, &[(&str, &str)])] = &[
     ("lineStyle", &[("axes", "1"), ("grid", "0")]),
     ("labelStyle", &[("axes", "0")]),
-    ("algebraStyle", &[("spreadsheet", "0")]),
+    ("algebraStyle", &[("val", "3"), ("spreadsheet", "0")]),
 ];
 
 /// The attributes of an option that a document may have.

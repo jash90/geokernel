@@ -154,12 +154,13 @@ fn frame_counts_are_unchanged() {
             },
         ),
         (
+            // With the tooltip of the point under the resting pointer.
             "hover",
             Counts {
-                shapes: 533,
-                vertices: 12560,
-                indices: 51729,
-                immediate_repaints: 1,
+                shapes: 535,
+                vertices: 12804,
+                indices: 52839,
+                immediate_repaints: 3,
             },
         ),
         (
