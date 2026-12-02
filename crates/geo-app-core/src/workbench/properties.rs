@@ -603,6 +603,11 @@ impl Workbench {
                 self.rename_object(label, raw)
             } else if raw == self.property_value(id, Definition) {
                 Ok(())
+            } else if let Some(head) = self.function_head(label) {
+                // a function keeps its variables (`f(t) = t^3`), which the
+                // field, showing only the body, does not repeat
+                let line = format!("{head} = {raw}");
+                self.run_line(&line)
             } else if raw.contains('=') {
                 // an equation (`y = 3x`) or a comparison is typed with the
                 // label before a colon, as in the input bar (`f: y = 3x`)
