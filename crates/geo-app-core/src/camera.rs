@@ -696,46 +696,38 @@ mod tests {
         assert_eq!(g.end(Camera::uniform(0.0, 0.0, 73.2)), Some(cam));
     }
 
-    /// The owner's switches, as this window runs them against the
-    /// reference app's (`OwnerRules`): the wheel proportional with a notch
-    /// of x1.1 against one fixed x1.1 an event, the view changes undo
-    /// steps right after their gesture against the reference's lazy
-    /// storing, the pinch exact under the fingers against its dead bands,
-    /// the pan never locked to an axis, the zoom limits our own. The
+    /// The view follows the reference app (`OwnerRules`): one fixed x1.1
+    /// a wheel event, view changes stored lazily, the pinch's dead bands,
+    /// the pan locked to an axis and the reference's zoom limits. The
     /// settings are constants, so the assertions are; they pin them, and
     /// the lint that flags constant assertions is allowed here for that.
     #[test]
     #[allow(clippy::assertions_on_constants)]
-    fn the_owner_switches_are_set_to_our_behaviour() {
+    fn the_view_switches_follow_the_reference() {
         use crate::app::OwnerRules;
         assert_eq!(WHEEL_ZOOM_FACTOR, 1.1);
         assert_eq!(WHEEL_POINTS_PER_NOTCH, 100.0);
         let ours = OwnerRules::OURS;
-        let reference = OwnerRules::REFERENCE;
-        assert!(ours.view_changes_are_steps);
-        assert!(!reference.view_changes_are_steps);
-        assert!(!ours.wheel_zoom_fixed_per_event);
-        assert!(reference.wheel_zoom_fixed_per_event);
+        assert!(!ours.view_changes_are_steps);
+        assert!(ours.wheel_zoom_fixed_per_event);
         assert_eq!(
             ours.pinch_bands,
-            PinchBands {
-                zoom: 0.0,
-                pan: 0.0
-            }
-        );
-        assert_eq!(
-            reference.pinch_bands,
             PinchBands {
                 zoom: 10.0,
                 pan: 5.0
             }
         );
-        assert!(!ours.pan_axis_lock);
-        assert!(reference.pan_axis_lock);
-        assert_eq!((ours.scale_limits.min, ours.scale_limits.max), (1e-6, 1e9));
+        assert!(ours.pan_axis_lock);
         assert_eq!(
-            (reference.scale_limits.min, reference.scale_limits.max),
+            (ours.scale_limits.min, ours.scale_limits.max),
             (1e-15, 1e15)
         );
+        let reference = OwnerRules::REFERENCE;
+        assert_eq!(
+            ours.view_changes_are_steps,
+            reference.view_changes_are_steps
+        );
+        assert_eq!(ours.pinch_bands, reference.pinch_bands);
+        assert_eq!(ours.scale_limits, reference.scale_limits);
     }
 }

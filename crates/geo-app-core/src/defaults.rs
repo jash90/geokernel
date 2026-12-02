@@ -282,7 +282,7 @@ pub fn value(style: &Style, field: Field) -> Option<String> {
         }
         SegmentStart => choice("startStyle", "val", &ENDS),
         SegmentEnd => choice("endStyle", "val", &ENDS),
-        VectorArrow => Some((style.get("headStyle", "val") == Some("1")).to_string()),
+        VectorArrow => choice("headStyle", "val", &["0", "1"]).or_else(|| Some("0".into())),
         LineEquation => choice("eqnStyle", "style", &["implicit", "explicit", "parametric"]),
         ConicEquation => choice("eqnStyle", "style", &["implicit", "specific", "parametric"]),
         SliderWidth => text("slider", "width"),
@@ -392,11 +392,7 @@ pub fn set(styles: &mut Defaults, kind: i32, field: Field, raw: &str) -> bool {
         AngleDecoration | SegmentDecoration => put("decoration", "type", owned),
         SegmentStart => put("startStyle", "val", ENDS[index()].into()),
         SegmentEnd => put("endStyle", "val", ENDS[index()].into()),
-        VectorArrow => put(
-            "headStyle",
-            "val",
-            if raw == "true" { "1" } else { "0" }.into(),
-        ),
+        VectorArrow => put("headStyle", "val", ["0", "1"][index().min(1)].into()),
         LineEquation => put(
             "eqnStyle",
             "style",

@@ -302,6 +302,25 @@ impl Workbench {
 
     // undo
 
+    /// The axes and the grid of both views now.
+    pub(super) fn decors_now(&mut self) -> [(ViewId, Decor); 2] {
+        ViewId::ALL.map(|view| (view, self.with_view(view, |wb| wb.decor())))
+    }
+
+    /// Gives `state` the axes and the grid of the views as they were when
+    /// the last undo state was stored, where it holds none of its own.
+    pub(super) fn stamp_decor(&mut self, state: &mut UndoState) {
+        let kept = match self.step_decor {
+            Some(kept) => kept,
+            None => self.decors_now(),
+        };
+        for (view, decor) in kept {
+            if state.decor_of(view).is_none() {
+                state.set_decor_of(view, decor);
+            }
+        }
+    }
+
     /// Keeps the axes and the grid for the way back over a step that changed
     /// them.
     pub(super) fn keep_decor(
@@ -517,7 +536,19 @@ impl Workbench {
 
     fn layout_or_initial(&self) -> Layout {
         self.layout().cloned().unwrap_or_else(|| {
-            dock::initial(Some(dock::ALGEBRA), INITIAL_ALGEBRA, self.panels_area())
+            let mut layout =
+                dock::initial(Some(dock::ALGEBRA), INITIAL_ALGEBRA, self.panels_area());
+            // A perspective without the tag of a bar hides the bar, so the
+            // window's own layout has them all.
+            let bars = self.bars();
+            for bar in [
+                crate::window::Bar::Input,
+                crate::window::Bar::Toolbar,
+                crate::window::Bar::Sidebar,
+            ] {
+                crate::window::store(&mut layout, bar, &bars);
+            }
+            layout
         })
     }
 

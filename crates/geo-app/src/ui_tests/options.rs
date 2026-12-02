@@ -583,3 +583,37 @@ fn lines_get_thicker_with_the_zoom_when_the_file_says_so() {
     );
     assert!(scaled > plain);
 }
+
+/// Showing or hiding the axes or the grid through the menu or the style bar
+/// is one undo step (`processAxes`, `showAxesCmd` store undo info), and
+/// every undo state carries the flags of its time: hiding the grid in the
+/// options dialog, which stores none, comes back on the next undo of an
+/// earlier step, as the reference's undo XML holds the view settings.
+#[test]
+fn axes_and_grid_are_part_of_the_undo_states() {
+    let mut h = harness("A = (1, 1)\n");
+    let shown = h.state().decor;
+    assert!(shown.axes && shown.grid);
+    let hidden = geo_app_core::app::Decor {
+        axes: false,
+        ..shown
+    };
+    h.state_mut().set_decor_as_step(hidden);
+    h.run();
+    assert_eq!(h.state().wb.undo_depth().0, 1);
+    undo(&mut h);
+    assert_eq!(h.state().decor, shown);
+    redo(&mut h);
+    assert_eq!(h.state().decor, hidden);
+    // A point after the step, then the grid hidden with no step of its own.
+    h.state_mut().input = "B = (2, 2)".to_owned();
+    h.state_mut().submit_input();
+    h.run();
+    assert!(h.state().wb.construction().id("B").is_some());
+    h.state_mut().decor.grid = false;
+    h.run();
+    h.state_mut().undo();
+    h.run();
+    assert!(h.state().wb.construction().id("B").is_none());
+    assert_eq!(h.state().decor, hidden, "the grid of the stored state");
+}

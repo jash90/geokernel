@@ -173,7 +173,9 @@ impl Workbench {
     }
 
     pub(crate) fn restore_decor(&mut self, decor: Option<Decor>) {
-        if let Some(decor) = decor {
+        // Every undo state carries the decor; only a change waits for the
+        // window to take it.
+        if let Some(decor) = decor.filter(|&d| d != self.decor()) {
             self.script_view.side.decor = Some(decor);
             self.script_view.side.restored_decor = Some(decor);
         }

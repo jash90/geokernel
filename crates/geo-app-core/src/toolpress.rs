@@ -1202,21 +1202,58 @@ impl App {
     }
 
     /// The relation tool's selection rectangle (`processSelectionRectangle`,
-    /// `MODE_RELATION`): the relation of the first four points it encloses,
-    /// two at least (`relation`: `addSelectedGeo(hits, 4)`); a lone list is
-    /// one object and shows nothing.
+    /// `MODE_RELATION`): of what it encloses, the loop that removes the
+    /// objects that are not points also skips the object after each one it
+    /// removes; with two objects left at least, the points that a segment,
+    /// a ray, an arc, a polyline or a polygon among them is made of go
+    /// (`removeParentPoints`), and the relation takes the first four of the
+    /// top hits, two at least (`relation`: `addSelectedGeo(hits, 4)`).
     pub fn relation_rectangle(&mut self, t: &ViewTransform, selection: &Selection) {
         let c = self.wb.construction();
-        let mut labels: Vec<String> = self
-            .rectangle_picks(t, selection)
-            .iter()
-            .filter(|pick| pick.kind() == Kind::Point)
-            .map(|pick| pick.label().to_owned())
-            .collect();
-        labels.truncate(4);
-        if labels.len() < 2 || labels.iter().any(|label| c.id(label).is_none()) {
+        let mut hits = self.enclosed(t, selection);
+        let mut i = 0;
+        while i < hits.len() {
+            if c.kind(hits[i]) != Kind::Point {
+                hits.remove(i);
+            }
+            i += 1;
+        }
+        if hits.len() < 2 {
             return;
         }
+        let parents: Vec<Id> = hits
+            .iter()
+            .flat_map(|&id| match c.kind(id) {
+                Kind::Segment
+                | Kind::Ray
+                | Kind::Arc
+                | Kind::Sector
+                | Kind::PolyLine
+                | Kind::Polygon => c.inputs(id).filter(|&p| c.kind(p) == Kind::Point).collect(),
+                _ => Vec::new(),
+            })
+            .collect();
+        let polygons: Vec<Id> = hits
+            .iter()
+            .copied()
+            .filter(|&id| c.kind(id) == Kind::Polygon)
+            .collect();
+        hits.retain(|&id| {
+            !parents.contains(&id)
+                && !self
+                    .wb
+                    .polygon_of_side(id)
+                    .is_some_and(|p| polygons.contains(&p))
+        });
+        // `Hits.getTopHits`: the points, when there are any
+        if hits.iter().any(|&id| c.kind(id) == Kind::Point) {
+            hits.retain(|&id| c.kind(id) == Kind::Point);
+        }
+        hits.truncate(4);
+        if hits.len() < 2 {
+            return;
+        }
+        let labels = hits.iter().map(|&id| c.label(id).to_owned()).collect();
         self.tool.reset();
         self.apply_outcome(Outcome::Relation(labels));
     }
@@ -2171,6 +2208,24 @@ mod tests {
             app.relation_report.is_none(),
             "one point compares with nothing"
         );
+    }
+
+    #[test]
+    fn the_relation_rectangle_skips_the_object_after_a_removed_one() {
+        // enclosed in drawing order: the segments s and u, then A, B, C and
+        // D. Removing s skips u, which stays; its end points A and B go as
+        // its parents, and the top hits are the points C and D.
+        let src = "A = (1, 1)\nB = (2, 1)\nC = (3, 1)\nD = (3.2, 1.2)\n\
+                   s = Segment(A, B)\nu = Segment(A, B)";
+        let mut app = app(src, Tool::Relation);
+        let c = app.wb.construction();
+        let order = |label| c.drawing_order(c.id(label).unwrap());
+        assert!(order("s") < order("u") && order("u") < order("A"));
+        app.relation_rectangle(&t(), &selection((0.5, 0.5), (3.5, 1.5)));
+        let c = app.wb.construction();
+        let ids: Vec<_> = ["C", "D"].iter().map(|l| c.id(l).unwrap()).collect();
+        let report = app.relation_report.clone().expect("a report");
+        assert_eq!(Some(report), c.compare_many(&ids));
     }
 
     fn definitions(app: &App) -> Vec<String> {

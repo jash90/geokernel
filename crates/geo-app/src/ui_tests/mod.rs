@@ -47,8 +47,17 @@ const ALGEBRA_WIDTH: f32 = Metrics::desktop().algebra_width;
 const ROW: f32 = 50.0;
 const ROW_DEPENDENT: f32 = 102.0;
 
+/// Hides the sidebar a new window has, which the geometry of these tests
+/// leaves out.
+fn without_sidebar(mut app: App) -> App {
+    app.wb
+        .set_bar(geo_app_core::window::Bar::Sidebar, "false")
+        .unwrap();
+    app
+}
+
 fn harness(script: &str) -> Harness<'static, App> {
-    let app = App::new(Workbench::from_script(script).unwrap(), None);
+    let app = without_sidebar(App::new(Workbench::from_script(script).unwrap(), None));
     let mut h = Harness::builder()
         .with_size(egui::vec2(SIZE.0 + 2.0 * MARGIN, SIZE.1 + 2.0 * MARGIN))
         .with_pixels_per_point(1.0)
@@ -233,11 +242,10 @@ fn dragging_empty_space_pans_instead_of_moving_points() {
 /// The owner's rule `interact::REFUSED_DRAG_NOTICE`, under both settings
 /// (`App::rules`): a drag of a point that depends on others moves nothing
 /// and pans nothing (the reference app's press on an object never pans,
-/// `hasNoHitsDisablingModeForShallMoveView`) and selects the point. Ours
-/// says why in Polish; the reference app stays silent. Fails if the switch
-/// is ignored either way.
+/// `hasNoHitsDisablingModeForShallMoveView`) and selects the point, and
+/// says nothing, as the reference app (`isElementAllowedToMove`).
 #[test]
-fn a_refused_drag_of_a_dependent_point_says_why_and_does_not_pan() {
+fn a_refused_drag_of_a_dependent_point_is_silent_and_does_not_pan() {
     for rules in [OwnerRules::OURS, OwnerRules::REFERENCE] {
         let mut h = harness("A = (1, 1)\nB = (5, 1)\nM = Midpoint(A, B)\n");
         h.state_mut().set_rules(rules);
@@ -255,68 +263,36 @@ fn a_refused_drag_of_a_dependent_point_says_why_and_does_not_pan() {
         let notice = geo_app_core::text::label(geo_app_core::text::Label::PointDependsOnOthers);
         let want = rules.refused_drag_notice.then_some(notice);
         assert_eq!(app.wb.notice.as_deref(), want, "{rules:?}");
+        assert!(app.wb.notice.is_none(), "the reference refuses silently");
     }
 }
 
-/// A press on a side of a polygon under both settings of the owner's rule
-/// `hit::SIDE_TAKES_THE_POLYGON` (`App::rules`). Ours takes the polygon (a
-/// side is a segment of free points, so the side itself would drag two
-/// vertices and deform the polygon). The reference app, as observed in
-/// scenario `press_on_polygon_edge_does_nothing`, selects nothing, moves
-/// nothing and does not pan, for a click and for a drag. Fails if the
-/// switch is ignored either way.
+/// A press on a side of a polygon takes the side, as the desktop reference
+/// records it (`press_on_polygon_edge_does_nothing` in the parity capture):
+/// a click selects the side, a drag moves its two free end points
+/// (`moveDependent`) as one undo step and leaves the third vertex.
 #[test]
-fn a_press_on_a_side_takes_the_polygon() {
-    for rules in [OwnerRules::OURS, OwnerRules::REFERENCE] {
-        let mut h = harness("A = (1, 1)\nB = (5, 1)\nC = (1, 4)\np = Polygon(A, B, C)\n");
-        h.state_mut().set_rules(rules);
-        let p = h.state().wb.construction().id("p");
-        assert!(p.is_some());
-        click(&mut h, world(3.0, 1.0));
-        let want = if rules.side_takes_the_polygon {
-            p
-        } else {
-            None
-        };
-        assert_eq!(h.state().wb.selected, want, "{rules:?}: the click");
-        h.state_mut().wb.selected = None;
-        let cam = h.state().camera.unwrap();
-        drag(
-            &mut h,
-            world(3.0, 1.0),
-            world(3.0, 1.0) + egui::vec2(60.0, -30.0),
-        );
-        assert_eq!(h.state().wb.selected, want, "{rules:?}: the drag");
-        let moved = point(&h, "A") != (1.0, 1.0);
-        assert_eq!(moved, rules.side_takes_the_polygon, "{rules:?}");
-        if !rules.side_takes_the_polygon {
-            assert_eq!((point(&h, "B"), point(&h, "C")), ((5.0, 1.0), (1.0, 4.0)));
-            assert_eq!(h.state().camera.unwrap(), cam, "the press panned");
-            assert!(!h.state().wb.can_undo());
-        }
-    }
-}
-
-/// A drag on a side moves the polygon (the owner's rule above, with
-/// `moveDependent`): every free vertex follows the pointer, as one undo
-/// step. The press at (3, 1) is a grid crossing, so the motion counts from
-/// there.
-#[test]
-fn a_drag_on_a_side_moves_the_polygon_as_one_undo_step() {
+fn a_press_on_a_side_takes_the_side() {
     let mut h = harness("A = (1, 1)\nB = (5, 1)\nC = (1, 4)\np = Polygon(A, B, C)\n");
+    let side = h.state().wb.construction().id("c");
+    assert!(side.is_some());
+    click(&mut h, world(3.0, 1.0));
+    assert_eq!(h.state().wb.selected, side, "the click");
+    h.state_mut().wb.selected = None;
+    let cam = h.state().camera.unwrap();
     drag(
         &mut h,
         world(3.0, 1.0),
         world(3.0, 1.0) + egui::vec2(60.0, -30.0),
     );
+    assert_eq!(h.state().wb.selected, side, "the drag");
     let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9;
-    for (l, at) in [("A", (2.2, 1.6)), ("B", (6.2, 1.6)), ("C", (2.2, 4.6))] {
+    for (l, at) in [("A", (2.2, 1.6)), ("B", (6.2, 1.6)), ("C", (1.0, 4.0))] {
         assert!(near(point(&h, l), at), "{l} at {:?}", point(&h, l));
     }
-    assert_eq!(h.state().wb.selected, h.state().wb.construction().id("p"));
+    assert_eq!(h.state().camera.unwrap(), cam, "the press panned");
     undo(&mut h);
     assert_eq!(point(&h, "A"), (1.0, 1.0));
-    assert_eq!(point(&h, "C"), (1.0, 4.0));
     assert!(!h.state().wb.can_undo(), "one step for the whole drag");
 }
 

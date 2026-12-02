@@ -5214,7 +5214,7 @@ fn track_colours_line_types_and_vector_heads_survive_a_round_trip() {
         for (label, field, value) in [
             ("a", Field::SliderTrackColor, "#0A0B0C"),
             ("k", Field::LineType, "2"),
-            ("v", Field::VectorArrow, "true"),
+            ("v", Field::VectorArrow, "1"),
         ] {
             wb.edit_property(&[label.to_owned()], field, value, None)
                 .unwrap_or_else(|e| panic!("{label}: {e:?}"));

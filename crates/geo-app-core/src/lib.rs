@@ -55,6 +55,7 @@ pub mod tool_dialog;
 pub mod toolbar;
 pub mod toolpress;
 pub mod tools;
+pub mod tooltip;
 pub mod undo;
 pub mod view;
 pub mod view_state;

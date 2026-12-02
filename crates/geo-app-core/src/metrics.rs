@@ -80,7 +80,28 @@ pub struct Metrics {
     pub portrait_below: f32,
 }
 
+/// The size in points of the texts of the interface while the option
+/// leaves it to the theme.
+pub const GUI_FONT: f32 = 16.0;
+
 impl Metrics {
+    /// The toolbar for texts of the interface of `points`: the reference
+    /// draws the tool icons `max(32, 2 × points)` pixels large, at most 64
+    /// (`AppD.setGUIFontSize`, `ImageManagerD.setMaxIconSize`), so the
+    /// buttons grow by that over 32.
+    pub fn for_gui_font(mut self, points: f32) -> Metrics {
+        let factor = Self::tool_icon_factor(points);
+        self.toolbar_height *= factor;
+        self.toolbar_button *= factor;
+        self.toolbar_pitch *= factor;
+        self
+    }
+
+    /// How much larger than at 16 points the tool icons are.
+    pub fn tool_icon_factor(points: f32) -> f32 {
+        (2.0 * points).clamp(32.0, 64.0) / 32.0
+    }
+
     /// The mouse profile: the drawing's gesture rules of the reference app,
     /// egui's click distance and time for the widgets, the window's own hit
     /// radii and layout.

@@ -487,25 +487,26 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         else {
             return Target::Nothing;
         };
-        // A side of a polygon under the pointer: the owner's rule
-        // (`hit::SIDE_TAKES_THE_POLYGON`) takes the polygon; the reference
-        // app does nothing with such a press.
+        // A side of a polygon under the pointer: the reference app drags
+        // the side (`press_on_polygon_edge_does_nothing` as the desktop
+        // records it); `hit::SIDE_TAKES_THE_POLYGON` takes the polygon.
         if let Some(p) = app.wb.polygon_of_side(id).filter(|&p| shown(app, p)) {
             let (t0, retry) = (press_reach.threshold, press_reach.retry);
             let hits = |th: f64| hit::hit(c, p, pt, pos, th, &press_reach).is_some();
-            if hits(t0) || retry.is_some_and(hits) {
-                return if app.rules.side_takes_the_polygon {
-                    Target::Object(p)
-                } else {
-                    Target::Inert
-                };
+            if app.rules.side_takes_the_polygon && (hits(t0) || retry.is_some_and(hits)) {
+                return Target::Object(p);
             }
         }
         Target::Object(id)
     };
     app.hovered = response.hover_pos().and_then(|p| pick_at(app, to_local(p)));
     if let Some(id) = app.hovered {
-        crate::tips::object(app, &response, id);
+        let at = response.hover_pos().map(to_local);
+        crate::tips::object(app, &response, id, |app| {
+            let c = app.wb.construction();
+            at.map(|pos| hit::hits(c, &t, pos, &hover_reach, |h| shown(app, h)))
+                .unwrap_or_default()
+        });
     }
 
     // Remember what the user saw when the button went down (the area may
@@ -758,7 +759,6 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     return Grab::Rect;
                 }
                 Target::Nothing => return Grab::Pan,
-                Target::Inert => return Grab::Nothing,
             };
             // The press position, captured to the grid with no offset
             // (`wrapMousePressed` calls `transformCoords`).
@@ -1122,7 +1122,6 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         click(app, &pt, local, None);
                         input_box_click = Some(None);
                     }
-                    Target::Inert => {}
                 }
             }
         }
@@ -1156,8 +1155,21 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // step right after it; under the reference's a run of wheel or
     // keyboard zooms waits for the next canvas press, which stores it —
     // one step for every view change since — exactly as the reference app
-    // keeps it (`storeUndoInfoIfSetCoordSystemOccurred`, spec F3).
-    if fed.owned.is_some() && !app.rules.view_changes_are_steps {
+    // keeps it (`storeUndoInfoIfSetCoordSystemOccurred`, spec F3). The
+    // pointer leaving the area (`wrapMouseExited`) and any key
+    // (`handleGeneralKeys`) store it too.
+    let on_canvas = ui
+        .ctx()
+        .pointer_hover_pos()
+        .is_some_and(|p| rect.contains(p));
+    let left = std::mem::replace(&mut app.pointer_on_canvas, on_canvas) && !on_canvas;
+    let key = ui.input(|i| {
+        i.events
+            .iter()
+            .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
+    });
+    let idle = !app.gesture.pressed() && !pinching;
+    if (fed.owned.is_some() || (idle && (left || key))) && !app.rules.view_changes_are_steps {
         if let Some(before) = app.view_gesture.end(cam0) {
             app.wb.record_view_step(before);
         }
@@ -1699,10 +1711,6 @@ enum Target {
     /// Nothing is hit: the press pans, a click deselects.
     Nothing,
     Object(Id),
-    /// Something is hit that the press must leave alone: it selects
-    /// nothing, drags nothing and does not pan (a polygon's side under the
-    /// reference app's rule, `OwnerRules::side_takes_the_polygon` off).
-    Inert,
 }
 
 /// Puts back or ends the drag that the automaton ended.
@@ -2616,8 +2624,14 @@ fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tip));
         if response.on_hover_text(tip).clicked() {
             match icon {
-                Icon::Axes => app.decor.axes = !app.decor.axes,
-                Icon::Grid => app.decor.grid = !app.decor.grid,
+                Icon::Axes => app.set_decor_as_step(geo_app_core::app::Decor {
+                    axes: !app.decor.axes,
+                    ..app.decor
+                }),
+                Icon::Grid => app.set_decor_as_step(geo_app_core::app::Decor {
+                    grid: !app.decor.grid,
+                    ..app.decor
+                }),
                 // The standard view, stored as a step like the home button
                 // over the drawing (`setStandardView(true)`).
                 _ => {

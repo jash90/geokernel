@@ -60,7 +60,8 @@ fn geogebra_reads_the_bars_the_application_sets() {
         (Bar::ToolbarSide, "2"),
         (Bar::ToolbarSide, "3"),
         (Bar::ToolbarHelp, "true"),
-        (Bar::Sidebar, "true"),
+        // a new window has the sidebar, so hiding it is the change
+        (Bar::Sidebar, "false"),
         (Bar::SidebarSide, "1"),
     ];
     let mut files = Vec::new();

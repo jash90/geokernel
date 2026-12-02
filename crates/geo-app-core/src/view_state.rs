@@ -29,6 +29,7 @@ struct ViewState {
     erasing: bool,
     view_gesture: crate::camera::ViewGesture,
     pinching: bool,
+    pointer_on_canvas: bool,
     fingers: std::collections::BTreeMap<crate::gesture::PointerId, (f64, f64)>,
     pinch: Option<crate::camera::Pinch>,
     touch_target: Option<crate::camera::TouchTarget>,
@@ -58,7 +59,9 @@ impl ViewStates {
 }
 
 impl ViewState {
-    fn new(app: &App) -> ViewState {
+    /// The state of `view` for a new document: its style bar opens as the
+    /// file's panel says (`DockPanelData.showStyleBar`).
+    fn new(app: &App, view: ViewId) -> ViewState {
         let mut gesture = Gesture::new(&app.metrics);
         gesture.set_pan_lock(app.rules.pan_axis_lock);
         ViewState {
@@ -69,7 +72,7 @@ impl ViewState {
             gesture,
             decor: None,
             hovered: None,
-            style_bar: false,
+            style_bar: file_style_bar(app, view),
             overlays: Default::default(),
             button_overlays: Default::default(),
             seen_rebuilds: app.wb.rebuilds(),
@@ -80,6 +83,7 @@ impl ViewState {
             erasing: false,
             view_gesture: Default::default(),
             pinching: false,
+            pointer_on_canvas: false,
             fingers: Default::default(),
             pinch: None,
             touch_target: None,
@@ -115,6 +119,7 @@ impl ViewState {
         swap(&mut self.erasing, &mut app.erasing);
         swap(&mut self.view_gesture, &mut app.view_gesture);
         swap(&mut self.pinching, &mut app.pinching);
+        swap(&mut self.pointer_on_canvas, &mut app.pointer_on_canvas);
         swap(&mut self.fingers, &mut app.fingers);
         swap(&mut self.pinch, &mut app.pinch);
         swap(&mut self.touch_target, &mut app.touch_target);
@@ -145,7 +150,7 @@ impl App {
                 .views
                 .parked
                 .take()
-                .unwrap_or_else(|| Box::new(ViewState::new(self)));
+                .unwrap_or_else(|| Box::new(ViewState::new(self, view)));
             state.swap(self);
             self.views.at = view;
             self.views.parked = Some(state);
@@ -178,8 +183,35 @@ impl App {
         active
     }
 
-    /// Forgets both views: another document was opened.
+    /// Forgets both views: another document was opened. The style bar of
+    /// a view opens as the file's panel says.
     pub fn reset_views(&mut self) {
         self.views = ViewStates::at(self.wb.view_at());
+        self.style_bar = file_style_bar(self, self.wb.view_at());
+    }
+}
+
+/// Whether the file's panel of `view` shows its style bar.
+fn file_style_bar(app: &App, view: ViewId) -> bool {
+    !app.wb.ignores_layout()
+        && app
+            .wb
+            .layout()
+            .and_then(|layout| layout.panel(view.panel()))
+            .is_some_and(|panel| panel.style_bar)
+}
+
+impl App {
+    /// The axes and the grid of the first graphics view, which the tooltip
+    /// of a point reads (`getSettings().getEuclidian(1).axisShown()`).
+    pub fn first_view_decor(&self) -> Decor {
+        if self.views.at == ViewId::First {
+            return self.decor;
+        }
+        self.views
+            .parked
+            .as_ref()
+            .and_then(|parked| parked.decor)
+            .unwrap_or_else(|| Decor::for_document(&self.wb))
     }
 }

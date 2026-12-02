@@ -162,6 +162,10 @@ pub struct Workbench {
     /// The camera an undo or redo step restored, for the window to take
     /// over (see `take_restored_view`).
     restored_view: Option<Camera>,
+    /// The axes and the grid of both views when the last undo state was
+    /// stored or restored: every undo state carries them, as the
+    /// reference's undo XML holds the view settings of its time.
+    step_decor: Option<[(crate::views::ViewId, crate::app::Decor); 2]>,
     /// What scripts change of the view (see `script/view.rs`).
     script_view: script::view::ScriptView,
     /// The two graphics views and the panels (see `views.rs`).
@@ -430,6 +434,7 @@ impl Workbench {
         self.apply_options();
         self.selected = None;
         self.undo.clear();
+        self.step_decor = None;
         self.gesture = None;
         self.tool_use = None;
         self.trace_base = None;
@@ -1186,6 +1191,7 @@ impl Workbench {
         current.view_only = self.undo.undo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.undo_is_view_only(|s| s.cas_only);
         self.keep_decor(&mut current, |undo, has| undo.undo_is_view_only(has));
+        self.stamp_decor(&mut current);
         let Some(prev) = self.undo.undo(current) else {
             return false;
         };
@@ -1214,6 +1220,7 @@ impl Workbench {
         self.cas = next.cas;
         self.restore_options(next.options);
         self.restore_views(next.view, (next.camera, next.decor), next.other);
+        self.step_decor = Some(self.decors_now());
         Ok(())
     }
 
@@ -1230,6 +1237,7 @@ impl Workbench {
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.redo_is_view_only(|s| s.cas_only);
         self.keep_decor(&mut current, |undo, has| undo.redo_is_view_only(has));
+        self.stamp_decor(&mut current);
         let Some(next) = self.undo.redo(current) else {
             return false;
         };
@@ -1309,8 +1317,28 @@ impl Workbench {
             let mut state = self.state(self.copy(&self.log));
             state.camera = Some(before);
             state.view_only = true;
+            self.stamp_decor(&mut state);
             self.undo.record_view(state, |s| s.view_only);
+            self.step_decor = Some(self.decors_now());
         }
+    }
+
+    /// Records one undo step for the axes or the grid of the view the
+    /// document is at, shown or hidden by the style bar or the menu
+    /// (`processAxes`, `showAxesCmd` store undo info): `before` comes back
+    /// on undo.
+    pub fn record_decor_step(&mut self, before: crate::app::Decor, now: crate::app::Decor) {
+        self.finish_style_edits();
+        if before == now {
+            return;
+        }
+        let mut state = self.state(self.copy(&self.log));
+        state.decor = Some(before);
+        state.view_only = true;
+        self.stamp_decor(&mut state);
+        self.undo.record_view(state, |s| s.view_only);
+        self.set_decor(now);
+        self.step_decor = Some(self.decors_now());
     }
 
     /// The camera that an undo or redo step restored, once: the window
@@ -1460,8 +1488,10 @@ impl Workbench {
     }
 
     pub(crate) fn finish_style_edits(&mut self) {
-        if let Some(before) = self.style_before.take() {
+        if let Some(mut before) = self.style_before.take() {
+            self.stamp_decor(&mut before);
             self.undo.record(before);
+            self.step_decor = Some(self.decors_now());
         }
     }
 
@@ -1476,7 +1506,9 @@ impl Workbench {
         if let Some(base) = self.take_trace_base() {
             before.log = base;
         }
+        self.stamp_decor(&mut before);
         self.undo.record(before);
+        self.step_decor = Some(self.decors_now());
     }
 
     pub fn move_point(&mut self, id: Id, x: f64, y: f64) -> bool {

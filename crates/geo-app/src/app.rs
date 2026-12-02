@@ -169,14 +169,6 @@ fn shortcuts(app: &mut App, ctx: &egui::Context) {
     } else {
         crate::move_keys::handle(app, ctx);
         crate::shortcuts::run(app, ctx);
-        if ctx.input(|i| {
-            i.key_pressed(egui::Key::F)
-                && !i.modifiers.ctrl
-                && !i.modifiers.command
-                && !i.modifiers.alt
-        }) {
-            app.view_request = Some(ViewRequest::Fit);
-        }
     }
 }
 
@@ -225,10 +217,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         app.spreadsheet_focus = app.show_spreadsheet;
     }
     crate::protocol::play(app, &ctx);
-    theme::follow_font_size(&ctx, crate::options::gui_font_size(app));
+    let gui_font = crate::options::gui_font_size(app);
+    theme::follow_font_size(&ctx, gui_font);
+    app.gui_font = gui_font.unwrap_or(geo_app_core::metrics::GUI_FONT);
     let frame = Frame::new(&app.wb.bars(), app.input_error.is_some());
     let window = ui.max_rect().core();
-    let mut regions = Regions::framed(window, app.keyboard.open, &app.metrics, &frame);
+    let mut regions = Regions::framed(window, app.keyboard.open, &app.tool_metrics(), &frame);
     let panels = crate::views::arrange(app, ui, &mut regions);
     let navigation = (panels.is_none() && app.navigation_bar()).then(|| {
         let mut bar = regions.graphics.egui();
