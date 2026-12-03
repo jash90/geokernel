@@ -675,8 +675,8 @@ fn a_saved_camera_with_every_point_offscreen_fits_the_construction() {
       <size width="800" height="600"/>
       <coordSystem xZero="-15000" yZero="-15000" scale="50"/>
     </euclidianView><construction>
-      <element type="point" label="A"><coords x="1" y="2" z="1"/></element>
-      <element type="point" label="B"><coords x="4" y="3" z="1"/></element>
+      <element type="point" label="A"><show object="true" label="true"/><coords x="1" y="2" z="1"/></element>
+      <element type="point" label="B"><show object="true" label="true"/><coords x="4" y="3" z="1"/></element>
     </construction></geogebra>"#;
     h.state_mut().wb.load_bytes(source, "distant.ggb").unwrap();
     h.state_mut().view_request = Some(crate::app::ViewRequest::Initial);

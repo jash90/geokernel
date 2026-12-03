@@ -3853,6 +3853,7 @@ impl Construction {
             },
             Def::IntersectConics(d) => {
                 let mut state = self.create_conic_intersection(d);
+                state.label_output(d);
                 let value = state.value(d, self).unwrap_or(Value::Undefined);
                 self.conic_intersections.push((id.0, state));
                 value

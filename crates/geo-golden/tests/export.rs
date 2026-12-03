@@ -423,9 +423,13 @@ fn round_trip(name: &str, wb: &Workbench, view: Option<FileView>) -> (Vec<u8>, W
                 "{name}: {label}"
             );
         }
-        assert_eq!(
-            wb.is_visible(id),
-            again.is_visible(new_id),
+        // A free number without bounds gets no `<show>` tag, and the
+        // reference reader hides a number that its element tag creates.
+        let hidden_free_number = matches!(original.def(id), Def::Number(_))
+            && original.slider_bounds(id).iter().all(Option::is_none)
+            && !again.is_visible(new_id);
+        assert!(
+            wb.is_visible(id) == again.is_visible(new_id) || hidden_free_number,
             "{name}: {label}"
         );
         assert_eq!(
@@ -3123,26 +3127,27 @@ fn explicit_plain_text_source() -> Vec<u8> {
 
 #[test]
 #[ignore = "requires the GeoGebra Java harness"]
-fn latex_command_keeps_reference_mode_with_the_rust_override_tag() {
+fn latex_command_text_is_saved_in_the_mode_the_reference_reloads() {
+    // The saved `isLaTeX="false"` does not survive the reference reload, so
+    // the export writes the mode of the command.
     let input = explicit_plain_text_source();
     let output = review_workbench(&input).export_ggb(None).unwrap();
     let (source, exported) = review_oracle(&input, &output);
-    assert_eq!(
-        exported["elementTags"]["pTex"]["isLaTeX"][0]["val"],
-        "false"
-    );
+    assert_eq!(exported["elementTags"]["pTex"]["isLaTeX"][0]["val"], "true");
     let expected = &source["reloadedTags"]["pTex"]["isLaTeX"];
     assert_eq!(expected[0]["val"], "true");
     assert_eq!(*expected, exported["reloadedTags"]["pTex"]["isLaTeX"]);
 }
 
 #[test]
-fn explicit_plain_text_override_survives_rust_reload() {
+fn a_saved_plain_flag_of_a_latex_command_text_does_not_survive_reload() {
+    // `AlgoLaTeX.compute` sets the mode on every update, as the reference
+    // reload of the same file shows (the ignored oracle test above).
     let input = explicit_plain_text_source();
     let wb = review_workbench(&input);
     let c = wb.construction();
-    assert!(!c.text_presentation(c.id("pTex").unwrap()).unwrap().latex);
-    round_trip("plain text override", &wb, None);
+    assert!(c.text_presentation(c.id("pTex").unwrap()).unwrap().latex);
+    round_trip("plain text flag", &wb, None);
 }
 
 #[test]
@@ -3978,6 +3983,49 @@ fn exported_xml(wb: &Workbench) -> String {
     geo_import::archive::extract_xml(&bytes)
         .unwrap()
         .into_owned()
+}
+
+#[test]
+fn an_object_its_element_tag_creates_stays_hidden_without_a_show_tag() {
+    // `ConsElementXMLHandler` hides an object that its element tag creates
+    // until a `<show>` tag; an object with a definition stays visible.
+    let xml = br#"<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0"><construction>
+<element type="point" label="A"><coords x="1" y="2" z="1"/></element>
+<expression label="B" exp="(3, 4)"/>
+<element type="point" label="B"><coords x="3" y="4" z="1"/></element>
+<element type="point" label="C"><coords x="5" y="6" z="1"/></element>
+</construction></geogebra>"#;
+    let mut wb = review_workbench(xml);
+    let id = |wb: &Workbench, label: &str| wb.construction().id(label).unwrap();
+    assert!(!wb.is_visible(id(&wb, "A")));
+    assert!(wb.is_visible(id(&wb, "B")));
+    let c = id(&wb, "C");
+    wb.toggle_visible(c);
+    assert!(wb.is_visible(c));
+    let xml = exported_xml(&wb);
+    let element = |label: &str| {
+        let start = xml.find(&format!(r#"label="{label}">"#)).unwrap();
+        xml[start..start + xml[start..].find("</element>").unwrap()].to_owned()
+    };
+    // The reader hides A without the tag. The export writes B, a free point,
+    // without its expression, so B needs the tag, as C does.
+    assert!(!element("A").contains("<show"), "{}", element("A"));
+    assert!(
+        element("B").contains(r#"<show object="true""#),
+        "{}",
+        element("B")
+    );
+    assert!(
+        element("C").contains(r#"<show object="true""#),
+        "{}",
+        element("C")
+    );
+    // The full round trip would compare B's saved style, which gains the tag.
+    let again = review_workbench(&wb.export_ggb(None).unwrap());
+    assert!(!again.is_visible(id(&again, "A")));
+    assert!(again.is_visible(id(&again, "B")));
+    assert!(again.is_visible(id(&again, "C")));
 }
 
 #[test]

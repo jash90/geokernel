@@ -125,6 +125,9 @@ pub(crate) fn convert_tool(
                 if name == "Intersect" {
                     intersects.push((inputs.clone(), outputs.clone()));
                 }
+                if name == "LaTeX" {
+                    c.latex_command_texts.extend(outputs.first().cloned());
+                }
             }
             Item::Element(el) => {
                 elements.insert(el.label.as_str(), el.as_ref());
@@ -842,6 +845,10 @@ struct Converter {
     early_bounds: BTreeSet<String>,
     self_circle_first: BTreeMap<String, String>,
     self_circle_swaps: BTreeMap<Id, bool>,
+    /// Texts of a `LaTeX` command, whose algorithm sets the mode itself.
+    latex_command_texts: BTreeSet<String>,
+    /// Objects that only their element tag creates.
+    element_made: BTreeSet<String>,
     /// The [`IntersectGroup`] of every output of an `Intersect` command.
     intersect_siblings: BTreeMap<String, usize>,
     intersect_groups: Vec<IntersectGroup>,
@@ -1429,8 +1436,7 @@ impl Converter {
             }
         }
         // GeoGebra saves `Intersect(a, b)` of a line and a conic (or two
-        // conics) without an index and lists both points as outputs; the
-        // kernel takes the n-th point as `Intersect(a, b, n)`.
+        // conics) without an index and lists both points as outputs.
         if name == "Intersect"
             && args.len() == 2
             && outputs.len() >= 2
@@ -1441,6 +1447,26 @@ impl Converter {
             })
         {
             let swapped = self.circle_intersection_swapped(&args, outputs, elements)?;
+            // With every output labelled the file holds one shared algorithm
+            // whose labelled second point survives a tangency
+            // (`AlgoIntersect.avoidDoubleTangentPoint`), so the outputs stay
+            // one group. A swapped pair keeps the indexed form below.
+            let call = format!("Intersect({}, {})", args[0], args[1]);
+            if !swapped
+                && outputs[..2].iter().all(|label| !label.is_empty())
+                && !args.iter().any(|arg| arg.starts_with("$arg("))
+                && matches!(
+                    multi_output_count(&self.kernel, &call),
+                    Some(Ok(count)) if count == outputs.len()
+                )
+            {
+                return Ok(vec![Step {
+                    line: format!("{{{}}} = {call}", outputs.join(", ")),
+                    labels: outputs.iter().filter(|l| !l.is_empty()).cloned().collect(),
+                    auto: false,
+                }]);
+            }
+            // Otherwise the kernel takes the n-th point as `Intersect(a, b, n)`.
             return Ok(outputs
                 .iter()
                 .enumerate()
@@ -1682,6 +1708,9 @@ impl Converter {
     ) -> Result<(), ImportError> {
         let expression = self.expressions.remove(&el.label);
         if !self.produced.contains(&el.label) {
+            if expression.is_none() {
+                self.element_made.insert(el.label.clone());
+            }
             self.claim(&el.label)?;
             self.define_element(el, expression.as_deref())?;
         }
@@ -1996,8 +2025,11 @@ impl Converter {
                     });
                 }
             }
-            // Without a `<show>` tag the object stays visible in the editor.
-            if el.shown == Some(false) {
+            // The reader hides an object that its element tag creates until
+            // a `<show>` tag shows it (`ConsElementXMLHandler`); an object of
+            // a command or an expression keeps its visibility without one.
+            let untagged_free = el.shown.is_none() && self.element_made.contains(&el.label);
+            if el.shown == Some(false) || untagged_free {
                 self.out.hidden.push(el.label.clone());
             }
         }
@@ -2257,7 +2289,11 @@ impl Converter {
         self.apply_text_overrides(
             &el.label,
             TextOverrides {
-                latex: style.latex,
+                // `AlgoLaTeX.compute` sets the mode on every update, so the
+                // saved flag of its text does not survive a load.
+                latex: style
+                    .latex
+                    .filter(|_| !self.latex_command_texts.contains(&el.label)),
                 font: style.font.as_ref().map(|font| TextFont {
                     size: font.multiplier.unwrap_or_else(|| {
                         font.legacy_size.map_or(1.0, |size| {
@@ -3077,6 +3113,15 @@ fn saved_single_point(el: &Element) -> bool {
     conic.defined && conic.ty == ConicType::SinglePoint
 }
 
+/// Whether the transformed object `id` has a single point as its source. A
+/// degenerate conic keeps its type under a transformation
+/// (`GeoConic.dilate`), so the image is a single point although its saved
+/// matrix, classified afresh, can encode a tiny radius.
+fn single_point_source(c: &Construction, id: Id) -> bool {
+    c.inputs(id)
+        .any(|source| matches!(c.value(source), Value::Circle { r, .. } if r == 0.0))
+}
+
 /// Whether `def` makes the image of an object under a transformation.
 fn is_transform_image(def: &Def) -> bool {
     match def {
@@ -3308,7 +3353,9 @@ fn cross_check(
                 let r2_error = MATRIX_ULPS * f64::EPSILON * s.scale;
                 let radius_ok = close(r, rs)
                     || (r * r - s.r2).abs() <= r2_error
-                    || (r == 0.0 && is_transform_image(&c.def(id)) && saved_single_point(el));
+                    || (r == 0.0
+                        && is_transform_image(&c.def(id))
+                        && (saved_single_point(el) || single_point_source(c, id)));
                 close(cx, s.cx) && close(cy, s.cy) && radius_ok
             })
         }),

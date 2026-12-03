@@ -415,9 +415,12 @@ pub fn ggb<'a>(
                 .file_definition(first)
                 .unwrap_or(definition.line);
             if !writer.live_fixed_segment(&ids, source)? {
+                let start = writer.xml.buffer.len();
                 writer.definition(first, &ids, source)?;
+                // Without a definition the element tag creates the object.
+                let bare = writer.xml.buffer.len() == start;
                 for id in ids {
-                    writer.element(id, source)?;
+                    writer.element(id, source, bare)?;
                 }
             }
         }

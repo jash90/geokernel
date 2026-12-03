@@ -9,8 +9,8 @@
 //! under both angle units).
 
 use geo_golden::compare::{
-    compare, compare_conic, compare_construction_object, compare_list, compare_locus,
-    compare_object, compare_sampled,
+    compare_conic, compare_construction_object, compare_list, compare_locus, compare_object,
+    compare_sampled,
 };
 use geo_golden::model::{set_snapshot_schema, Expected, ExpectedData};
 use geo_golden::repo_root;
@@ -27,18 +27,6 @@ struct Snapshot {
     schema: u32,
     id: String,
     objects: BTreeMap<String, Expected>,
-}
-
-#[derive(Deserialize)]
-struct TangencyGap {
-    id: String,
-    label: String,
-    reason: String,
-}
-
-#[derive(Deserialize)]
-struct TangencyGaps {
-    saved_tangency: Vec<TangencyGap>,
 }
 
 const EXPRESSION_FIXTURES: [&str; 3] = [
@@ -767,14 +755,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
     assert!(names.len() >= 116, "only {} saved cases", names.len());
     let (mut compared, mut failures) = (0, Vec::new());
     let mut first_moves = 0;
-    let gaps: TangencyGaps = toml::from_str(include_str!("../known-import-gaps.toml")).unwrap();
-    let gap_count = gaps.saved_tangency.len();
-    let mut double_tangents: BTreeMap<_, _> = gaps
-        .saved_tangency
-        .into_iter()
-        .map(|gap| (gap.id, (gap.label, gap.reason)))
-        .collect();
-    assert_eq!(double_tangents.len(), gap_count);
+    let mut double_tangents = 0;
     for path in &names {
         let mut snap: Snapshot = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
         set_snapshot_schema(snap.schema, &mut snap.objects).unwrap();
@@ -789,37 +770,16 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
         if snap.id.starts_with("saved-firstmove-") {
             first_moves += 1;
         }
-        let tangency = double_tangents.remove(&snap.id);
-        if let Some((label, reason)) = &tangency {
-            // `avoidDoubleTangentPoint` keeps a labelled second output at the
-            // tangent point, equal to the first; the kernel makes the second
-            // intersection undefined there (known gap, DIFFERENCES.md). It
-            // must be reported as exactly that one mismatch.
+        if snap.id.starts_with("saved-doubletangent-") {
+            // `avoidDoubleTangentPoint` keeps the labelled second output at
+            // the tangent point, equal to the first.
+            double_tangents += 1;
             let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
-            assert!(!reason.is_empty());
-            let second = c.id(label).unwrap();
-            assert!(
-                !c.value(second).is_defined(),
-                "{}: {:?} {:?}",
-                snap.id,
-                c.value(second),
-                imported.mismatched
-            );
-            assert!(snap.objects[label].data.is_some(), "{}", snap.id);
-            assert!(imported.skipped.is_empty(), "{}", snap.id);
-            let labels: Vec<_> = imported
-                .mismatched
-                .iter()
-                .map(|m| m.label.as_str())
-                .collect();
-            assert_eq!(labels, [label], "{}", snap.id);
-            assert!(compare(
-                &snap.objects["P_{1}"],
-                geo_kernel::Kind::Point,
-                &c.value(c.id("P_{1}").unwrap())
-            )
-            .is_ok());
-        } else if !imported.skipped.is_empty() || !imported.mismatched.is_empty() {
+            let point = |label| c.value(c.id(label).unwrap());
+            assert!(point("P_{2}").is_defined(), "{}", snap.id);
+            assert_eq!(point("P_{1}"), point("P_{2}"), "{}", snap.id);
+        }
+        if !imported.skipped.is_empty() || !imported.mismatched.is_empty() {
             failures.push(format!(
                 "{}: skipped {:?}, mismatched {:?}",
                 snap.id, imported.skipped, imported.mismatched
@@ -827,12 +787,6 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
         }
         let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
         for (label, expected) in &snap.objects {
-            if tangency
-                .as_ref()
-                .is_some_and(|(gap_label, _)| gap_label == label)
-            {
-                continue;
-            }
             // The harness records the region `h(x, y) = x + y < 2` as a
             // function of x (`Session.schemaType`); `draw/painting_tests.rs`
             // checks the region the file paints.
@@ -872,8 +826,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
             }
         }
     }
-    assert_eq!(gap_count, 12);
-    assert!(double_tangents.is_empty(), "{double_tangents:?}");
+    assert_eq!(double_tangents, 12);
     assert_eq!(first_moves, 24);
     println!("saved files: {}, objects compared: {compared}", names.len());
     assert!(failures.is_empty(), "{}", failures.join("\n"));

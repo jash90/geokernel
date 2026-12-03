@@ -36,6 +36,8 @@ pub(crate) struct Intersection {
     scratch: RawScratch,
     restored_scratch: Option<u8>,
     current: Points,
+    /// The second point that `avoidDoubleTangentPoint` dropped last.
+    suppressed: Pt,
     previous: Points,
     age: [u32; 4],
     labelled: [bool; 4],
@@ -52,6 +54,7 @@ impl Default for Intersection {
             scratch: RawScratch::default(),
             restored_scratch: None,
             current: [None; 4],
+            suppressed: None,
             previous: [None; 4],
             age: [0; 4],
             labelled: [false; 4],
@@ -99,11 +102,20 @@ impl Intersection {
     pub(crate) fn undefined(&mut self) -> Points {
         self.restored_scratch = None;
         self.current = [None; 4];
+        self.suppressed = None;
         self.current
     }
 
     pub(crate) fn label(&mut self, slot: usize) {
         self.labelled[slot] = true;
+    }
+
+    /// Once the second output has its label, it keeps the tangent duplicate
+    /// that the update before dropped.
+    pub(crate) fn keep_labelled_duplicate(&mut self) {
+        if self.labelled[1] && self.current[1].is_none() {
+            self.current[1] = self.suppressed.take();
+        }
     }
 
     pub(crate) fn reset_permutation(&mut self) {
@@ -169,8 +181,13 @@ impl Intersection {
                 }
             }
         }
+        self.suppressed = None;
         if !self.labelled[1] {
+            let second = self.current[1];
             self.current = distinct(self.current);
+            if self.current[1].is_none() {
+                self.suppressed = second;
+            }
         }
         self.current
     }

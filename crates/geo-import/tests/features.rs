@@ -36,10 +36,11 @@ fn line_circle(outputs: &str, saved: &str) -> String {
 
 #[test]
 fn unindexed_intersect_maps_each_output_to_its_index() {
+    // Every output labelled: one group, as the shared algorithm of the file.
     let r = ok(&line_circle("<output a0=\"P\" a1=\"Q\"/>", ""));
     assert!(r.skipped.is_empty(), "{:?}", r.skipped);
-    assert_eq!(r.script[6], "P = Intersect(f, k, 1)");
-    assert_eq!(r.script[7], "Q = Intersect(f, k, 2)");
+    assert_eq!(r.script[6], "{P, Q} = Intersect(f, k)");
+    assert_eq!(r.script.len(), 7);
     // An empty slot creates nothing; the other keeps its own index.
     let r = ok(&line_circle("<output a0=\"\" a1=\"Q\"/>", ""));
     assert_eq!(r.script[6], "Q = Intersect(f, k, 2)");
@@ -55,6 +56,49 @@ fn unindexed_intersect_maps_each_output_to_its_index() {
                <command name=\"Intersect\"><input a0=\"f\" a1=\"g\"/><output a0=\"P\"/></command>"),
     );
     assert_eq!(r.script.last().unwrap(), "P = Intersect(f, g)");
+}
+
+#[test]
+fn a_labelled_second_intersection_survives_a_tangency_and_resaving() {
+    use geo_kernel::{script, Value};
+
+    let r = ok(&line_circle("<output a0=\"P\" a1=\"Q\"/>", ""));
+    let mut c = script::load(&r.script.join("\n")).unwrap();
+    let id = |c: &geo_kernel::Construction, label| c.id(label).unwrap();
+    let (a, b) = (id(&c, "A"), id(&c, "B"));
+    c.move_point(a, 0.0, 1.0).unwrap();
+    c.move_point(b, 4.0, 1.0).unwrap();
+    // `avoidDoubleTangentPoint` keeps the labelled second point.
+    let Value::Point { x, y } = c.value(id(&c, "P")) else {
+        panic!("P is undefined at the tangency");
+    };
+    assert!((x - 2.0).abs() < 1e-9 && (y - 1.0).abs() < 1e-9);
+    assert_eq!(c.value(id(&c, "Q")), c.value(id(&c, "P")));
+    c.move_point(a, 0.0, 0.0).unwrap();
+    c.move_point(b, 4.0, 0.0).unwrap();
+    assert_ne!(c.value(id(&c, "Q")), c.value(id(&c, "P")));
+
+    // Saving writes the one unindexed command back.
+    let outputs: Vec<Vec<String>> = r
+        .script
+        .iter()
+        .map(|line| {
+            let lhs = line.split(" = ").next().unwrap();
+            lhs.trim_matches(|ch| ch == '{' || ch == '}')
+                .split(", ")
+                .map(str::to_owned)
+                .collect()
+        })
+        .collect();
+    let definitions = r
+        .script
+        .iter()
+        .zip(&outputs)
+        .map(|(line, outputs)| geo_import::export::Definition { line, outputs });
+    let bytes = geo_import::export::ggb(&c, definitions, &Default::default()).unwrap();
+    let again = geo_import::import(&bytes).unwrap();
+    assert!(again.skipped.is_empty(), "{:?}", again.skipped);
+    assert!(again.script.iter().any(|l| l == "{P, Q} = Intersect(f, k)"));
 }
 
 #[test]
@@ -117,7 +161,7 @@ fn the_saved_value_is_checked_against_the_computed_one() {
         &(first.replace("y=\"0\"", "y=\"9\"") + &second.replace("y=\"0\"", "y=\"9\"")),
     ));
     assert_eq!(wrong.mismatched.len(), 2);
-    assert!(wrong.script.iter().any(|l| l == "P = Intersect(f, k, 1)"));
+    assert!(wrong.script.iter().any(|l| l == "{P, Q} = Intersect(f, k)"));
     assert_eq!(wrong.mismatched[0].label, "P");
     assert!(wrong.mismatched[0].saved.contains("coords"));
 }
@@ -258,7 +302,8 @@ fn rejecting_a_multi_output_expression_releases_its_labels() {
     assert_eq!(r.skipped.len(), 1, "{:?}", r.skipped);
     assert_eq!(r.skipped[0].label, "bad");
     assert!(r.skipped[0].reason.contains("exactly one object"));
-    assert!(r.hidden.is_empty());
+    // Points without a `<show>` tag stay hidden, as in the reference.
+    assert_eq!(r.hidden, ["A", "B", "C"]);
     let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
     assert!(c.id("bad").is_none());
     for label in ["p", "a", "b", "c"] {
@@ -854,7 +899,9 @@ fn presentation_tags_are_kept_as_the_saved_style() {
     // Without a `<show>` tag there are no view bits.
     assert_eq!(r.object_styles["a"].views, None);
     assert!(!r.object_styles["A"].untagged);
-    assert!(r.hidden.is_empty());
+    // The reference reader hides an object its element tag creates until a
+    // `<show>` tag says otherwise (`ConsElementXMLHandler`).
+    assert_eq!(r.hidden, ["r", "a", "B"]);
 }
 
 #[test]
@@ -1126,10 +1173,10 @@ fn a_show_tag_shows_only_what_it_says() {
          <element type=\"point\" label=\"C\"><show object=\"true\"/>\
          <coords x=\"1\" y=\"2\" z=\"1\"/></element>\
          <element type=\"point\" label=\"D\"><coords x=\"1\" y=\"2\" z=\"1\"/></element>");
-    assert_eq!(r.hidden, ["A", "B"]);
+    // No tag at all hides an object that its element tag creates.
+    assert_eq!(r.hidden, ["A", "B", "D"]);
     assert_eq!(r.object_styles["A"].show_label, Some(true));
     assert_eq!(r.object_styles["C"].show_label, Some(false));
-    // No tag at all leaves the object visible in the editor.
     assert!(r.object_styles["D"].untagged);
 }
 

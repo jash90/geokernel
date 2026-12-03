@@ -2115,7 +2115,7 @@ mod tests {
         assert_eq!(wb.construction().len(), 2);
         let xml = "<geogebra><construction>\
             <element type=\"point\" label=\"A\"><show object=\"false\"/><coords x=\"1\" y=\"2\" z=\"1\"/></element>\
-            <element type=\"point\" label=\"B\"><coords x=\"3\" y=\"4\" z=\"1\"/></element>\
+            <element type=\"point\" label=\"B\"><show object=\"true\"/><coords x=\"3\" y=\"4\" z=\"1\"/></element>\
             <element type=\"text\" label=\"T\"/>\
             </construction></geogebra>";
         wb.load_bytes(xml.as_bytes(), "saved.dat").unwrap();
@@ -2263,8 +2263,18 @@ mod tests {
     #[test]
     fn a_saved_value_mismatch_is_named_first_in_the_file_notice() {
         let mut wb = Workbench::default();
-        let xml = include_bytes!("../../../../golden/ggb/saved/saved-doubletangent-001.xml");
-        wb.load_bytes(xml, "construction.xml").unwrap();
+        // P_{2} is the tangent duplicate of P_{1} at (3, 4); move its saved
+        // point away so that the reloaded value differs from it.
+        let xml = include_str!("../../../../golden/ggb/saved/saved-doubletangent-001.xml");
+        let saved = r#"<coords x="3" y="4" z="1"/>"#;
+        let at = xml.rfind(saved).unwrap();
+        let xml = format!(
+            "{}{}{}",
+            &xml[..at],
+            r#"<coords x="9" y="9" z="1"/>"#,
+            &xml[at + saved.len()..]
+        );
+        wb.load_bytes(xml.as_bytes(), "construction.xml").unwrap();
         assert!(wb
             .notice
             .as_deref()

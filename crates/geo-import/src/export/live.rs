@@ -206,9 +206,9 @@ impl Writer<'_> {
         }
         let circle = format!("Circle[{start}, {length}]");
         self.command("Point", &[&circle], &[endpoint])?;
-        self.element(endpoint, source)?;
+        self.element(endpoint, source, false)?;
         self.command("Segment", &[start, c.label(endpoint)], &[segment])?;
-        self.element(segment, source)?;
+        self.element(segment, source, false)?;
         Ok(true)
     }
 
