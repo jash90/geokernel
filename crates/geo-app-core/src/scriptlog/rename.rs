@@ -208,6 +208,16 @@ fn move_property(
         Property::Appearance { label, style } => {
             move_label(label, to);
             style.dynamic.channels.iter_mut().try_for_each(source)?;
+            for (tag, key) in super::NAMED_FILE_TAGS {
+                let attributes = style.file_tags.get_mut(*tag).into_iter().flatten();
+                for (_, value) in attributes.filter(|(name, _)| name == key) {
+                    *value = move_references(value, to)?;
+                }
+            }
+            if let Some(saved) = style.saved_animation.as_mut() {
+                source(&mut saved.step)?;
+                source(&mut saved.speed)?;
+            }
         }
         Property::DrawingStyle { label, .. }
         | Property::EquationForm { label, .. }
