@@ -93,8 +93,7 @@ if [ "$variant" = geokernel-giac ]; then
   cp "$here/source-offer.txt" "$root/SOURCE-OFFER.txt"
   git archive --format=tar.gz --prefix=geokernel-source/ HEAD > "$root/geokernel-source.tar.gz"
   gpl_sha=3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
-  curl --fail --silent --show-error --location --retry 2 \
-    https://www.gnu.org/licenses/gpl-3.0.txt -o "$root/GPL-3.0.txt"
+  cp "$here/GPL-3.0.txt" "$root/GPL-3.0.txt"
   verify "$gpl_sha" "$root/GPL-3.0.txt"
 fi
 
