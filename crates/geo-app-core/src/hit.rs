@@ -308,7 +308,11 @@ fn hit_with_work(
         | Value::Ray { .. }
         | Value::Circle { .. }) => boundary(primitive_meets_square(value, tr, p, t, reach)),
         Value::Vector { x, y } => {
-            let (x0, y0) = vector::start_with_work(c, id, &mut shape_work.left)?;
+            // the start point the window or the file gave it, else the kernel's
+            let (x0, y0) = match crate::start_point::vector(c, id) {
+                Some(start) => start?,
+                None => vector::start_with_work(c, id, &mut shape_work.left)?,
+            };
             boundary(segment_meets_square(
                 to_screen(x0, y0),
                 to_screen(x0 + x, y0 + y),
