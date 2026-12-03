@@ -89,13 +89,13 @@ fn every_tool_works_with_real_clicks() {
             Tool::Parabola => ("c", Kind::Conic, "Parabola(C, f)"),
             Tool::Conic5 => ("c", Kind::Conic, "Conic(A, B, C, D, E)"),
             Tool::Polyline => ("g", Kind::PolyLine, "PolyLine(A, B, C)"),
-            Tool::Area => ("areak", Kind::Number, "Area(k)"),
+            Tool::Area => ("a", Kind::Number, "Area(k)"),
             Tool::Slope => ("m", Kind::Number, "Slope(f)"),
             Tool::VectorFromPoint => ("v", Kind::Vector, "Vector(C, C')"),
             Tool::VectorPolygon => ("t1", Kind::Polygon, "Polygon(A, B, C)"),
             Tool::Locus => ("locus1", Kind::Locus, "Locus(Q, P)"),
             Tool::Angle => ("α", Kind::Angle, "Angle(A, C, B)"),
-            Tool::Distance => ("a", Kind::Number, "Distance(A, C)"),
+            Tool::Distance => ("distanceAC", Kind::Number, "Distance(A, C)"),
             Tool::ReflectLine => ("C'", Kind::Point, "Reflect(C, f)"),
             Tool::ReflectPoint => ("C'", Kind::Point, "Reflect(C, A)"),
             Tool::ReflectCircle => ("C'", Kind::Point, "Reflect(C, k)"),
@@ -632,7 +632,9 @@ fn area_measures_a_sector_but_ignores_an_arc() {
         let coordinate = 3.0 / 2.0_f64.sqrt();
         click(&mut h, world(coordinate, coordinate));
         let wb = &h.state().wb;
-        assert_eq!(wb.definition("areac"), expected);
+        // The area of a conic takes the next number label
+        // (`tool_area_sector_text`).
+        assert_eq!(wb.definition("a"), expected);
         assert_eq!(wb.undo_depth(), (usize::from(expected.is_some()), 0));
     }
 }
@@ -761,13 +763,23 @@ fn compasses_uses_circular_parts_for_their_radius() {
 }
 
 #[test]
-fn area_uses_the_conic_label_and_prefers_a_conic_over_polygon_fill() {
+fn area_names_a_conic_area_as_a_number_and_prefers_a_conic_over_polygon_fill() {
     let mut h = harness("O=(3,-2)\nN=(4,-2)\nc=Circle(O,N)\nA=(1,-0.5)\nB=(5,-0.5)\nC=(5,-3.5)\nD=(1,-3.5)\np=Polygon(A,B,C,D)");
     h.state_mut().select_tool(Tool::Area);
+    // The polygon's sides take the first letters: the areas get the next
+    // free number labels (`tool_area_circle_text`).
+    let areas = |h: &Harness<'_, App>| -> Vec<String> {
+        labels(h)
+            .into_iter()
+            .filter(|l| h.state().wb.definition(l) == Some("Area(c)"))
+            .collect()
+    };
     click(&mut h, world(3.0, -1.0));
-    assert_eq!(h.state().wb.definition("areac"), Some("Area(c)"));
+    assert_eq!(areas(&h), ["e"]);
+    assert_eq!(h.state().wb.definition("Pointc"), Some("PointIn(c)"));
     click(&mut h, world(2.0, -2.0));
-    assert_eq!(h.state().wb.definition("areac_1"), Some("Area(c)"));
+    assert_eq!(areas(&h), ["e", "f"]);
+    assert_eq!(h.state().wb.definition("Pointc_{1}"), Some("PointIn(c)"));
     click(&mut h, world(1.5, -2.0));
     let wb = &h.state().wb;
     let c = wb.construction();

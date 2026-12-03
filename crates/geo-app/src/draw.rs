@@ -1537,6 +1537,7 @@ fn paint_layer<'c>(
         // a slope triangle its size.
         let text = if c.kind(id) == Kind::Number
             && (c.has_slider_bounds(id) || slope::measured(c, id).is_some())
+            || geo_app_core::hit::is_slider(c, id)
         {
             text
         } else {

@@ -512,7 +512,12 @@ fn render_geometry(
                 }
                 let _ = writeln!(segments, r##"<polyline points="{pts}" fill="none"/>"##);
             }
-            Value::Number(_) if c.kind(id) == Kind::Angle => {
+            // a free angle with an interval is drawn as a slider below
+            Value::Number(_)
+                if c.kind(id) == Kind::Angle
+                    && !(matches!(c.def(id), crate::Def::Angle(_))
+                        && c.slider_interval(id).is_some()) =>
+            {
                 let Some(g) = c.angle_geometry(id) else {
                     continue;
                 };
@@ -563,7 +568,7 @@ fn render_geometry(
                     write_stroke(stroke, &mut segments, |x, y| (sx(x), sy(y)));
                 }
             }
-            Value::Number(value) if c.kind(id) == Kind::Number => {
+            Value::Number(value) if matches!(c.kind(id), Kind::Number | Kind::Angle) => {
                 if let Some(slider) = c.slider_geometry(id, (scale, scale), |(x, y)| (sx(x), sy(y)))
                 {
                     let (x1, y1) = slider.start;

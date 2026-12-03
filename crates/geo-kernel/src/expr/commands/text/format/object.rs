@@ -370,6 +370,9 @@ impl Format {
                 if expr::equation::implicit::is_image(c, id) {
                     return Some(String::new());
                 }
+                if let Some(text) = expr::equation::implicit::inversion_equation(c, id) {
+                    return Some(text);
+                }
                 #[cfg(feature = "giac")]
                 if let Some(text) = expr::equation::implicit::giac_equation(c, id) {
                     return Some(text.to_owned());

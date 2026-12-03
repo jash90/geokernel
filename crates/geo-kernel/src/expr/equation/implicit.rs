@@ -7,7 +7,7 @@ use crate::expr::{eval, parse, shift_children, Bin, Elem, Element, Lit, Node, Ra
 use crate::{Construction, Def, Error, Id, Kind, Value};
 
 mod transform;
-pub(crate) use transform::{exec as exec_transform, is_image};
+pub(crate) use transform::{exec as exec_transform, inversion_equation, is_image};
 
 /// Coefficients indexed by the power of x, then by the power of y.
 pub type Coefficients = Vec<Vec<f64>>;

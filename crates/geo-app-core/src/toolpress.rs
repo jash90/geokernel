@@ -83,7 +83,57 @@ fn area_vertex_names<'a>(labels: impl IntoIterator<Item = &'a str>) -> Option<St
     Some(subject)
 }
 
-fn polygon_area(c: &geo_kernel::Construction, polygon: Id, (x, y): (f64, f64)) -> Outcome {
+/// The area text of a polygon, or its perimeter text with the number
+/// `perimeterp` (`createPerimeterText`).
+/// The inversion of a ray through two named points inverts the points too
+/// (`GeoRay.createTransformedObject` for `AlgoJoinPointsRay`:
+/// `Transform.transformPoints` labels `A'` and `B'` before the arc).
+fn invert_ray_points(wb: &crate::workbench::Workbench, outcome: &mut Outcome) {
+    let Outcome::Run(lines) = outcome else {
+        return;
+    };
+    let c = wb.construction();
+    let Some((image, rhs)) = lines.last().and_then(|line| line.split_once(" = ")) else {
+        return;
+    };
+    let Some(("Reflect", args)) = geo_kernel::script::split_call(rhs) else {
+        return;
+    };
+    let [ray, circle] = args.as_slice() else {
+        return;
+    };
+    let (ray, circle) = (ray.trim(), circle.trim());
+    if c.id(ray).map(|id| c.kind(id)) != Some(Kind::Ray) {
+        return;
+    }
+    let Some(("Ray", points)) = wb.definition(ray).and_then(geo_kernel::script::split_call) else {
+        return;
+    };
+    let points: Vec<&str> = points.iter().map(|point| point.trim()).collect();
+    let is_point = |label: &str| c.id(label).is_some_and(|id| c.kind(id) == Kind::Point);
+    if points.len() != 2 || !points.iter().all(|point| is_point(point)) {
+        return;
+    }
+    let image = image.to_owned();
+    let mut images: Vec<String> = Vec::new();
+    let mut inverted = Vec::new();
+    for point in points {
+        let label = crate::labels::primed(point, Kind::Point, |l| {
+            c.id(l).is_some() || l == image || images.iter().any(|taken| taken == l)
+        });
+        inverted.push(format!("{label} = Reflect({point}, {circle})"));
+        images.push(label);
+    }
+    let at = lines.len() - 1;
+    lines.splice(at..at, inverted);
+}
+
+fn polygon_area(
+    c: &geo_kernel::Construction,
+    polygon: Id,
+    (x, y): (f64, f64),
+    perimeter: bool,
+) -> Outcome {
     use crate::describe::exact;
     use crate::text::tool_caption;
     use geo_kernel::algo::polygon::PolygonDef;
@@ -114,13 +164,36 @@ fn polygon_area(c: &geo_kernel::Construction, polygon: Id, (x, y): (f64, f64)) -
         return Outcome::Ignored;
     };
     let subject = if subject.is_empty() { label } else { &subject };
-    let caption = literal(&format!("{} {subject} = ", tool_caption(Tool::Area)));
-    let mut lines = vec![
+    // `PerimeterOfA` of the Polish menu
+    let word = if perimeter {
+        "Obwód"
+    } else {
+        tool_caption(Tool::Area)
+    };
+    let caption = literal(&format!("{word} {subject} = "));
+    let mut lines = Vec::with_capacity(8);
+    let value = if perimeter {
+        let stem = label.replace(['_', '{', '}'], "");
+        let Some(number) = (0..AREA_LABEL_CANDIDATES)
+            .map(|i| match i {
+                0 => format!("perimeter{stem}"),
+                i => format!("perimeter{stem}_{{{i}}}"),
+            })
+            .find(|name| c.id(name).is_none() && *name != text && *name != point)
+        else {
+            return Outcome::Ignored;
+        };
+        lines.push(format!("{number} = Perimeter({label})"));
+        number
+    } else {
+        format!("Text({label})")
+    };
+    lines.extend([
         format!("{point} = PointIn({label})"),
         format!("SetCoords({point}, {}, {})", exact(x), exact(y)),
         format!("SetVisibleInView({point}, 1, false)"),
-        format!("{text} = Text({caption} + Text({label}), {point})"),
-    ];
+        format!("{text} = Text({caption} + {value}, {point})"),
+    ]);
     let anchor_style = Appearance {
         auxiliary: Some(true),
         ..Appearance::default()
@@ -751,8 +824,19 @@ impl App {
             })
             .or(id);
         }
-        if let Some(polygon) = id.filter(|&id| tool == Tool::Area && c.kind(id) == Kind::Polygon) {
-            let outcome = polygon_area(c, polygon, t.screen_to_world(pos.0, pos.1));
+        if let Some(outcome) = id.filter(|_| self.tool.picks().is_empty()).and_then(|id| {
+            crate::tools::measure::single_pick(c, tool, id, t.screen_to_world(pos.0, pos.1))
+        }) {
+            self.apply_outcome(outcome.clone());
+            self.select_only(None);
+            return outcome;
+        }
+        if let Some(polygon) = id.filter(|&id| {
+            c.kind(id) == Kind::Polygon
+                && (tool == Tool::Area || tool == Tool::Distance && self.tool.picks().is_empty())
+        }) {
+            let at = t.screen_to_world(pos.0, pos.1);
+            let outcome = polygon_area(c, polygon, at, tool == Tool::Distance);
             self.apply_outcome(outcome.clone());
             if matches!(outcome, Outcome::Run(_)) {
                 self.select_only(None);
@@ -896,6 +980,12 @@ impl App {
                     lines[0] = format!("{{{}}} = {rhs}", names.join(", "));
                 }
             }
+        }
+        if tool == Tool::Distance {
+            crate::tools::measure::show_measured_names(c, &mut outcome);
+        }
+        if tool == Tool::ReflectCircle {
+            invert_ray_points(&self.wb, &mut outcome);
         }
         if let (Tool::Tangents | Tool::Intersect, Outcome::Run(lines)) = (tool, &mut outcome) {
             let kind = if tool == Tool::Tangents {
@@ -1823,7 +1913,7 @@ mod tests {
         let app = app("p = Polygon(Sequence((k, k^2), k, 1, 4097))", Tool::Area);
         let c = app.wb.construction();
         assert_eq!(
-            polygon_area(c, c.id("p").unwrap(), (1.0, 1.0)),
+            polygon_area(c, c.id("p").unwrap(), (1.0, 1.0), false),
             Outcome::Ignored
         );
     }
@@ -2015,6 +2105,7 @@ mod tests {
             width: 150.0,
             fixed: true,
             integer: true,
+            angle: false,
         };
         let outcome = {
             let c = app.wb.construction();

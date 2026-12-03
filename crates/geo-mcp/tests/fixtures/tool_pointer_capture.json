@@ -5716,6 +5716,1227 @@
       ]
     },
     {
+      "name": "tool_distance_two_points_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 5)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            4.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            4,
+            4.99
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 4.0, "y": 5.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 4.0, "y": 5.0, "on_path": false, "in_region": false }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 4.0, "y": 5.0, "on_path": false, "in_region": false },
+            "distanceAB": { "type": "number", "defined": true, "value": 5.0 },
+            "TextAB": { "type": "text", "defined": true, "text": "AB = 5" }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 5.0, "on_path": false, "in_region": false }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_point_line_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "A = (1, 3)",
+        "a: y = -2"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            2.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            6,
+            -2.01
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            6,
+            -2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0, "on_path": false, "in_region": false },
+        "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0, "on_path": false, "in_region": false },
+            "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 },
+            "distanceAa": { "type": "number", "defined": true, "value": 5.0 },
+            "TextAa": { "type": "text", "defined": true, "text": "Aa = 5" }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 3.0, "on_path": false, "in_region": false },
+          "a": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_circle_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            2.99
+          ]
+        }
+      ],
+      "initial": {
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "circumferencek": { "type": "number", "defined": true, "value": 6.283185307179586 },
+            "Textk": { "type": "text", "defined": true, "text": "Circumference of k = 6.28" },
+            "Pointk": { "type": "point", "defined": true, "x": -4.0, "y": 2.99, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_arc_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "d = CircularArc((0, 0), (2, 0), (0, 2))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.42, 1.41]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [1.42, 1.41]
+        }
+      ],
+      "initial": {
+        "d": {
+          "type": "arc",
+          "defined": true,
+          "value": 3.141592653589793,
+          "conic_type": "circle",
+          "orientation": "positive",
+          "start": 0.0,
+          "end": 1.5707963267948966,
+          "arc_length": 3.141592653589793,
+          "area": 1.1415926535897931,
+          "midpoint": [0.0, 0.0],
+          "half_axes": [2.0, 2.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "d": {
+              "type": "arc",
+              "defined": true,
+              "value": 3.141592653589793,
+              "conic_type": "circle",
+              "orientation": "positive",
+              "start": 0.0,
+              "end": 1.5707963267948966,
+              "arc_length": 3.141592653589793,
+              "area": 1.1415926535897931,
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 2.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "number", "defined": true, "value": 3.141592653589793 },
+            "Textd": { "type": "text", "defined": true, "text": "Arc Length of d = π" },
+            "Pointd": { "type": "point", "defined": true, "x": 1.4192019233141102, "y": 1.4092075435724614, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "d": {
+            "type": "arc",
+            "defined": true,
+            "value": 3.141592653589793,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 3.141592653589793,
+            "area": 1.1415926535897931,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_polygon_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (3, 1)",
+        "C = (2, 3)",
+        "p = Polygon(A, B, C)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "b": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "b": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "perimeterp": { "type": "number", "defined": true, "value": 6.47213595499958 },
+            "Textp": { "type": "text", "defined": true, "text": "Perimeter of  ABC = 6.47" },
+            "Pointp": { "type": "point", "defined": true, "x": 2.0, "y": 1.59, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "a": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "b": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_inline_polygon_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "p = Polygon((1, 1), (3, 1), (2, 3))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.59
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.59
+          ]
+        }
+      ],
+      "initial": {
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 },
+            "perimeterp": { "type": "number", "defined": true, "value": 6.47213595499958 },
+            "Textp": { "type": "text", "defined": true, "text": "Perimeter of p = 6.47" },
+            "Pointp": { "type": "point", "defined": true, "x": 2.0, "y": 1.59, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 3.0]
+            ],
+            "area": 2.0,
+            "signed_area": 2.0
+          },
+          "f": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+          "g": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+          "h": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_distance_polyline_text",
+      "tool_mode": 38,
+      "initial_script": [
+        "l = PolyLine((-6, -5), (-4, -3), (-2, -5))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [-5.5, -4.51]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [-5.5, -4.51]
+        }
+      ],
+      "initial": {
+        "l": {
+          "type": "polyline",
+          "defined": true,
+          "vertices": [
+            [-6.0, -5.0],
+            [-4.0, -3.0],
+            [-2.0, -5.0]
+          ],
+          "length": 5.656854249492381
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "l": {
+              "type": "polyline",
+              "defined": true,
+              "vertices": [
+                [-6.0, -5.0],
+                [-4.0, -3.0],
+                [-2.0, -5.0]
+              ],
+              "length": 5.656854249492381
+            },
+            "Textl": { "type": "text", "defined": true, "text": "Perimeter of l = 5.66" },
+            "Pointl": { "type": "point", "defined": true, "x": -5.505, "y": -4.505, "on_path": true, "in_region": false }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "l": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [-6.0, -5.0],
+              [-4.0, -3.0],
+              [-2.0, -5.0]
+            ],
+            "length": 5.656854249492381
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_area_circle_text",
+      "tool_mode": 49,
+      "initial_script": [
+        "k = Circle((-4, 2), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            -4,
+            2.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            -4,
+            2.99
+          ]
+        }
+      ],
+      "initial": {
+        "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 },
+            "a": { "type": "number", "defined": true, "value": 3.141592653589793 },
+            "Textk": { "type": "text", "defined": true, "text": "Area of k = π" },
+            "Pointk": { "type": "point", "defined": true, "x": -4.0, "y": 2.99, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "k": { "type": "circle", "defined": true, "cx": -4.0, "cy": 2.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_area_ellipse_text",
+      "tool_mode": 49,
+      "initial_script": [
+        "e: (x - 3)^2 / 4 + (y - 1)^2 = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "e": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+          "midpoint": [3.0, 1.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "e": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+              "midpoint": [3.0, 1.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "number", "defined": true, "value": 6.283185307179586 },
+            "Texte": { "type": "text", "defined": true, "text": "Area of e = 6.28" },
+            "Pointe": { "type": "point", "defined": true, "x": 4.999900037476892, "y": 0.9900019989507288, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [0.25, 1.0, 2.25, 0.0, -0.75, -1.0],
+            "midpoint": [3.0, 1.0],
+            "half_axes": [2.0, 1.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_area_sector_text",
+      "tool_mode": 49,
+      "initial_script": [
+        "s = CircularSector((0, 0), (2, 0), (0, 2))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.42, 1.41]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [1.42, 1.41]
+        }
+      ],
+      "initial": {
+        "s": {
+          "type": "sector",
+          "defined": true,
+          "value": 3.141592653589793,
+          "conic_type": "circle",
+          "orientation": "positive",
+          "start": 0.0,
+          "end": 1.5707963267948966,
+          "arc_length": 3.141592653589793,
+          "area": 3.141592653589793,
+          "midpoint": [0.0, 0.0],
+          "half_axes": [2.0, 2.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "s": {
+              "type": "sector",
+              "defined": true,
+              "value": 3.141592653589793,
+              "conic_type": "circle",
+              "orientation": "positive",
+              "start": 0.0,
+              "end": 1.5707963267948966,
+              "arc_length": 3.141592653589793,
+              "area": 3.141592653589793,
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 2.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            },
+            "a": { "type": "number", "defined": true, "value": 3.141592653589793 },
+            "Texts": { "type": "text", "defined": true, "text": "Area of s = π" },
+            "Points": { "type": "point", "defined": true, "x": 1.4192019233141102, "y": 1.4092075435724614, "on_path": false, "in_region": true }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "s": {
+            "type": "sector",
+            "defined": true,
+            "value": 3.141592653589793,
+            "conic_type": "circle",
+            "orientation": "positive",
+            "start": 0.0,
+            "end": 1.5707963267948966,
+            "arc_length": 3.141592653589793,
+            "area": 3.141592653589793,
+            "midpoint": [0.0, 0.0],
+            "half_axes": [2.0, 2.0],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tool_slope_line_value_label",
+      "tool_mode": 50,
+      "initial_script": [
+        "a: y = 0.5x + 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2,
+            1.99
+          ]
+        }
+      ],
+      "initial": {
+        "a": { "type": "line", "defined": true, "a": -0.5, "b": 1.0, "c": -1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "a": { "type": "line", "defined": true, "a": -0.5, "b": 1.0, "c": -1.0 },
+            "m": { "type": "number", "defined": true, "value": 0.5 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "a": { "type": "line", "defined": true, "a": -0.5, "b": 1.0, "c": -1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_slope_function_value_label",
+      "tool_mode": 50,
+      "initial_script": [
+        "f(x) = x^2",
+        "m = 3"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            1,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            1,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "f": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 64.0],
+            [-4.0, 16.0],
+            [-2.0, 4.0],
+            [-1.0, 1.0],
+            [-0.5, 0.25],
+            [0.0, 0.0],
+            [0.5, 0.25],
+            [1.0, 1.0],
+            [2.0, 4.0],
+            [4.0, 16.0],
+            [8.0, 64.0]
+          ]
+        },
+        "m": { "type": "number", "defined": true, "value": 3.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "f": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 64.0],
+                [-4.0, 16.0],
+                [-2.0, 4.0],
+                [-1.0, 1.0],
+                [-0.5, 0.25],
+                [0.0, 0.0],
+                [0.5, 0.25],
+                [1.0, 1.0],
+                [2.0, 4.0],
+                [4.0, 16.0],
+                [8.0, 64.0]
+              ]
+            },
+            "m": { "type": "number", "defined": true, "value": 3.0 },
+            "m_1": { "type": "number", "defined": true, "value": 0.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "m": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_ray_named_points",
+      "tool_mode": 54,
+      "initial_script": [
+        "A = (1, 0)",
+        "B = (2, 1)",
+        "r = Ray(A, B)",
+        "k = Circle((0, 0), 2)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            3,
+            1.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            3,
+            1.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            1.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            1.99
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0, "on_path": false, "in_region": false },
+        "r": { "type": "ray", "defined": true, "x": 1.0, "y": 0.0, "a": -1.0, "b": 1.0, "c": 1.0 },
+        "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0, "on_path": false, "in_region": false },
+            "r": { "type": "ray", "defined": true, "x": 1.0, "y": 0.0, "a": -1.0, "b": 1.0, "c": 1.0 },
+            "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0, "on_path": false, "in_region": false },
+            "r": { "type": "ray", "defined": true, "x": 1.0, "y": 0.0, "a": -1.0, "b": 1.0, "c": 1.0 },
+            "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+            "A'": { "type": "point", "defined": true, "x": 4.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B'": { "type": "point", "defined": true, "x": 1.6, "y": 0.8, "on_path": false, "in_region": false },
+            "r'": {
+              "type": "arc",
+              "defined": true,
+              "value": 4.442882938158366,
+              "conic_type": "circle",
+              "orientation": "positive",
+              "start": 0.7853981633974483,
+              "end": 2.356194490192345,
+              "arc_length": 4.442882938158366,
+              "area": 2.283185307179586,
+              "midpoint": [2.0, -1.9999999999999998],
+              "half_axes": [2.82842712474619, 2.82842712474619],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0, "on_path": false, "in_region": false },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 1.0, "on_path": false, "in_region": false },
+          "r": { "type": "ray", "defined": true, "x": 1.0, "y": 0.0, "a": -1.0, "b": 1.0, "c": 1.0 },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_implicit_quartic",
+      "tool_mode": 54,
+      "initial_script": [
+        "i: x^4 + y^4 = 16",
+        "k = Circle((0, 0), 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [1.68, 1.67]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [1.68, 1.67]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            0.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            0.99
+          ]
+        }
+      ],
+      "initial": {
+        "i": {
+          "type": "implicit",
+          "defined": true,
+          "coefficients": [
+            [-16.0, 0.0, 0.0, 0.0, 1.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 0.0, 0.0]
+          ],
+          "equation": "x^(4) + y^(4) = 16",
+          "input_form": true
+        },
+        "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [-16.0, 0.0, 0.0, 0.0, 1.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0, 0.0]
+              ],
+              "equation": "x^(4) + y^(4) = 16",
+              "input_form": true
+            },
+            "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [-16.0, 0.0, 0.0, 0.0, 1.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0, 0.0]
+              ],
+              "equation": "x^(4) + y^(4) = 16",
+              "input_form": true
+            },
+            "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 },
+            "i'": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -16.0],
+                [0.0],
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -64.0],
+                [0.0],
+                [1.0, 0.0, 0.0, 0.0, -96.0],
+                [0.0],
+                [0.0, 0.0, -64.0],
+                [0.0],
+                [-16.0]
+              ],
+              "equation": "y^(4) + (-16 * y^(8)) + (-64 * (y^(6) * x^(2))) + x^(4) + (-96 * (y^(4) * x^(4))) + (-64 * (y^(2) * x^(6))) + (-16 * x^(8)) = 0",
+              "input_form": true
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "i": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-16.0, 0.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + y^(4) = 16",
+            "input_form": true
+          },
+          "k": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 1.0 }
+        }
+      ]
+    },
+    {
+      "name": "tool_invert_implicit_cubic_off_centre",
+      "tool_mode": 54,
+      "initial_script": [
+        "i: x^3 - 3x + 1 = y^2",
+        "k = Circle((5, 5), 2)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            0.99
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            0.99
+          ]
+        },
+        {
+          "t": 200,
+          "type": "mouse_down",
+          "pos": [
+            5,
+            6.99
+          ]
+        },
+        {
+          "t": 260,
+          "type": "mouse_up",
+          "pos": [
+            5,
+            6.99
+          ]
+        }
+      ],
+      "initial": {
+        "i": {
+          "type": "implicit",
+          "defined": true,
+          "coefficients": [
+            [1.0, 0.0, -1.0],
+            [-3.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0]
+          ],
+          "equation": "x^(3) - (3 * x) + 1 = y^(2)",
+          "input_form": true
+        },
+        "k": { "type": "circle", "defined": true, "cx": 5.0, "cy": 5.0, "r": 2.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [1.0, 0.0, -1.0],
+                [-3.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0]
+              ],
+              "equation": "x^(3) - (3 * x) + 1 = y^(2)",
+              "input_form": true
+            },
+            "k": { "type": "circle", "defined": true, "cx": 5.0, "cy": 5.0, "r": 2.0 }
+          }
+        },
+        {
+          "t": 260,
+          "objects": {
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [1.0, 0.0, -1.0],
+                [-3.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0]
+              ],
+              "equation": "x^(3) - (3 * x) + 1 = y^(2)",
+              "input_form": true
+            },
+            "k": { "type": "circle", "defined": true, "cx": 5.0, "cy": 5.0, "r": 2.0 },
+            "i'": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [7922000.0, -5358000.0, 1730200.0, -326880.0, 38244.0, -2620.0, 86.0],
+                [-4661200.0, 2106400.0, -443840.0, 46640.0, -2292.0],
+                [1439640.0, -443840.0, 70184.0, -5240.0, 258.0],
+                [-266336.0, 46640.0, -4584.0],
+                [31940.0, -2620.0, 258.0],
+                [-2292.0],
+                [86.0]
+              ],
+              "equation": "7922000 + (-5358000 * y) + (1730200 * y^(2)) + (-326880 * y^(3)) + (38244 * y^(4)) + (-2620 * y^(5)) + (86 * y^(6)) + (-4661200 * x) + (2106400 * (y * x)) + (-443840 * (y^(2) * x)) + (46640 * (y^(3) * x)) + (-2292 * (y^(4) * x)) + (1439640 * x^(2)) + (-443840 * (y * x^(2))) + (70184 * (y^(2) * x^(2))) + (-5240 * (y^(3) * x^(2))) + (258 * (y^(4) * x^(2))) + (-266336 * x^(3)) + (46640 * (y * x^(3))) + (-4584 * (y^(2) * x^(3))) + (31940 * x^(4)) + (-2620 * (y * x^(4))) + (258 * (y^(2) * x^(4))) + (-2292 * x^(5)) + (86 * x^(6)) = 0",
+              "input_form": true
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "undo": [
+        {
+          "i": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [1.0, 0.0, -1.0],
+              [-3.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) - (3 * x) + 1 = y^(2)",
+            "input_form": true
+          },
+          "k": { "type": "circle", "defined": true, "cx": 5.0, "cy": 5.0, "r": 2.0 }
+        }
+      ]
+    },
+    {
       "name": "tool_circle_radius_by_drag",
       "tool_mode": 34,
       "initial_script": [

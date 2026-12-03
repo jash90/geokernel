@@ -130,6 +130,8 @@ impl<'a> Writer<'a> {
                 }),
                 (None, None) => numeric.clone(),
             },
+            // a free angle with an interval is a slider too
+            Def::Angle(_) => numeric.clone(),
             _ => [None, None],
         };
         for end in 0..2 {

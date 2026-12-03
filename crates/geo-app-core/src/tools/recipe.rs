@@ -41,10 +41,9 @@ fn tangent_curve(k: Option<Kind>) -> bool {
 
 /// What the inversion takes (`mirrorAtCircle`: the transformable objects
 /// but images), as far as the kernel inverts it: no vector, whose image
-/// the reference leaves undefined and whose command it rejects, and no
-/// implicit curve, which the kernel does not invert.
+/// the reference leaves undefined and whose command it rejects.
 fn invertible(k: Option<Kind>) -> bool {
-    !matches!(k, Some(Kind::Image | Kind::Vector | Kind::ImplicitCurve)) && transformable(k)
+    !matches!(k, Some(Kind::Image | Kind::Vector)) && transformable(k)
 }
 
 /// What the reflections, rotations, dilations and translations accept
@@ -745,6 +744,27 @@ pub(super) fn build(
             (format!("InteriorAngles({})", a(0)), Name::Greek)
         }
         Tool::Angle => (format!("Angle({})", args.join(", ")), Name::Greek),
+        // Two points, or a point and a line, make a text
+        // (`createDistanceText`).
+        Tool::Distance
+            if kinds.len() == 2
+                && kinds.contains(&Kind::Point)
+                && kinds
+                    .iter()
+                    .all(|&k| k == Kind::Point || line_like(Some(k)) || k == Kind::Ray) =>
+        {
+            let (point, other) = if kinds[0] == Kind::Point {
+                (a(0), a(1))
+            } else {
+                (a(1), a(0))
+            };
+            let is_point = kinds == [Kind::Point, Kind::Point];
+            match super::measure::distance_text(point, other, is_point, &|l| taken(l, &allocated)) {
+                Some(text) => lines.extend(text),
+                None => lines.clear(),
+            }
+            return lines;
+        }
         Tool::Distance => match kinds.as_slice() {
             [Kind::Segment] => (format!("Length({})", a(0)), Name::Fresh(Kind::Number)),
             [Kind::Circle] => (
@@ -822,6 +842,10 @@ pub(super) fn build(
         }),
     };
     lines.push(format!("{label} = {rhs}"));
+    if tool == Tool::Slope {
+        // `createSlopeText` shows the slope's value
+        lines.push(super::measure::label_mode(&label, 1));
+    }
     lines
 }
 

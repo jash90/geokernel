@@ -216,7 +216,9 @@ fn distance_of_two_lines_and_perimeter_of_a_polygon() {
         SCENE,
         Tool::Distance,
         &["p"],
-        "c",
+        // `createPerimeterText` names the number after the polygon
+        // (`tool_distance_inline_polygon_text`).
+        "perimeterp",
         Kind::Number,
         "Perimeter(p)",
     );

@@ -382,7 +382,8 @@ pub(crate) fn convert_tool(
             }
         }
         let canvas_property = match c.kernel.def(id) {
-            Def::Number(_) if el.slider.is_some() => {
+            // a free angle with an interval is a slider too
+            Def::Number(_) | Def::Angle(_) if el.slider.is_some() => {
                 if let Some(mode) = saved_style.label_mode {
                     let property = Property::SliderLabel {
                         label: el.label.clone(),

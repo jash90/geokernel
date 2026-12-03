@@ -611,7 +611,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 }
                 if !modifiers_pan {
                     let c = app.wb.construction();
-                    if c.kind(id) == Kind::Number {
+                    if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
                         app.press_slider = Drag::slider(c, id, &pt, local, &press_reach);
                     } else if c.checkbox_style(id).fixed && c.checkbox_position(id).is_some() {
                         fixed_checkbox = Some(id);
@@ -762,7 +762,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 Drag::text(c, id, (sx, sy), press)
             } else if c.kind(id) == Kind::Boolean {
                 Drag::checkbox(c, id, (sx, sy))
-            } else if c.kind(id) == Kind::Number {
+            } else if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
                 Drag::slider(c, id, &pt, (sx, sy), &press_reach)
             } else {
                 Drag::begin(c, id, press)
@@ -1057,6 +1057,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         Default::default()
                     };
                     app.slider_integer = false;
+                    app.slider_angle = false;
                     app.slider_width = "200".into();
                     app.slider_fixed = false;
                     app.tool.begin_control(local);
@@ -1202,9 +1203,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             let c = app.wb.construction();
             if c.checkbox_position(id).is_some() {
                 Some(egui::CursorIcon::PointingHand)
-            } else if interact::movable(c, id)
-                || (c.kind(id) == Kind::Number && c.slider_interval(id).is_some())
-            {
+            } else if interact::movable(c, id) || hit::is_slider(c, id) {
                 Some(egui::CursorIcon::Grab)
             } else {
                 None
