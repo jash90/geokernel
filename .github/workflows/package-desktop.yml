@@ -20,7 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Giac 70507's macOS arm64 binary violates the Apple ARM64 ABI.
+        # Test archives only. The release workflow ships the macOS arm64 GPL
+        # package with the rebuilt Giac library (docs/release.md).
         os: [ubuntu-latest, windows-latest, macos-15-intel]
         variant: >-
           ${{ fromJSON(inputs.giac_source_url != '' &&
@@ -52,7 +53,7 @@ jobs:
           GIAC_SOURCE_SHA256: ${{ inputs.giac_source_sha256 }}
         run: |
           tools/giac/fetch-source.sh
-          echo '::error::GPL distribution awaits verified corresponding source for the bundled GMP and MPFR builds.'
+          echo '::error::GPL packages come from the Release packages workflow, which ships the GMP/MPFR source bundle.'
           exit 1
       - name: Build
         env:

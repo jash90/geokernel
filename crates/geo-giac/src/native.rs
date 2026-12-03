@@ -64,12 +64,14 @@ pub(crate) const LIBRARY_NAME: Option<&str> =
 
 /// SHA-256 of the Giac 70507 library for this platform, as extracted from
 /// the reference's release (`tools/giac/fetch.sh` pins the same values).
+/// macOS arm64 pins the library rebuilt by `tools/giac/build-arm64.sh`: the
+/// publisher's build uses the reserved `x18` register (docs/cas-giac.md).
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 pub(crate) const PINNED: Option<&str> =
     Some("d4c7f38357f06cc6a364d551ac3c375568b703c3abc4da76674e9642ce0316ec");
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub(crate) const PINNED: Option<&str> =
-    Some("a2ed7741e02e8569c9cc9354c9818d883e3d3175de8389c557930f13bd48c498");
+    Some("6a67d4fef5d15d029c1b2011c94fd113293b85510ce1d747f4bdedc16047ecfa");
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
 pub(crate) const PINNED: Option<&str> =
     Some("b9abc2abb81c3dbc8397754e716483a61ace680106b15ccb66e19507fca10939");

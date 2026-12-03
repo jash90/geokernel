@@ -25,7 +25,7 @@ LIBRARIES = {
     ("linux", "x86_64"): "libjavagiac64.so",
 }
 SOURCE_FILES = ("giac-70507-source.archive", "giac-dependency-source.tar.gz", "GPL-3.0.txt")
-# The opt-in macOS arm64 library is rebuilt by tools/giac/build-arm64.sh from these sources.
+# The macOS arm64 library is rebuilt by tools/giac/build-arm64.sh from these sources.
 ARM64_SOURCE_FILES = ("giac-70507-source.archive", "gmp-6.2.1.tar.xz", "mpfr-4.1.0.tar.xz",
                       "build-arm64.sh", "GPL-3.0.txt")
 ARM64_DEPENDENCIES = {
@@ -230,7 +230,7 @@ def loader_pin(target_arch):
 
 
 def arm64_gate():
-    """Accept the opt-in rebuilt macOS arm64 library only when the loader pins it."""
+    """Accept the rebuilt macOS arm64 library only when the loader pins it."""
     url = os.getenv("GIAC_MACOS_ARM64_URL", "")
     digest = os.getenv("GIAC_MACOS_ARM64_SHA256", "")
     if not url.startswith("https://") or not re.fullmatch(r"[0-9a-f]{64}", digest):

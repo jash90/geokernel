@@ -4,12 +4,18 @@
 #
 #   export GEO_GIAC_LIBRARY="$(tools/giac/fetch.sh)"
 #
+# On Apple Silicon it fetches the library rebuilt by build-arm64.sh from the
+# geokernel release asset instead: the publisher's arm64 build uses the
+# reserved x18 register (docs/cas-giac.md). A copy placed at the printed path
+# with the pinned hash is used without a download.
+#
 # Giac is GPL software; see docs/cas-giac.md and NOTICE before redistributing.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 version=70507
 release=https://repo.geogebra.net/releases/fr/ujf-grenoble/javagiac
+asset=
 
 case "$(uname -s):$(uname -m)" in
   Linux:x86_64)
@@ -19,10 +25,10 @@ case "$(uname -s):$(uname -m)" in
     member_sha=d4c7f38357f06cc6a364d551ac3c375568b703c3abc4da76674e9642ce0316ec
     ;;
   Darwin:arm64)
-    classifier=macosx-universal
+    classifier=macos-arm64-rebuilt
     member=libjavagiac-arm64.jnilib
-    sha=610da91a710e94c7cc9c1c3f21f0dc8ccd88faca692fbbcb04da82719e0816bf
-    member_sha=a2ed7741e02e8569c9cc9354c9818d883e3d3175de8389c557930f13bd48c498
+    asset="${GIAC_MACOS_ARM64_URL:-https://github.com/jash90/geokernel/releases/download/giac-70507-r1/libjavagiac-arm64.jnilib}"
+    member_sha=6a67d4fef5d15d029c1b2011c94fd113293b85510ce1d747f4bdedc16047ecfa
     ;;
   Darwin:x86_64)
     classifier=macosx-universal
@@ -58,9 +64,14 @@ if [ ! -f "$dir/$member" ] \
   || ! verify "$member_sha" "$dir/$member"; then
   tmp="$(mktemp -d "$dir/.download.XXXXXX")"
   trap 'rm -rf "$tmp"' EXIT
-  curl --fail --silent --show-error --location --retry 2 "$release/$version/$name" -o "$tmp/$name"
-  verify "$sha" "$tmp/$name"
-  unzip -p "$tmp/$name" "$member" > "$tmp/$member"
+  if [ -n "${asset:-}" ]; then
+    curl --fail --silent --show-error --location --retry 2 \
+      --proto '=https' --proto-redir '=https' -o "$tmp/$member" -- "$asset"
+  else
+    curl --fail --silent --show-error --location --retry 2 "$release/$version/$name" -o "$tmp/$name"
+    verify "$sha" "$tmp/$name"
+    unzip -p "$tmp/$name" "$member" > "$tmp/$member"
+  fi
   verify "$member_sha" "$tmp/$member"
   mv -f "$tmp/$member" "$dir/$member"
 fi

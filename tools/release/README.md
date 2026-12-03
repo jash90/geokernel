@@ -17,10 +17,10 @@ commit. Pushing a tag does not trigger the workflow.
 | libfuse source for AppImage runtime | `3.15.0` publisher archive and SHA-256 in [packaging_release.py](packaging_release.py) |
 | Inno Setup | `6.5.4` installer and SHA-256 in [packaging_release.py](packaging_release.py) |
 | javagiac native JAR and member | `70507`, with separate SHA-256 values per platform and archive member in [fetch.sh](../giac/fetch.sh) |
-| Giac publisher source | HTTPS dispatch input or repository variable with the SHA-256 hardcoded in [fetch-source.sh](../giac/fetch-source.sh) |
-| GMP/MPFR source for Giac | Owner-reviewed HTTPS bundle and SHA-256 in the repository variables consumed by [release.yml](../../.github/workflows/release.yml) |
-| GMP 6.2.1 and MPFR 4.1.0 for the opt-in Apple Silicon Giac | GNU release archives and SHA-256 in [packaging_release.py](packaging_release.py) and [build-arm64.sh](../giac/build-arm64.sh) |
-| Opt-in rebuilt Apple Silicon Giac library | HTTPS dispatch input or repository variable; its SHA-256 must equal the loader pin in [native.rs](../../crates/geo-giac/src/native.rs) |
+| Giac publisher source | Pinned codeload URL in [release.yml](../../.github/workflows/release.yml) (a dispatch input or repository variable overrides it), SHA-256 hardcoded in [fetch-source.sh](../giac/fetch-source.sh) |
+| GMP/MPFR source for Giac | `giac-70507-r1` release asset built by [dependency-bundle.py](../giac/dependency-bundle.py) from signed GNU archives; its SHA-256 is pinned there and in [release.yml](../../.github/workflows/release.yml) |
+| GMP 6.2.1 and MPFR 4.1.0 for the Apple Silicon Giac | GNU release archives and SHA-256 in [packaging_release.py](packaging_release.py) and [build-arm64.sh](../giac/build-arm64.sh) |
+| Rebuilt Apple Silicon Giac library | `giac-70507-r1` release asset (a dispatch input or repository variable overrides it); its SHA-256 must equal the loader pin in [native.rs](../../crates/geo-giac/src/native.rs) |
 | GPL 3.0 licence text for Giac | GNU-published text and SHA-256 in [packaging_release.py](packaging_release.py) |
 | GitHub Actions checkout, upload-artifact and download-artifact | Full action commit hashes in [release.yml](../../.github/workflows/release.yml) |
 | Package transfer between jobs | Artifacts from the current workflow run. The collection and publish jobs recheck `SHA256SUMS` before upload. |
