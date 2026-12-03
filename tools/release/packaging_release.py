@@ -39,7 +39,9 @@ PUBLISHER_ARM64_SHA256 = "a2ed7741e02e8569c9cc9354c9818d883e3d3175de8389c557930f
 LOADER_PINS = REPO / "crates/geo-giac/src/native.rs"
 # Windows finds a bare "bash" in System32 (WSL) before PATH; use the one on PATH.
 BASH = shutil.which("bash") or "bash"
-GPL_TEXT = ("https://www.gnu.org/licenses/gpl-3.0.txt",
+# The GPL text published at https://www.gnu.org/licenses/gpl-3.0.txt, kept in the
+# repository so a release does not depend on that server being reachable.
+GPL_TEXT = (REPO / "tools" / "giac" / "GPL-3.0.txt",
             "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986")
 
 
@@ -85,6 +87,15 @@ def write_checksums(directory):
     if not files:
         raise ValueError("no assets available for checksums")
     sums.write_bytes("".join(f"{sha256(path)}  {path.name}\n" for path in files).encode("ascii"))
+
+
+def copy_gpl_text(dest):
+    """Copy the pinned GPL text from the repository and check its digest."""
+    source, digest = GPL_TEXT
+    if sha256(source) != digest:
+        raise ValueError(f"{source.relative_to(REPO)} does not match the pinned GPL-3.0 text")
+    shutil.copyfile(source, dest)
+    return dest
 
 
 def download(url, digest, dest):
@@ -267,7 +278,7 @@ def source_gate(directory):
 
 def fetch_gpl(directory):
     source_gate(directory)
-    download(*GPL_TEXT, directory / SOURCE_FILES[2])
+    copy_gpl_text(directory / SOURCE_FILES[2])
     return Path(run(BASH, "tools/giac/fetch.sh", cwd=REPO, capture_output=True, text=True).stdout.strip())
 
 
@@ -278,7 +289,7 @@ def fetch_gpl_arm64(directory, work):
     for name, (source_url, source_digest) in ARM64_DEPENDENCIES.items():
         download(source_url, source_digest, directory / name)
     shutil.copyfile(GIAC / "build-arm64.sh", directory / "build-arm64.sh")
-    download(*GPL_TEXT, directory / "GPL-3.0.txt")
+    copy_gpl_text(directory / "GPL-3.0.txt")
     library = work / "giac"
     library.mkdir()
     return download(url, digest, library / LIBRARIES[("macos", "arm64")])
