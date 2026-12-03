@@ -1,0 +1,123 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kindimport-angle-001",
+      "group": "kindimport",
+      "script": [
+        "α = 30°",
+        "β = 2α",
+        "γ = α + 15°"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "α", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "α": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "β": { "type": "angle", "defined": true, "value": 1.0471975511965979 },
+          "γ": { "type": "angle", "defined": true, "value": 0.7853981633974484 }
+        },
+        {
+          "α": { "type": "angle", "defined": true, "value": 1.0 },
+          "β": { "type": "angle", "defined": true, "value": 2.0 },
+          "γ": { "type": "angle", "defined": true, "value": 1.2617993877991496 }
+        }
+      ]
+    },
+    {
+      "id": "kindimport-angle-002",
+      "group": "kindimport",
+      "script": [
+        "A = (2, 0)",
+        "B = (0, 0)",
+        "C = (1, 2)",
+        "α = Angle(A, B, C)",
+        "β = Angle(C, B, A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "C", "x": -1.0, "y": 2.0 },
+        { "action": "move", "label": "C", "x": 1.0, "y": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "α": { "type": "angle", "defined": true, "value": 1.1071487177940904 },
+          "β": { "type": "angle", "defined": true, "value": 5.176036589385496 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+          "α": { "type": "angle", "defined": true, "value": 2.0344439357957027 },
+          "β": { "type": "angle", "defined": true, "value": 4.2487413713838835 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 1.0, "y": -2.0 },
+          "α": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "β": { "type": "angle", "defined": true, "value": 1.1071487177940904 }
+        }
+      ]
+    },
+    {
+      "id": "kindimport-angle-003",
+      "group": "kindimport",
+      "script": [
+        "u = Vector((1, 0))",
+        "v = Vector((1, 1))",
+        "α = Angle(u, v)",
+        "g: y = x",
+        "h: y = -x + 1",
+        "β = Angle(g, h)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "u": { "type": "vector", "defined": true, "x": 1.0, "y": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 1.0 },
+          "α": { "type": "angle", "defined": true, "value": 0.7853981633974483 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": 1.0, "b": 1.0, "c": -1.0 },
+          "β": { "type": "angle", "defined": true, "value": 4.71238898038469 }
+        }
+      ]
+    },
+    {
+      "id": "kindimport-angle-004",
+      "group": "kindimport",
+      "script": [
+        "A = (3, 0)",
+        "B = (0, 0)",
+        "α = Angle(A, B, 40°)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A'": { "type": "point", "defined": true, "x": 2.298133329356934, "y": 1.9283628290596178 },
+          "α": { "type": "angle", "defined": true, "value": 0.6981317007977319 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "A'": { "type": "point", "defined": true, "x": 0.12325683343243876, "y": 1.4088320528055172 },
+          "α": { "type": "angle", "defined": true, "value": 0.6981317007977319 }
+        }
+      ]
+    }
+  ]
+}

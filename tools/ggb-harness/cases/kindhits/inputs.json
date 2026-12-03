@@ -286,6 +286,231 @@
    ],
    "target": "f",
    "note": "graph"
+  },
+  {
+   "id": "kindhits-function-003",
+   "topic": "function",
+   "script": [
+    "f(x) = x^2 < 1"
+   ],
+   "target": "f",
+   "note": "bounded strip"
+  },
+  {
+   "id": "kindhits-function-004",
+   "topic": "function",
+   "script": [
+    "f(x) = x < -1 || x > 1"
+   ],
+   "target": "f",
+   "note": "two half planes"
+  },
+  {
+   "id": "kindhits-function-005",
+   "topic": "function",
+   "script": [
+    "f(x) = x > -1 && x <= 2"
+   ],
+   "target": "f",
+   "note": "conjunction with a non-strict border"
+  },
+  {
+   "id": "kindhits-function-006",
+   "topic": "function",
+   "script": [
+    "f(x) = sin(2x) > 0"
+   ],
+   "target": "f",
+   "note": "periodic strips"
+  },
+  {
+   "id": "kindhits-function-007",
+   "topic": "function",
+   "script": [
+    "f(y) = y > 1"
+   ],
+   "target": "f",
+   "note": "inequality in y"
+  },
+  {
+   "id": "kindhits-function-008",
+   "topic": "function",
+   "script": [
+    "f(x) = x^2 < -1"
+   ],
+   "target": "f",
+   "note": "empty inequality"
+  },
+  {
+   "id": "kindhits-curve-006",
+   "topic": "curve",
+   "script": [
+    "c = Curve(cos(t), sin(t) + 1, t, 0, 3)",
+    "u = Vector((1, 2))",
+    "a = Translate(c, u)"
+   ],
+   "target": "a",
+   "note": "translation folds into a sum"
+  },
+  {
+   "id": "kindhits-curve-007",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, t^2 - 1, t, -1, 1)",
+    "a = Translate(c, Vector((-1, 2)))"
+   ],
+   "target": "a",
+   "note": "translation of a difference"
+  },
+  {
+   "id": "kindhits-curve-008",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, 2, t, -1, 1)",
+    "a = Translate(c, Vector((1, 1)))"
+   ],
+   "target": "a",
+   "note": "translation of a constant"
+  },
+  {
+   "id": "kindhits-curve-009",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t^2, sin(t), t, 0, 3)",
+    "a = Dilate(c, 0.5)"
+   ],
+   "target": "a",
+   "note": "dilation from the origin"
+  },
+  {
+   "id": "kindhits-curve-010",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t^2, sin(t), t, 0, 3)",
+    "a = Dilate(c, -2, (1, 1))"
+   ],
+   "target": "a",
+   "note": "negative dilation"
+  },
+  {
+   "id": "kindhits-curve-011",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, 3 - t, t, 0, 2)",
+    "a = Reflect(c, (1, -1))"
+   ],
+   "target": "a",
+   "note": "reflection in a point"
+  },
+  {
+   "id": "kindhits-curve-012",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t^2, sin(t), t, 0, 3)",
+    "a = Rotate(c, 90°)"
+   ],
+   "target": "a",
+   "note": "rotation about the origin"
+  },
+  {
+   "id": "kindhits-curve-013",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, t^2, t, -1, 1)",
+    "a = Reflect(c, xAxis)"
+   ],
+   "target": "a",
+   "note": "reflection in the x-axis"
+  },
+  {
+   "id": "kindhits-curve-014",
+   "topic": "curve",
+   "script": [
+    "k = 3",
+    "c = Curve(k t, -t, t, 0, 1)",
+    "a = Dilate(c, 1.5, (2, 0))"
+   ],
+   "target": "a",
+   "note": "image of a curve reading a number"
+  },
+  {
+   "id": "kindhits-curve-015",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, 1 / t, t, -2, 2)"
+   ],
+   "target": "c",
+   "note": "curve through a pole"
+  },
+  {
+   "id": "kindhits-angle-001",
+   "topic": "angle",
+   "script": [
+    "α = Slider(0°, 180°, 1°)"
+   ],
+   "target": "α",
+   "note": "angle slider"
+  },
+  {
+   "id": "kindhits-angle-002",
+   "topic": "angle",
+   "script": [
+    "α = 30°"
+   ],
+   "target": "α",
+   "note": "typed free angle"
+  },
+  {
+   "id": "kindhits-angle-003",
+   "topic": "angle",
+   "script": [
+    "A = (2, 0)",
+    "B = (0, 0)",
+    "C = (0, 2)",
+    "α = Angle(A, B, C)"
+   ],
+   "target": "α",
+   "note": "right angle of three points"
+  },
+  {
+   "id": "kindhits-implicit-004",
+   "topic": "implicit",
+   "script": [
+    "c: x^2 + sin(2y) = 1"
+   ],
+   "target": "c",
+   "note": "implicit curve with a sine"
+  },
+  {
+   "id": "kindhits-curve-016",
+   "topic": "curve",
+   "script": [
+    "f(x) = x^2",
+    "M = {{1, 2}, {0, 1}}",
+    "a = ApplyMatrix(M, f)"
+   ],
+   "target": "a",
+   "note": "function graph under a matrix"
+  },
+  {
+   "id": "kindhits-curve-017",
+   "topic": "curve",
+   "script": [
+    "c = Curve(t, sin(t), t, 0, 3)",
+    "M = {{0, -1}, {1, 0}}",
+    "a = ApplyMatrix(M, c)"
+   ],
+   "target": "a",
+   "note": "curve under a matrix"
+  },
+  {
+   "id": "kindhits-curve-018",
+   "topic": "curve",
+   "script": [
+    "s = Spline({(0, 0), (1, 1), (2, 0)})"
+   ],
+   "target": "s",
+   "note": "spline"
   }
  ]
 }

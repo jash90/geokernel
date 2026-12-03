@@ -1,4 +1,5 @@
-//! Bounded screen sampling of the area of a Boolean function.
+//! Bounded screen sampling of the area of a Boolean function, and the
+//! bands of a Boolean function of one variable.
 
 use super::Frame;
 use crate::{Construction, Id};
@@ -9,7 +10,13 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
     let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
         let mut tiles = Vec::new();
-        if !frame.resolves() || !c.is_plane_inequality(id) {
+        if !frame.resolves() {
+            return tiles;
+        }
+        if let Some(of_y) = c.line_inequality(id) {
+            return bands(c, id, of_y, frame);
+        }
+        if !c.is_plane_inequality(id) {
             return tiles;
         }
         let mut columns = ((frame.width() / 10.0).ceil() as usize).clamp(8, 64);
@@ -53,6 +60,56 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
         }
         tiles
     })
+}
+
+/// The region of a Boolean function of one variable: a band across the
+/// view between two neighbouring borders wherever the function holds
+/// between them (`DrawInequality1Var`, `Inequality.getZeros`).
+fn bands(c: &Construction, id: Id, of_y: bool, frame: &Frame) -> Vec<[f64; 4]> {
+    let Some(borders) = c.inequality_borders(id) else {
+        return Vec::new();
+    };
+    let (w, h) = (frame.width(), frame.height());
+    // The view's extent along the variable, in world coordinates.
+    let (lo, hi) = if of_y {
+        let (_, top) = frame.screen_to_world(0.0, 0.0);
+        let (_, bottom) = frame.screen_to_world(0.0, h);
+        (bottom, top)
+    } else {
+        let (left, _) = frame.screen_to_world(0.0, 0.0);
+        let (right, _) = frame.screen_to_world(w, 0.0);
+        (left, right)
+    };
+    let mut cuts = vec![lo];
+    cuts.extend(borders.into_iter().filter(|&z| z > lo && z < hi));
+    cuts.push(hi);
+    let to_screen = |v: f64| {
+        if of_y {
+            frame.world_to_screen(0.0, v).1
+        } else {
+            frame.world_to_screen(v, 0.0).0
+        }
+    };
+    let mut bands: Vec<[f64; 4]> = Vec::new();
+    for pair in cuts.windows(2) {
+        if c.function_value(id, 0.5 * (pair[0] + pair[1])) != Some(1.0) {
+            continue;
+        }
+        let (a, b) = (to_screen(pair[0]), to_screen(pair[1]));
+        let (a, b) = (a.min(b), a.max(b));
+        // Neighbouring bands join, as in one filled area.
+        let joined = bands.last_mut().filter(|band| {
+            let end = if of_y { band[1] } else { band[2] };
+            (end - if of_y { b } else { a }).abs() < 1e-9
+        });
+        match joined {
+            Some(band) if of_y => band[1] = a,
+            Some(band) => band[2] = b,
+            None if of_y => bands.push([0.0, a, w, b]),
+            None => bands.push([a, 0.0, b, h]),
+        }
+    }
+    bands
 }
 
 #[cfg(test)]

@@ -77,6 +77,52 @@ case("pie", ["chart = PieChart({2, 3}, (1, 1), 1)"], "chart", "positive radius")
 case("function", ["a = 1", "f(x) = x < a"], "f", "inequality in x")
 case("function", ["f(x) = x^2 - 2"], "f", "graph")
 
+# One-variable inequalities (`DrawInequality1Var`, `GeoFunction.isInRegion`).
+case("function", ["f(x) = x^2 < 1"], "f", "bounded strip")
+case("function", ["f(x) = x < -1 || x > 1"], "f", "two half planes")
+case("function", ["f(x) = x > -1 && x <= 2"], "f", "conjunction with a non-strict border")
+case("function", ["f(x) = sin(2x) > 0"], "f", "periodic strips")
+case("function", ["f(y) = y > 1"], "f", "inequality in y")
+case("function", ["f(x) = x^2 < -1"], "f", "empty inequality")
+
+# Images of curves (`GeoCurveCartesian.translate`, `dilate`, `matrixTransform`).
+case("curve", ["c = Curve(cos(t), sin(t) + 1, t, 0, 3)", "u = Vector((1, 2))",
+               "a = Translate(c, u)"], "a", "translation folds into a sum")
+case("curve", ["c = Curve(t, t^2 - 1, t, -1, 1)", "a = Translate(c, Vector((-1, 2)))"], "a",
+     "translation of a difference")
+case("curve", ["c = Curve(t, 2, t, -1, 1)", "a = Translate(c, Vector((1, 1)))"], "a",
+     "translation of a constant")
+case("curve", ["c = Curve(t^2, sin(t), t, 0, 3)", "a = Dilate(c, 0.5)"], "a",
+     "dilation from the origin")
+case("curve", ["c = Curve(t^2, sin(t), t, 0, 3)", "a = Dilate(c, -2, (1, 1))"], "a",
+     "negative dilation")
+case("curve", ["c = Curve(t, 3 - t, t, 0, 2)", "a = Reflect(c, (1, -1))"], "a",
+     "reflection in a point")
+case("curve", ["c = Curve(t^2, sin(t), t, 0, 3)", "a = Rotate(c, 90°)"], "a",
+     "rotation about the origin")
+case("curve", ["c = Curve(t, t^2, t, -1, 1)", "a = Reflect(c, xAxis)"], "a",
+     "reflection in the x-axis")
+case("curve", ["k = 3", "c = Curve(k t, -t, t, 0, 1)", "a = Dilate(c, 1.5, (2, 0))"], "a",
+     "image of a curve reading a number")
+case("curve", ["c = Curve(t, 1 / t, t, -2, 2)"], "c", "curve through a pole")
+
+# Angles (`DrawAngle`, angle sliders).
+case("angle", ["α = Slider(0°, 180°, 1°)"], "α", "angle slider")
+case("angle", ["α = 30°"], "α", "typed free angle")
+case("angle", ["A = (2, 0)", "B = (0, 0)", "C = (0, 2)", "α = Angle(A, B, C)"], "α",
+     "right angle of three points")
+
+# A non-polynomial implicit curve.
+case("implicit", ["c: x^2 + sin(2y) = 1"], "c", "implicit curve with a sine")
+
+# Images under a matrix and a spline (`GeoCurveCartesian.matrixTransform`,
+# `GeoFunction.toGeoCurveCartesian`, `AlgoSpline`).
+case("curve", ["f(x) = x^2", "M = {{1, 2}, {0, 1}}", "a = ApplyMatrix(M, f)"], "a",
+     "function graph under a matrix")
+case("curve", ["c = Curve(t, sin(t), t, 0, 3)", "M = {{0, -1}, {1, 0}}",
+               "a = ApplyMatrix(M, c)"], "a", "curve under a matrix")
+case("curve", ["s = Spline({(0, 0), (1, 1), (2, 0)})"], "s", "spline")
+
 out = pathlib.Path(__file__).with_name("inputs.json")
 out.write_text(json.dumps({"cases": CASES}, indent=1, ensure_ascii=False) + "\n")
 print(f"{out}: {len(CASES)} cases")

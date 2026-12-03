@@ -6494,6 +6494,29 @@ impl Construction {
         expr::inequality::is_inequality(self, id)
     }
 
+    /// Whether `id` is a Boolean function of one variable
+    /// (`GeoFunction.isBooleanFunction`), which has no graph.
+    pub fn is_boolean_function(&self, id: Id) -> bool {
+        expr::inequality::line_inequality(self, id).is_some()
+    }
+
+    /// `Some(of_y)` for a Boolean function of one variable whose region the
+    /// graphics view draws (`GeoFunction.showInEuclidianView` with its
+    /// inequalities valid), `true` when the variable is `y`.
+    pub fn line_inequality(&self, id: Id) -> Option<bool> {
+        let of_y = expr::inequality::line_inequality(self, id)?;
+        self.inequality_borders(id).map(|_| of_y)
+    }
+
+    /// Whether the region of the inequality `id`, of one or two
+    /// coordinates, holds the point (`DrawInequality.hit2`).
+    pub fn inequality_contains(&self, id: Id, x: f64, y: f64) -> bool {
+        match self.line_inequality(id) {
+            Some(of_y) => self.function_value(id, if of_y { y } else { x }) == Some(1.0),
+            None => self.is_plane_inequality(id) && self.function_value_xy(id, x, y) == Some(1.0),
+        }
+    }
+
     /// Evaluates a two-variable function at the given coordinates.
     pub fn function_value_xy(&self, id: Id, x: f64, y: f64) -> Option<f64> {
         if !matches!(self.value(id), Value::FunctionNVar) {

@@ -3797,7 +3797,7 @@ fn transform_coordinate_trees(
 /// `IF_LIST` chain over the piece polynomials, per coordinate, with the
 /// condition `t < limit` between the pieces and the last piece as the
 /// trailing else.
-fn spline_coordinates(
+pub(crate) fn spline_coordinates(
     c: &Construction,
     input: super::analysis::SplineInput,
 ) -> Option<(Entry, Entry)> {
@@ -3810,7 +3810,11 @@ fn spline_coordinates(
         let mut b = Builder::empty();
         let mut payloads = Vec::with_capacity(pieces.len());
         for &(_, row) in &pieces {
-            let coefficients: Vec<f64> = row.iter().rev().map(|&pair| pair[axis]).collect();
+            let mut coefficients: Vec<f64> = row.iter().rev().map(|&pair| pair[axis]).collect();
+            // a constant term within `MAX_PRECISION` of zero is left out
+            if coefficients[0].abs() < crate::tol::MAX_PRECISION {
+                coefficients[0] = 0.0;
+            }
             payloads.push(poly_terms(&mut b, &coefficients)?);
         }
         // the last piece is the trailing else of the `IF_LIST` chain

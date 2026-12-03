@@ -28,6 +28,21 @@ impl Construction {
         IntersectionWork::new().derivative(self, id, x)
     }
 
+    /// The sorted borders of a Boolean function of one variable, the real
+    /// zeros of each of its polynomial borders (`Inequality.getZeros`).
+    /// `None` when a border is no polynomial, which the graphics view does
+    /// not draw (`Inequality.update` makes such a border
+    /// `INEQUALITY_INVALID`), or one of a degree above
+    /// [`MAX_BORDER_DEGREE`].
+    pub(crate) fn inequality_borders(&self, id: Id) -> Option<Vec<f64>> {
+        let ctx = function_context::<false>(self, id, &Env::None, None)?;
+        let mut zeros = Vec::new();
+        border_zeros(&ctx, ctx.e.root, &mut zeros, &IntersectionWork::new())?;
+        zeros.sort_by(f64::total_cmp);
+        zeros.dedup();
+        Some(zeros)
+    }
+
     /// `GeoFunction.isEqualBooleanFunction`: test both functions at the
     /// inequality boundaries and inside each interval they delimit.
     pub(crate) fn boolean_functions_equal(&self, a: Id, b: Id) -> bool {
@@ -92,6 +107,126 @@ fn inequality_zeros(ctx: &Ctx<'_, false>, i: u32, zeros: &mut Vec<f64>) -> Optio
             inequality_zeros(ctx, b, zeros)
         }
         Node::Un(Un::Not, a) => inequality_zeros(ctx, a, zeros),
+        _ => None,
+    }
+}
+
+/// The highest degree of a border of a one-variable inequality the view
+/// draws; the root search of a border is metered as well.
+const MAX_BORDER_DEGREE: usize = 64;
+
+/// [`inequality_zeros`] for borders of any degree up to
+/// [`MAX_BORDER_DEGREE`].
+fn border_zeros(
+    ctx: &Ctx<'_, false>,
+    i: u32,
+    zeros: &mut Vec<f64>,
+    work: &IntersectionWork,
+) -> Option<()> {
+    match ctx.node(i) {
+        Node::Bin(Bin::Less | Bin::LessEqual | Bin::Greater | Bin::GreaterEqual, a, b) => {
+            let a = border_polynomial(ctx, a)?;
+            let b = border_polynomial(ctx, b)?;
+            let mut coefficients = vec![0.0; a.len().max(b.len())];
+            for (i, x) in a.iter().enumerate() {
+                coefficients[i] += x;
+            }
+            for (i, x) in b.iter().enumerate() {
+                coefficients[i] -= x;
+            }
+            if coefficients.iter().any(|x| !x.is_finite()) {
+                return None;
+            }
+            if coefficients.len() <= 5 {
+                let mut low = [0.0; 5];
+                low[..coefficients.len()].copy_from_slice(&coefficients);
+                let (roots, count) = crate::algo::intersect::polynomial_roots(low);
+                zeros.extend(roots[..count].iter().copied().filter(|x| x.is_finite()));
+            } else {
+                let roots = crate::algo::plane_polynomial::unscaled_roots(&coefficients, work);
+                if work.exhausted() {
+                    return None;
+                }
+                zeros.extend(roots.into_iter().filter(|x| x.is_finite()));
+            }
+            Some(())
+        }
+        Node::Bin(
+            Bin::Equal | Bin::NotEqual | Bin::And | Bin::Or | Bin::Xor | Bin::Implies,
+            a,
+            b,
+        ) => {
+            border_zeros(ctx, a, zeros, work)?;
+            border_zeros(ctx, b, zeros, work)
+        }
+        Node::Un(Un::Not, a) => border_zeros(ctx, a, zeros, work),
+        _ => None,
+    }
+}
+
+/// The product of two coefficient lists, `None` past [`MAX_BORDER_DEGREE`].
+fn border_product(a: &[f64], b: &[f64]) -> Option<Vec<f64>> {
+    let len = a.len() + b.len() - 1;
+    if len > MAX_BORDER_DEGREE + 1 {
+        return None;
+    }
+    let mut out = vec![0.0; len];
+    for (i, x) in a.iter().enumerate().filter(|&(_, x)| *x != 0.0) {
+        for (j, y) in b.iter().enumerate().filter(|&(_, y)| *y != 0.0) {
+            out[i + j] += x * y;
+        }
+    }
+    Some(out)
+}
+
+/// [`polynomial`] with coefficient lists of any length up to
+/// [`MAX_BORDER_DEGREE`] + 1, in ascending degree.
+fn border_polynomial(ctx: &Ctx<'_, false>, i: u32) -> Option<Vec<f64>> {
+    if !has_variable(ctx, i)? {
+        return Some(vec![ctx.full_number(i)]);
+    }
+    match ctx.node(i) {
+        Node::Var => Some(vec![0.0, 1.0]),
+        Node::Bin(op, a, b) => {
+            let a = border_polynomial(ctx, a)?;
+            let b = border_polynomial(ctx, b)?;
+            let b_is_scalar = b[1..].iter().all(|&x| x == 0.0);
+            let sum = |sign: f64| {
+                let mut out = vec![0.0; a.len().max(b.len())];
+                for (i, x) in a.iter().enumerate() {
+                    out[i] += x;
+                }
+                for (i, x) in b.iter().enumerate() {
+                    out[i] += sign * x;
+                }
+                out
+            };
+            match op {
+                Bin::Add => Some(sum(1.0)),
+                Bin::Sub => Some(sum(-1.0)),
+                Bin::Mul => border_product(&a, &b),
+                Bin::Div if b_is_scalar => Some(a.iter().map(|x| x / b[0]).collect()),
+                Bin::Pow | Bin::RootPow
+                    if b_is_scalar
+                        && (0.0..=MAX_BORDER_DEGREE as f64).contains(&b[0])
+                        && b[0].fract() == 0.0 =>
+                {
+                    (0..b[0] as usize).try_fold(vec![1.0], |power, _| border_product(&power, &a))
+                }
+                _ => None,
+            }
+        }
+        Node::Apply(f, arg) => {
+            let a = border_polynomial(ctx, arg)?;
+            let p = ctx.c.function_polynomial(f)?;
+            let degree = p.iter().rposition(|&x| x != 0.0).unwrap_or(0);
+            let mut out = vec![p[degree]];
+            for &constant in p[..degree].iter().rev() {
+                out = border_product(&out, &a)?;
+                out[0] += constant;
+            }
+            Some(out)
+        }
         _ => None,
     }
 }
@@ -734,5 +869,25 @@ mod fraction_tests {
             let spent = expr::work_done() - before;
             assert!((1_000..=2_010).contains(&spent), "{spent}");
         });
+    }
+}
+
+#[cfg(test)]
+mod border_tests {
+    #[test]
+    fn inequality_borders_take_polynomials_of_any_degree_up_to_the_cap() {
+        let c = crate::script::load(
+            "f(x) = x^5 - x < 0\ng(x) = sin(x) > 0\nh(x) = x^65 > 1\nk(x) = x < 1",
+        )
+        .unwrap();
+        let borders = |label: &str| c.inequality_borders(c.id(label).unwrap());
+        let f = borders("f").unwrap();
+        assert_eq!(f.len(), 3, "{f:?}");
+        for (border, expected) in f.iter().zip([-1.0, 0.0, 1.0]) {
+            assert!((border - expected).abs() < 1e-9, "{f:?}");
+        }
+        assert_eq!(borders("g"), None);
+        assert_eq!(borders("h"), None);
+        assert_eq!(borders("k"), Some(vec![1.0]));
     }
 }
