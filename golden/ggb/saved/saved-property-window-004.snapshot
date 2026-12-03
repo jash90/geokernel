@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "id": "saved-property-window-004",
+  "script": [],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.0 },
+        { "type": "number", "defined": true, "value": 2.0 },
+        { "type": "number", "defined": true, "value": 3.0 }
+      ]
+    }
+  }
+}

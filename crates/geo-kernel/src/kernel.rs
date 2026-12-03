@@ -2996,7 +2996,10 @@ impl Construction {
             let old_bounds = self.saved_slider_bounds.get(&id).copied();
             let def = self.defs[new.0];
             let same_line = matches!(old, Def::Line(..)) && old == def;
-            if !redefinable(old) && !same_line {
+            // an image placed anew (`ImageCornerModel`, `CenterImageModel`,
+            // `AbsoluteScreenLocationModel`) stays the same image
+            let image = matches!((old, def), (Def::Image(_), Def::Image(_)));
+            if !redefinable(old) && !same_line && !image {
                 return Err(refuse("this definition cannot be replaced in place"));
             }
             if new.0 < checkpoint.len
@@ -3008,7 +3011,7 @@ impl Construction {
             {
                 return Err(refuse("a replacement must have one visible output"));
             }
-            if !redefinable(def) && !same_line {
+            if !redefinable(def) && !same_line && !image {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
             if def.kind() != old.kind()
@@ -3103,6 +3106,7 @@ impl Construction {
         }
         let turtle = self.turtles.remove(&new);
         let turtle_animation = self.animations.get(&new).copied();
+        let image = self.images.instances.remove(&new);
 
         let same_definition = expr::same_definition(self, old, def);
         let rebuilds_construction =
@@ -3201,6 +3205,9 @@ impl Construction {
         if matches!(old, Def::Turtle) {
             self.turtles.remove(&id);
             self.animations.remove(&id);
+        }
+        if let Some(image) = image {
+            self.images.instances.insert(id, image);
         }
         if let Some(turtle) = turtle {
             self.turtles.insert(id, turtle);

@@ -357,6 +357,8 @@ pub(crate) fn editable(class: &str, name: &str) -> Option<(&'static str, &'stati
             | "font"
             | "fixedSize"
             | "dimensions"
+            | "incrementY"
+            | "startPoint"
     );
     known(class, name).filter(|_| editable)
 }

@@ -132,6 +132,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                     field,
                     Field::Name
                         | Field::Definition
+                        | Field::TextContent
                         | Field::Anchor
                         | Field::TextLatex
                         | Field::FillType
@@ -139,6 +140,8 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                         | Field::Condition
                         | Field::ListAsCombo
                         | Field::ButtonFixedSize
+                        | Field::Absolute
+                        | Field::CenterImage
                 )
             {
                 app.wb.refresh_properties(&mut dialog);
@@ -274,19 +277,27 @@ pub(crate) fn field_input<K: Copy + PartialEq>(
             }
             return false;
         }
-        let current = previous_draft.filter(|(editing, _)| *editing == field);
-        let mut edited = current.map_or_else(|| value.clone(), |(_, value)| value.clone());
+        // Without a draft the field edits the value in place: it is copied
+        // only while it has the focus.
+        let mut draft = previous_draft
+            .filter(|(editing, _)| *editing == field)
+            .map(|(_, value)| value.clone());
+        let edited = draft.as_mut().unwrap_or(value);
         let response = ui
             .add(
-                TextEdit::singleline(&mut edited)
+                TextEdit::singleline(edited)
                     .desired_width(135.0)
                     .char_limit(2048),
             )
             .labelled_by(label.id);
         if response.has_focus() {
-            *next_draft = Some((field, edited));
-        } else if (current.is_some() || response.lost_focus()) && edited != *value {
-            *value = edited;
+            *next_draft = Some((field, edited.clone()));
+        } else if let Some(draft) = draft {
+            if draft != *value {
+                *value = draft;
+                return true;
+            }
+        } else if response.lost_focus() && response.changed() {
             return true;
         }
         false

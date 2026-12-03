@@ -3249,3 +3249,54 @@ fn implicit_curve_images_with_literal_arguments_save_as_typed() {
         assert_eq!(format!("{:?}", c.value(d)), value, "{line}");
     }
 }
+
+/// `GeoElement` references: the caption text, the start point and the
+/// animation step of the properties window follow a rename of the object
+/// they name, live and after saving and reopening.
+#[test]
+fn a_rename_keeps_the_window_references_to_the_object() {
+    use crate::properties::Field;
+    let mut w = Workbench::default();
+    for line in [
+        "A = (1, 1)",
+        "T = \"hi\"",
+        "v = Vector((1, 2))",
+        "a = 0.25",
+        "c = Circle((0, 0), 1)",
+        "P = Point(c)",
+    ] {
+        w.run_line(line).unwrap();
+    }
+    let edits = [
+        ("A", Field::DynamicCaption, "T"),
+        ("v", Field::StartPoint, "A"),
+        ("P", Field::AnimationStep, "a"),
+    ];
+    for (label, field, raw) in edits {
+        w.edit_property(&[label.into()], field, raw, None).unwrap();
+    }
+    for (from, to) in [("T", "memo"), ("A", "Q"), ("a", "b")] {
+        w.rename_object(from, to).unwrap();
+    }
+    let expected = [
+        ("Q", Field::DynamicCaption, "memo"),
+        ("v", Field::StartPoint, "Q"),
+        ("P", Field::AnimationStep, "b"),
+    ];
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&w.export_ggb(None).unwrap(), "renamed references")
+        .unwrap();
+    for (name, document) in [("live", &w), ("snapshot", &native), ("archive", &archive)] {
+        for (label, field, value) in expected {
+            let id = document.construction().id(label).unwrap();
+            assert_eq!(
+                document.property_value(id, field),
+                value,
+                "{name} {label} {field:?}"
+            );
+        }
+    }
+}

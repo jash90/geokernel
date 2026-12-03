@@ -24,6 +24,7 @@ mod options;
 mod pointer;
 mod properties;
 mod property_window;
+mod property_window_controls;
 mod protocol;
 mod spreadsheet;
 mod tangents;

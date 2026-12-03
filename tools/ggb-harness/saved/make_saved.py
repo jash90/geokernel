@@ -987,6 +987,23 @@ case("property-window", [
      "language": "GGBSCRIPT", "text": "SetValue(a, 5)"},
     {"action": "rename", "label": "M", "name": "Mid"},
 ])
+# The animation of a point on a path and the steps of a free point and a
+# free vector, the label offset of an image, and the start point of a list.
+case("property-window", image_points + ["c = Circle((0, 0), 2)", "P = Point(c)", "v = (2, 1)"], [
+    st("P", animation={"step": "0.05", "speed": "3", "mode": 2, "playing": True}),
+    st("A", animation={"step": "0.5"}),
+    st("v", animation={"step": "0.2"}),
+    st("art", label_offset=[12, -8]),
+], archive=True, images=[
+    {"label": "art", "file": "generated/tile.png", "corners": ["A", "B", "D"]},
+])
+case("property-window", [], [load_xml(
+    '<element type="point" label="A"><show object="true" label="true"/>'
+    '<coords x="1" y="2" z="1"/></element>'
+    '<expression label="L" exp="{1, 2, 3}"/>'
+    '<element type="list" label="L"><show object="true" label="true"/>'
+    '<startPoint exp="A"/></element>'
+)])
 # Saved presentation the canvas paints: end styles 8 to 11, a slope
 # triangle, a drop-down list, the styles of inequalities and pie charts and
 # the labels of curves.

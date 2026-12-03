@@ -522,6 +522,12 @@ fn rename_words(text: &str, from: &str, to: &str) -> String {
     out
 }
 
+/// Attributes of window-set file tags that name another object.
+pub(crate) const NAMED_FILE_TAGS: &[(&str, &str)] = &[
+    (crate::style::DYNAMIC_CAPTION, "val"),
+    ("startPoint", "exp"),
+];
+
 /// The saved property with the object `from` named `to`.
 fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Property, String> {
     let name = |label: &str| if label == from { to } else { label }.to_owned();
@@ -536,6 +542,19 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
                 let mut style = style.clone();
                 for channel in style.dynamic.channels.iter_mut().flatten() {
                     *channel = rename_words(channel, from, to);
+                }
+                // the reference holds the caption text, the start point and
+                // the animation step as objects, so they follow a rename
+                for (tag, key) in NAMED_FILE_TAGS {
+                    let attributes = style.file_tags.get_mut(*tag).into_iter().flatten();
+                    for (_, value) in attributes.filter(|(name, _)| name == key) {
+                        *value = rename_words(value, from, to);
+                    }
+                }
+                if let Some(saved) = style.saved_animation.as_mut() {
+                    for source in [&mut saved.step, &mut saved.speed].into_iter().flatten() {
+                        *source = rename_words(source, from, to);
+                    }
                 }
                 style
             },

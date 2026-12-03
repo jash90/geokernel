@@ -691,6 +691,8 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                     // window tests compare these fixtures.
                     "saved-property-window-001",
                     "saved-property-window-002",
+                    "saved-property-window-003",
+                    "saved-property-window-004",
                     // The export oracle checks linked objects, widget style and rounding.
                     "saved-input-box-001",
                     "saved-input-rounding-001",

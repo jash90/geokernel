@@ -183,7 +183,12 @@ fn tab_order_follows_the_form_and_escape_returns_focus_to_graphics() {
     pick(&mut h, "Pokaż obiekt");
     h.get_by_label("Podpis").focus();
     h.run();
-    for label in ["Pokaż obiekt", "Pokaż etykietę", "Treść etykiety"] {
+    for label in [
+        "Tekst jako podpis",
+        "Pokaż obiekt",
+        "Pokaż etykietę",
+        "Treść etykiety",
+    ] {
         h.key_press(egui::Key::Tab);
         h.run();
         assert!(h.get_by_label(label).is_focused(), "{label}");
@@ -446,6 +451,14 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                         | Field::DynamicGreen
                         | Field::DynamicBlue
                         | Field::DynamicAlpha => "0.7",
+                        Field::DynamicCaption => "T",
+                        Field::AnimationStep => "0.5",
+                        Field::VerticalIncrement => "0.25",
+                        Field::StartPoint => "A",
+                        Field::ImageCorner1
+                        | Field::ImageCorner2
+                        | Field::ImageCorner4
+                        | Field::ImageCenter => "(7, 5)",
                         _ => "Vertex",
                     };
                     enter(&mut h, field.label(), value);
@@ -511,6 +524,10 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     | Field::TextLatex
                     | Field::InputLength
                     | Field::ImageBackground
+                    | Field::ImageCorner1
+                    | Field::ImageCorner2
+                    | Field::ImageCorner4
+                    | Field::CenterImage
             );
             let algebra_changes = matches!(
                 field,
@@ -567,6 +584,11 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
         Field::ButtonWidth,
         Field::ButtonHeight,
         Field::SimplifyCoefficients,
+        // a free text, a free vector and a centred image:
+        // `property_window_controls`
+        Field::TextContent,
+        Field::StartPoint,
+        Field::ImageCenter,
     ];
     let missing: Vec<_> = Field::ALL
         .iter()

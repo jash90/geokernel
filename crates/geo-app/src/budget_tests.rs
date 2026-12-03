@@ -1863,7 +1863,7 @@ fn open_properties_stays_in_the_thousand_object_frame_budget() {
     let started = std::time::Instant::now();
     w.frames(60);
     let ms = started.elapsed().as_secs_f64() * 1000.0 / 60.0;
-    println!("properties frame: {ms:.3} ms, {open:?}");
+    println!("properties frame: {ms:.3} ms, idle {idle:?}, open {open:?}");
     if !cfg!(debug_assertions) {
         assert!(ms <= 4.0, "properties: {ms:.3} ms (budget 4 ms)");
     }

@@ -11,6 +11,7 @@ use geo_kernel::kernel::text::TextFont;
 use geo_kernel::kernel::EquationForm;
 
 const MAX_INPUT: usize = 2048;
+use crate::style::DYNAMIC_CAPTION;
 const MAX_PROPAGATION: usize = 8192;
 const LINE_TYPES: [i32; 5] = [0, 10, 15, 20, 30];
 
@@ -62,12 +63,18 @@ fn coords(position: TextPosition) -> (f64, f64) {
     }
 }
 
+/// The animation of `id`: the one the kernel runs, else the one a file
+/// saved for an object that is no slider, else a new one.
 fn playback(c: &Construction, id: Id) -> Playback {
+    let saved = c.appearance(id).saved_animation.as_ref();
     c.animation(id).map_or(
         Playback {
-            speed: 1.0,
-            mode: c.default_animation_mode(id).code(),
-            playing: false,
+            speed: saved
+                .and_then(|a| a.speed.as_deref()?.parse().ok())
+                .filter(|speed: &f64| speed.is_finite())
+                .unwrap_or(1.0),
+            mode: saved.map_or(c.default_animation_mode(id).code(), |a| a.mode),
+            playing: saved.is_some_and(|a| a.playing),
         },
         |a| Playback {
             speed: a.speed,
@@ -99,6 +106,9 @@ impl Workbench {
         let checkbox = c.checkbox_style(id);
         let text = c.text_presentation(id).unwrap_or_default();
         let image = c.image(id);
+        if image.is_some() && super::image_placement::is_image_field(field) {
+            return self.image_property_value(id, field);
+        }
         let show = |value: f64| value.to_string();
         let position = || {
             if c.slider_default_slot(id).is_some() {
@@ -108,6 +118,10 @@ impl Workbench {
             } else if c.kind(id) == Kind::InputBox {
                 let [x, y] = c.input_box_style(id).position;
                 (f64::from(x), f64::from(y))
+            } else if c.kind(id) == Kind::Button {
+                // `GeoButton.getScreenLocX`: its label offset, the saved
+                // one too
+                self.label_offset(id).unwrap_or_default()
             } else {
                 coords(text.position)
             }
@@ -115,6 +129,8 @@ impl Workbench {
         match field {
             Name => label.to_owned(),
             Definition => self.definition(label).unwrap_or_default().to_owned(),
+            TextContent => c.text(id).unwrap_or_default().to_owned(),
+            ImageCorner1 | ImageCorner2 | ImageCorner4 | ImageCenter | CenterImage => String::new(),
             Caption => a
                 .caption
                 .as_deref()
@@ -122,6 +138,7 @@ impl Workbench {
                 .or_else(|| c.control(id).map(|s| s.caption.as_str()))
                 .unwrap_or_default()
                 .to_owned(),
+            DynamicCaption => self.dynamic_caption(id).unwrap_or_default().to_owned(),
             Visible => self.is_visible(id).to_string(),
             InFirstView => self.in_view(id, ViewId::First).to_string(),
             InSecondView => self.in_view(id, ViewId::Second).to_string(),
@@ -302,6 +319,9 @@ impl Workbench {
             },
             PositionX => show(position().0),
             PositionY => show(position().1),
+            LabelX | LabelY if c.kind(id) == Kind::Text => {
+                text.offset[usize::from(field == LabelY)].to_string()
+            }
             LabelX => show(self.label_offset(id).unwrap_or_default().0),
             LabelY => show(self.label_offset(id).unwrap_or_default().1),
             Condition => self
@@ -397,14 +417,26 @@ impl Workbench {
             SliderMin | SliderMax => c.slider_bound_sources(id)[usize::from(field == SliderMax)]
                 .clone()
                 .unwrap_or_default(),
-            DecimalPlaces => match a.input_rounding {
-                Some(NumberRounding::Decimals(digits)) => digits.to_string(),
-                _ => "–".to_owned(),
-            },
-            SignificantFigures => match a.input_rounding {
-                Some(NumberRounding::SignificantFigures(digits)) => digits.to_string(),
-                _ => "–".to_owned(),
-            },
+            DecimalPlaces | SignificantFigures => {
+                // the rounding of the window, else the one the file saved
+                let rounding = a.input_rounding.or_else(|| {
+                    Some(match saved?.rounding? {
+                        geo_import::export::Rounding::Decimals(digits) => {
+                            NumberRounding::Decimals(u32::try_from(digits).ok()?)
+                        }
+                        geo_import::export::Rounding::SignificantFigures(digits) => {
+                            NumberRounding::SignificantFigures(u32::try_from(digits).ok()?)
+                        }
+                    })
+                });
+                match (field, rounding) {
+                    (DecimalPlaces, Some(NumberRounding::Decimals(digits)))
+                    | (SignificantFigures, Some(NumberRounding::SignificantFigures(digits))) => {
+                        digits.to_string()
+                    }
+                    _ => "–".to_owned(),
+                }
+            }
             SliderWidth => show(slider.width),
             SliderHorizontal => slider.horizontal.to_string(),
             SliderFixed => slider.fixed.to_string(),
@@ -416,6 +448,22 @@ impl Workbench {
                     .unwrap_or(0.0),
             ),
             AnimationSpeed => show(playback(c, id).speed),
+            // `GeoElement` starts every object with a step of 0.1
+            AnimationStep => a
+                .saved_animation
+                .as_ref()
+                .and_then(|saved| saved.step.clone())
+                .or_else(|| {
+                    c.animation(id)
+                        .filter(|a| !a.auto_step)
+                        .map(|a| a.step.to_string())
+                })
+                .unwrap_or_else(|| "0.1".to_owned()),
+            VerticalIncrement => self
+                .file_tag(id, "incrementY", "val")
+                .unwrap_or_default()
+                .to_owned(),
+            StartPoint => self.start_point(id),
             AnimationMode => playback(c, id).mode.to_string(),
         }
     }
@@ -487,9 +535,33 @@ impl Workbench {
         self.file_tags(id).attr(name, key)
     }
 
+    /// The start point of a vector or a list (`<startPoint>`): the point
+    /// it names, or its saved coordinates.
+    fn start_point(&self, id: Id) -> String {
+        let tags = self.file_tags(id);
+        let tag = |key| tags.attr("startPoint", key);
+        if let Some(point) = tag("exp").or_else(|| tag("label")) {
+            return point.to_owned();
+        }
+        match (tag("x"), tag("y")) {
+            (Some(x), Some(y)) => format!("({x}, {y})"),
+            _ => String::new(),
+        }
+    }
+
     fn file_tags(&self, id: Id) -> geo_import::FileTags<'_> {
         let label = self.construction.label(id);
         crate::properties::file_tags(&self.construction, self.saved_style(label), id)
+    }
+
+    /// The text whose content is the caption of `id` (`<dynamicCaption>`):
+    /// an edit of the window, else what the file saved.
+    pub fn dynamic_caption(&self, id: Id) -> Option<&str> {
+        crate::style::dynamic_caption(
+            &self.construction,
+            self.saved_style(self.construction.label(id)),
+            id,
+        )
     }
 
     /// The `<font>` of a button, an input box or a list: whether it is
@@ -583,12 +655,14 @@ impl Workbench {
         if labels.len() > MAX_EDIT_TARGETS {
             return Err(EditError::SelectionTooLarge);
         }
+        // the content of a text keeps its spaces
+        let typed = raw;
         let raw = raw.trim();
         if raw.len() > MAX_INPUT {
             return Err(EditError::InvalidValue);
         }
         use Field::*;
-        if matches!(field, Name | Definition) {
+        if matches!(field, Name | Definition | TextContent) {
             let [label] = labels else {
                 return Err(EditError::InvalidValue);
             };
@@ -601,6 +675,18 @@ impl Workbench {
             }
             let result = if field == Name {
                 self.rename_object(label, raw)
+            } else if field == TextContent {
+                if typed.contains('\n') {
+                    return Err(EditError::InvalidValue);
+                }
+                if typed == self.property_value(id, TextContent) {
+                    Ok(())
+                } else {
+                    self.run_line(&format!(
+                        "{label} = {}",
+                        geo_kernel::script::text::literal(typed)
+                    ))
+                }
             } else if raw == self.property_value(id, Definition) {
                 Ok(())
             } else if let Some(head) = self.function_head(label) {
@@ -616,6 +702,38 @@ impl Workbench {
                 self.run_line(&format!("{label} = {raw}"))
             };
             return result.map_err(|_| EditError::InvalidValue);
+        }
+        // a raw image is placed by its definition: every image of the
+        // selection is redefined in one undo step
+        let is_image = |w: &Self, label: &String| {
+            w.construction
+                .id(label)
+                .is_some_and(|id| w.construction.image(id).is_some())
+        };
+        if super::image_placement::is_image_field(field)
+            && labels.iter().any(|label| is_image(self, label))
+        {
+            // a redefinition revisits the construction, as a graph edit does
+            if labels.len().saturating_mul(self.construction.len()) > MAX_PROPAGATION {
+                return Err(EditError::SelectionTooLarge);
+            }
+            let mut lines = Vec::new();
+            for label in labels {
+                let id = self
+                    .construction
+                    .id(label)
+                    .ok_or(EditError::MissingTarget)?;
+                if !is_image(self, label) || !field.supports(&self.construction, id) {
+                    return Err(EditError::InvalidValue);
+                }
+                if self.property_value(id, field) != raw {
+                    lines.push(self.image_definition(label, field, raw, view)?);
+                }
+            }
+            if lines.is_empty() {
+                return Ok(());
+            }
+            return self.run_lines(&lines).map_err(|_| EditError::InvalidValue);
         }
         // the animation of a turtle is not saved, so it is no change to undo
         let mut others = Vec::new();
@@ -956,7 +1074,10 @@ impl Workbench {
         };
         match field {
             // `edit_property` renames and redefines by itself
-            Name | Definition => return Err(invalid),
+            // a name, a definition and the place of an image are edited
+            // through the kernel's script (`edit_property`)
+            Name | Definition | TextContent | ImageCorner1 | ImageCorner2 | ImageCorner4
+            | ImageCenter | CenterImage => return Err(invalid),
             Visible => return Ok(Change::Visibility(checked)),
             InFirstView => return Ok(Change::View(ViewId::First, checked)),
             InSecondView => return Ok(Change::View(ViewId::Second, checked)),
@@ -1128,8 +1249,24 @@ impl Workbench {
                 }
             }
             Tooltip => appearance.tooltip = Some(integral),
+            LabelX | LabelY if text.is_some() => {
+                let mut offset = text.map_or([0; 2], |text| text.offset);
+                offset[usize::from(field == LabelY)] = integral;
+                text_changes.offset = Some(offset);
+            }
             LabelX | LabelY => {
                 appearance.label_offset[usize::from(field == LabelY)] = Some(integral)
+            }
+            // the name of a text, or none to take the caption again
+            DynamicCaption => {
+                if raw.is_empty() {
+                    set_tag(DYNAMIC_CAPTION, &[]);
+                } else {
+                    c.id(raw)
+                        .filter(|&text| c.kind(text) == Kind::Text && text != id)
+                        .ok_or(invalid)?;
+                    set_tag(DYNAMIC_CAPTION, &[("val", raw.to_owned())]);
+                }
             }
             SegmentStart | SegmentEnd => {
                 appearance.segment_ends[usize::from(field == SegmentEnd)] = Some(integral as u8)
@@ -1143,6 +1280,53 @@ impl Workbench {
                 appearance.dynamic.channels[dynamic_channel(field)] =
                     (!raw.is_empty()).then(|| raw.to_owned());
             }
+            // a number; the text is kept as typed, as the reference keeps
+            // the expression
+            AnimationStep => {
+                c.numeric_value(raw)
+                    .filter(|step| step.is_finite() && *step > 0.0)
+                    .ok_or(invalid)?;
+                let value = playback(c, id);
+                let saved = appearance.saved_animation.get_or_insert_with(|| {
+                    geo_kernel::kernel::appearance::SavedAnimation {
+                        step: None,
+                        speed: Some(value.speed.to_string()),
+                        mode: value.mode,
+                        playing: value.playing,
+                    }
+                });
+                saved.step = Some(raw.to_owned());
+            }
+            // none moves by the increment
+            // `StartPointModel.applyChanges`: the name of a point, or none
+            StartPoint => {
+                if raw.is_empty() {
+                    set_tag("startPoint", &[]);
+                } else {
+                    c.id(raw)
+                        .filter(|&point| point != id && c.kind(point) == Kind::Point)
+                        .ok_or(invalid)?;
+                    // a list writes the place of its drop-down list too
+                    if c.kind(id) == Kind::List {
+                        set_tag(
+                            "startPoint",
+                            &[("exp", raw.to_owned()), ("absolute", "true".to_owned())],
+                        );
+                    } else {
+                        set_tag("startPoint", &[("exp", raw.to_owned())]);
+                    }
+                }
+            }
+            VerticalIncrement => {
+                if raw.is_empty() {
+                    set_tag("incrementY", &[]);
+                } else {
+                    c.numeric_value(raw)
+                        .filter(|step| step.is_finite())
+                        .ok_or(invalid)?;
+                    set_tag("incrementY", &[("val", raw.to_owned())]);
+                }
+            }
             Animating | AnimationSpeed | AnimationMode => {
                 let mut value = playback(c, id);
                 match field {
@@ -1151,6 +1335,12 @@ impl Workbench {
                     _ => value.mode = integral as u8,
                 }
                 appearance.playback = Some(value);
+                // the animation a file saved for an object that is no slider
+                if let Some(saved) = appearance.saved_animation.as_mut() {
+                    saved.speed = Some(value.speed.to_string());
+                    saved.mode = value.mode;
+                    saved.playing = value.playing;
+                }
             }
             TextSerif if c.kind(id) == Kind::InputBox => {
                 set_tag("contentSerif", &[("val", checked.to_string())]);
@@ -1321,6 +1511,11 @@ impl Workbench {
                     checkbox.position = Some([x.round() as i32, y.round() as i32]);
                 } else if c.kind(id) == Kind::InputBox {
                     input.position[at] = numeric.round() as i32;
+                } else if c.kind(id) == Kind::Button {
+                    // both axes: the kernel draws a button by its own offset
+                    // only, the window shows the saved one too
+                    let (x, y) = replace(self.label_offset(id).unwrap_or_default());
+                    appearance.label_offset = [x, y].map(|v| Some(v.round() as i32));
                 } else {
                     slider.position = Some(replace(c.slider_position(id, &slider)));
                 }

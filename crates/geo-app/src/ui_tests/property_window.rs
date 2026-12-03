@@ -5,7 +5,7 @@
 use super::*;
 use geo_app_core::properties::{Field, Input};
 
-fn harness_of(wb: Workbench) -> Harness<'static, App> {
+pub(super) fn harness_of(wb: Workbench) -> Harness<'static, App> {
     let app = App::new(wb, None);
     let mut h = Harness::builder()
         .with_size(egui::vec2(SIZE.0 + 2.0 * MARGIN, SIZE.1 + 2.0 * MARGIN))
@@ -15,18 +15,22 @@ fn harness_of(wb: Workbench) -> Harness<'static, App> {
     h
 }
 
-/// The file the pinned harness saved for a case of `golden/ggb/saved`.
-fn witness(case: &str) -> Workbench {
+/// The file the pinned harness saved for a case of `golden/ggb/saved`: its
+/// XML, or the archive of a case with pictures.
+pub(super) fn witness(case: &str) -> Workbench {
     let path = format!(
-        "{}/../../golden/ggb/saved/{case}.xml",
+        "{}/../../golden/ggb/saved/{case}",
         env!("CARGO_MANIFEST_DIR")
     );
+    let bytes = std::fs::read(format!("{path}.xml"))
+        .or_else(|_| std::fs::read(format!("{path}.ggb")))
+        .unwrap();
     let mut wb = Workbench::default();
-    wb.load_bytes(&std::fs::read(path).unwrap(), case).unwrap();
+    wb.load_bytes(&bytes, case).unwrap();
     wb
 }
 
-fn open(h: &mut Harness<'_, App>, label: &str) {
+pub(super) fn open(h: &mut Harness<'_, App>, label: &str) {
     let id = h.state().wb.construction().id(label).unwrap();
     h.state_mut().open_properties(id);
     h.run();
@@ -35,14 +39,14 @@ fn open(h: &mut Harness<'_, App>, label: &str) {
 
 /// The window centres itself again a frame after its content changes,
 /// and a scroll bar may still be fading in.
-fn settle(h: &mut Harness<'_, App>) {
+pub(super) fn settle(h: &mut Harness<'_, App>) {
     for _ in 0..3 {
         h.run_ok();
     }
 }
 
 /// A long tab scrolls; a control out of sight takes no click.
-fn click_label(h: &mut Harness<'_, App>, label: &str) {
+pub(super) fn click_label(h: &mut Harness<'_, App>, label: &str) {
     settle(h);
     h.get_by_label(label).scroll_to_me();
     settle(h);
@@ -50,7 +54,7 @@ fn click_label(h: &mut Harness<'_, App>, label: &str) {
     settle(h);
 }
 
-fn type_into(h: &mut Harness<'_, App>, label: &str, value: &str) {
+pub(super) fn type_into(h: &mut Harness<'_, App>, label: &str, value: &str) {
     settle(h);
     h.get_by_label(label).scroll_to_me();
     settle(h);
@@ -65,7 +69,7 @@ fn type_into(h: &mut Harness<'_, App>, label: &str, value: &str) {
     h.run();
 }
 
-fn offered(h: &Harness<'_, App>, field: Field) -> bool {
+pub(super) fn offered(h: &Harness<'_, App>, field: Field) -> bool {
     h.state()
         .properties
         .as_ref()
@@ -74,7 +78,7 @@ fn offered(h: &Harness<'_, App>, field: Field) -> bool {
 
 /// Changes `field` of the object the window shows through its control,
 /// as one undo step.
-fn set(h: &mut Harness<'_, App>, field: Field, value: &str) {
+pub(super) fn set(h: &mut Harness<'_, App>, field: Field, value: &str) {
     assert!(offered(h, field), "{field:?} is not offered");
     let primary = h.state().properties.as_ref().unwrap().primary().to_owned();
     let id = h.state().wb.construction().id(&primary).unwrap();
@@ -121,7 +125,7 @@ fn set(h: &mut Harness<'_, App>, field: Field, value: &str) {
 }
 
 /// Saves the document as a snapshot and as an archive, and reads both back.
-fn reopened(wb: &Workbench) -> [Workbench; 2] {
+pub(super) fn reopened(wb: &Workbench) -> [Workbench; 2] {
     let mut native = Workbench::default();
     assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
     let mut archive = Workbench::default();
@@ -133,7 +137,11 @@ fn reopened(wb: &Workbench) -> [Workbench; 2] {
 
 /// Sets every edit in the window, then checks the value after saving and
 /// reopening, and in the file the reference saved.
-fn round_trip(h: &mut Harness<'_, App>, reference: &Workbench, edits: &[(&str, Field, &str)]) {
+pub(super) fn round_trip(
+    h: &mut Harness<'_, App>,
+    reference: &Workbench,
+    edits: &[(&str, Field, &str)],
+) {
     for &(label, field, value) in edits {
         open(h, label);
         set(h, field, value);
