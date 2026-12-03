@@ -63,18 +63,39 @@ fn coords(position: TextPosition) -> (f64, f64) {
     }
 }
 
+/// An angle in degrees as the slider tab prints it (`formatAngle` with eight
+/// decimals, unbounded): `360°`, `28.64788976°`.
+fn degrees(radians: f64) -> String {
+    let text = format!("{:.8}", radians.to_degrees());
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    let text = if text == "-0" { "0" } else { text };
+    format!("{text}°")
+}
+
 /// The animation of `id`: the one the kernel runs, else the one a file
-/// saved for an object that is no slider, else a new one.
-fn playback(c: &Construction, id: Id) -> Playback {
+/// saved for an object that is no slider, else the one the file saved for
+/// a slider that was not playing (the reader sets its speed and type all
+/// the same), else a new one.
+fn playback(
+    c: &Construction,
+    id: Id,
+    file: Option<&geo_import::export::SliderAnimation>,
+) -> Playback {
     let saved = c.appearance(id).saved_animation.as_ref();
+    let (speed, mode, playing) = match (saved, file) {
+        (Some(a), _) => (a.speed.as_deref(), Some(a.mode), a.playing),
+        // one saved as playing that the kernel does not run is not playing
+        (None, Some(a)) => (a.speed.as_deref(), Some(a.mode), false),
+        (None, None) => (None, None, false),
+    };
     c.animation(id).map_or(
         Playback {
-            speed: saved
-                .and_then(|a| a.speed.as_deref()?.parse().ok())
+            speed: speed
+                .and_then(|speed| speed.parse().ok())
                 .filter(|speed: &f64| speed.is_finite())
                 .unwrap_or(1.0),
-            mode: saved.map_or(c.default_animation_mode(id).code(), |a| a.mode),
-            playing: saved.is_some_and(|a| a.playing),
+            mode: mode.unwrap_or_else(|| c.default_animation_mode(id).code()),
+            playing,
         },
         |a| Playback {
             speed: a.speed,
@@ -101,6 +122,10 @@ impl Workbench {
         let label = c.label(id);
         let saved = self.file_object_styles.get(label);
         let saved_style = saved.map(AsRef::as_ref);
+        let file_animation = self
+            .file_slider_animation
+            .get(label)
+            .or(saved_style.and_then(|style| style.animation.as_deref()));
         let drawing = c.drawing_style(id);
         let slider = c.slider_style(id);
         let checkbox = c.checkbox_style(id);
@@ -152,7 +177,7 @@ impl Workbench {
                 }
                 .to_string()
             }
-            Animating => playback(c, id).playing.to_string(),
+            Animating => playback(c, id, file_animation).playing.to_string(),
             Trace => a
                 .trace
                 .or_else(|| saved.and_then(|s| s.trace))
@@ -414,9 +439,14 @@ impl Workbench {
             ButtonWidth | ButtonHeight => {
                 self.button_size(id)[usize::from(field == ButtonHeight)].to_string()
             }
-            SliderMin | SliderMax => c.slider_bound_sources(id)[usize::from(field == SliderMax)]
-                .clone()
-                .unwrap_or_default(),
+            SliderMin | SliderMax => {
+                let end = usize::from(field == SliderMax);
+                // an angle's constant endpoint in degrees (`SliderModel`)
+                match c.slider_constant_bounds(id)[end] {
+                    Some(value) if crate::properties::is_angle_slider(c, id) => degrees(value),
+                    _ => c.slider_bound_sources(id)[end].clone().unwrap_or_default(),
+                }
+            }
             DecimalPlaces | SignificantFigures => {
                 // the rounding of the window, else the one the file saved
                 let rounding = a.input_rounding.or_else(|| {
@@ -441,13 +471,19 @@ impl Workbench {
             SliderHorizontal => slider.horizontal.to_string(),
             SliderFixed => slider.fixed.to_string(),
             SliderRandom => c.is_random_slider(id).to_string(),
-            SliderStep => show(
-                c.slider_animation_options(id)[0]
+            SliderStep => {
+                let step = c.slider_animation_options(id)[0]
                     .and_then(|src| c.numeric_value(src))
                     .or(slider.step)
-                    .unwrap_or(0.0),
-            ),
-            AnimationSpeed => show(playback(c, id).speed),
+                    .unwrap_or(0.0);
+                // an angle's increment in degrees (`AnimationStepModel`)
+                if crate::properties::is_angle_slider(c, id) {
+                    degrees(step)
+                } else {
+                    show(step)
+                }
+            }
+            AnimationSpeed => show(playback(c, id, file_animation).speed),
             // `GeoElement` starts every object with a step of 0.1
             AnimationStep => a
                 .saved_animation
@@ -464,7 +500,7 @@ impl Workbench {
                 .unwrap_or_default()
                 .to_owned(),
             StartPoint => self.start_point(id),
-            AnimationMode => playback(c, id).mode.to_string(),
+            AnimationMode => playback(c, id, file_animation).mode.to_string(),
         }
     }
 
@@ -1031,6 +1067,10 @@ impl Workbench {
             Input::Text | Input::Color => {}
         }
         let saved = |p| Ok(Change::Saved(p));
+        let file_animation = self.file_slider_animation.get(label).or(self
+            .file_object_styles
+            .get(label)
+            .and_then(|style| style.animation.as_deref()));
         let label_owned = || label.to_owned();
         let mut drawing = c.drawing_style(id);
         let mut slider = c.slider_style(id).clone();
@@ -1286,7 +1326,7 @@ impl Workbench {
                 c.numeric_value(raw)
                     .filter(|step| step.is_finite() && *step > 0.0)
                     .ok_or(invalid)?;
-                let value = playback(c, id);
+                let value = playback(c, id, file_animation);
                 let saved = appearance.saved_animation.get_or_insert_with(|| {
                     geo_kernel::kernel::appearance::SavedAnimation {
                         step: None,
@@ -1328,7 +1368,7 @@ impl Workbench {
                 }
             }
             Animating | AnimationSpeed | AnimationMode => {
-                let mut value = playback(c, id);
+                let mut value = playback(c, id, file_animation);
                 match field {
                     Animating => value.playing = checked,
                     AnimationSpeed => value.speed = numeric,
@@ -1475,19 +1515,17 @@ impl Workbench {
                 } else {
                     let xy = c.slider_position(id, &slider);
                     slider.position = Some(convert(xy));
-                    slider.absolute = checked;
-                    if let Some(view) = view {
-                        let scale = if slider.horizontal {
-                            view.xscale()
-                        } else {
-                            view.yscale()
-                        };
-                        slider.width = if checked {
-                            slider.width * scale
-                        } else {
-                            slider.width / scale
+                    // `GeoNumeric.setAbsoluteScreenLocActive` puts the track
+                    // back to its default length: 4 units in the world,
+                    // 180 px for an angle and 200 px for a number on the screen
+                    if checked != slider.absolute {
+                        slider.width = match (checked, c.kind(id)) {
+                            (false, _) => 4.0,
+                            (true, Kind::Angle) => 180.0,
+                            (true, _) => 200.0,
                         };
                     }
+                    slider.absolute = checked;
                 }
             }
             PositionX | PositionY => {
@@ -1531,6 +1569,23 @@ impl Workbench {
             SliderHorizontal => slider.horizontal = checked,
             SliderFixed => slider.fixed = checked,
             SliderKnob => slider.knob_size = Some(numeric),
+            // an angle's increment is evaluated as typed, `5°`, and kept so
+            // (`AnimationStepModel.applyChanges`); an empty one is automatic
+            SliderStep if crate::properties::is_angle_slider(c, id) => {
+                if raw.is_empty() {
+                    return saved(Property::SliderIncrement {
+                        label: label_owned(),
+                        step: None,
+                    });
+                }
+                c.numeric_value(raw)
+                    .filter(|step| step.is_finite() && *step > 0.0)
+                    .ok_or(invalid)?;
+                return saved(Property::SliderStepText {
+                    label: label_owned(),
+                    step: raw.to_owned(),
+                });
+            }
             SliderStep => {
                 return saved(Property::SliderIncrement {
                     label: label_owned(),

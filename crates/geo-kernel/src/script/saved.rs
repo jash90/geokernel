@@ -82,6 +82,12 @@ pub enum Property {
         label: String,
         step: Option<f64>,
     },
+    /// The increment of an angle slider as typed, `5°`
+    /// (`AnimationStepModel.applyChanges`).
+    SliderStepText {
+        label: String,
+        step: String,
+    },
     SliderStyle {
         label: String,
         style: SliderStyle,
@@ -135,6 +141,7 @@ impl Property {
             | Self::SliderBounds { label, .. }
             | Self::SliderLabel { label, .. }
             | Self::SliderIncrement { label, .. }
+            | Self::SliderStepText { label, .. }
             | Self::SliderStyle { label, .. }
             | Self::InputBoxStyle { label, .. }
             | Self::CheckboxStyle { label, .. }
@@ -244,6 +251,10 @@ impl Property {
                 }
                 c.set_slider_increment(id, *step);
                 Ok(())
+            }
+            Self::SliderStepText { label, step } => {
+                let id = object(c, label)?;
+                c.set_animation_step(id, step)
             }
             Self::SliderStyle { label, style } => {
                 let id = object(c, label)?;
@@ -509,6 +520,12 @@ impl fmt::Display for Property {
                 encode_text(label),
                 step.map_or_else(|| "_".into(), |step| format!("{step:?}"))
             ),
+            Self::SliderStepText { label, step } => write!(
+                f,
+                "$sliderStepText({}, {})",
+                encode_text(label),
+                encode_text(step)
+            ),
             Self::SliderStyle { label, style } => {
                 let field = |v: Option<f64>| v.map_or_else(|| "_".into(), |v| format!("{v:?}"));
                 let (x, y) = style.position.unzip();
@@ -614,6 +631,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$sliderStyle(")
         && !line.starts_with("$turtleCoords(")
         && !line.starts_with("$sliderIncrement(")
+        && !line.starts_with("$sliderStepText(")
         && !line.starts_with("$checkboxStyle(")
         && !line.starts_with("$inputBoxStyle(")
         && !line.starts_with("$objectScripts(")
@@ -748,6 +766,10 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                 step: (*step != "_")
                     .then(|| step.parse::<f64>().map_err(|_| "invalid slider increment"))
                     .transpose()?,
+            }),
+            ("$sliderStepText", [label, step]) => Ok(Property::SliderStepText {
+                label: decode_text(label)?,
+                step: decode_text(step)?,
             }),
             ("$sliderStyle", [label, absolute, x, y, width, horizontal, fixed, knob, step]) => {
                 let number = |field: &str| {

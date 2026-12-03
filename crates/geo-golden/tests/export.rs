@@ -153,6 +153,10 @@ const SAVED_CASES: &[&str] = &[
     "saved-export-limits-001.xml",
     "saved-export-limits-002.xml",
     "saved-export-limits-003.ggb",
+    // Angle sliders: degree ends and increments as the reference saves them.
+    "saved-angle-slider-001.xml",
+    "saved-angle-slider-002.xml",
+    "saved-angle-slider-003.xml",
 ];
 
 const STYLED_FILE: &[u8] = br#"<geogebra format="5.0">
@@ -3889,6 +3893,84 @@ fn a_running_slow_plot_animation_is_saved_and_restarts_on_load() {
     }
     assert!(!once.is_animating());
     assert!(!exported_xml(&once).contains("startAnimation"));
+}
+
+/// The angle sliders the reference saved keep their slider and animation
+/// tags as it writes them: an interval and an increment typed in degrees
+/// stay `0°`, `360°`, `5°`, radian ones stay as typed (`0.5`, `pi`).
+#[test]
+fn angle_sliders_keep_their_degrees_as_the_reference_saves_them() {
+    let elements = |text: &str| {
+        geo_import::xml::parse(text)
+            .unwrap()
+            .items
+            .into_iter()
+            .filter_map(|item| match item {
+                geo_import::xml::Item::Element(el) => Some((el.label.clone(), el)),
+                _ => None,
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let dir = repo_root().join("golden/ggb/saved");
+    for case in 1..=3 {
+        let file = format!("saved-angle-slider-00{case}.xml");
+        let saved = fs::read_to_string(dir.join(&file)).unwrap();
+        let mut wb = Workbench::default();
+        wb.load_bytes(saved.as_bytes(), &file).unwrap();
+        let c = wb.construction();
+        let alpha = c.id("α").unwrap();
+        assert_eq!(c.kind(alpha), Kind::Angle, "{file}");
+        assert!(c.has_slider_bounds(alpha), "{file}");
+        let (want, got) = (elements(&saved), elements(&exported_xml(&wb)));
+        let (want, got) = (&want["α"], &got["α"]);
+        assert_eq!(got.slider, want.slider, "{file}: slider");
+        assert_eq!(
+            got.slider_animation, want.slider_animation,
+            "{file}: animation"
+        );
+        assert_eq!(
+            got.object_style.slider, want.object_style.slider,
+            "{file}: slider layout"
+        );
+        assert_eq!(
+            got.object_style.knob_size, want.object_style.knob_size,
+            "{file}: knob"
+        );
+    }
+    // the slider tab keeps a typed increment and interval
+    let mut wb = Workbench::from_script("α = Slider(0°, 90°)").unwrap();
+    for (field, value) in [
+        (geo_app_core::properties::Field::SliderStep, "5°"),
+        (geo_app_core::properties::Field::SliderMax, "270°"),
+    ] {
+        wb.edit_property(&["α".to_owned()], field, value, None)
+            .unwrap();
+    }
+    let xml = exported_xml(&wb);
+    let angle = xml.split_once(r#"label="α">"#).unwrap().1;
+    let angle = angle.split_once("</element>").unwrap().0;
+    assert!(
+        angle.contains(r#"min="0°""#) && angle.contains(r#"max="270°""#),
+        "{angle}"
+    );
+    assert!(angle.contains(r#"step="5°""#), "{angle}");
+    // a random angle slider stays random and an angle (`GeoNumeric.setRandom`)
+    wb.edit_property(
+        &["α".to_owned()],
+        geo_app_core::properties::Field::SliderRandom,
+        "true",
+        None,
+    )
+    .unwrap();
+    let (_, reloaded) = round_trip("a random angle slider", &wb, None);
+    let c = reloaded.construction();
+    let alpha = c.id("α").unwrap();
+    assert_eq!(c.kind(alpha), Kind::Angle);
+    assert!(c.is_random_slider(alpha));
+    assert_eq!(
+        c.slider_bound_sources(alpha),
+        [Some("0°".into()), Some("270°".into())]
+    );
 }
 
 fn exported_xml(wb: &Workbench) -> String {

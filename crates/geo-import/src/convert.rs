@@ -408,8 +408,14 @@ pub(crate) fn convert_tool(
                     .slider_animation
                     .get(&el.label)
                     .and_then(|animation| animation.step.as_deref());
+                // an angle's increment may be saved in degrees, `5°`
                 let step = step_source
-                    .and_then(|step| step.parse::<f64>().ok())
+                    .and_then(|step| {
+                        step.parse::<f64>().ok().or_else(|| {
+                            let degrees = step.strip_suffix('°')?.trim().parse::<f64>().ok()?;
+                            Some(degrees.to_radians())
+                        })
+                    })
                     .filter(|step| step.is_finite());
                 style.line_thickness = el.thickness.unwrap_or(style.line_thickness);
                 style.show_label = el.label_shown.unwrap_or(style.show_label);

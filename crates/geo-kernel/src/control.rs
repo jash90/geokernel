@@ -231,7 +231,7 @@ pub struct SliderStyle {
 }
 
 impl SliderStyle {
-    const DEFAULT: Self = Self {
+    pub(crate) const DEFAULT: Self = Self {
         position: None,
         absolute: true,
         horizontal: true,

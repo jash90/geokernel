@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "id": "saved-angle-slider-001",
+  "script": [
+    "α = 30°",
+    "β = 2α"
+  ],
+  "objects": {
+    "α": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+    "β": { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+  }
+}

@@ -228,6 +228,7 @@ fn move_property(
         | Property::PathPoint { label, .. }
         | Property::SliderLabel { label, .. }
         | Property::SliderIncrement { label, .. }
+        | Property::SliderStepText { label, .. }
         | Property::SliderStyle { label, .. }
         | Property::InputBoxStyle { label, .. }
         | Property::CheckboxStyle { label, .. }

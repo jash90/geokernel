@@ -4826,7 +4826,7 @@ impl Construction {
         // the normal dependency order.
         let mut sliders = std::mem::take(&mut self.slider_updates);
         for child in self.children[parent.0].iter() {
-            if matches!(self.defs[child.0], Def::Number(_))
+            if matches!(self.defs[child.0], Def::Number(_) | Def::Angle(_))
                 && self.saved_slider_bounds.contains_key(&child)
             {
                 sliders.push(child);
@@ -5187,7 +5187,9 @@ impl Construction {
                         continue;
                     }
                 }
-                Def::Number(_) if self.slider_bound_parents(Id(i)).next().is_some() => {
+                Def::Number(_) | Def::Angle(_)
+                    if self.slider_bound_parents(Id(i)).next().is_some() =>
+                {
                     if refresh_definitions && !self.update_slider_bounds(Id(i)) {
                         continue;
                     }

@@ -607,6 +607,10 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             label: name(label),
             step: *step,
         },
+        Property::SliderStepText { label, step } => Property::SliderStepText {
+            label: name(label),
+            step: step.clone(),
+        },
         Property::SliderStyle { label, style } => Property::SliderStyle {
             label: name(label),
             style: style.clone(),

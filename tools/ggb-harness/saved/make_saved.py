@@ -1036,6 +1036,23 @@ case("painting", ["c = Curve(cos(t), sin(t), t, 0, 3)", "f(x) = x^2 / 4"], [
     st("f", label_visible=True, label_mode=1),
 ])
 
+# Angle sliders: bounds typed in degrees as the slider tab takes them
+# (`evaluateToNumeric`), the slider layout and the animation of an angle.
+case("angle-slider", ["α = 30°", "β = 2α"], [
+    {"action": "slider_bounds", "label": "α", "min": "0°", "max": "360°"},
+    st("α", slider={"width": 150, "horizontal": False, "fixed": True, "blob_size": 7,
+                    "absolute": False, "position": [2, -3]},
+       animation={"step": "5°", "speed": "2", "mode": 1}),
+])
+case("angle-slider", ["α = Slider(0°, 180°, 15°)", "a = 3"], [
+    {"action": "slider_bounds", "label": "α", "min": "-90°", "max": "a"},
+    st("α", animation={"mode": 2, "playing": True}),
+])
+case("angle-slider", ["α = 45°"], [
+    {"action": "slider_bounds", "label": "α", "min": "0.5", "max": "pi"},
+    st("α", animation={"step": "0.1"}, slider={"width": 220}),
+])
+
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)
 out.write_text('{\n  "cases": [\n' + lines + "\n  ]\n}\n")

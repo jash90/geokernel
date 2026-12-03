@@ -693,6 +693,11 @@ impl Construction {
             Some(_) => return Err("invalid animation step".into()),
         };
         self.set_slider_increment(id, step);
+        // an increment in degrees is saved as typed, `5°`
+        // (`getAnimationStepObject().getLabel`)
+        if step.is_some() && crate::expr::is_angle_expression(self, source) {
+            self.slider_animation_options.entry(id).or_default()[0] = Some(source.to_owned());
+        }
         // the animation an object gets when it starts follows the increment
         let Some(mut animation) = self.animation_or_fresh(id) else {
             return Ok(());

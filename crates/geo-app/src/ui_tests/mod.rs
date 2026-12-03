@@ -13,6 +13,7 @@ use geo_app_core::toolbar::Item;
 use geo_kernel::kernel::Value;
 
 mod angle_slider;
+mod angle_slider_window;
 mod chrome;
 mod clipboard;
 mod custom_tools;

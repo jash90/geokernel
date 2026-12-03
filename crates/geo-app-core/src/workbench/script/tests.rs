@@ -751,6 +751,28 @@ fn an_animation_started_by_a_script_plays() {
 }
 
 #[test]
+fn a_script_plays_an_angle_slider_by_its_increment() {
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "α = Slider(0°, 90°, 15°)");
+    let alpha = wb.construction().id("α").unwrap();
+    wb.run_command("StartAnimation(α)").unwrap();
+    assert!(wb.construction().is_animating());
+    let mut frames = 0;
+    while !wb.animate(30.0) {
+        frames += 1;
+        assert!(frames < 100, "the angle does not move");
+    }
+    let geo_kernel::Value::Number(value) = wb.construction().value(alpha) else {
+        panic!("α is undefined");
+    };
+    assert!((value - 15f64.to_radians()).abs() < 1e-9, "{value}");
+    assert!(matches!(
+        wb.construction().def(alpha),
+        geo_kernel::Def::Angle(_)
+    ));
+}
+
+#[test]
 fn view_commands_are_one_step_with_the_objects_they_change() {
     use crate::app::Decor;
     use crate::view::Camera;

@@ -1935,6 +1935,27 @@ fn slider(c: &mut Construction, name: &str, args: &[&str]) -> Result<Id, String>
             return Err(format!("expected a number, got `{arg}`"));
         }
     }
+    // `Slider(0°, 360°)` makes an angle (`CmdSlider`: an endpoint that is a
+    // `GeoAngle`), with the unbounded style a free angle has.
+    if [min, max]
+        .iter()
+        .any(|arg| crate::expr::is_angle_expression(c, arg))
+    {
+        let id = c.add(name, Def::Angle(0.0)).map_err(|e| e.to_string())?;
+        c.restore_slider_bounds(id, [Some(min), Some(max)])?;
+        c.set_slider_animation_options(id, options);
+        // the track of an angle is 180 px long (`DEFAULT_SLIDER_WIDTH_PIXEL_ANGLE`)
+        // and fixed, as the default angle is (`GeoNumeric.setDefaults`)
+        c.set_slider_style(
+            id,
+            crate::kernel::control::SliderStyle {
+                width: 180.0,
+                fixed: true,
+                ..crate::kernel::control::SliderStyle::DEFAULT
+            },
+        );
+        return Ok(id);
+    }
     let id = if let (Some(min), Some(max)) = (number(c, min), number(c, max)) {
         c.add_slider(name, min, max).map_err(|e| e.to_string())?
     } else {
