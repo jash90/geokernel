@@ -35,8 +35,9 @@ if [ ! -f "$archive" ] || ! verify "$archive"; then
   fi
 fi
 
-# This mirror keeps the regression checks under src/test.
-tar -tzf "$source_archive" > "$tmp/entries"
+# This mirror keeps the regression checks under src/test. The archive is read
+# from standard input: GNU tar on Windows takes a "D:/..." name for a remote host.
+tar -tzf - < "$source_archive" > "$tmp/entries"
 for entry in / src/ src/giac/cpp/gen.cc src/giac/headers/gen.h \
   src/jni/cpp/giac_wrap.cxx src/test/regression CMakeLists.txt build.gradle \
   deploy.gradle Jenkinsfile; do
