@@ -480,7 +480,8 @@ impl Field {
             VerticalIncrement => moves_by_itself && kind == K::Point,
             // `DynamicCaptionPanelD`: any object takes a text as its caption
             DynamicCaption => drawable,
-            LabelMode => label,
+            // `ShowLabelModel` offers the mode combo with the check box
+            LabelMode => label || (drawable && matches!(kind, K::Locus | K::PenStroke)),
             // the offset of an image, and of a text at a start point, which
             // `GeoText` writes there only
             LabelX | LabelY => {

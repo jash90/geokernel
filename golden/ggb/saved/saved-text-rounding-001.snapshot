@@ -1,0 +1,60 @@
+{
+  "schema": 2,
+  "id": "saved-text-rounding-001",
+  "script": [
+    "a = 3.14159",
+    "b = 2.5",
+    "c = 12345.678",
+    "d = -0.004",
+    "e = 0.125",
+    "s = 0.1 + 0.2",
+    "n = 123456789",
+    "p = pi",
+    "α = 30.12345°",
+    "A = (1.23456, -7.891)",
+    "L = {1.23456, 2.5, 100}",
+    "plain = \"a = \" + a",
+    "places0 = \"a = \" + a + \", b = \" + b + \", c = \" + c",
+    "places4 = \"a = \" + a + \", b = \" + b + \", c = \" + c",
+    "figures3 = \"a = \" + a + \", b = \" + b + \", c = \" + c + \", d = \" + d",
+    "exact = \"e = \" + e + \", s = \" + s",
+    "wide = \"s = \" + s",
+    "point = \"A = \" + A",
+    "list = \"L = \" + L",
+    "angle = \"α = \" + α",
+    "large = \"p = \" + p + \", n = \" + n",
+    "nested = places4 + \" | \" + b"
+  ],
+  "objects": {
+    "a": { "type": "number", "defined": true, "value": 3.14159 },
+    "b": { "type": "number", "defined": true, "value": 2.5 },
+    "c": { "type": "number", "defined": true, "value": 12345.678 },
+    "d": { "type": "number", "defined": true, "value": -0.004 },
+    "e": { "type": "number", "defined": true, "value": 0.125 },
+    "s": { "type": "number", "defined": true, "value": 0.3 },
+    "n": { "type": "number", "defined": true, "value": 1.23456789E8 },
+    "p": { "type": "number", "defined": true, "value": 3.141592653589793 },
+    "α": { "type": "angle", "defined": true, "value": 0.5257533845598859 },
+    "A": { "type": "point", "defined": true, "x": 1.23456, "y": -7.891 },
+    "L": {
+      "type": "list",
+      "defined": true,
+      "elements": [
+        { "type": "number", "defined": true, "value": 1.23456 },
+        { "type": "number", "defined": true, "value": 2.5 },
+        { "type": "number", "defined": true, "value": 100.0 }
+      ]
+    },
+    "plain": { "type": "text", "defined": true, "text": "a = 3.14" },
+    "places0": { "type": "text", "defined": true, "text": "a = 3, b = 3, c = 12346" },
+    "places4": { "type": "text", "defined": true, "text": "a = 3.1416, b = 2.5, c = 12345.678" },
+    "figures3": { "type": "text", "defined": true, "text": "a = 3.14, b = 2.50, c = 123, d = -0.00400" },
+    "exact": { "type": "text", "defined": true, "text": "e = 0.13, s = 0.3" },
+    "wide": { "type": "text", "defined": true, "text": "s = 0.3" },
+    "point": { "type": "text", "defined": true, "text": "A = (1.235, -7.891)" },
+    "list": { "type": "text", "defined": true, "text": "L = {1.2, 2.5, 100}" },
+    "angle": { "type": "text", "defined": true, "text": "α = 30.123°" },
+    "large": { "type": "text", "defined": true, "text": "p = π, n = 1230000" },
+    "nested": { "type": "text", "defined": true, "text": "a = 3.1416, b = 2.5, c = 12345.678 | 2.5" }
+  }
+}

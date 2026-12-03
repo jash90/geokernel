@@ -563,6 +563,10 @@ fn property_renamed(property: &Property, from: &str, to: &str) -> Result<Propert
             label: name(label),
             form: form.clone(),
         },
+        Property::TextRounding { label, rounding } => Property::TextRounding {
+            label: name(label),
+            rounding: *rounding,
+        },
         Property::ClosestCircleAngle { label, angle } => Property::ClosestCircleAngle {
             label: name(label),
             angle: *angle,

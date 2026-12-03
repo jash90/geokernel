@@ -1052,6 +1052,36 @@ case("angle-slider", ["α = 45°"], [
     {"action": "slider_bounds", "label": "α", "min": "0.5", "max": "pi"},
     st("α", animation={"step": "0.1"}, slider={"width": 220}),
 ])
+# The rounding of a dependent text decides how the numbers in it print
+# (`GeoText.setPrintDecimals`, `setPrintFigures`); `plain` keeps the kernel's.
+# `nested` takes `places4` as it is: a labelled text keeps its own rounding.
+text_rounding = [
+    "a = 3.14159", "b = 2.5", "c = 12345.678", "d = -0.004", "e = 0.125",
+    "s = 0.1 + 0.2", "n = 123456789", "p = pi", "α = 30.12345°",
+    "A = (1.23456, -7.891)", "L = {1.23456, 2.5, 100}",
+    'plain = "a = " + a',
+    'places0 = "a = " + a + ", b = " + b + ", c = " + c',
+    'places4 = "a = " + a + ", b = " + b + ", c = " + c',
+    'figures3 = "a = " + a + ", b = " + b + ", c = " + c + ", d = " + d',
+    'exact = "e = " + e + ", s = " + s',
+    'wide = "s = " + s',
+    'point = "A = " + A',
+    'list = "L = " + L',
+    'angle = "α = " + α',
+    'large = "p = " + p + ", n = " + n',
+    'nested = places4 + " | " + b',
+]
+text_roundings = [
+    st("places0", decimals=0), st("places4", decimals=4), st("figures3", figures=3),
+    st("exact", decimals=2), st("wide", decimals=15), st("point", decimals=3),
+    st("list", figures=2), st("angle", decimals=3), st("large", figures=3),
+    st("nested", decimals=1),
+]
+case("text-rounding", text_rounding, text_roundings)
+case("text-rounding", text_rounding, text_roundings + [
+    {"action": "set_number", "label": "a", "value": 7.777777},
+    {"action": "set_number", "label": "b", "value": -0.5},
+])
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

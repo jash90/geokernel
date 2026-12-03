@@ -143,3 +143,78 @@ fn a_vector_keeps_being_drawn_when_its_start_point_goes() {
         "undone: {tips:?}"
     );
 }
+
+/// `DrawLocus.update` draws the label of a locus at its lowest left point,
+/// with the caption or the text the window chose; a pen stroke draws none
+/// (`GeoLocusStroke.isLabelVisible`). The file keeps both.
+#[test]
+fn a_locus_draws_its_label_and_a_pen_stroke_none() {
+    let mut wb = crate::workbench::Workbench::from_script(
+        "A = (1, 1)\nB = (4, 1)\ns = Segment(A, B)\nP = Point(s)\nQ = (x(P), y(P) + 1)\n\
+         path = Locus(Q, P)\nink = PenStroke((0, 0), (1, 2), (2, 1))\nnote = \"Dynamic\"",
+    )
+    .unwrap();
+    let painted = |wb: &crate::workbench::Workbench, text: &str| {
+        texts(&frame(wb))
+            .into_iter()
+            .filter(|(t, _)| t == text)
+            .map(|(_, at)| at)
+            .collect::<Vec<_>>()
+    };
+    // a locus starts with its label hidden
+    assert!(painted(&wb, "path").is_empty());
+    edit(&mut wb, "path", Field::ShowLabel, "true");
+    // its points run from (1, 2) to (4, 2): 5 pixels right of the first
+    let at = painted(&wb, "path");
+    let corner = screen(1.0, 2.0);
+    assert!(
+        at.len() == 1 && (at[0].x - (corner.x.trunc() + 5.0)).abs() <= 1.0 && at[0].y > corner.y,
+        "{at:?}"
+    );
+    edit(&mut wb, "path", Field::Caption, "Path one");
+    edit(&mut wb, "path", Field::LabelMode, "3");
+    assert_eq!(painted(&wb, "Path one").len(), 1);
+    edit(&mut wb, "path", Field::DynamicCaption, "note");
+    assert_eq!(painted(&wb, "Dynamic").len(), 2);
+    for (field, value) in [
+        (Field::ShowLabel, "true"),
+        (Field::Caption, "Ink"),
+        (Field::LabelMode, "3"),
+    ] {
+        edit(&mut wb, "ink", field, value);
+    }
+    assert!(painted(&wb, "Ink").is_empty() && painted(&wb, "ink").is_empty());
+    let bytes = wb.export_ggb(None).unwrap();
+    let reopened = load(&bytes);
+    assert_eq!(painted(&reopened, "Dynamic").len(), 2);
+    assert!(painted(&reopened, "Ink").is_empty());
+    let ink = reopened.construction().id("ink").unwrap();
+    assert_eq!(reopened.property_value(ink, Field::Caption), "Ink");
+    assert_eq!(reopened.property_value(ink, Field::ShowLabel), "true");
+}
+
+/// What the window sets and the canvas draws as it draws a saved file: the
+/// size, bold and italic face of a drop-down list and the square and
+/// diamond ends of a segment.
+#[test]
+fn the_canvas_draws_the_drop_down_face_and_segment_ends_the_window_sets() {
+    // `L` is a bold drop-down list
+    let mut wb = load(include_bytes!(
+        "../../../../golden/ggb/saved/saved-painting-003.xml"
+    ));
+    wb.run_line("A = (1, 1)").unwrap();
+    wb.run_line("B = (4, 2)").unwrap();
+    wb.run_line("s = Segment(A, B)").unwrap();
+    let shapes = |wb: &crate::workbench::Workbench| format!("{:?}", frame(wb));
+    for (label, field, value) in [
+        ("L", Field::TextSize, "200"),
+        ("L", Field::TextBold, "false"),
+        ("L", Field::TextItalic, "true"),
+        ("s", Field::SegmentStart, "8"),
+        ("s", Field::SegmentEnd, "11"),
+    ] {
+        let before = shapes(&wb);
+        edit(&mut wb, label, field, value);
+        assert_ne!(shapes(&wb), before, "{label} {field:?} = {value}");
+    }
+}

@@ -56,6 +56,7 @@ const TEXT_FIXTURES: [&str; 2] = ["saved-texts-001", "saved-texts-002"];
 const TEXT_EQUATION_FIXTURES: [&str; 2] = ["saved-text-equations-001", "saved-text-equations-002"];
 const TEXT_CONIC_STYLE_FIXTURE: &str = "saved-text-conic-styles-001";
 const TEXT_TEMPLATE_FIXTURES: [&str; 2] = ["saved-text-template-001", "saved-text-template-002"];
+const TEXT_ROUNDING_FIXTURES: [&str; 2] = ["saved-text-rounding-001", "saved-text-rounding-002"];
 
 const INLINE_FIXTURES: [&str; 2] = ["saved-inline-001", "saved-inline-002"];
 const STYLE_FIXTURES: &str = "saved-styles-";
@@ -407,6 +408,36 @@ fn saved_styles_are_used_to_recompute_texts() {
 }
 
 #[test]
+fn a_dependent_text_prints_its_numbers_with_its_own_rounding() {
+    let [before, after] = TEXT_ROUNDING_FIXTURES.map(fixture);
+    let load = |(snapshot, imported): &(Snapshot, geo_import::Imported)| {
+        assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+        assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+        assert!(
+            !imported.notes.iter().any(|note| note.contains("rounding")),
+            "{:?}",
+            imported.notes
+        );
+        let c = script::load(&imported.script.join("\n")).unwrap();
+        check_review_values(snapshot, &c, &[]);
+        c
+    };
+    let mut live = load(&before);
+    load(&after);
+    // the saved rounding stays with the text through a number edit
+    for label in ["a", "b"] {
+        let Some(ExpectedData::Number(value)) = after.0.objects[label].data else {
+            panic!("expected a number");
+        };
+        live.set_number(live.id(label).unwrap(), value).unwrap();
+    }
+    check_review_values(&after.0, &live, &[]);
+    // a text without a rounding of its own keeps the kernel's
+    let plain = live.id("plain").unwrap();
+    assert_eq!(live.text_rounding(plain), None);
+}
+
+#[test]
 fn text_matches_saved_conic_equation_styles() {
     let (snapshot, imported) = fixture(TEXT_CONIC_STYLE_FIXTURE);
     assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
@@ -727,6 +758,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 .chain(&TEXT_FIXTURES)
                 .chain(&TEXT_EQUATION_FIXTURES)
                 .chain(&TEXT_TEMPLATE_FIXTURES)
+                .chain(&TEXT_ROUNDING_FIXTURES)
                 .chain(std::iter::once(&TEXT_CONIC_STYLE_FIXTURE))
                 .any(|id| p.file_stem().unwrap() == *id)
         })

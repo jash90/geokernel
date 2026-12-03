@@ -39,6 +39,11 @@ pub enum Property {
         form: EquationForm,
     },
     NumberRounding(NumberRounding),
+    /// The rounding of a dependent text (`<decimals>`, `<significantfigures>`).
+    TextRounding {
+        label: String,
+        rounding: NumberRounding,
+    },
     CellInput {
         label: String,
         input: String,
@@ -132,6 +137,7 @@ impl Property {
             Self::DrawingStyle { label, .. }
             | Self::Appearance { label, .. }
             | Self::EquationForm { label, .. }
+            | Self::TextRounding { label, .. }
             | Self::ClosestCircleAngle { label, .. }
             | Self::OutlyingIntersections { label, .. }
             | Self::RegularVertex { label, .. }
@@ -212,6 +218,13 @@ impl Property {
                 c.set_number_rounding(*rounding);
                 Ok(())
             }
+            Self::TextRounding { label, rounding } => c.apply_text_properties(
+                object(c, label)?,
+                crate::kernel::text::TextOverrides {
+                    rounding: Some(*rounding),
+                    ..Default::default()
+                },
+            ),
             Self::SliderLabel {
                 label,
                 presentation,
@@ -441,6 +454,13 @@ impl fmt::Display for Property {
                 };
                 write!(f, "$numberRounding({mode}, {digits})")
             }
+            Self::TextRounding { label, rounding } => {
+                let (mode, digits) = match rounding {
+                    NumberRounding::Decimals(digits) => ("decimals", digits),
+                    NumberRounding::SignificantFigures(digits) => ("figures", digits),
+                };
+                write!(f, "$textRounding({}, {mode}, {digits})", encode_text(label))
+            }
             Self::SliderLabel {
                 label,
                 presentation,
@@ -627,6 +647,7 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
         && !line.starts_with("$sliderAnimation(")
         && !line.starts_with("$sliderRandom(")
         && !line.starts_with("$numberRounding(")
+        && !line.starts_with("$textRounding(")
         && !line.starts_with("$sliderLabel(")
         && !line.starts_with("$sliderStyle(")
         && !line.starts_with("$turtleCoords(")
@@ -721,6 +742,17 @@ pub fn parse(line: &str) -> Option<Result<Property, String>> {
                     "figures" => NumberRounding::SignificantFigures(digits),
                     _ => return Err("invalid number rounding mode".into()),
                 }))
+            }
+            ("$textRounding", [label, mode, digits]) => {
+                let digits = digits.parse().map_err(|_| "invalid rounding precision")?;
+                Ok(Property::TextRounding {
+                    label: decode_text(label)?,
+                    rounding: match *mode {
+                        "decimals" => NumberRounding::Decimals(digits),
+                        "figures" => NumberRounding::SignificantFigures(digits),
+                        _ => return Err("invalid number rounding mode".into()),
+                    },
+                })
             }
             ("$sliderLabel", [label, mode, caption]) => Ok(Property::SliderLabel {
                 label: decode_text(label)?,

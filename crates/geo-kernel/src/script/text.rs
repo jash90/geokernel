@@ -50,6 +50,7 @@ impl Properties<'_> {
                 latex: o.latex,
                 font: o.font,
                 offset: o.offset,
+                rounding: o.rounding,
             },
         )
     }
@@ -146,6 +147,7 @@ fn parse(line: &str) -> Option<Properties<'_>> {
             latex,
             font,
             offset,
+            rounding: None,
         },
     })
 }

@@ -11,6 +11,7 @@
 mod format;
 pub(super) use format::{function_expression_has_value, function_has_value};
 mod numeric;
+mod rounding;
 pub(crate) mod strings;
 mod table;
 
@@ -19,6 +20,7 @@ use std::ops::Range;
 use crate::expr::eval::{Ctx, Val};
 use crate::expr::parse::Parser;
 use crate::expr::{types, Elem, Node, Ty, NONE};
+use crate::kernel::control::NumberRounding;
 use crate::kernel::text::{TextPosition, TextPresentation};
 use crate::kernel::{Construction, Def, Id, Kind, Value};
 
@@ -299,8 +301,23 @@ impl<const M: bool> Ctx<'_, M> {
         }
         let evaluated = self.full(i);
         match evaluated.val {
-            Val::N(v) if self.e.tys[i as usize] == Ty::Num(1) && !v.is_nan() => format_angle(v),
+            Val::N(v) if self.e.tys[i as usize] == Ty::Num(1) && !v.is_nan() => {
+                format_angle_in(v, self.text_rounding)
+            }
             Val::N(v) if v == std::f64::consts::PI => format_number_with_template(v, latex),
+            Val::N(v) if self.text_rounding.is_some() => {
+                let rounding = self.text_rounding.expect("checked above");
+                match evaluated.dec.as_ref().and_then(|exact| exact.get(v)) {
+                    Some(exact) => rounding::exact(
+                        &exact,
+                        v,
+                        latex,
+                        rounding,
+                        self.c.kernel_significant_figures(),
+                    ),
+                    None => rounding::number(v, latex, rounding),
+                }
+            }
             Val::N(v) => {
                 let rounded = evaluated
                     .dec
@@ -310,10 +327,12 @@ impl<const M: bool> Ctx<'_, M> {
                     .map_or(v, |decimal| decimal.to_f64());
                 format_number_with_template(rounded, latex)
             }
-            Val::V(x, y) if x.is_finite() && y.is_finite() => format::coordinates(x, y, latex),
+            Val::V(x, y) if x.is_finite() && y.is_finite() => {
+                format::coordinates(x, y, latex, self.text_rounding)
+            }
             // `GeoVec2D.toString` of a complex number, whatever its parts
             Val::C(x, y) if x.is_finite() && y.is_finite() => {
-                format::complex_coordinates(x, y, latex)
+                format::complex_coordinates(x, y, latex, self.text_rounding)
             }
             Val::B(b, true) => b.to_string(),
             _ => "?".into(),
@@ -452,6 +471,11 @@ impl<const M: bool> Ctx<'_, M> {
 }
 
 pub(super) fn format_angle(value: f64) -> String {
+    format_angle_in(value, None)
+}
+
+/// An angle in degrees, with the rounding of the text when it has one.
+pub(super) fn format_angle_in(value: f64, rounding: Option<NumberRounding>) -> String {
     let degrees = value.to_degrees();
     let nearest = (degrees * 100_000.0).round();
     let degrees = if (degrees * 100_000.0 - nearest).abs() < 1e-7 {
@@ -459,7 +483,10 @@ pub(super) fn format_angle(value: f64) -> String {
     } else {
         degrees
     };
-    format!("{}°", format_number(degrees))
+    match rounding {
+        Some(rounding) => format!("{}°", rounding::number(degrees, false, rounding)),
+        None => format!("{}°", format_number(degrees)),
+    }
 }
 
 pub(in crate::expr) fn format_number(value: f64) -> String {

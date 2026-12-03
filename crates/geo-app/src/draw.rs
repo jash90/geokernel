@@ -71,6 +71,7 @@ mod fill;
 mod fill_image;
 mod hatch;
 pub(crate) mod image;
+mod locus_label;
 #[cfg(test)]
 mod painting_tests;
 mod region;
@@ -1068,10 +1069,33 @@ fn paint_layer<'c>(
             line_type,
             scene.generation,
         );
-        // A slope field saved with arrows (`<lineStyle drawArrow="true">`).
+        // `DrawLocus.update`: the label of a defined locus
+        for &id in &ids {
+            let Some(locus) = matches!(c.value(id), Value::Locus { .. })
+                .then(|| c.locus(id))
+                .flatten()
+                .filter(|l| l.defined)
+            else {
+                continue;
+            };
+            if let Some(pos) = locus_label::anchor(&locus.points, screen, f64::from(label_font())) {
+                labels.push(label(
+                    id,
+                    Cow::Borrowed(c.label(id)),
+                    pos,
+                    color(id),
+                    Align2::LEFT_BOTTOM,
+                ));
+            }
+        }
+        // A slope field with arrows: the window's choice, else the saved
+        // `<lineStyle drawArrow="true">`.
         for &id in &ids {
             let arrows = arrows::is_slope_field(c, id)
-                && saved_line(id).and_then(|line| line.draw_arrow) == Some(true);
+                && c.appearance(id)
+                    .draw_arrows
+                    .or_else(|| saved_line(id).and_then(|line| line.draw_arrow))
+                    == Some(true);
             let Some(locus) = c.locus(id).filter(|l| arrows && l.defined) else {
                 continue;
             };

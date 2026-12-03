@@ -1691,6 +1691,7 @@ impl Converter {
             self.restore_turtle(el)?;
         }
         self.apply_text_style(el, font_size);
+        self.apply_text_rounding(el);
         self.record_element(el, expression.as_deref(), polygon);
         Ok(())
     }
@@ -2271,6 +2272,41 @@ impl Converter {
                 ..TextOverrides::default()
             },
         );
+    }
+
+    /// `ConsElementXMLHandler.handleTextDecimals` and `handleTextFigures`:
+    /// only a dependent text takes the rounding.
+    fn apply_text_rounding(&mut self, el: &Element) {
+        use crate::export::Rounding;
+        use geo_kernel::kernel::control::NumberRounding;
+        let rounding = match el.object_style.rounding {
+            Some(Rounding::Decimals(digits)) => {
+                u32::try_from(digits).ok().map(NumberRounding::Decimals)
+            }
+            Some(Rounding::SignificantFigures(digits)) => u32::try_from(digits)
+                .ok()
+                .filter(|&digits| digits > 0)
+                .map(NumberRounding::SignificantFigures),
+            None => None,
+        };
+        let Some(rounding) = rounding.filter(|_| {
+            self.kernel.id(&el.label).is_some_and(|id| {
+                self.kernel.kind(id) == Kind::Text && !self.kernel.is_independent_text(id)
+            })
+        }) else {
+            return;
+        };
+        let property = Property::TextRounding {
+            label: el.label.clone(),
+            rounding,
+        };
+        match property.apply(&mut self.kernel) {
+            Ok(()) => self.out.script.push(property.to_string()),
+            Err(e) => self
+                .out
+                .notes
+                .push(format!("text rounding for `{}`: {e}", quote(&el.label))),
+        }
     }
 
     fn apply_text_position(&mut self, el: &Element) {
