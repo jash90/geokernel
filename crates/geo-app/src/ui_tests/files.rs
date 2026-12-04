@@ -177,6 +177,54 @@ fn open_takes_several_paths() {
     assert_eq!(labels(&h), ["P", "B"]);
 }
 
+/// The folder and the file the chooser was asked with.
+type Asked = (Option<PathBuf>, Option<PathBuf>);
+
+thread_local! {
+    /// What the test file chooser answers, and what it was asked with.
+    static CHOSEN: std::cell::RefCell<(Option<Vec<PathBuf>>, Vec<Asked>)> = Default::default();
+}
+
+fn test_chooser(folder: Option<&Path>, current: Option<&Path>) -> Option<Vec<PathBuf>> {
+    CHOSEN.with_borrow_mut(|(answer, asked)| {
+        asked.push((
+            folder.map(Path::to_path_buf),
+            current.map(Path::to_path_buf),
+        ));
+        answer.clone()
+    })
+}
+
+#[test]
+fn open_asks_the_file_chooser() {
+    let folder = Folder::new("chooser");
+    let a = folder.file("a.geo", "P = (3, 3)\n");
+    let b = folder.file("b.geo", "Q = (3, 3)\n");
+    let mut h = harness(SCRIPT);
+    h.state_mut().files.choose_files = Some(test_chooser);
+
+    // Cancel: nothing opens and no dialog of paths is left.
+    press(&mut h, Modifiers::COMMAND, Key::O);
+    assert_eq!(labels(&h), ["A"]);
+    assert!(!h.state().files.asking(), "no dialog of paths");
+    assert_eq!(h.state().files.open_paths, None);
+
+    // Two files: the first in this window, the second in a new one.
+    CHOSEN.with_borrow_mut(|(answer, _)| *answer = Some(vec![a.clone(), b.clone()]));
+    press(&mut h, Modifiers::COMMAND, Key::O);
+    assert_eq!(labels(&h), ["P"]);
+    assert_eq!(h.state().source_path.as_ref(), Some(&a));
+    assert_eq!(h.state().files.requests, [Request::OpenInNewWindow(b)]);
+
+    // The next time it starts in the folder of the file, with the file selected.
+    CHOSEN.with_borrow_mut(|(answer, _)| *answer = None);
+    press(&mut h, Modifiers::COMMAND, Key::O);
+    let asked = CHOSEN.with_borrow(|(_, asked)| asked.clone());
+    assert_eq!(asked.len(), 3);
+    assert_eq!(asked[0], (None, None));
+    assert_eq!(asked[2], (Some(folder.0.clone()), Some(a)));
+}
+
 #[test]
 fn recent_files_open_from_the_menu() {
     let folder = Folder::new("recent");

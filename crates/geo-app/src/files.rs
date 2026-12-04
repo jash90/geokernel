@@ -200,7 +200,15 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
     while let Some(next) = app.files.due.take() {
         match next {
             Next::New => new_document(app, ctx),
-            Next::AskForFiles => app.files.open_paths = Some(String::new()),
+            Next::AskForFiles => match app.files.choose_files {
+                Some(choose) => {
+                    let current = app.source_path.clone();
+                    if let Some(files) = choose(app.files.folder(), current.as_deref()) {
+                        app.files.due = Some(Next::Open(files));
+                    }
+                }
+                None => app.files.open_paths = Some(String::new()),
+            },
             Next::Open(files) => open_files(app, ctx, &files),
             Next::NextInFolder => {
                 if let Some(file) = app.next_in_folder() {

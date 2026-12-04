@@ -79,6 +79,10 @@ struct Seen {
     options: Options,
 }
 
+/// Asks for files to open (`openFile`): it starts in the folder and selects
+/// the file of the document; nothing when the user cancels.
+pub type ChooseFiles = fn(folder: Option<&Path>, current: Option<&Path>) -> Option<Vec<PathBuf>>;
+
 #[derive(Debug, Default)]
 pub struct Files {
     changed: bool,
@@ -94,6 +98,8 @@ pub struct Files {
     pub overwrite: Option<PathBuf>,
     /// The lines of the dialog that asks for files.
     pub open_paths: Option<String>,
+    /// The file chooser of the system; without it the dialog of paths asks.
+    pub choose_files: Option<ChooseFiles>,
     /// The path in the dialog that asks for an image.
     pub image_path: Option<String>,
     /// The frames left to wait for an image of the system clipboard.
@@ -118,6 +124,11 @@ impl Files {
     /// What waits for the answer to the question about unsaved changes.
     pub fn question(&self) -> Option<&Next> {
         self.question.as_ref()
+    }
+
+    /// The folder of the last file (`getCurrentPath`).
+    pub fn folder(&self) -> Option<&Path> {
+        self.folder.as_deref()
     }
 
     /// A dialog of the File menu has the keyboard.
