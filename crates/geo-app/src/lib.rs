@@ -115,7 +115,10 @@ impl Window {
         app.set_metrics(metrics);
         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         {
-            app.files.choose_files = Some(chooser::choose_files);
+            // Without a chooser of the system the dialog of paths asks.
+            if chooser::available() {
+                app.files.choose_files = Some(chooser::choose_files);
+            }
         }
         let windows = windows::Windows::new(app, metrics);
         #[cfg(target_os = "macos")]
