@@ -10,6 +10,8 @@ mod algebra;
 mod app;
 mod canvas;
 mod cas;
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+mod chooser;
 pub mod cli;
 mod curves;
 mod custom_icons;
@@ -111,6 +113,13 @@ impl Window {
         let mut app = App::new(wb, load_error);
         app.wb.tool_pictures = Some(tool_icons::picture);
         app.set_metrics(metrics);
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+        {
+            // Without a chooser of the system the dialog of paths asks.
+            if chooser::available() {
+                app.files.choose_files = Some(chooser::choose_files);
+            }
+        }
         let windows = windows::Windows::new(app, metrics);
         #[cfg(target_os = "macos")]
         mac_quit::install(&cc.egui_ctx, windows.quit_requests());
