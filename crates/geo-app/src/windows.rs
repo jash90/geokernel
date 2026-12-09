@@ -13,7 +13,7 @@
 use crate::app::{self, App};
 use eframe::egui::util::IdTypeMap;
 use eframe::egui::{self, Vec2, ViewportBuilder, ViewportCommand, ViewportId};
-use geo_app_core::files::{same_file, Next, Request};
+use geo_app_core::files::{same_file, ChooseFiles, Next, Request};
 use geo_app_core::metrics::Metrics;
 use geo_app_core::preferences::Store;
 use geo_app_core::recent::Recent;
@@ -50,6 +50,8 @@ struct Shared {
     recent: Recent,
     preferences: Option<Store>,
     metrics: Metrics,
+    /// The file chooser every window asks with.
+    choose_files: Option<ChooseFiles>,
     /// The last window was closed.
     exiting: bool,
     /// The program was asked to quit (macOS: the Quit item of the
@@ -63,6 +65,7 @@ pub(crate) struct Windows(Arc<Mutex<Shared>>);
 
 impl Windows {
     pub fn new(app: App, metrics: Metrics) -> Windows {
+        let choose_files = app.files.choose_files;
         Windows(Arc::new(Mutex::new(Shared {
             documents: vec![Document {
                 viewport: ViewportId::ROOT,
@@ -76,6 +79,7 @@ impl Windows {
             recent: Recent::default(),
             preferences: None,
             metrics,
+            choose_files,
             exiting: false,
             quit: Arc::default(),
         })))
@@ -231,6 +235,7 @@ impl Shared {
         let loaded = result.is_ok();
         let mut app = App::new(wb, result.err());
         app.set_metrics(self.metrics);
+        app.files.choose_files = self.choose_files;
         app.preferences.clone_from(&self.preferences);
         app.files.recent = std::mem::take(&mut self.recent);
         match file {

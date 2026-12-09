@@ -35,6 +35,9 @@ vello_cpu = { version = "0.2.0", default-features = false, features = ["std"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
 eframe = { version = "0.37.0", default-features = false, features = ["accesskit", "clipboard"] }
+# The file chooser of the system (`chooser.rs`); on Linux through the
+# desktop portal, without GTK.
+rfd = "0.18.0"
 
 # The Quit item of the application menu goes through Close All
 # (`mac_quit.rs`).
