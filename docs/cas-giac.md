@@ -513,11 +513,12 @@ Signing defaults to off. To enable it, select `macos_sign` or
 `windows_sign` on a trusted dispatch. Signing takes place only when every
 credential for that platform is present:
 
-- macOS uses `APPLE_CERTIFICATES_P12` (base64 PKCS#12 containing both
-  Developer ID identities), `APPLE_CERTIFICATES_PASSWORD`,
-  `APPLE_APPLICATION_IDENTITY`, `APPLE_INSTALLER_IDENTITY`,
-  `APPLE_NOTARY_KEY` (base64 App Store Connect API key),
-  `APPLE_NOTARY_KEY_ID`, and `APPLE_NOTARY_ISSUER`.
+- macOS uses the secrets `APPLE_CERTIFICATE` (base64 PKCS#12 containing both
+  Developer ID identities), `APPLE_CERTIFICATE_PASSWORD`,
+  `APPLE_SIGNING_IDENTITY`, `APPLE_INSTALLER_IDENTITY`,
+  `APPLE_API_KEY` (base64 App Store Connect API key),
+  `APPLE_API_KEY_ID`, and `APPLE_API_ISSUER` (see `docs/release.md` for the
+  names the packaging step reads them under).
 - Windows uses `WINDOWS_SIGN_PFX` (base64 PKCS#12) and
   `WINDOWS_SIGN_PASSWORD`.
 

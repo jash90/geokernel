@@ -111,15 +111,21 @@ strict. macOS `base64 -i` and `base64 -w0` on Linux produce that.
 
 | Secret | Content | How to produce it |
 | --- | --- | --- |
-| `APPLE_CERTIFICATES_P12` | base64 PKCS#12 with both identities below | Export "Developer ID Application" and "Developer ID Installer" with their keys from Keychain Access as one `.p12`, then `base64 -i certs.p12 -o certs.p12.b64` |
-| `APPLE_CERTIFICATES_PASSWORD` | the `.p12` export password | |
-| `APPLE_APPLICATION_IDENTITY` | e.g. `Developer ID Application: Name (TEAMID)` | `security find-identity -v -p codesigning` |
+| `APPLE_CERTIFICATE` | base64 PKCS#12 with both identities below | Export "Developer ID Application" and "Developer ID Installer" with their keys from Keychain Access as one `.p12`, then `base64 -i certs.p12 -o certs.p12.b64` |
+| `APPLE_CERTIFICATE_PASSWORD` | the `.p12` export password | |
+| `APPLE_SIGNING_IDENTITY` | e.g. `Developer ID Application: Name (TEAMID)` | `security find-identity -v -p codesigning` |
 | `APPLE_INSTALLER_IDENTITY` | e.g. `Developer ID Installer: Name (TEAMID)` | `security find-identity -v` |
-| `APPLE_NOTARY_KEY` | base64 App Store Connect API key (`AuthKey_<id>.p8`) | App Store Connect → Users and Access → Integrations → Team Keys (Developer role), then `base64 -i AuthKey_ID.p8 -o key.b64` |
-| `APPLE_NOTARY_KEY_ID` | the key ID | shown beside the key |
-| `APPLE_NOTARY_ISSUER` | the issuer UUID | shown above the key list |
+| `APPLE_API_KEY` | base64 App Store Connect API key (`AuthKey_<id>.p8`) | App Store Connect → Users and Access → Integrations → Team Keys (Developer role), then `base64 -i AuthKey_ID.p8 -o key.b64` |
+| `APPLE_API_KEY_ID` | the key ID | shown beside the key |
+| `APPLE_API_ISSUER` | the issuer UUID | shown above the key list |
 | `WINDOWS_SIGN_PFX` | base64 PKCS#12 code-signing certificate with its key | `base64 -w0 cert.pfx > cert.pfx.b64` (Linux) or `certutil -encodehex -f cert.pfx cert.b64 0x40000001` (Windows) |
 | `WINDOWS_SIGN_PASSWORD` | the `.pfx` password | |
+
+The Apple secret names are the same in every repository that signs for macOS. The workflow
+hands them to the packaging step under the names the commands below use: `APPLE_CERTIFICATE`
+as `APPLE_CERTIFICATES_P12`, `APPLE_CERTIFICATE_PASSWORD` as `APPLE_CERTIFICATES_PASSWORD`,
+`APPLE_SIGNING_IDENTITY` as `APPLE_APPLICATION_IDENTITY`, and `APPLE_API_KEY`, `APPLE_API_KEY_ID`,
+`APPLE_API_ISSUER` as `APPLE_NOTARY_KEY`, `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER`.
 
 Signing for a platform happens only when all of its secrets are present.
 With a missing secret the job still passes and labels the asset unsigned.

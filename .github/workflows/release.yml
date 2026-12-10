@@ -217,13 +217,13 @@ jobs:
         if: runner.os != 'Linux'
         env:
           RUSTUP_TOOLCHAIN: 1.100.0
-          APPLE_CERTIFICATES_P12: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_CERTIFICATES_P12 || '' }}
-          APPLE_CERTIFICATES_PASSWORD: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_CERTIFICATES_PASSWORD || '' }}
-          APPLE_APPLICATION_IDENTITY: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_APPLICATION_IDENTITY || '' }}
+          APPLE_CERTIFICATES_P12: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATES_PASSWORD: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_APPLICATION_IDENTITY: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
           APPLE_INSTALLER_IDENTITY: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_INSTALLER_IDENTITY || '' }}
-          APPLE_NOTARY_KEY: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_NOTARY_KEY || '' }}
-          APPLE_NOTARY_KEY_ID: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_NOTARY_KEY_ID || '' }}
-          APPLE_NOTARY_ISSUER: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_NOTARY_ISSUER || '' }}
+          APPLE_NOTARY_KEY: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_API_KEY || '' }}
+          APPLE_NOTARY_KEY_ID: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_NOTARY_ISSUER: ${{ runner.os == 'macOS' && matrix.variant == 'eupl' && needs.plan.outputs.macos_sign == 'true' && secrets.APPLE_API_ISSUER || '' }}
           WINDOWS_SIGN_PFX: ${{ runner.os == 'Windows' && needs.plan.outputs.windows_sign == 'true' && secrets.WINDOWS_SIGN_PFX || '' }}
           WINDOWS_SIGN_PASSWORD: ${{ runner.os == 'Windows' && needs.plan.outputs.windows_sign == 'true' && secrets.WINDOWS_SIGN_PASSWORD || '' }}
         run: |
