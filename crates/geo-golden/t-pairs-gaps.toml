@@ -591,12 +591,6 @@ reason = "the kernel refuses the input: `$vector` needs two coordinates"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:82"
-category = "unsupported-form"
-reason = "the kernel refuses the input: the command needs a list"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:83"
 category = "unsupported-form"
 reason = "the kernel refuses the input: unknown command `listF`"
@@ -612,12 +606,6 @@ mismatches = ["step"]
 id = "arithmetic/ArithmeticTest.java:85"
 category = "unsupported-form"
 reason = "the kernel refuses the input: unknown command `listF`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:90"
-category = "unsupported-form"
-reason = "the kernel refuses the input: the command needs a list"
 mismatches = ["step"]
 
 [[gap]]
@@ -2169,12 +2157,6 @@ reason = "values agree but `GeoList` of kind list has no GeoGebra-style text yet
 mismatches = ["l1"]
 
 [[gap]]
-id = "commands/CommandsTest.java:3023"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Element(NormalQuantilePlot( {2,3,4}),4)` is a number, expected a line or segment or ray or function"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:3033"
 category = "unsupported-type"
 reason = "class `GeoFunctionNVar` has no schema object (unsupported-type); string `y2`"
@@ -3310,9 +3292,9 @@ mismatches = ["step"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4356"
-category = "unsupported-command"
-reason = "the kernel refuses the input: a list in a function is not supported"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but `GeoFunction` of kind function has no the reference-style text yet; the reference prints `x^(1) + x^(2) + x^(3) + x^(4) + x^(5)`"
+mismatches = ["p"]
 
 [[gap]]
 id = "commands/CommandsTest.java:4359"
@@ -3840,12 +3822,6 @@ mismatches = ["b"]
 id = "commands/CommandsTest.java:614"
 category = "unsupported-form"
 reason = "the kernel refuses the input: `NIntegral(sin(x)+sin(t-x),x)`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:621"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `Segment(Point({0,n}),Point({1,n+0}))`: a command inside a command is not supported"
 mismatches = ["step"]
 
 [[gap]]

@@ -953,6 +953,23 @@ fn type_node(
                             if n == NONE { 0 } else { state.vars[n as usize] },
                         ));
                     }
+                    // `l(i, j)` past the levels of the list: an undefined
+                    // number (`handleElementOf`, wrong depth)
+                    if op == ListOp::Index
+                        && matches!(nodes[l as usize], Node::ListOp(ListOp::Index, ..))
+                        && n != NONE
+                        && matches!(state.tys[n as usize], Ty::Num(_) | Ty::Bool)
+                    {
+                        let (l, n) = (l as usize, n as usize);
+                        return Ok(assign(
+                            state,
+                            i as u32,
+                            Ty::Num(0),
+                            1 + state.depth[l].max(state.depth[n]),
+                            1 + state.cost[l] + state.cost[n],
+                            state.vars[l] + state.vars[n],
+                        ));
+                    }
                     return Err("the command needs a list".into());
                 }
             };
@@ -1110,6 +1127,13 @@ fn object_type(c: &Construction, id: Id) -> Result<Ty, String> {
     match (kind, c.def(id)) {
         (Kind::List, Def::Expr(d)) => Ok(super::entry(c, d).root_ty()),
         (Kind::List, Def::Chart(_) | Def::Prove(_)) => Ok(Ty::List(Elem::Any)),
+        // a walk holds copies of its expression
+        (Kind::List, Def::Walk(d)) => Ok(Ty::List(match c.kind(c.list(d.args)[0]) {
+            Kind::Number | Kind::Angle => Elem::Num,
+            Kind::Boolean => Elem::Bool,
+            Kind::Point | Kind::Vector => Elem::Vec,
+            _ => Elem::Object,
+        })),
         // a locus is the argument of `First(locus, n)` (`AlgoFirstLocus`);
         // anywhere else it reads as a plain number, which no operation
         // makes sense of and evaluates to the undefined number

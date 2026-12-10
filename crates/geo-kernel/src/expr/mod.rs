@@ -96,7 +96,7 @@ mod inverse;
 pub(crate) use eval::{carrier_deadline, charge_carrier, charge_carrier_units, deadline_from};
 pub(crate) use eval::{reserve_work, shared_work_refusals, with_work_deadline, work_deadline};
 #[doc(hidden)]
-pub use eval::{work_done, MAX_ELEMENTS, MAX_EVALUATION_WORK, MAX_OVERRUN};
+pub use eval::{work_done, MAX_ELEMENTS, MAX_EVALUATION_WORK, MAX_OVERRUN, SAMPLE_CALL_WORK};
 
 /// Shared expression-work allowance for one intersection solve.
 pub(crate) struct IntersectionWork(eval::Lists);
@@ -1638,6 +1638,11 @@ fn only_set_tests(nodes: &[Node], tys: &[Ty]) -> bool {
         Node::Bin(op, ..) if op.is_set_test() => true,
         Node::Obj(_) => true,
         Node::List(..) | Node::Item(_) => children(node).all(|child| !is_list(child)),
+        // `Sum` and `Product` of an expression in `x` over a range
+        // (`AlgoFoldExpression` of a function): numbers only
+        Node::Call(CallOp::Fold | CallOp::SumFold, ..) | Node::Local(_, Elem::Num) => {
+            !is_list(i as u32) && children(node).all(|child| !is_list(child))
+        }
         node => {
             !is_list_node(node) && !is_list(i as u32) && children(node).all(|child| !is_list(child))
         }
@@ -2601,8 +2606,8 @@ fn update_lists(c: &mut Construction, d: ExprDef) -> ((Value, bool), bool) {
             _ => None,
         };
     }
+    let v = copy_value(d, out.raw, entry(c, d).copies_element(), &items);
     c.exprs.out = items;
-    let v = value(d, out.raw);
     let changed = store(c, d, out);
     // Selectors and dependent list aliases forward their input update even
     // when the elements stay equal. Transforms can act on retained outputs.
@@ -2736,12 +2741,13 @@ pub(crate) fn current(c: &Construction, d: ExprDef) -> Value {
             Value::Undefined
         };
     }
-    let raw = if entry(c, d).lists {
-        evaluate_lists(c, d, &eval::Lists::new(Vec::new()), &mut Vec::new()).raw
+    if entry(c, d).lists {
+        let mut items = Vec::new();
+        let raw = evaluate_lists(c, d, &eval::Lists::new(Vec::new()), &mut items).raw;
+        copy_value(d, raw, entry(c, d).copies_element(), &items)
     } else {
-        evaluate(c, d).raw
-    };
-    value(d, raw)
+        value(d, evaluate(c, d).raw)
+    }
 }
 
 fn kept_list_shape(c: &Construction, id: Id) -> Option<std::sync::Arc<[list::ListShape]>> {
@@ -2855,6 +2861,7 @@ fn list_slots(c: &Construction, id: Id) -> Option<&[Slot]> {
         Def::Expr(d) => Some(&entry(c, d).items),
         Def::Chart(_) => c.chart(id).map(|data| data.slots.as_slice()),
         Def::Prove(_) => c.proof(id).map(|data| data.slots.as_slice()),
+        Def::Walk(_) => c.walk(id).map(|data| data.slots.as_slice()),
         _ => None,
     }
 }
@@ -3229,6 +3236,31 @@ pub(crate) fn value(d: ExprDef, raw: Raw) -> Value {
         (Kind::Sector, Raw::Num(area)) if area.is_finite() => Value::Sector { area },
         _ => Value::Undefined,
     }
+}
+
+/// The value of an expression object; a copy of a circle, conic, segment,
+/// line or ray in a list shows the element itself, which the raw result
+/// cannot hold.
+fn copy_value(d: ExprDef, raw: Raw, copies: bool, items: &[Slot]) -> Value {
+    if copies
+        && matches!(
+            d.kind,
+            Kind::Circle | Kind::Conic | Kind::Segment | Kind::Line | Kind::Ray
+        )
+    {
+        // an undefined copy keeps the element it had (`AlgoListElement`)
+        let selected = matches!(raw, Raw::Num(v) if !v.is_nan());
+        return items
+            .first()
+            .filter(|slot| selected && slot.kind == d.kind)
+            .map_or(Value::Undefined, |slot| slot.value);
+    }
+    value(d, raw)
+}
+
+/// The conic a defined copy of a list element shows.
+pub(crate) fn copied_conic(c: &Construction, id: Id) -> Option<crate::algo::conic_nd::ConicData> {
+    element_slot(c, id)?.conic(c)
 }
 
 /// Adds a live dependency for an inline command argument of the given kind.
@@ -3623,6 +3655,24 @@ pub(crate) fn define_saved_argument(
 }
 
 fn define_with_coordinates(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+    vector_label: Option<bool>,
+) -> Result<Id, String> {
+    let start = c.checkpoint();
+    eval::take_thrown();
+    let result = define_object(c, name, rhs, vector_label);
+    if eval::take_thrown() {
+        if result.is_ok() {
+            c.discard_since(start);
+        }
+        return Err(format!("`{rhs}` fails in the reference"));
+    }
+    result
+}
+
+fn define_object(
     c: &mut Construction,
     name: &str,
     rhs: &str,

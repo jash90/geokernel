@@ -97,6 +97,12 @@ pub const MAX_ELEMENTS: u64 = 1 << 20;
 /// `DIFFERENCES.md`).
 pub const MAX_EVALUATION_WORK: u64 = 80_000_000;
 
+/// The work a command call in a function may do at one sample (`Sum(x^k,
+/// k, 1, n)` sampled for a plot): a share of [`MAX_EVALUATION_WORK`], past
+/// which the sample is undefined. Upstream has no such bound (see
+/// `DIFFERENCES.md`).
+pub const SAMPLE_CALL_WORK: u64 = MAX_EVALUATION_WORK / 1024;
+
 /// How far past [`MAX_EVALUATION_WORK`] the work of an evaluation may go:
 /// a node is checked before it runs, so the last one to run may add its
 /// visit and its exact decimal operations, which are charged when done:
@@ -149,6 +155,23 @@ thread_local! {
     // Kernel commands can read conditional shape records on behalf of an
     // expression. Those reads spend the same allowance as the expression.
     static COMMAND_END: Cell<u64> = const { Cell::new(u64::MAX) };
+}
+
+thread_local! {
+    /// Set when an evaluation met a case where the reference throws from
+    /// its compute: the line that creates the object fails, an update
+    /// leaves the result undefined.
+    static THROWN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Marks that the reference throws for the current evaluation.
+pub(crate) fn throw() {
+    THROWN.with(|t| t.set(true));
+}
+
+/// Whether [`throw`] was called since the last call; clears the mark.
+pub(crate) fn take_thrown() -> bool {
+    THROWN.with(|t| t.replace(false))
 }
 
 pub(crate) fn carrier_deadline() -> u64 {
@@ -482,51 +505,6 @@ impl Lists {
 
     pub(super) fn set(&self, i: u32, slot: Slot) {
         self.arena.borrow_mut()[i as usize] = slot;
-    }
-
-    /// Sorts `len` elements from `start` in place, numbers and booleans by
-    /// value and points by `x`, then `y`; undefined ones go last.
-    pub(super) fn sort(&self, start: u32, len: u32) {
-        // `+ 0.0` makes -0 equal to 0
-        let key = |s: &Slot| match s.shown() {
-            Value::Number(v) => (v + 0.0, 0.0),
-            Value::Bool(b) => (bool_number(b), 0.0),
-            Value::Point { x, y } | Value::Vector { x, y } => (x + 0.0, y + 0.0),
-            _ => (f64::NAN, f64::NAN),
-        };
-        let mut arena = self.arena.borrow_mut();
-        let run = &mut arena[start as usize..(start + len) as usize];
-        // a total order, so the sort cannot fail; it does not allocate
-        run.sort_unstable_by(|a, b| {
-            let (ka, kb) = (key(a), key(b));
-            ka.0.is_nan()
-                .cmp(&kb.0.is_nan())
-                .then(ka.0.total_cmp(&kb.0))
-                .then(ka.1.total_cmp(&kb.1))
-        });
-    }
-
-    /// Sorts `len` text elements from `start` in place, accent-insensitively
-    /// first, then by the plain string (`GeoText.getComparator`); an
-    /// undefined text reads as the empty string (`getTextStringSafe`).
-    pub(super) fn sort_texts(&self, start: u32, len: u32) {
-        let mut arena = self.arena.borrow_mut();
-        let run = &mut arena[start as usize..(start + len) as usize];
-        let keys: Vec<(String, String)> = run
-            .iter()
-            .map(|s| {
-                let text = s.text_value().unwrap_or("").to_owned();
-                (super::commands::text::strings::remove_accents(&text), text)
-            })
-            .collect();
-        let mut order: Vec<u32> = (0..len).collect();
-        order.sort_unstable_by(|&a, &b| {
-            let (x, y) = (&keys[a as usize], &keys[b as usize]);
-            super::commands::text::strings::java_cmp(&x.0, &y.0)
-                .then_with(|| super::commands::text::strings::java_cmp(&x.1, &y.1))
-        });
-        let sorted: Vec<Slot> = order.iter().map(|&k| run[k as usize].clone()).collect();
-        run.clone_from_slice(&sorted);
     }
 
     /// Counts `n` more elements; false past [`MAX_ELEMENTS`].
@@ -1214,6 +1192,12 @@ fn slot_element_raw(slot: &Slot) -> Raw {
         (Kind::PolyLine, Value::PolyLine { length }) => Raw::Num(length),
         (Kind::Arc, Value::Arc { length }) => Raw::Num(length),
         (Kind::Sector, Value::Sector { area }) => Raw::Num(area),
+        // the value is the slot's own (`copy_value`)
+        (Kind::Circle | Kind::Conic | Kind::Segment | Kind::Line | Kind::Ray, value)
+            if value.is_defined() =>
+        {
+            Raw::Num(0.0)
+        }
         _ => Raw::Num(f64::NAN),
     }
 }
@@ -2807,7 +2791,26 @@ impl<const M: bool> Ctx<'_, M> {
     #[inline(never)]
     fn call_command(&self, op: CallOp, first: u32, len: u32) -> Ex {
         let Some(lists) = self.lists else {
-            return Ex::plain(Val::N(f64::NAN));
+            // a function sampled without a list buffer (a fold over its
+            // variable): the call gets a metered one of its own, with a
+            // share of the bound of one evaluation, as a plot samples the
+            // function many times
+            let own = Lists::new(Vec::new());
+            own.end.set(
+                own.end
+                    .get()
+                    .min(work_done().saturating_add(SAMPLE_CALL_WORK)),
+            );
+            let ex = Ctx {
+                lists: Some(&own),
+                ..*self
+            }
+            .call_command(op, first, len);
+            return if own.over() {
+                Ex::plain(Val::N(f64::NAN))
+            } else {
+                ex
+            };
         };
         let mark = lists.len();
         let val = commands::call_value(self, op, first, len).unwrap_or(Val::N(f64::NAN));

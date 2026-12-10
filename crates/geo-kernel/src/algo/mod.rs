@@ -49,6 +49,7 @@ pub mod prover;
 pub mod stroke;
 pub mod transform;
 pub mod vector;
+pub mod walk;
 
 use crate::kernel::{Construction, Error, Id, IdList, Kind, Value};
 use crate::tol::{EPS, STANDARD_PRECISION};

@@ -1,0 +1,221 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparitybis-sortties-001",
+      "group": "kernelparitybis",
+      "script": [
+        "s = Sort({\"a\", \"b\"}, {1 + 6E-9, 1})",
+        "t = Sort({\"a\", \"b\", \"c\"}, {1, 1 + 6E-9, 1 + 1.2E-8})",
+        "u = Sort({\"a\", \"b\", \"c\"}, {1 + 1.2E-8, 1, 1 + 6E-9})",
+        "v = Sort({\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\"}, {1 + 1.8E-8, 1 + 6E-9, 1 + 3.6E-8, 1, 1 + 2.4E-8, 1 + 1.2E-8, 1 + 3E-8})",
+        "w = Sort({\"a\", \"b\", \"c\"}, {(1 + 6E-9, 2), (1, 3), (1, 1)})",
+        "y2 = Sort({\"a\", \"b\", \"c\", \"d\"}, {2, 1 + 6E-9, 1, 2 + 6E-9})"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "c" }
+            ]
+          },
+          "u": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" }
+            ]
+          },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "d" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "f" },
+              { "type": "text", "defined": true, "text": "e" },
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "g" }
+            ]
+          },
+          "w": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "y2": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "d" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kernelparitybis-sortties-002",
+      "group": "kernelparitybis",
+      "script": [
+        "a = 1",
+        "b = 1 + 6E-9",
+        "c = 1 + 1.2E-8",
+        "s = Sort({\"a\", \"b\", \"c\"}, {a, b, c})",
+        "t = Sort({\"c\", \"a\", \"b\"}, {c, a, b})",
+        "u = Sort({b, a})",
+        "v = Sort({\"b\", \"a\"}, {b, a})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "b", "value": 1.000000003 },
+        { "action": "set_number", "label": "b", "value": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.000000006 },
+          "c": { "type": "number", "defined": true, "value": 1.000000012 },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "u": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.000000006 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "a" }
+            ]
+          }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.000000003 },
+          "c": { "type": "number", "defined": true, "value": 1.000000012 },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "u": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.000000003 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "a" }
+            ]
+          }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 1.000000012 },
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "u": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

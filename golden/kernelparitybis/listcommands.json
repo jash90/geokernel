@@ -1,0 +1,100 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparitybis-listcommands-001",
+      "group": "kernelparitybis",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "C = (0, 3)",
+        "g = Line(A, B)",
+        "h = Line(A, C)",
+        "q = g ∥ {Line(A, B), h}",
+        "k = {Circle(A, 2), Circle(B, 1)}",
+        "r = Element(k, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 3.0, "y": 1.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -3.0, "b": 0.0, "c": 0.0 },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 2.0, "cy": 0.0, "r": 1.0 }
+            ]
+          },
+          "r": { "type": "circle", "defined": true, "cx": 2.0, "cy": 0.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -3.0, "b": 0.0, "c": 0.0 },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 3.0, "cy": 1.0, "r": 1.0 }
+            ]
+          },
+          "r": { "type": "circle", "defined": true, "cx": 3.0, "cy": 1.0, "r": 1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 3.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -3.0, "b": 0.0, "c": 0.0 },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 0.0 }
+            ]
+          },
+          "k": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 3.0, "cy": 1.0, "r": 1.0 }
+            ]
+          },
+          "r": { "type": "circle", "defined": true, "cx": 3.0, "cy": 1.0, "r": 1.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -482,6 +482,7 @@ pub(crate) struct Saved {
     conics: Vec<(usize, crate::algo::conic_nd::ConicData)>,
     arcs: Vec<(usize, crate::algo::arc::ArcData)>,
     discrete: Vec<(usize, LocusData)>,
+    walks: Vec<(usize, crate::algo::walk::WalkData)>,
     /// The object, its expression and the result to put back.
     expressions: Vec<(usize, crate::expr::ExprDef, crate::expr::SavedResult)>,
     inequality_helpers: BTreeMap<Id, Option<crate::expr::inequality::Helpers>>,
@@ -499,6 +500,7 @@ impl Saved {
             conics: Vec::new(),
             arcs: Vec::new(),
             discrete: Vec::new(),
+            walks: Vec::new(),
             expressions: Vec::new(),
             inequality_helpers: BTreeMap::new(),
             inequality_helpers_changed: c.inequality_helpers.changed(),
@@ -536,11 +538,16 @@ impl Saved {
                 let slot = c.locus_slot(i).expect("recorded discrete locus");
                 s.discrete.push((slot, c.loci[slot].1.clone()));
             }
+            if matches!(c.defs[i], Def::Walk(_)) {
+                if let Some(walk) = c.walk(Id(i)) {
+                    s.walks.push((i, walk.clone()));
+                }
+            }
         }
         s
     }
 
-    fn with_expression_results(c: &Construction, ids: &[usize]) -> Option<Self> {
+    pub(crate) fn with_expression_results(c: &Construction, ids: &[usize]) -> Option<Self> {
         let mut expressions = Vec::new();
         for &i in ids {
             if let Def::Expr(d) = c.defs[i] {
@@ -625,6 +632,9 @@ impl Saved {
         }
         for (slot, r) in self.arcs {
             c.arcs[slot].1 = r;
+        }
+        for (i, walk) in self.walks {
+            c.set_walk(Id(i), walk);
         }
     }
 }
@@ -828,6 +838,11 @@ pub(crate) fn recompute(c: &mut Construction, i: usize) {
         }
         Def::Arc(d) if d.has_record() => {
             c.update_arc(i, d, false);
+        }
+        // A walk recomputes its elements for each value of its variables,
+        // also when a locus chain reads it.
+        Def::Walk(d) => {
+            c.update_walk(Id(i), d);
         }
         // a locus is never between a moving object and the point of a locus
         Def::Locus(_) => {}

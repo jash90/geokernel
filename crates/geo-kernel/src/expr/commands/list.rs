@@ -778,6 +778,7 @@ pub(super) fn list_value<const M: bool>(
         | ListOp::Union
         | ListOp::Intersect
         | ListOp::Remove => Val::N(f64::NAN),
+        ListOp::Index if !matches!(ctx.e.tys[l as usize], Ty::List(_)) => Val::N(f64::NAN),
         ListOp::Index | ListOp::Element(_) => match (ctx.pick(op, l, n), ctx.e.tys[i as usize]) {
             (Some(slot), _) => slot_val(&slot),
             (None, Ty::Vec) => Val::V(f64::NAN, f64::NAN),
@@ -1273,7 +1274,7 @@ impl<const M: bool> Ctx<'_, M> {
                 Kind::Point | Kind::Vector,
                 Value::Point { x, y } | Value::Vector { x, y },
                 Value::Point { x: u, y: v } | Value::Vector { x: u, y: v },
-            ) => near(x, u) && near(y, v),
+            ) => a.kind == b.kind && near(x, u) && near(y, v),
             (Kind::Text, _, _) => match (a.text_value(), b.text_value()) {
                 (Some(x), Some(y)) => x == y,
                 _ => false,
@@ -1291,7 +1292,11 @@ impl<const M: bool> Ctx<'_, M> {
                         })
                     })
             }
-            _ => false,
+            // a geometric object or a function: `isEqual` of the objects
+            _ => match (a.object_id(), b.object_id()) {
+                (Some(x), Some(y)) => crate::algo::predicate::objects_equal(self.c, x, y),
+                _ => false,
+            },
         }
     }
 
@@ -1642,13 +1647,16 @@ impl<const M: bool> Ctx<'_, M> {
                 {
                     return None;
                 }
-                let (start, len) = self.copy_run(s, len)?;
-                if first.kind == Kind::Text {
-                    lists.sort_texts(start, len);
-                } else {
-                    lists.sort(start, len);
+                if !lists.charge(u64::from(len)) {
+                    return None;
                 }
-                Some((start, len))
+                self.tree_set_order(s, len, |order| {
+                    let start = lists.reserve(order.len() as u32)?;
+                    for (at, &k) in order.iter().enumerate() {
+                        lists.set(start + at as u32, lists.read(self.c, s + k));
+                    }
+                    Some((start, order.len() as u32))
+                })
             }
             ListOp::Join => {
                 let (s, len) = self.list(l)?;
@@ -1706,57 +1714,25 @@ impl<const M: bool> Ctx<'_, M> {
                 if (0..len).any(|k| class(&lists.read(self.c, s + k)) != Some(first)) {
                     return None;
                 }
-                let mut order: Vec<u32> = (0..len).collect();
-                let number_key = |k: u32| {
-                    let slot = lists.read(self.c, s + k);
-                    match slot.value {
-                        Value::Number(v) => (v + 0.0, 0.0),
-                        Value::Point { x, y } => (x + 0.0, y + 0.0),
-                        _ => (f64::NAN, f64::NAN),
-                    }
-                };
-                let text_key = |k: u32| {
-                    let slot = lists.read(self.c, s + k);
-                    let text = slot.text_value().unwrap_or("").to_owned();
-                    (
-                        crate::expr::commands::text::strings::remove_accents(&text),
-                        text,
-                    )
-                };
                 if !lists.charge(u64::from(len) * u64::from(1 + len.ilog2())) {
                     return None;
                 }
-                // `GeoNumeric.getComparator` never returns 0 for two keys,
-                // so the `TreeSet` keeps both of them; the construction
-                // indexes of the elements of one list are all equal, so the
-                // comparator answers `+1` for two of them and the later one
-                // lands to the right: equal keys keep the order of the
-                // list, and `GeoList.find` (`indexOf`) returns the position
-                // of each key itself: a stable sort of the values
-                if first == 3 {
-                    order.sort_by(|&a, &b| {
-                        let (ka, kb) = (text_key(a), text_key(b));
-                        crate::expr::commands::text::strings::java_cmp(&ka.0, &kb.0)
-                            .then_with(|| {
-                                crate::expr::commands::text::strings::java_cmp(&ka.1, &kb.1)
-                            })
-                            .then(a.cmp(&b))
-                    });
-                } else {
-                    order.sort_by(|&a, &b| {
-                        let (ka, kb) = (number_key(a), number_key(b));
-                        ka.0.is_nan()
-                            .cmp(&kb.0.is_nan())
-                            .then(ka.0.total_cmp(&kb.0))
-                            .then(ka.1.total_cmp(&kb.1))
-                            .then(a.cmp(&b))
-                    });
-                }
-                let start = lists.reserve(len)?;
-                for (at, &k) in order.iter().enumerate() {
-                    lists.set(start + at as u32, lists.read(self.c, vs + k));
-                }
-                Some((start, len))
+                // `GeoList.find` gives the first position of the same
+                // object: a named key that appears twice takes the value of
+                // its first place for both
+                self.tree_set_order(s, len, |order| {
+                    let start = lists.reserve(order.len() as u32)?;
+                    for (at, &k) in order.iter().enumerate() {
+                        let k = match lists.read(self.c, s + k).object_id() {
+                            Some(id) => (0..k)
+                                .find(|&j| lists.read(self.c, s + j).object_id() == Some(id))
+                                .unwrap_or(k),
+                            None => k,
+                        };
+                        lists.set(start + at as u32, lists.read(self.c, vs + k));
+                    }
+                    Some((start, order.len() as u32))
+                })
             }
             ListOp::RemoveUndefined => {
                 let (s, len) = self.list(l)?;
@@ -2641,6 +2617,67 @@ impl<const M: bool> Ctx<'_, M> {
         }
     }
 }
+
+impl<const M: bool> Ctx<'_, M> {
+    /// The positions of the `len` keys from `start` in the order the
+    /// `TreeSet` of `AlgoSort` iterates them (see [`tree_set`]): each one is
+    /// added in list order and compared by the comparator of its class, a
+    /// tie by construction index (a named element's, else that of an
+    /// element outside the construction, `-1`).
+    fn tree_set_order<R>(&self, start: u32, len: u32, then: impl FnOnce(&[u32]) -> R) -> R {
+        use crate::expr::commands::text::strings::{java_cmp, remove_accents};
+        let Some(lists) = self.lists else {
+            return then(&[]);
+        };
+        let slot = |k: u32| lists.read(self.c, start + k);
+        let index = |k: u32| {
+            slot(k)
+                .object_id()
+                .map_or(-1, |id| self.c.evaluation_rank(id) as i64)
+        };
+        let first = slot(0).kind;
+        if first == Kind::Text {
+            // `getTextStringSafe`: an undefined text is empty
+            let texts: Vec<(String, String)> = (0..len)
+                .map(|k| {
+                    let text = slot(k).text_value().unwrap_or("").to_owned();
+                    (remove_accents(&text), text)
+                })
+                .collect();
+            return tree_set::with_order(
+                len,
+                |a, b| {
+                    let (x, y) = (&texts[a as usize], &texts[b as usize]);
+                    java_cmp(&x.0, &y.0)
+                        .then_with(|| java_cmp(&x.1, &y.1))
+                        .then_with(|| tree_set::by_index(index(a), index(b)))
+                },
+                then,
+            );
+        }
+        let key = |k: u32| match slot(k).shown() {
+            Value::Number(v) => (v, f64::NAN),
+            Value::Bool(b) => (if b { 1.0 } else { 0.0 }, f64::NAN),
+            Value::Point { x, y } | Value::Vector { x, y } => (x, y),
+            _ => (f64::NAN, f64::NAN),
+        };
+        let points = first == Kind::Point;
+        tree_set::with_order(
+            len,
+            |a, b| {
+                let (ka, kb) = (key(a), key(b));
+                if points {
+                    tree_set::points(ka, kb, index(a), index(b))
+                } else {
+                    tree_set::numbers(ka.0, kb.0, index(a), index(b))
+                }
+            },
+            then,
+        )
+    }
+}
+
+mod tree_set;
 
 #[cfg(test)]
 mod tests;

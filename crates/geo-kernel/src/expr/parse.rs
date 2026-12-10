@@ -1559,6 +1559,16 @@ impl Parser<'_> {
                 if indexes.is_empty() {
                     return Err(format!("`{text}(...)` takes an index"));
                 }
+                // a list of geometric objects: a copy of the element, as
+                // `Element(list, n)` makes it
+                let objects = self.c.elements(id).and_then(|l| l.get(0)).is_some_and(|e| {
+                    matches!(e, super::Element::Value(kind, _)
+                        if matches!(kind, Kind::Circle | Kind::Conic | Kind::Segment
+                            | Kind::Line | Kind::Ray))
+                });
+                if let ([index], true) = (indexes.as_slice(), objects) {
+                    return self.element_command(obj as usize, obj, *index);
+                }
                 let mut node = obj;
                 for n in indexes {
                     node = self.push(Node::ListOp(ListOp::Index, node, n));

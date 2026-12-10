@@ -288,14 +288,6 @@ const GAPS: &[(&str, &str)] = &[
         "the reference keeps a deleted tool as a user of the tools it runs",
     ),
     (
-        "macro-sequence-of-runs",
-        "`Sequence` does not take a geometric command, in a tool or not",
-    ),
-    (
-        "macro-zip-of-runs",
-        "`Zip` does not take a geometric command, in a tool or not",
-    ),
-    (
         "macro-cell-list",
         "the reference refuses a list of cells; saved commands read it here",
     ),
