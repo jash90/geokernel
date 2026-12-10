@@ -81,11 +81,13 @@ cases = ["intersect-groups-002", "intersect-startpoint-001", "intersect-startpoi
 [[form]]
 command = "Append"
 form = "any,list"
+cases = ["kernelparity-listwalks-001"]
 difference = "list-commands: `Append(list, any)` and `Append(any, list)`"
 
 [[form]]
 command = "Append"
 form = "list,any"
+cases = ["kernelparity-listwalks-001", "kernelparity-listtexts-001"]
 difference = "list-commands: `Append(list, any)` and `Append(any, list)`"
 
 [[form]]
@@ -356,6 +358,7 @@ difference = "list-commands: `IndexOf(any, list)` and `IndexOf(any, list, number
 [[form]]
 command = "Insert"
 form = "any,list,number"
+cases = ["kernelparity-listwalks-001", "kernelparity-listtexts-001"]
 difference = "list-commands: `Insert(any, list, number)`"
 
 [[form]]
@@ -501,7 +504,7 @@ cases = ["expr-twonum-004", "expr-twonum-009", "expr-twonum-014"]
 [[form]]
 command = "Last"
 form = "function"
-difference = "list-commands: `Last(function)`"
+cases = ["kernelparity-lastfunction-001", "kernelparity-lastfunction-002"]
 
 [[form]]
 command = "Last"
@@ -1199,7 +1202,6 @@ cases = ["geomextras-polylinelist-002", "geomclosure-shapelist-001"]
 command = "PolyLine"
 form = "point,point,...,boolean"
 cases = ["geomclosure-polylineflag-001"]
-difference = "geometry-command-arguments: `PolyLine(point, point, ..., boolean)`"
 
 [[form]]
 command = "PolyLine"
@@ -6388,3 +6390,9 @@ cases = ["statwrap-numbers-001"]
 command = "Type"
 form = "conic"
 cases = ["conictype-types-001", "conictype-moves-001", "conictype-edit-001"]
+
+[[form]]
+command = "Envelope"
+form = "path,point"
+cases = ["envelope-carrier-001", "envelope-carrier-002", "envelope-carrier-003"]
+difference = "algebraic-geometry: `Envelope(path, point)`"

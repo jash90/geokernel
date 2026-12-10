@@ -1,0 +1,141 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparity-matrixobject-001",
+      "group": "kernelparity",
+      "script": [
+        "aa = 1",
+        "m = {{aa}}",
+        "o = m(1, 2)",
+        "p = m(2, 1)",
+        "q = m(2)",
+        "r = m(-2, 1)",
+        "n = 1",
+        "s = m(n, 1)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "aa", "value": 3.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "set_number", "label": "n", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "aa": { "type": "number", "defined": true, "value": 1.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "o": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false }
+            ]
+          },
+          "r": { "type": "number", "defined": false },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "aa": { "type": "number", "defined": true, "value": 3.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false }
+            ]
+          },
+          "r": { "type": "number", "defined": false },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "aa": { "type": "number", "defined": true, "value": 3.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false }
+            ]
+          },
+          "r": { "type": "number", "defined": false },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "s": { "type": "number", "defined": false }
+        },
+        {
+          "aa": { "type": "number", "defined": true, "value": 3.0 },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "o": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": false }
+            ]
+          },
+          "r": { "type": "number", "defined": false },
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "s": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    }
+  ]
+}

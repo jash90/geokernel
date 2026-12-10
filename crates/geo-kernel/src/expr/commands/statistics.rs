@@ -450,6 +450,16 @@ impl<const M: bool> Ctx<'_, M> {
 
     pub(super) fn percentile(&self, first: u32, arity: u32) -> Option<f64> {
         let percent = self.full_number(first + arity - 1) * 100.0;
+        if percent.is_nan() && arity == 2 {
+            // an undefined probability passes the range checks of
+            // `AlgoPercentile` and of the library's `Percentile.evaluate`,
+            // which answers the only value of one sample (and fails past it)
+            let lists = self.lists?;
+            let (start, len) = self.list(first)?;
+            return (len == 1)
+                .then(|| magnitude_sample(lists.read(self.c, start)))
+                .flatten();
+        }
         if !(percent > 0.0 && percent <= 100.0) {
             return None;
         }
@@ -1071,9 +1081,11 @@ mod tests {
         })
         .unwrap();
         assert_eq!(c.value(c.id("a").unwrap()), Value::Number(10.0));
+        // the library answers the only sample whatever the probability
+        let c = script::load("a = Percentile({4}, 0 / 0)").unwrap();
+        assert_eq!(c.value(c.id("a").unwrap()), Value::Number(4.0));
 
         for args in [
-            "{4}, 0 / 0",
             "{1, 10}, 0 / 0",
             "{1, 10}, {1, 1}, 0 / 0",
             "{1, 10}, {1, 2147483647}, 0.5",

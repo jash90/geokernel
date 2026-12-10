@@ -1,0 +1,143 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparity-lastfunction-001",
+      "group": "kernelparity",
+      "script": [
+        "f(x) = x^2",
+        "a = Last(f)",
+        "g = Function()",
+        "b = Last(g)",
+        "l = LineGraph({1, 2, 3}, {4, 5, 6})",
+        "c = Last(l)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 64.0],
+              [-4.0, 16.0],
+              [-2.0, 4.0],
+              [-1.0, 1.0],
+              [-0.5, 0.25],
+              [0.0, 0.0],
+              [0.5, 0.25],
+              [1.0, 1.0],
+              [2.0, 4.0],
+              [4.0, 16.0],
+              [8.0, 64.0]
+            ]
+          },
+          "a": { "type": "number", "defined": false },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, null],
+              [2.0, null],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "b": { "type": "number", "defined": false },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 4.0],
+              [2.0, 5.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "c": { "type": "number", "defined": true, "value": 6.0 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparity-lastfunction-002",
+      "group": "kernelparity",
+      "script": [
+        "k = 6",
+        "l = LineGraph({1, 2, 3}, {4, 5, k})",
+        "c = Last(l)",
+        "e = LineGraph({}, {})",
+        "d = Last(e)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "k": { "type": "number", "defined": true, "value": 6.0 },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 4.0],
+              [2.0, 5.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "c": { "type": "number", "defined": true, "value": 6.0 },
+          "e": { "type": "function", "defined": false },
+          "d": { "type": "number", "defined": false }
+        },
+        {
+          "k": { "type": "number", "defined": true, "value": -2.0 },
+          "l": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, null],
+              [0.5, null],
+              [1.0, 4.0],
+              [2.0, 5.0],
+              [4.0, null],
+              [8.0, null]
+            ]
+          },
+          "c": { "type": "number", "defined": true, "value": -2.0 },
+          "e": { "type": "function", "defined": false },
+          "d": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

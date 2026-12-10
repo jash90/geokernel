@@ -285,6 +285,8 @@ pub(super) struct Lists {
     /// An active root output, first addressed in the arena, then in Entry::items.
     pub(super) root_transform: RefCell<Option<super::TransformActive>>,
     pub(super) invalid_transform_list: Cell<bool>,
+    /// Whether the last list call `l(n)` picked past the end of its list.
+    pub(super) missing_row: Cell<bool>,
     /// The reading of [`work_done`] past which the evaluation is over.
     end: Cell<u64>,
     helper_remaining: Cell<u64>,
@@ -303,6 +305,7 @@ impl Lists {
             nested_transforms: RefCell::new(super::NestedTransforms::new()),
             root_transform: RefCell::new(None),
             invalid_transform_list: Cell::new(false),
+            missing_row: Cell::new(false),
             end: Cell::new(carrier_deadline()),
             helper_remaining: Cell::new(limit()),
             helper_built: Cell::new(0),

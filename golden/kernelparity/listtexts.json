@@ -1,0 +1,136 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparity-listtexts-001",
+      "group": "kernelparity",
+      "script": [
+        "s = Sort({\"é\", \"e\", \"È\", \"Z\", \"a\"})",
+        "u = Unique({\"b\", \"a\", \"b\", \"B\"})",
+        "f = Frequency({\"b\", \"a\", \"b\"})",
+        "i = IndexOf(\"b\", {\"a\", \"b\", \"b\"})",
+        "j = IndexOf(\"b\", {\"a\", \"b\", \"b\"}, 3)",
+        "r = Remove({\"a\", \"b\", \"c\"}, {\"b\"})",
+        "n = Union({\"a\"}, {\"b\", \"a\"})",
+        "m = Intersection({\"a\", \"b\"}, {\"b\", \"c\"})",
+        "p = Append({\"a\"}, \"b\")",
+        "q = Insert(\"x\", {\"a\", \"b\"}, 2)",
+        "t = Take({\"a\", \"b\", \"c\"}, 2)",
+        "v = Reverse({\"a\", \"b\"})",
+        "e = Element({\"a\", \"b\"}, 2)",
+        "g = First({\"a\", \"b\"})",
+        "h = Last({\"a\", \"b\"}, 1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "e" },
+              { "type": "text", "defined": true, "text": "È" },
+              { "type": "text", "defined": true, "text": "é" },
+              { "type": "text", "defined": true, "text": "Z" }
+            ]
+          },
+          "u": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "B" },
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "i": { "type": "number", "defined": true, "value": 2.0 },
+          "j": { "type": "number", "defined": true, "value": 3.0 },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "c" }
+            ]
+          },
+          "n": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "p": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" },
+              { "type": "text", "defined": true, "text": "x" },
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "t": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "c" }
+            ]
+          },
+          "v": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "a" }
+            ]
+          },
+          "e": { "type": "text", "defined": true, "text": "b" },
+          "g": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a" }
+            ]
+          },
+          "h": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

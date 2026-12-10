@@ -165,12 +165,6 @@ reason = "the kernel refuses the input: `1..5` is not a number"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:237"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `m1(...)` takes one index"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:249"
 category = "incomplete-context"
 reason = "the kernel refuses the input: `x+y` is not a valid object name"
@@ -599,7 +593,7 @@ mismatches = ["step"]
 [[gap]]
 id = "arithmetic/ArithmeticTest.java:82"
 category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `list1`"
+reason = "the kernel refuses the input: the command needs a list"
 mismatches = ["step"]
 
 [[gap]]
@@ -621,45 +615,9 @@ reason = "the kernel refuses the input: unknown command `listF`"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:89"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix1`"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:90"
 category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix1`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:91"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix1`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:92"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix1`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:93"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix1`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:94"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix2`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:95"
-category = "unsupported-form"
-reason = "the kernel refuses the input: unknown command `matrix2`"
+reason = "the kernel refuses the input: the command needs a list"
 mismatches = ["step"]
 
 [[gap]]
@@ -1222,9 +1180,9 @@ mismatches = ["d"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1572"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Ellipse` does not take 8 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but the reference prints every digit of the double coefficients (`20.000000000000004x²`); the kernel prints them rounded"
+mismatches = ["e"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1580"
@@ -1485,12 +1443,6 @@ reason = "the kernel refuses the input: unknown command `FitImplicit`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:1822"
-category = "kernel-mismatch"
-reason = "Frequency of two lists of texts is a contingency table in GeoGebra; the kernel's Frequency reads two lists as class boundaries and data, numbers only, and is undefined here"
-mismatches = ["m1"]
-
-[[gap]]
 id = "commands/CommandsTest.java:183"
 category = "error-behaviour"
 reason = "the kernel refuses the input: unknown object `X`"
@@ -1630,9 +1582,9 @@ mismatches = ["d"]
 
 [[gap]]
 id = "commands/CommandsTest.java:1967"
-category = "unsupported-command"
-reason = "the kernel refuses the input: `Hyperbola` does not take 8 argument(s)"
-mismatches = ["step"]
+category = "text-formatting"
+reason = "values agree but the reference prints every digit of the double coefficients (`20.000000000000004x²`); the kernel prints them rounded"
+mismatches = ["e"]
 
 [[gap]]
 id = "commands/CommandsTest.java:2059"
@@ -1944,12 +1896,6 @@ mismatches = ["step"]
 id = "commands/CommandsTest.java:2488"
 category = "unsupported-command"
 reason = "the kernel refuses the input: unknown command `IsInRegion`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:2543"
-category = "unsupported-command"
-reason = "`Last` does not take a data function; the kernel refuses the input: unknown command `DataFunction`"
 mismatches = ["step"]
 
 [[gap]]

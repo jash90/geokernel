@@ -306,6 +306,16 @@ pub struct ChartData {
     pub pie: Option<Pie>,
 }
 
+impl ChartData {
+    /// The last value of a line graph (`AlgoLineGraph` keeps the y list
+    /// as the data of its function), `None` for the other charts.
+    pub(crate) fn line_graph_last(&self) -> Option<f64> {
+        (self.value == Value::Function)
+            .then(|| self.vertices.last().map(|v| v.1))
+            .flatten()
+    }
+}
+
 impl Default for ChartData {
     fn default() -> Self {
         Self {

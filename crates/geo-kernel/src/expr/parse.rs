@@ -1552,11 +1552,18 @@ impl Parser<'_> {
                 return Ok(obj);
             }
             if self.c.kind(id) == Kind::List {
-                // `l(n)`: an element (`ELEMENT_OF`)
-                return match self.arguments()?[..] {
-                    [n] => Ok(self.push(Node::ListOp(ListOp::Index, obj, n))),
-                    _ => Err(format!("`{text}(...)` takes one index")),
-                };
+                // `l(n)`: an element (`ELEMENT_OF`); `l(i, j, ...)` picks
+                // from the element of each index in turn
+                // (`ExpressionNodeEvaluator.handleElementOf`)
+                let indexes = self.arguments()?;
+                if indexes.is_empty() {
+                    return Err(format!("`{text}(...)` takes an index"));
+                }
+                let mut node = obj;
+                for n in indexes {
+                    node = self.push(Node::ListOp(ListOp::Index, node, n));
+                }
+                return Ok(node);
             }
             // `a(b)` with a number `a` is the product `a·b`, one element
             // (`MULTIPLY_OR_FUNCTION`): `a(b)/c` is `(a·b)/c`.
