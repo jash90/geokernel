@@ -2950,9 +2950,16 @@ final class Session {
             }
             case "line": {
                 GeoLine l = (GeoLine) geo;
-                f.put("a", l.x);
-                f.put("b", l.y);
-                f.put("c", l.z);
+                // GeoGebra keeps a line with an infinite coefficient defined
+                // (`y = c x` with c = 1 / 0); schema 5 records the sign of each
+                // infinite coefficient in place of its value
+                boolean infinite = recordInfinity
+                        && !Double.isNaN(l.x) && !Double.isNaN(l.y) && !Double.isNaN(l.z)
+                        && (Double.isInfinite(l.x) || Double.isInfinite(l.y)
+                                || Double.isInfinite(l.z));
+                f.put("a", infinite ? sample(l.x) : l.x);
+                f.put("b", infinite ? sample(l.y) : l.y);
+                f.put("c", infinite ? sample(l.z) : l.z);
                 return f;
             }
             case "segment": {

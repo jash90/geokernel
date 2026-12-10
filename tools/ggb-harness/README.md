@@ -333,7 +333,7 @@ Snapshot encoding:
 | GeoGebra object | Recorded as |
 | --- | --- |
 | `GeoPoint` | `point` with the inhomogeneous `x`, `y`; a point at infinity is undefined |
-| `GeoLine` | `line` with the raw fields `x`, `y`, `z` as `a`, `b`, `c` |
+| `GeoLine` | `line` with the raw fields `x`, `y`, `z` as `a`, `b`, `c` (from schema 5 an infinite field is `{ "infinity": 1 }` or `-1`) |
 | `GeoSegment` | `segment` with its start point and end point |
 | `GeoConic` from `Circle` | `circle` with the midpoint and the first half-axis |
 | `GeoNumeric` | `number`; one that holds `Infinity` or `-Infinity` is defined and carries `infinity` (1 or -1) in place of `value` |
@@ -345,10 +345,10 @@ Snapshot encoding:
 | `GeoPolyLine` | `polyline` with `getPointsND()` as `vertices` (`null` for an undefined point or a point at infinity) and `getLength()` as `length` |
 | `GeoLocus` | `locus` with `getPoints()` as `points`, each `[x, y, getLineTo()]` (a coordinate is `null` for NaN and `{ "infinity": 1 }` or `-1` for an infinity) |
 
-New files use schema 4, which records angles separately in every group, an
-infinite number as such and the sign of every infinite sample, pie fraction,
-curve or locus coordinate, so that `null` there means NaN only
-(`golden/SCHEMA.md`). The snapshots of the export oracle and the verified
+New files use schema 5, which records angles separately in every group, an
+infinite number as such, the sign of every infinite sample, pie fraction,
+curve or locus coordinate, so that `null` there means NaN only, and the sign
+of an infinite line coefficient (`golden/SCHEMA.md`). The snapshots of the export oracle and the verified
 t-pairs keep the schema 2 encoding, where an infinite number is written as
 undefined and every value that is not finite as `null`.
 Schema 1 files use the legacy numeric encoding for angles.

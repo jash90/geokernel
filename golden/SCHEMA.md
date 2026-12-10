@@ -27,7 +27,7 @@ One JSON object per file, stored under `golden/<group>/`.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `schema` | integer | `1` stores angles as numbers. `2` records the angle type explicitly. `3` also records an infinite number as such. `4` also records the sign of an infinite sample (see "Signed samples" below). |
+| `schema` | integer | `1` stores angles as numbers. `2` records the angle type explicitly. `3` also records an infinite number as such. `4` also records the sign of an infinite sample (see "Signed samples" below). `5` also records an infinite line coefficient. |
 | `generator` | string | `ggb-harness` for golden data, `format-sample` for the fixture. |
 | `upstream_commit` | string or null | Full GeoGebra commit the values were recorded from. `null` only in the fixture. |
 | `cases` | array of Case | See below. |
@@ -172,7 +172,7 @@ carries no numeric fields. When it is `true` it carries exactly these:
 | `type` | Fields | Meaning |
 | --- | --- | --- |
 | `point` | `x`, `y` | Cartesian coordinates. |
-| `line` | `a`, `b`, `c` | Raw GeoGebra coefficients of `a*x + b*y + c = 0`, not normalised. |
+| `line` | `a`, `b`, `c` | Raw GeoGebra coefficients of `a*x + b*y + c = 0`, not normalised. From schema 5 a coefficient that is `Infinity` or `-Infinity` is written `{ "infinity": 1 }` or `-1`. |
 | `segment` | `x1`, `y1`, `x2`, `y2` | Start point and end point, in that order. |
 | `circle` | `cx`, `cy`, `r` | Centre and radius. |
 | `number` | `value` or `infinity` | The numeric value. From schema 3 a number that is `Infinity` or `-Infinity` in GeoGebra is defined and carries `infinity`, 1 or -1, in place of `value`. |
@@ -406,6 +406,18 @@ pair whose original is recorded in schema 4. The pairs left are the five
 cases of `intersections/selectorreview.json`, which has no case input to
 record it again from, and `calculus-degree-008`, whose file in schema 4
 would change the outcome of `calculus-degree-010`.
+
+Schema 5 records a line with an infinite coefficient, such as `y = c x` with
+`c = 1 / 0`: `GeoLine.isDefined` only refuses NaN and a zero normal, so
+GeoGebra keeps the line defined. Each infinite coefficient is written like
+an infinite sample, `{ "infinity": 1 }` or `-1`; a line with a NaN
+coefficient stays undefined. Before schema 5 such a line was written as
+`defined: false`. Two lines of which one has an infinite coefficient agree
+when the same coefficients are infinite, their signs agree up to one common
+sign, and the finite coefficients, each line scaled by its largest finite
+magnitude, agree with that sign. The `infinity` group was recorded again in
+schema 5. Its `outputs.json` keeps schema 4 and its bytes, because the new
+recording also changed the last bit of a finite sample.
 
 Script lines may also be equations in `x` and `y` (group `equations`),
 written `label: lhs = rhs` as GeoGebra's input bar reads them: a linear

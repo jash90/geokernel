@@ -665,6 +665,9 @@ impl Expected {
         if !encoding.signed_samples && self.records_signed_samples() {
             return Err("signed infinite samples require schema 4".into());
         }
+        if !encoding.infinite_lines && self.records_infinite_line() {
+            return Err("an infinite line coefficient requires schema 5".into());
+        }
         if encoding.signed_samples {
             if let Some(ExpectedData::Curve { samples, .. }) = &self.data {
                 if samples.iter().any(|s| s.1.is_none()) {
@@ -679,6 +682,12 @@ impl Expected {
             }
         }
         Ok(())
+    }
+
+    /// Whether a line carries an infinite coefficient (schema 5).
+    fn records_infinite_line(&self) -> bool {
+        matches!(&self.data, Some(ExpectedData::Line { a, b, c })
+            if [a, b, c].iter().any(|v| v.is_infinite()))
     }
 
     /// Whether a sample, pie fraction or curve or locus coordinate carries
@@ -712,6 +721,9 @@ struct Encoding {
     /// sign of an infinity, and `null` there means NaN only (schema 4).
     /// Before, `null` stood for any value that is not finite.
     signed_samples: bool,
+    /// A line coefficient may be a signed infinity (schema 5). Before, such
+    /// a line was recorded as undefined.
+    infinite_lines: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1097,6 +1109,17 @@ fn number(name: &str, v: &serde_json::Value) -> Result<f64, String> {
         .ok_or_else(|| format!("field `{name}` must be a number, got {v}"))
 }
 
+/// A line coefficient: a number, or from schema 5 the sign of an infinity
+/// (checked by [`Expected::set_encoding`]).
+fn line_coefficient(name: &str, v: &serde_json::Value) -> Result<f64, String> {
+    match sample_value(v) {
+        Ok(Some(value)) => Ok(value),
+        _ => Err(format!(
+            "field `{name}` must be a number or a signed infinity, got {v}"
+        )),
+    }
+}
+
 /// A vertex `[x, y]`; `None` for `null` when `holes` allows it.
 fn vertex(v: &serde_json::Value, holes: bool) -> Result<Option<(f64, f64)>, String> {
     if v.is_null() && holes {
@@ -1448,7 +1471,12 @@ impl TryFrom<RawObject> for Expected {
         }
         let mut nums = BTreeMap::new();
         for (name, v) in &raw.fields {
-            nums.insert(name.as_str(), number(name, v)?);
+            let value = if kind == Kind::Line {
+                line_coefficient(name, v)?
+            } else {
+                number(name, v)?
+            };
+            nums.insert(name.as_str(), value);
         }
         let f = |n: &str| nums[n];
         let curve_samples = || -> Result<Vec<CurveSample>, String> {
@@ -1574,9 +1602,10 @@ pub fn line_label(lhs: &str) -> String {
 
 fn encoding(schema: u32) -> Result<Encoding, String> {
     match schema {
-        1..=4 => Ok(Encoding {
+        1..=5 => Ok(Encoding {
             angles_as_numbers: schema == 1,
             signed_samples: schema >= 4,
+            infinite_lines: schema >= 5,
         }),
         _ => Err(format!("unsupported schema {schema}")),
     }
@@ -2933,7 +2962,7 @@ mod tests {
     fn malformed_files_fail_loudly() {
         for bad in [
             "not json",
-            &GOOD.replace("\"schema\":1", "\"schema\":5"),
+            &GOOD.replace("\"schema\":1", "\"schema\":6"),
             &GOOD.replace("\"y\":0.0", "\"z\":0.0"),
             &GOOD.replace("\"initial\"", "\"teleport\""),
             &GOOD.replace("\"A\":{", "\"B\":{"),
@@ -2946,6 +2975,24 @@ mod tests {
         ] {
             assert!(parse_file(bad, "t").is_err(), "accepted: {bad}");
         }
+    }
+
+    #[test]
+    fn an_infinite_line_coefficient_is_recorded_only_from_schema_5() {
+        let line = r#"{"type":"line","defined":true,"a":{"infinity":-1},"b":1.0,"c":0.0}"#;
+        let mut e = serde_json::from_str::<Expected>(line).unwrap();
+        assert_eq!(
+            e.data,
+            Some(ExpectedData::Line {
+                a: f64::NEG_INFINITY,
+                b: 1.0,
+                c: 0.0
+            })
+        );
+        assert!(e.set_encoding(encoding(4).unwrap()).is_err());
+        assert!(e.set_encoding(encoding(5).unwrap()).is_ok());
+        let bad = r#"{"type":"line","defined":true,"a":{"infinity":2},"b":1.0,"c":0.0}"#;
+        assert!(serde_json::from_str::<Expected>(bad).is_err());
     }
 
     #[test]

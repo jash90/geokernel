@@ -172,6 +172,18 @@ pub fn first_non_finite(c: &Construction) -> Option<String> {
             {
                 return None;
             }
+            // So does a line along a vector with an infinite coordinate
+            // (`GeoVec3D.lineThroughPointVector`).
+            if matches!(
+                c.def(id),
+                Def::Vector(
+                    geo_kernel::algo::vector::VectorDef::LineVector(..)
+                        | geo_kernel::algo::vector::VectorDef::OrthoLineVector(..)
+                )
+            ) && geo_kernel::algo::line_is_defined(coords)
+            {
+                return None;
+            }
             // A fit can retain an infinite intercept or normal component.
             // NaN and three infinities still make the fit undefined.
             if matches!(

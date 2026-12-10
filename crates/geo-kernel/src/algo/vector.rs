@@ -430,9 +430,10 @@ fn unit(x: f64, y: f64) -> Option<Value> {
     (ux.is_finite() && uy.is_finite()).then_some(Value::Vector { x: ux, y: uy })
 }
 
+/// A line of this group: `GeoLine.isDefined` refuses NaN and a zero normal
+/// only, so a line along a vector with an infinite coordinate is defined.
 fn line_value((x, y, z): (f64, f64, f64)) -> Option<Value> {
-    let (a, b, c) = stored_line(x, y, z)?;
-    Some(Value::Line { a, b, c })
+    super::line_value(x, y, z)
 }
 
 fn ray_value(start: (f64, f64), (x, y, z): (f64, f64, f64)) -> Option<Value> {
@@ -952,6 +953,36 @@ mod tests {
 
     fn def(c: &Construction, label: &str) -> Def {
         c.def(c.id(label).unwrap())
+    }
+
+    #[test]
+    fn lines_along_an_infinite_vector_keep_their_raw_coefficients() {
+        // `GeoVec3D.lineThroughPointVector` and `GeoVec3D.cross(P, -v.y, v.x, 0)`
+        // with v = (1, inf): GeoLine.isDefined refuses NaN only.
+        let c = load(
+            "a = 0\nc = 1 / a\nA = (1, 2)\nu = (1, c)\ng = Line(A, u)\n\
+                      k = PerpendicularLine(A, u)\nw = (c, c)\nh = Line(A, w)\n",
+        )
+        .unwrap();
+        let inf = f64::INFINITY;
+        assert_eq!(
+            value(&c, "g"),
+            Value::Line {
+                a: -inf,
+                b: 1.0,
+                c: inf
+            }
+        );
+        assert_eq!(
+            value(&c, "k"),
+            Value::Line {
+                a: -1.0,
+                b: -inf,
+                c: inf
+            }
+        );
+        // inf - inf is NaN, which leaves the line undefined
+        assert_eq!(value(&c, "h"), Value::Undefined);
     }
 
     #[test]

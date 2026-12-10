@@ -37,10 +37,9 @@
 //! output that is not created. Which outputs are created follows the labels,
 //! not which outputs are defined when the line runs. It is what a saved
 //! construction needs, because GeoGebra writes the label of every output it
-//! created. One limit: when both tangents from a point are the same line at
-//! creation (the point is on the circle) the kernel makes only the first, so a
-//! label for the second one is an error, and a missing or empty slot after the
-//! last output the kernel makes is accepted.
+//! created. When both tangents from a point are the same line at creation (the
+//! point is on the conic) a label for the second one creates it undefined, as
+//! `AlgoTangentPointND` keeps it, and a missing or empty slot creates nothing.
 //!
 //! `$vector(x, y)` is GeoGebra's own parser form and gives a free vector for
 //! any label. `$point(x, y)` gives a free point for any label; GeoGebra's
@@ -3568,7 +3567,40 @@ fn exec_geometry_slots(
             Ok(_) => "the command does not create several objects, write `name = ...`".into(),
         });
     };
-    add_named_outputs(c, slots, defs?)
+    add_named_outputs(c, slots, with_second_tangent(defs?, slots))
+}
+
+/// A tangent from a point on the conic has one defined output, but a label
+/// for the second still creates it: `AlgoTangentPointND` keeps that output
+/// undefined (`equalLines`) until the point leaves the conic.
+fn with_second_tangent(mut defs: Vec<Def>, slots: &[&str]) -> Vec<Def> {
+    use crate::algo::lines::LineDef;
+    if defs.len() != 1 || slots.get(1).is_none_or(|s| s.is_empty()) {
+        return defs;
+    }
+    let second = match defs[0] {
+        Def::Lines(LineDef::TangentPoint {
+            point,
+            circle,
+            which: 0,
+        }) => Def::Lines(LineDef::TangentPoint {
+            point,
+            circle,
+            which: 1,
+        }),
+        Def::ConicPart(ConicPartDef::TangentPoint {
+            point,
+            conic,
+            which: 0,
+        }) => Def::ConicPart(ConicPartDef::TangentPoint {
+            point,
+            conic,
+            which: 1,
+        }),
+        _ => return defs,
+    };
+    defs.push(second);
+    defs
 }
 
 /// Whether an output may be given the label in a list of output labels.
@@ -3583,7 +3615,7 @@ pub(crate) fn add_named_outputs(
 ) -> Result<Option<Id>, String> {
     // A command can make fewer outputs than GeoGebra's algorithm has (the
     // second tangent from a point on a circle is undefined at creation and
-    // never created); slots for outputs that are not created may stay empty.
+    // created only for a label); slots for outputs not created may stay empty.
     if defs.len() > slots.len() || slots[defs.len()..].iter().any(|s| !s.is_empty()) {
         return Err(format!(
             "the command creates {} outputs, but {} labels are given",
@@ -3986,17 +4018,30 @@ mod tests {
         // the labels do not depend on how many outputs are defined
         exec(&mut c, "{b1, b2} = AngularBisector(l, m)").unwrap();
         assert!(c.id("b1").is_some() && c.id("b2").is_some());
-        // the second tangent from a point on the circle is never created: its slot stays empty;
-        // a label for it is an error (the limit stated at the top of this file)
+        // the second tangent from a point on the circle: an empty slot creates nothing; a label
+        // creates it undefined until the point leaves the circle (`equalLines`)
         exec(&mut c, "T = (2, 0)").unwrap();
         exec(&mut c, "{o, } = Tangent(T, k)").unwrap();
         exec(&mut c, "T2 = (0, 2)").unwrap();
         exec(&mut c, "{o2, , } = Tangent(T2, k)").unwrap();
         let n = c.len();
-        let e = exec(&mut c, "{o3, o4} = Tangent(T, k)").unwrap_err();
-        assert!(e.contains("creates 1 outputs, but 2 labels"), "{e}");
-        assert_eq!(c.len(), n);
+        exec(&mut c, "{o3, o4} = Tangent(T, k)").unwrap();
+        assert_eq!(c.len(), n + 2);
         assert!(c.id("o").is_some() && c.id("o2").is_some());
+        let (o3, o4) = (c.id("o3").unwrap(), c.id("o4").unwrap());
+        assert!(matches!(c.value(o3), Value::Line { .. }));
+        assert!(matches!(c.value(o4), Value::Undefined));
+        let e = exec(&mut c, "{o5, o6, o7} = Tangent(T, k)").unwrap_err();
+        assert!(e.contains("creates 2 outputs, but 3 labels"), "{e}");
+        // still undefined while T stays on the circle, defined once it leaves
+        let t = c.id("T").unwrap();
+        c.move_point(t, 0.0, -2.0).unwrap();
+        assert!(matches!(c.value(o4), Value::Undefined));
+        c.move_point(t, 5.0, 0.0).unwrap();
+        assert!(matches!(c.value(o4), Value::Line { .. }));
+        // and from then on the polar again, as `equalLines` stays false
+        c.move_point(t, 2.0, 0.0).unwrap();
+        assert!(matches!(c.value(o4), Value::Line { .. }));
         // an output that is undefined at creation is still created when it has a label
         exec(&mut c, "Q = (4, 1)").unwrap();
         exec(&mut c, "{s1, s2} = Tangent(A, k)").unwrap();

@@ -21,16 +21,6 @@
 
 # georestclip
 
-[[gap]]
-id = "infinity-inputs-023"
-reason = "The recording schema omits nonfinite line coefficients. GeoGebra keeps the line defined with an infinite slope, as IsDefined(g) and the scalar calls show in statistics-linecallhorizontal-004."
-mismatches = ["1:g", "3:g"]
-
-[[gap]]
-id = "infinity-inputs-024"
-reason = "The recording schema omits nonfinite line coefficients. GeoGebra keeps the line defined with an infinite offset, as IsDefined(g) and g(0) show in statistics-linecallhorizontal-005."
-mismatches = ["1:g", "3:g"]
-
 # intersect
 
 # vector
