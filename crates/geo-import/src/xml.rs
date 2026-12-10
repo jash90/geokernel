@@ -778,6 +778,8 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
         ..Document::default()
     };
     let mut in_construction = false;
+    // The point style of a file before format 3.3 (`docPointStyle`).
+    let mut legacy_point_style: Option<i32> = None;
     let mut seen_construction = false;
     let mut command: Option<(String, Vec<String>, Vec<String>)> = None;
     let mut element: Option<Element> = None;
@@ -925,6 +927,19 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     continue;
                 }
             }
+            // `updatePointStyle`: a file before format 3.3 gives its points
+            // the point style of its view.
+            if name == "evSettings" && !in_construction && legacy_point_style.is_some() {
+                // a style that is not a number leaves the one before
+                match attr(e, "pointStyle")? {
+                    None => legacy_point_style = Some(0),
+                    Some(style) => {
+                        if let Some(style) = java_int(&style) {
+                            legacy_point_style = Some(style);
+                        }
+                    }
+                }
+            }
             match name.as_str() {
                 "cellPair" if in_construction && command.is_none() && element.is_none() => {
                     if doc.weight == MAX_ITEMS {
@@ -936,9 +951,11 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 }
                 "geogebra" if depth <= 1 => {
                     // The reader of a format up to 3.19 ignores list opacity.
-                    doc.legacy_list_alpha = attr(e, "format")?
-                        .and_then(|format| reference_double(&format))
-                        .is_some_and(|format| format <= 3.19);
+                    let format = attr(e, "format")?.and_then(|format| reference_double(&format));
+                    doc.legacy_list_alpha = format.is_some_and(|format| format <= 3.19);
+                    // Before 3.3 the points take the style of the document,
+                    // `POINT_STYLE_DOT` unless the view names one.
+                    legacy_point_style = format.filter(|format| *format < 3.3).map(|_| 0);
                 }
                 "construction" if !in_construction => {
                     in_construction = !empty;
@@ -1504,6 +1521,12 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 "element" => {
                     if let Some(mut el) = element.take() {
                         element_depth = None;
+                        if let (Some(style), "point") = (legacy_point_style, el.kind.as_str()) {
+                            let saved = &mut el.object_style.point_style;
+                            if matches!(*saved, None | Some(-1)) {
+                                *saved = Some(style);
+                            }
+                        }
                         if let Some(properties) = &mut el.object_style.preserved {
                             properties.finish(&mut el.angle_value_position);
                         }

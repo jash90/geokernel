@@ -27,6 +27,7 @@
 
 use crate::compare::{compare_arc, compare_conic, compare_extra, compare_list, compare_sampled};
 use crate::model::Expected;
+use geo_app_core::workbench::Workbench;
 use geo_kernel::algo::lines::LineDef;
 use geo_kernel::algo::measure::segment_length;
 use geo_kernel::kernel::EquationForm;
@@ -557,14 +558,40 @@ fn normalize_syntax(input: &str) -> String {
                 let label = !out.is_empty()
                     && out.chars().any(is_name)
                     && out.chars().all(|c| is_name(c) || c.is_whitespace());
-                if !label || chars.get(i + 1) != Some(&'=') {
-                    out.push(if label { '=' } else { ch });
+                // An equation keeps its colon (`l: y = 2x`): the kernel
+                // reads `l = y = 2x` as an assignment of `y = 2x`.
+                let rest: String = chars[i + 1..].iter().collect();
+                let equation = label && is_equation(&rest);
+                if !label || equation {
+                    out.push(ch);
+                } else if chars.get(i + 1) != Some(&'=') {
+                    out.push('=');
                 }
             }
             c => out.push(c),
         }
     }
     out
+}
+
+/// Whether `text` is an equation: an `=` outside brackets and strings that
+/// is not part of `==`, `!=`, `<=`, `>=` or `:=`.
+fn is_equation(text: &str) -> bool {
+    let chars: Vec<(usize, char)> = geo_kernel::script::unquoted(text).collect();
+    let mut depth = 0usize;
+    chars.iter().enumerate().any(|(k, &(_, ch))| {
+        match ch {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        let before = k.checked_sub(1).map(|j| chars[j].1);
+        let after = chars.get(k + 1).map(|&(_, c)| c);
+        ch == '='
+            && depth == 0
+            && !matches!(before, Some('=' | '!' | '<' | '>' | ':'))
+            && after != Some('=')
+    })
 }
 
 /// The label prefix the runner gives results GeoGebra left unnamed, so an
@@ -626,31 +653,113 @@ impl Exec {
     }
 }
 
+/// What a method runs on. GeoGebra's helper hands every input to the
+/// algebra processor of a whole application, which also runs the scripting
+/// commands (`SetValue`, `ZoomIn`, `Delete`, ...). A method with such a step
+/// runs on a [`Workbench`], the application's document; every other method
+/// runs on a bare construction, as the kernel alone.
+pub enum Doc {
+    Bare(Box<Construction>),
+    App(Box<Workbench>),
+}
+
+impl Doc {
+    /// The document a method needs: the application's when one of its
+    /// steps is an application command.
+    pub fn for_method(method: &Method) -> Doc {
+        if method
+            .steps
+            .iter()
+            .any(|pair| Workbench::is_app_line(&normalize_syntax(&pair.input)))
+        {
+            let mut w = Workbench::default();
+            // The upstream tests run with scripting allowed.
+            w.set_scripts_allowed(true);
+            // The icon `ToolImage` places: the window draws it, the test
+            // only needs one.
+            w.tool_pictures = Some(|_| geo_kernel::kernel::image::encode_png(1, 1, &[1, 2, 3]));
+            Doc::App(Box::new(w))
+        } else {
+            Doc::Bare(Box::new(Construction::new()))
+        }
+    }
+
+    pub fn construction(&self) -> &Construction {
+        match self {
+            Doc::Bare(c) => c,
+            Doc::App(w) => w.construction(),
+        }
+    }
+
+    /// Runs one line. On the application's document a line goes through the
+    /// input bar (`Workbench::run_line`); the object it names is its result.
+    fn exec(&mut self, line: &str) -> Result<Option<Id>, String> {
+        match self {
+            Doc::Bare(c) => script::exec(c, line),
+            Doc::App(w) => {
+                // A scripting command gives GeoGebra's helper no result,
+                // also when it makes a labelled object (`ToolImage`).
+                let app_command = Workbench::is_app_line(line);
+                w.run_line(line)?;
+                if app_command {
+                    return Ok(None);
+                }
+                let c = w.construction();
+                let named = top_level_equals(line).map(|at| line[..at].trim());
+                let first = named.map(|lhs| {
+                    lhs.trim_start_matches('{')
+                        .split(',')
+                        .next()
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned()
+                });
+                Ok(first.and_then(|label| c.id(&label)))
+            }
+        }
+    }
+}
+
 /// Runs one input the way the upstream helper does. GeoGebra's helper
 /// evaluates the input and labels the results itself, so an input without
 /// an assignment is rewritten with the labels GeoGebra gave its outputs;
 /// results GeoGebra left unlabelled run under probe labels instead of
 /// failing as a runner error, and an input with no recorded result at all
 /// runs under one probe label just to ask whether the kernel runs it.
-fn exec_step(c: &mut Construction, pair: &Pair) -> Exec {
+fn exec_step(doc: &mut Doc, pair: &Pair) -> Exec {
     let input = normalize_syntax(&pair.input);
     if input.trim().is_empty() {
         return Exec::Refused("the input is empty");
     }
-    if top_level_equals(&input).is_some() {
-        return Exec::Script(script::exec(c, &input));
+    // An equation without a label (`x^3 + y^3 = 1`) takes the label
+    // GeoGebra gave it, with a colon; any other `=` assigns.
+    let unlabelled_equation = is_equation(&input)
+        && script::assignment_label(&input).is_none()
+        && !input.trim_start().starts_with('{');
+    if top_level_equals(&input).is_some() && !unlabelled_equation {
+        return Exec::Script(doc.exec(&input));
+    }
+    // An application command runs as written: GeoGebra's replay gives it
+    // no result to label.
+    if matches!(doc, Doc::App(_)) && Workbench::is_app_line(&input) && pair.outputs.is_empty() {
+        return Exec::Script(doc.exec(&input));
     }
     // CommandsTest.java:4052 and :4056 submit bare point labels to the
     // algebra processor and compare the returned objects.
-    if let Some(id) = c.id(input.trim()) {
-        if matches!(pair.outputs.as_slice(), [out] if out.label.as_deref() == Some(c.label(id))) {
-            return Exec::Script(script::exec(c, &input));
-        }
+    let c = doc.construction();
+    let bare_label = c.id(input.trim()).is_some_and(
+        |id| matches!(pair.outputs.as_slice(), [out] if out.label.as_deref() == Some(c.label(id))),
+    );
+    if bare_label {
+        return Exec::Script(doc.exec(&input));
     }
     let line = pair.id.rsplit(':').next().unwrap_or("0");
     if pair.outputs.is_empty() {
         return Exec::Probed {
-            result: script::exec(c, &format!("{PROBE}_{line} = {input}")),
+            result: doc.exec(&format!(
+                "{PROBE}_{line} {} {input}",
+                if unlabelled_equation { ':' } else { '=' }
+            )),
             probes: Vec::new(),
         };
     }
@@ -667,11 +776,12 @@ fn exec_step(c: &mut Construction, pair: &Pair) -> Exec {
         }
     }
     let rewritten = if labels.len() == 1 {
-        format!("{} = {}", labels[0], input)
+        let sign = if unlabelled_equation { ':' } else { '=' };
+        format!("{} {sign} {}", labels[0], input)
     } else {
         format!("{{{}}} = {}", labels.join(", "), input)
     };
-    let result = script::exec(c, &rewritten);
+    let result = doc.exec(&rewritten);
     if probes.is_empty() {
         Exec::Script(result)
     } else {
@@ -1036,7 +1146,9 @@ fn recorded_infinity(out: &Output, expected: &Expected) -> Option<f64> {
 /// nothing symbolic. Such a step can only exercise the parser.
 fn assigns_literal(input: &str) -> bool {
     let input = normalize_syntax(input);
-    top_level_equals(&input).is_some_and(|eq| is_literal(&input[eq + 1..]))
+    // a labelled equation keeps its colon (`a: x = 6`) and assigns nothing
+    top_level_equals(&input)
+        .is_some_and(|eq| !input[..eq].contains(':') && is_literal(&input[eq + 1..]))
 }
 
 /// The literal grammar of [`assigns_literal`].
@@ -1302,10 +1414,11 @@ fn classify(
 /// Replays a method and attributes missing objects to the failed steps
 /// that were supposed to create their labels.
 pub fn replay_method(method: &Method) -> impl Iterator<Item = StepOutcome> + '_ {
-    let mut c = Construction::new();
+    let mut doc = Doc::for_method(method);
     let mut missing = BTreeMap::new();
     method.steps.iter().map(move |pair| {
-        let out = run_pair(&mut c, pair, Some(&missing));
+        let out = run_pair(&mut doc, pair, Some(&missing));
+        let c = doc.construction();
         if out.blocks_later_steps() {
             for recorded in &pair.outputs {
                 if let Some(label) = recorded.label.as_deref() {
@@ -1333,13 +1446,19 @@ fn canonical_label(label: &str) -> String {
 
 /// Runs one pair on the construction and compares everything recorded.
 fn run_pair(
-    c: &mut Construction,
+    doc: &mut Doc,
     pair: &Pair,
     missing: Option<&BTreeMap<String, (&str, &str)>>,
 ) -> StepOutcome {
-    let exec = exec_step(c, pair);
+    let exec = exec_step(doc, pair);
+    let c = doc.construction();
     let error = exec.error();
-    let operand = error.and_then(|error| missing_name(error, "unknown object `"));
+    // The application's input bar names a missing object as an undefined
+    // variable.
+    let operand = error.and_then(|error| {
+        missing_name(error, "unknown object `")
+            .or_else(|| missing_name(error, "undefined variable `"))
+    });
     let prior_failure = (|| {
         let missing = missing?;
         if let Some(label) = operand {
@@ -1704,7 +1823,7 @@ mod tests {
         );
         let methods = load(text).unwrap();
         assert_eq!(methods.len(), 1);
-        let mut c = Construction::new();
+        let mut c = Doc::Bare(Box::new(Construction::new()));
         let a = run_pair(&mut c, &methods[0].steps[0], None);
         assert!(a.disagreements.is_empty());
         assert_eq!(a.pass, Some(PassKind::ComparedValue));
@@ -1726,7 +1845,7 @@ mod tests {
             "\"context_complete\":true,\"expected\":[],\"outputs\":[]}\n"
         );
         let methods = load(text).unwrap();
-        let mut c = Construction::new();
+        let mut c = Doc::Bare(Box::new(Construction::new()));
         let out = run_pair(&mut c, &methods[0].steps[0], None);
         assert!(out.pass.is_none());
         assert!(
@@ -1749,7 +1868,7 @@ mod tests {
             "\"error\":\"AssertionError: java.lang.IllegalStateException: Please check\"}\n"
         );
         let methods = load(text).unwrap();
-        let mut c = Construction::new();
+        let mut c = Doc::Bare(Box::new(Construction::new()));
         let out = run_pair(&mut c, &methods[0].steps[0], None);
         assert_eq!(out.pass, Some(PassKind::ErrorClass));
         assert!(out.disagreements.is_empty());
@@ -1775,7 +1894,7 @@ mod tests {
             "{\"type\":\"number\",\"defined\":true,\"value\":4.0}]}}]}\n"
         );
         let methods = load(text).unwrap();
-        let mut c = Construction::new();
+        let mut c = Doc::Bare(Box::new(Construction::new()));
         let first = run_pair(&mut c, &methods[0].steps[0], None);
         assert!(first.category.is_some(), "the root step fails");
         let root = first.id.clone();
@@ -1862,7 +1981,7 @@ mod tests {
             "\"object\":{\"type\":\"number\",\"defined\":false}}]}\n"
         );
         let methods = load(text).unwrap();
-        let mut c = Construction::new();
+        let mut c = Doc::Bare(Box::new(Construction::new()));
         let out = run_pair(&mut c, &methods[0].steps[0], None);
         let ok = out.pass == Some(PassKind::ComparedValue);
         let mismatch = out.category == Some(Category::KernelMismatch)

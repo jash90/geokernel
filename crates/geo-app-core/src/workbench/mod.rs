@@ -236,6 +236,13 @@ impl Workbench {
         true
     }
 
+    /// Whether the input bar runs `input` as a scripting command or as a
+    /// construction only the application makes (a control, a free copy),
+    /// rather than handing it to the kernel.
+    pub fn is_app_line(input: &str) -> bool {
+        script::typed_line(&normalize(input))
+    }
+
     pub fn construction(&self) -> &Construction {
         &self.construction
     }

@@ -1452,3 +1452,65 @@ fn the_line_operators_survive_a_file_round_trip() {
     assert_eq!(c.value(c.id("c").unwrap()), geo_kernel::Value::Bool(false));
     assert!(matches!(c.value(c.id("d").unwrap()), geo_kernel::Value::Number(v) if v == -2.0));
 }
+
+/// A file before format 3.3 gives its points the point style of its view
+/// (`ConsElementXMLHandler.updatePointStyle`), `POINT_STYLE_DOT` when the view
+/// names none; a later format keeps the style each point saves.
+#[test]
+fn an_old_file_gives_its_points_the_style_of_the_view() {
+    let points = free("A", "1", "2")
+        + "<element type=\"point\" label=\"B\"><coords x=\"3\" y=\"4\" z=\"1\"/>\
+           <pointStyle val=\"-1\"/></element>"
+        + "<element type=\"point\" label=\"C\"><coords x=\"5\" y=\"6\" z=\"1\"/>\
+           <pointStyle val=\"4\"/></element>";
+    let style = |text: String, label: &str| {
+        import(text.as_bytes()).unwrap().object_styles[label].point_style
+    };
+    let old = |view: &str| {
+        format!(
+            "<geogebra format=\"3.2\"><euclidianView>{view}</euclidianView>\
+             <construction>{points}</construction></geogebra>"
+        )
+    };
+    let named = old("<evSettings axes=\"true\" grid=\"false\" pointStyle=\"2\"/>");
+    assert_eq!(style(named.clone(), "A"), Some(2));
+    assert_eq!(style(named.clone(), "B"), Some(2));
+    assert_eq!(style(named, "C"), Some(4));
+    let unnamed = old("<evSettings axes=\"true\" grid=\"false\"/>");
+    assert_eq!(style(unnamed.clone(), "A"), Some(0));
+    assert_eq!(style(unnamed, "B"), Some(0));
+    let current = format!(
+        "<geogebra format=\"5.0\"><euclidianView>\
+         <evSettings axes=\"true\" grid=\"false\" pointStyle=\"2\"/></euclidianView>\
+         <construction>{points}</construction></geogebra>"
+    );
+    assert_eq!(style(current.clone(), "A"), None);
+    assert_eq!(style(current, "C"), Some(4));
+
+    // The export writes the style the points have, not `-1`.
+    let r = import(old("<evSettings pointStyle=\"2\"/>").as_bytes()).unwrap();
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let outputs: Vec<Vec<String>> = ["A", "B", "C"].map(|l| vec![l.to_owned()]).into();
+    let options = geo_import::export::Presentation {
+        object_styles: r
+            .object_styles
+            .iter()
+            .map(|(l, s)| (l.as_str(), s))
+            .collect(),
+        ..Default::default()
+    };
+    let definitions = r
+        .script
+        .iter()
+        .zip(&outputs)
+        .map(|(line, outputs)| geo_import::export::Definition { line, outputs });
+    let bytes = geo_import::export::ggb(&c, definitions, &options).unwrap();
+    let again = import(&bytes).unwrap();
+    for (label, expected) in [("A", 2), ("B", 2), ("C", 4)] {
+        assert_eq!(
+            again.object_styles[label].point_style,
+            Some(expected),
+            "{label}"
+        );
+    }
+}
