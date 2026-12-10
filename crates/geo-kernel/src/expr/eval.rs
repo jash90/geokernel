@@ -795,8 +795,9 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) locals: Option<&'a Local<'a>>,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
-    /// The rounding of the text being evaluated, when it has its own.
-    pub(super) text_rounding: Option<crate::kernel::control::NumberRounding>,
+    /// The rounding of the numbers of a text: the text's own, else the
+    /// document's; `None` is the default of two places.
+    pub(super) text_rounding: Option<crate::kernel::text::TextRounding>,
     /// The depth left for the trees that can grow after a dependent was
     /// parsed ([`Ctx::enter`]). The parser bounds an expanded tree by
     /// [`super::MAX_DEPTH`], with the trees of records and lines as they
@@ -815,7 +816,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
             meter: None,
             locals: None,
             text_latex_override: None,
-            text_rounding: None,
+            text_rounding: c.document_text_rounding(),
             budget: super::MAX_DEPTH,
         }
     }
@@ -905,7 +906,7 @@ pub(super) fn text_root(
     c: &Construction,
     e: &Entry,
     latex: Option<bool>,
-    rounding: Option<crate::kernel::control::NumberRounding>,
+    rounding: Option<crate::kernel::text::TextRounding>,
 ) -> (super::TextResult, super::NestedTransforms) {
     let meter = Lists::new(Vec::new());
     let ctx = Ctx::<true> {

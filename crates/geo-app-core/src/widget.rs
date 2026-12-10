@@ -19,6 +19,13 @@ const MIN_HEIGHT: f64 = 24.0;
 /// A hostile file must not ask for a font larger than the window.
 const MAX_MULTIPLIER: f64 = 20.0;
 
+/// Whether the list `id` is drawn as a drop-down list (`<comboBox
+/// val="true"/>`): what the properties window set, else what the file saved.
+pub fn is_drop_down(c: &Construction, id: Id) -> bool {
+    c.kind(id) == Kind::List
+        && crate::properties::file_tag(c, None, id, "comboBox", "val") == Some("true")
+}
+
 /// The horizontal alignment of the text of an input box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Align {

@@ -602,16 +602,22 @@ fn the_rotation_takes_its_centre_first_or_last() {
         let Outcome::AskNumber(request) = out else {
             panic!("{picks:?}: {out:?}");
         };
-        all_lines(s.finish_number(request.default, &none))
-            .into_iter()
-            .filter(|l| !l.starts_with("α"))
-            .collect::<Vec<_>>()
-            .join("; ")
+        all_lines(s.finish_number(request.default, &none)).join("; ")
     };
     use Kind::*;
-    assert!(lines(&[("A", Point), ("e", Conic)]).starts_with("e' = Rotate(e, α, A)"));
-    assert!(lines(&[("A", Point), ("B", Point)]).starts_with("A' = Rotate(A, α, B)"));
-    assert!(lines(&[("e", Conic), ("A", Point)]).starts_with("e' = Rotate(e, α, A)"));
+    // the angle is unnamed, as the dialog gave it (`DialogManager.rotateObject`)
+    assert_eq!(
+        lines(&[("A", Point), ("e", Conic)]),
+        "e' = Rotate(e, 45°, A)"
+    );
+    assert_eq!(
+        lines(&[("A", Point), ("B", Point)]),
+        "A' = Rotate(A, 45°, B)"
+    );
+    assert_eq!(
+        lines(&[("e", Conic), ("A", Point)]),
+        "e' = Rotate(e, 45°, A)"
+    );
 }
 
 /// Was `new_points_keep_the_precision_the_zoom_asks_for` (rounded by zoom):
@@ -715,7 +721,8 @@ fn a_regular_polygon_asks_for_the_number_of_vertices() {
     let Outcome::Run(lines) = s.finish_number(6.0, &t) else {
         panic!("the count finishes it");
     };
-    assert_eq!(lines, ["a = 6", "poly1 = Polygon(A, B, a)"]);
+    // the count is unnamed (`NumberInputHandler` suppresses its label)
+    assert_eq!(lines, ["poly1 = Polygon(A, B, 6)"]);
     w.run_lines(&lines).unwrap();
     assert!(w.construction().id("poly1").is_some());
 }

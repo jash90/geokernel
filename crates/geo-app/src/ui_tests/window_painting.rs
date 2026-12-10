@@ -39,3 +39,43 @@ fn a_saved_button_is_drawn_and_hit_at_its_place() {
     h.run();
     assert_eq!(place(&h) - saved, egui::vec2(100.0, 100.0));
 }
+
+/// `DrawDropDownList.onMouseDown` opens the options under the box, and
+/// `DrawOptions.chooseItem` selects one (`setSelectedIndexUpdate`) as one
+/// undo step, the list the window turned into a drop-down list included.
+#[test]
+fn a_click_on_a_drop_down_list_opens_its_options_and_one_selects_it() {
+    let mut h = harness("L = {7, 8, 9}");
+    h.state_mut()
+        .wb
+        .edit_property(
+            &["L".to_owned()],
+            geo_app_core::properties::Field::ListAsCombo,
+            "true",
+            None,
+        )
+        .unwrap();
+    h.run();
+    let list = h.state().wb.construction().id("L").unwrap();
+    let rect = h
+        .state()
+        .input_box_rects
+        .iter()
+        .find(|(id, _)| *id == list)
+        .map(|&(_, rect)| rect)
+        .expect("the box is painted");
+    let centre = Pos2::new(
+        (rect.min.x + rect.max.x) / 2.0,
+        (rect.min.y + rect.max.y) / 2.0,
+    );
+    click(&mut h, centre);
+    h.run();
+    assert_eq!(h.state().open_drop_down, Some(list));
+    let (steps, _) = h.state().wb.undo_depth();
+    h.get_by_label("9").click();
+    h.run();
+    let c = h.state().wb.construction();
+    assert_eq!(c.appearance(list).selected_index, Some(2));
+    assert_eq!(h.state().open_drop_down, None);
+    assert_eq!(h.state().wb.undo_depth().0, steps + 1);
+}

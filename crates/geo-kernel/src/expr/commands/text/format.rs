@@ -18,7 +18,7 @@ use crate::algo::polygon::{Count, PolygonDef};
 use crate::algo::vector::VectorDef;
 use crate::expr::eval::{Ctx, Env, Val};
 use crate::expr::{self, Entry, Node, Slot, Ty};
-use crate::kernel::control::NumberRounding;
+use crate::kernel::text::TextRounding;
 use crate::kernel::{Def, Id, Kind, Value};
 
 pub(in crate::expr::commands) fn function_has_value<const M: bool>(
@@ -263,7 +263,7 @@ struct Format {
     /// The tree is an expanded one (`expand::expanded`): a call that stayed
     /// is of a function that keeps its tree secret.
     expanded: bool,
-    rounding: Option<NumberRounding>,
+    rounding: Option<TextRounding>,
 }
 
 pub(super) fn object_value<const M: bool>(ctx: &Ctx<'_, M>, id: Id, latex: bool) -> Option<String> {
@@ -278,7 +278,7 @@ pub(super) fn list_value<const M: bool>(ctx: &Ctx<'_, M>, i: u32, latex: bool) -
         .list(ctx, ctx.list(i), 0)
 }
 
-pub(super) fn coordinates(x: f64, y: f64, latex: bool, rounding: Option<NumberRounding>) -> String {
+pub(super) fn coordinates(x: f64, y: f64, latex: bool, rounding: Option<TextRounding>) -> String {
     let format = Format::new(latex).rounded(rounding);
     format.pair(&format.number(x), &format.number(y))
 }
@@ -289,7 +289,7 @@ pub(super) fn complex_coordinates(
     x: f64,
     y: f64,
     latex: bool,
-    rounding: Option<NumberRounding>,
+    rounding: Option<TextRounding>,
 ) -> String {
     Format::new(latex).rounded(rounding).complex_value(x, y)
 }
@@ -315,7 +315,7 @@ impl Format {
     }
 
     /// The numbers in the rounding of a text, when it has its own.
-    fn rounded(self, rounding: Option<NumberRounding>) -> Self {
+    fn rounded(self, rounding: Option<TextRounding>) -> Self {
         Self { rounding, ..self }
     }
 

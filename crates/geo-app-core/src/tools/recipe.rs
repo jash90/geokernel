@@ -488,14 +488,14 @@ pub(super) fn finish(tool: Tool, picks: &[Kind]) -> Option<Finish> {
 }
 
 /// The script lines for complete `picks`: new free points first, then the
-/// number the tool asked for (`number`, in the kernel's unit, unless an
-/// earlier result of the same click made it as `shared_number`), then the
-/// result.
+/// result. `number` is the number the tool asked for, in the kernel's unit,
+/// and `literal` the same number as the command takes it: the dialog's
+/// number is unnamed (`DialogManager` suppresses its label).
 pub(super) fn build(
     tool: Tool,
     picks: &[Pick],
     number: Option<f64>,
-    shared_number: Option<&str>,
+    literal: Option<&str>,
     is_taken: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
     let mut lines = Vec::new();
@@ -503,21 +503,7 @@ pub(super) fn build(
     let taken = |l: &str, allocated: &[String]| is_taken(l) || allocated.iter().any(|a| a == l);
     let kinds: Vec<Kind> = picks.iter().map(Pick::kind).collect();
     let args: Vec<String> = picks.iter().map(|p| p.label().to_owned()).collect();
-    let fresh_number = number.filter(|_| shared_number.is_none());
-    let number_label = fresh_number
-        .filter(|_| !matches!(tool, Tool::SegmentFixed | Tool::AngleFixed))
-        .map(|v| {
-            let label = if tool == Tool::Rotate {
-                next_greek(|l| taken(l, &allocated))
-            } else {
-                next_label(Kind::Number, |l| taken(l, &allocated))
-            };
-            allocated.push(label.clone());
-            lines.push(format!("{label} = {v}"));
-            label
-        })
-        .or_else(|| shared_number.map(str::to_owned));
-    let num = number_label.as_deref().unwrap_or("");
+    let num = literal.unwrap_or("");
     let a = |i: usize| args[i].as_str();
     // The point (or line, or vector) first, the conic or curve second.
     let curve_last = || {

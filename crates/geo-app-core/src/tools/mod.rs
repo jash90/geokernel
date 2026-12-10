@@ -1075,7 +1075,7 @@ impl ToolState {
     /// The final lines of the tool from its picks, which are then dropped.
     /// The picked labels count as taken: a point placed by this very click
     /// is not in the construction yet.
-    fn build(&mut self, number: Option<f64>, is_taken: &dyn Fn(&str) -> bool) -> Outcome {
+    fn build(&mut self, number: Option<(f64, &str)>, is_taken: &dyn Fn(&str) -> bool) -> Outcome {
         let picks = std::mem::take(&mut self.picks);
         if self.tool == Tool::Relation {
             return Outcome::Relation(picks.iter().map(|p| p.label().to_owned()).collect());
@@ -1092,7 +1092,8 @@ impl ToolState {
                 || picks.iter().any(|p| p.label() == l)
                 || group.iter().any(|p| p.label() == l)
         };
-        let mut lines = recipe::build(self.tool, &picks, number, None, &taken);
+        let (value, literal) = (number.map(|n| n.0), number.map(|n| n.1));
+        let mut lines = recipe::build(self.tool, &picks, value, literal, &taken);
         if !group.is_empty() && !lines.is_empty() {
             self.build_group(&mut lines, &picks, &group, number, &taken);
         }
@@ -1114,19 +1115,14 @@ impl ToolState {
         lines: &mut Vec<String>,
         picks: &[Pick],
         group: &[Pick],
-        number: Option<f64>,
+        number: Option<(f64, &str)>,
         is_taken: &dyn Fn(&str) -> bool,
     ) {
         let first_label = |lines: &[String]| {
             let (label, _) = lines.first()?.split_once(" = ")?;
             Some(label.to_owned())
         };
-        let mut shared_number = None;
         let rest: Vec<Pick> = match self.tool {
-            Tool::Rotate | Tool::Dilate if number.is_some() => {
-                shared_number = first_label(lines);
-                picks[1..].to_vec()
-            }
             Tool::Translate if picks.len() == 3 => match first_label(lines) {
                 Some(label) => vec![Pick::Object {
                     label,
@@ -1150,8 +1146,8 @@ impl ToolState {
             lines.extend(recipe::build(
                 self.tool,
                 &member_picks,
-                number,
-                shared_number.as_deref(),
+                number.map(|n| n.0),
+                number.map(|n| n.1),
                 &taken,
             ));
         }
@@ -1200,6 +1196,12 @@ impl ToolState {
         let Some(request) = self.asking.take() else {
             return Outcome::Ignored;
         };
+        // the number as the command takes it, with no name of its own
+        let literal = if request.degrees {
+            format!("{value}°")
+        } else {
+            value.to_string()
+        };
         let value = if request.degrees {
             value.to_radians()
         } else {
@@ -1208,7 +1210,7 @@ impl ToolState {
         if matches!(self.tool, Tool::Custom(_)) {
             return self.custom_value(value, request.degrees);
         }
-        self.build(Some(value), is_taken)
+        self.build(Some((value, &literal)), is_taken)
     }
 }
 

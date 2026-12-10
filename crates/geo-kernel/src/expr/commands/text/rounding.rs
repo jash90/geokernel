@@ -7,10 +7,12 @@
 
 //! Numbers in a text with a rounding of its own (`GeoText.setPrintDecimals`,
 //! `setPrintFigures`): the template `StringTemplate.printDecimals` or
-//! `printFigures` of the text.
+//! `printFigures` of the text; or with the rounding of the document, the
+//! kernel's own formats (`StringTemplate.defaultTemplate`).
 
 use crate::expr::decimal::Dec;
 use crate::kernel::control::NumberRounding;
+use crate::kernel::text::TextRounding;
 
 /// The width of `StringTemplate.printFigures`' scientific format.
 const TEMPLATE_WIDTH: i32 = 20;
@@ -18,15 +20,21 @@ const TEMPLATE_WIDTH: i32 = 20;
 const KERNEL_WIDTH: i32 = 16;
 
 /// `Kernel.format(double, tpl)`.
-pub(super) fn number(value: f64, latex: bool, rounding: NumberRounding) -> String {
+pub(super) fn number(value: f64, latex: bool, text: TextRounding) -> String {
+    let rounding = text.rounding;
     if !value.is_finite()
         || value == std::f64::consts::PI
         || matches!(rounding, NumberRounding::Decimals(_)) && value.abs() >= (1u64 << 53) as f64
     {
         return super::format_number_with_template(value, latex);
     }
+    let width = if text.own {
+        TEMPLATE_WIDTH
+    } else {
+        KERNEL_WIDTH
+    };
     let mut out = String::new();
-    rounding.write_in_width(&mut out, value, TEMPLATE_WIDTH);
+    rounding.write_in_width(&mut out, value, width);
     out
 }
 
@@ -37,25 +45,26 @@ pub(super) fn exact(
     exact: &Dec,
     value: f64,
     latex: bool,
-    rounding: NumberRounding,
+    text: TextRounding,
     kernel_figures: u32,
 ) -> String {
+    let rounding = text.rounding;
     if value == 0.0 || !value.is_finite() || value == std::f64::consts::PI {
-        return number(value, latex, rounding);
+        return number(value, latex, text);
     }
     match rounding {
         NumberRounding::Decimals(places) => {
             if value.abs() >= (1u64 << 53) as f64 {
-                return number(value, latex, rounding);
+                return number(value, latex, text);
             }
             exact
                 .set_scale_half_up(i64::from(places.min(15)))
-                .map_or_else(|| number(value, latex, rounding), |scaled| plain(&scaled))
+                .map_or_else(|| number(value, latex, text), |scaled| plain(&scaled))
         }
         NumberRounding::SignificantFigures(figures) => {
             let log = value.abs().log10();
             if log == log.trunc() {
-                return number(value, latex, rounding);
+                return number(value, latex, text);
             }
             let figures = i64::from(figures.clamp(1, 15));
             let floor = log.floor() as i64;
@@ -63,14 +72,14 @@ pub(super) fn exact(
             exact
                 .set_scale_half_up(scale)
                 .and_then(|scaled| {
-                    let text = scientific_string(&scaled, scale);
-                    if text.contains('E') {
-                        pretty_print(&text, kernel_figures as i32)
+                    let string = scientific_string(&scaled, scale);
+                    if string.contains('E') {
+                        pretty_print(&string, kernel_figures as i32)
                     } else {
-                        Some(strip_extra_zeros(text, figures as usize))
+                        Some(strip_extra_zeros(string, figures as usize))
                     }
                 })
-                .unwrap_or_else(|| number(value, latex, rounding))
+                .unwrap_or_else(|| number(value, latex, text))
         }
     }
 }
@@ -200,6 +209,13 @@ fn pretty_print(text: &str, figures: i32) -> Option<String> {
 mod tests {
     use super::*;
 
+    fn own(rounding: NumberRounding) -> TextRounding {
+        TextRounding {
+            rounding,
+            own: true,
+        }
+    }
+
     fn dec(text: &str) -> Dec {
         Dec::parse(text).unwrap()
     }
@@ -210,7 +226,7 @@ mod tests {
             &dec(text),
             value,
             false,
-            NumberRounding::SignificantFigures(digits),
+            own(NumberRounding::SignificantFigures(digits)),
             5,
         )
     }
@@ -230,7 +246,7 @@ mod tests {
                 &dec(text),
                 text.parse().unwrap(),
                 false,
-                NumberRounding::Decimals(n),
+                own(NumberRounding::Decimals(n)),
                 5,
             )
         };

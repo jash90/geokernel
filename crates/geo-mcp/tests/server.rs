@@ -1059,8 +1059,9 @@ fn the_drag_delay_and_the_click_threshold_decide_through_the_frame_loop() {
 
     // The threshold decides the click: a press on a point with the
     // show/hide tool whose drag (two moves after the delay, so the threshold
-    // is checked) ends 9 or 10 px away is a click and hides the point; 11 px
-    // is a drag and hides nothing. The distances are the reference app's
+    // is checked) ends 9 or 10 px away is a click and selects the point, which
+    // is hidden when the tool is left (`endOfMode`); 11 px is a drag and
+    // hides nothing. The distances are the reference app's
     // (`DRAG_THRESHOLD` 10), not read from the metrics, so that this fails
     // with a threshold of 6 (9 px no click) or of 20 (11 px a click). (The
     // point tool used to show this; it now places its point on the press,
@@ -1086,6 +1087,7 @@ fn the_drag_delay_and_the_click_threshold_decide_through_the_frame_loop() {
             ],
             true,
         );
+        call(&mut s, "select_tool", json!({"tool": "move"}));
         let hidden = state(&mut s)["objects"][0]["visible"] == json!(false);
         assert_eq!(hidden, click, "a release {by} px from the press");
     }

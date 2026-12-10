@@ -86,21 +86,21 @@ fn a_drag_that_leaves_the_area_pans_by_the_whole_movement() {
 }
 
 #[test]
-fn a_drag_with_the_secondary_button_pans_and_leaves_points_alone() {
+fn a_drag_with_the_middle_button_pans_and_leaves_points_alone() {
     let mut h = harness("A = (1, 1)\n");
     let from = world(1.0, 1.0);
     let cx0 = h.state().camera.unwrap().cx;
     moved(&mut h, from);
     h.input_mut()
         .events
-        .push(press(from, PointerButton::Secondary, true));
+        .push(press(from, PointerButton::Middle, true));
     h.step();
     for i in 1..=10 {
         moved(&mut h, from + egui::vec2(3.0 * i as f32, 0.0));
     }
     h.input_mut().events.push(press(
         from + egui::vec2(30.0, 0.0),
-        PointerButton::Secondary,
+        PointerButton::Middle,
         false,
     ));
     h.step();
@@ -115,6 +115,37 @@ fn a_drag_with_the_secondary_button_pans_and_leaves_points_alone() {
     // the offset from the press): all 30 points, no slop held back.
     let cam = app.camera.unwrap();
     assert!((cam.cx - cx0 + 30.0 / 50.0).abs() < 1e-12, "{}", cam.cx);
+}
+
+/// `wrapMouseDraggedND` in the move mode: the right button drags the
+/// object it is on ("allow right mouse button to drag points"), and on
+/// empty space it draws a selection rectangle, which selects what it
+/// encloses on release (`processRightReleased`, `processSelectionRectangle`).
+#[test]
+fn a_drag_with_the_secondary_button_moves_an_object_or_selects_with_a_rectangle() {
+    let mut h = harness("A = (1, 1)\nB = (2, 2)\nC = (-3, -3)\n");
+    let cam = h.state().camera;
+    drag_button(
+        &mut h,
+        world(1.0, 1.0),
+        world(1.0, 3.0),
+        PointerButton::Secondary,
+    );
+    assert_eq!(point(&h, "A"), (1.0, 3.0));
+    assert_eq!(h.state().camera, cam, "no pan");
+    assert_eq!(h.state().wb.undo_depth().0, 1);
+    drag_button(
+        &mut h,
+        world(0.5, 0.5),
+        world(3.0, 4.0),
+        PointerButton::Secondary,
+    );
+    let mut selected = h.state().selected_labels();
+    selected.sort();
+    assert_eq!(selected, ["A", "B"]);
+    assert_eq!(h.state().camera, cam, "no pan");
+    // the labels go into the input row with Alt only
+    assert!(h.state().input.trim().is_empty(), "{:?}", h.state().input);
 }
 
 #[test]
@@ -132,17 +163,9 @@ fn panning_to_a_distant_locus_draws_its_circle() {
     let from = world(1.0, 1.0);
     let to = from - egui::vec2(1500.0, 0.0);
     frame_at(&mut h, 10.0, vec![Event::PointerMoved(from)]);
-    frame_at(
-        &mut h,
-        10.1,
-        vec![press(from, PointerButton::Secondary, true)],
-    );
+    frame_at(&mut h, 10.1, vec![press(from, PointerButton::Middle, true)]);
     frame_at(&mut h, 10.3, vec![Event::PointerMoved(to)]);
-    frame_at(
-        &mut h,
-        10.4,
-        vec![press(to, PointerButton::Secondary, false)],
-    );
+    frame_at(&mut h, 10.4, vec![press(to, PointerButton::Middle, false)]);
     frame_at(&mut h, 11.0, vec![]);
     frame_at(&mut h, 11.1, vec![]);
 

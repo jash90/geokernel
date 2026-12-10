@@ -52,14 +52,6 @@ const LINES: [&str; 34] = [
     "ZoomIn(2)",
 ];
 
-/// Objects made in the first view, whose list of views is empty in the
-/// reference until a view is put into it or taken out: they leave the first
-/// view there (DIFFERENCES.md). Here, and there.
-const LEAVE: [(&str, [bool; 2], [bool; 2]); 2] = [
-    ("E", [true, true], [false, true]),
-    ("F", [true, false], [false, false]),
-];
-
 /// Tells the kernel the windows of the views, as a window of the
 /// application does.
 fn show(wb: &mut Workbench) {
@@ -216,13 +208,7 @@ fn two_views_are_the_same_in_the_reference() {
                 "{label}: {values:?}, {}",
                 expected["numbers"]
             );
-            match LEAVE.iter().find(|(name, ..)| *name == label) {
-                Some((_, here, there)) => {
-                    assert_eq!(views, *here, "{label}");
-                    assert_eq!(expected["views"], json!(there), "{label}");
-                }
-                None => assert_eq!(json!(views), expected["views"], "{label}"),
-            }
+            assert_eq!(json!(views), expected["views"], "{label}");
         }
     }
     for (source, saved) in [(0, 1), (2, 3)] {
@@ -233,10 +219,7 @@ fn two_views_are_the_same_in_the_reference() {
                 same(&numbers(&object["numbers"]), &numbers(&again["numbers"])),
                 "{label}: {object} {again}"
             );
-            match LEAVE.iter().find(|(name, ..)| name == label) {
-                Some((_, here, _)) => assert_eq!(again["views"], json!(here), "{label}"),
-                None => assert_eq!(object["views"], again["views"], "{label}"),
-            }
+            assert_eq!(object["views"], again["views"], "{label}");
         }
         for (view, again) in source["views"]
             .as_array()

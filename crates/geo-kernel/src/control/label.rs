@@ -49,8 +49,20 @@ pub fn latex_caption(caption: &str) -> Option<&str> {
 }
 
 impl Construction {
+    /// The rounding of the document. The texts without a rounding of their
+    /// own print with it, so they print again when it changes.
     pub fn set_number_rounding(&mut self, rounding: NumberRounding) {
+        if self.number_rounding == rounding {
+            return;
+        }
         self.number_rounding = rounding;
+        let texts: Vec<Id> = self
+            .ids()
+            .filter(|&id| self.kind(id) == crate::Kind::Text)
+            .collect();
+        for id in texts {
+            self.refresh_text_rounding(id);
+        }
     }
 
     pub fn set_slider_label(&mut self, id: Id, label: SliderLabel) {

@@ -55,6 +55,13 @@ impl Workbench {
         })
     }
 
+    /// The element `index` chosen from the options of the drop-down list
+    /// `list` (`DrawOptions.chooseItem`, `GeoList.setSelectedIndexUpdate`):
+    /// one undo step with what its update script does.
+    pub fn choose_list_item(&mut self, list: Id, index: usize) -> Result<(), String> {
+        self.run_grouped(|wb| wb.select_element(list, index as f64 + 1.0))
+    }
+
     /// `GeoList.setSelectedIndex` of a drop-down list: the element `n`, from
     /// 1, or the first one when there is no such element.
     fn select_element(&mut self, list: Id, n: f64) -> Result<(), String> {

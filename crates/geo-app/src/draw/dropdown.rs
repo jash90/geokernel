@@ -30,12 +30,12 @@ const CONTROL: Color32 = Color32::from_rgb(0x6E, 0x6D, 0x73);
 
 /// Whether the list `id` is drawn as a drop-down (`<comboBox val="true"/>`).
 pub(super) fn is_drop_down(c: &Construction, id: Id) -> bool {
-    c.kind(id) == Kind::List && super::slope::saved_attr(c, id, "comboBox", "val") == Some("true")
+    geo_app_core::widget::is_drop_down(c, id)
 }
 
 /// `GeoList.getSelectedIndex`: the edited index, else the saved one, and
 /// the first element when there is no such element.
-fn selected_index(c: &Construction, id: Id, count: usize) -> usize {
+pub(crate) fn selected_index(c: &Construction, id: Id, count: usize) -> usize {
     c.appearance(id)
         .selected_index
         .or_else(|| {
@@ -48,11 +48,16 @@ fn selected_index(c: &Construction, id: Id, count: usize) -> usize {
         .unwrap_or(0)
 }
 
-/// `GeoList.getItemDisplayString` of the selected element: a named point,
-/// vector or list by its name, a value by its full value.
+/// `GeoList.getItemDisplayString` of the selected element.
 fn selected_text(c: &Construction, id: Id) -> Option<String> {
+    let count = c.elements(id)?.len();
+    item_text(c, id, selected_index(c, id, count))
+}
+
+/// `GeoList.getItemDisplayString` of the element `index`: a named point,
+/// vector or list by its name, a value by its full value.
+pub(crate) fn item_text(c: &Construction, id: Id, index: usize) -> Option<String> {
     let list = c.elements(id)?;
-    let index = selected_index(c, id, list.len());
     Some(match list.get(index)? {
         Element::Text(text) => text.to_owned(),
         Element::List(_) | Element::Value(Kind::Point | Kind::Vector, _)

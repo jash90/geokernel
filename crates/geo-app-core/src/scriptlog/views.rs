@@ -69,14 +69,21 @@ impl Log {
     }
 
     /// Puts the object into a view or takes it out; whether that changed it.
-    pub(crate) fn set_in_view(&mut self, label: &str, view: ViewId, member: bool) -> bool {
-        let now = self.views.get(label);
+    /// An object with no list of views yet (`fresh`) starts from none.
+    pub(crate) fn set_in_view(
+        &mut self,
+        label: &str,
+        view: ViewId,
+        member: bool,
+        fresh: bool,
+    ) -> bool {
+        let now = if fresh { 0 } else { self.views.get(label) };
         let next = if member {
             now | view.bit()
         } else {
             now & !view.bit()
         };
-        now != next && self.views.set(label, next)
+        (fresh || now != next) && self.views.set(label, next)
     }
 
     pub(super) fn write_views(&self, out: &mut String) {

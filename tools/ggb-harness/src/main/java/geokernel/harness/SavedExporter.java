@@ -147,6 +147,13 @@ public final class SavedExporter {
         } else if (unit != null) {
             throw new IllegalArgumentException("unknown angle unit " + unit);
         }
+        // the rounding of the document (Options > Rounding)
+        if (input.get("decimals") != null) {
+            kernel.setPrintDecimals(integer(input.get("decimals")));
+        }
+        if (input.get("figures") != null) {
+            kernel.setPrintFigures(integer(input.get("figures")));
+        }
         List<GeoElement> created = new ArrayList<>();
         Map<String, byte[]> imageAssets = new LinkedHashMap<>();
         List<String> script = new ArrayList<>();

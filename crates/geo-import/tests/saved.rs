@@ -45,6 +45,12 @@ const TEXT_EQUATION_FIXTURES: [&str; 2] = ["saved-text-equations-001", "saved-te
 const TEXT_CONIC_STYLE_FIXTURE: &str = "saved-text-conic-styles-001";
 const TEXT_TEMPLATE_FIXTURES: [&str; 2] = ["saved-text-template-001", "saved-text-template-002"];
 const TEXT_ROUNDING_FIXTURES: [&str; 2] = ["saved-text-rounding-001", "saved-text-rounding-002"];
+const TEXT_DOC_ROUNDING_FIXTURES: [&str; 4] = [
+    "saved-text-docrounding-001",
+    "saved-text-docrounding-002",
+    "saved-text-docrounding-003",
+    "saved-text-docrounding-004",
+];
 
 const INLINE_FIXTURES: [&str; 2] = ["saved-inline-001", "saved-inline-002"];
 const STYLE_FIXTURES: &str = "saved-styles-";
@@ -425,6 +431,37 @@ fn a_dependent_text_prints_its_numbers_with_its_own_rounding() {
     assert_eq!(live.text_rounding(plain), None);
 }
 
+/// Options > Rounding: a text without a rounding of its own prints its
+/// numbers, `TableText` cells included, with the document's (0 and 4
+/// places, 5 and 3 figures), and prints again when it changes.
+#[test]
+fn a_text_without_its_own_rounding_prints_with_the_document_rounding() {
+    let load = |name: &str| {
+        let (snapshot, imported) = fixture(name);
+        assert!(
+            imported.skipped.is_empty(),
+            "{name}: {:?}",
+            imported.skipped
+        );
+        assert!(
+            imported.mismatched.is_empty(),
+            "{name}: {:?}",
+            imported.mismatched
+        );
+        let c = script::load(&imported.script.join("\n")).unwrap();
+        check_review_values(&snapshot, &c, &[]);
+        (snapshot, c)
+    };
+    let [places0, places4, ..] = TEXT_DOC_ROUNDING_FIXTURES.map(load);
+    // 4 places switched to none prints what the file of none holds
+    let mut c = places4.1;
+    c.set_number_rounding(geo_kernel::kernel::control::NumberRounding::Decimals(0));
+    check_review_values(&places0.0, &c, &[]);
+    // the default rounding of two places is the kernel's own again
+    c.set_number_rounding(geo_kernel::kernel::control::NumberRounding::Decimals(2));
+    assert_eq!(c.text(c.id("command").unwrap()), Some("3.14"));
+}
+
 #[test]
 fn text_matches_saved_conic_equation_styles() {
     let (snapshot, imported) = fixture(TEXT_CONIC_STYLE_FIXTURE);
@@ -747,6 +784,7 @@ fn files_saved_after_moves_agree_with_what_geogebra_computed_when_saving() {
                 .chain(&TEXT_EQUATION_FIXTURES)
                 .chain(&TEXT_TEMPLATE_FIXTURES)
                 .chain(&TEXT_ROUNDING_FIXTURES)
+                .chain(&TEXT_DOC_ROUNDING_FIXTURES)
                 .chain(std::iter::once(&TEXT_CONIC_STYLE_FIXTURE))
                 .any(|id| p.file_stem().unwrap() == *id)
         })

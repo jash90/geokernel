@@ -39,11 +39,13 @@ def topic(name):
 
 
 def case(name, script, steps, unit=None, hidden=None, archive=False,
-         images=None, after_images=None, typed_snapshot=False):
+         images=None, after_images=None, typed_snapshot=False, rounding=None):
     counters[name] = counters.get(name, 0) + 1
     entry = {"id": f"saved-{name}-{counters[name]:03d}"}
     if unit:
         entry["angle_unit"] = unit
+    if rounding:
+        entry.update(rounding)
     if hidden:
         entry["hidden"] = hidden
     if archive:
@@ -1082,6 +1084,31 @@ case("text-rounding", text_rounding, text_roundings + [
     {"action": "set_number", "label": "a", "value": 7.777777},
     {"action": "set_number", "label": "b", "value": -0.5},
 ])
+# The rounding of the document prints the numbers of a text without its
+# own (`StringTemplate.defaultTemplate` takes the kernel's formats, 16 wide);
+# `own` keeps its rounding, and `TableText` shows what it does with either.
+doc_rounding = [
+    "a = 3.14159", "b = 2.5", "c = 12345.678", "d = -0.004", "e = 0.125",
+    "s = 0.1 + 0.2", "n = 123456789", "p = pi", "α = 30.12345°",
+    "A = (1.23456, -7.891)", "L = {1.23456, 2.5, 100}",
+    "t = 0.000012345", "m = 1234567890123",
+    'plain = "a = " + a + ", b = " + b + ", c = " + c + ", d = " + d',
+    'exact = "e = " + e + ", s = " + s',
+    'point = "A = " + A',
+    'list = "L = " + L',
+    'angle = "α = " + α',
+    'large = "p = " + p + ", n = " + n',
+    'small = "t = " + t + ", m = " + m',
+    'own = "a = " + a + ", t = " + t',
+    "command = Text(a)",
+    "table = TableText({{a, b}, {c, d}})",
+]
+for rounding in ({"decimals": 0}, {"decimals": 4}, {"figures": 5}):
+    case("text-docrounding", doc_rounding, [st("own", decimals=3)], rounding=rounding)
+case("text-docrounding", doc_rounding, [
+    st("own", figures=2),
+    {"action": "set_number", "label": "a", "value": 7.777777},
+], rounding={"figures": 3})
 
 out = Path(__file__).with_name("saved.json")
 lines = ",\n".join("    " + json.dumps(c, separators=(", ", ": ")) for c in cases)

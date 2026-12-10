@@ -242,30 +242,38 @@ fn a_zoom_out_drag_changes_nothing() {
     assert_eq!(scales(&h), was.1);
 }
 
-/// Was `leavingZoomToolShouldMakeClicksUndoableAsOneAction`: the reference
-/// stores the zoom clicks of a tool use at the moment the tool is left
-/// (`endOfMode`), so any number of them is one undo step. The owner keeps
-/// view changes as undo steps right after the gesture
-/// (`OwnerRules::view_changes_are_steps`): each click is a step of its own.
+/// Was `leavingZoomToolShouldMakeClicksUndoableAsOneAction`: the zoom
+/// clicks of a tool use add no undo step (`view.zoom` with no undo); the
+/// tool stores them as one when it is left (`toggleModeChangedKernel`,
+/// `endOfMode`), so one undo takes all of them back.
 #[test]
-fn each_zoom_in_click_is_its_own_undo_step() {
+fn the_zoom_clicks_of_a_tool_use_are_one_undo_step_when_it_is_left() {
     let mut h = harness("");
-    h.state_mut().tool.set_tool(Tool::ZoomIn);
+    h.state_mut().select_tool(Tool::ZoomIn);
     let was = scales(&h);
     let at = drawn(&h, 2.0, -2.0);
     click(&mut h, at);
     click(&mut h, at);
+    assert_eq!(
+        h.state().wb.undo_depth().0,
+        0,
+        "no step while the tool is on"
+    );
+    assert!(close(scales(&h).0, was.0 * 1.5 * 1.5));
     h.state_mut().select_tool(Tool::Move);
     h.run();
-    assert_eq!(h.state().wb.undo_depth().0, 2);
+    assert_eq!(h.state().wb.undo_depth().0, 1);
     h.state_mut().undo();
     h.run();
     let (sx, _) = scales(&h);
-    assert!(close(sx, was.0 * 1.5), "one click back: {sx}");
-    h.state_mut().undo();
+    assert!(close(sx, was.0), "both clicks back: {sx}");
+    // the zoom out tool, left with Escape
+    h.state_mut().select_tool(Tool::ZoomOut);
+    click(&mut h, at);
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+    h.key_press(egui::Key::Escape);
     h.run();
-    let (sx, _) = scales(&h);
-    assert!(close(sx, was.0), "two clicks back: {sx}");
+    assert_eq!(h.state().wb.undo_depth().0, 1);
 }
 
 /// The undo of a view step leaves the construction alone (the reference's
@@ -277,6 +285,8 @@ fn the_undo_of_a_view_step_keeps_the_objects() {
     h.state_mut().tool.set_tool(Tool::ZoomIn);
     let at = drawn(&h, 2.0, -2.0);
     click(&mut h, at);
+    h.state_mut().select_tool(Tool::Move);
+    h.run();
     assert_eq!(labels(&h), ["A"]);
     assert!(h.state_mut().undo());
     h.run();

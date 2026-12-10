@@ -422,13 +422,16 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         zoomed = false;
     }
 
+    // a zoom tool left by any way stores its clicks
+    app.settle_zoom_clicks();
+    app.settle_show_hide();
     let tool = app.tool.tool();
     let move_tool = tool == Tool::Move;
     let mut input_box_click = None;
     // Construction tools take their picks on press (spec E1). Relation
     // also picks on press, and Attach or Detach needs both press and release.
     let press_tool = !tool.is_direct() || matches!(tool, Tool::Relation | Tool::AttachDetach);
-    // The show/hide tool shows hidden objects faintly and lets them be picked.
+    // The show/hide tool picks objects a click could not select otherwise.
     let show_all = tool == Tool::ShowHide;
     let t = cam.transform(w, h);
     if tool.draws_stroke() {
@@ -455,7 +458,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // pointer's type): the hover is the mouse's; a press is its pointer's.
     let hover_reach = hit::Reach::of(&app.metrics, false);
     let press_reach = hit::Reach::of(&app.metrics, gesture.touch_press());
-    let shown = |app: &App, id: Id| (show_all && app.wb.is_of_view(id)) || app.wb.is_drawn(id);
+    let shown = |app: &App, id: Id| app.wb.is_drawn(id);
 
     // What the pointer is over (for highlighting and for picking).
     let pick_at = |app: &App, pos: (f64, f64)| -> Option<Id> {
@@ -597,7 +600,13 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         app.kept_rectangle = None;
     }
     let earlier_multiple = app.press_multiple;
-    if let (true, Some(pos)) = (move_tool, fed.owned) {
+    if fed.owned.is_some() || fed.secondary.is_some() {
+        app.press_secondary = fed.secondary.is_some();
+    }
+    // a secondary press in the move tool presses as the primary one: its drag
+    // moves what it is on, or draws a selection rectangle
+    // (`wrapMouseDraggedND`: "allow right mouse button to drag points")
+    if let (true, Some(pos)) = (move_tool, fed.owned.or(fed.secondary)) {
         app.press_multiple = !modifiers_pan && press_on_selection(app, pos);
         app.press_alt = fed.pressed_mods.alt;
         if !app.press_multiple {
@@ -674,6 +683,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let intents = gesture.end_frame(|origin| {
         let ((sx, sy), pt) = at_press(app, origin.egui());
         let c = app.wb.construction();
+        // the secondary button pans in the other tools
+        if app.press_secondary && !move_tool {
+            return Grab::Pan;
+        }
         if tool.draws_stroke() {
             return Grab::Nothing;
         }
@@ -737,9 +750,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             }
             let id = match target(app, &pt, (sx, sy)) {
                 Target::Object(id) => id,
-                // With Alt held, a drag on empty space draws a selection
-                // rectangle (`allowSelectionRectangle`).
-                Target::Nothing if app.press_alt => {
+                // With Alt held, or with the secondary button, a drag on
+                // empty space draws a selection rectangle
+                // (`allowSelectionRectangle`, `isRightClick`).
+                Target::Nothing if app.press_alt || app.press_secondary => {
                     rectangle = Some(Rectangle::selection((sx, sy)));
                     return Grab::Rect;
                 }
@@ -997,8 +1011,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if let Some(pos) = tap.map(ToEgui::egui) {
         let local = to_local(pos);
         match tool {
-            // The zoom tools' click is one undo step at once (the owner's
-            // rule; the reference stores it when the tool is left).
+            // The zoom tools' clicks are one undo step when the tool is left.
             Tool::ZoomIn => {
                 if intents.end_drag {
                     // A single accepted move can start a rectangle preview and
@@ -1061,6 +1074,12 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     app.slider_width = "200".into();
                     app.slider_fixed = false;
                     app.tool.begin_control(local);
+                }
+            }
+            // the box of a drop-down list opens its options
+            _ if move_tool && crate::drop_down::box_at(app, pos).is_some() => {
+                if let Some(id) = crate::drop_down::box_at(app, pos) {
+                    crate::drop_down::toggle(app, id);
                 }
             }
             // Its press picked already (spec E1).
@@ -1235,8 +1254,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let _lines = draw::scale_lines(plane.line_scale(t.xscale()));
     painter.rect_filled(rect, 0.0, grid::background(&plane));
     let c = app.wb.construction();
-    let visible = |id: Id| (show_all && app.wb.is_of_view(id)) || app.wb.is_drawn(id);
-    let ghost = |id: Id| show_all && !app.wb.is_drawn(id);
+    let visible = |id: Id| app.wb.is_drawn(id);
+    let ghost = |_: Id| false;
     draw::image::paint_background(&painter, rect, c, &t, &visible, &ghost);
     grid::paint(
         &painter,
@@ -1276,6 +1295,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         input_box_editor(app, ui, rect, &input_boxes, input_box_click, &starts);
     }
     app.input_box_rects = input_boxes;
+    if active {
+        crate::drop_down::options(app, ui, rect);
+    }
     app.selection_buffer = also_selected;
     if app.pen_samples.len() >= 2 {
         let samples = app
@@ -1550,14 +1572,21 @@ fn initial_camera(
     Camera::fit(bounds, w, h, limits)
 }
 
-/// The zoom of a zoom tool's click, as one undo step at once (the owner's
-/// rule, `OwnerRules::view_changes_are_steps`; the reference app stores it when
-/// the tool is left, `endOfMode`).
+/// The zoom of a zoom tool's click (`view.zoom` with no undo): the clicks
+/// of one use of the tool are one undo step when it is left
+/// (`toggleModeChangedKernel`, `endOfMode`).
 fn zoom_click(app: &mut App, cam: &mut Camera, factor: f64, at: (f64, f64), w: f64, h: f64) {
-    let before = *cam;
+    let tool = app.tool.tool();
+    let document = app.wb.document_generation();
+    if app
+        .zoom_clicks
+        .is_none_or(|(clicked, _, of)| clicked != tool || of != document)
+    {
+        app.settle_zoom_clicks();
+        app.zoom_clicks = Some((tool, *cam, document));
+    }
     cam.zoom_at(factor, at.0, at.1, w, h, app.rules.scale_limits);
     app.wb.set_camera(*cam);
-    app.wb.record_view_step(before);
 }
 
 /// Plays the animated sliders: a frame every thirtieth of a second, with
@@ -1732,6 +1761,8 @@ struct Fed {
     early_release: Option<egui::Pos2>,
     /// A primary release after the last primary press of the frame.
     late_release: Option<egui::Pos2>,
+    /// The position of the last secondary press that was the area's.
+    secondary: Option<egui::Pos2>,
 }
 
 /// Gives this frame's pointer events to the automaton, in order. Each press,
@@ -1745,6 +1776,7 @@ fn feed(gesture: &mut Gesture, events: &[egui::Event], owns: impl Fn(egui::Pos2)
         owned: None,
         early_release: None,
         late_release: None,
+        secondary: None,
     };
     for event in events {
         match *event {
@@ -1771,10 +1803,10 @@ fn feed(gesture: &mut Gesture, events: &[egui::Event], owns: impl Fn(egui::Pos2)
                     }
                     fed.released = !down;
                 }
-                let button = if primary {
-                    Button::Primary
-                } else {
-                    Button::Other
+                let button = match button {
+                    egui::PointerButton::Primary => Button::Primary,
+                    egui::PointerButton::Secondary => Button::Secondary,
+                    _ => Button::Other,
                 };
                 let core = pos.core();
                 gesture.event(if !down {
@@ -1786,6 +1818,10 @@ fn feed(gesture: &mut Gesture, events: &[egui::Event], owns: impl Fn(egui::Pos2)
                 } else if owns(pos) {
                     if primary {
                         fed.owned = Some(pos);
+                        fed.secondary = None;
+                    } else if button == Button::Secondary {
+                        fed.secondary = Some(pos);
+                        fed.pressed_mods = modifiers;
                     }
                     GestureEvent::Down {
                         pos: core,

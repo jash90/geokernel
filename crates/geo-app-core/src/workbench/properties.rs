@@ -1008,7 +1008,8 @@ impl Workbench {
                 Ok(())
             }
             Change::View(view, member) => {
-                self.log.set_in_view(label, view, member);
+                let fresh = self.fresh_in_first_view.remove(label);
+                self.log.set_in_view(label, view, member, fresh);
                 Ok(())
             }
             Change::Condition(source) => {

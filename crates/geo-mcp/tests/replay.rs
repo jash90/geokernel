@@ -1692,6 +1692,7 @@ fn replay_fresh_controller_gestures() {
             "circle_radius_dialog_cancel"
                 | "segment_tool_twice_stays_selected"
                 | "zoom_rectangle_near_view_aspect"
+                | "zoom_tool_checkpoint_on_leave"
                 | "two_fingers_scale_x_axis"
                 | "two_fingers_scale_circle"
                 | "two_fingers_move_line"
@@ -1735,11 +1736,6 @@ fn replay_fresh_controller_gestures() {
                     .starts_with(&format!("{label} = "))
                 {
                     diffs.push(format!("definition of {label} was not opened"));
-                }
-            } else if name == "zoom_rectangle_near_view_aspect" {
-                // The owner makes a completed view change an immediate undo step.
-                if out.undo_added != 1 {
-                    diffs.push(format!("{} undo steps, expected one", out.undo_added));
                 }
             } else {
                 diffs.extend(compare_parity_capture(case, &out));
@@ -1997,7 +1993,12 @@ fn the_observed_pointer_scenarios_replay() {
             }
             Some(Part::Landed(g)) => {
                 replayed += 1;
-                let diffs = both(s, "ours", &|out| compare(expected, out, true));
+                // The web probe counted the zoom click's step; the pinned
+                // controller stores it only when the tool is left
+                // (`zoom_tool_checkpoint_on_leave`, `endOfMode`), so that
+                // capture decides the count.
+                let undo = name != "zoom_in_tool_click_about_click";
+                let diffs = both(s, "ours", &|out| compare(expected, out, undo));
                 if diffs.is_empty() {
                     format!("pass (group {g})")
                 } else {

@@ -162,6 +162,8 @@ pub struct App {
     pub press_multiple: bool,
     /// Alt was held at the move tool's press.
     pub press_alt: bool,
+    /// The last press was of the secondary button (`isRightClick`).
+    pub press_secondary: bool,
     /// The pointer automaton of the graphics view.
     pub gesture: Gesture,
     /// The sizes of the input profile chosen at start.
@@ -298,6 +300,12 @@ pub struct App {
     pub text_rects: RefCell<Vec<(Id, Rect)>>,
     /// Reused storage for this frame's visible InputBox rectangles.
     pub input_box_rects: Vec<(Id, Rect)>,
+    /// The drop-down list whose options are open under its box.
+    pub open_drop_down: Option<Id>,
+    /// The zoom tool that clicked, the view before its first click and the
+    /// document it was of (`toggleModeChangedKernel`): stored as one undo
+    /// step when the tool is left (`endOfMode`).
+    pub zoom_clicks: Option<(Tool, Camera, u64)>,
 }
 
 impl App {
@@ -417,6 +425,7 @@ impl App {
             drag: None,
             press_multiple: false,
             press_alt: false,
+            press_secondary: false,
             gesture: Gesture::new(&Metrics::desktop()),
             metrics: Metrics::desktop(),
             tool: ToolState::new(Tool::Move),
@@ -489,6 +498,8 @@ impl App {
             label_rects: RefCell::new(Vec::new()),
             text_rects: RefCell::new(Vec::new()),
             input_box_rects: Vec::new(),
+            open_drop_down: None,
+            zoom_clicks: None,
         }
     }
 
@@ -671,6 +682,11 @@ impl App {
     /// (`EuclidianController.initNewMode`).
     pub fn select_tool(&mut self, tool: Tool) {
         let kept = self.kept_rectangle.take();
+        // only the move tool hands its selection on (`setMode`, `keepSelectionWhenSet`)
+        let selected = match self.tool.tool() {
+            Tool::Move => self.selected_ids(),
+            _ => Vec::new(),
+        };
         self.reset_tool();
         self.property_selection.clear();
         match tool {
@@ -688,8 +704,41 @@ impl App {
                 self.wb.toggle_label_in_mode(id);
             }
         }
+        if tool == Tool::ShowHide {
+            self.wb.selected = None;
+            self.wb.begin_show_hide(&selected);
+        }
         self.toolbar.pick(crate::toolbar::Item::Tool(tool));
         self.tool_error = None;
+        self.settle_zoom_clicks();
+    }
+
+    /// The show/hide tool shows the hidden objects while it is active and
+    /// hides its selection when it is left by any way (`initNewMode`,
+    /// `endOfMode`).
+    pub fn settle_show_hide(&mut self) {
+        match (
+            self.tool.tool() == Tool::ShowHide,
+            self.wb.show_hide_active(),
+        ) {
+            (true, false) => self.wb.begin_show_hide(&[]),
+            (false, true) => self.wb.end_show_hide(),
+            _ => {}
+        }
+    }
+
+    /// `endOfMode`: the clicks of a zoom tool that was left become one undo
+    /// step (`storeUndoInfo` when `toggleModeChangedKernel`).
+    pub fn settle_zoom_clicks(&mut self) {
+        if let Some((tool, before, document)) = self.zoom_clicks {
+            if self.tool.tool() != tool {
+                self.zoom_clicks = None;
+                // a document opened since has a view of its own
+                if document == self.wb.document_generation {
+                    self.wb.record_view_step(before);
+                }
+            }
+        }
     }
 
     /// Ends the use of the active tool unfinished: its picks are dropped and
@@ -697,6 +746,7 @@ impl App {
     /// tool switch, a cancelled number dialog, a failed final step;
     /// `Kernel.restoreStateForInitNewMode`).
     pub fn reset_tool(&mut self) {
+        self.wb.end_show_hide();
         self.wb.finish_style_edits();
         self.style_source = None;
         self.rotation_center = None;
@@ -945,7 +995,7 @@ impl App {
             }
             Outcome::ToggleVisible(label) => {
                 if let Some(id) = self.wb.construction().id(&label) {
-                    self.wb.toggle_visible_in_mode(id);
+                    self.wb.show_hide_click(id);
                 }
             }
             Outcome::Select(label) => {

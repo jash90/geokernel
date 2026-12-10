@@ -74,9 +74,9 @@ fn every_tool_works_with_real_clicks() {
             Tool::Polar => ("g", Kind::Line, "Polar(C, k)"),
             Tool::FitLine => ("g", Kind::Line, "FitLine({A, C})"),
             Tool::Polygon => ("t1", Kind::Polygon, "Polygon(A, B, C)"),
-            Tool::RegularPolygon => ("q1", Kind::Polygon, "Polygon(A, B, a)"),
+            Tool::RegularPolygon => ("q1", Kind::Polygon, "Polygon(A, B, 4)"),
             Tool::Circle => ("c", Kind::Circle, "Circle(A, C)"),
-            Tool::CircleRadius => ("c", Kind::Circle, "Circle(A, a)"),
+            Tool::CircleRadius => ("c", Kind::Circle, "Circle(A, 2)"),
             Tool::Circle3 => ("c", Kind::Circle, "Circle(A, B, C)"),
             Tool::Semicircle => ("c", Kind::Arc, "Semicircle(A, B)"),
             Tool::CircularArc => ("c", Kind::Arc, "CircularArc(A, B, C)"),
@@ -99,9 +99,9 @@ fn every_tool_works_with_real_clicks() {
             Tool::ReflectLine => ("C'", Kind::Point, "Reflect(C, f)"),
             Tool::ReflectPoint => ("C'", Kind::Point, "Reflect(C, A)"),
             Tool::ReflectCircle => ("C'", Kind::Point, "Reflect(C, k)"),
-            Tool::Rotate => ("C'", Kind::Point, "Rotate(C, α, A)"),
+            Tool::Rotate => ("C'", Kind::Point, "Rotate(C, 45°, A)"),
             Tool::Translate => ("C'", Kind::Point, "Translate(C, u)"),
-            Tool::Dilate => ("C'", Kind::Point, "Dilate(C, a, A)"),
+            Tool::Dilate => ("C'", Kind::Point, "Dilate(C, 2, A)"),
             other => panic!("{other:?} has no expectation"),
         }
     };
@@ -228,9 +228,9 @@ fn undo_and_redo_after_a_regular_polygon_and_a_circle_with_radius() {
         (
             Tool::RegularPolygon,
             vec![(-6.0, -3.0), (-2.0, -3.0)],
-            vec!["a", "q1", "F", "I", "g", "h", "i", "j"],
+            vec!["q1", "F", "I", "g", "h", "i", "j"],
         ),
-        (Tool::CircleRadius, vec![(-6.0, -3.0)], vec!["a", "c"]),
+        (Tool::CircleRadius, vec![(-6.0, -3.0)], vec!["c"]),
     ] {
         let mut h = with_clicks(tool, &clicks);
         h.key_press(egui::Key::Enter);
@@ -303,7 +303,7 @@ fn undo_in_the_middle_of_a_tool_removes_all_its_points_and_resets_the_picks() {
 fn a_regular_polygon_with_fewer_than_three_vertices_is_undefined() {
     // As in the reference (the dialog does not check the count, and
     // `AlgoPolygonRegularND.checkUnDefined` makes the polygon undefined
-    // below three vertices), the number and an undefined polygon are made.
+    // below three vertices), an undefined polygon of the unnamed count is made.
     let mut h = with_clicks(Tool::RegularPolygon, &[(0.0, 2.0), (1.0, 2.0)]);
     assert!(h.state().tool.asking().is_some());
     h.state_mut().number_text = "2".into();
@@ -312,11 +312,11 @@ fn a_regular_polygon_with_fewer_than_three_vertices_is_undefined() {
     let mut points = scene_labels();
     points.extend(["F".to_owned(), "I".to_owned()]);
     let mut all = points.clone();
-    all.extend(["a".to_owned(), "poly1".to_owned()]);
+    all.push("poly1".to_owned());
     assert_eq!(labels(&h), all, "no vertices or sides");
     let app = h.state();
     assert!(app.tool_error.is_none() && app.tool.picks().is_empty());
-    assert_eq!(app.wb.definition("poly1"), Some("Polygon(F, I, a)"));
+    assert_eq!(app.wb.definition("poly1"), Some("Polygon(F, I, 2)"));
     let c = app.wb.construction();
     assert!(!c.value(c.id("poly1").unwrap()).is_defined());
     // The whole use is one step, its two new points included (spec F1).
@@ -339,9 +339,12 @@ fn the_direct_tools_act_on_one_click() {
     h.state_mut().select_tool(Tool::ShowHide);
     click(&mut h, world(-6.0, -3.0));
     let a = h.state().wb.construction().id("A").unwrap();
-    assert!(!h.state().wb.is_visible(a));
+    // selected, and hidden when the tool is left (`endOfMode`)
+    assert!(h.state().wb.is_visible(a));
+    assert_eq!(h.state().wb.marked_to_hide().collect::<Vec<_>>(), [a]);
     let scale = h.state().camera.unwrap().xscale;
     h.state_mut().select_tool(Tool::ZoomIn);
+    assert!(!h.state().wb.is_visible(a));
     click(&mut h, world(5.0, 5.0));
     let zoomed = h.state().camera.unwrap().xscale;
     assert!(zoomed > scale);
