@@ -56,6 +56,24 @@ verify() {
   fi
 }
 
+# Writes one member of a jar (a zip archive) to the output file. Windows
+# runners have no unzip, so 7-Zip is used there, and PowerShell if it is
+# missing too.
+extract_member() { # <jar> <member> <output>
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -p "$1" "$2" > "$3"
+  elif [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
+    "/c/Program Files/7-Zip/7z.exe" e -so "$1" "$2" > "$3"
+  else
+    local zip="$1.zip"
+    cp "$1" "$zip"
+    powershell -NoProfile -Command \
+      "Expand-Archive -LiteralPath '$(cygpath -w "$zip")' -DestinationPath '$(cygpath -w "$(dirname "$3")/unpacked")' -Force"
+    rm -f "$zip"
+    mv "$(dirname "$3")/unpacked/$2" "$3"
+  fi
+}
+
 dir="$here/build/$version/$classifier"
 name="javagiac-$version-natives-$classifier.jar"
 mkdir -p "$dir"
@@ -70,7 +88,7 @@ if [ ! -f "$dir/$member" ] \
   else
     curl --fail --silent --show-error --location --retry 2 "$release/$version/$name" -o "$tmp/$name"
     verify "$sha" "$tmp/$name"
-    unzip -p "$tmp/$name" "$member" > "$tmp/$member"
+    extract_member "$tmp/$name" "$member" "$tmp/$member"
   fi
   verify "$member_sha" "$tmp/$member"
   mv -f "$tmp/$member" "$dir/$member"
