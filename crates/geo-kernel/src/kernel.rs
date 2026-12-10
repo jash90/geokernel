@@ -2300,6 +2300,24 @@ impl Construction {
         self.walks.get(&id)
     }
 
+    /// Records a walk again after its inputs changed, keeping the old record
+    /// when nothing changed. The update loop and locus sampling share it.
+    pub(crate) fn update_walk(&mut self, id: Id, def: algo::walk::WalkDef) -> bool {
+        let mut data = def.record(self);
+        if self.walk(id).is_some_and(|old| old.same(&data)) {
+            return false;
+        }
+        data.revision = expr::new_list_value_revision();
+        self.values[id.0] = data.value();
+        self.walks.insert(id, data);
+        true
+    }
+
+    /// Puts a saved walk record back.
+    pub(crate) fn set_walk(&mut self, id: Id, data: algo::walk::WalkData) {
+        self.walks.insert(id, data);
+    }
+
     /// Puts `value` in the hidden variable `var` of a walk, without updating
     /// anything.
     pub(crate) fn set_walk_variable(&mut self, var: Id, value: Value) {
@@ -5210,14 +5228,9 @@ impl Construction {
                     self.charts.insert(id, data);
                 }
                 Def::Walk(d) => {
-                    let mut data = d.record(self);
-                    let id = Id(i);
-                    if self.walk(id).is_some_and(|old| old.same(&data)) {
+                    if !self.update_walk(Id(i), d) {
                         continue;
                     }
-                    data.revision = expr::new_list_value_revision();
-                    self.values[i] = data.value();
-                    self.walks.insert(id, data);
                 }
                 Def::Locus(d) => {
                     if !self.update_locus(i, |c| locus::record(c, d, Id(i))) {

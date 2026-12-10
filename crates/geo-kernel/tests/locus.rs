@@ -401,3 +401,28 @@ fn convex_hull_of_one_list_argument() {
         ]
     );
 }
+
+#[test]
+fn a_locus_over_a_walk_samples_it_as_a_literal_list_would() {
+    // The walk of `Sequence` is a hidden chain of the locus sampling: M and
+    // the locus must come out as with the same circles written as a list.
+    let walk = build(&[
+        "c = Circle((0, 0), 3)",
+        "A = Point(c)",
+        "L = Sequence(Circle(A, k), k, 1, 2)",
+        "M = Midpoint(Center(Element(L, 2)), (5, 0))",
+        "Lo = Locus(M, A)",
+    ]);
+    let literal = build(&[
+        "c = Circle((0, 0), 3)",
+        "A = Point(c)",
+        "L = {Circle(A, 1), Circle(A, 2)}",
+        "M = Midpoint(Center(Element(L, 2)), (5, 0))",
+        "Lo = Locus(M, A)",
+    ]);
+    let sampled = points(&walk, "Lo");
+    let expected = points(&literal, "Lo");
+    assert!(expected.len() > 100, "{} points", expected.len());
+    assert_eq!(sampled.len(), expected.len());
+    assert_eq!(sampled, expected);
+}
