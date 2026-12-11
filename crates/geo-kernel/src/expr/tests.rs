@@ -2708,3 +2708,22 @@ fn parse_to_number_of_a_text_follows_the_text() {
     assert!(undefined(&c, "r"));
     assert_eq!(num(&c, "q2"), 1.0);
 }
+
+#[test]
+fn parse_to_number_charges_the_evaluations_of_a_text_with_many_branches() {
+    // Four calls per level and eight levels of nesting: 65536 parses, each
+    // of which used to start an evaluation that charged nothing.
+    let calls = "ParseToNumber(u)+".repeat(3) + "ParseToNumber(u)";
+    let mut c = Construction::new();
+    exec(&mut c, &format!("u = \"{calls}\"")).unwrap();
+    let before = super::work_done();
+    exec(&mut c, "r = ParseToNumber(u)").unwrap();
+    let work = super::work_done() - before;
+    // Each of the 65536 nested parses charges its evaluation; before they
+    // shared the allowance the whole cascade charged 71 units.
+    assert!(work > 10_000, "the nested parses charged only {work}");
+    assert!(
+        work <= super::MAX_EVALUATION_WORK + super::MAX_OVERRUN,
+        "{work}"
+    );
+}

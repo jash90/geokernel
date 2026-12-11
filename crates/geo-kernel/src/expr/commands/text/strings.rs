@@ -146,7 +146,19 @@ fn parse_nested(parse: impl FnOnce() -> Option<f64>) -> Option<f64> {
         return None;
     }
     PARSE_NESTING.with(|n| n.set(depth + 1));
-    let value = parse();
+    // The nested parse is an evaluation of its own. It charges the work
+    // allowance of the evaluation that contains it; one with no deadline of
+    // its own (the first evaluation of a line) gets the kernel's, so a text
+    // that calls itself many times cannot run past the bounds.
+    let end = crate::expr::work_deadline();
+    let value = crate::expr::with_work_deadline(
+        if end == u64::MAX {
+            crate::expr::work_done().saturating_add(crate::expr::MAX_EVALUATION_WORK)
+        } else {
+            end
+        },
+        parse,
+    );
     PARSE_NESTING.with(|n| n.set(depth));
     value
 }
