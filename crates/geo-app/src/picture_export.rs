@@ -17,9 +17,7 @@ use geo_kernel::kernel::image::MAX_DIMENSION;
 pub(crate) fn serve(app: &mut App, ctx: &egui::Context) {
     for request in app.wb.take_picture_requests() {
         let result = picture(app, &request).and_then(|picture| match &request.target {
-            PictureTarget::File(name) => {
-                std::fs::write(name, &picture.png).map_err(|e| format!("{name}: {e}"))
-            }
+            PictureTarget::File(name) => write_picture(std::path::Path::new(name), &picture.png),
             PictureTarget::Clipboard => {
                 ctx.copy_image(picture.image);
                 Ok(())
@@ -35,6 +33,33 @@ pub(crate) fn serve(app: &mut App, ctx: &egui::Context) {
 pub(crate) struct Picture {
     pub image: egui::ColorImage,
     pub png: Vec<u8>,
+}
+
+/// Writes the picture beside `target` and moves it into place, refusing to
+/// replace a file; `GifJob` writes its animation the same way.
+fn write_picture(target: &std::path::Path, png: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    if target.exists() {
+        return Err(format!("Plik już istnieje: {}", target.display()));
+    }
+    let mut part = target.as_os_str().to_owned();
+    part.push(".part");
+    let part = std::path::PathBuf::from(part);
+    let written = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&part)
+        .and_then(|mut file| file.write_all(png))
+        .and_then(|()| {
+            if target.exists() {
+                return Err(std::io::ErrorKind::AlreadyExists.into());
+            }
+            std::fs::rename(&part, target)
+        });
+    written.map_err(|e| {
+        let _ = std::fs::remove_file(&part);
+        format!("{}: {e}", target.display())
+    })
 }
 
 /// `EuclidianView.getExportImage` of the view the request names, at the

@@ -122,3 +122,30 @@ fn a_transparent_picture_lets_the_background_through() {
     );
     assert!(png.pixels.chunks(4).all(|p| p[0] == p[1] && p[1] == p[2]));
 }
+
+#[test]
+fn an_existing_file_is_refused_and_kept() {
+    let path = std::env::temp_dir().join(format!(
+        "geokernel-picture-existing-{}.png",
+        std::process::id()
+    ));
+    std::fs::write(&path, b"kept").unwrap();
+    let wb = Workbench::from_script("A = (1, 1)").unwrap();
+    let mut h = Headless::new(wb, None, Profile::Desktop, (900.0, 600.0), 1.0);
+    h.app.wb.set_scripts_allowed(true);
+    h.frame(DT, vec![]);
+    h.app
+        .wb
+        .run_command(&format!(
+            "ExportImage(\"filename\", \"{}\")",
+            path.display()
+        ))
+        .unwrap();
+    h.frame(DT, vec![]);
+    assert!(h.app.load_error.is_some(), "the export reported nothing");
+    assert_eq!(std::fs::read(&path).unwrap(), b"kept");
+    let mut part = path.as_os_str().to_owned();
+    part.push(".part");
+    assert!(!std::path::Path::new(&part).exists(), "a part file is left");
+    std::fs::remove_file(&path).unwrap();
+}
