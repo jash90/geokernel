@@ -81,8 +81,10 @@ const MUTATED_SCRIPT_RUNS: u64 = 60_000;
 const MAX_ROUNDS_PER_SCRIPT: u64 = 25;
 
 /// A hang guard for the corpus test, not a performance gate: the test
-/// checks that no mutated input panics.
-const CORPUS_TIMEOUT: u64 = 600;
+/// checks that no mutated input panics. It takes about 470 s on an idle
+/// machine and hit 600 s on a loaded macOS runner, so the guard leaves room
+/// for a slow host while a real hang still ends.
+const CORPUS_TIMEOUT: u64 = 1800;
 
 /// What went wrong with one input line, as a short stable key and a detail.
 struct Problem {
