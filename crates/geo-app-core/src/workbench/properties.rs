@@ -350,9 +350,7 @@ impl Workbench {
             TextSerif => text.serif.to_string(),
             TextLatex => text.latex.to_string(),
             SliderKnob => show(slider.knob_size.unwrap_or(5.0)),
-            Absolute if c.kind(id) == Kind::PenStroke => {
-                c.attached_stroke_source(id).is_some().to_string()
-            }
+            Absolute if c.kind(id) == Kind::PenStroke => c.stroke_is_pinned(id).to_string(),
             Absolute if matches!(c.kind(id), Kind::Button | Kind::InputBox) => {
                 crate::widget::placement(c, id).0.to_string()
             }
@@ -838,7 +836,7 @@ impl Workbench {
             })
         {
             let pin = raw.parse::<bool>().map_err(|_| EditError::InvalidValue)?;
-            return self.pin_strokes(labels, pin);
+            return self.pin_strokes(labels, pin, view);
         }
         // a raw image is placed by its definition: every image of the
         // selection is redefined in one undo step
@@ -1002,25 +1000,41 @@ impl Workbench {
 
     /// EuclidianStyleBarStatic.applyFixPosition redefines the stroke
     /// and restores the original input of the attachment on unpin.
-    fn pin_strokes(&mut self, labels: &[String], pin: bool) -> Result<(), EditError> {
-        if labels.len().saturating_mul(self.construction.len()) > MAX_PROPAGATION {
-            return Err(EditError::SelectionTooLarge);
-        }
+    fn pin_strokes(
+        &mut self,
+        labels: &[String],
+        pin: bool,
+        transform: Option<&crate::interact::ViewTransform>,
+    ) -> Result<(), EditError> {
         let invalid = EditError::InvalidValue;
         let view = self.active_view().index() + 1;
         let c = &self.construction;
-        let mut next = self.copy(&self.log);
-        let mut changed = Vec::new();
+        let raw = if pin { "true" } else { "false" };
+        let mut lines = std::collections::BTreeMap::new();
+        let mut others = Vec::new();
         let mut left = geo_kernel::algo::stroke::MAX_STROKE_POINTS;
         for label in labels {
             let id = c.id(label).ok_or(EditError::MissingTarget)?;
-            if c.kind(id) != Kind::PenStroke {
+            if !Field::Absolute.supports_with(c, self.saved_style(label), id)
+                || !self.offers_to(Field::Absolute, id)
+            {
                 return Err(invalid);
             }
-            let source = c.attached_stroke_source(id);
-            if source.is_some() == pin {
+            if self.property_value(id, Field::Absolute) == raw {
                 continue;
             }
+            if c.image(id).is_some() {
+                lines.insert(
+                    label.clone(),
+                    self.image_definition(label, Field::Absolute, raw, transform)?,
+                );
+                continue;
+            }
+            if c.kind(id) != Kind::PenStroke {
+                others.push(label);
+                continue;
+            }
+            let source = c.attached_stroke_source(id);
             let stroke = c.stroke(source.unwrap_or(id)).ok_or(invalid)?;
             left = left
                 .checked_sub(stroke.points.len())
@@ -1034,14 +1048,44 @@ impl Workbench {
             } else {
                 format!("{label} = {input}")
             };
-            next = next.replaced(label, &line).ok_or(invalid)?;
-            changed.push(label.clone());
+            lines.insert(label.clone(), line);
         }
-        if changed.is_empty() {
+        if lines.is_empty() && others.is_empty() {
             return Ok(());
         }
+        if c.len() > MAX_PROPAGATION {
+            return Err(EditError::SelectionTooLarge);
+        }
+        let changed = lines.keys().cloned().collect::<Vec<_>>();
         let before = self.state(self.copy(&self.log));
+        let next = self.log.repositioned(lines).ok_or(invalid)?;
         self.restore(next).map_err(|_| invalid)?;
+        // Replay can renumber every object after the first stroke. Resolve
+        // the other targets again and keep the whole selection atomic.
+        let apply = || -> Result<(), EditError> {
+            let c = &self.construction;
+            let texts = others
+                .iter()
+                .filter(|label| c.id(label).is_some_and(|id| c.kind(id) == Kind::Text))
+                .count();
+            if c.len().saturating_mul(1 + texts) > MAX_PROPAGATION {
+                return Err(EditError::SelectionTooLarge);
+            }
+            for label in others {
+                let id = self
+                    .construction
+                    .id(label)
+                    .ok_or(EditError::MissingTarget)?;
+                let change = self.prepare_property(id, label, Field::Absolute, raw, transform)?;
+                self.apply_property(id, label, Field::Absolute, change)
+                    .map_err(|_| invalid)?;
+            }
+            Ok(())
+        };
+        if let Err(error) = apply() {
+            let _ = self.restore(before.log);
+            return Err(error);
+        }
         self.note_change_with(|_| before);
         self.fire_update_labels(&changed);
         Ok(())
@@ -1742,7 +1786,12 @@ impl Workbench {
                 set_tag(name, &on(checked));
             }
             Symbolic => {
-                set_tag("symbolic", &on(checked));
+                if c.kind(id) == Kind::Text {
+                    // Omitting false would re-enable inheritance on reload.
+                    set_tag("symbolic", &[("val", checked.to_string())]);
+                } else {
+                    set_tag("symbolic", &on(checked));
+                }
                 // `GeoInputBox` writes the font of its content beside it
                 if checked
                     && c.kind(id) == Kind::InputBox
@@ -1993,6 +2042,96 @@ mod stroke_placement_tests {
     use super::*;
     use crate::interact::ViewTransform;
     use geo_kernel::svg::View;
+
+    #[test]
+    fn disabled_symbolic_formula_stays_decimal_after_reopening() {
+        let mut wb =
+            Workbench::from_script("n = 1/3\n$symbolic(n, true)\nf = FormulaText(n)").unwrap();
+        let mode = |wb: &Workbench| {
+            let c = wb.construction();
+            let id = c.id("f").unwrap();
+            (c.symbolic_mode(id), c.text(id).unwrap().to_string())
+        };
+        assert!(mode(&wb).0);
+        wb.edit_property(&["f".into()], Field::Symbolic, "false", None)
+            .unwrap();
+        assert_eq!(mode(&wb), (false, "0.33".to_string()));
+        let mut other = Workbench::default();
+        other
+            .load_bytes(&wb.export_ggb(None).unwrap(), "formula.ggb")
+            .unwrap();
+        assert_eq!(mode(&other), mode(&wb));
+    }
+
+    #[test]
+    fn pinning_mixed_objects_is_one_edit() {
+        let mut wb =
+            Workbench::from_script("p = PenStroke((1,1),(2,3))\nb = Button(\"Go\")").unwrap();
+        let view = ViewTransform::new(
+            View {
+                xmin: 0.,
+                xmax: 10.,
+                ymin: 0.,
+                ymax: 10.,
+            },
+            500.,
+            500.,
+        );
+        wb.set_view(view);
+        let labels = ["p".to_string(), "b".to_string()];
+        let flags = |wb: &Workbench| {
+            labels
+                .each_ref()
+                .map(|l| wb.property_value(wb.construction().id(l).unwrap(), Field::Absolute))
+        };
+        let original = flags(&wb);
+        wb.edit_property(&labels, Field::Absolute, "true", Some(&view))
+            .unwrap();
+        assert_eq!(flags(&wb), ["true", "true"]);
+        wb.edit_property(&labels, Field::Absolute, "false", Some(&view))
+            .unwrap();
+        assert_eq!(flags(&wb), ["false", "false"]);
+        assert!(wb.undo());
+        assert_eq!(flags(&wb), ["true", "true"]);
+        assert!(wb.undo());
+        assert_eq!(flags(&wb), original);
+    }
+
+    #[test]
+    fn pinning_a_batch_can_be_reversed_with_the_same_work_limit() {
+        let labels: Vec<_> = (1..=23).map(|i| format!("s_{i}")).collect();
+        let script = labels
+            .iter()
+            .map(|l| format!("{l} = PenStroke((1,1),(2,3))"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut wb = Workbench::from_script(&script).unwrap();
+        for raw in ["true", "false"] {
+            wb.edit_property(&labels, Field::Absolute, raw, None)
+                .unwrap();
+            for label in &labels {
+                assert_eq!(
+                    wb.property_value(wb.construction().id(label).unwrap(), Field::Absolute),
+                    raw
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn pinning_a_view_zero_copy_uses_the_active_view() {
+        let mut wb =
+            Workbench::from_script("s = PenStroke((1,1),(2,3))\np = AttachCopyToView(s,0)")
+                .unwrap();
+        let pinned = |wb: &Workbench| {
+            wb.construction()
+                .stroke_is_pinned(wb.construction().id("p").unwrap())
+        };
+        assert!(!pinned(&wb));
+        wb.edit_property(&["p".into()], Field::Absolute, "true", None)
+            .unwrap();
+        assert!(pinned(&wb));
+    }
 
     #[test]
     fn pinning_a_stroke_keeps_its_pixels_and_unpinning_restores_the_original() {

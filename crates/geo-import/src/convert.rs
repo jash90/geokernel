@@ -2498,18 +2498,22 @@ impl Converter {
                     }
                 }
             }
-            // A saved number or list keeps its symbolic mode.
-            if el
+            // An explicit false also overrides the mode inherited by FormulaText.
+            let symbolic = el
                 .object_style
                 .preserved
                 .as_deref()
-                .is_some_and(|properties| properties.symbolic(&el.kind))
+                .and_then(|properties| properties.symbolic(&el.kind));
+            if (symbolic == Some(true)
+                || (symbolic == Some(false)
+                    && self.kernel.kind(id) == Kind::Text
+                    && self.kernel.symbolic_mode(id)))
                 && matches!(
                     self.kernel.kind(id),
                     Kind::Number | Kind::Angle | Kind::List | Kind::Text | Kind::InputBox
                 )
             {
-                let line = format!("$symbolic({}, true)", el.label);
+                let line = format!("$symbolic({}, {})", el.label, symbolic == Some(true));
                 match exec(&mut self.kernel, &line) {
                     Ok(_) => self.out.script.push(line),
                     Err(e) => self

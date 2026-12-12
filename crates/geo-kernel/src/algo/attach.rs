@@ -295,6 +295,26 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
 }
 
 impl Construction {
+    /// View zero is an identity transform, even for an attached stroke.
+    pub fn stroke_is_pinned(&self, id: Id) -> bool {
+        let Def::Vector(VectorDef::ApplyMatrix {
+            kind: Kind::PenStroke,
+            matrix,
+            ..
+        }) = self.def(id)
+        else {
+            return false;
+        };
+        if !is_matrix(self, matrix) {
+            return false;
+        }
+        // The nested matrix literal is a single expression whose parents
+        // are the nine live attachment cells.
+        crate::expr::parents(self, &self.def(matrix)).into_iter().any(|cell| {
+            matches!(self.def(cell), Def::Measure(MeasureDef::Attach(a)) if matches!(a.view(self), 1 | 2))
+        })
+    }
+
     /// The original pen stroke that this view attachment transforms.
     /// A pinned free stroke has an anonymous source.
     pub fn attached_stroke_source(&self, id: Id) -> Option<Id> {
