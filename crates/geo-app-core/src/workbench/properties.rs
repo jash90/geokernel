@@ -782,12 +782,16 @@ impl Workbench {
             self.cancel_tool_use();
         }
         let c = self.construction();
-        if c.image_asset_count() >= geo_import::export::MAX_INSERTED_IMAGE_ASSETS {
-            return Err(SelectionTooLarge);
-        }
-        let name = crate::labels::next_numbered("fill", |key| {
-            c.has_image_asset(key) || c.id(key).is_some()
-        });
+        let existing = c.image_asset_name_for_bytes(&bytes);
+        let name = match existing {
+            Some(name) => name.to_owned(),
+            None if c.image_asset_count() >= geo_import::export::MAX_INSERTED_IMAGE_ASSETS => {
+                return Err(SelectionTooLarge);
+            }
+            None => crate::labels::next_numbered("fill", |key| {
+                c.has_image_asset(key) || c.id(key).is_some()
+            }),
+        };
         let mut changes = Vec::with_capacity(labels.len());
         for label in labels {
             let id = c.id(label).ok_or(MissingTarget)?;
@@ -811,17 +815,19 @@ impl Workbench {
             ));
         }
         let before = self.state(self.copy(&self.log));
-        let name: std::sync::Arc<str> = name.into();
-        self.construction
-            .reserve_image_input(bytes.len() as u64)
-            .map_err(|_| SelectionTooLarge)?;
-        let asset = self
-            .construction
-            .decode_image_asset(name.clone(), bytes)
-            .map_err(|_| InvalidValue)?
-            .ok_or(InvalidValue)?;
-        self.log
-            .record_saved_property(Property::ImageAsset { name, asset });
+        if existing.is_none() {
+            let name: std::sync::Arc<str> = name.into();
+            self.construction
+                .reserve_image_input(bytes.len() as u64)
+                .map_err(|_| SelectionTooLarge)?;
+            let asset = self
+                .construction
+                .decode_image_asset(name.clone(), bytes)
+                .map_err(|_| InvalidValue)?
+                .ok_or(InvalidValue)?;
+            self.log
+                .record_saved_property(Property::ImageAsset { name, asset });
+        }
         for ((id, property), label) in changes.into_iter().zip(labels) {
             if self
                 .apply_property(id, label, Field::FillType, Change::Saved(property))

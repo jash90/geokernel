@@ -734,3 +734,23 @@ fn picture_fill_embeds_one_asset_for_the_selection_and_undo_restores_both_styles
         }
     }
 }
+
+#[test]
+fn replacing_a_picture_fill_reuses_the_existing_asset_across_edits() {
+    const PNG: &[u8] =
+        include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    let mut w = script();
+    for label in ["k", "k", "q", "k"] {
+        w.set_fill_image(&[label.into()], PNG.to_vec()).unwrap();
+        assert_eq!(w.construction().image_asset_count(), 1);
+    }
+    let mut restored = Workbench::default();
+    assert!(restored
+        .restore_text(&w.snapshot_text())
+        .unwrap()
+        .is_empty());
+    assert_eq!(restored.construction().image_asset_count(), 1);
+    for label in ["k", "q"] {
+        assert_eq!(value(&restored, label, FillType), "9");
+    }
+}
