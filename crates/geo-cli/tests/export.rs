@@ -102,3 +102,42 @@ fn svg_uses_the_imported_widget_anchor_instead_of_the_label_offset() {
     );
     assert!(svg.unwrap().contains(r#"<rect x="72.00" y="48.00""#));
 }
+
+#[test]
+fn svg_reads_a_saved_vector_start_before_fitting_the_view() {
+    let dir = std::env::temp_dir().join(format!("geokernel-vector-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("vector.xml");
+    let output = dir.join("vector.svg");
+    fs::write(
+        &input,
+        r#"<geogebra format="5.0"><construction>
+        <element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+        <element type="vector" label="v">
+            <show object="true" label="false"/>
+            <coords x="2" y="0" z="0"/>
+            <startPoint x="8" y="0" z="1"/>
+        </element>
+    </construction></geogebra>"#,
+    )
+    .unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_geokernel"))
+        .arg("run")
+        .arg(input)
+        .arg(&output)
+        .output()
+        .unwrap();
+    let svg = fs::read_to_string(output);
+    fs::remove_dir_all(dir).unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    // The span [0,10] gets an eight percent margin on each side.
+    let svg = svg.unwrap();
+    assert!(
+        svg.contains(r#"<line x1="606.90" y1="300.00" x2="744.83" y2="300.00"/>"#),
+        "{svg}"
+    );
+}

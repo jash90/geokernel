@@ -150,11 +150,14 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 hidden.insert(id);
             }
         }
-        // The script carries legacy offsets, while widget anchors are
+        // The script carries legacy offsets, while widget and vector anchors are
         // stored in the imported object's presentation tags.
         for (label, style) in styles {
             let Some(id) = c.id(&label) else { continue };
-            if matches!(c.value(id), Value::Button | Value::InputBox) {
+            if matches!(
+                c.value(id),
+                Value::Button | Value::InputBox | Value::Vector { .. }
+            ) {
                 let mut appearance = c.appearance(id).clone();
                 appearance.saved_tags = style.saved_tags();
                 c.set_appearance(id, appearance)?;
