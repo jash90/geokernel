@@ -1,5 +1,7 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawVectorModel.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DefaultVectorShape.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/BasicCommandProcessorFactory.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/Commands.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdVector.java
@@ -103,6 +105,37 @@ const TRANSLATABLE: &[Kind] = &[
     Kind::PolyLine,
     Kind::Image,
 ];
+
+/// Screen geometry from DrawVectorModel and DefaultVectorShape.
+pub fn vector_head(
+    from: (f64, f64),
+    tip: (f64, f64),
+    thickness: f64,
+    open: bool,
+) -> Option<[(f64, f64); 3]> {
+    let (dx, dy) = (tip.0 - from.0, tip.1 - from.1);
+    let length = dx.hypot(dy);
+    if length <= 0.0 || !length.is_finite() {
+        return None;
+    }
+    let (depth, half_width) = if open {
+        (thickness, thickness)
+    } else {
+        let depth = length.min(if thickness < 8.0 {
+            12.0 + thickness
+        } else {
+            3.0 * thickness
+        });
+        (depth, depth / 4.0)
+    };
+    let (ux, uy) = (dx / length, dy / length);
+    let (bx, by) = (tip.0 - depth * ux, tip.1 - depth * uy);
+    Some([
+        (bx - half_width * uy, by + half_width * ux),
+        tip,
+        (bx + half_width * uy, by - half_width * ux),
+    ])
+}
 
 fn only(kind: Kind) -> &'static [Kind] {
     match kind {

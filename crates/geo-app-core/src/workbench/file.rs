@@ -246,6 +246,10 @@ impl Workbench {
                 }),
             });
             let kind = self.construction.kind(id);
+            let vector_arrow = style
+                .head_style
+                .filter(|_| kind == Kind::Vector)
+                .map(|h| h == 1);
             let angle_radius = style.arc_size.filter(|_| kind == Kind::Angle);
             let right_angle = style
                 .emphasize_right_angle
@@ -256,6 +260,7 @@ impl Workbench {
                 && saved_fill.is_none()
                 && background.is_none()
                 && ordering.is_none()
+                && vector_arrow.is_none()
                 && saved_tags.is_none()
                 && slider_show_algebra.is_none()
                 && style.color.is_none()
@@ -307,6 +312,7 @@ impl Workbench {
             appearance.show_trimmed = appearance.show_trimmed.or(style.show_trimmed);
             appearance.text_background = appearance.text_background.or(background);
             appearance.ordering = ordering;
+            appearance.vector_arrow = appearance.vector_arrow.or(vector_arrow);
             appearance.saved_tags = saved_tags;
             appearance.algebra_label = style.algebra_label;
             appearance.slider_show_algebra = slider_show_algebra;
