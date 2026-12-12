@@ -1484,24 +1484,11 @@ impl<const M: bool> Ctx<'_, M> {
     }
 
     pub(super) fn full(&self, i: u32) -> Ex {
-        use Val::{N, V};
+        use Val::N;
         if M && self.stop(FULL_VISIT) {
             return Ex::plain(N(f64::NAN));
         }
         match self.node(i) {
-            Node::Num(v) => {
-                let lit = &self.e.lits[i as usize];
-                Ex {
-                    val: N(v),
-                    dec: lit.decimal().cloned().map(Exact::Dec),
-                    special: lit.special(),
-                    obj: false,
-                }
-            }
-            Node::MinusOne => Ex::plain(N(-1.0)),
-            // `Kernel.getImaginaryUnit`: the complex number (0, 1)
-            Node::Imaginary => Ex::plain(Val::C(0.0, 1.0)),
-            Node::Bool(b) => Ex::plain(Val::B(b, true)),
             Node::Un(Un::Not, a) => Ex::plain(self.not(a)),
             Node::Bin(op, a, b) if op.is_comparison() || op.is_logic() => {
                 Ex::plain(self.logic(op, a, b))
@@ -1514,41 +1501,6 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Bin(op @ (Bin::Parallel | Bin::Perpendicular), a, b) => {
                 Ex::plain(self.line_test(op, a, b))
             }
-            Node::Degree => Ex {
-                val: N(PI_180),
-                dec: Some(Exact::Dec(degree().clone())),
-                special: true,
-                obj: false,
-            },
-            Node::AngleLiteral(v) => Ex::plain(N(v)),
-            Node::Var => match *self.env {
-                Env::None => Ex::plain(N(f64::NAN)),
-                Env::Value(x) | Env::Pair(x, _) => Ex::plain(N(x)),
-                Env::Complex(x, y) => Ex::plain(Val::C(x, y)),
-                // `AlgoDependentFunction.substituteFunction` puts a copy of
-                // the argument in place of `x`: it keeps its decimal
-                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.full(a)),
-            },
-            Node::VarY => Ex::plain(N(match *self.env {
-                Env::Pair(_, y) => y,
-                _ => f64::NAN,
-            })),
-            Node::Obj(id) => object_ex(self.c, id),
-            Node::CellLookup(column, row, kind) => self
-                .cell_lookup(column, row, kind)
-                .map_or_else(|| Ex::plain(Val::N(f64::NAN)), |id| object_ex(self.c, id)),
-            Node::Cmd(def, hint) => Ex {
-                obj: true,
-                ..Ex::plain(with_command_budget(self.meter, || {
-                    command(self.c, def, hint)
-                }))
-            },
-            // `MyVecNode.getVector`: coordinates by `evaluateDouble`.
-            Node::Tuple(a, b) => Ex::plain(V(self.fast(a), self.fast(b))),
-            Node::Polar(r, phi) => {
-                let (r, phi) = (self.fast(r), self.fast(phi));
-                Ex::plain(V(r * phi.cos(), r * phi.sin()))
-            }
             // `ExpressionNodeEvaluator.wrapComplex`: a number under forced
             // complex arithmetic is a complex one
             node @ Node::Un(op, a) if self.wraps_complex(i, node) => match self.operand(a).val {
@@ -1559,26 +1511,6 @@ impl<const M: bool> Ctx<'_, M> {
                 _ => self.unary(op, a),
             },
             Node::Un(op, a) => self.unary(op, a),
-            // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
-            Node::BetaIncomplete {
-                regularized,
-                a,
-                b,
-                x,
-            } => {
-                self.charge(FUNCTION);
-                let value = match (
-                    self.operand(a).val,
-                    self.operand(b).val,
-                    self.operand(x).val,
-                ) {
-                    (Val::N(p), Val::N(q), Val::N(t)) => {
-                        super::special::beta_incomplete(regularized, p, q, t)
-                    }
-                    _ => f64::NAN,
-                };
-                Ex::plain(Val::N(value))
-            }
             // `Operation.NROOT` of a complex number: `GeoVec2D.complexPower`
             node @ Node::Bin(Bin::RootPow, a, b) if self.wraps_complex(i, node) => {
                 match (self.operand(a).val, self.operand(b).val) {
@@ -1618,6 +1550,85 @@ impl<const M: bool> Ctx<'_, M> {
                 }
             }
             Node::Apply(f, a) => self.apply_full(f, a),
+            node => self.full_other(i, node),
+        }
+    }
+
+    // Deep derivative trees repeatedly visit unary and binary operators.
+    // Keep the storage for unrelated commands off that recursive path.
+    #[inline(never)]
+    fn full_other(&self, i: u32, node: Node) -> Ex {
+        use Val::{N, V};
+        match node {
+            Node::Un(..) | Node::Bin(..) | Node::Apply(..) => unreachable!("handled in full"),
+            Node::Num(v) => {
+                let lit = &self.e.lits[i as usize];
+                Ex {
+                    val: N(v),
+                    dec: lit.decimal().cloned().map(Exact::Dec),
+                    special: lit.special(),
+                    obj: false,
+                }
+            }
+            Node::MinusOne => Ex::plain(N(-1.0)),
+            // `Kernel.getImaginaryUnit`: the complex number (0, 1)
+            Node::Imaginary => Ex::plain(Val::C(0.0, 1.0)),
+            Node::Bool(b) => Ex::plain(Val::B(b, true)),
+            Node::Degree => Ex {
+                val: N(PI_180),
+                dec: Some(Exact::Dec(degree().clone())),
+                special: true,
+                obj: false,
+            },
+            Node::AngleLiteral(v) => Ex::plain(N(v)),
+            Node::Var => match *self.env {
+                Env::None => Ex::plain(N(f64::NAN)),
+                Env::Value(x) | Env::Pair(x, _) => Ex::plain(N(x)),
+                Env::Complex(x, y) => Ex::plain(Val::C(x, y)),
+                // `AlgoDependentFunction.substituteFunction` puts a copy of
+                // the argument in place of `x`: it keeps its decimal
+                Env::Arg(caller, a) => self.in_caller(caller, |caller| caller.full(a)),
+            },
+            Node::VarY => Ex::plain(N(match *self.env {
+                Env::Pair(_, y) => y,
+                _ => f64::NAN,
+            })),
+            Node::Obj(id) => object_ex(self.c, id),
+            Node::CellLookup(column, row, kind) => self
+                .cell_lookup(column, row, kind)
+                .map_or_else(|| Ex::plain(Val::N(f64::NAN)), |id| object_ex(self.c, id)),
+            Node::Cmd(def, hint) => Ex {
+                obj: true,
+                ..Ex::plain(with_command_budget(self.meter, || {
+                    command(self.c, def, hint)
+                }))
+            },
+            // `MyVecNode.getVector`: coordinates by `evaluateDouble`.
+            Node::Tuple(a, b) => Ex::plain(V(self.fast(a), self.fast(b))),
+            Node::Polar(r, phi) => {
+                let (r, phi) = (self.fast(r), self.fast(phi));
+                Ex::plain(V(r * phi.cos(), r * phi.sin()))
+            }
+            // `MyDouble.betaIncomplete` of the pair `(a, b)` and `x`
+            Node::BetaIncomplete {
+                regularized,
+                a,
+                b,
+                x,
+            } => {
+                self.charge(FUNCTION);
+                let value = match (
+                    self.operand(a).val,
+                    self.operand(b).val,
+                    self.operand(x).val,
+                ) {
+                    (Val::N(p), Val::N(q), Val::N(t)) => {
+                        super::special::beta_incomplete(regularized, p, q, t)
+                    }
+                    _ => f64::NAN,
+                };
+                Ex::plain(Val::N(value))
+            }
             Node::Apply2(f, a, b) => {
                 let (x, y) = match (self.node(a), self.node(b)) {
                     (Node::Un(Un::X, p), Node::Un(Un::Y, q)) if p == q => match self.full(p).val {
