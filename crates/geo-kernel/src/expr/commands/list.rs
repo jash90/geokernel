@@ -1484,7 +1484,8 @@ impl<const M: bool> Ctx<'_, M> {
         // it is undefined here
         let midpoint = size == fsize + 1;
         let steps = if midpoint { size - 1 } else { size };
-        if size == 0 || fsize < steps || !lists.charge(u64::from(size)) {
+        if size == 0 || fsize < steps || !lists.charge(u64::from(steps) * (2 + u64::from(midpoint)))
+        {
             return f64::NAN;
         }
         let mut product = 1.0;

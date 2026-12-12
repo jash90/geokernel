@@ -9,6 +9,8 @@ pub(super) fn point_list_increment(
     parsed: &parse::Parsed,
 ) -> Option<PointIncrement> {
     let numeric = |arg: u32| matches!(parsed.tys[arg as usize], Ty::Num(_));
+    let numeric_list =
+        |arg: u32| matches!(parsed.tys[arg as usize], Ty::List(Elem::Num | Elem::Empty));
     let mut length = None;
     for (i, node) in parsed.nodes.iter().enumerate() {
         match *node {
@@ -21,23 +23,25 @@ pub(super) fn point_list_increment(
                     }
                 }
             }
-            Node::ListOp(op, arg, count)
-                if matches!(parsed.tys[arg as usize], Ty::List(Elem::Num | Elem::Empty)) =>
-            {
-                match op {
-                    ListOp::Sum | ListOp::Product if count == NONE || numeric(count) => {}
-                    ListOp::Mean
-                    | ListOp::Median
-                    | ListOp::Min
-                    | ListOp::Max
-                    | ListOp::Sd
-                    | ListOp::SampleSd
-                    | ListOp::Variance
-                    | ListOp::SampleVariance
-                        if count == NONE => {}
-                    _ => return None,
-                }
-            }
+            Node::ListOp(op, arg, count) if numeric_list(arg) => match op {
+                ListOp::Sum | ListOp::Product if count != NONE && numeric(count) => {}
+                ListOp::Sum
+                | ListOp::Product
+                | ListOp::Mad
+                | ListOp::Q1
+                | ListOp::Q3
+                | ListOp::SigmaXX { .. }
+                | ListOp::Mean
+                | ListOp::Median
+                | ListOp::Min
+                | ListOp::Max
+                | ListOp::Sd
+                | ListOp::SampleSd
+                | ListOp::Variance
+                | ListOp::SampleVariance
+                    if count == NONE || numeric_list(count) => {}
+                _ => return None,
+            },
             Node::If(_, condition, yes, no)
                 if parsed.tys[condition as usize] == Ty::Bool
                     && numeric(yes)
@@ -51,6 +55,8 @@ pub(super) fn point_list_increment(
             | Node::Seq(..)
             | Node::Range(..)
             | Node::Local(..) => {}
+            Node::Apply(id, arg)
+                if c.kind(id) == Kind::Function && numeric(arg) && numeric(i as u32) => {}
             Node::Un(_, arg) if numeric(arg) => {}
             Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}
             _ => return None,
