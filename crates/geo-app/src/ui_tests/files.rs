@@ -251,8 +251,8 @@ fn open_reads_the_construction_of_a_web_page() {
     assert_eq!(labels(&h), ["X"]);
     let app = h.state();
     assert_eq!(app.load_error, None);
-    // `loadXML(byte[])` keeps the current file and lists no new one
-    assert_eq!(app.source_path.as_ref(), Some(&a));
+    // The imported construction cannot overwrite the previous document.
+    assert!(app.source_path.is_none());
     assert_eq!(app.files.recent.files(), [a]);
     assert!(app.is_saved());
 }
@@ -272,6 +272,39 @@ fn recent_files_open_from_the_menu() {
     h.run();
     press_button(&mut h, "a.geo");
     assert_eq!(labels(&h), ["P"]);
+}
+
+#[test]
+fn native_save_replaces_only_the_confirmed_name() {
+    let folder = Folder::new("native-confirm");
+    let path = folder.file("a.ggb", "original");
+    let mut h = harness(SCRIPT);
+    let app = h.state_mut();
+    app.save_path = Some("a".into());
+    crate::files::save_chosen(app, &path.with_extension(""));
+    assert_eq!(app.files.overwrite.as_ref(), Some(&path));
+    assert_eq!(std::fs::read(&path).unwrap(), b"original");
+    app.cancel_save();
+    crate::files::save_chosen(app, &path);
+    assert!(app.save_error.is_none());
+    assert!(std::fs::read(&path).unwrap().starts_with(b"PK"));
+    assert_eq!(app.source_path.as_ref(), Some(&path));
+}
+
+#[test]
+fn desktop_open_imports_tables_into_the_sheet() {
+    let folder = Folder::new("desktop-table");
+    for name in ["table.csv", "table.DAT"] {
+        let path = folder.file(name, "1,2\n3,4\n");
+        let mut h = harness(SCRIPT);
+        let ctx = egui::Context::default();
+        crate::app::open(h.state_mut(), &ctx, &path);
+        let app = h.state();
+        assert!(app.load_error.is_none(), "{:?}", app.load_error);
+        assert!(app.show_spreadsheet);
+        assert!(app.wb.construction().id("B2").is_some());
+        assert!(app.source_path.is_none());
+    }
 }
 
 #[test]

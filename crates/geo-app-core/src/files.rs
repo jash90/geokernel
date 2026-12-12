@@ -59,8 +59,7 @@ pub enum Opening {
     Here(PathBuf),
     /// Tools: the document stays.
     Into(PathBuf),
-    /// A web page with a construction: it replaces the document of this
-    /// window and keeps its file (`loadBase64File`).
+    /// A web page replaces the document without inheriting its save path.
     Page(PathBuf),
     Elsewhere(PathBuf),
     Show(PathBuf),
@@ -302,12 +301,9 @@ impl App {
         }
     }
 
-    /// A web page was loaded (`App.loadXML(byte[])`): the document is new
-    /// and saved, and the file of the window stays.
+    /// An embedded construction has no writable document of its own.
     pub fn web_page_loaded(&mut self) {
-        self.files.changed = false;
-        self.kept_rectangle = None;
-        self.files.seen = None;
+        self.document_loaded(None);
     }
 
     /// A file failed to load (`AppD.loadXML` sets no current file): the

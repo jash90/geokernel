@@ -367,7 +367,7 @@ fn a_drop_takes_documents_and_tools_only() {
 }
 
 #[test]
-fn a_web_page_keeps_the_file_of_the_window() {
+fn a_web_page_forgets_the_previous_save_destination() {
     let folder = Folder::new("page");
     let a = folder.file("a.ggb");
     let mut app = app("A = (1, 1)\n");
@@ -376,8 +376,11 @@ fn a_web_page_keeps_the_file_of_the_window() {
     app.wb.run_line("B = (2, 2)").unwrap();
     app.track_changes();
     assert!(!app.is_saved());
+    app.document_saved(&a);
     app.web_page_loaded();
-    assert_eq!(app.source_path, Some(a.clone()));
+    assert!(app.source_path.is_none());
+    assert!(app.files.written.is_none());
+    assert_eq!(app.save(), Saving::Asks);
     assert_eq!(app.files.recent.files(), [a]);
     app.track_changes();
     assert!(app.is_saved());

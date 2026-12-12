@@ -53,7 +53,7 @@ pub(crate) enum Chosen {
 }
 
 pub(crate) fn choose(chooser: Chooser<'_>) -> Chosen {
-    if !SYSTEM.load(Ordering::Relaxed) {
+    if !SYSTEM.load(Ordering::Relaxed) || !available() {
         return Chosen::NotAsked;
     }
     system(chooser)

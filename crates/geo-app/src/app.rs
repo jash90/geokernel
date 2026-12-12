@@ -17,6 +17,10 @@ use std::path::Path;
 
 /// Opens a script or construction file into the window.
 pub(crate) fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
+    if crate::cli::opens_as_table(path) {
+        app.import_spreadsheet_file(path);
+        return;
+    }
     if geo_app_core::files::is_web_page(path) {
         open_page(app, ctx, path);
         return;
@@ -40,8 +44,7 @@ pub(crate) fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
     }
 }
 
-/// A web page replaces the document and keeps the file of the window
-/// (`loadBase64File`); a page without a construction changes nothing.
+/// Only a successful page import detaches the previous save destination.
 fn open_page(app: &mut App, ctx: &egui::Context, path: &Path) {
     match crate::cli::load_page(&mut app.wb, path) {
         Ok(true) => {
@@ -396,8 +399,7 @@ fn save_dialog(app: &mut App, ctx: &egui::Context) {
             crate::chooser::Chosen::NotAsked => {}
             crate::chooser::Chosen::Cancelled => app.cancel_save(),
             crate::chooser::Chosen::Files(files) => {
-                let path = geo_app_core::files::save_path(&files[0]);
-                crate::files::save_confirmed(app, path);
+                crate::files::save_chosen(app, &files[0]);
             }
         }
     }

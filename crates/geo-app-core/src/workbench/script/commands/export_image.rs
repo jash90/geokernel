@@ -88,8 +88,8 @@ pub struct PictureRequest {
     /// it (`GgbAPIJre.base64encodePNG`).
     pub grayscale: bool,
     pub format: PictureFormat,
-    /// The file written first: the name given, or for an SVG or PDF a file
-    /// in the temporary directory (`GgbAPID.exportSVG`, `exportPDF`).
+    /// An explicitly requested file. Clipboard and image exports can use
+    /// the in-memory rendering without a shared temporary file.
     pub file: Option<String>,
     pub target: Option<PictureTarget>,
 }
@@ -206,26 +206,17 @@ fn export(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), S
         label: label.to_owned(),
         corners,
     });
-    let temporary = |name: &str| std::env::temp_dir().join(name).display().to_string();
     let request = match kind.as_str() {
         // the file, then the image object, else the clipboard without a file
         "svg" => PictureRequest {
             format: PictureFormat::Svg,
             target: image.or(request.file.is_none().then_some(PictureTarget::Clipboard)),
-            file: request
-                .file
-                .clone()
-                .or_else(|| Some(temporary("geogebra.svg"))),
             ..request
         },
         // a label makes no image of a PDF file
         "pdf" => PictureRequest {
             format: PictureFormat::Pdf,
             target: request.file.is_none().then_some(PictureTarget::Clipboard),
-            file: request
-                .file
-                .clone()
-                .or_else(|| Some(temporary("geogebra.pdf"))),
             ..request
         },
         // a file, else the clipboard when asked for, else the image object
@@ -417,7 +408,6 @@ mod tests {
             assert_eq!(w.run_command(line), Ok(()), "{line}");
         }
         let requests = w.take_picture_requests();
-        let temporary = |name: &str| std::env::temp_dir().join(name).display().to_string();
         let shape: Vec<_> = requests
             .iter()
             .map(|r| (r.format, r.file.clone(), r.target.clone()))
@@ -431,15 +421,11 @@ mod tests {
         assert_eq!(
             shape,
             [
-                (
-                    PictureFormat::Svg,
-                    Some(temporary("geogebra.svg")),
-                    Some(PictureTarget::Clipboard)
-                ),
+                (PictureFormat::Svg, None, Some(PictureTarget::Clipboard)),
                 (PictureFormat::Svg, Some("a.svg".into()), None),
                 (
                     PictureFormat::Svg,
-                    Some(temporary("geogebra.svg")),
+                    None,
                     image(
                         "s",
                         [
@@ -449,11 +435,7 @@ mod tests {
                     )
                 ),
                 (PictureFormat::Pdf, Some("a.pdf".into()), None),
-                (
-                    PictureFormat::Pdf,
-                    Some(temporary("geogebra.pdf")),
-                    Some(PictureTarget::Clipboard)
-                ),
+                (PictureFormat::Pdf, None, Some(PictureTarget::Clipboard)),
                 // a corner that is no point is none
                 (PictureFormat::Png, None, image("i", [None, None])),
                 (PictureFormat::Png, None, Some(PictureTarget::Clipboard)),

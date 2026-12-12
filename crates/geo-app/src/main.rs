@@ -68,13 +68,19 @@ fn main() -> eframe::Result {
         }
     };
     geo_app::chooser::use_system_chooser();
+    let table = script.as_deref().is_some_and(cli::opens_as_table);
     let (wb, load_error, source_path) = match script {
         Some(path) => {
             let mut wb = Workbench::default();
             if let Some(store) = &preferences {
                 wb.set_preferences(store.load());
             }
-            let result = cli::load_into(&mut wb, &path);
+            let result = if table {
+                wb.take_preferred_options();
+                Ok(())
+            } else {
+                cli::load_into(&mut wb, &path)
+            };
             // a page leaves the window without a file (`loadBase64File`)
             let page = geo_app_core::files::is_web_page(&path);
             let source_path = (result.is_ok() && !page).then_some(path);
@@ -123,7 +129,7 @@ fn main() -> eframe::Result {
             Ok(Box::new(
                 Window::new(cc, wb, load_error, metrics)
                     .with_preferences(preferences)
-                    .with_source_path(source_path)
+                    .with_initial_file(source_path, table)
                     .with_windows(&more),
             ))
         }),

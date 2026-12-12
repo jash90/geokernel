@@ -268,14 +268,19 @@ pub fn save_as(app: &mut App, path: PathBuf) {
         app.files.overwrite = Some(path);
         return;
     }
-    save_confirmed(app, path);
-}
-
-/// Saves to a path the system chooser confirmed, which asked before it
-/// chose a file that is there.
-pub fn save_confirmed(app: &mut App, path: PathBuf) {
     let result = crate::app::save_to(app, &path);
     saved(app, &path, result);
+}
+
+/// A native overwrite confirmation applies only to the exact chosen name.
+/// If sanitizing or appending the extension changes it, ask about that file.
+pub(crate) fn save_chosen(app: &mut App, chosen: &Path) {
+    let path = geo_app_core::files::save_path(chosen);
+    if path == chosen && path.is_file() {
+        replace(app, &path);
+        return;
+    }
+    save_as(app, path);
 }
 
 fn replace(app: &mut App, path: &Path) {

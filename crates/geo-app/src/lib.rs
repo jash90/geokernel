@@ -147,6 +147,16 @@ impl Window {
         self
     }
 
+    /// Import the startup table without making it a save destination.
+    pub fn with_initial_file(self, path: Option<std::path::PathBuf>, table: bool) -> Self {
+        if let Some(file) = path.as_deref().filter(|_| table) {
+            self.0.with_first(|app| app.import_spreadsheet_file(file));
+            self
+        } else {
+            self.with_source_path(path)
+        }
+    }
+
     /// Opens more windows, one for each file.
     pub fn with_windows(self, files: &[std::path::PathBuf]) -> Self {
         for file in files {

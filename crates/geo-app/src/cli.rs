@@ -129,14 +129,26 @@ fn file_name(path: &Path) -> String {
     )
 }
 
+/// Desktop Open and startup import CSV/DAT into the sheet. A construction
+/// with a table extension still goes to the document reader.
+pub fn opens_as_table(path: &Path) -> bool {
+    use std::io::Read;
+    if !geo_app_core::spreadsheet::is_table_file(path) {
+        return false;
+    }
+    let mut prefix = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(4096).read_to_end(&mut prefix))
+        .is_ok()
+        && !geo_app_core::files::is_construction(&prefix)
+}
+
 /// Reads a script file, or a construction file saved by GeoGebra, into the
 /// workbench. A construction file is recognised by its content (a zip archive,
 /// or XML whose root is `geogebra`), not by its name (see
 /// `Workbench::load_bytes`). Errors name the file.
-/// A web page loads its construction (`loadBase64File`). A table that is no
-/// construction fails as the reference's loader fails on it
-/// (`Errors.LoadFileFailed`): tables come in through Import Data File of the
-/// spreadsheet.
+/// A web page loads its construction (`loadBase64File`). The window handles
+/// tables separately so their contents cannot be interpreted as scripts.
 pub fn load_into(wb: &mut Workbench, path: &Path) -> Result<(), String> {
     let name = file_name(path);
     if geo_app_core::files::is_web_page(path) {
@@ -392,6 +404,7 @@ mod tests {
              <coords x=\"1\" y=\"1\" z=\"1\"/></element></construction></geogebra>",
         )
         .unwrap();
+        assert!(!opens_as_table(&file));
         load_into(&mut wb, &file).unwrap();
         assert!(wb.construction().id("P").is_some());
         // a table that is no construction is not read as a script

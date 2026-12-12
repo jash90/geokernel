@@ -245,7 +245,9 @@ impl Shared {
             wb.take_preferred_options();
         }
         let page = file.is_some_and(geo_app_core::files::is_web_page);
+        let table = file.is_some_and(crate::cli::opens_as_table);
         let result = match file {
+            Some(_) if table => Ok(()),
             Some(file) => crate::cli::load_into(&mut wb, file),
             None => Ok(()),
         };
@@ -256,6 +258,7 @@ impl Shared {
         app.preferences.clone_from(&self.preferences);
         app.files.recent = std::mem::take(&mut self.recent);
         match file {
+            Some(file) if table => app.import_spreadsheet_file(file),
             Some(file) if loaded && !page => app.document_loaded(Some(file)),
             _ => {}
         }

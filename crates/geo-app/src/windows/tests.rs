@@ -159,6 +159,33 @@ impl Desktop {
 const TWO_POINTS: &str = "A = (1, 1)\nB = (3, 1)\n";
 
 #[test]
+fn startup_and_secondary_windows_show_table_files_without_a_save_target() {
+    let dir = std::env::temp_dir().join(format!("geokernel-start-tables-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let csv = dir.join("first.csv");
+    let dat = dir.join("second.dat");
+    std::fs::write(&csv, "1,2\n3,4\n").unwrap();
+    std::fs::write(&dat, "5,6\n7,8\n").unwrap();
+    let d = Desktop::new("");
+    let table = crate::cli::opens_as_table(&csv);
+    let window = crate::Window(d.windows)
+        .with_initial_file(Some(csv), table)
+        .with_windows(&[dat]);
+    let state = window.0.lock();
+    assert_eq!(state.documents.len(), 2);
+    for (document, expected) in state.documents.iter().zip([4.0, 8.0]) {
+        let app = &document.app;
+        assert!(app.show_spreadsheet && app.source_path.is_none());
+        let c = app.wb.construction();
+        assert_eq!(
+            c.value(c.id("B2").unwrap()),
+            geo_kernel::Value::Number(expected)
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn every_window_has_its_own_document_and_history() {
     let mut d = Desktop::new(TWO_POINTS);
     d.press(0, Modifiers::COMMAND, Key::N);
