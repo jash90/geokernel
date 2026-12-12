@@ -54,13 +54,16 @@ fn descending_ranges_keep_live_coefficients() {
 
 #[test]
 fn curve_lists_broadcast_scalar_coordinates_and_zip_ranges() {
-    for (input, dx, scale, dy) in [
-        ("f(r)=(r,sin(r)*(1..5))", false, false, false),
-        ("f(r)=(r+(1..5),sin(r)*(1..5))", true, false, false),
-        ("f(r)=((1..5)*r,sin(r)+1)", false, true, true),
+    let mut c = geo_kernel::Construction::new();
+    for (label, input, dx, scale, dy) in [
+        ("l1", "f(r)=(r,sin(r)*(1..5))", false, false, false),
+        ("l2", "f(r)=(r+(1..5),sin(r)*(1..5))", true, false, false),
+        ("l3", "f(r)=((1..5)*r,sin(r)+1)", false, true, true),
     ] {
-        let c = script::load(input).unwrap();
-        let l = c.elements(c.id("f").unwrap()).unwrap();
+        let result = script::exec(&mut c, input).unwrap().unwrap();
+        assert_eq!(c.label(result), label);
+        assert!(c.id("f").is_none());
+        let l = c.elements(result).unwrap();
         assert_eq!(l.len(), 5);
         for k in 0..5 {
             let n = k + 1;
@@ -137,4 +140,16 @@ fn range_expansion_refuses_dynamic_or_excessive_lengths() {
     ] {
         assert!(script::load(&format!("n=2\nL={rhs}")).is_err(), "{rhs}");
     }
+}
+
+#[test]
+fn automatic_curve_list_labels_fill_the_first_gap_and_skip_existing_objects() {
+    let mut c = script::load("l1=4\nl3=(1,2)").unwrap();
+    let first = script::exec(&mut c, "p(u)=(u,(1..2)*u)").unwrap().unwrap();
+    assert_eq!(c.label(first), "l2");
+    let next = script::exec(&mut c, "p(u)=(u,(1..2)*u)").unwrap().unwrap();
+    assert_eq!(c.label(next), "l4");
+    assert!(c.id("p").is_none());
+    assert_eq!(c.kind(c.id("l1").unwrap()), Kind::Number);
+    assert_eq!(c.kind(c.id("l3").unwrap()), Kind::Vector);
 }

@@ -7,14 +7,34 @@ use crate::expr;
 use crate::expr::lex::{tokens, Tok};
 use crate::{Construction, Def, Id, Kind};
 
+/// ParametricProcessor.processParametricFunction takes a list's label
+/// from the expression, which carries no label for a function definition.
+/// Only a replacement must keep its target (AlgebraProcessor.processReplace).
 pub(super) fn range_curves(
     c: &mut Construction,
-    name: &str,
+    target: Option<&str>,
     rhs: &str,
     parameter: &str,
 ) -> Option<Result<Id, String>> {
     let args = split_arguments(rhs.strip_prefix('(')?.strip_suffix(')')?)?;
     let [x, y] = args.as_slice() else { return None };
+    let generated;
+    let name = match target {
+        Some(name) => name,
+        None => {
+            // GeoElement.getDefaultLabel and LabelManager.getNextNumberedLabel.
+            let mut n = c.label_hint("N:l").max(1);
+            loop {
+                let candidate = format!("l{n}");
+                if c.resolve_label(&candidate).is_none() {
+                    c.set_label_hint("N:l", n);
+                    generated = candidate;
+                    break &generated;
+                }
+                n += 1;
+            }
+        }
+    };
     expr::range_functions::curves(c, name, parameter, x, y)
 }
 

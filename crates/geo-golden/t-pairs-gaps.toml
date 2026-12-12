@@ -23,42 +23,6 @@ reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:255"
-category = "incomplete-context"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:259"
-category = "incomplete-context"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:263"
-category = "incomplete-context"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:280"
-category = "unsupported-form"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:281"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `y` needs arguments"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:283"
-category = "error-behaviour"
-reason = "the kernel refuses the input: unknown object `t`"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:337"
 phase = 2
 phase_step = "5"
@@ -1812,18 +1776,6 @@ phase = 2
 phase_step = "5"
 category = "cascade"
 reason = "Forced: phase-2 scope (3D). SetValue updates an equation of a plane or a quadric. the kernel refuses the input: undefined variable `q`; the method's step `commands/CommandsTest.java:546` was expected to create the missing label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:592"
-category = "incomplete-context"
-reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:594"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `combined`; the method's step `commands/CommandsTest.java:592` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]

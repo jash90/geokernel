@@ -2240,20 +2240,41 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_combined_line_is_attributed_to_its_producer() {
+    fn the_combined_line_is_available_to_the_next_step() {
         let methods = load(include_str!("../../../golden/t-pairs/verified.jsonl")).unwrap();
-        let producer = "commands/CommandsTest.java:592";
-        let consumer = "commands/CommandsTest.java:594";
         let method = methods
             .iter()
-            .find(|m| m.steps.iter().any(|p| p.id == consumer))
+            .find(|m| {
+                m.steps
+                    .iter()
+                    .any(|p| p.id == "commands/CommandsTest.java:594")
+            })
             .unwrap();
         let mut steps = replay_method(method);
-        let root = steps.find(|s| s.id == producer).unwrap();
+        // The recording omits the switch to implicit display between calls.
+        // Require agreement with both snapshots without upgrading their context.
+        for id in [
+            "commands/CommandsTest.java:592",
+            "commands/CommandsTest.java:594",
+        ] {
+            let step = steps.find(|s| s.id == id).unwrap();
+            assert_eq!(step.pass, Some(PassKind::ContextIncomplete), "{step:?}");
+            assert!(step.disagreements.is_empty(), "{step:?}");
+        }
+    }
+
+    #[test]
+    fn a_missing_combined_line_is_attributed_to_its_producer() {
+        let methods = load(
+            r#"{"id":"t/T.java:1","test":"m","call":"t","input":"combined = Zorglub(1)","template":"xml","context_complete":true,"outputs":[{"label":"combined","class":"GeoLine","string":"x = 1"}]}
+{"id":"t/T.java:2","test":"m","call":"t","input":"combined","template":"xml","context_complete":true,"outputs":[{"label":"combined","class":"GeoLine","string":"x = 1"}]}"#
+        ).unwrap();
+        let mut steps = replay_method(&methods[0]);
+        let root = steps.next().unwrap();
         assert!(root.blocks_later_steps(), "{root:?}");
-        let out = steps.find(|s| s.id == consumer).unwrap();
+        let out = steps.next().unwrap();
         assert_eq!(out.category, Some(Category::Cascade), "{out:?}");
-        assert!(out.disagreements[0].why.contains(producer));
+        assert!(out.disagreements[0].why.contains(&root.id));
     }
 
     #[test]

@@ -876,6 +876,17 @@ impl Parser<'_> {
         if let Some(special) = self.multiply_special(left, right, 0) {
             return special;
         }
+        // Juxtaposition has no operator token for function_operand to
+        // detect. Once a product is certain, read its function factor
+        // at the variables just as for an explicit multiplication.
+        let right = match self.node(right) {
+            Node::FunctionObject(id) if self.function_operands => match self.c.kind(id) {
+                Kind::Function => self.function_at_variable(id),
+                Kind::FunctionNVar => self.nvar_at_variables(id),
+                _ => right,
+            },
+            _ => right,
+        };
         if self.is_degree(right) {
             if let Node::Bin(Bin::Mul, a, b) = self.node(left) {
                 let inner = self.push(Node::Bin(Bin::Mul, b, right));
