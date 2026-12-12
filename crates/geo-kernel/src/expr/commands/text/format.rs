@@ -782,6 +782,11 @@ impl Format {
         if kind.is_number() && !value.is_defined() {
             return Some(self.number(expr::relation_number(ctx.c, id)));
         }
+        if substitute {
+            if let Some(exact) = ctx.symbolic_text_value(id, self.latex) {
+                return Some(exact);
+            }
+        }
         if kind == Kind::List {
             return self.list(ctx, ctx.list(input), 0);
         }

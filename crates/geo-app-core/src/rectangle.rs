@@ -211,8 +211,9 @@ pub fn encloses(
                 holds(bounds, (f64::from(x), f64::from(y)))
                     && holds(bounds, (f64::from(right), f64::from(bottom)))
             }),
-        Value::InputBox => rect_inside(c.input_box_rect(id)),
-        Value::Button => rect_inside(c.button_rect(id)),
+        Value::InputBox | Value::Button => rect_inside(
+            crate::widget::Look::of(c, palette.imported_style(id), id).screen_rect(c, id, t),
+        ),
         Value::Bool(_) => c.checkbox_position(id).is_some_and(|(x, y)| {
             let size = geo_kernel::kernel::control::CHECKBOX_HIT_SIZE;
             rect_inside([x, y, size, size])

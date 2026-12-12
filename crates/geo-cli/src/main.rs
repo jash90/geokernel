@@ -113,7 +113,7 @@ fn write_archive(path: &Path, bytes: &[u8]) -> io::Result<()> {
 fn run(path: &str, out: Option<&str>) -> Result<(), String> {
     // A construction file is told from a script by its content, not its name.
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    let (src, hidden, conditions, assets, label_offsets) =
+    let (src, hidden, conditions, assets, label_offsets, styles) =
         if geo_import::looks_like_construction(&bytes) {
             let imported = import_file(path, &bytes)?;
             let assets = imported.assets();
@@ -123,6 +123,7 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 imported.conditions,
                 assets,
                 imported.label_offsets,
+                imported.object_styles,
             )
         } else {
             (
@@ -130,6 +131,7 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 Vec::new(),
                 Vec::new(),
                 Vec::new(),
+                Default::default(),
                 Default::default(),
             )
         };
@@ -146,6 +148,16 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 hidden.remove(&id);
             } else {
                 hidden.insert(id);
+            }
+        }
+        // The script carries legacy offsets, while widget anchors are
+        // stored in the imported object's presentation tags.
+        for (label, style) in styles {
+            let Some(id) = c.id(&label) else { continue };
+            if matches!(c.value(id), Value::Button | Value::InputBox) {
+                let mut appearance = c.appearance(id).clone();
+                appearance.saved_tags = style.saved_tags();
+                c.set_appearance(id, appearance)?;
             }
         }
         let rendered = svg::render_visible_with_label_offsets(

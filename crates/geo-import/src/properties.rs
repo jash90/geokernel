@@ -178,12 +178,12 @@ impl Properties {
 
     /// Whether a saved object of the class `class` is in symbolic mode
     /// (`<symbolic val="true"/>`, `ConsElementXMLHandler.handleSymbolic`).
-    pub(crate) fn symbolic(&self, class: &str) -> bool {
+    pub(crate) fn symbolic(&self, class: &str) -> Option<bool> {
         self.for_class(class)
             .iter()
             .rev()
             .find(|tag| tag.name == "symbolic")
-            .is_some_and(|tag| tag.attr("val") == Some("true"))
+            .and_then(|tag| tag.attr("val")?.parse().ok())
     }
 
     /// The reference normalizes a free angle's raw value whenever a bounded

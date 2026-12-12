@@ -796,6 +796,8 @@ pub(super) struct Ctx<'a, const M: bool> {
     pub(super) use_zip_templates: bool,
     /// A saved template override for the text being evaluated.
     pub(super) text_latex_override: Option<bool>,
+    /// Whether a dependent text's template allows symbolic fractions.
+    pub(super) text_symbolic: bool,
     /// The rounding of the numbers of a text: the text's own, else the
     /// document's; `None` is the default of two places.
     pub(super) text_rounding: Option<crate::kernel::text::TextRounding>,
@@ -820,6 +822,7 @@ impl<'a, const M: bool> Ctx<'a, M> {
             zip_sources: None,
             use_zip_templates: false,
             text_latex_override: None,
+            text_symbolic: false,
             text_rounding: c.document_text_rounding(),
             budget: super::MAX_DEPTH,
         }
@@ -931,6 +934,7 @@ pub(super) fn text_root(
     c: &Construction,
     e: &Entry,
     latex: Option<bool>,
+    symbolic: bool,
     rounding: Option<crate::kernel::text::TextRounding>,
 ) -> (super::TextResult, super::NestedTransforms, bool) {
     let meter = Lists::new(Vec::new());
@@ -938,6 +942,7 @@ pub(super) fn text_root(
         lists: Some(&meter),
         meter: Some(&meter),
         text_latex_override: latex,
+        text_symbolic: symbolic,
         text_rounding: rounding,
         ..Ctx::new(c, e, &Env::None)
     };

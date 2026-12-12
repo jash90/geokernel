@@ -2359,6 +2359,46 @@ impl Log {
         }
     }
 
+    /// Pinning changes only single-output definitions in place. The caller
+    /// replays once and verifies the outputs, instead of rebuilding a prefix
+    /// for each stroke (which would also charge every hidden matrix again).
+    pub(crate) fn repositioned(
+        &self,
+        mut lines: std::collections::BTreeMap<String, String>,
+    ) -> Option<Log> {
+        let mut next = self.clone();
+        next.ops = self.ops.prefix(0);
+        let ops = self.ops.items();
+        let mut replacements = std::collections::BTreeMap::new();
+        // Like define_entry, take the last definition of each label.
+        for (index, &op) in ops.iter().enumerate().rev() {
+            if let Op::Define(entry) = op {
+                for label in &entry.labels {
+                    if let Some(line) = lines.remove(label) {
+                        if entry.labels.len() != 1 {
+                            return None;
+                        }
+                        replacements.insert(
+                            index,
+                            Op::Define(Entry {
+                                labels: entry.labels.clone(),
+                                line: mark_inline_arguments(line),
+                            }),
+                        );
+                    }
+                }
+            }
+            if lines.is_empty() {
+                break;
+            }
+        }
+        for (index, op) in ops.into_iter().enumerate() {
+            next.ops
+                .push(replacements.remove(&index).unwrap_or_else(|| op.clone()));
+        }
+        lines.is_empty().then_some(next)
+    }
+
     /// The journal with `line`, a new definition of `label`, in the place of
     /// the entry that made it, as `Construction.replace` builds the whole
     /// construction again with the new definition. The other objects of that

@@ -597,15 +597,9 @@ fn hit_with_work(
             let half = t + f64::from(c.drawing_style(id).line_thickness) * 0.25;
             boundary(locus_meets_square(&locus.points, to_screen, p, half))
         }
-        Value::InputBox => {
+        Value::InputBox | Value::Button => {
             let look = crate::widget::Look::of(c, None, id);
-            let [x, y, width, height] = look.input_box_rect(c, id);
-            ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
-                .then_some(HitType::Filling)
-        }
-        Value::Button => {
-            let look = crate::widget::Look::of(c, None, id);
-            let [x, y, width, height] = look.button_rect(c, id);
+            let [x, y, width, height] = look.screen_rect(c, id, tr);
             ((x..x + width).contains(&p.0) && (y..y + height).contains(&p.1))
                 .then_some(HitType::Filling)
         }

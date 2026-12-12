@@ -4,6 +4,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/main/App.java
 //   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/layout/panels/SpreadsheetDockPanel.java
 //   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/layout/panels/CasDockPanel.java
+//   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/layout/panels/ProbabilityCalculatorDockPanel.java
+//   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/layout/panels/DataAnalysisViewDockPanel.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -30,15 +32,18 @@ pub const SPREADSHEET: &str = "0 || 2020 , 2021 , 2022 , 66 || 2001 , 2003 , 200
 pub const CAS: &str =
     "1001 | 1002 | 1003  || 1005 | 1004 || 1006 | 1007 | 1010 || 1008 1009 || 66 68 || 6";
 
+/// Panel IDs for toolbars editable even without an open panel.
+pub const PROBABILITY_PANEL: i32 = 64;
+pub const ANALYSIS_PANEL: i32 = 70;
+
 /// The definition a panel starts with; `None` for a panel without a toolbar
 /// of its own.
 pub fn default_of(panel: i32) -> Option<&'static str> {
     match panel {
         crate::dock::SPREADSHEET => Some(SPREADSHEET),
         crate::dock::CAS => Some(CAS),
-        // the probability calculator and the data analysis
-        64 => Some("0"),
-        70 => Some("0 || 2020 || 2021 || 2022"),
+        PROBABILITY_PANEL => Some("0"),
+        ANALYSIS_PANEL => Some("0 || 2020 || 2021 || 2022"),
         _ => None,
     }
 }

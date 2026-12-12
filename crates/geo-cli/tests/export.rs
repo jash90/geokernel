@@ -68,3 +68,37 @@ fn export_refuses_to_replace_its_input() {
     fs::remove_file(alias).unwrap();
     fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn svg_uses_the_imported_widget_anchor_instead_of_the_label_offset() {
+    let dir = std::env::temp_dir().join(format!("geokernel-widget-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("button.xml");
+    let output = dir.join("button.svg");
+    fs::write(
+        &input,
+        r#"<geogebra format="5.0"><construction>
+        <element type="button" label="b">
+            <show object="true" label="true"/>
+            <labelOffset x="300" y="100"/>
+            <caption val="Go"/>
+            <startPoint x="72" y="48" z="1" absolute="true"/>
+        </element>
+    </construction></geogebra>"#,
+    )
+    .unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_geokernel"))
+        .arg("run")
+        .arg(input)
+        .arg(&output)
+        .output()
+        .unwrap();
+    let svg = fs::read_to_string(output);
+    fs::remove_dir_all(dir).unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(svg.unwrap().contains(r#"<rect x="72.00" y="48.00""#));
+}

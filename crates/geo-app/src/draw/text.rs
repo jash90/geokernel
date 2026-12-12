@@ -145,7 +145,7 @@ pub(super) fn paint(
                 continue; // blank chooser entry
             }
             let caption = c.input_box_caption(id);
-            let [x, y] = c.input_box_style(id).position.map(|v| v as f32);
+            let [x, y] = geo_app_core::widget::screen_position(c, id, t).map(|v| v as f32);
             if caption.is_empty() || x > rect.width() || y > rect.height() || y < -30.0 {
                 continue;
             }
@@ -187,7 +187,7 @@ pub(super) fn paint(
             Kind::InputBox => {
                 let look = geo_app_core::widget::Look::of(c, saved, id);
                 style.size = look.multiplier;
-                let [x, y, _, h] = look.input_box_rect(c, id);
+                let [x, y, _, h] = look.screen_rect(c, id, t);
                 Pos2::new(x as f32 - 2.0, y as f32 + (h as f32 / 2.0).floor())
             }
             Kind::Boolean => {

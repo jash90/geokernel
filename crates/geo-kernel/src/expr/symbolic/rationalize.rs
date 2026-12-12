@@ -234,6 +234,11 @@ impl Fraction {
             }
             if term.radicand == 1 {
                 numerator.push_str(&magnitude.to_string());
+            } else if template == Template::Latex {
+                if magnitude != 1 {
+                    numerator.push_str(&format!(r"{magnitude} \; "));
+                }
+                numerator.push_str(&format!(r"\sqrt{{{}}}", term.radicand));
             } else if magnitude == 1 {
                 if i == 0 && negative {
                     numerator.push_str(&format!("({sqrt}({}))", term.radicand));
@@ -247,6 +252,9 @@ impl Fraction {
         let den = self.denominator;
         if den == 1 {
             numerator
+        } else if template == Template::Latex {
+            let sign = if external_minus { "-" } else { "" };
+            format!(r"{sign}\frac{{{numerator}}}{{{den}}}")
         } else if external_minus {
             format!("-(({numerator}) / {den})")
         } else if terms.len() > 1
