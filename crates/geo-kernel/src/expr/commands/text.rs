@@ -331,6 +331,11 @@ impl<const M: bool> Ctx<'_, M> {
                 return "null".into();
             }
             let v = self.c.value(id);
+            if v.is_defined() {
+                if let Some(exact) = self.symbolic_text_value(id, latex) {
+                    return exact;
+                }
+            }
             if !matches!(v, Value::Number(_) | Value::Undefined) {
                 return format::object_value(self, id, latex).unwrap_or_else(|| "?".into());
             }

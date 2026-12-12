@@ -645,6 +645,26 @@ impl Construction {
         }
     }
 
+    /// A number can change from a decimal to an exact fraction without
+    /// changing value. Only texts with fraction support need a new string.
+    pub(crate) fn refresh_symbolic_texts(&mut self, number: Id) -> usize {
+        let Some(children) = self.children.get(number.0) else {
+            return 0;
+        };
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for child in children.iter() {
+            if self.is_text(child) && self.symbolic_mode(child) {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+        if dirty.len == 0 {
+            self.dirty = dirty;
+            return 0;
+        }
+        self.propagate_dirty(dirty, 0)
+    }
+
     /// File colours are applied after the expressions that display them.
     pub fn refresh_table_text_colors(&mut self) {
         let tables: Vec<_> = self

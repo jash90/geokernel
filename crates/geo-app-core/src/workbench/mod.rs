@@ -1206,7 +1206,19 @@ impl Workbench {
     }
 
     fn install_replay(&mut self, mut c: Construction, mut kept: Log) {
-        // a replay plays nothing again: the sliders keep where they were
+        // A replay builds attachments against the default view. Carry the
+        // live transform through both pin and unpin, including undo/redo.
+        let pinned = |doc: &Construction| {
+            doc.ids().any(|id| {
+                doc.kind(id) == Kind::PenStroke && doc.attached_stroke_source(id).is_some()
+            })
+        };
+        if pinned(&c) || pinned(&self.construction) {
+            let [xmin, xmax, ymin, ymax, xs, ys] = self.construction.view();
+            c.set_view(xmin, xmax, ymin, ymax, xs, ys);
+            c.set_second_view(self.construction.second_view());
+        }
+        // A replay plays nothing again: the sliders keep where they were.
         c.carry_animations_from(&self.construction);
         let selected = self
             .selected

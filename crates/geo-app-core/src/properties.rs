@@ -843,7 +843,13 @@ impl Field {
             SegmentDecoration => matches!(kind, K::Segment | K::List),
             VectorArrow => kind == K::Vector,
             // `AbsoluteScreenLocationModel`: not a centred image
-            Absolute => unanchored_text || slider || (image && !centered),
+            Absolute => {
+                unanchored_text
+                    || kind == K::PenStroke
+                    || slider
+                    || (image && !centered)
+                    || matches!(kind, K::Button | K::InputBox)
+            }
             PositionX | PositionY => {
                 slider
                     || checkbox

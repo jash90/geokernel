@@ -138,6 +138,16 @@ fn argument(c: &mut Construction, text: &str, kind: Option<Kind>) -> Result<Id, 
         };
     }
     let label = format!("\0arg{}", c.len());
+    // A pin redefines the stroke itself. Its original control points
+    // form an anonymous input, not a second visible drawing.
+    if kind.is_none() {
+        if let Some(coords) = text
+            .strip_prefix("$penStroke(")
+            .and_then(|s| s.strip_suffix(')'))
+        {
+            return c.add_saved_stroke_coords(&label, coords);
+        }
+    }
     if !crate::expr::argument_object(c, text, &label, kind.unwrap_or(Kind::List)) {
         return Err(format!("illegal argument `{text}`"));
     }
@@ -271,10 +281,52 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
             src: source,
             kind,
         });
-        return c.add(name, def).map(Some).map_err(|e| e.to_string());
+        let id = c.add(name, def).map_err(|e| e.to_string())?;
+        // The two-input form captures the current window at creation.
+        // Saving after a pan must not pin the original in the new window.
+        if kind == Kind::PenStroke && args.len() == 2 && object.starts_with("$penStroke(") {
+            let call = format!("{NAME}({object}, {}, {})", args[1], points.join(", "));
+            c.remember_construction_source(id, &call);
+        }
+        return Ok(Some(id));
     }
     let line = format!("{name} = ApplyMatrix({}, {src})", c.label(matrix));
     crate::script::exec(c, &line)
+}
+
+impl Construction {
+    /// View zero is an identity transform, even for an attached stroke.
+    pub fn stroke_is_pinned(&self, id: Id) -> bool {
+        let Def::Vector(VectorDef::ApplyMatrix {
+            kind: Kind::PenStroke,
+            matrix,
+            ..
+        }) = self.def(id)
+        else {
+            return false;
+        };
+        if !is_matrix(self, matrix) {
+            return false;
+        }
+        // The nested matrix literal is a single expression whose parents
+        // are the nine live attachment cells.
+        crate::expr::parents(self, &self.def(matrix)).into_iter().any(|cell| {
+            matches!(self.def(cell), Def::Measure(MeasureDef::Attach(a)) if matches!(a.view(self), 1 | 2))
+        })
+    }
+
+    /// The original pen stroke that this view attachment transforms.
+    /// A pinned free stroke has an anonymous source.
+    pub fn attached_stroke_source(&self, id: Id) -> Option<Id> {
+        match self.def(id) {
+            Def::Vector(VectorDef::ApplyMatrix {
+                kind: Kind::PenStroke,
+                matrix,
+                src,
+            }) if is_matrix(self, matrix) => Some(src),
+            _ => None,
+        }
+    }
 }
 
 /// Whether the list is the matrix of a copy.

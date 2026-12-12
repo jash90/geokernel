@@ -168,3 +168,31 @@ fn a_tool_is_drawn_with_its_icon() {
         .count();
     assert_eq!(textures, 1);
 }
+
+#[test]
+fn the_toolbar_dialog_switches_to_calculator_and_analysis_definitions() {
+    let mut h = harness("A = (0, 0)");
+    menu(&mut h, "Dostosuj pasek narzędzi…");
+    for (name, panel, group_count) in [
+        ("Kalkulator prawdopodobieństwa", 64, 1),
+        ("Analiza danych", 70, 4),
+    ] {
+        h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Pasek widoku")
+            .click();
+        h.run();
+        super::property_window::click_label(&mut h, name);
+        let Some(Dialog::Toolbar(toolbar)) = &h.state().tool_dialog else {
+            panic!("toolbar dialog closed while selecting {name}");
+        };
+        assert_eq!(toolbar.view(), Some(panel));
+        assert_eq!(toolbar.menus().len(), group_count);
+    }
+    h.get_by_label("Usuń >").click();
+    h.run();
+    h.get_by_label("Zastosuj").click();
+    h.run();
+    let bars = h.state().wb.toolbars();
+    assert_eq!(bars.panel(70), Some("2020 | 2021 | 2022"));
+    assert_eq!(bars.panel(64), None);
+    assert_eq!(bars.general(), None);
+}

@@ -2950,12 +2950,19 @@ fn update_value(c: &mut Construction, id: Id, d: ExprDef) -> (Value, bool) {
         return (current(c, d), true);
     }
     if d.kind == Kind::Text {
+        // The text being initialized has no definition in the construction
+        // yet. AlgoLaTeX inherits the source's symbolic mode only at creation.
+        let inherit = !c.exists(id) && symbolic::formula_inherits_mode(c, e);
         let (result, transforms, empty_simplify) = eval::text_root(
             c,
-            entry(c, d),
+            e,
             c.text_latex_override(id),
+            inherit || c.symbolic.contains_key(&id),
             c.text_number_rounding(id),
         );
+        if inherit && !result.invalid_transform_list {
+            c.symbolic.insert(id, None);
+        }
         let e = &mut c.exprs.entries[d.index as usize];
         e.nested_transforms.extend(transforms);
         if empty_simplify && e.text().is_some() {
@@ -3173,7 +3180,7 @@ pub(crate) fn current(c: &Construction, d: ExprDef) -> Value {
         };
     }
     if d.kind == Kind::Text {
-        let (result, _, empty_simplify) = eval::text_root(c, e, None, None);
+        let (result, _, empty_simplify) = eval::text_root(c, e, None, false, None);
         return if result.text.is_some() || (empty_simplify && e.text().is_some()) {
             Value::Text
         } else {
@@ -4207,7 +4214,9 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
     presentation_value(c, &Entry::new(c, parsed, false))
 }
 
-fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
+mod point_anchor;
+
+fn anchor_argument(c: &Construction, text: &str) -> Option<Parsed> {
     let parsed = parse::parse_argument(c, text).ok()?;
     if parsed.uses_var
         || parsed.uses_y
@@ -4224,6 +4233,11 @@ fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
     {
         return None;
     }
+    Some(parsed)
+}
+
+fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
+    let parsed = anchor_argument(c, text)?;
     (matches!(parsed.tys[parsed.root as usize], Ty::Vec | Ty::Complex)
         && !argument_is_vector(c, &parsed))
     .then_some(parsed)
@@ -4231,14 +4245,19 @@ fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
 
 /// Checks a saved point attachment without creating a construction object.
 pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> {
-    Some(arithmetic_point(c, text)?.inputs)
+    arithmetic_point(c, text)
+        .map(|p| p.inputs)
+        .or_else(|| point_anchor::nested(c, text, false).map(|(inputs, _)| inputs))
 }
 
 /// Read an inline start point under the same work limit as other display
 /// expressions. A missing input detaches it; a temporarily undefined point
 /// remains attached and can become defined again on the next edit.
 pub fn arithmetic_point_value(c: &Construction, text: &str) -> Option<Value> {
-    let entry = Entry::new(c, arithmetic_point(c, text)?, false);
+    let Some(parsed) = arithmetic_point(c, text) else {
+        return point_anchor::nested(c, text, true).map(|(_, value)| value);
+    };
+    let entry = Entry::new(c, parsed, false);
     Some(with_evaluation_budget(MAX_PRESENTATION_WORK, || {
         let lists = reads_list(&entry.nodes, &entry.tys).then(|| eval::Lists::new(Vec::new()));
         match eval::root(c, &entry, lists.as_ref()).0 {
@@ -4418,7 +4437,7 @@ fn define_object(
     };
     if commands::text::simplify_argument(&parsed.nodes, parsed.root).is_some() {
         let entry = Entry::new(c, parsed, false);
-        if eval::text_root(c, &entry, None, None).2 {
+        if eval::text_root(c, &entry, None, false, None).2 {
             return Err("`Simplify` needs a text that is not empty".into());
         }
         return add_entry(c, name, entry, Kind::Text, AngleStyle::Unbounded, false)

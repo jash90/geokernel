@@ -297,6 +297,56 @@ fn serif_is_painted_for_text_and_symbolic_input_boxes_after_reopening() {
     }
 }
 
+#[test]
+fn a_symbolic_slider_paints_its_fraction_in_labels_and_captions() {
+    let mut wb = crate::workbench::Workbench::default();
+    wb.run_line("n = 1 / 3").unwrap();
+    let n = wb.construction().id("n").unwrap();
+    if !wb.is_visible(n) {
+        wb.toggle_visible(n);
+    }
+    assert!(wb.construction().has_slider_bounds(n));
+    edit(&mut wb, "n", Field::ShowLabel, "true");
+    edit(&mut wb, "n", Field::Symbolic, "true");
+    let expect = |wb: &crate::workbench::Workbench, expected: &str| {
+        let labels = texts(&frame(wb));
+        assert!(labels.iter().any(|(s, _)| s == expected), "{labels:?}");
+    };
+    edit(&mut wb, "n", Field::LabelMode, "1");
+    expect(&wb, "n = 1 / 3");
+    edit(&mut wb, "n", Field::LabelMode, "2");
+    expect(&wb, "1 / 3");
+    edit(&mut wb, "n", Field::Caption, "Share %v (%v)");
+    edit(&mut wb, "n", Field::LabelMode, "3");
+    expect(&wb, "Share 1 / 3 (1 / 3)");
+    edit(&mut wb, "n", Field::Symbolic, "false");
+    expect(&wb, "Share 0.33 (0.33)");
+    wb.undo();
+    expect(&wb, "Share 1 / 3 (1 / 3)");
+}
+
+#[test]
+fn a_dependent_text_paints_symbolic_values_only_in_the_enabled_template() {
+    let mut wb =
+        crate::workbench::Workbench::from_script("n = 1 / 3\n$symbolic(n, true)\nt = Text(n)")
+            .unwrap();
+    let expect = |wb: &crate::workbench::Workbench, expected: &str| {
+        let labels = texts(&frame(wb));
+        assert!(labels.iter().any(|(s, _)| s == expected), "{labels:?}");
+    };
+    expect(&wb, "0.33");
+    edit(&mut wb, "t", Field::Symbolic, "true");
+    expect(&wb, "1 / 3");
+    let mut restored = crate::workbench::Workbench::default();
+    assert!(restored
+        .restore_text(&wb.snapshot_text())
+        .unwrap()
+        .is_empty());
+    expect(&restored, "1 / 3");
+    edit(&mut restored, "t", Field::Symbolic, "false");
+    expect(&restored, "0.33");
+}
+
 /// `DrawSlope` takes the size the window sets (`SlopeTriangleSizeModel`),
 /// over the one the file saved.
 #[test]

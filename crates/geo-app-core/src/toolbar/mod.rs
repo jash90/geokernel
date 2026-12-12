@@ -294,7 +294,13 @@ pub const TOOLS: &[(i32, Tool)] = &[
 /// The panel whose toolbar is shown: one that has a toolbar of its own and
 /// the focus (`ToolbarContainer.setActiveToolbar`).
 fn active_panel(app: &App) -> Option<i32> {
-    (app.show_spreadsheet && app.spreadsheet_focus).then_some(dock::SPREADSHEET)
+    if app.show_spreadsheet && app.spreadsheet_focus {
+        Some(dock::SPREADSHEET)
+    } else if app.show_cas && app.focused_panel() == dock::CAS {
+        Some(dock::CAS)
+    } else {
+        None
+    }
 }
 
 /// The definition the toolbar is drawn of: the panel's own one, else its

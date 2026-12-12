@@ -23,8 +23,8 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/command-matrix.csv | 0 | 101 |
 | docs/script-commands.csv | 0 | 27 |
 | docs/mode-matrix.csv | 0 | 67 |
-| docs/options-matrix.csv | 3 | 15 |
-| docs/property-matrix.csv | 9 | 11 |
+| docs/options-matrix.csv | 2 | 15 |
+| docs/property-matrix.csv | 6 | 11 |
 | docs/animation-matrix.csv | 0 | 0 |
 | docs/kinds.csv | 8 | 0 |
 | crates/geo-golden/known-gaps.toml | 12 | 535 |

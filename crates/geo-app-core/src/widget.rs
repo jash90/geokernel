@@ -42,6 +42,41 @@ pub fn input_box_draft<'a>(
     Some((display, eval))
 }
 
+/// GeoButton and GeoInputBox both default to a pixel offset. A start
+/// point without an absolute flag is in construction coordinates.
+pub(crate) fn placement(c: &Construction, id: Id) -> (bool, (f64, f64)) {
+    if let Some(anchor) = c.widget_anchor(id) {
+        return anchor;
+    }
+    let [x, y] = if c.kind(id) == Kind::InputBox {
+        c.input_box_style(id).position
+    } else {
+        c.appearance(id).label_offset.map(Option::unwrap_or_default)
+    };
+    (true, (f64::from(x), f64::from(y)))
+}
+
+pub fn screen_position(c: &Construction, id: Id, t: &crate::interact::ViewTransform) -> [f64; 2] {
+    let (screen, (x, y)) = placement(c, id);
+    if screen {
+        return [x, y];
+    }
+    let (x, y) = t.world_to_screen(x, y);
+    [x, y].map(|v| f64::from((v + 0.5).floor() as i32))
+}
+
+pub(crate) fn anchor_attributes(screen: bool, (x, y): (f64, f64)) -> Vec<(String, String)> {
+    let mut tag = vec![
+        ("x".into(), x.to_string()),
+        ("y".into(), y.to_string()),
+        ("z".into(), "1".into()),
+    ];
+    if screen {
+        tag.push(("absolute".into(), "true".into()));
+    }
+    tag
+}
+
 /// The horizontal alignment of the text of an input box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Align {
@@ -164,6 +199,24 @@ impl Look {
             bold: self.bold,
             italic: self.italic,
             ..Default::default()
+        }
+    }
+
+    /// Keep caption width and widget dimensions in pixels in every view.
+    pub fn screen_rect(
+        &self,
+        c: &Construction,
+        id: Id,
+        t: &crate::interact::ViewTransform,
+    ) -> [f64; 4] {
+        let [x, y] = screen_position(c, id, t);
+        if c.kind(id) == Kind::InputBox {
+            let [left, _, w, h] = self.input_box_rect(c, id);
+            let inset = left - f64::from(c.input_box_style(id).position[0]);
+            [x + inset, y, w, h]
+        } else {
+            let [_, _, w, h] = self.button_rect(c, id);
+            [x, y, w, h]
         }
     }
 
@@ -363,6 +416,94 @@ mod tests {
             assert!(look.italic && !look.bold && !look.serif);
             assert_eq!(look.fixed_size, Some([120.0, 42.0]));
             assert_eq!(look.button_rect(c, id)[2..], [120.0, 42.0]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::*;
+    use crate::{interact::ViewTransform, properties::Field::*, workbench::Workbench};
+    use geo_kernel::svg::View;
+
+    #[test]
+    fn widgets_switch_between_world_and_screen_through_undo_and_reopening() {
+        let mut wb =
+            Workbench::from_script("a = 1\nb = Button(\"Go\")\nfield = $inputBox(a, _)").unwrap();
+        let labels = ["b".to_owned(), "field".to_owned()];
+        let view = View {
+            xmin: -5.,
+            xmax: 5.,
+            ymin: -3.,
+            ymax: 3.,
+        };
+        let t = ViewTransform::new(view, 500., 300.);
+        let zoom = ViewTransform::new(view, 1000., 600.);
+        for (f, v) in [(PositionX, "300"), (PositionY, "100"), (Absolute, "false")] {
+            wb.edit_property(&labels, f, v, Some(&t)).unwrap();
+        }
+        let check = |doc: &Workbench, screen: bool| {
+            let c = doc.construction();
+            for label in &labels {
+                let id = c.id(label).unwrap();
+                assert_eq!(doc.property_value(id, Absolute), screen.to_string());
+                assert_eq!(
+                    doc.property_value(id, PositionX),
+                    if screen { "300" } else { "1" }
+                );
+                assert_eq!(
+                    doc.property_value(id, PositionY),
+                    if screen { "100" } else { "1" }
+                );
+            }
+        };
+        check(&wb, false);
+        assert!(wb.undo());
+        check(&wb, true);
+        assert!(wb.redo());
+        let mut native = Workbench::default();
+        native.restore_text(&wb.snapshot_text()).unwrap();
+        let mut archive = Workbench::default();
+        archive
+            .load_bytes(&wb.export_ggb(None).unwrap(), "widgets.ggb")
+            .unwrap();
+        for mut doc in [wb, native, archive] {
+            check(&doc, false);
+            let c = doc.construction();
+            for label in &labels {
+                let id = c.id(label).unwrap();
+                assert_eq!(screen_position(c, id, &t), [300., 100.]);
+                assert_eq!(screen_position(c, id, &zoom), [600., 200.]);
+                let look = Look::of(c, None, id);
+                let [x, y, w, h] = look.screen_rect(c, id, &zoom);
+                let center = (x + w / 2., y + h / 2.);
+                let reach = crate::hit::Reach::square(1.);
+                assert!(crate::hit::hit(c, id, &zoom, center, 1., &reach).is_some());
+                assert!(crate::hit::hit(c, id, &t, center, 1., &reach).is_none());
+            }
+            doc.edit_property(&labels, Absolute, "true", Some(&zoom))
+                .unwrap();
+            for label in &labels {
+                let id = doc.construction().id(label).unwrap();
+                assert_eq!(doc.property_value(id, PositionX), "600");
+                assert_eq!(doc.property_value(id, PositionY), "200");
+                assert_eq!(screen_position(doc.construction(), id, &t), [600., 200.]);
+            }
+            doc.edit_property(&labels, PositionX, "325", Some(&t))
+                .unwrap();
+            let mut back = Workbench::default();
+            back.load_bytes(&doc.export_ggb(None).unwrap(), "pixels.ggb")
+                .unwrap();
+            for label in &labels {
+                let id = back.construction().id(label).unwrap();
+                assert_eq!(
+                    screen_position(back.construction(), id, &zoom),
+                    [325., 200.]
+                );
+                back.run_line(&format!("SetCoords({label},120.9,45.1)"))
+                    .unwrap();
+                assert_eq!(screen_position(back.construction(), id, &zoom), [120., 45.]);
+            }
         }
     }
 }

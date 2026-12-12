@@ -1965,7 +1965,7 @@ fn paint_layer<'c>(
             has_text |= !c.input_box_caption(id).is_empty();
             // `DrawInputBox`: the saved font, alignment and background.
             let look = geo_app_core::widget::Look::of(c, scene.palette.imported_style(id), id);
-            let [x, y, width, height] = look.input_box_rect(c, id).map(|v| v as f32);
+            let [x, y, width, height] = look.screen_rect(c, id, t).map(|v| v as f32);
             let widget = Rect::from_min_size(origin + vec2(x, y), vec2(width, height));
             if rect.intersects(widget) {
                 if let Some(rects) = scene.input_box_rects {

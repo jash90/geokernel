@@ -17,7 +17,13 @@ use geo_import::toolbar::MAX_DEFINITION;
 use std::collections::BTreeSet;
 
 /// The panels whose toolbars can be changed; `None` is the window.
-pub const VIEWS: [Option<i32>; 3] = [None, Some(dock::SPREADSHEET), Some(dock::CAS)];
+pub const VIEWS: [Option<i32>; 5] = [
+    None,
+    Some(dock::SPREADSHEET),
+    Some(dock::CAS),
+    Some(definition::PROBABILITY_PANEL),
+    Some(definition::ANALYSIS_PANEL),
+];
 
 /// A row of the tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -447,6 +453,59 @@ mod tests {
         assert!(app.toolbar.groups.iter().all(|group| {
             !group.contains(Item::Tool(Tool::Move)) && !group.contains(Item::Tool(Tool::PenStroke))
         }));
+    }
+
+    #[test]
+    fn calculator_and_analysis_toolbars_are_editable_and_survive_reopening() {
+        let mut app = app("0 | 1");
+        let mut customize = Customize::new(&app);
+        for (panel, initial) in [(64, "0"), (70, "0 | 2020 | 2021 | 2022")] {
+            assert!(VIEWS.contains(&Some(panel)));
+            customize.show(&app.wb, Some(panel));
+            assert_eq!(customize.definition(), initial);
+            customize.select(Node::Root);
+            choose(&mut customize, &[2]);
+            customize.insert();
+            customize.apply(&mut app);
+            assert!(customize.error.is_none());
+            assert_eq!(app.toolbar.groups.len(), 2);
+        }
+        let bytes = app.wb.export_ggb(None).unwrap();
+        app.wb.load_bytes(&bytes, "toolbar.ggb").unwrap();
+        assert_eq!(app.wb.toolbars().general(), Some("0 | 1"));
+        assert_eq!(app.wb.toolbars().panel(64), Some("2 | 0"));
+        assert_eq!(
+            app.wb.toolbars().panel(70),
+            Some("2 | 0 | 2020 | 2021 | 2022")
+        );
+        customize.show(&app.wb, Some(64));
+        customize.reset(&app.wb);
+        customize.apply(&mut app);
+        assert_eq!(app.wb.toolbars().panel(64), None);
+        assert_eq!(
+            app.wb.toolbars().panel(70),
+            Some("2 | 0 | 2020 | 2021 | 2022")
+        );
+    }
+
+    #[test]
+    fn the_cas_toolbar_follows_keyboard_focus_and_retains_unknown_modes() {
+        let mut app = app("0 | 1");
+        app.toggle_cas_view();
+        let mut bars = app.wb.toolbars().clone();
+        bars.set_panel(dock::CAS, Some("1001 | 2 | 1002"));
+        app.wb.set_toolbars(bars);
+        assert!(app.move_panel_focus(true));
+        app.update_toolbar();
+        assert_eq!(app.toolbar.groups.len(), 1);
+        assert_eq!(app.toolbar.groups[0].shown, Item::Tool(Tool::Line));
+        let customize = Customize::new(&app);
+        assert_eq!(customize.view(), Some(dock::CAS));
+        assert_eq!(customize.definition(), "1001 | 2 | 1002");
+        assert!(app.move_panel_focus(true));
+        app.update_toolbar();
+        assert_eq!(app.toolbar.groups.len(), 2);
+        assert_eq!(Customize::new(&app).view(), None);
     }
 
     #[test]

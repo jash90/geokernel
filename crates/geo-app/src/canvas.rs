@@ -669,7 +669,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         && fed.owned.is_some();
     if submit_before_slider {
         let boxes = std::mem::take(&mut app.input_box_rects);
-        input_box_editor(app, ui, rect, &boxes, Some(None), &starts);
+        input_box_editor(app, ui, rect, &t, &boxes, Some(None), &starts);
         app.input_box_rects = boxes;
     }
 
@@ -1469,7 +1469,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     );
     let input_boxes = input_boxes.into_inner();
     if active && !submit_before_slider {
-        input_box_editor(app, ui, rect, &input_boxes, input_box_click, &starts);
+        input_box_editor(app, ui, rect, &t, &input_boxes, input_box_click, &starts);
     }
     app.input_box_rects = input_boxes;
     if active {
@@ -1528,7 +1528,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             egui::StrokeKind::Outside,
         );
     }
-    construction_buttons(app, ui, rect);
+    construction_buttons(app, ui, rect, &t);
     overlay(app, ui, rect, w, h, &mut cam);
     app.camera = Some(cam);
     app.view = Some((rect.core(), cam.transform(w, h)));
@@ -1584,7 +1584,7 @@ pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect, background: 
         },
         &mut geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS.clone(),
     );
-    construction_buttons(app, ui, rect);
+    construction_buttons(app, ui, rect, &t);
 }
 
 /// The camera a document opens with in a view of `size` pixels, without a
@@ -1610,7 +1610,7 @@ pub(crate) fn opening_camera(app: &mut App, size: (f32, f32)) -> Camera {
 /// (`DrawButton` at the label offset). A press on one runs its click script
 /// (`EuclidianController.runScriptsIfNeeded`) once the scripts of the
 /// document are allowed.
-fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
+fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransform) {
     struct Button<'a> {
         id: Id,
         label: &'a str,
@@ -1635,7 +1635,7 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
             // `DrawButtonWidget`: the saved size, font and background, the
             // caption in the object's colour.
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
-            let rect = look.button_rect(c, id).map(|v| v as f32);
+            let rect = look.screen_rect(c, id, t).map(|v| v as f32);
             let text = c.button_caption(id);
             let color = palette.color(id).egui();
             let font = |size| theme::canvas_font(size, look.serif, look.bold);
@@ -2416,8 +2416,10 @@ fn editable_input_box(c: &geo_kernel::Construction, id: Id) -> Option<Id> {
     c.editable_input_box_link(id)
 }
 
-fn input_box_rect(c: &geo_kernel::Construction, id: Id, canvas: Rect) -> Rect {
-    let [x, y, width, height] = c.input_box_rect(id).map(|v| v as f32);
+fn input_box_rect(c: &geo_kernel::Construction, id: Id, canvas: Rect, t: &ViewTransform) -> Rect {
+    let [x, y, width, height] = geo_app_core::widget::Look::of(c, None, id)
+        .screen_rect(c, id, t)
+        .map(|v| v as f32);
     Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height))
 }
 
@@ -2573,6 +2575,7 @@ fn input_box_editor(
     app: &mut App,
     ui: &mut Ui,
     canvas: Rect,
+    t: &ViewTransform,
     painted_input_boxes: &[(Id, geo_app_core::geom::Rect)],
     clicked: Option<Option<Id>>,
     presses: &[Option<egui::Pos2>; STARTS],
@@ -2606,7 +2609,7 @@ fn input_box_editor(
         .filter(|&id| editable_input_box(c, id).is_some());
     let unpainted = active
         .filter(|id| !painted_input_boxes.iter().any(|(painted, _)| painted == id))
-        .map(|id| (id, input_box_rect(c, id, canvas).core()));
+        .map(|id| (id, input_box_rect(c, id, canvas, t).core()));
     let script_target = script_focus.and_then(|label| c.id(&label)).filter(|id| {
         painted_input_boxes
             .iter()

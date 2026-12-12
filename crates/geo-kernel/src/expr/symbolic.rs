@@ -1,6 +1,9 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoNumeric.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoText.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoLaTeX.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/StringTemplate.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoList.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNode.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/Surds.java
@@ -40,6 +43,8 @@ pub(crate) enum Cached {
 enum Template {
     /// `defaultTemplate`: the Algebra view, multiples of π allowed.
     Default,
+    /// A dependent LaTeX text whose template supports fractions.
+    Latex,
     /// `algebraTemplate`: `√`, no multiples of π (`allowPiHack`).
     Algebra,
     /// `xmlTemplate` and `testTemplate`: full precision, no multiples of π.
@@ -208,7 +213,7 @@ impl Construction {
 
     /// Sets the symbolic mode, as the properties dialog and a saved file do
     /// (`setSymbolicMode`); an object that has no such mode is refused.
-    /// Nothing else changes, so no object is updated.
+    /// A dependent text rebuilds its template and prints its content again.
     pub fn set_symbolic_mode(&mut self, id: Id, on: bool) -> Result<usize, Error> {
         if !takes_symbolic_mode(self, id) {
             return Err(Error::WrongKind {
@@ -217,10 +222,18 @@ impl Construction {
                 found: self.kind(id),
             });
         }
+        let changed = self.symbolic.contains_key(&id) != on;
         if on {
             self.symbolic.entry(id).or_insert(None);
         } else {
             self.symbolic.remove(&id);
+        }
+        if changed {
+            match self.kind(id) {
+                Kind::Text => self.refresh_text_rounding(id),
+                Kind::Number => return Ok(self.refresh_symbolic_texts(id)),
+                _ => {}
+            }
         }
         Ok(0)
     }
@@ -361,6 +374,43 @@ fn init_number(c: &Construction, id: Id) -> (bool, Option<Cached>) {
     (false, cached)
 }
 
+pub(super) fn formula_inherits_mode(c: &Construction, e: &super::Entry) -> bool {
+    let Node::TextCmd(super::TextOp::Formula, first, _) = e.nodes[e.root as usize] else {
+        return false;
+    };
+    let Node::Item(input) = e.nodes[first as usize] else {
+        return false;
+    };
+    matches!(e.nodes[input as usize], Node::Obj(id) if c.kind(id) == Kind::Number && c.symbolic_mode(id))
+}
+
+impl<const M: bool> Ctx<'_, M> {
+    /// GeoText derives support for fractions from its own symbolic mode.
+    /// The numeric object independently controls whether it prints one.
+    pub(super) fn symbolic_text_value(&self, id: Id, latex: bool) -> Option<String> {
+        if !self.text_symbolic || self.c.kind(id) != Kind::Number || !self.c.symbolic_mode(id) {
+            return None;
+        }
+        if let Def::Expr(def) = self.c.def(id) {
+            if self
+                .meter
+                .is_some_and(|meter| !meter.charge(super::entry(self.c, def).nodes.len() as u64))
+            {
+                return None;
+            }
+        }
+        symbolic_string(
+            self.c,
+            id,
+            if latex {
+                Template::Latex
+            } else {
+                Template::Default
+            },
+        )
+    }
+}
+
 /// The `toValueString` branch that prints `toFractionString`.
 fn symbolic_string(c: &Construction, id: Id, template: Template) -> Option<String> {
     let cached = c.symbolic.get(&id)?.as_ref();
@@ -379,12 +429,16 @@ fn symbolic_string(c: &Construction, id: Id, template: Template) -> Option<Strin
             return match template {
                 Template::Algebra => Some(format!("{outer}\u{221a}({inner})")),
                 Template::Default => Some(format!("{outer}sqrt({inner})")),
+                Template::Latex => Some(format!(r"{outer} \; \sqrt{{{inner}}}")),
                 Template::Xml => None,
             };
         }
         Some(Cached::Fraction(resolution)) => *resolution,
         Some(Cached::Rationalized(fraction)) => return Some(fraction.format(template)),
-        None => definition.resolve(template == Template::Default, value),
+        None => definition.resolve(
+            matches!(template, Template::Default | Template::Latex),
+            value,
+        ),
     };
     let Resolution::Fraction { num, den, pi } = resolution else {
         return None;
@@ -399,23 +453,33 @@ fn format_fraction(c: &Construction, template: Template, num: f64, den: f64, pi:
     };
     // `toFractionStringFlat`
     let numerator = if pi {
-        let pi = if template == Template::Xml {
-            "pi"
-        } else {
-            "\u{3c0}"
+        let pi = match template {
+            Template::Xml => "pi",
+            Template::Latex => r"\pi ",
+            _ => "\u{3c0}",
         };
         if num == 1.0 {
             pi.to_owned()
         } else if num == -1.0 {
             format!("-{pi}")
         } else {
-            format!("{}{pi}", number(num))
+            let space = if template == Template::Latex {
+                r" \; "
+            } else {
+                ""
+            };
+            format!("{}{space}{pi}", number(num))
         }
     } else {
         number(num)
     };
     if den == 1.0 {
         numerator
+    } else if template == Template::Latex {
+        let (sign, top) = numerator
+            .strip_prefix('-')
+            .map_or(("", numerator.as_str()), |n| ("-", n));
+        format!(r"{sign}\frac{{{top}}}{{{}}}", number(den))
     } else {
         format!("{numerator} / {}", number(den))
     }
@@ -434,6 +498,33 @@ mod tests {
 
     fn algebra(c: &Construction, label: &str) -> Option<String> {
         c.symbolic_value_string(c.id(label).expect(label), ValueTemplate::Algebra)
+    }
+
+    #[test]
+    fn symbolic_text_and_formula_recompute_their_fraction_template() {
+        let mut c = crate::script::load(
+            "n = -1 / 3\n$symbolic(n, true)\nt = Text(n)\nf = FormulaText(n)\ns = \"x = \" + n",
+        )
+        .unwrap();
+        for (name, exact) in [("t", "-1 / 3"), ("f", r"-\frac{1}{3}"), ("s", "x = -1 / 3")] {
+            let id = c.id(name).unwrap();
+            if name == "f" {
+                assert!(c.symbolic_mode(id));
+                assert_eq!(c.text(id), Some(exact));
+                c.set_symbolic_mode(id, false).unwrap();
+            }
+            let rounded = c.text(id).unwrap().to_owned();
+            assert!(rounded.contains("-0.33"), "{rounded}");
+            c.set_symbolic_mode(id, true).unwrap();
+            assert_eq!(c.text(id), Some(exact));
+            let n = c.id("n").unwrap();
+            c.set_symbolic_mode(n, false).unwrap();
+            assert_eq!(c.text(id), Some(rounded.as_str()));
+            c.set_symbolic_mode(n, true).unwrap();
+            assert_eq!(c.text(id), Some(exact));
+            c.set_symbolic_mode(id, false).unwrap();
+            assert_eq!(c.text(id), Some(rounded.as_str()));
+        }
     }
 
     #[test]

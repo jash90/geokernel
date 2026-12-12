@@ -1932,6 +1932,8 @@ fn inline_arguments(c: &Construction, rhs: &str) -> Option<String> {
                 && (equations && crate::expr::equation::split_equation(arg).is_ok()
                     || point_arguments && arg.starts_with('(')
                     || command == crate::algo::attach::NAME
+                        // The stroke reader needs the raw triplets, including NaN breaks.
+                        && !arg.starts_with("$penStroke(")
                         && (arg.starts_with('(') || split_call(arg).is_some())
                     || distribution_segment
                     || conic_reader.is_some() && split_call(arg).is_some()

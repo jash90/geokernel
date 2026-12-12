@@ -912,7 +912,17 @@ impl Construction {
             [""] => &[][..],
             _ => args,
         };
-        let numbers = parse_coords(&args.join(","), MAX_JOURNAL_COORDS_BYTES)?;
+        self.add_saved_stroke_coords(label, &args.join(","))
+    }
+
+    /// The same reader for an anonymous attachment, before splitting a
+    /// potentially long sequence of triplets into individual arguments.
+    pub(super) fn add_saved_stroke_coords(
+        &mut self,
+        label: &str,
+        coords: &str,
+    ) -> Result<Id, String> {
+        let numbers = parse_coords(coords, MAX_JOURNAL_COORDS_BYTES)?;
         // breaks the reader adds can make the points a little longer
         self.add_stroke(
             label,

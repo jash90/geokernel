@@ -296,6 +296,71 @@ impl Construction {
         self.input_box_styles.get(&id).copied().unwrap_or_default()
     }
 
+    /// Resolve a saved homogeneous anchor, distinguishing an undefined point
+    /// from a missing tag. An expression can refer to live construction objects.
+    pub fn resolve_start_point<'a>(
+        &self,
+        attr: impl Fn(&str) -> Option<&'a str>,
+    ) -> Option<Option<[f64; 3]>> {
+        let c = self;
+        if let Some(name) = attr("exp").or_else(|| attr("label")) {
+            let value = match c.id(name) {
+                Some(point) => c.value(point),
+                None => crate::expr::arithmetic_point_value(c, name)?,
+            };
+            return Some(match value {
+                crate::Value::Point { x, y } => Some([x, y, 1.0]),
+                _ => None,
+            });
+        }
+        let number = |key| attr(key).and_then(|v| v.trim().parse::<f64>().ok());
+        let [x, y] = [number("x"), number("y")];
+        if x.is_none() && y.is_none() {
+            return None;
+        }
+        Some(Some([
+            x.unwrap_or(f64::NAN),
+            y.unwrap_or(f64::NAN),
+            number("z").unwrap_or(1.0),
+        ]))
+    }
+
+    /// Widget start points take precedence over legacy pixel offsets.
+    pub fn widget_anchor(&self, id: Id) -> Option<(bool, (f64, f64))> {
+        let class = match self.kind(id) {
+            Kind::Button => "button",
+            Kind::InputBox => "textfield",
+            _ => return None,
+        };
+        let style = self.appearance(id);
+        let edit = style.file_tags.get("startPoint");
+        let saved = style
+            .saved_tags
+            .as_ref()
+            .filter(|tags| tags.class == class)
+            .and_then(|tags| tags.tags.iter().rev().find(|tag| tag.name == "startPoint"));
+        let attr = |key: &str| {
+            if let Some(attrs) = edit {
+                attrs
+                    .iter()
+                    .find(|(k, _)| k == key)
+                    .map(|(_, v)| v.as_str())
+            } else {
+                saved?
+                    .attributes
+                    .iter()
+                    .find(|[k, _]| k == key)
+                    .map(|[_, v]| v.as_str())
+            }
+        };
+        let [x, y, z] = self.resolve_start_point(attr)?.unwrap_or([f64::NAN; 3]);
+        Some(if attr("absolute") == Some("true") {
+            (true, (f64::from((x / z) as i32), f64::from((y / z) as i32)))
+        } else {
+            (false, (x / z, y / z))
+        })
+    }
+
     /// Coordinate and extent of the editor in canvas pixels.
     pub fn input_box_rect(&self, id: Id) -> [f64; 4] {
         let style = self.input_box_style(id);

@@ -7,7 +7,10 @@ use eframe::egui::{self, vec2, Align2, FontId, Response, Sense, Ui};
 use geo_app_core::dock;
 use geo_app_core::text::{self, Label};
 use geo_app_core::toolbar::customize::{Customize, Node, VIEWS};
-use geo_app_core::toolbar::{definition::SEPARATOR, item};
+use geo_app_core::toolbar::{
+    definition::{ANALYSIS_PANEL, PROBABILITY_PANEL, SEPARATOR},
+    item,
+};
 use std::borrow::Cow;
 
 pub(super) const CUSTOMIZE: &str = "Dostosuj pasek narzędzi…";
@@ -18,6 +21,8 @@ fn view_name(view: Option<i32>) -> &'static str {
     match view {
         Some(dock::SPREADSHEET) => "Arkusz",
         Some(dock::CAS) => "CAS",
+        Some(PROBABILITY_PANEL) => "Kalkulator prawdopodobieństwa",
+        Some(ANALYSIS_PANEL) => "Analiza danych",
         _ => "Ogólny",
     }
 }

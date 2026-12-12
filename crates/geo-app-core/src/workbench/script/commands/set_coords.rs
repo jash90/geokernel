@@ -106,6 +106,24 @@ impl Workbench {
                 self.move_checkbox(id, [ix, iy]);
                 true
             }
+            Kind::Button | Kind::InputBox if crate::start_point::tag(c, id).is_some() => {
+                let mut style = c.appearance(id).clone();
+                let screen = crate::widget::placement(c, id).0;
+                let point = if screen {
+                    (f64::from(ix), f64::from(iy))
+                } else {
+                    (x, y)
+                };
+                style.file_tags.insert(
+                    "startPoint".into(),
+                    crate::widget::anchor_attributes(screen, point),
+                );
+                self.save_property(Property::Appearance {
+                    label: label.clone(),
+                    style: Box::new(style),
+                })?;
+                true
+            }
             Kind::InputBox => {
                 let style = InputBoxStyle {
                     position: [ix, iy],

@@ -1,6 +1,8 @@
 // Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/CaptionBuilder.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoNumeric.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoAngle.java
 //   source/shared/common/src/main/java/org/geogebra/common/gui/view/algebra/GeoElementValueConverter.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/Kernel.java
 //   source/shared/common/src/main/java/org/geogebra/common/util/ScientificFormatAdapter.java
@@ -133,7 +135,7 @@ impl Construction {
             1 => Cow::Borrowed(name),
             2 => {
                 let mut out = String::new();
-                self.write_slider_value(&mut out, id, value);
+                self.write_label_value(&mut out, id, value);
                 return Cow::Owned(out);
             }
             3 => return caption(),
@@ -149,16 +151,18 @@ impl Construction {
             Cow::Owned(prefix) => prefix,
         };
         out.push_str(" = ");
-        self.write_slider_value(&mut out, id, value);
+        self.write_label_value(&mut out, id, value);
         Cow::Owned(out)
     }
 
-    /// The value of a slider as its label shows it: an angle in degrees
+    /// The value shown in a slider label or a caption: an angle in degrees
     /// (`GeoAngle.toValueString`).
-    fn write_slider_value(&self, out: &mut String, id: Id, value: f64) {
+    fn write_label_value(&self, out: &mut String, id: Id, value: f64) {
         if self.kind(id) == crate::Kind::Angle {
             self.number_rounding.write(out, value.to_degrees());
             out.push('°');
+        } else if let Some(exact) = self.symbolic_display_string(id) {
+            out.push_str(&exact);
         } else {
             self.number_rounding.write(out, value);
         }
@@ -242,7 +246,8 @@ impl Construction {
         }
         let mut out = String::with_capacity(caption.len());
         let mut rest = caption;
-        // A caption may repeat %c many times. Format its neighbour only once.
+        // Resolve repeated %v and %c substitutions only once per caption.
+        let mut shown = None;
         let mut next = None;
         while let Some((literal, suffix)) = rest.split_once('%') {
             out.push_str(literal);
@@ -253,7 +258,18 @@ impl Construction {
             rest = &suffix[code.len_utf8()..];
             let value = match code {
                 'n' => Cow::Borrowed(name),
-                'v' | 'f' | 'd' => self.caption_value(id),
+                'v' => {
+                    let display: &str = shown.get_or_insert_with(|| match self.value(id) {
+                        Value::Number(value) => {
+                            let mut text = String::new();
+                            self.write_label_value(&mut text, id, value);
+                            Cow::Owned(text)
+                        }
+                        _ => self.caption_value(id),
+                    });
+                    Cow::Borrowed(display)
+                }
+                'f' | 'd' => self.caption_value(id),
                 'c' => {
                     let cell = next.get_or_insert_with(|| match self.next_cell(id) {
                         Some((address, cell)) => self.adjacent_value(address, cell),
