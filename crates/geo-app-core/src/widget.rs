@@ -45,15 +45,8 @@ pub fn input_box_draft<'a>(
 /// GeoButton and GeoInputBox both default to a pixel offset. A start
 /// point without an absolute flag is in construction coordinates.
 pub(crate) fn placement(c: &Construction, id: Id) -> (bool, (f64, f64)) {
-    if let Some(point) = crate::start_point::tag(c, id) {
-        let [x, y, z] = point.unwrap_or([f64::NAN; 3]);
-        let absolute =
-            crate::properties::file_tag(c, None, id, "startPoint", "absolute") == Some("true");
-        return if absolute {
-            (true, (f64::from((x / z) as i32), f64::from((y / z) as i32)))
-        } else {
-            (false, (x / z, y / z))
-        };
+    if let Some(anchor) = c.widget_anchor(id) {
+        return anchor;
     }
     let [x, y] = if c.kind(id) == Kind::InputBox {
         c.input_box_style(id).position

@@ -2,7 +2,7 @@
 //! properties window or the file gave them (`Locateable.getStartPoint`).
 //! No drawing calls.
 
-use geo_kernel::kernel::{Construction, Id, Kind, Value};
+use geo_kernel::kernel::{Construction, Id, Kind};
 
 /// The `<startPoint>` of `id` in homogeneous coordinates: the point it
 /// names or evaluates (`exp`, `label`), else its `x y z`. `Some(None)` names an
@@ -11,27 +11,8 @@ use geo_kernel::kernel::{Construction, Id, Kind, Value};
 /// load journaled and the edits, as the hit test can.
 pub(crate) fn tag(c: &Construction, id: Id) -> Option<Option<[f64; 3]>> {
     let tags = crate::properties::file_tags(c, None, id);
-    let attr = |key| tags.attr("startPoint", key);
-    if let Some(name) = attr("exp").or_else(|| attr("label")) {
-        let value = match c.id(name) {
-            Some(point) => c.value(point),
-            None => geo_kernel::expr::arithmetic_point_value(c, name)?,
-        };
-        return Some(match value {
-            Value::Point { x, y } => Some([x, y, 1.0]),
-            _ => None,
-        });
-    }
-    let number = |key| attr(key).and_then(|v| v.trim().parse::<f64>().ok());
-    let [x, y] = [number("x"), number("y")];
-    if x.is_none() && y.is_none() {
-        return None;
-    }
-    Some(Some([
-        x.unwrap_or(f64::NAN),
-        y.unwrap_or(f64::NAN),
-        number("z").unwrap_or(1.0),
-    ]))
+    let attr = |key: &str| tags.attr("startPoint", key);
+    c.resolve_start_point(attr)
 }
 
 /// Where the vector `id` is drawn from when it was given a start point
@@ -61,6 +42,7 @@ pub fn drop_down(c: &Construction, id: Id) -> Option<(f64, f64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use geo_kernel::Value;
 
     fn load(script: &str) -> Construction {
         geo_kernel::script::load(script).unwrap()

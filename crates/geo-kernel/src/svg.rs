@@ -307,6 +307,14 @@ fn render_geometry(
     let oy = 0.5 * (h - (view.ymax - view.ymin) * scale);
     let sx = |x: f64| ox + (x - view.xmin) * scale;
     let sy = |y: f64| h - oy - (y - view.ymin) * scale;
+    let widget_position = |id| match c.widget_anchor(id) {
+        Some((true, point)) => Some(point),
+        Some((false, (x, y))) => {
+            let pixel = |v: f64| f64::from((v + 0.5).floor() as i32);
+            Some((pixel(sx(x)), pixel(sy(y))))
+        }
+        None => label_offset(id),
+    };
     let (vw, vh) = (view.xmax - view.xmin, view.ymax - view.ymin);
     let mut lines = String::new();
     let mut polygons = String::new();
@@ -702,7 +710,7 @@ fn render_geometry(
             Value::InputBox => {
                 let [x, y, width, height] = c.input_box_rect(id);
                 let box_position = c.input_box_style(id).position.map(f64::from);
-                let (label_x, y) = label_offset(id).unwrap_or((box_position[0], y));
+                let (label_x, y) = widget_position(id).unwrap_or((box_position[0], y));
                 let x = label_x + (x - box_position[0]);
                 let caption = escape(c.input_box_caption(id));
                 let text = escape(&c.input_box_text(id));
@@ -725,7 +733,7 @@ fn render_geometry(
             }
             Value::Button => {
                 let [x, y, width, height] = c.button_rect(id);
-                let (x, y) = label_offset(id).unwrap_or((x, y));
+                let (x, y) = widget_position(id).unwrap_or((x, y));
                 let caption = escape(c.button_caption(id));
                 let _ = writeln!(
                     controls,

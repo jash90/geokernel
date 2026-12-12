@@ -1064,6 +1064,12 @@ impl Workbench {
         // the other targets again and keep the whole selection atomic.
         let apply = || -> Result<(), EditError> {
             let c = &self.construction;
+            for label in &changed {
+                let id = c.id(label).ok_or(EditError::MissingTarget)?;
+                if self.property_value(id, Field::Absolute) != raw {
+                    return Err(invalid);
+                }
+            }
             let texts = others
                 .iter()
                 .filter(|label| c.id(label).is_some_and(|id| c.kind(id) == Kind::Text))
@@ -2061,6 +2067,80 @@ mod stroke_placement_tests {
             .load_bytes(&wb.export_ggb(None).unwrap(), "formula.ggb")
             .unwrap();
         assert_eq!(mode(&other), mode(&wb));
+    }
+
+    #[test]
+    fn pinning_after_redefinition_keeps_the_active_stroke() {
+        let mut wb = Workbench::from_script("p = PenStroke((1,1),(2,3))").unwrap();
+        wb.run_line("p = PenStroke((4,5),(6,7))").unwrap();
+        let check = |wb: &Workbench, pinned| {
+            let c = wb.construction();
+            let id = c.id("p").unwrap();
+            assert_eq!(c.stroke_is_pinned(id), pinned);
+            let source = c.attached_stroke_source(id).unwrap_or(id);
+            assert_eq!(
+                c.stroke(source).unwrap().defined_points().next().unwrap().x,
+                4.
+            );
+        };
+        check(&wb, false);
+        wb.edit_property(&["p".into()], Field::Absolute, "true", None)
+            .unwrap();
+        check(&wb, true);
+        assert!(wb.undo());
+        check(&wb, false);
+        assert!(wb.redo());
+        check(&wb, true);
+    }
+
+    #[test]
+    fn svg_widget_anchors_override_offsets_and_follow_the_export_view() {
+        let mut wb =
+            Workbench::from_script("b = Button(\"Go\")\nn = 1\nfield = $inputBox(n, _)").unwrap();
+        wb.set_scripts_allowed(true);
+        let view = View {
+            xmin: 0.,
+            xmax: 10.,
+            ymin: 0.,
+            ymax: 10.,
+        };
+        let t = ViewTransform::new(view, 500., 500.);
+        wb.set_view(t);
+        wb.edit_property(&["b".into()], Field::Absolute, "false", Some(&t))
+            .unwrap();
+        wb.run_command("SetCoords(b, 2, 3)").unwrap();
+        for flag in ["false", "true"] {
+            wb.edit_property(&["field".into()], Field::Absolute, flag, Some(&t))
+                .unwrap();
+        }
+        wb.run_command("SetCoords(field, 48, 64)").unwrap();
+        let verify = |wb: &Workbench| {
+            let c = wb.construction();
+            for (width, x) in [(500, 100.), (700, 200.)] {
+                let svg = geo_kernel::svg::render_visible_with_label_offsets(
+                    c,
+                    view,
+                    width,
+                    500,
+                    |_| true,
+                    |_| Some((17., 18.)),
+                );
+                assert!(
+                    svg.contains(&format!(r#"<rect x="{x:.2}" y="350.00""#)),
+                    "{svg}"
+                );
+                assert!(
+                    svg.contains(r#"<text x="48.00" y="84.00">field</text>"#),
+                    "{svg}"
+                );
+            }
+        };
+        verify(&wb);
+        let mut reopened = Workbench::default();
+        reopened
+            .load_bytes(&wb.export_ggb(None).unwrap(), "widgets.ggb")
+            .unwrap();
+        verify(&reopened);
     }
 
     #[test]

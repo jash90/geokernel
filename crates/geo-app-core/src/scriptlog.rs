@@ -2368,19 +2368,33 @@ impl Log {
     ) -> Option<Log> {
         let mut next = self.clone();
         next.ops = self.ops.prefix(0);
-        for &op in &self.ops.items() {
+        let ops = self.ops.items();
+        let mut replacements = std::collections::BTreeMap::new();
+        // Like define_entry, take the last definition of each label.
+        for (index, &op) in ops.iter().enumerate().rev() {
             if let Op::Define(entry) = op {
-                if let [label] = entry.labels.as_slice() {
+                for label in &entry.labels {
                     if let Some(line) = lines.remove(label) {
-                        next.ops.push(Op::Define(Entry {
-                            labels: entry.labels.clone(),
-                            line: mark_inline_arguments(line),
-                        }));
-                        continue;
+                        if entry.labels.len() != 1 {
+                            return None;
+                        }
+                        replacements.insert(
+                            index,
+                            Op::Define(Entry {
+                                labels: entry.labels.clone(),
+                                line: mark_inline_arguments(line),
+                            }),
+                        );
                     }
                 }
             }
-            next.ops.push(op.clone());
+            if lines.is_empty() {
+                break;
+            }
+        }
+        for (index, op) in ops.into_iter().enumerate() {
+            next.ops
+                .push(replacements.remove(&index).unwrap_or_else(|| op.clone()));
         }
         lines.is_empty().then_some(next)
     }
