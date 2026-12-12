@@ -983,7 +983,12 @@ fn a_function_that_reads_a_record_prints_it_expanded() {
             ("t13", "If(0 ≤ x ≤ 3, 3x² - 3)"),
             ("t14", r"3 \; \left(x + 1 \right)^{2} - 3"),
             ("t15", "2g(x)"),
-            ("t16", r"If\left(0 \leq x \leq 3, 3 \; x^{2} - 3 \right)"),
+            // Unlike plain Text (t13), LaTeX renders the interval after the
+            // branch (GeoFunction.conditionalLaTeX, both source forms).
+            (
+                "t16",
+                r"3 \; x^{2} - 3, \;\;\;\; \left(0 \leq x \leq 3 \right)",
+            ),
         ];
         for (label, expected) in expect {
             assert_eq!(text(&c, label), expected, "{source}: {label}");

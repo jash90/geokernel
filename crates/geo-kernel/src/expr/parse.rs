@@ -1205,34 +1205,7 @@ impl Parser<'_> {
                 self.lits[id as usize] = Lit::Text(text.into());
                 Ok(id)
             }
-            Tok::Num(v) => {
-                let degree = self.peek() == Some(&Tok::Degree);
-                if let Some((minutes, seconds)) = self.angle_subdivisions(v, degree) {
-                    let degrees = if degree { v } else { 0.0 };
-                    let radians = (degrees + (minutes + seconds / 60.0) / 60.0) * PI / 180.0;
-                    let end = self.toks[self.pos - 1].end;
-                    return Ok(self.angle_literal(radians, self.src[token.start..end].into()));
-                }
-                // `MySpecialDouble.toDecimal`: the literal as written
-                let text = &self.src[token.start..token.end];
-                let dec = Dec::parse(text);
-                // `50%` is a literal (`Parser.parseDouble`)
-                let (v, dec, spelling) = if self.eat(&Tok::Percent) {
-                    let hundredth = Dec::parse("0.01");
-                    let dec = dec.zip(hundredth).and_then(|(d, h)| d.mul(&h));
-                    (v * 0.01, dec, format!("{text}%").into())
-                } else {
-                    (v, dec, text.into())
-                };
-                let n = self.push_special(v, dec, Some(spelling));
-                self.bare[n as usize] = true;
-                if self.eat(&Tok::Degree) {
-                    // `30°` is `30 * °` (`Parser.myDouble`)
-                    let d = self.push(Node::Degree);
-                    return Ok(self.push(Node::Bin(Bin::Mul, n, d)));
-                }
-                Ok(n)
-            }
+            Tok::Num(v) => Ok(self.numeric_literal(v, token.start, token.end)),
             Tok::Degree => Ok(self.push(Node::Degree)),
             Tok::Gradian => Ok(self.angle_literal(PI / 200.0, "ᵍ".into())),
             // `<IMAGINARY>`: the keyboard's imaginary unit
@@ -1289,6 +1262,35 @@ impl Parser<'_> {
                 &self.src[token.start..token.end]
             )),
         }
+    }
+
+    fn numeric_literal(&mut self, v: f64, start: usize, end: usize) -> u32 {
+        let degree = self.peek() == Some(&Tok::Degree);
+        if let Some((minutes, seconds)) = self.angle_subdivisions(v, degree) {
+            let degrees = if degree { v } else { 0.0 };
+            let radians = (degrees + (minutes + seconds / 60.0) / 60.0) * PI / 180.0;
+            let end = self.toks[self.pos - 1].end;
+            return self.angle_literal(radians, self.src[start..end].into());
+        }
+        // `MySpecialDouble.toDecimal`: the literal as written
+        let text = &self.src[start..end];
+        let dec = Dec::parse(text);
+        // `50%` is a literal (`Parser.parseDouble`)
+        let (v, dec, spelling) = if self.eat(&Tok::Percent) {
+            let hundredth = Dec::parse("0.01");
+            let dec = dec.zip(hundredth).and_then(|(d, h)| d.mul(&h));
+            (v * 0.01, dec, format!("{text}%").into())
+        } else {
+            (v, dec, text.into())
+        };
+        let n = self.push_special(v, dec, Some(spelling));
+        self.bare[n as usize] = true;
+        if self.eat(&Tok::Degree) {
+            // `30°` is `30 * °` (`Parser.myDouble`)
+            let d = self.push(Node::Degree);
+            return self.push(Node::Bin(Bin::Mul, n, d));
+        }
+        n
     }
 
     fn angle_literal(&mut self, radians: f64, text: Arc<str>) -> u32 {
@@ -1652,6 +1654,8 @@ impl Parser<'_> {
         self.push(Node::Apply2(id, x, y))
     }
 
+    // Keep unrelated branches out of the recursive frame. Each nested
+    // call retains the parser up to this point while parsing its arguments.
     /// A name: a constant, the variable `x`, an object, a built-in function
     /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     fn name(&mut self, text: &str, call: bool) -> Result<u32, String> {
@@ -1675,30 +1679,7 @@ impl Parser<'_> {
         }
         // the variable of a `Sequence` hides an object of the same name
         if let Some(depth) = self.locals.iter().rposition(|(name, _)| name == text) {
-            let local = self.push(Node::Local(depth as u32, self.locals[depth].1));
-            if !call {
-                return Ok(local);
-            }
-            if self.locals[depth].1 != Elem::List || matches!(text, "x" | "y") {
-                // `x(A)` and `y(A)`: the coordinate of a point or a line,
-                // and the product with anything else (`replaceXYZnodes`)
-                let arg = self.element()?;
-                if matches!(text, "x" | "y") && self.is_coordinate_operand(arg) {
-                    let coordinate = if text == "x" { Un::X } else { Un::Y };
-                    return Ok(self.push(Node::Un(coordinate, arg)));
-                }
-                return Ok(self.push(Node::Bin(Bin::Mul, local, arg)));
-            }
-            let args = self.arguments()?;
-            // `f(a)`: the function the variable holds when it is one, the
-            // product with the arguments otherwise (`MULTIPLY_OR_FUNCTION`)
-            let first = self.nodes.len() as u32;
-            self.push(Node::Item(local));
-            for arg in args {
-                self.push(Node::Item(arg));
-            }
-            let len = self.nodes.len() as u32 - first;
-            return Ok(self.push(Node::Call(CallOp::LocalApply, first, len)));
+            return self.local_name(text, call, depth);
         }
         if self.parameter == Some(text) {
             self.uses_var = true;
@@ -1760,40 +1741,7 @@ impl Parser<'_> {
             _ => None,
         };
         if let (Some(op), true) = (coordinate, call) {
-            let args = self.arguments()?;
-            return match args[..] {
-                [a] => {
-                    // `replaceXYZnodes` of an equation: `x(y)` applied to
-                    // something that is not a point or a vector is the
-                    // product `x·y`, so `y = x(x+1)` is the parabola
-                    // y = x² + x and `x(y) = 1` the hyperbola xy = 1
-                    // `FunctionNVar.fixStructure` does the same for `x(x+1)`
-                    // in a function of `x`
-                    let multiplies = op != Un::Z
-                        && !self.is_coordinate_operand(a)
-                        && (self.equation && (op == Un::X || free("y"))
-                            || op == Un::X && self.uses_var && !self.only_parameter);
-                    if multiplies {
-                        let var = match op {
-                            Un::Y => {
-                                self.uses_y = true;
-                                self.push(Node::VarY)
-                            }
-                            _ => {
-                                self.uses_var = true;
-                                self.push(Node::Var)
-                            }
-                        };
-                        let product = self.push(Node::Bin(Bin::Mul, var, a));
-                        self.coordinate_products.push(product);
-                        Ok(product)
-                    } else {
-                        // `x(A)`: never an object, `x` and `y` are not labels
-                        Ok(self.push(Node::Un(op, a)))
-                    }
-                }
-                _ => Err(format!("`{text}` takes one argument")),
-            };
+            return self.coordinate_call(text, op);
         }
         if text.starts_with("log_{") && self.lookup(text).is_none() {
             if let Some((base, rhs)) = text.strip_prefix("log_{").and_then(|s| s.split_once('}')) {
@@ -1811,86 +1759,7 @@ impl Parser<'_> {
             }
         }
         if let Some(id) = self.lookup(text) {
-            if self.equation && matches!(self.c.def(id), crate::Def::XAxis | crate::Def::YAxis) {
-                return Err("a line cannot be used in an expression".into());
-            }
-            self.read(id, true);
-            if self.c.kind(id) == Kind::FunctionNVar {
-                if !call {
-                    if self.function_operand() {
-                        return Ok(self.nvar_at_variables(id));
-                    }
-                    return Ok(self.push(Node::FunctionObject(id)));
-                }
-                return match self.arguments()?[..] {
-                    [a, b] => Ok(self.push(Node::Apply2(id, a, b))),
-                    // `f(A)`: the function at the coordinates of a point
-                    // (`FunctionNVar.evaluate` of a `VectorValue`)
-                    [a] if self.is_point_or_vector(a) => {
-                        let x = self.push(Node::Un(Un::X, a));
-                        let y = self.push(Node::Un(Un::Y, a));
-                        Ok(self.push(Node::Apply2(id, x, y)))
-                    }
-                    _ => Err(format!("the function `{text}` takes two arguments")),
-                };
-            }
-            if !call && self.c.kind(id) == Kind::Function {
-                if self.function_operand() {
-                    return Ok(self.function_at_variable(id));
-                }
-                return Ok(self.push(Node::FunctionObject(id)));
-            }
-            // `FunctionParser.makeFunctionNode`: a function of one variable
-            // takes its first argument, whatever else follows (`f(3, 4)` is
-            // `f(3)`); no argument is no call
-            if call && matches!(self.c.kind(id), Kind::Function | Kind::Line) {
-                return match self.arguments()?[..] {
-                    [a, ..] => Ok(self.push(Node::Apply(id, a))),
-                    [] => Err(format!("the function `{text}` takes one argument")),
-                };
-            }
-            // `c(t)` of a curve (`VEC_FUNCTION`): `evaluateCurve` of a number
-            if call && !self.equation && self.c.kind(id) == Kind::Curve {
-                return match self.arguments()?[..] {
-                    [a] => Ok(self.push(Node::Apply(id, a))),
-                    _ => Err(format!("the curve `{text}` takes one parameter")),
-                };
-            }
-            let obj = self.push(Node::Obj(id));
-            if !call {
-                return Ok(obj);
-            }
-            if self.c.kind(id) == Kind::List {
-                // `l(n)`: an element (`ELEMENT_OF`); `l(i, j, ...)` picks
-                // from the element of each index in turn
-                // (`ExpressionNodeEvaluator.handleElementOf`)
-                let indexes = self.arguments()?;
-                if indexes.is_empty() {
-                    return Err(format!("`{text}(...)` takes an index"));
-                }
-                // a list of geometric objects: a copy of the element, as
-                // `Element(list, n)` makes it
-                let objects = self.c.elements(id).and_then(|l| l.get(0)).is_some_and(|e| {
-                    matches!(e, super::Element::Value(kind, _)
-                        if matches!(kind, Kind::Circle | Kind::Conic | Kind::Segment
-                            | Kind::Line | Kind::Ray | Kind::Function))
-                });
-                if let ([index], true) = (indexes.as_slice(), objects) {
-                    return self.element_command(obj as usize, obj, *index, true);
-                }
-                if let Some(node) = super::element_of::parse(self, obj, &indexes) {
-                    return Ok(node);
-                }
-                let mut node = obj;
-                for n in indexes {
-                    node = self.push(Node::ListOp(ListOp::Index, node, n));
-                }
-                return Ok(node);
-            }
-            // `a(b)` with a number `a` is the product `a·b`, one element
-            // (`MULTIPLY_OR_FUNCTION`): `a(b)/c` is `(a·b)/c`.
-            let arg = self.element()?;
-            return Ok(self.push(Node::Bin(Bin::Mul, obj, arg)));
+            return self.object_name(text, call, id);
         }
         if call {
             if let Some(node) = self.spreadsheet_command(text)? {
@@ -1939,6 +1808,158 @@ impl Parser<'_> {
         if call {
             return self.command();
         }
+        self.unresolved_name(text)
+    }
+
+    fn local_name(&mut self, text: &str, call: bool, depth: usize) -> Result<u32, String> {
+        let local = self.push(Node::Local(depth as u32, self.locals[depth].1));
+        if !call {
+            return Ok(local);
+        }
+        if self.locals[depth].1 != Elem::List || matches!(text, "x" | "y") {
+            // `x(A)` and `y(A)`: the coordinate of a point or a line,
+            // and the product with anything else (`replaceXYZnodes`)
+            let arg = self.element()?;
+            if matches!(text, "x" | "y") && self.is_coordinate_operand(arg) {
+                let coordinate = if text == "x" { Un::X } else { Un::Y };
+                return Ok(self.push(Node::Un(coordinate, arg)));
+            }
+            return Ok(self.push(Node::Bin(Bin::Mul, local, arg)));
+        }
+        let args = self.arguments()?;
+        // `f(a)`: the function the variable holds when it is one, the
+        // product with the arguments otherwise (`MULTIPLY_OR_FUNCTION`)
+        let first = self.nodes.len() as u32;
+        self.push(Node::Item(local));
+        for arg in args {
+            self.push(Node::Item(arg));
+        }
+        let len = self.nodes.len() as u32 - first;
+        Ok(self.push(Node::Call(CallOp::LocalApply, first, len)))
+    }
+
+    fn coordinate_call(&mut self, text: &str, op: Un) -> Result<u32, String> {
+        let args = self.arguments()?;
+        match args[..] {
+            [a] => {
+                // `replaceXYZnodes` of an equation: `x(y)` applied to
+                // something that is not a point or a vector is the
+                // product `x·y`, so `y = x(x+1)` is the parabola
+                // y = x² + x and `x(y) = 1` the hyperbola xy = 1
+                // `FunctionNVar.fixStructure` does the same for `x(x+1)`
+                // in a function of `x`
+                let multiplies = op != Un::Z
+                    && !self.is_coordinate_operand(a)
+                    && (self.equation && (op == Un::X || self.c.id("y").is_none())
+                        || op == Un::X && self.uses_var && !self.only_parameter);
+                if multiplies {
+                    let var = match op {
+                        Un::Y => {
+                            self.uses_y = true;
+                            self.push(Node::VarY)
+                        }
+                        _ => {
+                            self.uses_var = true;
+                            self.push(Node::Var)
+                        }
+                    };
+                    let product = self.push(Node::Bin(Bin::Mul, var, a));
+                    self.coordinate_products.push(product);
+                    Ok(product)
+                } else {
+                    // `x(A)`: never an object, `x` and `y` are not labels
+                    Ok(self.push(Node::Un(op, a)))
+                }
+            }
+            _ => Err(format!("`{text}` takes one argument")),
+        }
+    }
+
+    fn object_name(&mut self, text: &str, call: bool, id: Id) -> Result<u32, String> {
+        if self.equation && matches!(self.c.def(id), crate::Def::XAxis | crate::Def::YAxis) {
+            return Err("a line cannot be used in an expression".into());
+        }
+        self.read(id, true);
+        if self.c.kind(id) == Kind::FunctionNVar {
+            if !call {
+                if self.function_operand() {
+                    return Ok(self.nvar_at_variables(id));
+                }
+                return Ok(self.push(Node::FunctionObject(id)));
+            }
+            return match self.arguments()?[..] {
+                [a, b] => Ok(self.push(Node::Apply2(id, a, b))),
+                // `f(A)`: the function at the coordinates of a point
+                // (`FunctionNVar.evaluate` of a `VectorValue`)
+                [a] if self.is_point_or_vector(a) => {
+                    let x = self.push(Node::Un(Un::X, a));
+                    let y = self.push(Node::Un(Un::Y, a));
+                    Ok(self.push(Node::Apply2(id, x, y)))
+                }
+                _ => Err(format!("the function `{text}` takes two arguments")),
+            };
+        }
+        if !call && self.c.kind(id) == Kind::Function {
+            if self.function_operand() {
+                return Ok(self.function_at_variable(id));
+            }
+            return Ok(self.push(Node::FunctionObject(id)));
+        }
+        // `FunctionParser.makeFunctionNode`: a function of one variable
+        // takes its first argument, whatever else follows (`f(3, 4)` is
+        // `f(3)`); no argument is no call
+        if call && matches!(self.c.kind(id), Kind::Function | Kind::Line) {
+            return match self.arguments()?[..] {
+                [a, ..] => Ok(self.push(Node::Apply(id, a))),
+                [] => Err(format!("the function `{text}` takes one argument")),
+            };
+        }
+        // `c(t)` of a curve (`VEC_FUNCTION`): `evaluateCurve` of a number
+        if call && !self.equation && self.c.kind(id) == Kind::Curve {
+            return match self.arguments()?[..] {
+                [a] => Ok(self.push(Node::Apply(id, a))),
+                _ => Err(format!("the curve `{text}` takes one parameter")),
+            };
+        }
+        let obj = self.push(Node::Obj(id));
+        if !call {
+            return Ok(obj);
+        }
+        if self.c.kind(id) == Kind::List {
+            // `l(n)`: an element (`ELEMENT_OF`); `l(i, j, ...)` picks
+            // from the element of each index in turn
+            // (`ExpressionNodeEvaluator.handleElementOf`)
+            let indexes = self.arguments()?;
+            if indexes.is_empty() {
+                return Err(format!("`{text}(...)` takes an index"));
+            }
+            // a list of geometric objects: a copy of the element, as
+            // `Element(list, n)` makes it
+            let objects = self.c.elements(id).and_then(|l| l.get(0)).is_some_and(|e| {
+                matches!(e, super::Element::Value(kind, _)
+                        if matches!(kind, Kind::Circle | Kind::Conic | Kind::Segment
+                            | Kind::Line | Kind::Ray | Kind::Function))
+            });
+            if let ([index], true) = (indexes.as_slice(), objects) {
+                return self.element_command(obj as usize, obj, *index, true);
+            }
+            if let Some(node) = super::element_of::parse(self, obj, &indexes) {
+                return Ok(node);
+            }
+            let mut node = obj;
+            for n in indexes {
+                node = self.push(Node::ListOp(ListOp::Index, node, n));
+            }
+            return Ok(node);
+        }
+        // `a(b)` with a number `a` is the product `a·b`, one element
+        // (`MULTIPLY_OR_FUNCTION`): `a(b)/c` is `(a·b)/c`.
+        let arg = self.element()?;
+        Ok(self.push(Node::Bin(Bin::Mul, obj, arg)))
+    }
+
+    fn unresolved_name(&mut self, text: &str) -> Result<u32, String> {
+        let free = |s: &str| self.c.id(s).is_none();
         if text.len() <= 64 && text.chars().all(char::is_alphanumeric) {
             if let Some(node) = self.compact_name(text)? {
                 return Ok(node);
