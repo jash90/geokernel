@@ -2202,27 +2202,58 @@ mod tests {
 
     #[test]
     fn applications_of_functions_with_failed_producers_are_cascades() {
+        // A missing function is parsed as an unknown command when applied.
+        // Use an intentionally unsupported producer so new commands cannot
+        // turn this negative control into a successful calculation.
+        let methods = load(
+            r#"{"id":"t/T.java:1","test":"m","call":"t","input":"f(x) = Zorglub(x)","template":"xml","context_complete":true,"outputs":[{"label":"f","class":"GeoFunction","string":"x"}]}
+{"id":"t/T.java:2","test":"m","call":"t","input":"f(2)","template":"xml","context_complete":true,"outputs":[{"label":"a","class":"GeoNumeric","string":"2"}]}"#,
+        )
+        .unwrap();
+        let mut steps = replay_method(&methods[0]);
+        let root = steps.next().unwrap();
+        assert!(root.blocks_later_steps(), "{root:?}");
+        let call = steps.next().unwrap();
+        assert_eq!(call.category, Some(Category::Cascade), "{call:?}");
+        assert!(call.disagreements[0].why.contains(&root.id));
+    }
+
+    #[test]
+    fn product_and_its_degree_are_compared_by_value() {
         let methods = load(include_str!("../../../golden/t-pairs/verified.jsonl")).unwrap();
-        let mut mismatches = Vec::new();
-        for (file, producer, consumer) in [("CommandsTest", 592, 594), ("CommandsTest", 4955, 4956)]
-        {
-            let producer = format!("commands/{file}.java:{producer}");
-            let consumer = format!("commands/{file}.java:{consumer}");
-            let method = methods
-                .iter()
-                .find(|m| m.steps.iter().any(|p| p.id == consumer))
-                .unwrap();
-            let steps: Vec<_> = replay_method(method).collect();
-            let root = steps.iter().find(|out| out.id == producer).unwrap();
-            assert!(root.blocks_later_steps(), "{root:?}");
-            let out = steps.into_iter().find(|out| out.id == consumer).unwrap();
-            if out.category != Some(Category::Cascade)
-                || !out.disagreements[0].why.contains(&producer)
-            {
-                mismatches.push((producer, out));
-            }
+        let product = methods
+            .iter()
+            .find(|m| {
+                m.steps
+                    .iter()
+                    .any(|p| p.id == "commands/CommandsTest.java:4955")
+            })
+            .unwrap();
+        let mut steps = replay_method(product);
+        for id in [
+            "commands/CommandsTest.java:4955",
+            "commands/CommandsTest.java:4956",
+        ] {
+            let step = steps.find(|s| s.id == id).unwrap();
+            assert_eq!(step.pass, Some(PassKind::ComparedValue), "{step:?}");
         }
-        assert!(mismatches.is_empty(), "{mismatches:?}");
+    }
+
+    #[test]
+    fn a_missing_combined_line_is_attributed_to_its_producer() {
+        let methods = load(include_str!("../../../golden/t-pairs/verified.jsonl")).unwrap();
+        let producer = "commands/CommandsTest.java:592";
+        let consumer = "commands/CommandsTest.java:594";
+        let method = methods
+            .iter()
+            .find(|m| m.steps.iter().any(|p| p.id == consumer))
+            .unwrap();
+        let mut steps = replay_method(method);
+        let root = steps.find(|s| s.id == producer).unwrap();
+        assert!(root.blocks_later_steps(), "{root:?}");
+        let out = steps.find(|s| s.id == consumer).unwrap();
+        assert_eq!(out.category, Some(Category::Cascade), "{out:?}");
+        assert!(out.disagreements[0].why.contains(producer));
     }
 
     #[test]
