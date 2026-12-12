@@ -429,6 +429,13 @@ fn builtin_lines() -> Vec<String> {
 
 #[test]
 fn the_corpus_is_valid() {
+    // The mutation job builds with the feature but runs without the library.
+    // A configured library that failed to load is not the kernel-only mode.
+    #[cfg(feature = "giac")]
+    let kernel_only = geo_giac::backend() == geo_giac::Backend::KernelOnly;
+    #[cfg(not(feature = "giac"))]
+    let kernel_only = true;
+
     // Case scripts are valid scripts: they must load unchanged.
     let scripts = case_scripts();
     if scripts.is_empty() {
@@ -444,12 +451,8 @@ fn the_corpus_is_valid() {
                 continue;
             }
             // `SolveODE`'s arbitrary constant `c_{1}` is an object only the
-            // CAS creates (`ArbitraryConstantRegistry`); the build with Giac
-            // makes it.
-            if !cfg!(feature = "giac")
-                && message.contains("unknown object `c_")
-                && src.contains("SolveODE(")
-            {
+            // active CAS creates (`ArbitraryConstantRegistry`).
+            if kernel_only && message.contains("unknown object `c_") && src.contains("SolveODE(") {
                 continue;
             }
             panic!("case script {i} does not load: {e}\n{src}");
