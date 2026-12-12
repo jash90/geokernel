@@ -1264,14 +1264,32 @@ fn polyline_hit(
         }
         work.left -= probes;
         count = allowance - probes;
+        let distance = |i| read(i).map_or(f64::INFINITY, |(x, y)| (x - p.0).hypot(y - p.1));
         let mut nearest = 0;
         let mut best = f64::INFINITY;
         for k in 0..probes {
             let i = k * (len - 1) / (probes - 1);
-            if let Some((x, y)) = read(i) {
-                let distance = (x - p.0).abs().max((y - p.1).abs());
-                if distance < best {
-                    best = distance;
+            let d = distance(i);
+            if d < best {
+                best = d;
+                nearest = i;
+            }
+        }
+        // On very long runs the final window can fit between two probes.
+        // Halve their spacing around the best vertex until the windows
+        // overlap. Each refinement replaces two reads from the final scan.
+        let mut spacing = (len - 1).div_ceil(probes - 1);
+        while spacing >= count - 1 && count >= 4 {
+            spacing = spacing.div_ceil(2);
+            work.left -= 2;
+            count -= 2;
+            for i in [
+                nearest.saturating_sub(spacing),
+                (nearest + spacing).min(len - 1),
+            ] {
+                let d = distance(i);
+                if d < best {
+                    best = d;
                     nearest = i;
                 }
             }
@@ -1717,6 +1735,24 @@ mod tests {
         geo_kernel::script::exec(&mut c, "n = 2").unwrap();
         check(&c, 2.0);
         assert!(hit(&c, id, &t, t.world_to_screen(0.5, 0.0), 3., &mouse()).is_none());
+    }
+
+    #[test]
+    fn long_straight_runs_are_pickable_halfway_between_coarse_probes() {
+        for len in [65_537, 1_000_000] {
+            for k in [0, 1, 31, 62, 63] {
+                let x = (k as f64 + 0.5) * (len - 1) as f64 / 64.0;
+                let reads = std::cell::Cell::new(0);
+                let mut work = ShapeWork::new();
+                let at = |i| {
+                    reads.set(reads.get() + 1);
+                    Some((i as f64, 0.))
+                };
+                assert!(polyline_hit(len, at, (x, 0.), 0.01, &mut work), "{len} {k}");
+                assert!(reads.get() <= SHAPE_HIT_WORK / 4);
+                assert_eq!(SHAPE_HIT_WORK - work.left, reads.get() + 1);
+            }
+        }
     }
 
     #[test]
