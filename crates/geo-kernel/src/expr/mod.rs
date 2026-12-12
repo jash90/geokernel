@@ -4135,6 +4135,9 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
 /// Work allowed for one [`independent_number`].
 const MAX_INDEPENDENT_WORK: u64 = 2048;
 
+mod point_increment;
+use point_increment::point_list_increment;
+
 /// The form of a validated point increment and the lists it requires.
 pub enum PointIncrement {
     Scalar,
@@ -4202,49 +4205,6 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
     }
     point_list_increment(c, &parsed)?;
     presentation_value(c, &Entry::new(c, parsed, false))
-}
-
-fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<PointIncrement> {
-    let numeric = |arg: u32| matches!(parsed.tys[arg as usize], Ty::Num(_));
-    let mut length = None;
-    for (i, node) in parsed.nodes.iter().enumerate() {
-        match *node {
-            Node::ListOp(op @ (ListOp::Length | ListOp::Sum), arg, NONE) => {
-                match (op, parsed.tys[arg as usize]) {
-                    (ListOp::Length, Ty::List(_)) => {
-                        if i == parsed.root as usize {
-                            if let Node::Obj(id) = parsed.nodes[arg as usize] {
-                                length = Some(id);
-                            }
-                        }
-                    }
-                    (ListOp::Sum, Ty::List(Elem::Num | Elem::Empty)) => {}
-                    _ => return None,
-                }
-            }
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Obj(_) => {
-            }
-            Node::List(..)
-            | Node::Item(..)
-            | Node::ItemObject(..)
-            | Node::Seq(..)
-            | Node::Range(..)
-            | Node::Local(..) => {}
-            Node::Un(_, arg) if numeric(arg) => {}
-            Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}
-            _ => return None,
-        }
-    }
-    if let Some(id) = length {
-        return Some(PointIncrement::ListLength(id));
-    }
-    let inputs = parsed
-        .inputs
-        .iter()
-        .copied()
-        .filter(|&id| c.kind(id) == Kind::List)
-        .collect();
-    Some(PointIncrement::ListExpression(inputs))
 }
 
 fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {

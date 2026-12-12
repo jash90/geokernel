@@ -1701,7 +1701,7 @@ fn kind_properties(kind: &str) -> Vec<&'static str> {
 const PROPERTY_LIMITS: &[(&str, &str)] = &[
     (
         "Point",
-        "vertical increments support scalar arithmetic with named list lengths as operands and standalone sums of one named list that the kernel types as numeric or empty",
+        "vertical increments support bounded arithmetic with conditions and numeric list statistics but exclude weighted list pairs and user-defined list functions",
     ),
     ("Button", "SVG and built-in icons are omitted because the asset store accepts archived rasters"),
     ("InputBox", "SVG and built-in icons are omitted because the asset store accepts archived rasters"),
