@@ -1615,6 +1615,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
         id: Id,
         label: &'a str,
         caption: egui::RichText,
+        picture: Option<std::sync::Arc<geo_kernel::kernel::image::RasterAsset>>,
+        font: egui::FontId,
+        italic: bool,
         formula: Option<std::sync::Arc<crate::latex::Formula>>,
         rect: [f32; 4],
         fill: Option<egui::Color32>,
@@ -1636,7 +1639,11 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             // caption in the object's colour.
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
             let rect = look.screen_rect(c, id, t).map(|v| v as f32);
-            let text = c.button_caption(id);
+            let text = look.button_caption(c, id);
+            let picture = match geo_app_core::fill::image(c, palette.imported_style(id), id) {
+                Some(geo_app_core::fill::FillImage::Raster(asset)) => Some(asset),
+                _ => None,
+            };
             let color = palette.color(id).egui();
             let font = |size| theme::canvas_font(size, look.serif, look.bold);
             let source = geo_kernel::kernel::control::latex_caption(text);
@@ -1667,7 +1674,11 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
                 }
             });
             let formula = formula_at(size);
-            let caption = if formula.is_some() { "" } else { text };
+            let caption = if formula.is_some() || picture.is_some() {
+                ""
+            } else {
+                text
+            };
             let mut caption = egui::RichText::new(caption).font(font(size)).color(color);
             if look.italic {
                 caption = caption.italics();
@@ -1678,6 +1689,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             buttons.push(Button {
                 id,
                 label: text,
+                picture,
+                font: font(size),
+                italic: look.italic,
                 caption,
                 formula,
                 rect,
@@ -1693,6 +1707,9 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
     for Button {
         id,
         label,
+        picture,
+        font,
+        italic,
         caption,
         formula,
         rect: [x, y, width, height],
@@ -1700,8 +1717,8 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
         color,
     } in buttons
     {
-        let rect = Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height));
-        let rect = rect.intersect(canvas);
+        let bounds = Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height));
+        let rect = bounds.intersect(canvas);
         let mut builder = egui::UiBuilder::new()
             .id_salt(("construction button", id))
             .max_rect(rect)
@@ -1718,12 +1735,37 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
             button = button.fill(fill);
         }
         let response = button_ui.add(button);
-        if let Some(formula) = formula {
-            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, active, label));
+        if picture.is_some() || formula.is_some() {
+            // An icon-only button still has an accessible name.
+            let name = if label.is_empty() {
+                app.wb.construction().button_caption(id)
+            } else {
+                label
+            };
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, active, name));
             let painter = button_ui
                 .painter()
-                .with_clip_rect(response.rect.intersect(canvas));
-            formula.paint(&painter, response.rect.center() - formula.size / 2.0, color);
+                .with_clip_rect(rect.intersect(button_ui.clip_rect()));
+            let center = if let Some(asset) = picture {
+                let text_height = formula.as_ref().map_or_else(
+                    || if label.is_empty() { 0.0 } else { font.size },
+                    |f| f.size.y,
+                );
+                draw::paint_button_picture(&painter, bounds, &asset, text_height)
+            } else {
+                response.rect.center()
+            };
+            if let Some(formula) = formula {
+                formula.paint(&painter, center - formula.size / 2.0, color);
+            } else if !label.is_empty() {
+                let mut format = egui::text::TextFormat::simple(font, color);
+                format.italics = italic;
+                let galley = painter.layout_job(egui::text::LayoutJob::single_section(
+                    label.to_owned(),
+                    format,
+                ));
+                painter.galley(center - galley.size() / 2.0, galley, color);
+            }
         }
         // without its script a button is an object like the others
         if active {

@@ -754,3 +754,104 @@ fn replacing_a_picture_fill_reuses_the_existing_asset_across_edits() {
         assert_eq!(value(&restored, label, FillType), "9");
     }
 }
+
+#[test]
+fn a_button_shares_a_picture_with_a_circle_through_undo_and_both_file_formats() {
+    const PNG: &[u8] =
+        include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    let mut w = Workbench::from_script(
+        "A = (0,0)\nk = Circle(A,1)\nrun = Button(\"Apply\")\nn = 3\nbox1 = $inputBox(n, _)",
+    )
+    .unwrap();
+    let targets = ["k".to_string(), "run".to_string()];
+    assert_eq!(shown(&w, "run"), [FillType]);
+    assert!(!fields(&w, "run").contains(&FillOpacity));
+    assert_eq!(value(&w, "run", FillType), "9");
+    assert!(shown(&w, "box1").is_empty());
+    let before = w.snapshot_text();
+    assert_eq!(
+        w.edit_property(&targets, FillType, "1", None),
+        Err(EditError::InvalidValue)
+    );
+    assert_eq!(w.snapshot_text(), before);
+    let depth = w.undo_depth().0;
+    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    assert_eq!(w.undo_depth().0, depth + 1);
+    assert_eq!(w.construction().image_asset_count(), 1);
+    assert!(w.undo());
+    assert_eq!(w.snapshot_text(), before);
+    assert!(w.redo());
+
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&native.export_ggb(None).unwrap(), "button")
+        .unwrap();
+    let mut reopened = Workbench::default();
+    assert!(reopened
+        .restore_text(&archive.snapshot_text())
+        .unwrap()
+        .is_empty());
+    for doc in [&w, &native, &archive, &reopened] {
+        for label in &targets {
+            let picture =
+                crate::fill::image(doc.construction(), doc.saved_style(label), id(doc, label));
+            let Some(crate::fill::FillImage::Raster(asset)) = picture else {
+                panic!("missing image for {label}")
+            };
+            assert_eq!(asset.bytes(), PNG);
+        }
+    }
+}
+
+#[test]
+fn a_file_only_button_icon_sizes_the_hit_box_after_a_snapshot() {
+    use geo_import::export::{self, Definition, ObjectStyle, Presentation};
+    use geo_kernel::kernel::image::{encode_png, RasterAsset};
+    let line = r#"btn = Button("Run")"#;
+    let w = Workbench::from_script(line).unwrap();
+    let png = encode_png(96, 48, &[140; 96 * 48 * 3]).unwrap();
+    for visible in [true, false] {
+        let style = ObjectStyle {
+            show_label: Some(visible),
+            widget_icon: Some((
+                geo_kernel::Kind::Button,
+                RasterAsset::decode(png.clone()).unwrap().into(),
+            )),
+            ..Default::default()
+        };
+        let mut presentation = Presentation::default();
+        presentation.object_styles.insert("btn", &style);
+        let bytes = export::ggb(
+            w.construction(),
+            [Definition {
+                line,
+                outputs: &["btn".into()],
+            }],
+            &presentation,
+        )
+        .unwrap();
+        let mut loaded = Workbench::default();
+        loaded.load_bytes(&bytes, "button.ggb").unwrap();
+        let mut restored = Workbench::default();
+        restored.restore_text(&loaded.snapshot_text()).unwrap();
+        for doc in [&loaded, &restored] {
+            let c = doc.construction();
+            let id = c.id("btn").unwrap();
+            let look = crate::widget::Look::of(c, None, id);
+            assert_eq!(look.picture_size, Some([96, 48]));
+            assert_eq!(look.button_caption(c, id), if visible { "Run" } else { "" });
+            let [_, _, width, height] = look.button_rect(c, id);
+            assert_eq!(width, 116.);
+            assert_eq!(
+                height,
+                59. + if visible {
+                    look.button_font_size() + 4.
+                } else {
+                    0.
+                }
+            );
+        }
+    }
+}

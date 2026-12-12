@@ -707,7 +707,9 @@ impl Field {
             // patterns whose tile follows it, the distance for every
             // pattern, the symbol for symbols only, and inverse filling
             // where `isInverseFillable` allows it.
-            FillType => fillable,
+            // GeoButton has a fixed IMAGE type. Its filling panel shows
+            // only the picture chooser. ColorObjectModel hides opacity.
+            FillType => fillable || kind == K::Button,
             FillInverse => fillable && crate::fill::is_inverse_fillable(c, id),
             HatchAngle => fillable && pattern.has_angle(),
             HatchDistance => fillable && pattern.is_hatch(),

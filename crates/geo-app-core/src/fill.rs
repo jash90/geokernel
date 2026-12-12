@@ -176,8 +176,18 @@ pub fn image(c: &Construction, saved: Option<&ObjectStyle>, id: Id) -> Option<Fi
             Some(FillImage::Internal(name.clone()))
         }
         Some(name) => c.image_asset(name).cloned().map(FillImage::Raster),
-        None => saved?.fill.as_ref()?.image.clone(),
+        None => saved_image(saved?, c.kind(id)),
     }
+}
+
+/// A button may carry only a file tag, without an object colour image.
+pub(crate) fn saved_image(style: &ObjectStyle, kind: Kind) -> Option<FillImage> {
+    if kind == Kind::Button {
+        if let Some((Kind::Button, asset)) = &style.widget_icon {
+            return Some(FillImage::Raster(asset.clone()));
+        }
+    }
+    style.fill.as_ref()?.image.clone()
 }
 
 /// The fill in effect for `id`, or `None` when it cannot be filled.
