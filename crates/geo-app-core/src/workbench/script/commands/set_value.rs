@@ -432,12 +432,7 @@ impl Workbench {
             let number = self.number_value(&value).unwrap_or(f64::NAN);
             super::super::copy_number(number)
         } else {
-            match value {
-                Arg::Unnamed(_) => self.with_temporary(value_source, |c, id, _| {
-                    super::super::frozen_list_item(c, &Arg::Object(id), 0)
-                })??,
-                _ => super::super::frozen_list_item(&self.construction, &value, 0)?,
-            }
+            self.freeze_copy_argument(value_source, &value, 0)?
         };
         let mut parts: Vec<String> = items
             .iter()

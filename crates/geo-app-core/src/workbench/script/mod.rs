@@ -1311,6 +1311,48 @@ impl Workbench {
         Ok(())
     }
 
+    /// Inline geometry in a literal list has no object id after argument
+    /// evaluation rolls back. Freeze each such member while its temporary
+    /// object still exists. Keep the whole-list parser for other expressions.
+    fn freeze_copy_argument(
+        &mut self,
+        source: &str,
+        value: &Arg,
+        depth: usize,
+    ) -> Result<String, String> {
+        if depth >= MAX_DEPTH {
+            return Err("the list to copy is too deeply nested".into());
+        }
+        match value {
+            Arg::Unnamed(_) => self.with_temporary(source, |c, id, _| {
+                frozen_list_item(c, &Arg::Object(id), depth)
+            })?,
+            Arg::List(items) if has_inline_geometry(value) => {
+                let sources = source
+                    .strip_prefix('{')
+                    .and_then(|s| s.strip_suffix('}'))
+                    .and_then(split_arguments)
+                    .filter(|sources| sources.len() == items.len())
+                    .ok_or("the list cannot be copied")?;
+                self.charge_items(items.len())?;
+                let mut out = String::from("{");
+                for (source, item) in sources.into_iter().zip(items) {
+                    if out.len() > 1 {
+                        out.push_str(", ");
+                    }
+                    let text = self.freeze_copy_argument(source, item, depth + 1)?;
+                    if out.len() + text.len() + 1 > MAX_SCRIPT_BYTES {
+                        return Err("the script is too long to run".into());
+                    }
+                    out.push_str(&text);
+                }
+                out.push('}');
+                Ok(out)
+            }
+            _ => frozen_list_item(&self.construction, value, depth),
+        }
+    }
+
     /// `CmdCopyFreeObject`: a free object with the value of `source`, under
     /// `label` or the next free label of its kind.
     pub(crate) fn copy_free_object(
@@ -1320,12 +1362,19 @@ impl Workbench {
     ) -> Result<(), String> {
         // `deepCopyGeo` of a polygon, also one given inline, is the number
         // of its area at the time of the copy (`spreadsheet-inputcopypolygon`).
-        let area = match self.object(source) {
-            Ok(id) if self.construction.kind(id) == Kind::Polygon => {
+        let area = match self.read(source) {
+            Ok(Arg::Object(id)) if self.construction.kind(id) == Kind::Polygon => {
                 Ok(polygon_area(&self.construction, id, 0))
             }
-            Ok(id) => Err(id),
-            Err(_) => {
+            Ok(Arg::Object(id)) => Err(id),
+            Ok(value @ Arg::List(_)) if has_inline_geometry(&value) => {
+                let rhs = self.freeze_copy_argument(source, &value, 0)?;
+                let label = label.map(str::to_owned).unwrap_or_else(|| {
+                    crate::labels::next_label(Kind::List, |l| self.construction.id(l).is_some())
+                });
+                return self.run_labeled_definition(format!("{label} = {rhs}"));
+            }
+            _ => {
                 let (line, function) = self.with_temporary(source, |c, id, _| {
                     let kind = if c.kind(id) == Kind::Polygon {
                         Kind::Number
@@ -1486,6 +1535,14 @@ impl Workbench {
             self.keep_function_copy_checkpoint();
         }
         Ok(())
+    }
+}
+
+fn has_inline_geometry(value: &Arg) -> bool {
+    match value {
+        Arg::Unnamed(Kind::PieChart | Kind::Arc | Kind::Sector | Kind::Locus) => true,
+        Arg::List(items) => items.iter().any(has_inline_geometry),
+        _ => false,
     }
 }
 

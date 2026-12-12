@@ -1835,6 +1835,55 @@ fn a_function_copy_checkpoints_a_deferred_update_script() {
 }
 
 #[test]
+fn inline_geometry_in_free_lists_survives_source_edits_and_reopening() {
+    use geo_kernel::expr::Element;
+
+    let mut wb =
+        Workbench::from_script("n = 2\nA = (1, 2)\nB = (3, 4)\nC = (0, 0)\nL = {}").unwrap();
+    let shapes = "{PieChart({n, 3}, A, n), CircularArc(C, A, B), ConvexHull({A, B, C})}";
+    wb.run_line(&format!("M = CopyFreeObject({shapes})"))
+        .unwrap();
+    wb.run_line(&format!("SetValue(L, 1, {shapes})")).unwrap();
+    wb.run_line("SetValue(n, 5)").unwrap();
+    wb.run_line("SetCoords(A, 3, 4)").unwrap();
+    assert_eq!(number(&wb, "n"), 5.0);
+    assert_eq!(
+        wb.construction().point(wb.construction().id("A").unwrap()),
+        Some((3.0, 4.0))
+    );
+
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+    let archive = saved_and_reopened(&wb);
+    for reopened in [&wb, &native, &archive] {
+        let c = reopened.construction();
+        let outer = c.elements(c.id("L").unwrap()).unwrap();
+        let Some(Element::List(nested)) = outer.get(0) else {
+            panic!("SetValue must append a complete list");
+        };
+        for list in [c.elements(c.id("M").unwrap()).unwrap(), nested] {
+            let pie = c
+                .chart(list.object(0).unwrap())
+                .unwrap()
+                .pie
+                .as_ref()
+                .unwrap();
+            assert_eq!(pie.center, (1.0, 2.0));
+            assert_eq!(pie.radius, 2.0);
+            assert_eq!(pie.fractions, [0.4, 0.6]);
+            let arc = list.part_at(c, 1).unwrap();
+            assert!((arc.value - 13.647464810554228).abs() < 1e-9);
+            assert_eq!(arc.arc_length(), 0.0);
+            let hull = c.locus(list.object(2).unwrap()).unwrap();
+            assert!(hull
+                .points
+                .iter()
+                .any(|point| (point.x, point.y) == (1.0, 2.0)));
+        }
+    }
+}
+
+#[test]
 fn frozen_script_copies_survive_native_and_ggb_reopening() {
     let mut wb = Workbench::from_script(
         "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\na = CircularArc(A, B, C)\nl = ConvexHull({A, B, C})\nL = {}",
