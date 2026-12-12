@@ -577,6 +577,8 @@ pub(crate) struct Saved {
     defs: Vec<(usize, Def)>,
     paths: Vec<(usize, PathState)>,
     closest_angles: BTreeMap<usize, f64>,
+    bisectors: Vec<(usize, Option<(f64, f64)>)>,
+    replay: bool,
     text_boxes: Vec<(usize, crate::kernel::text::TextBox)>,
     conics: Vec<(usize, crate::algo::conic_nd::ConicData)>,
     arcs: Vec<(usize, crate::algo::arc::ArcData)>,
@@ -595,6 +597,8 @@ impl Saved {
             defs: Vec::with_capacity(ids.len()),
             paths: Vec::new(),
             closest_angles: BTreeMap::new(),
+            bisectors: Vec::new(),
+            replay: c.last_update_requires_replay,
             text_boxes: Vec::new(),
             conics: Vec::new(),
             arcs: Vec::new(),
@@ -613,6 +617,10 @@ impl Saved {
             };
             s.values.push((i, value));
             s.defs.push((i, def));
+            if matches!(def, Def::Lines(super::LineDef::AngleBisectorLines { .. })) {
+                s.bisectors
+                    .push((i, c.hidden_bisector_normals.get(&i).copied()));
+            }
             if let Some(&angle) = c.closest_circle_parameters.get(&i) {
                 s.closest_angles.insert(i, angle);
             }
@@ -723,6 +731,14 @@ impl Saved {
         }
         Self::restore_values(c, &self.values, &self.closest_angles);
         c.text_boxes.extend(self.text_boxes.iter().copied());
+        c.last_update_requires_replay = self.replay;
+        for (i, normal) in self.bisectors {
+            if let Some(normal) = normal {
+                c.hidden_bisector_normals.insert(i, normal);
+            } else {
+                c.hidden_bisector_normals.remove(&i);
+            }
+        }
         for (slot, st) in self.paths {
             c.paths[slot].1 = st;
         }
@@ -982,6 +998,10 @@ pub(crate) fn recompute(c: &mut Construction, i: usize) {
                 Def::Point(PointDef::Closest { path, point }) => {
                     c.closest_point(i, path, point, false)
                 }
+                Def::Lines(
+                    super::LineDef::AngleBisectorPoints { .. }
+                    | super::LineDef::AngleBisectorLines { .. },
+                ) if c.continuous() => c.update_bisector(i, def),
                 _ => c.compute(def, i),
             };
             c.values[i] = if def.kind() == Kind::Point {
@@ -1687,8 +1707,7 @@ impl Mover {
     }
 
     /// `hasNext`: whether the next step stays before the start parameter.
-    /// The orientation is always positive: it only changes for continuous
-    /// constructions, which this kernel does not have.
+    /// Both sampling algorithms advance the parameter in positive order.
     fn has_next(&self) -> bool {
         if let Some(l) = &self.points {
             return self.has_next_on_points(l);
@@ -2075,7 +2094,13 @@ impl<M: Moving> Run<'_, M> {
     /// starts the locus there.
     fn update(&mut self, c: &mut Construction, copy: &M) -> Option<(f64, f64)> {
         let key = copy.key();
-        let q = match self.cache.get(key) {
+        // The same parameter can select a different branch on the next turn.
+        let cached = if c.continuous() {
+            None
+        } else {
+            self.cache.get(key)
+        };
+        let q = match cached {
             Some(q) => q,
             None => {
                 copy.apply(c);
@@ -2114,8 +2139,7 @@ impl<M: Moving> Run<'_, M> {
 }
 
 /// The sampling loop of `AlgoLocusND.compute` and, with `slider`,
-/// `AlgoLocusSliderND.compute`, for a single run (constructions here are
-/// not continuous).
+/// `AlgoLocusSliderND.compute`. All turns share the work and point limits.
 fn sample<M: Moving>(
     c: &mut Construction,
     (q, owner): (Id, Option<Id>),
@@ -2164,92 +2188,108 @@ fn sample<M: Moving>(
     let mut prev_defined = run.update(c, &copy).is_some();
     let max_loops = 2 * MAX_POINTS * views;
     let mut loops = 0;
-    let mut finished = false;
-    while !run.exhausted
-        && !finished
-        && run.points.len() <= MAX_POINTS * views
-        && loops <= max_loops
-    {
-        loops += 1;
-        // lineTo may be false due to a parameter jump
-        let jump = !run.mover.next();
-        copy.calc(c, run.mover.param());
-        let mut step_changed = false;
-        let mut qv = run.update(c, &copy);
-        if let Some(v) = qv {
-            if !jump {
-                // make steps smaller until the distance to the last point
-                // is fine
-                let mut cur = v;
-                while !run.distance_ok(cur) {
-                    if !run.mover.smaller() {
-                        break;
+    // GeoLocusND.MAX_PATH_RUNS uses a strict bound with a one-based counter.
+    const MAX_PATH_RUNS: usize = 10;
+    let mut turns = 1;
+    let v = loop {
+        let mut finished = false;
+        while !run.exhausted
+            && !finished
+            && run.points.len() <= MAX_POINTS * views
+            && loops <= max_loops
+        {
+            loops += 1;
+            // lineTo may be false due to a parameter jump
+            let jump = !run.mover.next();
+            copy.calc(c, run.mover.param());
+            let mut step_changed = false;
+            let mut qv = run.update(c, &copy);
+            if let Some(v) = qv {
+                if !jump {
+                    // make steps smaller until the distance to the last point
+                    // is fine
+                    let mut cur = v;
+                    while !run.distance_ok(cur) {
+                        if !run.mover.smaller() {
+                            break;
+                        }
+                        step_changed = true;
+                        run.mover.step_back();
+                        run.mover.next();
+                        copy.calc(c, run.mover.param());
+                        qv = run.update(c, &copy);
+                        match qv {
+                            Some(next) => cur = next,
+                            None => break,
+                        }
                     }
-                    step_changed = true;
-                    run.mover.step_back();
-                    run.mover.next();
-                    copy.calc(c, run.mover.param());
-                    qv = run.update(c, &copy);
-                    match qv {
-                        Some(next) => cur = next,
-                        None => break,
+                    if let Some(v) = qv {
+                        let line_to = run.distance_small(v, either);
+                        run.insert(v, line_to);
+                        prev_defined = true;
                     }
-                }
-                if let Some(v) = qv {
-                    let line_to = run.distance_small(v, either);
+                } else {
+                    let line_to = !slider && run.distance_small(v, true);
                     run.insert(v, line_to);
                     prev_defined = true;
                 }
-            } else {
-                let line_to = !slider && run.distance_small(v, true);
-                run.insert(v, line_to);
-                prev_defined = true;
+            } else if prev_defined && !jump {
+                // from defined to undefined: step back and try a smaller step
+                run.mover.step_back();
+                if !run.mover.smaller() {
+                    prev_defined = false;
+                } else {
+                    step_changed = true;
+                }
             }
-        } else if prev_defined && !jump {
-            // from defined to undefined: step back and try a smaller step
-            run.mover.step_back();
-            if !run.mover.smaller() {
-                prev_defined = false;
-            } else {
-                step_changed = true;
+            if !step_changed {
+                run.mover.bigger();
             }
-        }
-        if !step_changed {
-            run.mover.bigger();
-        }
-        // end of run: the next step would pass the start position
-        if !run.mover.has_next() {
-            if run.distance_small(run.start_q, either) {
-                // draw a line back to the first point when it is close
-                let start_q = run.start_q;
-                run.insert(start_q, true);
-                finished = true;
-            } else {
-                // decrease the step until another step is possible
-                while !run.mover.has_next() && run.mover.smaller() {}
-                if !run.mover.has_next() {
+            // end of run: the next step would pass the start position
+            if !run.mover.has_next() {
+                if run.distance_small(run.start_q, either) {
+                    // draw a line back to the first point when it is close
+                    let start_q = run.start_q;
+                    run.insert(start_q, true);
                     finished = true;
+                } else {
+                    // decrease the step until another step is possible
+                    while !run.mover.has_next() && run.mover.smaller() {}
+                    if !run.mover.has_next() {
+                        finished = true;
+                    }
                 }
             }
         }
-    }
-    if run.exhausted {
-        return LocusData::default();
-    }
-    let Some(start) = run.start.take() else {
-        return LocusData::default();
+        if run.exhausted {
+            return LocusData::default();
+        }
+        let Some(start) = run.start.as_ref() else {
+            return LocusData::default();
+        };
+        // put the copy back at its start and look at Q there; an undefined Q
+        // differs from any point, as its NaN coordinates do upstream
+        copy.back_to(c, start);
+        let v = run.update(c, &copy).unwrap_or((f64::NAN, f64::NAN));
+        if run.exhausted {
+            return LocusData::default();
+        }
+        if v.0 != run.last.0 || v.1 != run.last.1 {
+            let line_to = run.distance_small(v, either);
+            run.insert(v, line_to);
+        }
+        turns += 1;
+        if !c.continuous()
+            || turns >= MAX_PATH_RUNS
+            || loops > max_loops
+            || run.points.len() > MAX_POINTS * views
+            || ((v.0 - run.start_q.0).abs() < crate::tol::MIN_PRECISION
+                && (v.1 - run.start_q.1).abs() < crate::tol::MIN_PRECISION)
+        {
+            break v;
+        }
+        run.mover.reset_start();
     };
-    // put the copy back at its start and look at Q there; an undefined Q
-    // differs from any point, as its NaN coordinates do upstream
-    copy.back_to(c, &start);
-    let v = run.update(c, &copy).unwrap_or((f64::NAN, f64::NAN));
-    if run.exhausted {
-        return LocusData::default();
-    }
-    if v.0 != run.last.0 || v.1 != run.last.1 {
-        let line_to = run.distance_small(v, either);
-        run.insert(v, line_to);
-    }
     // An optimizer of the copy moves the live number it searches over, so
     // the first sample updates this locus again while it is being sampled:
     // the points above are those of that inner run. The outer run goes on
@@ -2535,6 +2575,32 @@ mod tests {
             assert_eq!(point.line_to, i != 0);
         }
         assert_eq!(c.point(c.id("Q").unwrap()), Some((0.75, 0.75)));
+    }
+
+    #[test]
+    fn continuous_locus_tracks_both_turns_of_a_bisector() {
+        for continuous in [false, true] {
+            let mut c = crate::script::load(
+                "A=(1,0)\nO=(0,0)\nk=Circle(O,1)\nP=Point(k,0)\n\
+                 g=AngularBisector(A,O,P)\nd=Direction(g)\nQ=(x(d),y(d))",
+            )
+            .unwrap();
+            c.set_conic_intersections_continuous(continuous);
+            let g = c.id("g").unwrap();
+            let saved = c.value(g);
+            crate::script::exec(&mut c, "l=Locus(Q,P)").unwrap();
+            let trace = c.locus(c.id("l").unwrap()).unwrap();
+            assert!(trace.defined);
+            assert!(trace.points.iter().any(|p| p.x > 0.99));
+            assert_eq!(trace.points.iter().any(|p| p.x < -0.99), continuous);
+            assert_eq!(trace.points.len(), if continuous { 259 } else { 130 });
+            assert_eq!(
+                trace.points.iter().filter(|p| !p.line_to).count(),
+                if continuous { 1 } else { 2 }
+            );
+            assert!(super::ends_equal(&trace.points));
+            assert!(c.value(g).identical(&saved));
+        }
     }
 
     #[test]

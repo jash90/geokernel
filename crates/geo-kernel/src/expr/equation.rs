@@ -2123,6 +2123,7 @@ pub(crate) fn initialize(c: &mut Construction, d: EquationDef) -> (Value, Option
     let (values, _) = evaluate_all(c, d);
     if d.conic {
         let mut record = ConicData::new();
+        record.continuous = c.continuous();
         set_conic(&mut record, &values);
         let value = algo::general_conic::value(Kind::Conic, &record);
         (value, Some(record))
@@ -2140,6 +2141,7 @@ pub(crate) fn current(c: &Construction, d: EquationDef) -> Value {
         .collect();
     if d.conic {
         let mut record = ConicData::new();
+        record.continuous = c.continuous();
         set_conic(&mut record, &values);
         algo::general_conic::value(Kind::Conic, &record)
     } else {
@@ -2161,6 +2163,7 @@ pub(crate) fn recompute(
     }
     if d.conic {
         let mut record = prev;
+        record.continuous = c.continuous();
         set_conic(&mut record, &values);
         (
             true,

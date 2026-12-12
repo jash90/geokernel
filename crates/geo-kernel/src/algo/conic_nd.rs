@@ -27,8 +27,8 @@
 //! and the kernel keeps one record per conic object and computes the next
 //! record from the previous one.
 //!
-//! The kernel is not continuous (`Kernel.isContinuous` is false by
-//! default), so eigenvectors are set without looking at the old ones.
+//! In continuous mode each axis follows its previous direction, except
+//! for the first axis of a parabola, which determines its opening.
 
 use crate::tol::{MAX_PRECISION, MIN_PRECISION, STANDARD_PRECISION};
 
@@ -115,6 +115,7 @@ pub struct ConicData {
     pub lines: [[f64; 3]; 2],
     /// `errDetS`: the tolerance of the test `det S = 0`.
     pub err_det_s: f64,
+    pub(crate) continuous: bool,
     scratch_eigenvec: [f64; 2],
     scratch_lambda: f64,
     scratch_c: [f64; 2],
@@ -231,6 +232,7 @@ impl ConicData {
             // `new GeoLine(cons)` has NaN coordinates
             lines: [[f64::NAN; 3]; 2],
             err_det_s: STANDARD_PRECISION,
+            continuous: false,
             scratch_eigenvec: [0.0; 2],
             scratch_lambda: 0.0,
             scratch_c: [0.0; 2],
@@ -397,8 +399,16 @@ impl ConicData {
         }
     }
 
-    /// `findEigenvectors` of a kernel that is not continuous.
     fn find_eigenvectors(&mut self) {
+        self.orient_axes(false);
+    }
+
+    fn set_parabolic_eigenvectors(&mut self) {
+        self.orient_axes(true);
+    }
+
+    /// Keep the scratch vector unsigned for subsequent matrix calculations.
+    fn orient_axes(&mut self, parabolic: bool) {
         let [mut x, mut y] = self.scratch_eigenvec;
         let length = my_length(x, y);
         if length != 1.0 {
@@ -406,13 +416,17 @@ impl ConicData {
             y /= length;
         }
         self.scratch_eigenvec = [x, y];
-        self.eigenvec = [[x, y], [-y, x]];
-    }
-
-    /// `setParabolicEigenvectors` of a kernel that is not continuous.
-    fn set_parabolic_eigenvectors(&mut self) {
-        // the same as `find_eigenvectors` without continuity
-        self.find_eigenvectors();
+        let [[a, b], [c, d]] = self.eigenvec;
+        self.eigenvec[0] = if self.continuous && !parabolic && a * x < -b * y {
+            [-x, -y]
+        } else {
+            [x, y]
+        };
+        self.eigenvec[1] = if self.continuous && d * x < c * y {
+            [y, -x]
+        } else {
+            [-y, x]
+        };
     }
 
     fn single_point(&mut self) {

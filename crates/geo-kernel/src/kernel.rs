@@ -6408,7 +6408,7 @@ impl Construction {
         }
         self.conics[slot].1 = new;
         self.values[i] = algo::general_conic::value(d.kind(), &new);
-        self.last_update_requires_replay |= !new.defined;
+        self.last_update_requires_replay |= !new.defined || self.continuous();
         true
     }
 
@@ -6442,7 +6442,11 @@ impl Construction {
         next
     }
 
-    /// Track intersection and tangent branches and angular bisector directions on edits.
+    pub(crate) fn continuous(&self) -> bool {
+        self.continuous_conic_intersections
+    }
+
+    /// Track intersections, tangent branches, bisectors and conic axes on edits.
     pub fn set_conic_intersections_continuous(&mut self, continuous: bool) {
         self.continuous_conic_intersections = continuous;
     }
@@ -6813,6 +6817,7 @@ impl Construction {
             return user_form || self.equations[d.index as usize].1.has_explicit_body;
         }
         if let Some(record) = record {
+            self.last_update_requires_replay |= self.continuous();
             if let Some(slot) = self.conic_slot(i) {
                 self.conics[slot].1 = record;
             }

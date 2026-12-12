@@ -437,7 +437,7 @@ are recorded from the reference (`harness.sh protocol`,
 
 | Area | GeoGebra | geokernel | Reason |
 | --- | --- | --- | --- |
-| Continuity | Continuous mode affects intersections, conic eigenvectors, angular bisectors and loci. | The setting affects conic intersections and tangent output tracking. | The conic eigenvector, angular bisector and locus updates do not follow the other continuous-mode branches of the reference. |
+| Continuity | Continuous mode affects intersections, conic eigenvectors, angular bisectors and loci. | Conic intersections, tangent outputs, conic axes and angular bisectors follow their previous branches. A bisector direction traced around a circle has 259 samples in one piece with continuity on and 130 in two pieces with it off. | The locus sampler still uses ordinary recomputation for intersection branches within the sampled chain. |
 | Kept only (languages) | The language of tooltips, localized digits and labels, the language of the on-screen keyboard. | Read, kept and written. The digits, the labels and the keyboard can be set. | Phase 2 (step 7): Forced: phase-2 scope (languages): the interface is Polish only. |
 | Data analysis preferences | The data analysis view has settings. | Its settings are not written. | Phase 2 (step 2): Requires the data analysis view. |
 | Probability calculator preferences | The calculator has its own view and settings. | Its settings are not written. | Phase 2 (step 3): Requires the probability calculator. |
