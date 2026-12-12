@@ -1110,6 +1110,7 @@ enum ProtocolFields {
     Conic(Box<ConicData>),
     Arc(Box<ArcData>),
     Path(PathState),
+    Bisector(Option<(f64, f64)>),
     ClosestCircle(Option<f64>),
     Vertex,
     ListExpression(ExprDef, Box<expr::ListRecords>),
@@ -1399,6 +1400,8 @@ pub struct Construction {
     homogeneous_points: BTreeMap<usize, (f64, f64, f64)>,
     /// Directions whose triple has weight one after normalization.
     normalized_directions: BTreeSet<usize>,
+    /// A parallel pair hides one bisector without clearing its direction.
+    hidden_bisector_normals: BTreeMap<usize, (f64, f64)>,
     /// The last valid parameter of each closest point on a circle.
     closest_circle_parameters: BTreeMap<usize, f64>,
     /// Where the drawable of each text was drawn last (see `place_text`).
@@ -2944,6 +2947,9 @@ impl Construction {
             {
                 ProtocolFields::ClosestCircle(self.closest_circle_parameters.get(&i).copied())
             }
+            Def::Lines(
+                LineDef::AngleBisectorPoints { .. } | LineDef::AngleBisectorLines { .. },
+            ) => ProtocolFields::Bisector(self.hidden_bisector_normals.get(&i).copied()),
             Def::Polygon(PolygonDef::RegularVertex { .. }) => ProtocolFields::Vertex,
             Def::Point(PointDef::InequalityVertex { owner, .. }) => {
                 ProtocolFields::InequalityVertex {
@@ -3212,6 +3218,7 @@ impl Construction {
         );
         self.homogeneous_points.split_off(&at.len);
         self.normalized_directions.split_off(&at.len);
+        self.hidden_bisector_normals.split_off(&at.len);
         self.closest_circle_parameters.split_off(&at.len);
         self.text_boxes.split_off(&at.len);
         self.tangent_outputs.truncate(
@@ -3359,6 +3366,12 @@ impl Construction {
                     if let Some(slot) = self.path_slot(i) {
                         self.paths[slot].1 = path;
                     }
+                }
+                ProtocolFields::Bisector(Some(normal)) => {
+                    self.hidden_bisector_normals.insert(i, normal);
+                }
+                ProtocolFields::Bisector(None) => {
+                    self.hidden_bisector_normals.remove(&i);
                 }
                 ProtocolFields::ClosestCircle(Some(parameter)) => {
                     self.closest_circle_parameters.insert(i, parameter);
@@ -3623,6 +3636,7 @@ impl Construction {
         }
         let hint = self.hints[new.0];
         let path = self.path_state(new);
+        let hidden_normal = self.hidden_bisector_normals.remove(&new.0);
         let closest_angle = self.closest_circle_parameters.remove(&new.0);
         let text_box = self.text_boxes.remove(&new.0);
         let mut source = self.remove_construction_source(new);
@@ -3698,6 +3712,10 @@ impl Construction {
         }
         // a redefined object is a new circle without a record
         self.forget_circle_record(id.0);
+        self.hidden_bisector_normals.remove(&id.0);
+        if let Some(normal) = hidden_normal {
+            self.hidden_bisector_normals.insert(id.0, normal);
+        }
         self.closest_circle_parameters.remove(&id.0);
         if let Some(angle) = closest_angle {
             self.closest_circle_parameters.insert(id.0, angle);
@@ -5982,6 +6000,10 @@ impl Construction {
                         Def::Point(PointDef::Closest { path, point }) => {
                             self.closest_point(i, path, point, true)
                         }
+                        Def::Lines(
+                            LineDef::AngleBisectorPoints { .. }
+                            | LineDef::AngleBisectorLines { .. },
+                        ) => self.update_bisector(i, def),
                         _ => self.compute(def, i),
                     };
                     // A through-point circle can become undefined during
@@ -6390,8 +6412,37 @@ impl Construction {
         true
     }
 
-    /// Match intersection branches of two `Kind::Circle` objects to their
-    /// previous positions on edits. Other conics retain their default mode.
+    /// Each output tracks its own direction. Comparing normals gives the
+    /// same dot product as comparing the directions (b, -a).
+    fn update_bisector(&mut self, i: usize, def: Def) -> Value {
+        let next = self.compute(def, i);
+        // Even a small turn affects the branch chosen by the next edit.
+        self.last_update_requires_replay |=
+            self.continuous_conic_intersections && !next.identical(&self.values[i]);
+        let Value::Line { a, b, c } = next else {
+            if matches!(def, Def::Lines(LineDef::AngleBisectorLines { .. })) {
+                if let Value::Line { a, b, .. } = self.values[i] {
+                    self.hidden_bisector_normals.insert(i, (a, b));
+                }
+            }
+            return next;
+        };
+        let previous = match self.values[i] {
+            Value::Line { a, b, .. } => Some((a, b)),
+            _ => self.hidden_bisector_normals.remove(&i),
+        };
+        if self.continuous_conic_intersections && previous.is_some_and(|(x, y)| a * x + b * y < 0.)
+        {
+            return Value::Line {
+                a: -a,
+                b: -b,
+                c: -c,
+            };
+        }
+        next
+    }
+
+    /// Track intersection and tangent branches and angular bisector directions on edits.
     pub fn set_conic_intersections_continuous(&mut self, continuous: bool) {
         self.continuous_conic_intersections = continuous;
     }

@@ -663,7 +663,7 @@ fn bisector_direction(gx: f64, gy: f64, hx: f64, hy: f64) -> (f64, f64) {
 }
 
 /// `AlgoAngularBisectorPoints.compute` for a finite vertex `b`
-/// (continuity off).
+/// before choosing the continuous direction on edits.
 fn angle_bisector_points(a: (f64, f64), b: (f64, f64), cc: (f64, f64)) -> Option<Value> {
     let bh = (b.0, b.1, 1.0);
     let g = cross(bh, (a.0, a.1, 1.0));
@@ -675,7 +675,7 @@ fn angle_bisector_points(a: (f64, f64), b: (f64, f64), cc: (f64, f64)) -> Option
     line_value(x, y, -(b.0 * x + b.1 * y))
 }
 
-/// `AlgoAngularBisectorLines.compute` (continuity off). `which` selects
+/// `AlgoAngularBisectorLines.compute` before continuity. `which` selects
 /// GeoGebra's `bisector[which]`.
 fn angle_bisector_lines(g: (f64, f64, f64), h: (f64, f64, f64), which: u8) -> Option<Value> {
     // The intersection B of g and h, as `GeoVec3D.cross` and
@@ -997,6 +997,37 @@ mod tests {
 
     fn build(extra: &str) -> Construction {
         load(&format!("{BASE}{extra}")).unwrap()
+    }
+
+    #[test]
+    fn continuous_angle_bisectors_keep_each_direction_across_a_straight_angle() {
+        for continuous in [false, true] {
+            for through_parallel in [false, true] {
+                let mut c = load("A = (3,3)\nB = (2,3)\nC = (1,3.1)\ng = Line(B,A)\nh = Line(B,C)\np = AngularBisector(A,B,C)\nb = AngularBisector(g,h)\nd = Direction(p)").unwrap();
+                c.set_conic_intersections_continuous(continuous);
+                let names = ["p", "b_{1}", "b_{2}"];
+                let before = names.map(|name| line(&c, name));
+                let point = c.id("C").unwrap();
+                if through_parallel {
+                    c.move_point(point, 1., 3.).unwrap();
+                    assert!(!c.value(c.id("b_{1}").unwrap()).is_defined());
+                }
+                c.move_point(point, 1., 2.9).unwrap();
+                for (name, (x, y, _)) in names.into_iter().zip(before) {
+                    let (a, b, z) = line(&c, name);
+                    assert!((2. * a + 3. * b + z).abs() < 1e-9);
+                    assert_eq!(
+                        a * x + b * y > 0.,
+                        continuous,
+                        "{name}, parallel={through_parallel}"
+                    );
+                }
+                let Value::Vector { y, .. } = c.value(c.id("d").unwrap()) else {
+                    panic!()
+                };
+                assert_eq!(y > 0., continuous);
+            }
+        }
     }
 
     fn err(extra: &str) -> String {
