@@ -386,7 +386,7 @@ fn a_second_construction_section_is_appended() {
 }
 
 #[test]
-fn ignored_properties_are_listed_in_the_notes() {
+fn saved_properties_are_listed_in_the_notes() {
     let r = ok("<element type=\"point\" label=\"A\"><coords x=\"1\" y=\"2\" z=\"1\"/>\
                 <fixed val=\"true\"/><auxiliary val=\"true\"/><condition showObject=\"A\"/></element>\
                 <element type=\"vector\" label=\"v\"><coords x=\"1\" y=\"2\" z=\"0\"/>\
@@ -400,7 +400,19 @@ fn ignored_properties_are_listed_in_the_notes() {
         notes.contains("visibility condition for `A`: `A` is not a boolean"),
         "{notes}"
     );
-    assert!(notes.contains("1 vectors with a start point"), "{notes}");
+    assert!(
+        r.notes
+            .iter()
+            .any(|note| note == "the file has 1 objects with a start point"),
+        "{notes}"
+    );
+    let vector = &r.object_styles["v"];
+    for (axis, value) in [("x", "0"), ("y", "0"), ("z", "1")] {
+        assert_eq!(
+            vector.preserved_attribute("vector", "startPoint", axis),
+            Some(value)
+        );
+    }
     assert_eq!(r.script.len(), 3);
 }
 
