@@ -1308,6 +1308,20 @@ fn intersection_union_and_remove_dedup_by_equality() {
 }
 
 #[test]
+fn ordered_numeric_sort_keeps_the_work_charge_and_rechecks_near_ties() {
+    let (mut c, ordered) = work_of(|| load("a = 1\nb = 2\nl = Sort({a,b,3})").unwrap());
+    let (_, reversed) = work_of(|| load("a = 2\nb = 1\nl = Sort({a,b,3})").unwrap());
+    assert_eq!(ordered, reversed);
+    assert_eq!(elems(&c, "l"), "{1, 2, 3}");
+    // Although the values are increasing, the later named object wins
+    // the comparator tie, so a plain monotonicity check would be wrong.
+    c.set_number(c.id("b").unwrap(), 1.000000001).unwrap();
+    assert_eq!(elems(&c, "l"), "{1.000000001, 1, 3}");
+    c.set_number(c.id("b").unwrap(), 4.0).unwrap();
+    assert_eq!(elems(&c, "l"), "{1, 3, 4}");
+}
+
+#[test]
 fn sort_permutes_a_value_list_by_its_keys_and_wraps_points() {
     let c = load(
         "A = (3, 1)\n\

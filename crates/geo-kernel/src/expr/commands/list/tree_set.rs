@@ -271,6 +271,12 @@ pub(super) fn by_index(new: i64, old: i64) -> Ordering {
     }
 }
 
+/// A finite number that sorts after its predecessor regardless of the
+/// construction indices used to break near ties.
+pub(super) fn strictly_after(value: f64, previous: f64) -> bool {
+    value.is_finite() && value > previous && !is_zero(value - previous)
+}
+
 /// `GeoNumeric.getComparator`.
 pub(super) fn numbers(a: f64, b: f64, ia: i64, ib: i64) -> Ordering {
     let comp = a - b;

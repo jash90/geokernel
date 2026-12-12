@@ -192,9 +192,10 @@ case "$cmd" in
       :common-jre:ggbHarnessClasspath
     rm -rf "$build/classes"
     mkdir -p "$build/classes"
+    # GifExport needs desktop classes and is compiled by gif-export below.
     javac --release 17 -encoding UTF-8 -Xlint:all,-processing \
       -cp "$(cat "$build/classpath.txt")" -d "$build/classes" \
-      $(find "$here/src/main/java" -name '*.java' | sort)
+      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java | sort)
     echo "built into $build/classes"
     ;;
   golden)
@@ -458,7 +459,7 @@ case "$cmd" in
     trap 'rm -rf "$probe"' EXIT
     cp="$(classpath)"
     javac --release 17 -encoding UTF-8 -nowarn -cp "$cp" -d "$probe" \
-      $(find "$here/src/main/java" -name '*.java' | sort)
+      $(find "$here/src/main/java" -name '*.java' ! -name GifExport.java | sort)
     java "${java_opts[@]}" -Xms32m -Xmx2g -Djava.awt.headless=true -cp "$probe:$cp" \
       geokernel.harness.RealFiles "$corpus" "$recordings" "$commit"
     ;;

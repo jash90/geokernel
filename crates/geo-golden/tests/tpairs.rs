@@ -30,14 +30,17 @@ fn apply_windows_expectations(methods: &mut [tpairs::Method]) {
     if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
         return;
     }
-    let output = methods
-        .iter_mut()
-        .flat_map(|method| &mut method.steps)
-        .find(|pair| pair.id == "commands/CommandsTest.java:1165")
-        .and_then(|pair| pair.outputs.first_mut())
-        .expect("the step that closes in on the diagonal of the unit circle");
-    assert_eq!(output.string, "(0.7071067811865476, 0.7071067811865475)");
-    output.string = "(0.7071067811865476, 0.7071067811865476)".into();
+    for line in [1165, 1291] {
+        let id = format!("commands/CommandsTest.java:{line}");
+        let output = methods
+            .iter_mut()
+            .flat_map(|method| &mut method.steps)
+            .find(|pair| pair.id == id)
+            .and_then(|pair| pair.outputs.first_mut())
+            .expect("the step that closes in on the diagonal of the unit circle");
+        assert_eq!(output.string, "(0.7071067811865476, 0.7071067811865475)");
+        output.string = "(0.7071067811865476, 0.7071067811865476)".into();
+    }
 }
 
 #[test]

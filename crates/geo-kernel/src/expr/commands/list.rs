@@ -2034,12 +2034,37 @@ impl<const M: bool> Ctx<'_, M> {
                 if !matches!(
                     first.kind,
                     Kind::Number | Kind::Angle | Kind::Boolean | Kind::Point | Kind::Text
-                ) || (0..len).any(|k| lists.read(self.c, s + k).kind != first.kind)
-                {
+                ) {
                     return None;
+                }
+                // A strictly increasing run with no comparator ties is
+                // already in TreeSet order. Check it during class validation.
+                // Keep both normal work charges and the independent output.
+                let mut ordered = first.kind == Kind::Number;
+                let mut previous = f64::NEG_INFINITY;
+                for k in 0..len {
+                    let slot = lists.read(self.c, s + k);
+                    if slot.kind != first.kind {
+                        return None;
+                    }
+                    if ordered {
+                        match slot.shown() {
+                            Value::Number(x) if tree_set::strictly_after(x, previous) => {
+                                previous = x;
+                            }
+                            _ => ordered = false,
+                        }
+                    }
                 }
                 if !lists.charge(u64::from(len)) {
                     return None;
+                }
+                if ordered {
+                    let start = lists.reserve(len)?;
+                    for k in 0..len {
+                        lists.set(start + k, lists.read(self.c, s + k));
+                    }
+                    return Some((start, len));
                 }
                 self.tree_set_order(s, len, |order| {
                     let start = lists.reserve(order.len() as u32)?;

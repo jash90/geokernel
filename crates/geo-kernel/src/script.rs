@@ -1766,6 +1766,12 @@ fn evaluate_arguments(
     if !is_identifier(command) || command.starts_with('$') {
         return Ok(None);
     }
+    // This retry only replaces arguments with labels. It cannot turn a
+    // unary Line into a two-argument command. Avoid repeatedly parsing a
+    // deeply nested invalid Line(Line(...)) at each anonymous input.
+    if command == "Line" && args.len() != 2 && c.id(command).is_none() {
+        return Ok(None);
+    }
     let mut call = String::with_capacity(rhs.len() + 8);
     let mut operands = Vec::new();
     call.push_str(command);
@@ -4909,6 +4915,21 @@ mod tests {
             "{}",
             err.message
         );
+    }
+
+    #[test]
+    fn line_arity_is_checked_before_retrying_anonymous_arguments() {
+        let mut c = load("A = (0,0)\nB = (1,1)").unwrap();
+        let before = c.len();
+        assert!(super::evaluate_arguments(&mut c, "Line(Line(A,B))")
+            .unwrap()
+            .is_none());
+        assert_eq!(c.len(), before);
+        let error = exec(&mut c, "l = Line(Line(A,B))").unwrap_err();
+        assert!(error.contains("does not take 1"), "{error}");
+        assert_eq!(c.len(), before);
+        let id = exec(&mut c, "m = Line(A, B + B)").unwrap().unwrap();
+        assert_eq!(c.kind(id), Kind::Line);
     }
 
     #[test]
