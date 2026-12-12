@@ -2,6 +2,7 @@
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/scripting/CmdSetValue.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoBoolean.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/implicit/GeoImplicitCurve.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -174,6 +175,30 @@ impl Workbench {
                         | Kind::Function
                         | Kind::List
                 );
+        // GeoImplicitCurve.set accepts an equation or another implicit
+        // curve. A function (also y = sin(x)) has no equation definition.
+        // setUndefined keeps the live expression, but the XML writer omits
+        // it, leaving an implicit element with no coefficients on reload.
+        if kind == Kind::ImplicitCurve
+            && matches!(def, Def::ImplicitCurve(_))
+            && self.construction.reads(id).is_empty()
+            && (matches!(value, Arg::Unnamed(Kind::Function))
+                || matches!(value, Arg::Object(source) if self.construction.kind(source) == Kind::Function))
+        {
+            self.charge_items(self.construction.len())?;
+            let saved = format!("$implicitCoefficients({label}, [])");
+            let next = self
+                .log
+                .replaced(&label, &saved)
+                .ok_or_else(|| argument_error(target))?;
+            self.note_change();
+            self.construction.set_undefined_until_computed(id);
+            self.construction.retain_file_definition(id, &saved);
+            self.log = next;
+            self.version += 1;
+            self.fire_update(&[id]);
+            return Ok(());
+        }
         if matches!(def, Def::Equation(_)) && self.construction.reads(id).is_empty() {
             let copy = |c: &geo_kernel::Construction, source: Id| match (kind, c.value(source)) {
                 (Kind::Line, geo_kernel::Value::Line { a, b, c }) => {

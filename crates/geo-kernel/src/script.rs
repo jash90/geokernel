@@ -265,8 +265,8 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
             return result.map(Some);
         }
     }
-    if !colon && is_constant_word(name) {
-        // `<INFINITY>` and `<UNDEFINED>` are no labels: the line is an
+    if !colon && (is_constant_word(name) || crate::expr::equation::is_range_side(name)) {
+        // Constant words and integer ranges are not labels: the line is an
         // equation, labelled `eq1`, `eq2`, ... (`LabelManager`)
         let label = (1..)
             .map(|k| format!("eq{k}"))

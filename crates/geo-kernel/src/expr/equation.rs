@@ -51,6 +51,8 @@
 //! - higher-degree polynomials are implicit curves, except that the
 //!   explicit graph form `y = <rhs in x>` makes a function. Equations
 //!   with a dynamic exponent can change kinds when recomputed.
+//! - scalar equations with variable divisors, non-polynomial powers or
+//!   unary functions can retain the live difference of the two sides.
 //!
 //! The line or conic is dependent when a coefficient reads an object, as
 //! `AlgoDependentLine` and `AlgoDependentConic` are: the construction
@@ -201,7 +203,14 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
                     return implicit::definition(c, name, sides).map_err(|e| e.to_string());
                 }
                 NotPolynomial::VariableDegree => "unsupported variable exponent",
-                NotPolynomial::ImplicitCurve => {
+                NotPolynomial::Residual
+                    if !is_function_form(lhs_text, rhs.uses_y)
+                        && implicit::supports_residual(&sides) =>
+                {
+                    return implicit::residual_definition(c, name, sides)
+                        .map_err(|e| e.to_string());
+                }
+                NotPolynomial::Residual | NotPolynomial::ImplicitCurve => {
                     "implicit curves are not supported: write a line or a conic in x and y"
                 }
             };
@@ -431,6 +440,10 @@ fn define_element(c: &mut Construction, text: &str) -> Result<Id, String> {
     }
 }
 
+pub(crate) fn is_range_side(text: &str) -> bool {
+    text.contains("..") && side_elements(text).is_some()
+}
+
 /// The elements of a list side: a range of whole numbers (`1..5`) or a brace
 /// literal. `None` for any other expression.
 fn side_elements(text: &str) -> Option<Vec<String>> {
@@ -651,7 +664,9 @@ pub(crate) struct Poly(Vec<Term>);
 
 /// Why an expression is no polynomial in `x` and `y`.
 pub(crate) enum NotPolynomial {
-    /// The equation would be an implicit curve.
+    /// A valid scalar operation on a coordinate cannot be represented by coefficients.
+    Residual,
+    /// Unsupported input or a polynomial expansion limit.
     ImplicitCurve,
     /// An exponent reads an object (`x^n`): GeoGebra makes an implicit
     /// polynomial of its value, which this kernel does not have.
@@ -870,7 +885,7 @@ impl Builder {
                 if q.degree() != 0 {
                     // `Polynomial.apply`: dividing by a variable makes the
                     // equation no polynomial
-                    return Err(NotPolynomial::ImplicitCurve);
+                    return Err(NotPolynomial::Residual);
                 }
                 let divisor = q.constant();
                 p.apply_coefficients(self, |b, coeff| b.divide(coeff, divisor))?;
@@ -907,6 +922,7 @@ impl Builder {
                 let root = self.copy_body(body, root, x, Some(y), 0)?;
                 self.expand(c, root)
             }
+            Node::Un(..) if self.contains_var(i) => Err(NotPolynomial::Residual),
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
@@ -978,7 +994,7 @@ impl Builder {
         let mut p = self.expand(c, base)?;
         let e = self.expand(c, exponent)?;
         if e.degree() != 0 {
-            return Err(NotPolynomial::ImplicitCurve);
+            return Err(NotPolynomial::Residual);
         }
         let exp_coeff = e.constant();
         if p.degree() == 0 {
@@ -1022,6 +1038,9 @@ impl Builder {
         let Some(power) = self.constant_value(exp_coeff) else {
             return Err(NotPolynomial::ImplicitCurve);
         };
+        if power.is_finite() && (!math::is_integer(power) || power < 0.) {
+            return Err(NotPolynomial::Residual);
+        }
         if !math::is_integer(power) || !(0.0..=MAX_ALLOWED_DEGREE).contains(&power) {
             return Err(NotPolynomial::ImplicitCurve);
         }
@@ -1938,7 +1957,10 @@ pub(super) fn side_entry(c: &Construction, equation: Id, left: bool) -> Option<&
 pub(super) fn user_side_entry(c: &Construction, equation: Id, left: bool) -> Option<&Entry> {
     let sides = match c.def(equation) {
         Def::Equation(def) => c.equations.get(def.index as usize)?.1.sides,
-        Def::ImplicitCurve(index) if c.equation_form(equation) == Some(&EquationForm::User) => {
+        Def::ImplicitCurve(index)
+            if c.equation_form(equation) == Some(&EquationForm::User)
+                || c.is_expression_implicit(equation) =>
+        {
             c.implicit_curves.get(index as usize)?.1.sides()?
         }
         _ => return None,
@@ -2487,8 +2509,8 @@ mod tests {
         // an exponent that is no number at all makes an implicit curve
         for script in ["a: x^0.5 = 1\n", "a: x^-1 = 1\n", "a: x^x = 1\n"] {
             let mut c = Construction::new();
-            let err = exec(&mut c, script).unwrap_err();
-            assert!(err.contains("implicit curves"), "{script}: {err}");
+            let id = exec(&mut c, script).unwrap().unwrap();
+            assert!(c.is_expression_implicit(id), "{script}");
         }
     }
 
@@ -2583,8 +2605,8 @@ mod tests {
         // a body that is no polynomial makes no line
         let mut c = Construction::new();
         exec(&mut c, "h(x) = sin(x)").unwrap();
-        let err = exec(&mut c, "f: h(x) = y").unwrap_err();
-        assert!(err.contains("implicit curves"), "{err}");
+        let id = exec(&mut c, "g: h(x) = y").unwrap().unwrap();
+        assert!(c.is_expression_implicit(id));
         // `y = <rhs in x>` stays the function form
         exec(&mut c, "f: y = h(x)").unwrap();
         assert_eq!(c.kind(c.id("f").unwrap()), Kind::Function);
@@ -2643,20 +2665,14 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_and_malformed_equations_are_refused() {
-        for line in [
-            "a: sin(x) = 0",
-            "a: x / y = 1",
-            "a: sqrt(x) = 1",
-            "a: x = y = z",
-        ] {
+    fn scalar_residuals_are_accepted_but_chained_equations_are_refused() {
+        for line in ["a: sin(x) = 0", "a: x / y = 1", "a: sqrt(x) = 1"] {
             let mut c = Construction::new();
-            let err = exec(&mut c, line).unwrap_err();
-            assert!(
-                err.contains("implicit curves") || err.contains("only one `=`"),
-                "{line}: {err}"
-            );
+            let id = exec(&mut c, line).unwrap().unwrap();
+            assert!(c.is_expression_implicit(id), "{line}");
         }
+        let err = exec(&mut Construction::new(), "a: x = y = z").unwrap_err();
+        assert!(err.contains("only one `=`"), "{err}");
     }
 
     #[test]

@@ -1936,6 +1936,57 @@ fn renaming_a_marker_word_keeps_the_equation_value_after_replay() {
 }
 
 #[test]
+fn setting_a_nonpolynomial_implicit_curve_retains_its_residual_until_reload() {
+    let mut wb = Workbench::from_script("f:y^2=sin(x)").unwrap();
+    let f = wb.construction().id("f").unwrap();
+    assert!(wb.construction().value(f).is_defined());
+    wb.run_line("SetValue(f, y = sin(x))").unwrap();
+    let c = wb.construction();
+    assert_eq!(c.kind(f), Kind::ImplicitCurve);
+    assert!(!c.value(f).is_defined());
+    assert!((c.implicit_value(f, 2.0, 1.0).unwrap() - 0.09070257317431829).abs() < 1e-9);
+    let reopened = saved_and_reopened(&wb);
+    let c = reopened.construction();
+    let f = c.id("f").unwrap();
+    assert_eq!(c.kind(f), Kind::ImplicitCurve);
+    assert!(!c.value(f).is_defined());
+    assert!(!c.is_expression_implicit(f));
+
+    let mut dependent = Workbench::from_script("a = 2\nf:y^2=a*sin(x)").unwrap();
+    dependent.run_line("SetValue(f, y = sin(x))").unwrap();
+    let c = dependent.construction();
+    let f = c.id("f").unwrap();
+    assert!(c.value(f).is_defined());
+    assert!((c.implicit_value(f, 2.0, 1.0).unwrap() + 0.8185948536513634).abs() < 1e-9);
+}
+
+#[test]
+fn setting_an_implicit_curve_to_a_function_keeps_its_kind_when_undefined() {
+    for source in ["y = sin(x)", "g"] {
+        let mut wb =
+            Workbench::from_script("f: x^3 + y^3 = 0\ng(x) = sin(x)\nok = IsDefined(f)").unwrap();
+        let check = |wb: &Workbench, defined| {
+            let c = wb.construction();
+            let id = c.id("f").unwrap();
+            assert_eq!(c.kind(id), Kind::ImplicitCurve);
+            assert_eq!(c.value(id).is_defined(), defined);
+            assert_eq!(c.value(c.id("ok").unwrap()), Value::Bool(defined));
+        };
+        check(&wb, true);
+        wb.run_line(&format!("SetValue(f, {source})")).unwrap();
+        check(&wb, false);
+        let mut native = Workbench::default();
+        assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        check(&native, false);
+        check(&saved_and_reopened(&wb), false);
+        assert!(wb.undo());
+        check(&wb, true);
+        assert!(wb.redo());
+        check(&wb, false);
+    }
+}
+
+#[test]
 fn setting_a_free_equation_survives_native_and_ggb_reopening() {
     let mut wb = Workbench::from_script("n = 2\ng: y = n x\nh: y = x + 1\ns = Slope(h)").unwrap();
     wb.run_line("SetValue(h, g)").unwrap();
