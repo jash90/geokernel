@@ -2,6 +2,7 @@
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/scripting/CmdSetValue.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/GeoBoolean.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/implicit/GeoImplicitCurve.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -174,6 +175,30 @@ impl Workbench {
                         | Kind::Function
                         | Kind::List
                 );
+        // GeoImplicitCurve.set accepts an equation or another implicit
+        // curve. A function (also y = sin(x)) has no equation definition.
+        // setUndefined keeps the live expression, but the XML writer omits
+        // it, leaving an implicit element with no coefficients on reload.
+        if kind == Kind::ImplicitCurve
+            && matches!(def, Def::ImplicitCurve(_))
+            && self.construction.reads(id).is_empty()
+            && (matches!(value, Arg::Unnamed(Kind::Function))
+                || matches!(value, Arg::Object(source) if self.construction.kind(source) == Kind::Function))
+        {
+            self.charge_items(self.construction.len())?;
+            let saved = format!("$implicitCoefficients({label}, [])");
+            let next = self
+                .log
+                .replaced(&label, &saved)
+                .ok_or_else(|| argument_error(target))?;
+            self.note_change();
+            self.construction.set_undefined_until_computed(id);
+            self.construction.retain_file_definition(id, &saved);
+            self.log = next;
+            self.version += 1;
+            self.fire_update(&[id]);
+            return Ok(());
+        }
         if matches!(def, Def::Equation(_)) && self.construction.reads(id).is_empty() {
             let copy = |c: &geo_kernel::Construction, source: Id| match (kind, c.value(source)) {
                 (Kind::Line, geo_kernel::Value::Line { a, b, c }) => {
@@ -385,7 +410,7 @@ impl Workbench {
     ) -> Result<(), String> {
         let target = self.read(list)?;
         let place = self.read(index)?;
-        let value = self.read(value_source)?;
+        let value = self.read_for_copy(value_source)?;
         let Arg::Object(id) = target else {
             // A list written in the argument (`setValue3` of a list that
             // goes away with the command): only the index is checked.
@@ -416,44 +441,44 @@ impl Workbench {
                 pending.extend(c.reads(member));
             }
         };
-        let items = target.list(&self.construction).filter(|_| independent);
-        let items = items.ok_or_else(|| argument_error(list))?;
+        let items = c
+            .elements(id)
+            .filter(|_| independent && c.kind(id) == Kind::List)
+            .ok_or_else(|| argument_error(list))?;
+        let len = items.len();
         let place = self
             .number_value(&place)
             .ok_or_else(|| argument_error(index))? as i32;
         let place = usize::try_from(place)
             .ok()
-            .filter(|place| (1..=items.len() + 1).contains(place))
+            .filter(|place| (1..=len + 1).contains(place))
             .ok_or_else(|| argument_error(index))?;
-        let value = if items
-            .get(place - 1)
-            .is_some_and(|item| item.number(&self.construction).is_some())
-        {
-            let number = self.number_value(&value).unwrap_or(f64::NAN);
-            super::super::copy_number(number)
-        } else {
-            match value {
-                Arg::Unnamed(_) => self.with_temporary(value_source, |c, id, _| {
-                    super::super::frozen_list_item(c, &Arg::Object(id), 0)
-                })??,
-                _ => super::super::frozen_list_item(&self.construction, &value, 0)?,
-            }
-        };
-        let mut parts: Vec<String> = items
-            .iter()
-            .map(|item| match item {
-                Arg::Object(member) if self.construction.label(*member).starts_with('\0') => {
-                    super::super::frozen_list_item(&self.construction, item, 0)
+        let numeric = place <= len
+            && super::super::args::element(&items, place - 1, super::super::MAX_DEPTH)
+                .number(c)
+                .is_some();
+        let line = self.with_copy_buffer(|w, copy| {
+            copy.push(&format!("{} = ", w.construction.label(id)))?;
+            copy.list(len.max(place), |copy, k| {
+                if k + 1 == place {
+                    if numeric {
+                        let number = w.number_value(&value).unwrap_or(f64::NAN);
+                        return copy.push(&super::super::copy_number(number));
+                    }
+                    return w.freeze_copy_argument(value_source, &value, 0, copy);
                 }
-                _ => item.definition_text(&self.construction),
+                let c = &w.construction;
+                let list = c.elements(id).ok_or("the list cannot be copied")?;
+                if let Some(member) = list.object(k) {
+                    let label = c.label(member);
+                    if !label.starts_with('\0') {
+                        return copy.push(label);
+                    }
+                }
+                copy.member(c, list, k, 0)
             })
-            .collect::<Result<_, _>>()?;
-        match parts.get_mut(place - 1) {
-            Some(item) => *item = value,
-            None => parts.push(value),
-        }
-        let label = self.construction.label(id).to_owned();
-        self.define(&format!("{label} = {{{}}}", parts.join(", ")))
+        })?;
+        self.define(&line)
     }
 
     /// Changes the linked object of an input box from the text typed in it

@@ -1,6 +1,7 @@
 //! Boolean combinations of borders in two coordinates.
 
-// Border classification and dispatch follow Inequality.java and AlgoVertexIneq.java
+// Border classification and dispatch follow Inequality.java, AlgoVertexIneq.java
+// and kernel/arithmetic/bernstein/BernsteinPolynomialConverter.java
 // at upstream revision 112919f2d450ec7430a5cd3b65dba226fdc43b74.
 // Licensed under the EUPL 1.2.
 
@@ -138,11 +139,16 @@ pub(crate) enum DrawingBorder<'a> {
     Implicit(PlanePolynomial),
 }
 
-pub(crate) fn drawing_borders<'a>(
+pub(crate) struct DrawingBorders<'a> {
+    pub implicit_root: bool,
+    pub shapes: Vec<(DrawingBorder<'a>, bool)>,
+}
+
+fn drawing_tree<'a>(
     c: &'a Construction,
     id: Id,
-    work: &'a IntersectionWork,
-) -> Option<Vec<(DrawingBorder<'a>, bool)>> {
+    work: &IntersectionWork,
+) -> Option<(&'a Entry, Vec<Border>, bool)> {
     let Def::Expr(def) = c.def(id) else {
         return None;
     };
@@ -150,29 +156,34 @@ pub(crate) fn drawing_borders<'a>(
     let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
         return None;
     };
-    let mut builder = Builder::function(e);
-    builder.limit_expansion(MAX_EXPANSION_WORK);
-    for node in &mut builder.nodes {
-        *node = match *node {
-            Node::Local(0, _) => Node::Var,
-            Node::Local(1, _) => Node::VarY,
-            other => other,
-        };
-    }
-    let mut borders = Vec::new();
-    let mut stopped = false;
-    Tree::build(
-        c,
-        &mut builder,
-        root,
-        false,
-        &mut borders,
-        &mut stopped,
-        work,
-    )?;
+    let (tree, borders, stopped) = plane_borders(c, e, root, work)?;
     if stopped {
         return None;
     }
+    // A compound tree can have only one visible border (the other
+    // operand may be constant). Test the root before flattening it.
+    let implicit_root = match tree {
+        Tree::Border(i) if borders[i].reference_kind() == BorderType::Implicit => {
+            // BernsteinPolynomialConverter.isSupported limits each degree
+            // separately. Rows are powers of y, columns are powers of x.
+            let coefficients = &borders[i].polynomial;
+            (2..=10).contains(&coefficients.len()) && coefficients.iter().all(|row| row.len() <= 10)
+        }
+        _ => false,
+    };
+    Some((e, borders, implicit_root))
+}
+
+pub(crate) fn implicit_root(c: &Construction, id: Id, work: &IntersectionWork) -> bool {
+    drawing_tree(c, id, work).is_some_and(|(_, _, implicit)| implicit)
+}
+
+pub(crate) fn drawing_borders<'a>(
+    c: &'a Construction,
+    id: Id,
+    work: &'a IntersectionWork,
+) -> Option<DrawingBorders<'a>> {
+    let (e, borders, implicit_root) = drawing_tree(c, id, work)?;
     let mut shapes = Vec::new();
     for border in borders {
         let strict = border.strict;
@@ -213,7 +224,10 @@ pub(crate) fn drawing_borders<'a>(
         };
         shapes.push((shape, strict));
     }
-    Some(shapes)
+    Some(DrawingBorders {
+        implicit_root,
+        shapes,
+    })
 }
 
 /// Helper classes belong to a construction, separate from the per-update
@@ -1433,6 +1447,7 @@ impl Tree {
                     Ok(polynomial) => polynomial,
                     Err(
                         super::equation::NotPolynomial::ImplicitCurve
+                        | super::equation::NotPolynomial::Residual
                         | super::equation::NotPolynomial::VariableDegree,
                     ) if !builder.expansion_spent() => {
                         let border = Border::nonpolynomial(c, builder, positive, negative, strict);

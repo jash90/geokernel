@@ -142,6 +142,7 @@ mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
 mod inverse;
+pub(crate) mod range_functions;
 mod sequence_product;
 #[cfg(test)]
 pub(crate) use eval::with_work_limit;
@@ -4134,6 +4135,9 @@ pub(crate) fn independent_number(c: &Construction, text: &str) -> Option<f64> {
 /// Work allowed for one [`independent_number`].
 const MAX_INDEPENDENT_WORK: u64 = 2048;
 
+mod point_increment;
+use point_increment::point_list_increment;
+
 /// The form of a validated point increment and the lists it requires.
 pub enum PointIncrement {
     Scalar,
@@ -4201,49 +4205,6 @@ pub fn point_increment_value(c: &Construction, text: &str) -> Option<f64> {
     }
     point_list_increment(c, &parsed)?;
     presentation_value(c, &Entry::new(c, parsed, false))
-}
-
-fn point_list_increment(c: &Construction, parsed: &parse::Parsed) -> Option<PointIncrement> {
-    let numeric = |arg: u32| matches!(parsed.tys[arg as usize], Ty::Num(_));
-    let mut length = None;
-    for (i, node) in parsed.nodes.iter().enumerate() {
-        match *node {
-            Node::ListOp(op @ (ListOp::Length | ListOp::Sum), arg, NONE) => {
-                match (op, parsed.tys[arg as usize]) {
-                    (ListOp::Length, Ty::List(_)) => {
-                        if i == parsed.root as usize {
-                            if let Node::Obj(id) = parsed.nodes[arg as usize] {
-                                length = Some(id);
-                            }
-                        }
-                    }
-                    (ListOp::Sum, Ty::List(Elem::Num | Elem::Empty)) => {}
-                    _ => return None,
-                }
-            }
-            Node::Num(_) | Node::MinusOne | Node::Degree | Node::AngleLiteral(_) | Node::Obj(_) => {
-            }
-            Node::List(..)
-            | Node::Item(..)
-            | Node::ItemObject(..)
-            | Node::Seq(..)
-            | Node::Range(..)
-            | Node::Local(..) => {}
-            Node::Un(_, arg) if numeric(arg) => {}
-            Node::Bin(_, left, right) if numeric(left) && numeric(right) => {}
-            _ => return None,
-        }
-    }
-    if let Some(id) = length {
-        return Some(PointIncrement::ListLength(id));
-    }
-    let inputs = parsed
-        .inputs
-        .iter()
-        .copied()
-        .filter(|&id| c.kind(id) == Kind::List)
-        .collect();
-    Some(PointIncrement::ListExpression(inputs))
 }
 
 fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
@@ -4445,7 +4406,10 @@ fn define_object(
             Ok(parsed)
                 if parsed.uses_var
                     && parsed.uses_y
-                    && matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) =>
+                    && matches!(
+                        parsed.tys[parsed.root as usize],
+                        Ty::Num(_) | Ty::List(Elem::Num)
+                    ) =>
             {
                 parsed
             }
@@ -4461,6 +4425,9 @@ fn define_object(
             .map_err(|error| error.to_string());
     }
     if parsed.uses_var {
+        if parsed.tys[parsed.root as usize] == Ty::List(Elem::Num) {
+            return range_functions::functions(c, name, &parsed);
+        }
         if parsed.uses_y && matches!(parsed.nodes[parsed.root as usize], Node::Cas(..)) {
             return add(c, name, parsed, Kind::FunctionNVar);
         }
@@ -4952,10 +4919,9 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
     }
     let start = c.checkpoint();
     let result = (|| {
-        let len = items.len();
-        let mut nodes = Vec::with_capacity(2 * len + 1);
+        let mut ids = Vec::with_capacity(items.len());
         for item in items {
-            nodes.push(Node::FunctionObject(match item {
+            ids.push(match item {
                 Item::Object(id) => id,
                 Item::Expression(parsed) => {
                     let label = format!("\0function{}", c.len());
@@ -4965,22 +4931,28 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
                     let label = format!("\0function{}", c.len());
                     two_variable_function(c, &label, parsed)?
                 }
-            }));
+            });
         }
-        for k in 0..len {
-            nodes.push(Node::Item(k as u32));
-        }
-        nodes.push(Node::List(len as u32, len as u32));
-        let lits = vec![Lit::default(); nodes.len()];
-        let root = nodes.len() as u32 - 1;
-        let parsed =
-            reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
-        add(c, name, parsed, Kind::List)
+        list_of_functions(c, name, ids)
     })();
     if result.is_err() {
         c.discard_since(start);
     }
     Some(result)
+}
+
+fn list_of_functions(c: &mut Construction, name: &str, ids: Vec<Id>) -> Result<Id, String> {
+    let len = ids.len();
+    let mut nodes = Vec::with_capacity(2 * len + 1);
+    nodes.extend(ids.into_iter().map(Node::FunctionObject));
+    for k in 0..len {
+        nodes.push(Node::Item(k as u32));
+    }
+    nodes.push(Node::List(len as u32, len as u32));
+    let lits = vec![Lit::default(); nodes.len()];
+    let root = nodes.len() as u32 - 1;
+    let parsed = reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
+    add(c, name, parsed, Kind::List)
 }
 
 /// `Element({x, 2x}, n)`: give the literal a hidden list of functions, so the

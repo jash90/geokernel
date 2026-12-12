@@ -47,7 +47,10 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Test
         # Match the desktop matrix's test concurrency for the wall-clock budgets.
-        run: cargo test --workspace -- --test-threads=2
+        # Run the verified pairs once, with their per-command report below.
+        run: cargo test --workspace -- --test-threads=2 --skip kernel_agrees_with_the_verified_t_pairs
+      - name: Upstream t-pairs report
+        run: cargo test -p geo-golden --test tpairs -- kernel_agrees_with_the_verified_t_pairs --exact --nocapture
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -72,11 +75,6 @@ jobs:
           tools/ggb-harness/harness.sh build
       - name: Reload exported archives in the reference app
         run: cargo test -p geo-golden --test export -- --ignored --nocapture
-      # The upstream t-pairs report (pass/gap per command) is the entry
-      # point of the GeoGebra-test-driven workflow; print it so a red
-      # command can be seen in the log without a local run.
-      - name: Upstream t-pairs report
-        run: cargo test -p geo-golden --test tpairs -- --nocapture
       # Timings are only meaningful on a fixed, quiet machine, so CI only
       # makes sure the benchmark still builds.
       - name: Build benchmark
@@ -135,6 +133,8 @@ jobs:
       - name: Golden data with the feature
         run: |
           GEO_GOLDEN_REQUIRE_GIAC=1 cargo test -p geo-golden --features giac --test golden -- --nocapture
+      - name: Upstream t-pairs with active Giac
+        run: GEO_GOLDEN_REQUIRE_GIAC=1 cargo test -p geo-golden --features giac --test tpairs -- --nocapture
       - name: Command forms with the feature
         run: cargo test -p geo-golden --features giac --test command_forms
       # Without a library the feature must change nothing.

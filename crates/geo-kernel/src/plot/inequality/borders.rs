@@ -10,10 +10,10 @@ type Point = (f64, f64);
 
 pub(super) fn draw(c: &Construction, id: Id, frame: &Frame) -> Option<Drawing> {
     let work = IntersectionWork::new();
-    let shapes = drawing_borders(c, id, &work)?;
+    let drawing = drawing_borders(c, id, &work)?;
     let extended = frame.visible(PAD);
     let mut borders = Vec::new();
-    for (shape, strict) in shapes {
+    for (shape, strict) in drawing.shapes {
         let paths = match shape {
             DrawingBorder::Line(line) => conic::line_paths(line, frame),
             DrawingBorder::Conic(matrix) => {
@@ -51,7 +51,7 @@ pub(super) fn draw(c: &Construction, id: Id, frame: &Frame) -> Option<Drawing> {
         }
     }
 
-    let target = super::fill_value(c, id);
+    let target = super::plane_fill_value(c, id, || drawing.implicit_root);
     let contains = |x, y| {
         let (x, y) = frame.screen_to_world(x, y);
         work.sample_system(c, id, x, &[y]) == target
@@ -218,5 +218,25 @@ mod tests {
         assert_eq!(drawing.borders.len(), 2);
         let want = 4.0 / 3.0 * 2500.0;
         assert!((area(&drawing) - want).abs() < 40.0);
+    }
+
+    #[test]
+    fn the_implicit_fill_exception_is_for_the_supported_root_only() {
+        for (expression, expected) in [
+            ("x^9 + y^9 < 1", true),
+            ("x^10 + y^4 < 1", false),
+            ("x^4 + y^10 < 1", false),
+            ("x^4 + y < 1", false),
+            ("x^4 + y^4 < 1 && x > 0", false),
+            ("x^4 + y^4 < 1 && 1 < 2", false),
+        ] {
+            let c = crate::script::load(&format!("f(x,y) = {expression}")).unwrap();
+            let work = IntersectionWork::new();
+            assert_eq!(
+                crate::expr::inequality::implicit_root(&c, c.id("f").unwrap(), &work),
+                expected,
+                "{expression}"
+            );
+        }
     }
 }

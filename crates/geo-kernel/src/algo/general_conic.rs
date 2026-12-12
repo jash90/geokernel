@@ -168,6 +168,7 @@ impl GeneralConicDef {
         let nan = (f64::NAN, f64::NAN);
         let pt = |id: Id| c.point(id).unwrap_or(nan);
         let mut d = *prev;
+        d.continuous = c.continuous();
         match *self {
             GeneralConicDef::FivePoints(list) => {
                 let ids = c.list(list);
@@ -354,6 +355,7 @@ impl GeneralConicDef {
                     return d;
                 };
                 d = ConicData::new();
+                d.continuous = c.continuous();
                 d.from_line([a, b, z], None);
                 d.mirror_conic(&k, true);
             }
@@ -446,6 +448,7 @@ fn set_out(c: &Construction, src: Id, d: &mut ConicData) -> bool {
     match c.conic_fields(src) {
         Some(s) => {
             *d = s;
+            d.continuous = c.continuous();
             s.defined
         }
         None => {
@@ -1016,6 +1019,30 @@ mod tests {
 
     fn conic(c: &Construction, label: &str) -> ConicData {
         c.conic(c.id(label).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn continuous_axes_follow_both_typed_and_command_ellipses() {
+        for continuous in [false, true] {
+            let mut c =
+                load("n = 0.1\nk = Conic(4,1,-1,n,0,0)\nm: 4x^2 + n*x*y + y^2 = 1").unwrap();
+            c.set_conic_intersections_continuous(continuous);
+            let labels = ["k", "m"];
+            let previous = labels.map(|label| conic(&c, label).eigenvec);
+            c.set_number(c.id("n").unwrap(), -0.1).unwrap();
+            for (label, old) in labels.into_iter().zip(previous) {
+                let current = conic(&c, label);
+                assert_eq!(current.ty, ConicType::Ellipse);
+                for ([x, y], [a, b]) in old.into_iter().zip(current.eigenvec) {
+                    assert_eq!(
+                        x * a + y * b > 0.,
+                        continuous,
+                        "{label}: {old:?} -> {:?}",
+                        current.eigenvec
+                    );
+                }
+            }
+        }
     }
 
     #[test]

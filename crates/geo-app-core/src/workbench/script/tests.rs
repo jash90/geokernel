@@ -1835,6 +1835,55 @@ fn a_function_copy_checkpoints_a_deferred_update_script() {
 }
 
 #[test]
+fn inline_geometry_in_free_lists_survives_source_edits_and_reopening() {
+    use geo_kernel::expr::Element;
+
+    let mut wb =
+        Workbench::from_script("n = 2\nA = (1, 2)\nB = (3, 4)\nC = (0, 0)\nL = {}").unwrap();
+    let shapes = "{PieChart({n, 3}, A, n), CircularArc(C, A, B), ConvexHull({A, B, C})}";
+    wb.run_line(&format!("M = CopyFreeObject({shapes})"))
+        .unwrap();
+    wb.run_line(&format!("SetValue(L, 1, {shapes})")).unwrap();
+    wb.run_line("SetValue(n, 5)").unwrap();
+    wb.run_line("SetCoords(A, 3, 4)").unwrap();
+    assert_eq!(number(&wb, "n"), 5.0);
+    assert_eq!(
+        wb.construction().point(wb.construction().id("A").unwrap()),
+        Some((3.0, 4.0))
+    );
+
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+    let archive = saved_and_reopened(&wb);
+    for reopened in [&wb, &native, &archive] {
+        let c = reopened.construction();
+        let outer = c.elements(c.id("L").unwrap()).unwrap();
+        let Some(Element::List(nested)) = outer.get(0) else {
+            panic!("SetValue must append a complete list");
+        };
+        for list in [c.elements(c.id("M").unwrap()).unwrap(), nested] {
+            let pie = c
+                .chart(list.object(0).unwrap())
+                .unwrap()
+                .pie
+                .as_ref()
+                .unwrap();
+            assert_eq!(pie.center, (1.0, 2.0));
+            assert_eq!(pie.radius, 2.0);
+            assert_eq!(pie.fractions, [0.4, 0.6]);
+            let arc = list.part_at(c, 1).unwrap();
+            assert!((arc.value - 13.647464810554228).abs() < 1e-9);
+            assert_eq!(arc.arc_length(), 0.0);
+            let hull = c.locus(list.object(2).unwrap()).unwrap();
+            assert!(hull
+                .points
+                .iter()
+                .any(|point| (point.x, point.y) == (1.0, 2.0)));
+        }
+    }
+}
+
+#[test]
 fn frozen_script_copies_survive_native_and_ggb_reopening() {
     let mut wb = Workbench::from_script(
         "A = (0, 0)\nB = (4, 0)\nC = (0, 3)\na = CircularArc(A, B, C)\nl = ConvexHull({A, B, C})\nL = {}",
@@ -1883,6 +1932,57 @@ fn renaming_a_marker_word_keeps_the_equation_value_after_replay() {
         let mut reopened = Workbench::default();
         assert!(reopened.restore_text(&snapshot).unwrap().is_empty());
         assert_eq!(number(&reopened, "s"), 2.0);
+    }
+}
+
+#[test]
+fn setting_a_nonpolynomial_implicit_curve_retains_its_residual_until_reload() {
+    let mut wb = Workbench::from_script("f:y^2=sin(x)").unwrap();
+    let f = wb.construction().id("f").unwrap();
+    assert!(wb.construction().value(f).is_defined());
+    wb.run_line("SetValue(f, y = sin(x))").unwrap();
+    let c = wb.construction();
+    assert_eq!(c.kind(f), Kind::ImplicitCurve);
+    assert!(!c.value(f).is_defined());
+    assert!((c.implicit_value(f, 2.0, 1.0).unwrap() - 0.09070257317431829).abs() < 1e-9);
+    let reopened = saved_and_reopened(&wb);
+    let c = reopened.construction();
+    let f = c.id("f").unwrap();
+    assert_eq!(c.kind(f), Kind::ImplicitCurve);
+    assert!(!c.value(f).is_defined());
+    assert!(!c.is_expression_implicit(f));
+
+    let mut dependent = Workbench::from_script("a = 2\nf:y^2=a*sin(x)").unwrap();
+    dependent.run_line("SetValue(f, y = sin(x))").unwrap();
+    let c = dependent.construction();
+    let f = c.id("f").unwrap();
+    assert!(c.value(f).is_defined());
+    assert!((c.implicit_value(f, 2.0, 1.0).unwrap() + 0.8185948536513634).abs() < 1e-9);
+}
+
+#[test]
+fn setting_an_implicit_curve_to_a_function_keeps_its_kind_when_undefined() {
+    for source in ["y = sin(x)", "g"] {
+        let mut wb =
+            Workbench::from_script("f: x^3 + y^3 = 0\ng(x) = sin(x)\nok = IsDefined(f)").unwrap();
+        let check = |wb: &Workbench, defined| {
+            let c = wb.construction();
+            let id = c.id("f").unwrap();
+            assert_eq!(c.kind(id), Kind::ImplicitCurve);
+            assert_eq!(c.value(id).is_defined(), defined);
+            assert_eq!(c.value(c.id("ok").unwrap()), Value::Bool(defined));
+        };
+        check(&wb, true);
+        wb.run_line(&format!("SetValue(f, {source})")).unwrap();
+        check(&wb, false);
+        let mut native = Workbench::default();
+        assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        check(&native, false);
+        check(&saved_and_reopened(&wb), false);
+        assert!(wb.undo());
+        check(&wb, true);
+        assert!(wb.redo());
+        check(&wb, false);
     }
 }
 
@@ -2122,4 +2222,80 @@ fn an_inline_free_copy_replaces_the_vector_it_reads() {
     assert_eq!(value(&wb), Value::Vector { x: 4.0, y: -1.0 });
     assert!(wb.redo());
     assert_eq!(value(&wb), Value::Vector { x: 5.0, y: 2.0 });
+}
+
+#[test]
+fn nested_geometry_copies_stop_before_expanding_the_rest_of_a_list() {
+    let mut wb = Workbench::from_script("h = ConvexHull({(1,2), (3,4), (0,0)})\nL = {}").unwrap();
+    let c = wb.construction();
+    let h = c.id("h").unwrap();
+    let size = c.locus(h).unwrap().frozen_definition().len();
+    let count = MAX_SCRIPT_BYTES / size + 1;
+    let members = vec!["h"; count].join(",");
+    let shapes = format!("{{PieChart({{1,2}}), {{{members}}}}}");
+    assert!(shapes.len() < args::MAX_ARGUMENT_BYTES);
+    for command in [
+        format!("M = CopyFreeObject({shapes})"),
+        format!("SetValue(L, 1, {shapes})"),
+    ] {
+        let before = wb.snapshot_text();
+        let err = wb.run_line(&command).unwrap_err();
+        assert!(err.contains("the script is too long to run"), "{err}");
+        assert_eq!(wb.snapshot_text(), before);
+    }
+
+    // A trailing unsupported member must never be reached. Even a nested
+    // sublist that fits on its own has only the parent's remaining bytes.
+    let mut copy = CopyBuffer {
+        text: " ".repeat(MAX_SCRIPT_BYTES - size),
+        items: 0,
+        lines: MAX_LINES,
+    };
+    let nested = Arg::List(vec![Arg::Object(h), Arg::Unnamed(Kind::Image)]);
+    let error = copy.item(wb.construction(), &nested, 1).unwrap_err();
+    assert_eq!(error, "the script is too long to run");
+    assert_eq!(copy.items, 2);
+}
+
+#[test]
+fn short_nested_lists_share_the_event_item_allowance() {
+    let mut copy = CopyBuffer {
+        text: String::new(),
+        items: 0,
+        lines: 0,
+    };
+    let nested = Arg::List(vec![Arg::List(vec![Arg::Number(1.0); 15]); 2]);
+    let err = copy
+        .item(Workbench::default().construction(), &nested, 0)
+        .unwrap_err();
+    assert!(err.contains("evaluation limit"));
+    assert_eq!(copy.items, 32);
+}
+
+#[test]
+fn temporary_sequences_share_the_copy_allowance() {
+    let mut wb = Workbench::from_script("L = {}").unwrap();
+    // A size error alone would also pass if the reader cloned every item
+    // before the writer checked the length.
+    let top = wb.start();
+    let source = "{Sequence(3), Sequence(2)}";
+    assert_eq!(
+        wb.read_for_copy(source).unwrap(),
+        Arg::List(vec![Arg::Unnamed(Kind::List); 2])
+    );
+    wb.finish(top);
+    for command in [
+        "M = CopyFreeObject({Sequence(13000), Sequence(13000)})",
+        "SetValue(L, 1, {Sequence(13000), Sequence(13000)})",
+    ] {
+        let before = wb.snapshot_text();
+        let err = wb.run_line(command).unwrap_err();
+        assert!(err.contains("the script is too long to run"), "{err}");
+        assert_eq!(wb.snapshot_text(), before);
+    }
+    wb.run_line("M = CopyFreeObject({Sequence(3), Sequence(2)})")
+        .unwrap();
+    wb.run_line("SetValue(L, 1, {Sequence(3), Sequence(2)})")
+        .unwrap();
+    assert!(wb.snapshot_text().contains("{{1, 2, 3}, {1, 2}}"));
 }

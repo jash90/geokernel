@@ -511,7 +511,10 @@ fn list_string(
             Element::Value(
                 Kind::Point | Kind::Vector,
                 Value::Point { x, y } | Value::Vector { x, y },
-            ) => parts.push(format!("({}, {})", ggb_double(x), ggb_double(y))),
+            ) => {
+                let coord = |v| display_number(v, template, print_places(c, template));
+                parts.push(format!("({}, {})", coord(x), coord(y)));
+            }
             Element::Value(Kind::Boolean, Value::Bool(b)) => parts.push(b.to_string()),
             Element::List(inner) => parts.push(list_string(c, inner, template, remaining)?),
             Element::Value(Kind::Function, _) if template == "xml" => {
@@ -1215,6 +1218,45 @@ fn legacy_implicit(c: &Construction, id: Id, equation: &str) -> Option<Result<()
     )
 }
 
+// The original Session.fields writes defined=false when getCoeff() is null.
+// For these equations GeoImplicitCurve.isDefined() was true. Supplement the
+// exact XML check with evaluateImplicitCurve values from the pinned Linux runtime at
+// (2,1), (3,-2), (-2,1), (0,0). Never infer definedness from the string alone.
+fn implicit_samples(pair: &Pair, out: &Output) -> Option<[f64; 4]> {
+    if pair.template != "xml" {
+        return None;
+    }
+    let raw = out.object.as_ref()?;
+    let missing = serde_json::json!({"type":"implicit","defined":false});
+    if pair.id == "arithmetic/ArithmeticTest.java:267"
+        && out.class == "GeoList"
+        && raw["elements"][0] == missing
+    {
+        return Some([
+            0.09070257317431829,
+            0.8588799919401328,
+            1.9092974268256817,
+            1.,
+        ]);
+    }
+    if out.class != "GeoImplicitCurve" || *raw != missing {
+        return None;
+    }
+    match pair.id.as_str() {
+        "arithmetic/ArithmeticTest.java:682" => Some([36.63473536961897, 4., f64::NAN, 3.]),
+        "commands/CommandsTest.java:506" => Some([
+            0.09070257317431829,
+            3.8588799919401326,
+            1.9092974268256817,
+            0.,
+        ]),
+        "commands/RedefineTest.java:330" | "commands/RedefineTest.java:332" => {
+            Some([1., 3.4444444444444446, 1., f64::INFINITY])
+        }
+        _ => None,
+    }
+}
+
 /// Compares the recorded output against the kernel's object `id`, printed
 /// as `label` in messages.
 fn compare_at(
@@ -1275,6 +1317,67 @@ fn compare_at(
     // The value, through the golden comparison rules.
     let actual = c.value(id);
     let kind = c.kind(id);
+    if let Some(samples) = implicit_samples(pair, out) {
+        let text = value_string(c, id, &pair.template);
+        // A list equation has one residual and a line. Check the line
+        // independently against its original numeric snapshot too.
+        let curve = if out.class == "GeoList" {
+            let checked = (|| {
+                let list = c.elements(id)?;
+                let crate::model::ExpectedData::List(items) = expected.data.as_ref()? else {
+                    return None;
+                };
+                if list.len() != 2 || items.len() != 2 || kind != Kind::List {
+                    return None;
+                }
+                let geo_kernel::expr::Element::Value(k, v) = list.get(1)? else {
+                    return None;
+                };
+                crate::compare::compare(&items[1], k, &v).ok()?;
+                list.object_at(0)
+            })();
+            let Some(curve) = checked else {
+                bad.push(Disagreement {
+                    label: label.into(),
+                    why: "equation list or companion line differs".into(),
+                });
+                return bad;
+            };
+            curve
+        } else {
+            id
+        };
+        if c.kind(curve) != Kind::ImplicitCurve
+            || !c.value(curve).is_defined()
+            || !c.is_expression_implicit(curve)
+            || c.implicit_coefficients(curve).is_some()
+            || text.as_ref() != Some(&out.string)
+        {
+            bad.push(Disagreement {
+                label: label.into(),
+                why: format!(
+                    "expected a defined coefficient-free curve `{}`, got {actual:?} {text:?}",
+                    out.string
+                ),
+            });
+            return bad;
+        }
+        for ((x, y), want) in [(2., 1.), (3., -2.), (-2., 1.), (0., 0.)]
+            .into_iter()
+            .zip(samples)
+        {
+            let got = c.implicit_value(curve, x, y);
+            if !got.is_some_and(|v| {
+                v == want || (v.is_nan() && want.is_nan()) || (v - want).abs() <= 1e-9
+            }) {
+                bad.push(Disagreement {
+                    label: label.into(),
+                    why: format!("implicit residual at ({x}, {y}) was {got:?}, expected {want}"),
+                });
+            }
+        }
+        return bad;
+    }
     // The point snapshot loses nonfinite coordinates. Its string still
     // records both coordinates, including the direction of infinity.
     if expected.kind == Kind::Point
@@ -2240,20 +2343,41 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_combined_line_is_attributed_to_its_producer() {
+    fn the_combined_line_is_available_to_the_next_step() {
         let methods = load(include_str!("../../../golden/t-pairs/verified.jsonl")).unwrap();
-        let producer = "commands/CommandsTest.java:592";
-        let consumer = "commands/CommandsTest.java:594";
         let method = methods
             .iter()
-            .find(|m| m.steps.iter().any(|p| p.id == consumer))
+            .find(|m| {
+                m.steps
+                    .iter()
+                    .any(|p| p.id == "commands/CommandsTest.java:594")
+            })
             .unwrap();
         let mut steps = replay_method(method);
-        let root = steps.find(|s| s.id == producer).unwrap();
+        // The recording omits the switch to implicit display between calls.
+        // Require agreement with both snapshots without upgrading their context.
+        for id in [
+            "commands/CommandsTest.java:592",
+            "commands/CommandsTest.java:594",
+        ] {
+            let step = steps.find(|s| s.id == id).unwrap();
+            assert_eq!(step.pass, Some(PassKind::ContextIncomplete), "{step:?}");
+            assert!(step.disagreements.is_empty(), "{step:?}");
+        }
+    }
+
+    #[test]
+    fn a_missing_combined_line_is_attributed_to_its_producer() {
+        let methods = load(
+            r#"{"id":"t/T.java:1","test":"m","call":"t","input":"combined = Zorglub(1)","template":"xml","context_complete":true,"outputs":[{"label":"combined","class":"GeoLine","string":"x = 1"}]}
+{"id":"t/T.java:2","test":"m","call":"t","input":"combined","template":"xml","context_complete":true,"outputs":[{"label":"combined","class":"GeoLine","string":"x = 1"}]}"#
+        ).unwrap();
+        let mut steps = replay_method(&methods[0]);
+        let root = steps.next().unwrap();
         assert!(root.blocks_later_steps(), "{root:?}");
-        let out = steps.find(|s| s.id == consumer).unwrap();
+        let out = steps.next().unwrap();
         assert_eq!(out.category, Some(Category::Cascade), "{out:?}");
-        assert!(out.disagreements[0].why.contains(producer));
+        assert!(out.disagreements[0].why.contains(&root.id));
     }
 
     #[test]

@@ -609,3 +609,73 @@ fn inequality_fill_follows_axis_mode_and_inverts_only_the_painted_cells() {
         assert_eq!(area(doc, "g"), 30000.);
     }
 }
+
+#[test]
+fn inverse_fill_distinguishes_an_implicit_border_from_a_compound_region() {
+    use geo_kernel::plot::{inequality, Frame};
+    let frame = Frame::fit(
+        geo_kernel::svg::View {
+            xmin: -2.,
+            xmax: 2.,
+            ymin: -2.,
+            ymax: 2.,
+        },
+        200.,
+        200.,
+    );
+    let mut wb =
+        Workbench::from_script("p(x,y) = x^4 + y^4 <= 1\nq(x,y) = x^4 + y^4 <= 1 && x > 0")
+            .unwrap();
+    let sample = |w: &Workbench, label| {
+        let c = w.construction();
+        let id = id(w, label);
+        let drawing = inequality::draw(c, id, &frame);
+        assert!(drawing
+            .borders
+            .iter()
+            .any(|(path, strict)| !strict && path.len() > 2));
+        let area = drawing
+            .fill
+            .iter()
+            .map(|poly| {
+                poly.iter()
+                    .zip(poly.iter().cycle().skip(1))
+                    .map(|(a, b)| a.0 * b.1 - a.1 * b.0)
+                    .sum::<f64>()
+                    .abs()
+                    / 2.
+            })
+            .sum::<f64>();
+        let cells = inequality::tiles(c, id, &frame);
+        let painted = [(0.3, 0.1), (-0.3, 0.1), (1.5, 0.1)].map(|(x, y)| {
+            let (x, y) = frame.world_to_screen(x, y);
+            cells
+                .iter()
+                .any(|&[a, b, r, t]| a <= x && x < r && b <= y && y < t)
+        });
+        (area, painted, drawing.borders)
+    };
+    let single = sample(&wb, "p");
+    let compound = sample(&wb, "q");
+    assert!((8800.0..9700.0).contains(&single.0));
+    assert_eq!(single.1, [true, true, false]);
+    assert_eq!(compound.1, [true, false, false]);
+    for label in ["p", "q"] {
+        edit(&mut wb, label, FillInverse, "true").unwrap();
+    }
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "implicit")
+        .unwrap();
+    for doc in [&wb, &reopened] {
+        assert_eq!(value(doc, "p", FillInverse), "true");
+        assert_eq!(sample(doc, "p"), single);
+        let inverted = sample(doc, "q");
+        assert!((inverted.0 + compound.0 - 40000.).abs() < 1e-6);
+        assert_eq!(inverted.1, [false, true, true]);
+        assert_eq!(inverted.2, compound.2);
+        assert!(doc
+            .construction()
+            .inequality_contains(id(doc, "q"), 0.3, 0.1));
+    }
+}

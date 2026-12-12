@@ -1311,6 +1311,57 @@ impl Workbench {
         Ok(())
     }
 
+    /// One allowance covers the entire tree, including temporary objects.
+    /// Accumulate the item charge across short sublists before rounding.
+    fn with_copy_buffer(
+        &mut self,
+        write: impl FnOnce(&mut Self, &mut CopyBuffer) -> Result<(), String>,
+    ) -> Result<String, String> {
+        let mut copy = CopyBuffer {
+            text: String::new(),
+            items: 0,
+            lines: self
+                .scripting
+                .run
+                .as_ref()
+                .map_or(MAX_LINES, |run| run.lines_left),
+        };
+        let result = write(self, &mut copy);
+        self.charge_items(copy.items)?;
+        result.map(|()| copy.text)
+    }
+
+    /// Inline geometry has no object id after argument evaluation rolls back.
+    /// Freeze each such member while its temporary object still exists.
+    fn freeze_copy_argument(
+        &mut self,
+        source: &str,
+        value: &Arg,
+        depth: usize,
+        copy: &mut CopyBuffer,
+    ) -> Result<(), String> {
+        if depth >= MAX_DEPTH {
+            return Err("the list to copy is too deeply nested".into());
+        }
+        match value {
+            Arg::Unnamed(_) => {
+                self.with_temporary(source, |c, id, _| copy.item(c, &Arg::Object(id), depth))?
+            }
+            Arg::List(items) if needs_copy_checkpoint(value) => {
+                let sources = source
+                    .strip_prefix('{')
+                    .and_then(|s| s.strip_suffix('}'))
+                    .and_then(split_arguments)
+                    .filter(|sources| sources.len() == items.len())
+                    .ok_or("the list cannot be copied")?;
+                copy.list(items.len(), |copy, k| {
+                    self.freeze_copy_argument(sources[k], &items[k], depth + 1, copy)
+                })
+            }
+            _ => copy.item(&self.construction, value, depth),
+        }
+    }
+
     /// `CmdCopyFreeObject`: a free object with the value of `source`, under
     /// `label` or the next free label of its kind.
     pub(crate) fn copy_free_object(
@@ -1320,32 +1371,49 @@ impl Workbench {
     ) -> Result<(), String> {
         // `deepCopyGeo` of a polygon, also one given inline, is the number
         // of its area at the time of the copy (`spreadsheet-inputcopypolygon`).
-        let area = match self.object(source) {
-            Ok(id) if self.construction.kind(id) == Kind::Polygon => {
+        let area = match self.read_for_copy(source) {
+            Ok(Arg::Object(id)) if self.construction.kind(id) == Kind::Polygon => {
                 Ok(polygon_area(&self.construction, id, 0))
             }
-            Ok(id) => Err(id),
-            Err(_) => {
-                let (line, function) = self.with_temporary(source, |c, id, _| {
-                    let kind = if c.kind(id) == Kind::Polygon {
-                        Kind::Number
-                    } else {
-                        c.kind(id)
-                    };
-                    let label = label
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| crate::labels::next_label(kind, |l| c.id(l).is_some()));
-                    if matches!(kind, Kind::Function | Kind::FunctionNVar) {
-                        let variables = c.function_variable(id).unwrap_or("x");
-                        let body = c
-                            .template_value_string(id, ValueTemplate::Xml)
-                            .ok_or("the function cannot be copied")?;
-                        Ok((format!("{label}({variables}) = {body}"), true))
-                    } else {
-                        frozen_geometry(c, id)
-                            .map(|(sign, value)| (format!("{label} {sign} {value}"), false))
-                    }
-                })??;
+            Ok(Arg::Object(id)) => Err(id),
+            Ok(value @ Arg::List(_)) if needs_copy_checkpoint(&value) => {
+                let label = label.map(str::to_owned).unwrap_or_else(|| {
+                    crate::labels::next_label(Kind::List, |l| self.construction.id(l).is_some())
+                });
+                let line = self.with_copy_buffer(|w, copy| {
+                    copy.push(&format!("{label} = "))?;
+                    w.freeze_copy_argument(source, &value, 0, copy)
+                })?;
+                return self.run_labeled_definition(line);
+            }
+            _ => {
+                let mut function = false;
+                let line = self.with_copy_buffer(|w, copy| {
+                    w.with_temporary(source, |c, id, _| {
+                        let kind = if c.kind(id) == Kind::Polygon {
+                            Kind::Number
+                        } else {
+                            c.kind(id)
+                        };
+                        let label = label.map(str::to_owned).unwrap_or_else(|| {
+                            crate::labels::next_label(kind, |l| c.id(l).is_some())
+                        });
+                        if matches!(kind, Kind::Function | Kind::FunctionNVar) {
+                            let variables = c.function_variable(id).unwrap_or("x");
+                            let body = c
+                                .template_value_string(id, ValueTemplate::Xml)
+                                .ok_or("the function cannot be copied")?;
+                            function = true;
+                            copy.push(&format!("{label}({variables}) = {body}"))
+                        } else if kind == Kind::List && c.value(id).is_defined() {
+                            copy.push(&format!("{label} = "))?;
+                            copy.item(c, &Arg::Object(id), 0)
+                        } else {
+                            let (sign, value) = frozen_geometry(c, id)?;
+                            copy.push(&format!("{label} {sign} {value}"))
+                        }
+                    })?
+                })?;
                 self.run_labeled_definition(line)?;
                 if function {
                     self.keep_function_copy_checkpoint();
@@ -1414,31 +1482,26 @@ impl Workbench {
                     .ok_or("a dependent text cannot be copied")?;
                 format!("{label} = {}", geo_kernel::script::text::literal(&text))
             }
-            (Kind::List, value) => {
-                let items = value
-                    .list(&self.construction)
-                    .ok_or("the list cannot be copied")?;
-                let c = &self.construction;
-                let parts: Vec<String> = items
-                    .iter()
-                    .map(|item| match item {
-                        // a function is copied free, as the tree of its value
-                        // (`GeoList.copy` of a `GeoFunction`, `GeoFunctionNVar`)
-                        Arg::Object(id)
-                            if matches!(c.kind(*id), Kind::Function | Kind::FunctionNVar) =>
-                        {
-                            let text = c
-                                .template_value_string(*id, ValueTemplate::Xml)
-                                .filter(|text| reads_variables(text, c.kind(*id)));
-                            // a value text without its variables (a constant
-                            // function) is frozen through `ParseToFunction`
-                            text.map_or_else(|| copy_free_list_item(c, item), Ok)
-                        }
-                        _ => frozen_list_item(c, item, 0),
-                    })
-                    .collect::<Result<_, _>>()?;
-                format!("{label} = {{{}}}", parts.join(", "))
-            }
+            (Kind::List, _) => self.with_copy_buffer(|w, copy| {
+                copy.push(&format!("{label} = "))?;
+                let c = &w.construction;
+                let list = c.elements(id).ok_or("the list cannot be copied")?;
+                copy.list(list.len(), |copy, k| {
+                    // A named list copies a function as the tree of its value,
+                    // unless it is constant and needs ParseToFunction.
+                    if let Some(member) = list
+                        .object(k)
+                        .filter(|m| matches!(c.kind(*m), Kind::Function | Kind::FunctionNVar))
+                    {
+                        let text = c
+                            .template_value_string(member, ValueTemplate::Xml)
+                            .filter(|text| reads_variables(text, c.kind(member)))
+                            .map_or_else(|| copy_free_list_item(c, &Arg::Object(member)), Ok)?;
+                        return copy.push(&text);
+                    }
+                    copy.member(c, list, k, 1)
+                })
+            })?,
             (Kind::Function | Kind::FunctionNVar, _) => {
                 let c = &self.construction;
                 let variables = c.function_variable(id).unwrap_or("x");
@@ -1486,6 +1549,14 @@ impl Workbench {
             self.keep_function_copy_checkpoint();
         }
         Ok(())
+    }
+}
+
+fn needs_copy_checkpoint(value: &Arg) -> bool {
+    match value {
+        Arg::Unnamed(Kind::List | Kind::PieChart | Kind::Arc | Kind::Sector | Kind::Locus) => true,
+        Arg::List(items) => items.iter().any(needs_copy_checkpoint),
+        _ => false,
     }
 }
 
@@ -1605,10 +1676,6 @@ fn frozen_geometry(c: &geo_kernel::Construction, id: Id) -> Result<(&'static str
             };
             geo_kernel::script::image::definition(&image.name, placement, image.style)
         }
-        _ if kind == Kind::List => {
-            let items = Arg::Object(id).list(c).ok_or("the list cannot be copied")?;
-            frozen_list(c, &items, 0)?
-        }
         _ if kind == Kind::Text => {
             geo_kernel::script::text::literal(c.text(id).unwrap_or_default())
         }
@@ -1617,29 +1684,90 @@ fn frozen_geometry(c: &geo_kernel::Construction, id: Id) -> Result<(&'static str
     Ok(("=", out))
 }
 
-fn frozen_list(
-    c: &geo_kernel::Construction,
-    items: &[Arg],
-    depth: usize,
-) -> Result<String, String> {
-    let parts = items
-        .iter()
-        .map(|item| frozen_list_item(c, item, depth + 1))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(format!("{{{}}}", parts.join(", ")))
+/// Stream list definitions into one bounded buffer. Check the allowance
+/// before expanding any member, including lists held by reference.
+struct CopyBuffer {
+    text: String,
+    items: usize,
+    lines: usize,
 }
 
-fn frozen_list_item(
-    c: &geo_kernel::Construction,
-    item: &Arg,
-    depth: usize,
-) -> Result<String, String> {
-    if depth >= MAX_DEPTH {
-        return Err("the list to copy is too deeply nested".into());
+impl CopyBuffer {
+    fn push(&mut self, text: &str) -> Result<(), String> {
+        if text.len() > MAX_SCRIPT_BYTES - self.text.len() {
+            return Err("the script is too long to run".into());
+        }
+        self.text.push_str(text);
+        Ok(())
     }
-    if let Some(items) = item.list(c) {
-        return frozen_list(c, &items, depth);
+
+    fn list(
+        &mut self,
+        len: usize,
+        mut write: impl FnMut(&mut Self, usize) -> Result<(), String>,
+    ) -> Result<(), String> {
+        self.items = self.items.saturating_add(len);
+        if self.items / 32 > self.lines {
+            return Err("the scripts of this event exceed their evaluation limit".into());
+        }
+        // Two braces and at least one byte per item with comma-space separators.
+        if len.saturating_mul(3).max(2) > MAX_SCRIPT_BYTES - self.text.len() {
+            return Err("the script is too long to run".into());
+        }
+        self.push("{")?;
+        for k in 0..len {
+            if k != 0 {
+                self.push(", ")?;
+            }
+            write(self, k)?;
+        }
+        self.push("}")
     }
+
+    fn member(
+        &mut self,
+        c: &geo_kernel::Construction,
+        list: geo_kernel::expr::List<'_>,
+        k: usize,
+        depth: usize,
+    ) -> Result<(), String> {
+        if depth >= MAX_DEPTH {
+            return Err("the list to copy is too deeply nested".into());
+        }
+        if let Some(geo_kernel::expr::Element::List(nested)) = list.get(k) {
+            return self.list(nested.len(), |copy, j| copy.member(c, nested, j, depth + 1));
+        }
+        self.item(c, &args::element(&list, k, depth), depth)
+    }
+
+    fn item(
+        &mut self,
+        c: &geo_kernel::Construction,
+        item: &Arg,
+        depth: usize,
+    ) -> Result<(), String> {
+        if depth >= MAX_DEPTH {
+            return Err("the list to copy is too deeply nested".into());
+        }
+        if let Arg::List(items) = item {
+            return self.list(items.len(), |copy, k| copy.item(c, &items[k], depth + 1));
+        }
+        if let Arg::Object(id) = *item {
+            if let Some(list) = c.elements(id).filter(|_| c.kind(id) == Kind::List) {
+                return self.list(list.len(), |copy, k| copy.member(c, list, k, depth + 1));
+            }
+            if let Some(locus) = c.locus(id) {
+                // Even a zero coordinate needs one digit and a separator.
+                if locus.points.len().saturating_mul(9) > MAX_SCRIPT_BYTES - self.text.len() {
+                    return Err("the script is too long to run".into());
+                }
+            }
+        }
+        self.push(&frozen_scalar(c, item)?)
+    }
+}
+
+fn frozen_scalar(c: &geo_kernel::Construction, item: &Arg) -> Result<String, String> {
     if let Arg::Object(id) = *item {
         match c.value(id) {
             Value::Point { x, y } => return Ok(format!("({x}, {y})")),

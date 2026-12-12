@@ -23,42 +23,6 @@ reason = "the kernel refuses the input: expected `)`"
 mismatches = ["step"]
 
 [[gap]]
-id = "arithmetic/ArithmeticTest.java:255"
-category = "incomplete-context"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:259"
-category = "incomplete-context"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:263"
-category = "incomplete-context"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:280"
-category = "unsupported-form"
-reason = "the kernel refuses the input: a function cannot give a list"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:281"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `y` needs arguments"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:283"
-category = "error-behaviour"
-reason = "the kernel refuses the input: unknown object `t`"
-mismatches = ["step"]
-
-[[gap]]
 id = "arithmetic/ArithmeticTest.java:337"
 phase = 2
 phase_step = "5"
@@ -88,12 +52,6 @@ phase = 2
 phase_step = "5"
 category = "unsupported-form"
 reason = "the points are 3D: the kernel refuses the input: expected `)`"
-mismatches = ["step"]
-
-[[gap]]
-id = "arithmetic/ArithmeticTest.java:682"
-category = "unsupported-form"
-reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
 mismatches = ["step"]
 
 [[gap]]
@@ -1653,12 +1611,6 @@ reason = "Forced: phase-2 scope (3D). Boolean operations include a polygon in sp
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:4836"
-category = "unsupported-form"
-reason = "the kernel refuses the input: `Unique({Vertex( x>y && x>0 && x^2+y^2 < 2 && 4x>y^3 && 4y> x^3)})`: a command inside a command is not supported"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:4872"
 phase = 2
 phase_step = "5"
@@ -1771,18 +1723,6 @@ reason = "the kernel refuses the input: unknown command `Stadium`"
 mismatches = ["step"]
 
 [[gap]]
-id = "commands/CommandsTest.java:506"
-category = "incomplete-context"
-reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:508"
-category = "cascade"
-reason = "the kernel refuses the input: undefined variable `f`; the method's step `commands/CommandsTest.java:506` was expected to create the missing label"
-mismatches = ["step"]
-
-[[gap]]
 id = "commands/CommandsTest.java:536"
 phase = 2
 phase_step = "5"
@@ -1812,18 +1752,6 @@ phase = 2
 phase_step = "5"
 category = "cascade"
 reason = "Forced: phase-2 scope (3D). SetValue updates an equation of a plane or a quadric. the kernel refuses the input: undefined variable `q`; the method's step `commands/CommandsTest.java:546` was expected to create the missing label"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:592"
-category = "incomplete-context"
-reason = "the kernel refuses the input: geometric objects cannot be used as arithmetic operands"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/CommandsTest.java:594"
-category = "cascade"
-reason = "the kernel refuses the input: unknown object `combined`; the method's step `commands/CommandsTest.java:592` was expected to create the missing label"
 mismatches = ["step"]
 
 [[gap]]
@@ -2128,18 +2056,6 @@ phase = 2
 phase_step = "4"
 category = "cas"
 reason = "Forced: phase-2 scope (CAS compatibility). AlgoLimit delegates symbolic limits to the reference CAS. the kernel refuses the input: unknown command `Limit`"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/RedefineTest.java:330"
-category = "unsupported-form"
-reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
-mismatches = ["step"]
-
-[[gap]]
-id = "commands/RedefineTest.java:332"
-category = "unsupported-form"
-reason = "the kernel refuses the input: implicit curves are not supported: write a line or a conic in x and y"
 mismatches = ["step"]
 
 [[gap]]

@@ -7,6 +7,37 @@ use crate::expr;
 use crate::expr::lex::{tokens, Tok};
 use crate::{Construction, Def, Id, Kind};
 
+/// ParametricProcessor.processParametricFunction takes a list's label
+/// from the expression, which carries no label for a function definition.
+/// Only a replacement must keep its target (AlgebraProcessor.processReplace).
+pub(super) fn range_curves(
+    c: &mut Construction,
+    target: Option<&str>,
+    rhs: &str,
+    parameter: &str,
+) -> Option<Result<Id, String>> {
+    let args = split_arguments(rhs.strip_prefix('(')?.strip_suffix(')')?)?;
+    let [x, y] = args.as_slice() else { return None };
+    let generated;
+    let name = match target {
+        Some(name) => name,
+        None => {
+            // GeoElement.getDefaultLabel and LabelManager.getNextNumberedLabel.
+            let mut n = c.label_hint("N:l").max(1);
+            loop {
+                let candidate = format!("l{n}");
+                if c.resolve_label(&candidate).is_none() {
+                    c.set_label_hint("N:l", n);
+                    generated = candidate;
+                    break &generated;
+                }
+                n += 1;
+            }
+        }
+    };
+    expr::range_functions::curves(c, name, parameter, x, y)
+}
+
 /// A point expression in the free parameter becomes a Cartesian curve
 /// when neither a straight line nor a conic describes it.
 pub(super) fn free_curve(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
@@ -24,6 +55,9 @@ pub(super) fn free_curve(c: &mut Construction, name: &str, rhs: &str) -> Option<
     };
     if !has_t(x) && !has_t(y) {
         return None;
+    }
+    if let Some(result) = expr::range_functions::curves(c, name, "t", x, y) {
+        return result.ok();
     }
     let periodic = tokens(x).ok()?.into_iter().any(|token| {
         matches!(token.tok, Tok::Name { text, call: true }

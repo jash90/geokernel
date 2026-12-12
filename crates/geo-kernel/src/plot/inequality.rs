@@ -1,3 +1,10 @@
+// Parts of this file are translated from GeoGebra (https://github.com/geogebra/geogebra),
+// commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInequality.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/plot/implicit/BernsteinCurveFiller.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
 //! Bounded screen sampling of the area of a Boolean function, and the
 //! bands of a Boolean function of one variable.
 
@@ -38,6 +45,18 @@ fn fill_value(c: &Construction, id: Id) -> f64 {
         0.0
     } else {
         1.0
+    }
+}
+
+// DrawInequality.updateRecursive takes the area of a single implicit
+// comparison directly from BernsteinCurveFiller.evaluateFilled. A Boolean
+// combination still complements its final shape, never individual leaves.
+fn plane_fill_value(c: &Construction, id: Id, implicit_root: impl FnOnce() -> bool) -> f64 {
+    let target = fill_value(c, id);
+    if target == 0.0 && implicit_root() {
+        1.0
+    } else {
+        target
     }
 }
 
@@ -90,6 +109,9 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
         // Five probes price a sample; a region too dear for the allowance at
         // ten pixels a cell is sampled with larger cells instead of not at all.
         let start = crate::expr::work_done();
+        let target = plane_fill_value(c, id, || {
+            crate::expr::inequality::implicit_root(c, id, &work)
+        });
         let mut price = 1;
         for (fx, fy) in [(0.5, 0.5), (0.1, 0.1), (0.9, 0.1), (0.1, 0.9), (0.9, 0.9)] {
             let before = crate::expr::work_done();
@@ -104,7 +126,6 @@ pub fn tiles(c: &Construction, id: Id, frame: &Frame) -> Vec<[f64; 4]> {
             rows = (rows * 7 / 8).max(8);
         }
         let (dx, dy) = (frame.width() / columns as f64, frame.height() / rows as f64);
-        let target = fill_value(c, id);
         for row in 0..rows {
             let y = row as f64 * dy;
             let mut start = None;

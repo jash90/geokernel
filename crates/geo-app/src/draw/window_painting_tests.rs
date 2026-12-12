@@ -468,3 +468,40 @@ fn list_fonts_use_serif_for_a_drop_down_formula_but_keep_the_plain_label_face() 
         assert_eq!(digits, "42");
     }
 }
+
+#[test]
+fn both_views_paint_the_final_implicit_area_and_complement_a_compound() {
+    use geo_app_core::views::ViewId;
+    for (expression, compound) in [
+        ("x^4 + y^4 <= 16", false),
+        ("x^4 + y^4 <= 16 && x > 0", true),
+    ] {
+        let mut wb =
+            crate::workbench::Workbench::from_script(&format!("f(x,y) = {expression}")).unwrap();
+        wb.set_perspective("GD").unwrap();
+        let id = wb.construction().id("f").unwrap();
+        wb.set_in_view(&[id], ViewId::Second, true);
+        wb.set_in_view(&[id], ViewId::First, true);
+        edit(&mut wb, "f", Field::FillInverse, "true");
+        for view in ViewId::ALL {
+            wb.turn_to(view);
+            let shapes = frame(&wb);
+            let painted = |p: Pos2| {
+                shapes.iter().any(|shape| {
+                    let Shape::Mesh(mesh) = shape else {
+                        return false;
+                    };
+                    mesh.indices.as_chunks::<3>().0.iter().any(|indices| {
+                        let [a, b, c] = [0, 1, 2].map(|i| mesh.vertices[indices[i] as usize].pos);
+                        let side = |a: Pos2, b: Pos2| (b - a).rot90().dot(p - a);
+                        let signs = [side(a, b), side(b, c), side(c, a)];
+                        signs.iter().all(|&s| s > 0.) || signs.iter().all(|&s| s < 0.)
+                    })
+                })
+            };
+            assert_eq!(painted(screen(0.73, 0.39)), !compound, "{view:?}");
+            assert!(painted(screen(-0.73, 0.39)), "{view:?}");
+            assert_eq!(painted(screen(3.43, 0.39)), compound, "{view:?}");
+        }
+    }
+}

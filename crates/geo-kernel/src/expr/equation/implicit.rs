@@ -8,6 +8,8 @@ use crate::expr::{eval, parse, shift_children, Bin, Elem, Element, Lit, Node, Ra
 use crate::kernel::locus::{LocusPoint, HEADLESS_VIEW};
 use crate::{Construction, Def, Error, Id, Kind, Value};
 
+mod residual;
+pub(super) use residual::supports_residual;
 mod transform;
 pub(crate) use transform::{exec as exec_transform, inversion_equation, is_image};
 
@@ -45,6 +47,10 @@ struct Trace {
 #[derive(Clone, Copy, Debug)]
 enum Source {
     Equation([u32; 2]),
+    Residual([u32; 2]),
+    /// A variable-degree equation at a non-polynomial exponent. Retry the
+    /// coefficient builder whenever its inputs change.
+    DynamicResidual([u32; 2]),
     Matrix,
     #[cfg(feature = "giac")]
     Giac {
@@ -66,6 +72,15 @@ enum Source {
     },
 }
 
+impl Source {
+    fn residual(self) -> Option<[u32; 2]> {
+        match self {
+            Self::Residual(sides) | Self::DynamicResidual(sides) => Some(sides),
+            _ => None,
+        }
+    }
+}
+
 impl Record {
     fn new(source: Source) -> Self {
         Self {
@@ -84,9 +99,25 @@ impl Record {
         }
     }
 
+    fn update_residual(&mut self) -> Value {
+        // Views retain recent drawings by label across reconstruction.
+        // A per-record counter would alias a new curve with the same label.
+        // This process-local cache token is never serialized.
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        self.fingerprint = NEXT.fetch_add(1, Ordering::Relaxed);
+        self.kind = Kind::ImplicitCurve;
+        self.coefficients.clear();
+        self.factors.clear();
+        self.conic = None;
+        Value::ImplicitCurve
+    }
+
     pub(super) fn sides(&self) -> Option<[u32; 2]> {
         match self.source {
-            Source::Equation(sides) => Some(sides),
+            Source::Equation(sides) | Source::Residual(sides) | Source::DynamicResidual(sides) => {
+                Some(sides)
+            }
             _ => None,
         }
     }
@@ -97,9 +128,26 @@ pub(super) fn definition(
     label: &str,
     sides: [parse::Parsed; 2],
 ) -> Result<Id, Error> {
+    add_equation(c, label, sides, Source::Equation)
+}
+
+pub(super) fn residual_definition(
+    c: &mut Construction,
+    label: &str,
+    sides: [parse::Parsed; 2],
+) -> Result<Id, Error> {
+    add_equation(c, label, sides, Source::Residual)
+}
+
+fn add_equation(
+    c: &mut Construction,
+    label: &str,
+    sides: [parse::Parsed; 2],
+    source: fn([u32; 2]) -> Source,
+) -> Result<Id, Error> {
     let first = c.exprs.entries.len();
     let sides = store_sides(c, sides);
-    let result = add(c, label, Record::new(Source::Equation(sides)));
+    let result = add(c, label, Record::new(source(sides)));
     if let Ok(id) = result {
         c.set_equation_form(id, crate::kernel::EquationForm::User)?;
     } else {
@@ -178,8 +226,10 @@ impl Construction {
             return None;
         };
         let record = &self.implicit_curves[index as usize].1;
-        (record.kind == Kind::ImplicitCurve && self.value(id).is_defined())
-            .then_some(&record.coefficients)
+        (record.kind == Kind::ImplicitCurve
+            && record.source.residual().is_none()
+            && self.value(id).is_defined())
+        .then_some(&record.coefficients)
     }
 
     /// Whether the object is the equation of a `LocusEquation` or an
@@ -189,7 +239,8 @@ impl Construction {
             if matches!(self.implicit_curves[index as usize].1.source, Source::LocusEquation(_)))
     }
 
-    /// A cache key for the current implicit coefficients.
+    /// A cache key for the current implicit surface. The low bit separates
+    /// expression revisions from coefficient hashes in caches shared by views.
     pub fn implicit_revision(&self, id: Id) -> Option<u64> {
         if let Some((local, output)) = self.tool_source(id) {
             return local.implicit_revision(output);
@@ -197,7 +248,8 @@ impl Construction {
         let Def::ImplicitCurve(index) = self.def(id) else {
             return None;
         };
-        Some(self.implicit_curves[index as usize].1.fingerprint)
+        let record = &self.implicit_curves[index as usize].1;
+        Some((record.fingerprint << 1) | u64::from(record.source.residual().is_some()))
     }
 
     /// The degree of the current polynomial after evaluating its coefficients.
@@ -218,19 +270,28 @@ impl Construction {
 }
 
 impl Construction {
-    /// The polynomial of an implicit curve and of its factors.
-    pub(crate) fn implicit_surface(&self, id: Id) -> Option<Polynomial<'_>> {
-        let full = self.implicit_coefficients(id)?;
+    /// The surface used by both tracing and path-point refinement.
+    pub(crate) fn implicit_surface(&self, id: Id) -> Option<residual::CurveSurface<'_>> {
+        if !self.value(id).is_defined() {
+            return None;
+        }
         let Def::ImplicitCurve(index) = self.def(id) else {
             return None;
         };
         let record = &self.implicit_curves[index as usize].1;
+        if let Some(sides) = record.source.residual() {
+            return Some(residual::CurveSurface::expression(self, sides));
+        }
+        let full = self.implicit_coefficients(id)?;
         let factors = if record.factors.is_empty() {
             vec![full]
         } else {
             record.factors.iter().map(Vec::as_slice).collect()
         };
-        Some(Polynomial { full, factors })
+        Some(residual::CurveSurface::Polynomial(Polynomial {
+            full,
+            factors,
+        }))
     }
 
     /// The path of an implicit curve (`GeoImplicitCurve.getLocus`) in the
@@ -258,13 +319,19 @@ impl Construction {
             return None;
         };
         let record = &self.implicit_curves[index as usize].1;
-        let key = (record.fingerprint, view.map(f64::to_bits));
+        let key = (self.implicit_revision(id)?, view.map(f64::to_bits));
         let mut traces = record.trace.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(t) = traces.iter().find(|t| t.key == key) {
             return Some(t.points.clone());
         }
         let mut points = quadtree::trace(&surface, Window::new(view)).unwrap_or_default();
-        quadtree::add_single_points(&surface.factors, &mut points);
+        if let residual::CurveSurface::Polynomial(poly) = &surface {
+            quadtree::add_single_points(&poly.factors, &mut points);
+        } else if surface.exhausted() {
+            // An enclosing work allowance can be shorter than a full trace.
+            // Never cache a partial result for subsequent frames.
+            return None;
+        }
         let points: std::sync::Arc<[LocusPoint]> = points.into();
         // the construction's window and one view's
         if traces.len() == 2 {
@@ -352,7 +419,10 @@ pub(crate) fn parents(c: &Construction, index: u32) -> Vec<Id> {
     let mut parents = Vec::new();
     let record = &c.implicit_curves[index as usize].1;
     match record.source {
-        Source::Equation(sides) | Source::Triangle { sides, .. } => {
+        Source::Equation(sides)
+        | Source::Residual(sides)
+        | Source::DynamicResidual(sides)
+        | Source::Triangle { sides, .. } => {
             if let Source::Triangle { vertices, .. } = c.implicit_curves[index as usize].1.source {
                 parents.extend(vertices);
             }
@@ -603,15 +673,29 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
             c.implicit_curves[index as usize].1.giac_equation = Some(equation);
             (Kind::ImplicitCurve, coefficients)
         }
-        Source::Equation([left, right]) => {
-            let Ok((degree, coefficients)) = normal(
-                c,
-                &c.exprs.entries[left as usize],
-                Some(&c.exprs.entries[right as usize]),
-                None,
-            ) else {
-                return Value::Undefined;
+        Source::Residual(_) => {
+            let record = &mut c.implicit_curves[index as usize].1;
+            return record.update_residual();
+        }
+        Source::Equation(sides) | Source::DynamicResidual(sides) => {
+            let [lhs, rhs] = sides.map(|side| &c.exprs.entries[side as usize]);
+            let (degree, coefficients) = match normal(c, lhs, Some(rhs), None) {
+                Ok(normal) => normal,
+                Err(NotPolynomial::Residual)
+                    if [lhs, rhs]
+                        .iter()
+                        .all(|e| residual::supports_side(e.depth, &e.nodes)) =>
+                {
+                    if record.kind != Kind::ImplicitCurve && c.children(owner).next().is_some() {
+                        return Value::Undefined;
+                    }
+                    let record = &mut c.implicit_curves[index as usize].1;
+                    record.source = Source::DynamicResidual(sides);
+                    return record.update_residual();
+                }
+                Err(_) => return Value::Undefined,
             };
+            let [left, right] = sides;
             let kind = match degree {
                 1 => Kind::Line,
                 2 => Kind::Conic,
@@ -722,6 +806,9 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
             .ok();
     }
     let record = &mut c.implicit_curves[index as usize].1;
+    if let Source::DynamicResidual(sides) = record.source {
+        record.source = Source::Equation(sides);
+    }
     record.kind = kind;
     record.fingerprint = fingerprint(&coefficients, &factors_of_update);
     record.coefficients = coefficients;

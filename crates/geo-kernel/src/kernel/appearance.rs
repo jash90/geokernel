@@ -437,8 +437,11 @@ pub fn default_label_mode(c: &Construction, id: Id) -> i32 {
 }
 
 /// ConstructionDefaults fixes one-variable functions from the function style.
+/// AlgebraProcessor.setEquationLabelAndVisualStyle also fixes implicit
+/// equations entered by the user, including those with no coefficient matrix.
 pub fn default_fixed(c: &Construction, id: Id) -> bool {
-    c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none()
+    (c.kind(id) == Kind::Function && !c.is_boolean_function(id) && c.chart(id).is_none())
+        || (c.kind(id) == Kind::ImplicitCurve && c.is_expression_implicit(id))
 }
 
 /// The default background set on interactive controls by ConstructionDefaults.

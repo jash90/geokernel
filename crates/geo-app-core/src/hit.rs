@@ -17,6 +17,7 @@
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawParametricCurve.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawInequality.java
 //   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPolygon.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPolyLine.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/DefaultGeoPriorityComparator.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/GeoClass.java
 //   source/shared/common/src/main/java/org/geogebra/common/main/App.java
@@ -234,6 +235,9 @@ const TURTLE_STEPS_A_UNIT: usize = 32;
 struct ShapeWork {
     left: usize,
     refused: bool,
+    // Tools that project a point onto the whole path also need its
+    // preparation to fit. A hover or selection only needs one real edge.
+    require_whole: bool,
 }
 
 impl ShapeWork {
@@ -241,6 +245,7 @@ impl ShapeWork {
         Self {
             left: SHAPE_HIT_WORK,
             refused: false,
+            require_whole: false,
         }
     }
 }
@@ -616,6 +621,41 @@ fn hit_with_work(
             polygon_hit(&pts, p, t, reach).then_some(HitType::Filling)
         }
         Value::PolyLine { .. } => {
+            use geo_kernel::algo::polygon::PolygonDef;
+            use geo_kernel::expr::Element;
+            use geo_kernel::Def;
+            if !shape_work.require_whole {
+                match c.def(id) {
+                    Def::Polygon(PolygonDef::PolyLineFromList(source)) => {
+                        // The stored PolyLine value was made only after
+                        // checking every element of this list was a point.
+                        let list = c.elements(source)?;
+                        return boundary(polyline_hit(
+                            list.len(),
+                            |i| match list.get(i)? {
+                                Element::Value(Kind::Point, Value::Point { x, y }) => {
+                                    Some(to_screen(x, y))
+                                }
+                                _ => None,
+                            },
+                            p,
+                            t,
+                            shape_work,
+                        ));
+                    }
+                    Def::Polygon(PolygonDef::PolyLine(vertices)) => {
+                        let ids = c.list(vertices);
+                        return boundary(polyline_hit(
+                            ids.len(),
+                            |i| c.point(ids[i]).map(|(x, y)| to_screen(x, y)),
+                            p,
+                            t,
+                            shape_work,
+                        ));
+                    }
+                    _ => {}
+                }
+            }
             let pts = hit_vertices(c, id, tr, shape_work)?;
             boundary(
                 pts.windows(2)
@@ -1195,6 +1235,82 @@ pub fn screen_vertices(c: &Construction, id: Id, t: &ViewTransform) -> Option<Ve
     pts.filter(|p| p.len() >= 2)
 }
 
+/// `DrawPolyLine` starts a new path after an undefined point. Only
+/// consecutive vertices can witness a hit, even on a very long path.
+fn polyline_hit(
+    len: usize,
+    vertex: impl Fn(usize) -> Option<(f64, f64)>,
+    p: (f64, f64),
+    t: f64,
+    work: &mut ShapeWork,
+) -> bool {
+    if work.left == 0 {
+        work.refused = true;
+        return false;
+    }
+    work.left -= 1;
+    let read = |i| vertex(i).filter(|(x, y)| x.is_finite() && y.is_finite());
+    let mut start = 0;
+    let mut count = len;
+    if len > work.left {
+        // Find a promising neighbourhood with a few evenly spaced probes.
+        // Leave room for other objects and the larger touch retry. The
+        // probes only choose where to start, never join distant vertices.
+        let allowance = work.left.min(SHAPE_HIT_WORK / 4);
+        let probes = (allowance / 4).min(65);
+        if probes < 2 {
+            work.refused = true;
+            return false;
+        }
+        work.left -= probes;
+        count = allowance - probes;
+        let distance = |i| read(i).map_or(f64::INFINITY, |(x, y)| (x - p.0).hypot(y - p.1));
+        let mut nearest = 0;
+        let mut best = f64::INFINITY;
+        for k in 0..probes {
+            let i = k * (len - 1) / (probes - 1);
+            let d = distance(i);
+            if d < best {
+                best = d;
+                nearest = i;
+            }
+        }
+        // On very long runs the final window can fit between two probes.
+        // Halve their spacing around the best vertex until the windows
+        // overlap. Each refinement replaces two reads from the final scan.
+        let mut spacing = (len - 1).div_ceil(probes - 1);
+        while spacing >= count - 1 && count >= 4 {
+            spacing = spacing.div_ceil(2);
+            work.left -= 2;
+            count -= 2;
+            for i in [
+                nearest.saturating_sub(spacing),
+                (nearest + spacing).min(len - 1),
+            ] {
+                let d = distance(i);
+                if d < best {
+                    best = d;
+                    nearest = i;
+                }
+            }
+        }
+        start = nearest.saturating_sub(count / 2).min(len - count);
+    }
+    let mut previous = None;
+    for i in start..start + count {
+        work.left -= 1;
+        let current = read(i);
+        if let (Some(a), Some(b)) = (previous, current) {
+            if segment_meets_square(a, b, p, t) {
+                return true;
+            }
+        }
+        previous = current;
+    }
+    work.refused |= count < len;
+    false
+}
+
 fn hit_vertices(
     c: &Construction,
     id: Id,
@@ -1401,7 +1517,16 @@ pub fn pick_with_text(
     text: Option<Id>,
     accept: impl Fn(Id) -> bool,
 ) -> Option<Id> {
-    pick_with_shape_limit(c, t, position, reach, selected, text, accept).0
+    pick_with_work(
+        c,
+        t,
+        position,
+        reach,
+        (selected, text),
+        accept,
+        ShapeWork::new(),
+    )
+    .0
 }
 
 /// Reports whether any shape was refused before hit testing.
@@ -1414,7 +1539,20 @@ pub(crate) fn pick_with_shape_limit(
     text: Option<Id>,
     accept: impl Fn(Id) -> bool,
 ) -> (Option<Id>, bool) {
-    let mut shape_work = ShapeWork::new();
+    let mut work = ShapeWork::new();
+    work.require_whole = true;
+    pick_with_work(c, t, position, reach, (selected, text), accept, work)
+}
+
+fn pick_with_work(
+    c: &Construction,
+    t: &ViewTransform,
+    position: (f64, f64),
+    reach: &Reach,
+    (selected, text): (Option<Id>, Option<Id>),
+    accept: impl Fn(Id) -> bool,
+    mut shape_work: ShapeWork,
+) -> (Option<Id>, bool) {
     let mut list_items_left = geo_kernel::expr::MAX_FRAME_CANVAS_LIST_ITEMS;
     let mut pass = |threshold: f64| {
         let mut choice = Choice::default();
@@ -1557,15 +1695,95 @@ mod tests {
             let pos = t.world_to_screen(1.0, 1.0);
             let reach = Reach::square(5.0);
             let polygon = c.id("p").unwrap();
-            assert!(
-                pick(&c, &t, pos, &reach, None, |id| id == polygon).is_none(),
+            assert_eq!(
+                pick_with_shape_limit(&c, &t, pos, &reach, None, None, |id| id == polygon),
+                (None, true),
                 "{command}"
             );
-            assert!(
-                hits(&c, &t, pos, &reach, |id| id == polygon).is_empty(),
-                "{command}"
+            let expected = (command == "PolyLine").then_some(polygon);
+            assert_eq!(
+                pick(&c, &t, pos, &reach, None, |id| id == polygon),
+                expected
+            );
+            assert_eq!(
+                hits(&c, &t, pos, &reach, |id| id == polygon),
+                expected.as_slice()
             );
         }
+    }
+
+    #[test]
+    fn long_polyline_picks_real_edges_across_the_path_after_an_edit() {
+        let mut c =
+            geo_kernel::script::load("n = 0\np = PolyLine(Sequence((k/7000,n),k,1,7000))").unwrap();
+        let id = c.id("p").unwrap();
+        let (_, t) = setup();
+        let reach = Reach::square(0.00001);
+        let check = |c: &Construction, y| {
+            for i in [1, 847, 3499, 4142, 6789, 6999] {
+                let pos = t.world_to_screen((f64::from(i) + 0.5) / 7000.0, y);
+                assert_eq!(
+                    hit(c, id, &t, pos, reach.threshold, &reach),
+                    Some(HitType::Boundary),
+                    "edge {i}"
+                );
+                assert_eq!(pick(c, &t, pos, &reach, None, only(c, "p")), Some(id));
+                assert_eq!(hits(c, &t, pos, &reach, only(c, "p")), [id]);
+            }
+        };
+        check(&c, 0.0);
+        geo_kernel::script::exec(&mut c, "n = 2").unwrap();
+        check(&c, 2.0);
+        assert!(hit(&c, id, &t, t.world_to_screen(0.5, 0.0), 3., &mouse()).is_none());
+    }
+
+    #[test]
+    fn long_straight_runs_are_pickable_halfway_between_coarse_probes() {
+        for len in [65_537, 1_000_000] {
+            for k in [0, 1, 31, 62, 63] {
+                let x = (k as f64 + 0.5) * (len - 1) as f64 / 64.0;
+                let reads = std::cell::Cell::new(0);
+                let mut work = ShapeWork::new();
+                let at = |i| {
+                    reads.set(reads.get() + 1);
+                    Some((i as f64, 0.))
+                };
+                assert!(polyline_hit(len, at, (x, 0.), 0.01, &mut work), "{len} {k}");
+                assert!(reads.get() <= SHAPE_HIT_WORK / 4);
+                assert_eq!(SHAPE_HIT_WORK - work.left, reads.get() + 1);
+            }
+        }
+    }
+
+    #[test]
+    fn polyline_probes_never_bridge_gaps_and_charge_the_shared_allowance() {
+        let mut work = ShapeWork::new();
+        let reads = std::cell::Cell::new(0);
+        let at = |i| {
+            reads.set(reads.get() + 1);
+            // The samples on opposite sides of the break must not become
+            // a diagonal across the pointer.
+            match i {
+                5000 => None,
+                0..5000 => Some((-10., 0.)),
+                _ => Some((10., 0.)),
+            }
+        };
+        for _ in 0..10 {
+            assert!(!polyline_hit(10001, at, (0., 0.), 1., &mut work));
+        }
+        assert!(work.refused);
+        assert!(reads.get() <= SHAPE_HIT_WORK);
+        let mut work = ShapeWork::new();
+        assert!(!polyline_hit(3, |i| at(i + 4999), (0., 0.), 1., &mut work));
+        assert!(!work.refused);
+        assert!(polyline_hit(
+            4,
+            |i| [None, Some((-2., 0.)), Some((2., 0.)), None][i],
+            (0., 0.),
+            1.,
+            &mut work
+        ));
     }
 
     #[test]

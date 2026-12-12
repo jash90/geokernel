@@ -15,29 +15,6 @@ use geo_kernel::{script, Construction};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// Cases whose script the kernel refuses, with why; the other tests skip
-/// them.
-const UNBUILT: &[(&str, &str)] = &[(
-    "kindhits-implicit-004",
-    "the kernel's implicit curves are polynomials (`GeoImplicitCurve` of other functions)",
-)];
-
-fn unbuilt(case: &Value) -> bool {
-    UNBUILT.iter().any(|(id, _)| case["id"] == *id)
-}
-
-#[test]
-fn unbuilt_cases_are_still_refused() {
-    // When the kernel runs the script of a case, it leaves the list.
-    for case in recorded()["cases"].as_array().unwrap() {
-        if !unbuilt(case) {
-            continue;
-        }
-        let refused = std::panic::catch_unwind(|| build(case)).is_err();
-        assert!(refused, "{} builds now", case["id"]);
-    }
-}
-
 /// Cases whose value text the kernel does not write yet, with why.
 const OPEN_TEXTS: &[(&str, &str)] = &[];
 
@@ -162,9 +139,6 @@ fn the_kernel_hits_where_the_reference_hits() {
     let step = recorded["step"].as_i64().unwrap();
     let mut errors = Vec::new();
     for case in recorded["cases"].as_array().unwrap() {
-        if unbuilt(case) {
-            continue;
-        }
         let id = case["id"].as_str().unwrap();
         let c = build(case);
         let label = case["target"].as_str().unwrap();
@@ -193,9 +167,6 @@ fn objects_the_reference_does_not_show_are_not_hit() {
     let size = recorded["size"].as_i64().unwrap();
     let step = recorded["step"].as_i64().unwrap();
     for case in recorded["cases"].as_array().unwrap() {
-        if unbuilt(case) {
-            continue;
-        }
         if case["shown"] == true {
             continue;
         }
@@ -214,9 +185,6 @@ fn value_texts_of_curves_and_booleans_are_those_of_the_reference() {
     let recorded = recorded();
     let mut errors = Vec::new();
     for case in recorded["cases"].as_array().unwrap() {
-        if unbuilt(case) {
-            continue;
-        }
         if !matches!(case["class"].as_str(), Some("CURVE_CARTESIAN" | "BOOLEAN")) {
             continue;
         }

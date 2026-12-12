@@ -51,6 +51,8 @@
 //! - higher-degree polynomials are implicit curves, except that the
 //!   explicit graph form `y = <rhs in x>` makes a function. Equations
 //!   with a dynamic exponent can change kinds when recomputed.
+//! - scalar equations with variable divisors, non-polynomial powers or
+//!   unary functions can retain the live difference of the two sides.
 //!
 //! The line or conic is dependent when a coefficient reads an object, as
 //! `AlgoDependentLine` and `AlgoDependentConic` are: the construction
@@ -181,7 +183,7 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
         lits,
         function_nodes: MAX_FUNCTION_NODES,
         function_dependent: false,
-        variable_powers: false,
+        powers: Powers::Classify,
         abort_at: u64::MAX,
         exhausted: false,
         derivative_parameter: None,
@@ -193,7 +195,15 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
         kept: None,
     };
 
-    let poly = match build_normal(c, &mut builder, lhs.root, rhs_root) {
+    let expanded = build_normal(c, &mut builder, lhs.root, rhs_root);
+    // A variable power cannot decide the class before both sides have
+    // been visited. A non-polynomial sibling always needs the residual.
+    let expanded = match (builder.powers, expanded) {
+        (Powers::Deferred, Err(NotPolynomial::Residual)) => Err(NotPolynomial::Residual),
+        (Powers::Deferred, _) => Err(NotPolynomial::VariableDegree),
+        (_, result) => result,
+    };
+    let poly = match expanded {
         Ok(poly) => poly,
         Err(why) => {
             let what = match why {
@@ -201,7 +211,14 @@ fn define_equation(c: &mut Construction, name: &str, text: &str) -> Result<Id, S
                     return implicit::definition(c, name, sides).map_err(|e| e.to_string());
                 }
                 NotPolynomial::VariableDegree => "unsupported variable exponent",
-                NotPolynomial::ImplicitCurve => {
+                NotPolynomial::Residual
+                    if !is_function_form(lhs_text, rhs.uses_y)
+                        && implicit::supports_residual(&sides) =>
+                {
+                    return implicit::residual_definition(c, name, sides)
+                        .map_err(|e| e.to_string());
+                }
+                NotPolynomial::Residual | NotPolynomial::ImplicitCurve => {
                     "implicit curves are not supported: write a line or a conic in x and y"
                 }
             };
@@ -277,7 +294,7 @@ pub(crate) fn parametric_line(
         return None;
     }
     let mut b = Builder::empty();
-    b.variable_powers = false;
+    b.powers = Powers::Reject;
     b.max_degree = 1;
     b.limit_expansion(MAX_FUNCTION_NODES as u64);
     let mut affine = |side: &parse::Parsed| {
@@ -429,6 +446,10 @@ fn define_element(c: &mut Construction, text: &str) -> Result<Id, String> {
             implicit::definition(c, &label, [left, right]).map_err(|e| e.to_string())
         }
     }
+}
+
+pub(crate) fn is_range_side(text: &str) -> bool {
+    text.contains("..") && side_elements(text).is_some()
 }
 
 /// The elements of a list side: a range of whole numbers (`1..5`) or a brace
@@ -651,11 +672,25 @@ pub(crate) struct Poly(Vec<Term>);
 
 /// Why an expression is no polynomial in `x` and `y`.
 pub(crate) enum NotPolynomial {
-    /// The equation would be an implicit curve.
+    /// A valid scalar operation on a coordinate cannot be represented by coefficients.
+    Residual,
+    /// Unsupported input or a polynomial expansion limit.
     ImplicitCurve,
     /// An exponent reads an object (`x^n`): GeoGebra makes an implicit
     /// polynomial of its value, which this kernel does not have.
     VariableDegree,
+}
+
+#[derive(Clone, Copy)]
+enum Powers {
+    /// Expand with the live exponent for a polynomial or calculus command.
+    Evaluate,
+    /// Parametric line extraction requires a fixed degree.
+    Reject,
+    /// First pass over a typed equation, before computing its current kind.
+    Classify,
+    /// The first pass encountered an exponent that reads an object.
+    Deferred,
 }
 
 /// The merged arena of the two sides of an equation, which the coefficient
@@ -671,11 +706,7 @@ pub(crate) struct Builder {
     /// `makePolyTreeFromFunction`): such an equation is no plain line or
     /// conic, however polynomial its normal form is.
     function_dependent: bool,
-    /// Whether a power whose exponent reads a number object may expand
-    /// with that value (`Polynomial.apply`'s dynamic branch), as the
-    /// calculus commands of a function need. The equation input keeps
-    /// refusing a variable degree instead (see `DIFFERENCES.md`).
-    variable_powers: bool,
+    powers: Powers,
     /// Where the work meter ends for the tree this builder grows: a walk
     /// that charges past it stops building (`u64::MAX` never stops). The
     /// no-CAS rules set it so that one pass of `rule_derivative` cannot
@@ -770,7 +801,7 @@ impl Builder {
             lits: e.lits.clone(),
             function_nodes: MAX_FUNCTION_NODES,
             function_dependent: false,
-            variable_powers: true,
+            powers: Powers::Evaluate,
             abort_at: u64::MAX,
             exhausted: false,
             derivative_parameter: None,
@@ -791,7 +822,7 @@ impl Builder {
             lits: Vec::new(),
             function_nodes: MAX_FUNCTION_NODES,
             function_dependent: false,
-            variable_powers: true,
+            powers: Powers::Evaluate,
             abort_at: u64::MAX,
             exhausted: false,
             derivative_parameter: None,
@@ -870,7 +901,7 @@ impl Builder {
                 if q.degree() != 0 {
                     // `Polynomial.apply`: dividing by a variable makes the
                     // equation no polynomial
-                    return Err(NotPolynomial::ImplicitCurve);
+                    return Err(NotPolynomial::Residual);
                 }
                 let divisor = q.constant();
                 p.apply_coefficients(self, |b, coeff| b.divide(coeff, divisor))?;
@@ -907,6 +938,7 @@ impl Builder {
                 let root = self.copy_body(body, root, x, Some(y), 0)?;
                 self.expand(c, root)
             }
+            Node::Un(..) if self.contains_var(i) => Err(NotPolynomial::Residual),
             // anything else is one constant coefficient, as
             // `makePolynomialTree` wraps a non-polynomial operation in one
             // term; a variable inside it makes the equation no polynomial
@@ -967,18 +999,17 @@ impl Builder {
     /// `Polynomial.apply(POWER, ...)`: the exponent must be a constant
     /// integer in `[0, MAX_ALLOWED_DEGREE]`, or the base must be a constant
     /// whose one coefficient is raised as a tree. With
-    /// [`variable_powers`](Self::variable_powers) (the calculus commands of
+    /// [`Powers::Evaluate`] (the calculus commands of
     /// a function), an exponent that is itself a number object expands with
     /// its value: the truncated `(int)` power, which stays a polynomial
     /// only while the value is a whole number not below zero (the variable
     /// degree of `Equation.isPolynomial`); a compound exponent that reads
-    /// objects is not dynamic and only its value counts. The equation input
-    /// keeps refusing a variable degree (`x^n`).
+    /// objects is not dynamic and only its value counts.
     fn power(&mut self, c: &Construction, base: u32, exponent: u32) -> Result<Poly, NotPolynomial> {
         let mut p = self.expand(c, base)?;
         let e = self.expand(c, exponent)?;
         if e.degree() != 0 {
-            return Err(NotPolynomial::ImplicitCurve);
+            return Err(NotPolynomial::Residual);
         }
         let exp_coeff = e.constant();
         if p.degree() == 0 {
@@ -987,15 +1018,18 @@ impl Builder {
             p.0[0].coeff = self.push(Node::Bin(Bin::Pow, coeff, exp_coeff));
             return Ok(p);
         }
-        if self.variable_powers {
+        if matches!(self.powers, Powers::Evaluate) {
             if matches!(self.node(exp_coeff), Node::Obj(_)) {
                 let Some(value) = self.number_value(c, exp_coeff) else {
                     // `rt.evaluate` is no `NumberValue`: no polynomial
                     return Err(NotPolynomial::VariableDegree);
                 };
                 // `Equation.isPolynomial` of the recorded variable degree
-                if !math::is_integer(value) || value < -STANDARD_PRECISION {
+                if !value.is_finite() {
                     return Err(NotPolynomial::VariableDegree);
+                }
+                if !math::is_integer(value) || value < -STANDARD_PRECISION {
+                    return Err(NotPolynomial::Residual);
                 }
                 let power = java_int(value).max(0) as u32;
                 if p.degree().saturating_mul(power) > self.max_degree {
@@ -1007,6 +1041,9 @@ impl Builder {
             let Some(power) = self.number_value(c, exp_coeff) else {
                 return Err(NotPolynomial::ImplicitCurve);
             };
+            if power.is_finite() && (!math::is_integer(power) || power < 0.) {
+                return Err(NotPolynomial::Residual);
+            }
             if !math::is_integer(power) || !(0.0..=MAX_ALLOWED_DEGREE).contains(&power) {
                 return Err(NotPolynomial::ImplicitCurve);
             }
@@ -1017,11 +1054,21 @@ impl Builder {
             return Ok(p);
         }
         if self.contains_object(exp_coeff) {
+            if matches!(self.powers, Powers::Classify | Powers::Deferred) {
+                // Keep the variable dependence while inspecting enclosing
+                // operations and siblings. Discard this provisional normal
+                // form unconditionally in define_equation.
+                self.powers = Powers::Deferred;
+                return Ok(p);
+            }
             return Err(NotPolynomial::VariableDegree);
         }
         let Some(power) = self.constant_value(exp_coeff) else {
             return Err(NotPolynomial::ImplicitCurve);
         };
+        if power.is_finite() && (!math::is_integer(power) || power < 0.) {
+            return Err(NotPolynomial::Residual);
+        }
         if !math::is_integer(power) || !(0.0..=MAX_ALLOWED_DEGREE).contains(&power) {
             return Err(NotPolynomial::ImplicitCurve);
         }
@@ -1938,7 +1985,10 @@ pub(super) fn side_entry(c: &Construction, equation: Id, left: bool) -> Option<&
 pub(super) fn user_side_entry(c: &Construction, equation: Id, left: bool) -> Option<&Entry> {
     let sides = match c.def(equation) {
         Def::Equation(def) => c.equations.get(def.index as usize)?.1.sides,
-        Def::ImplicitCurve(index) if c.equation_form(equation) == Some(&EquationForm::User) => {
+        Def::ImplicitCurve(index)
+            if c.equation_form(equation) == Some(&EquationForm::User)
+                || c.is_expression_implicit(equation) =>
+        {
             c.implicit_curves.get(index as usize)?.1.sides()?
         }
         _ => return None,
@@ -2123,6 +2173,7 @@ pub(crate) fn initialize(c: &mut Construction, d: EquationDef) -> (Value, Option
     let (values, _) = evaluate_all(c, d);
     if d.conic {
         let mut record = ConicData::new();
+        record.continuous = c.continuous();
         set_conic(&mut record, &values);
         let value = algo::general_conic::value(Kind::Conic, &record);
         (value, Some(record))
@@ -2140,6 +2191,7 @@ pub(crate) fn current(c: &Construction, d: EquationDef) -> Value {
         .collect();
     if d.conic {
         let mut record = ConicData::new();
+        record.continuous = c.continuous();
         set_conic(&mut record, &values);
         algo::general_conic::value(Kind::Conic, &record)
     } else {
@@ -2161,6 +2213,7 @@ pub(crate) fn recompute(
     }
     if d.conic {
         let mut record = prev;
+        record.continuous = c.continuous();
         set_conic(&mut record, &values);
         (
             true,
@@ -2484,8 +2537,8 @@ mod tests {
         // an exponent that is no number at all makes an implicit curve
         for script in ["a: x^0.5 = 1\n", "a: x^-1 = 1\n", "a: x^x = 1\n"] {
             let mut c = Construction::new();
-            let err = exec(&mut c, script).unwrap_err();
-            assert!(err.contains("implicit curves"), "{script}: {err}");
+            let id = exec(&mut c, script).unwrap().unwrap();
+            assert!(c.is_expression_implicit(id), "{script}");
         }
     }
 
@@ -2580,8 +2633,8 @@ mod tests {
         // a body that is no polynomial makes no line
         let mut c = Construction::new();
         exec(&mut c, "h(x) = sin(x)").unwrap();
-        let err = exec(&mut c, "f: h(x) = y").unwrap_err();
-        assert!(err.contains("implicit curves"), "{err}");
+        let id = exec(&mut c, "g: h(x) = y").unwrap().unwrap();
+        assert!(c.is_expression_implicit(id));
         // `y = <rhs in x>` stays the function form
         exec(&mut c, "f: y = h(x)").unwrap();
         assert_eq!(c.kind(c.id("f").unwrap()), Kind::Function);
@@ -2640,20 +2693,14 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_and_malformed_equations_are_refused() {
-        for line in [
-            "a: sin(x) = 0",
-            "a: x / y = 1",
-            "a: sqrt(x) = 1",
-            "a: x = y = z",
-        ] {
+    fn scalar_residuals_are_accepted_but_chained_equations_are_refused() {
+        for line in ["a: sin(x) = 0", "a: x / y = 1", "a: sqrt(x) = 1"] {
             let mut c = Construction::new();
-            let err = exec(&mut c, line).unwrap_err();
-            assert!(
-                err.contains("implicit curves") || err.contains("only one `=`"),
-                "{line}: {err}"
-            );
+            let id = exec(&mut c, line).unwrap().unwrap();
+            assert!(c.is_expression_implicit(id), "{line}");
         }
+        let err = exec(&mut Construction::new(), "a: x = y = z").unwrap_err();
+        assert!(err.contains("only one `=`"), "{err}");
     }
 
     #[test]

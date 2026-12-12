@@ -256,15 +256,17 @@ fn exec_inner(c: &mut Construction, raw: &str) -> Result<Option<Id>, String> {
     if colon && comment.is_some_and(|comment| comment.starts_with(EQUATION_VALUE)) {
         let id = object(c, name)?;
         let name = c.label(id).to_owned();
-        return c.redefine(id, true, |c| define_assignment(c, &name, rhs, true));
+        return c.redefine(id, true, |c| {
+            define_assignment(c, &name, rhs, true, Some(id))
+        });
     }
     if !colon && name == "X" && !FILE_LABELS.get() {
         if let Some(result) = crate::expr::equation::parametric_line(c, None, rhs) {
             return result.map(Some);
         }
     }
-    if !colon && is_constant_word(name) {
-        // `<INFINITY>` and `<UNDEFINED>` are no labels: the line is an
+    if !colon && (is_constant_word(name) || crate::expr::equation::is_range_side(name)) {
+        // Constant words and integer ranges are not labels: the line is an
         // equation, labelled `eq1`, `eq2`, ... (`LabelManager`)
         let label = (1..)
             .map(|k| format!("eq{k}"))
@@ -314,7 +316,9 @@ pub(crate) fn define_prepared_cell(
     rhs: &str,
 ) -> Result<Option<Id>, String> {
     c.reserve_definition_sources(rhs.len())?;
-    let result = c.write_spreadsheet_cell(name, false, |c| define_assignment(c, name, rhs, false));
+    let result = c.write_spreadsheet_cell(name, false, |c| {
+        define_assignment(c, name, rhs, false, None)
+    });
     c.release_definition_sources(rhs.len());
     let result = result?;
     if let Some(id) = result {
@@ -339,19 +343,23 @@ fn execute_assignment(
                     command == "Segment" && args.len() == 3 && !tools::is_call(c, rhs)
                 })
             {
-                return define_assignment(c, name, rhs, false);
+                return define_assignment(c, name, rhs, false, None);
             }
             let original = c.label(id);
             if label != original {
                 let name = format!("{original}{}", &name[label.len()..]);
-                return c.redefine(id, false, |c| define_assignment(c, &name, rhs, colon));
+                return c.redefine(id, false, |c| {
+                    define_assignment(c, &name, rhs, colon, Some(id))
+                });
             }
             return c
-                .redefine(id, false, |c| define_assignment(c, name, rhs, colon))
+                .redefine(id, false, |c| {
+                    define_assignment(c, name, rhs, colon, Some(id))
+                })
                 .inspect(|id| remember_command(c, *id, rhs));
         }
     }
-    define_assignment(c, name, rhs, colon).inspect(|id| remember_command(c, *id, rhs))
+    define_assignment(c, name, rhs, colon, None).inspect(|id| remember_command(c, *id, rhs))
 }
 
 /// Runs a line as the input bar does with `EvalInfo.withSymbolic(true)`
@@ -550,10 +558,11 @@ fn define_assignment(
     name: &str,
     rhs: &str,
     colon: bool,
+    target: Option<Id>,
 ) -> Result<Option<Id>, String> {
     let start = c.checkpoint();
     let made = crate::expr::derivative_helpers(c, rhs)?;
-    let result = define_assignment_after_derivatives(c, name, rhs, colon);
+    let result = define_assignment_after_derivatives(c, name, rhs, colon, target);
     if made && result.is_err() {
         c.discard_since(start);
     }
@@ -565,6 +574,7 @@ fn define_assignment_after_derivatives(
     name: &str,
     rhs: &str,
     colon: bool,
+    target: Option<Id>,
 ) -> Result<Option<Id>, String> {
     // `GeoElement.setLabel` takes the `$` out of a label: `B$1` is `B1`.
     let without_dollars;
@@ -636,9 +646,9 @@ fn define_assignment_after_derivatives(
                 _ => c.discard_since(start),
             }
         }
-        if let Some(result) =
-            tools::define(c, f, rhs, |c, rhs| define_assignment(c, name, rhs, colon))
-        {
+        if let Some(result) = tools::define(c, f, rhs, |c, rhs| {
+            define_assignment(c, name, rhs, colon, target)
+        }) {
             return result;
         }
         // `g(x) = SlowPlot(f)` is a function of its own making
@@ -651,6 +661,11 @@ fn define_assignment_after_derivatives(
             }
             if let Some(id) = analysis::data_function_expression(c, f, rhs, variable)? {
                 return Ok(Some(id));
+            }
+            if let Some(result) =
+                parametric::range_curves(c, target.map(|_| f), rhs.trim(), variable)
+            {
+                return result.map(Some);
             }
             if let Some(result) = parametric::coordinate_function(c, f, rhs.trim()) {
                 return result.map(Some);
@@ -2271,6 +2286,17 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     define_expression_or_command(c, name, rhs).map(Some)
 }
 
+/// `AlgoVertexIneq` keeps a first undefined output when there are no vertices.
+fn inequality_vertex_outputs(c: &Construction, source: Id) -> Result<Vec<Def>, String> {
+    if crate::expr::inequality::fails(c, source) {
+        return Err(INEQUALITY_FAILURE.into());
+    }
+    let count = crate::expr::inequality::preview_vertices(c, source)
+        .len()
+        .max(1);
+    Ok(PointDef::inequality_slots(c, source, count))
+}
+
 /// `Vertex` and `Corner` of the objects that are neither polygons nor conics.
 fn define_vertex_corner(
     c: &mut Construction,
@@ -2285,14 +2311,11 @@ fn define_vertex_corner(
         return None;
     };
     if let Some(source) = PointDef::inequality_source(c, func, &args) {
-        if crate::expr::inequality::fails(c, source) {
-            return Some(Err(INEQUALITY_FAILURE.into()));
-        }
-        let count = crate::expr::inequality::preview_vertices(c, source)
-            .len()
-            .max(1);
-        let defs = PointDef::inequality_slots(c, source, count);
-        return Some(add_outputs(c, name, defs).map(Some));
+        return Some(
+            inequality_vertex_outputs(c, source)
+                .and_then(|defs| add_outputs(c, name, defs))
+                .map(Some),
+        );
     }
     // A boolean expression becomes an unlabeled helper, which has
     // no checkbox drawable.

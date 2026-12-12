@@ -861,6 +861,14 @@ impl Format {
                 simplify_coefficients: false,
                 ..self
             };
+            if substitute
+                && c.is_expression_implicit(id)
+                && super::expand::calls_functions(c, entry)
+            {
+                if let Some(expanded) = super::expand::expanded(c, entry) {
+                    return format.entry_value::<M>(c, &expanded, meter, true);
+                }
+            }
             // ExpressionSerializer expands a multivariable call in value
             // form and brackets the substituted body in plain text.
             if substitute && matches!(entry.nodes[entry.root as usize], Node::Apply2(..)) {
@@ -915,6 +923,13 @@ impl Format {
     ) -> Option<String> {
         let kind = c.kind(id);
         if kind == Kind::ImplicitCurve {
+            if c.is_expression_implicit(id) {
+                return if c.value(id).is_defined() {
+                    self.user_equation::<M>(c, id, meter, true)
+                } else {
+                    Some("?".into())
+                };
+            }
             // The typed equation shows even while the curve is undefined:
             // `GeoImplicitCurve.toOutputValueString` of a list element
             // prints its definition.

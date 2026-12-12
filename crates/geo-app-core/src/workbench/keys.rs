@@ -643,6 +643,30 @@ mod tests {
     }
 
     #[test]
+    fn a_saved_list_step_changes_branch_and_count_after_reopening() {
+        let xml = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="1"/>
+<element type="numeric" label="n"><value val="1"/></element>
+<expression label="L" exp="{2,4,8}"/>
+<element type="list" label="L"/>
+<element type="point" label="A">
+  <coords x="0" y="0" z="1"/><incrementY val="If[n &lt; 2, Length[L], Sum[L, n]]"/>
+</element>
+</construction></geogebra>"#;
+        let mut w = Workbench::default();
+        w.load_bytes(xml, "construction.xml").unwrap();
+        let exported = w.export_ggb(None).unwrap();
+        w.load_bytes(&exported, "construction.ggb").unwrap();
+        assert!(press(&mut w, &["A"], MoveKey::Up));
+        assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y: 3.0 });
+        for (n, y) in [(2.0, 9.0), (3.0, 23.0)] {
+            assert!(w.set_number(w.construction().id("n").unwrap(), n));
+            assert!(press(&mut w, &["A"], MoveKey::Up));
+            assert_eq!(value(&w, "A"), Value::Point { x: 0.0, y });
+        }
+    }
+
+    #[test]
     fn a_saved_vertical_increment_can_sum_an_inline_sequence() {
         let xml = br#"<geogebra format="5.0"><construction>
 <expression label="n" exp="2"/>
