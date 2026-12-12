@@ -491,7 +491,7 @@ fn both_views_paint_the_final_implicit_area_and_complement_a_compound() {
                     let Shape::Mesh(mesh) = shape else {
                         return false;
                     };
-                    mesh.indices.chunks_exact(3).any(|indices| {
+                    mesh.indices.as_chunks::<3>().0.iter().any(|indices| {
                         let [a, b, c] = [0, 1, 2].map(|i| mesh.vertices[indices[i] as usize].pos);
                         let side = |a: Pos2, b: Pos2| (b - a).rot90().dot(p - a);
                         let signs = [side(a, b), side(b, c), side(c, a)];
