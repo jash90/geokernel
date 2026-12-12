@@ -17,11 +17,11 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Phase 1 open | Phase 2 deferred |
 | --- | ---: | ---: |
-| DIFFERENCES.md (prose) | 93 | 76 |
+| DIFFERENCES.md (prose) | 92 | 76 |
 | DIFFERENCES.md (Golden corpus gap families) | 12 | 27 |
 | DIFFERENCES.md (Verified t-pairs gap families) | 16 | 156 |
 | docs/command-matrix.csv | 0 | 101 |
-| docs/script-commands.csv | 4 | 27 |
+| docs/script-commands.csv | 2 | 27 |
 | docs/mode-matrix.csv | 0 | 67 |
 | docs/options-matrix.csv | 3 | 15 |
 | docs/property-matrix.csv | 10 | 11 |
