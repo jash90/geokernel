@@ -976,7 +976,14 @@ impl Workbench {
                 if let Some(export::FillImage::Raster(asset)) =
                     style.fill.as_ref().and_then(|fill| fill.image.clone())
                 {
-                    if holds_icon && fill.image.is_some() {
+                    // An imported objColor image may have no separate file
+                    // tag. Journaling that image for snapshots is not a
+                    // picture edit and must preserve the original icon.
+                    let unchanged = matches!(
+                        original.and_then(|s| s.fill.as_ref()?.image.as_ref()),
+                        Some(export::FillImage::Raster(saved)) if saved.id() == asset.id()
+                    );
+                    if holds_icon && fill.image.is_some() && !unchanged {
                         style.widget_icon = Some((c.kind(id), asset));
                     }
                 }
