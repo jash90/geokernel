@@ -169,36 +169,7 @@ fn line_meets_square(a: (f64, f64), b: (f64, f64), p: (f64, f64), t: f64) -> boo
     (nx * (p.0 - a.0) + ny * (p.1 - a.1)).abs() <= t * (nx.abs() + ny.abs())
 }
 
-/// Screen geometry from DrawVectorModel and DefaultVectorShape.
-pub fn vector_head(
-    from: (f64, f64),
-    tip: (f64, f64),
-    thickness: f64,
-    open: bool,
-) -> Option<[(f64, f64); 3]> {
-    let (dx, dy) = (tip.0 - from.0, tip.1 - from.1);
-    let length = dx.hypot(dy);
-    if length <= 0.0 || !length.is_finite() {
-        return None;
-    }
-    let (depth, half_width) = if open {
-        (thickness, thickness)
-    } else {
-        let depth = length.min(if thickness < 8.0 {
-            12.0 + thickness
-        } else {
-            3.0 * thickness
-        });
-        (depth, depth / 4.0)
-    };
-    let (ux, uy) = (dx / length, dy / length);
-    let (bx, by) = (tip.0 - depth * ux, tip.1 - depth * uy);
-    Some([
-        (bx - half_width * uy, by + half_width * ux),
-        tip,
-        (bx + half_width * uy, by - half_width * ux),
-    ])
-}
+pub use geo_kernel::algo::vector::vector_head;
 
 fn vector_meets_square(
     c: &Construction,

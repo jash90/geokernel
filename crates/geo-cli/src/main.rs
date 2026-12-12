@@ -150,22 +150,30 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 hidden.insert(id);
             }
         }
-        // The script carries legacy offsets, while widget anchors are
+        // The script carries legacy offsets, while widget and vector anchors are
         // stored in the imported object's presentation tags.
         for (label, style) in styles {
             let Some(id) = c.id(&label) else { continue };
-            if matches!(c.value(id), Value::Button | Value::InputBox) {
+            if matches!(
+                c.value(id),
+                Value::Button | Value::InputBox | Value::Vector { .. }
+            ) {
                 let mut appearance = c.appearance(id).clone();
+                if matches!(c.value(id), Value::Vector { .. }) {
+                    appearance.vector_arrow =
+                        appearance.vector_arrow.or(style.head_style.map(|h| h == 1));
+                }
                 appearance.saved_tags = style.saved_tags();
                 c.set_appearance(id, appearance)?;
             }
         }
+        let visible = |id| !hidden.contains(&id);
         let rendered = svg::render_visible_with_label_offsets(
             &c,
-            View::fit(&c),
+            View::fit_visible(&c, visible),
             800,
             600,
-            |id| !hidden.contains(&id),
+            visible,
             |id| label_offsets.get(c.label(id)).copied(),
         );
         std::fs::write(out, rendered).map_err(|e| format!("{out}: {e}"))?;
