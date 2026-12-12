@@ -948,6 +948,38 @@ impl Writer<'_> {
             _ => {}
         }
 
+        // AlgoElement.getCmdXML uses the definition of an anonymous
+        // AlgoLocusStroke. Preserve its untransformed Bezier points, even
+        // after a view change has moved the output stroke.
+        if let Some(("AttachCopyToView", inputs)) = &call {
+            if let Some(src) = c
+                .attached_stroke_source(id)
+                .filter(|&src| c.label(src).starts_with('\0'))
+                .filter(|_| {
+                    inputs
+                        .first()
+                        .is_some_and(|arg| arg.starts_with("$penStroke("))
+                })
+            {
+                let stroke = c
+                    .stroke(src)
+                    .ok_or_else(|| failure("missing original pen stroke"))?;
+                let original = format!(
+                    "PenStrokeBezier[{}]",
+                    geo_kernel::algo::stroke::saved_coords(stroke)
+                );
+                let mut args = inputs.clone();
+                if args.len() != 6 {
+                    return Err(failure("missing original pen stroke window"));
+                }
+                args[0] = &original;
+                if args.iter().map(|arg| arg.len()).sum::<usize>() > crate::xml::MAX_ATTRIBUTE_BYTES
+                {
+                    return Err(failure("pinned stroke inputs exceed the archive limit"));
+                }
+                return self.command("AttachCopyToView", &args, outputs);
+            }
+        }
         if c.is_independent_text(id) {
             return self.expression(id, &text_expression(c.text(id).unwrap_or_default()));
         }

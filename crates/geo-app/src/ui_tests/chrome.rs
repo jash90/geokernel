@@ -290,3 +290,44 @@ fn a_definition_of_the_spreadsheet_is_drawn_while_it_has_the_focus() {
     h.run();
     assert!(h.state().toolbar.groups.len() > 2);
 }
+
+#[test]
+fn the_toolbar_follows_panel_presses_in_default_and_split_windows() {
+    use crate::geom::ToEgui;
+    use geo_app_core::dock;
+
+    let mut h = harness("A1 = 2");
+    let mut bars = h.state().wb.toolbars().clone();
+    bars.set_general(Some("0"));
+    bars.set_panel(dock::CAS, Some("1001 | 2"));
+    bars.set_panel(dock::SPREADSHEET, Some("2040"));
+    h.state_mut().wb.set_toolbars(bars);
+    h.state_mut().toggle_cas_view();
+    h.run();
+    click(&mut h, at(125., 300.));
+    assert_eq!(h.state().toolbar.groups[0].shown, Item::Tool(Tool::Line));
+    click(&mut h, world(3., 3.));
+    assert_eq!(h.state().toolbar.groups[0].shown, Item::Tool(Tool::Move));
+
+    let regions = h.state().regions;
+    let area = regions.algebra.union(regions.graphics);
+    h.state_mut().show_panel(dock::SPREADSHEET, true);
+    h.state_mut().show_panel(dock::ALGEBRA, true);
+    h.run();
+    for (panel, expected) in [
+        (
+            dock::SPREADSHEET,
+            Item::Function(geo_app_core::spreadsheet::AutoFunction::Sum),
+        ),
+        (dock::ALGEBRA, Item::Tool(Tool::Move)),
+        (dock::CAS, Item::Tool(Tool::Line)),
+        (dock::GRAPHICS, Item::Tool(Tool::Move)),
+    ] {
+        let wb = &h.state().wb;
+        let places = dock::places(wb.arranged().unwrap(), area);
+        let at = places.panel(panel).unwrap().egui().center();
+        click(&mut h, at);
+        assert_eq!(h.state().toolbar.groups[0].shown, expected, "panel {panel}");
+        assert_eq!(h.state().spreadsheet_focus, panel == dock::SPREADSHEET);
+    }
+}

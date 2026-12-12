@@ -257,10 +257,6 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     });
     if pressed_at.is_some_and(|p| app.regions.graphics.egui().contains(p)) {
         app.keyboard.open = false;
-        app.spreadsheet_focus = false;
-    }
-    if pressed_at.is_some_and(|p| app.regions.algebra.egui().contains(p)) {
-        app.spreadsheet_focus = app.show_spreadsheet;
     }
     crate::protocol::play(app, &ctx);
     let gui_font = crate::options::gui_font_size(app);

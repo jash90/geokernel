@@ -1553,6 +1553,17 @@ impl Converter {
                         .is_some_and(|degrees| degrees.trim().parse::<f64>().is_ok()))
                 || (index == 0 && matches!(name, "Locus" | "SlopeField"));
             let arg = expression_line(arg)?;
+            // The input of a pinned pen stroke is its original Bezier
+            // definition. The element stores the transformed display copy.
+            if name == "AttachCopyToView" && index == 0 {
+                if let Some(coords) = arg
+                    .strip_prefix("PenStrokeBezier(")
+                    .and_then(|s| s.strip_suffix(')'))
+                {
+                    args.push(format!("$penStroke({coords})"));
+                    continue;
+                }
+            }
             if !self.skipped.is_empty() {
                 if let Some(token) = geo_kernel::expr::expression_names(&arg)
                     .into_iter()

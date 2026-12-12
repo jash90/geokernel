@@ -166,13 +166,8 @@ impl Workbench {
                 c.slider_position(id, slider)
             } else if let Some(xy) = c.checkbox_position(id) {
                 xy
-            } else if c.kind(id) == Kind::InputBox {
-                let [x, y] = c.input_box_style(id).position;
-                (f64::from(x), f64::from(y))
-            } else if c.kind(id) == Kind::Button {
-                // `GeoButton.getScreenLocX`: its label offset, the saved
-                // one too
-                self.label_offset(id).unwrap_or_default()
+            } else if matches!(c.kind(id), Kind::Button | Kind::InputBox) {
+                crate::widget::placement(c, id).1
             } else {
                 coords(text.position)
             }
@@ -355,6 +350,12 @@ impl Workbench {
             TextSerif => text.serif.to_string(),
             TextLatex => text.latex.to_string(),
             SliderKnob => show(slider.knob_size.unwrap_or(5.0)),
+            Absolute if c.kind(id) == Kind::PenStroke => {
+                c.attached_stroke_source(id).is_some().to_string()
+            }
+            Absolute if matches!(c.kind(id), Kind::Button | Kind::InputBox) => {
+                crate::widget::placement(c, id).0.to_string()
+            }
             Absolute => if c.slider_default_slot(id).is_some() {
                 slider.absolute
             } else {
@@ -829,6 +830,16 @@ impl Workbench {
             };
             return result.map_err(|_| EditError::InvalidValue);
         }
+        if field == Absolute
+            && labels.iter().any(|label| {
+                self.construction
+                    .id(label)
+                    .is_some_and(|id| self.construction.kind(id) == Kind::PenStroke)
+            })
+        {
+            let pin = raw.parse::<bool>().map_err(|_| EditError::InvalidValue)?;
+            return self.pin_strokes(labels, pin);
+        }
         // a raw image is placed by its definition: every image of the
         // selection is redefined in one undo step
         let is_image = |w: &Self, label: &String| {
@@ -986,6 +997,53 @@ impl Workbench {
         }
         self.version += 1;
         self.record_undo(before);
+        Ok(())
+    }
+
+    /// EuclidianStyleBarStatic.applyFixPosition redefines the stroke
+    /// and restores the original input of the attachment on unpin.
+    fn pin_strokes(&mut self, labels: &[String], pin: bool) -> Result<(), EditError> {
+        if labels.len().saturating_mul(self.construction.len()) > MAX_PROPAGATION {
+            return Err(EditError::SelectionTooLarge);
+        }
+        let invalid = EditError::InvalidValue;
+        let view = self.active_view().index() + 1;
+        let c = &self.construction;
+        let mut next = self.copy(&self.log);
+        let mut changed = Vec::new();
+        let mut left = geo_kernel::algo::stroke::MAX_STROKE_POINTS;
+        for label in labels {
+            let id = c.id(label).ok_or(EditError::MissingTarget)?;
+            if c.kind(id) != Kind::PenStroke {
+                return Err(invalid);
+            }
+            let source = c.attached_stroke_source(id);
+            if source.is_some() == pin {
+                continue;
+            }
+            let stroke = c.stroke(source.unwrap_or(id)).ok_or(invalid)?;
+            left = left
+                .checked_sub(stroke.points.len())
+                .ok_or(EditError::SelectionTooLarge)?;
+            let input = geo_kernel::algo::stroke::saved_definition(stroke);
+            let line = if pin {
+                let corners = geo_kernel::algo::attach::corners(c, view as f64)
+                    .map_err(|_| invalid)?
+                    .join(", ");
+                format!("{label} = AttachCopyToView({input}, {view}, {corners})")
+            } else {
+                format!("{label} = {input}")
+            };
+            next = next.replaced(label, &line).ok_or(invalid)?;
+            changed.push(label.clone());
+        }
+        if changed.is_empty() {
+            return Ok(());
+        }
+        let before = self.state(self.copy(&self.log));
+        self.restore(next).map_err(|_| invalid)?;
+        self.note_change_with(|_| before);
+        self.fire_update_labels(&changed);
         Ok(())
     }
 
@@ -1740,6 +1798,22 @@ impl Workbench {
                 };
                 text_changes.position = Some(placement);
             }
+            Absolute if matches!(c.kind(id), Kind::Button | Kind::InputBox) => {
+                let (screen, (x, y)) = crate::widget::placement(c, id);
+                if checked != screen {
+                    let view = view.ok_or(invalid)?;
+                    let point = if checked {
+                        let (x, y) = view.world_to_screen(x, y);
+                        ((x + 0.5).floor(), (y + 0.5).floor())
+                    } else {
+                        view.screen_to_world(x, y)
+                    };
+                    appearance.file_tags.insert(
+                        "startPoint".into(),
+                        crate::widget::anchor_attributes(checked, point),
+                    );
+                }
+            }
             Absolute => {
                 let convert = |(x, y)| {
                     view.map_or((x, y), |view| {
@@ -1805,6 +1879,20 @@ impl Workbench {
                 } else if let Some(xy) = c.checkbox_position(id) {
                     let (x, y) = replace(xy);
                     checkbox.position = Some([x.round() as i32, y.round() as i32]);
+                } else if matches!(c.kind(id), Kind::Button | Kind::InputBox)
+                    && crate::start_point::tag(c, id).is_some()
+                {
+                    let (screen, xy) = crate::widget::placement(c, id);
+                    let (x, y) = replace(xy);
+                    let point = if screen {
+                        (x.round(), y.round())
+                    } else {
+                        (x, y)
+                    };
+                    appearance.file_tags.insert(
+                        "startPoint".into(),
+                        crate::widget::anchor_attributes(screen, point),
+                    );
                 } else if c.kind(id) == Kind::InputBox {
                     input.position[at] = numeric.round() as i32;
                 } else if c.kind(id) == Kind::Button {
@@ -1897,5 +1985,58 @@ impl Workbench {
             label: label_owned(),
             style: Box::new(appearance),
         })
+    }
+}
+
+#[cfg(test)]
+mod stroke_placement_tests {
+    use super::*;
+    use crate::interact::ViewTransform;
+    use geo_kernel::svg::View;
+
+    #[test]
+    fn pinning_a_stroke_keeps_its_pixels_and_unpinning_restores_the_original() {
+        let mut wb = Workbench::from_script("p = PenStroke((1,1),(2,3),(4,5))").unwrap();
+        let labels = ["p".to_string()];
+        let view = |left| {
+            ViewTransform::new(
+                View {
+                    xmin: left,
+                    xmax: left + 10.,
+                    ymin: 0.,
+                    ymax: 10.,
+                },
+                500.,
+                500.,
+            )
+        };
+        wb.set_view(view(0.));
+        let first = |w: &Workbench| {
+            let c = w.construction();
+            let id = c.id("p").unwrap();
+            let point = c.stroke(id).unwrap().defined_points().next().unwrap();
+            (w.property_value(id, Field::Absolute), point.x)
+        };
+        assert_eq!(first(&wb), ("false".into(), 1.));
+        wb.edit_property(&labels, Field::Absolute, "true", Some(&view(0.)))
+            .unwrap();
+        assert_eq!(first(&wb), ("true".into(), 1.));
+        assert!(wb.undo());
+        assert_eq!(first(&wb), ("false".into(), 1.));
+        assert!(wb.redo());
+        assert_eq!(first(&wb), ("true".into(), 1.));
+        let mut other = Workbench::default();
+        other
+            .load_bytes(&wb.export_ggb(None).unwrap(), "pin.ggb")
+            .unwrap();
+        for mut doc in [wb, other] {
+            doc.set_view(view(3.));
+            let (pinned, x) = first(&doc);
+            assert_eq!(pinned, "true");
+            assert!((x - 4.).abs() < 1e-9, "{x}");
+            doc.edit_property(&labels, Field::Absolute, "false", Some(&view(3.)))
+                .unwrap();
+            assert_eq!(first(&doc), ("false".into(), 1.));
+        }
     }
 }

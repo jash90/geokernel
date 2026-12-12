@@ -109,8 +109,9 @@ pub(crate) fn perspectives(app: &mut App, ui: &mut Ui) {
     }
 }
 
-/// Makes the graphics view under a press of this frame the active one.
-fn activate(app: &mut App, ui: &Ui, places: &Places) {
+/// Give the pressed panel its toolbar. A press outside a graphics view
+/// leaves the active construction view unchanged.
+fn activate(app: &mut App, ui: &Ui, regions: &Regions, places: Option<&Places>) {
     if app.modal() {
         return;
     }
@@ -131,14 +132,34 @@ fn activate(app: &mut App, ui: &Ui, places: &Places) {
     if ui.ctx().layer_id_at(pos) != Some(ui.layer_id()) {
         return;
     }
-    for view in ViewId::ALL {
-        if places
-            .panel(view.panel())
-            .is_some_and(|rect| rect.contains(pos.core()))
-        {
-            app.activate_view(view);
+    let panel = if let Some(places) = places {
+        places
+            .panels
+            .iter()
+            .find_map(|&(id, rect)| rect.contains(pos.core()).then_some(id))
+    } else if regions.graphics.contains(pos.core()) {
+        Some(app.wb.active_view().panel())
+    } else if regions.algebra.contains(pos.core()) {
+        Some(if app.protocol_open() {
+            dock::PROTOCOL
+        } else if app.show_spreadsheet {
+            dock::SPREADSHEET
+        } else if app.show_cas {
+            dock::CAS
+        } else {
+            dock::ALGEBRA
+        })
+    } else {
+        None
+    };
+    let Some(panel) = panel else { return };
+    if let Some(view) = ViewId::of_panel(panel) {
+        if places.is_some() && !app.activate_view(view) {
+            return;
         }
     }
+    app.focused_panel = Some(panel);
+    app.spreadsheet_focus = panel == dock::SPREADSHEET;
 }
 
 /// The panels of this frame when the window is not the default one; sets
@@ -147,13 +168,14 @@ pub(crate) fn arrange(app: &mut App, ui: &Ui, regions: &mut Regions) -> Option<P
     app.sync_panels();
     app.follow_active_view();
     if regions.portrait {
+        activate(app, ui, regions, None);
         return None;
     }
     let area = regions.algebra.union(regions.graphics);
     app.wb.set_panels_area(area);
-    let layout = app.wb.arranged()?;
-    let places = dock::places(layout, area);
-    activate(app, ui, &places);
+    let places = app.wb.arranged().map(|layout| dock::places(layout, area));
+    activate(app, ui, regions, places.as_ref());
+    let places = places?;
     let active = app.wb.active_view();
     let titles = titles(app, &places);
     let content = |panel: i32| {
