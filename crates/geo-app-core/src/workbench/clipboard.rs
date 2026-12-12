@@ -16,7 +16,7 @@
 
 use super::{UndoState, Workbench};
 use crate::scriptlog::clip::{index_label, rename_text, Clip, Names};
-use crate::scriptlog::{is_internal, Entry, Log};
+use crate::scriptlog::{brace_twin, is_internal, Entry, Log};
 use crate::views::ViewId;
 use geo_import::export::{ObjectStyle, SliderAnimation};
 use geo_kernel::kernel::DrawingStyle;
@@ -36,6 +36,11 @@ pub struct Clipboard {
     labels: Vec<String>,
     /// Copied with the others, but not shown by the copies.
     hide: BTreeSet<String>,
+    /// The other outputs of the copied lines, in the order of the copy: a
+    /// paste gives their copies the labels of the originals and the
+    /// originals new ones (`GeoElement.setLabel` of an output whose label
+    /// is taken).
+    siblings: Vec<String>,
     /// Free numbers that were not selected: a paste into the state that was
     /// copied refers to them instead of copying them
     /// (`removeFreeNonselectedGeoNumerics`).
@@ -51,34 +56,13 @@ pub struct Clipboard {
     view: ViewId,
     /// The undo position the copy was made at.
     source: u64,
-    text: String,
 }
-
-/// The size of the text a copy gives other programs.
-const MAX_TEXT: usize = 64 * 1024;
 
 impl Clipboard {
     /// The labels of everything the copy holds.
     pub fn labels(&self) -> &[String] {
         &self.labels
     }
-
-    /// What the window puts on the system clipboard: the definitions of the
-    /// objects, for other programs. A paste here reads the copy itself.
-    pub fn text(&self) -> &str {
-        &self.text
-    }
-}
-
-/// `A_1` as `A_{1}` and back: the document has one object of the two.
-fn same_label(label: &str) -> Option<String> {
-    let (prefix, index) = label.split_once('_')?;
-    let digit = |text: &str| text.len() == 1 && text.as_bytes()[0].is_ascii_digit();
-    if digit(index) {
-        return Some(format!("{prefix}_{{{index}}}"));
-    }
-    let index = index.strip_prefix('{')?.strip_suffix('}')?;
-    digit(index).then(|| format!("{prefix}_{index}"))
 }
 
 /// The end points of the side `id` of the polygon `entry` makes.
@@ -335,10 +319,13 @@ impl Workbench {
         if objects.list.is_empty() {
             return Ok(None);
         }
+        // The ends of a side: the reference reaches them as predecessors.
+        let mut ends = BTreeSet::new();
         for id in objects.list.clone().into_iter().rev() {
+            let side = graph.polygon(c, id).is_some();
             for sub in self.sub_objects(&graph, id) {
-                if graph.entry(sub).is_some() {
-                    objects.push(sub);
+                if graph.entry(sub).is_some() && objects.push(sub) && side {
+                    ends.insert(sub);
                 }
             }
         }
@@ -405,14 +392,44 @@ impl Workbench {
             .copied()
             .filter(|at| !later.contains(at))
             .collect();
-        lines.extend(later);
+        lines.extend(later.iter().copied());
+        // The other outputs of the line of a selected object: the
+        // reference adds the parent algorithm of a selected object only
+        // (`addPredecessorGeos`), so `addAlgosDependentFromInside` leaves
+        // them out and they are written without the clipboard prefix.
+        // The line of an object read on the way joins only when all it reads
+        // is copied; a regular polygon also reads its number of vertices,
+        // which is no object, and a side of it has an algorithm of its own,
+        // which joins when its ends are copied.
+        let mut siblings = BTreeSet::new();
+        let copied: BTreeSet<Id> = objects.list.iter().copied().collect();
+        let reads_constant = |entry: &Entry| {
+            split_call(entry.rhs())
+                .is_some_and(|(_, args)| args.iter().any(|arg| c.id(arg.trim()).is_none()))
+        };
         let mut next = 0;
         while let Some(&at) = lines.get(next) {
             next += 1;
             let entry = graph.entries[at];
+            let args: Vec<Option<Id>> = split_call(entry.rhs()).map_or(Vec::new(), |(_, args)| {
+                args.iter().map(|arg| c.id(arg)).collect()
+            });
+            let own = objects.list[..shown].iter().any(|&id| {
+                !ends.contains(&id)
+                    && graph.entry(id).is_some_and(|(line, _)| line == at)
+                    && graph.is_own_output(c, id)
+            });
+            let apart = !own && !later.contains(&at) && reads_constant(entry);
             for label in &entry.labels {
                 if let Some(id) = c.id(label).filter(|id| id.index() < c.len()) {
                     if objects.push(id) {
+                        let side_copied = || {
+                            let ends = side_ends(c, entry, &args, id);
+                            !ends.is_empty() && ends.iter().all(|end| copied.contains(end))
+                        };
+                        if (own && graph.is_own_output(c, id)) || (apart && !side_copied()) {
+                            siblings.insert(id);
+                        }
                         // What else this output reads, through a line of its own.
                         for parent in graph.predecessors(id, &mut seen) {
                             objects.push(parent);
@@ -448,6 +465,13 @@ impl Workbench {
             .filter(|&&id| self.is_visible(id))
             .map(label)
             .collect();
+        // A list the reference does not draw writes no `<show>`, so its copy
+        // comes out hidden (`GeoList.isDrawable`).
+        for id in objects.list.iter().filter(labelled) {
+            if !is_drawable_list(c, *id) && self.is_visible(*id) {
+                hide.insert(label(id));
+            }
+        }
         // A hidden polygon hides its sides, the selected one with them.
         for id in objects.list.iter().filter(labelled) {
             let polygon = graph.polygon(c, *id);
@@ -455,14 +479,13 @@ impl Workbench {
                 hide.insert(label(id));
             }
         }
-        let mut text = String::new();
-        for id in objects.list.iter().filter(labelled) {
-            let definition = self.definition(c.label(*id)).unwrap_or_default();
-            if text.len() + c.label(*id).len() + definition.len() > MAX_TEXT {
-                break;
-            }
-            text.push_str(&format!("{} = {definition}\n", c.label(*id)));
-        }
+        let siblings = objects
+            .list
+            .iter()
+            .filter(|id| siblings.contains(*id))
+            .filter(labelled)
+            .map(label)
+            .collect();
         let shared = objects
             .list
             .iter()
@@ -484,6 +507,7 @@ impl Workbench {
         Ok(Some(Clipboard {
             clip,
             hide,
+            siblings,
             shared,
             reads,
             styles: self
@@ -510,7 +534,6 @@ impl Workbench {
             view: self.active_view(),
             labels,
             source: self.clipboard_source(),
-            text,
         }))
     }
 
@@ -521,21 +544,68 @@ impl Workbench {
         self.outside_tool_use(|w| w.paste_into(clipboard))
     }
 
-    fn paste_into(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
-        // The state that was copied keeps the numbers the copies read.
-        let fast =
-            clipboard.source == self.clipboard_source() && clipboard.view == self.active_view();
+    /// Pastes `clipboard` as Edit, Paste, Ctrl+V and Duplicate do: they
+    /// store no checkpoint (`EditMenuD`, `GlobalKeyDispatcherD.handleCtrlV`,
+    /// `CopyPasteD.duplicate`), so undo takes the paste back with the step
+    /// before it.
+    pub fn paste_without_checkpoint(
+        &mut self,
+        clipboard: &mut Clipboard,
+    ) -> Result<Vec<String>, String> {
+        let source = self.clipboard_source();
+        let fast = clipboard.source == source;
+        let pasted = self.without_checkpoint(|w| w.paste_objects(clipboard));
+        if fast && clipboard.source != source && self.clipboard_source() == source {
+            // the step the paste recorded is gone again: the state it took
+            // the copy from is still the present one
+            clipboard.source = source;
+        }
+        pasted
+    }
+
+    /// The labels of the copies a paste makes, the copies in the order
+    /// of the copy, and the originals that move to another label.
+    fn paste_names(
+        &self,
+        clipboard: &Clipboard,
+        fast: bool,
+        siblings: bool,
+    ) -> (Names, Vec<String>, Vec<(String, String)>) {
         let c = &self.construction;
         let mut names = Names::new();
         let mut used = BTreeSet::new();
         let mut next = HashMap::new();
         let mut pasted = Vec::new();
+        // A copy of another output takes the label of its original, which
+        // moves to the next free index first; then the other copies take
+        // theirs (`CopyPaste.handleLabels`).
+        let mut moved = Vec::new();
+        for label in clipboard.siblings.iter().filter(|_| siblings) {
+            let Some(id) = c.id(label) else { continue };
+            if fast && clipboard.shared.contains(label) {
+                continue;
+            }
+            let original = c.label(id).to_owned();
+            used.insert(label.clone());
+            used.extend(brace_twin(label));
+            let is_free = |l: &str| c.id(l).is_none() && !used.contains(l);
+            let new = index_label(&original, &mut HashMap::new(), is_free);
+            used.insert(new.clone());
+            moved.push((original, new));
+            names.insert(label.clone(), label.clone());
+        }
         for label in &clipboard.labels {
             if fast && clipboard.shared.contains(label) {
                 continue;
             }
+            if let Some(new) = names.get(label) {
+                pasted.push(new.clone());
+                continue;
+            }
             let is_free = |l: &str| c.id(l).is_none() && !used.contains(l);
-            let new = if is_free(label) && same_label(label).is_none_or(|l| is_free(&l)) {
+            let exact = siblings && clipboard.siblings.contains(label);
+            let new = if is_free(label) && (exact || brace_twin(label).is_none_or(|l| is_free(&l)))
+            {
                 label.clone()
             } else {
                 index_label(label, &mut next, is_free)
@@ -544,12 +614,33 @@ impl Workbench {
             names.insert(label.clone(), new.clone());
             pasted.push(new);
         }
+        (names, pasted, moved)
+    }
+
+    fn paste_into(&mut self, clipboard: &mut Clipboard) -> Result<Vec<String>, String> {
+        // The state that was copied keeps the numbers the copies read.
+        let fast =
+            clipboard.source == self.clipboard_source() && clipboard.view == self.active_view();
+        let before = self.state(self.copy(&self.log));
+        let (mut names, mut pasted, moved) = self.paste_names(clipboard, fast, true);
         if pasted.is_empty() {
             return Ok(pasted);
         }
-        let mut log =
-            self.log
-                .with_clip(&clipboard.clip, &names, &clipboard.hide, &clipboard.reads)?;
+        let with_clip = |log: &Log, names: &Names| {
+            log.with_clip(&clipboard.clip, names, &clipboard.hide, &clipboard.reads)
+        };
+        let mut log = with_clip(&self.log, &names)?;
+        if !moved.is_empty() {
+            if self.rename_all(&moved, None).is_ok() {
+                log = with_clip(&self.log, &names)?;
+            } else {
+                // a line the kernel cannot read with its outputs named:
+                // the originals keep their labels
+                self.notice = None;
+                (names, pasted, _) = self.paste_names(clipboard, fast, false);
+                log = with_clip(&self.log, &names)?;
+            }
+        }
         for (label, views) in &clipboard.views {
             if let Some(new) = names.get(label) {
                 log.views.set(new, *views);
@@ -573,7 +664,6 @@ impl Workbench {
                 styles.insert(Arc::from(new.as_str()), style);
             }
         }
-        let before = self.state(self.copy(&self.log));
         // The copies follow the current step, as a new object does.
         let mid_step = !self.construction.at_last_step();
         let shown = (self.construction.step() + 1).max(0) as usize;
@@ -634,15 +724,40 @@ impl Workbench {
     /// Deletes the objects `labels` as one undo step
     /// (`App.deleteSelectedObjects`); a cut also deletes the labelled
     /// inputs of their commands. A fixed spreadsheet cell stays
-    /// (`GeoElement.isProtected`).
+    /// (`GeoElement.isProtected`), and an object a fixed cell depends on
+    /// becomes undefined instead (`removeOrSetUndefinedIfHasFixedDescendent`).
     pub fn delete_objects(&mut self, labels: &[String], cut: bool) -> bool {
         let labels = labels.to_vec();
         self.outside_tool_use(|w| {
-            let gone = w.deleted_labels(&labels, cut);
+            let mut gone = w.deleted_labels(&labels, cut);
             if gone.is_empty() {
                 return Err(String::new());
             }
-            w.delete_labels(&gone)
+            let held: Vec<String> = gone
+                .iter()
+                .filter(|label| {
+                    w.construction
+                        .id(label)
+                        .is_some_and(|id| w.holds_fixed_cell(id))
+                })
+                .cloned()
+                .collect();
+            if held.is_empty() {
+                return w.delete_labels(&gone);
+            }
+            let group = w.begin_group();
+            let mut result = Ok(());
+            for label in &held {
+                gone.remove(label);
+                if let Some(id) = w.construction.id(label) {
+                    result = result.and_then(|()| w.remove_or_set_undefined(id));
+                }
+            }
+            if result.is_ok() && !gone.is_empty() {
+                result = w.delete_labels(&gone);
+            }
+            w.end_group(group);
+            result
         })
         .is_ok()
     }
@@ -869,6 +984,25 @@ impl Graph<'_> {
         }
         labels
     }
+}
+
+/// Whether a list is drawn: a drop-down always is; otherwise no element,
+/// at any depth, may be a number, a boolean, an input box or a button
+/// (`GeoList.updateDrawableFlag`). Other objects are not lists.
+fn is_drawable_list(c: &geo_kernel::Construction, id: Id) -> bool {
+    fn drawable(list: &geo_kernel::expr::List) -> bool {
+        (0..list.len()).all(|k| match list.get(k) {
+            Some(geo_kernel::expr::Element::Value(kind, _)) => !matches!(
+                kind,
+                Kind::Number | Kind::Boolean | Kind::InputBox | Kind::Button
+            ),
+            Some(geo_kernel::expr::Element::List(inner)) => drawable(&inner),
+            _ => true,
+        })
+    }
+    c.kind(id) != Kind::List
+        || crate::widget::is_drop_down(c, id)
+        || c.elements(id).is_none_or(|list| drawable(&list))
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
 //! the construction is shown and stepped through; nothing is recomputed in
 //! another order because of it.
 
-use super::{Construction, Id, Kind, ProtocolEntry};
+use super::{Construction, Id, Kind, ProtocolEntry, TangentDef};
 
 impl Construction {
     /// The objects that open the construction elements (`ceList`), in
@@ -65,6 +65,14 @@ impl Construction {
             for child in self.children(member) {
                 if self.defs[child.0].is_free() || self.element_of(child) == index as i32 {
                     continue;
+                }
+                // AlgoTangentPoint and AlgoTangentLine register an unlisted
+                // intersection of the conic with an anonymous line. Its
+                // construction index is the conic's own index, so the
+                // conic's row cannot move to a later position.
+                if TangentDef::of(self.defs[child.0]).is_some_and(|tangent| tangent.conic == member)
+                {
+                    max = max.min(index);
                 }
                 let at = self.position_of_reader(child);
                 max = max.min(usize::try_from(at - 1).unwrap_or(0));

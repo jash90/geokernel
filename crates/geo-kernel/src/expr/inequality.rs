@@ -10,6 +10,7 @@ use crate::algo::conic_nd::ConicData;
 use crate::algo::intersect::boundary::line_crossing;
 use crate::algo::intersect::helper_line_conic_points;
 use crate::algo::plane_polynomial::{self, PlanePolynomial};
+use crate::plot::{self, Cutter, Frame, Path};
 use crate::tol::STANDARD_PRECISION;
 use crate::{Construction, Def, Id};
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,13 +23,19 @@ const MAX_EXPANSION_WORK: u64 = 100_000;
 // Bound dense coefficient storage even when expansion returns a single high power.
 const MAX_BORDER_DEGREE: u32 = 300;
 
-pub(crate) fn is_inequality(c: &Construction, id: Id) -> bool {
+pub(crate) fn two_variable_result(c: &Construction, id: Id) -> Option<Ty> {
     let Def::Expr(def) = c.def(id) else {
-        return false;
+        return None;
     };
     let e = entry(c, def);
-    matches!(e.nodes[e.root as usize], Node::SystemFunction(2, root)
-        if e.tys[root as usize] == Ty::Bool)
+    let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
+        return None;
+    };
+    Some(e.tys[root as usize])
+}
+
+pub(crate) fn is_inequality(c: &Construction, id: Id) -> bool {
+    two_variable_result(c, id) == Some(Ty::Bool)
 }
 
 /// `GeoFunction.isBooleanFunction` for a function whose variable is not
@@ -49,6 +56,164 @@ pub(crate) fn line_inequality(c: &Construction, id: Id) -> Option<bool> {
     }
     let e = super::function_object_entry(c, id)?;
     (e.tys[e.root as usize] == Ty::Bool).then_some(e.function_of_y)
+}
+
+/// The preferred line borders of a polygonal region.
+pub(crate) fn linear_borders(
+    c: &Construction,
+    id: Id,
+    work: &IntersectionWork,
+) -> Option<Vec<([f64; 3], bool)>> {
+    let Def::Expr(def) = c.def(id) else {
+        return None;
+    };
+    let e = entry(c, def);
+    let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
+        return None;
+    };
+    let mut builder = Builder::function(e);
+    builder.limit_expansion(MAX_EXPANSION_WORK);
+    for node in &mut builder.nodes {
+        *node = match *node {
+            Node::Local(0, _) => Node::Var,
+            Node::Local(1, _) => Node::VarY,
+            other => other,
+        };
+    }
+    let mut borders = Vec::new();
+    let mut stopped = false;
+    let tree = Tree::build(
+        c,
+        &mut builder,
+        root,
+        false,
+        &mut borders,
+        &mut stopped,
+        work,
+    )?;
+    if stopped {
+        return None;
+    }
+    let mut lines: Vec<([f64; 3], bool)> = Vec::new();
+    for border in borders {
+        let a = border.coefficient(1, 0);
+        let b = border.coefficient(0, 1);
+        let c = border.coefficient(0, 0);
+        let linear = border.polynomial.len() <= 2
+            && border
+                .polynomial
+                .iter()
+                .enumerate()
+                .all(|(y, row)| row.len() <= 2 - y);
+        if border.expression.is_some() || !linear || (a == 0.0 && b == 0.0) {
+            return None;
+        }
+        let scale = a.abs().max(b.abs()).max(c.abs());
+        let scale = if a < 0.0 || a == 0.0 && b < 0.0 {
+            -scale
+        } else {
+            scale
+        };
+        let coefficients = [a / scale, b / scale, c / scale];
+        if let Some((_, strict)) = lines.iter_mut().find(|(line, _)| *line == coefficients) {
+            match tree {
+                Tree::Pair(Bin::And, ..) => *strict |= border.strict,
+                Tree::Pair(Bin::Or, ..) => *strict &= border.strict,
+                _ => {}
+            }
+        } else {
+            lines.push((coefficients, border.strict));
+        }
+    }
+    Some(lines)
+}
+
+pub(crate) enum DrawingBorder<'a> {
+    Line([f64; 3]),
+    Conic([f64; 6]),
+    Parametric {
+        of_y: bool,
+        evaluate: Box<dyn Fn(f64) -> f64 + 'a>,
+    },
+    Implicit(PlanePolynomial),
+}
+
+pub(crate) fn drawing_borders<'a>(
+    c: &'a Construction,
+    id: Id,
+    work: &'a IntersectionWork,
+) -> Option<Vec<(DrawingBorder<'a>, bool)>> {
+    let Def::Expr(def) = c.def(id) else {
+        return None;
+    };
+    let e = entry(c, def);
+    let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
+        return None;
+    };
+    let mut builder = Builder::function(e);
+    builder.limit_expansion(MAX_EXPANSION_WORK);
+    for node in &mut builder.nodes {
+        *node = match *node {
+            Node::Local(0, _) => Node::Var,
+            Node::Local(1, _) => Node::VarY,
+            other => other,
+        };
+    }
+    let mut borders = Vec::new();
+    let mut stopped = false;
+    Tree::build(
+        c,
+        &mut builder,
+        root,
+        false,
+        &mut borders,
+        &mut stopped,
+        work,
+    )?;
+    if stopped {
+        return None;
+    }
+    let mut shapes = Vec::new();
+    for border in borders {
+        let strict = border.strict;
+        let shape = match border.reference_kind() {
+            BorderType::Line => DrawingBorder::Line([
+                border.coefficient(1, 0),
+                border.coefficient(0, 1),
+                border.coefficient(0, 0),
+            ]),
+            BorderType::Conic => DrawingBorder::Conic([
+                border.coefficient(2, 0),
+                border.coefficient(0, 2),
+                border.coefficient(0, 0),
+                border.coefficient(1, 1) * 0.5,
+                border.coefficient(1, 0) * 0.5,
+                border.coefficient(0, 1) * 0.5,
+            ]),
+            BorderType::ParametricX | BorderType::ParametricY => DrawingBorder::Parametric {
+                of_y: border.kind == BorderType::ParametricX,
+                evaluate: Box::new(move |t| border.border_value(&Plane { c, e, work }, t)),
+            },
+            BorderType::OneVariableX | BorderType::OneVariableY => {
+                let of_y = border.kind == BorderType::OneVariableY;
+                shapes.extend(border.zeros(work)?.into_iter().map(|zero| {
+                    let coefficients = if of_y {
+                        [0.0, 1.0, -zero]
+                    } else {
+                        [1.0, 0.0, -zero]
+                    };
+                    (DrawingBorder::Line(coefficients), strict)
+                }));
+                continue;
+            }
+            BorderType::Implicit => {
+                DrawingBorder::Implicit(plane_polynomial::transpose(&border.polynomial))
+            }
+            BorderType::Invalid => return None,
+        };
+        shapes.push((shape, strict));
+    }
+    Some(shapes)
 }
 
 /// Helper classes belong to a construction, separate from the per-update
@@ -328,6 +493,142 @@ fn compute(c: &Construction, source: Id, helpers: &mut Helpers) -> Option<Outcom
     })
 }
 
+/// The candidates of `GeoFunctionNVar.pointChangedForRegion` for a Boolean
+/// function of x and y, one per inequality in the order of its tree: the
+/// border point next to `(x, y)` (along the free coordinate of a parametric
+/// border, the foot on a line, the projection on a conic), moved by
+/// `STRICT_INEQ_OFFSET` to the region's side of a parametric or linear
+/// border, and `(0, 0)` for any other border.
+pub(crate) fn region_candidates(
+    c: &Construction,
+    source: Id,
+    (x, y): (f64, f64),
+) -> Option<Vec<(f64, f64)>> {
+    let Def::Expr(def) = c.def(source) else {
+        return None;
+    };
+    let e = entry(c, def);
+    let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
+        return None;
+    };
+    let work = IntersectionWork::new();
+    let (_, borders, _) = plane_borders(c, e, root, &work)?;
+    let at = Plane { c, e, work: &work };
+    const OFFSET: f64 = 4.0 * crate::tol::MIN_PRECISION;
+    let side = |above: bool| if above { OFFSET } else { -OFFSET };
+    // `isAboveBorder = coef > 0` with the border function divided by `-coef`
+    let parametric_above = |b: &Border| b.sides.is_some_and(|s| s.divisor < 0.0);
+    let candidate = |b: &Border| match b.helper_kind() {
+        BorderType::ParametricY => (x, b.border_value(&at, x) + side(parametric_above(b))),
+        BorderType::ParametricX => (b.border_value(&at, y) + side(parametric_above(b)), y),
+        BorderType::Line => {
+            let (a, bb, cc) = (
+                b.coefficient(1, 0),
+                b.coefficient(0, 1),
+                b.coefficient(0, 0),
+            );
+            // `Inequality.updateLinear`
+            let above = if a == 0.0 && bb == 0.0 {
+                if b.strict {
+                    cc > 0.0
+                } else {
+                    cc > -STANDARD_PRECISION
+                }
+            } else {
+                bb < 0.0 || bb == 0.0 && a > 0.0
+            };
+            let d = a * a + bb * bb;
+            let px = (-a * cc + bb * bb * x - a * bb * y) / d;
+            let py = (-bb * cc - a * bb * x + a * a * y) / d;
+            (px, py - side(above))
+        }
+        BorderType::Conic => match crate::algo::path::project_conic(b.conic(), (x, y)) {
+            Some(crate::Value::Point { x, y }) => (x, y),
+            _ => (f64::NAN, f64::NAN),
+        },
+        _ => (0.0, 0.0),
+    };
+    Some(borders.iter().map(candidate).collect())
+}
+
+fn plane_borders(
+    c: &Construction,
+    e: &Entry,
+    root: u32,
+    work: &IntersectionWork,
+) -> Option<(Tree, Vec<Border>, bool)> {
+    let mut builder = Builder::function(e);
+    builder.limit_expansion(MAX_EXPANSION_WORK);
+    for node in &mut builder.nodes {
+        *node = match *node {
+            Node::Local(0, _) => Node::Var,
+            Node::Local(1, _) => Node::VarY,
+            other => other,
+        };
+    }
+    let mut borders = Vec::new();
+    let mut stopped = false;
+    let tree = Tree::build(
+        c,
+        &mut builder,
+        root,
+        false,
+        &mut borders,
+        &mut stopped,
+        work,
+    )?;
+    Some((tree, borders, stopped))
+}
+
+/// DrawInequality draws each leaf's border, including the borders of
+/// compound regions. Strict comparisons use the short dash stroke.
+pub(crate) fn draw_borders(c: &Construction, source: Id, frame: &Frame) -> Vec<(Path, bool)> {
+    (|| {
+        if !frame.resolves() {
+            return None;
+        }
+        let Def::Expr(def) = c.def(source) else {
+            return None;
+        };
+        let e = entry(c, def);
+        let Node::SystemFunction(2, root) = e.nodes[e.root as usize] else {
+            return None;
+        };
+        let work = IntersectionWork::new();
+        let at = Plane { c, e, work: &work };
+        let (tree, borders, _) = plane_borders(c, e, root, &work)?;
+        let mut preferred: Vec<Border> = Vec::new();
+        for border in borders {
+            if let Some(previous) = preferred
+                .iter_mut()
+                .find(|other| other.same_border(&border))
+            {
+                if matches!(tree, Tree::Pair(Bin::And, ..)) && border.strict
+                    || matches!(tree, Tree::Pair(Bin::Or, ..)) && !border.strict
+                {
+                    *previous = border;
+                }
+            } else {
+                preferred.push(border);
+            }
+        }
+        let mut paths = Vec::new();
+        for border in preferred {
+            paths.extend(
+                border
+                    .draw_paths(&at, frame)
+                    .into_iter()
+                    .map(|path| (path, border.strict)),
+            );
+            if work.exhausted() {
+                break;
+            }
+        }
+        Some(paths)
+    })()
+    .unwrap_or_default()
+}
+
 /// The function and work meter for evaluating nonpolynomial borders.
 struct Plane<'a> {
     c: &'a Construction,
@@ -529,6 +830,107 @@ impl Border {
             .and_then(|row| row.get(x))
             .copied()
             .unwrap_or_default()
+    }
+
+    fn conic(&self) -> ConicData {
+        let mut data = ConicData::new();
+        data.set_matrix([
+            self.coefficient(2, 0),
+            self.coefficient(0, 2),
+            self.coefficient(0, 0),
+            self.coefficient(1, 1) * 0.5,
+            self.coefficient(1, 0) * 0.5,
+            self.coefficient(0, 1) * 0.5,
+        ]);
+        data
+    }
+
+    fn line_coefficients(&self) -> [f64; 3] {
+        let a = self.coefficient(1, 0);
+        let b = self.coefficient(0, 1);
+        let scale = a.abs().max(b.abs());
+        [a / scale, b / scale, self.coefficient(0, 0) / scale]
+    }
+
+    fn same_border(&self, other: &Self) -> bool {
+        if self.reference_kind() == BorderType::Line && other.reference_kind() == BorderType::Line {
+            return self
+                .line_coefficients()
+                .into_iter()
+                .zip(other.line_coefficients())
+                .all(|(a, b)| (a - b).abs() <= STANDARD_PRECISION);
+        }
+        self.kind == other.kind
+            && self.expression.is_none()
+            && other.expression.is_none()
+            && self.polynomial == other.polynomial
+    }
+
+    fn draw_paths(&self, at: &Plane<'_>, frame: &Frame) -> Vec<Path> {
+        use BorderType::*;
+        let view = frame.visible(plot::PAD);
+        let mut cutter = Cutter::new(frame);
+        match self.kind {
+            Line => {
+                let [a, b, d] = self.line_coefficients();
+                let points = if a.abs() > b.abs() {
+                    [view.ymin, view.ymax].map(|y| ((-d - b * y) / a, y))
+                } else {
+                    [view.xmin, view.xmax].map(|x| (x, (-d - a * x) / b))
+                };
+                cutter.move_to(points[0]);
+                cutter.line_to(points[1]);
+            }
+            OneVariableX | OneVariableY => {
+                for zero in self.zeros(at.work).unwrap_or_default() {
+                    let [start, end] = if self.kind == OneVariableX {
+                        [(zero, view.ymin), (zero, view.ymax)]
+                    } else {
+                        [(view.xmin, zero), (view.xmax, zero)]
+                    };
+                    cutter.move_to(start);
+                    cutter.line_to(end);
+                }
+            }
+            ParametricY => {
+                return plot::function::plot(&mut |x| self.border_value(at, x), frame).paths
+            }
+            ParametricX => {
+                let view = frame.visible(0.0);
+                let swapped = Frame::fit(
+                    crate::svg::View {
+                        xmin: view.ymin,
+                        xmax: view.ymax,
+                        ymin: view.xmin,
+                        ymax: view.xmax,
+                    },
+                    frame.height(),
+                    frame.width(),
+                );
+                let mut paths =
+                    plot::function::plot(&mut |y| self.border_value(at, y), &swapped).paths;
+                for (x, y) in paths.iter_mut().flatten() {
+                    (*x, *y) = (frame.width() - *y, frame.height() - *x);
+                }
+                return paths;
+            }
+            Conic => return plot::conic::plot(&self.conic(), frame).paths,
+            Implicit => {
+                return plot::implicit::plot_sampled(
+                    frame,
+                    self.evaluation_cost as usize,
+                    |x, y| {
+                        if at.charge(self.evaluation_cost) {
+                            reading_value(&self.polynomial, x, y)
+                        } else {
+                            f64::NAN
+                        }
+                    },
+                );
+            }
+            Invalid => {}
+        }
+        cutter.finish()
     }
 
     fn helper_kind(&self) -> BorderType {
@@ -1295,5 +1697,43 @@ mod tests {
         assert_eq!(c.value(p), Value::Undefined);
         c.set_number(n, 2.0).unwrap();
         assert_eq!(c.value(p), vertex);
+    }
+
+    #[test]
+    fn a_region_draws_one_border_per_preferred_line() {
+        let frame = crate::plot::Frame::fit(
+            crate::svg::View {
+                xmin: -5.0,
+                xmax: 5.0,
+                ymin: -5.0,
+                ymax: 5.0,
+            },
+            500.0,
+            500.0,
+        );
+        let borders = |source: &str| {
+            let c = script::load(&format!("q(x,y) = {source}")).unwrap();
+            let id = c.id("q").unwrap();
+            super::draw_borders(&c, id, &frame)
+        };
+        let one = borders("y > x");
+        assert_eq!(one.len(), 1);
+        assert!(one[0].1, "a strict border is dashed");
+        assert!(one[0].0.len() >= 2);
+        let closed = borders("y >= x");
+        assert_eq!(closed.len(), 1);
+        assert!(!closed[0].1, "a closed border is full");
+        // `IneqTree.isPreferredBorder`: AND keeps the strict border of one
+        // line, OR the closed one.
+        let and = borders("y > x && y >= x");
+        assert_eq!(and.len(), 1);
+        assert!(and[0].1);
+        let or = borders("y > x || y >= x");
+        assert_eq!(or.len(), 1);
+        assert!(!or[0].1);
+        assert_eq!(borders("y > x && x < 1").len(), 2);
+        let conic = borders("x^2 + y^2 < 4");
+        assert_eq!(conic.len(), 1);
+        assert!(conic[0].0.len() > 8);
     }
 }

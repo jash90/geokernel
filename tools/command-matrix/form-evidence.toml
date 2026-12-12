@@ -627,7 +627,6 @@ cases = ["expr-ptcmd-015", "expr-ptcmd-016", "vector-chain-005"]
 command = "PenStroke"
 form = "number,number,..."
 cases = ["stroke-numbers-001", "stroke-numbers-002", "stroke-numbers-003"]
-difference = "geometry-command-arguments: `PenStroke(number, number, ...)`"
 
 [[form]]
 command = "PointList"
@@ -708,6 +707,16 @@ cases = ["transform-rotate-014", "transform-rotate-015", "transform-rotate-016",
 command = "Sector"
 form = "conic,number,number"
 cases = ["arcs-conicparams-006"]
+
+[[form]]
+command = "SelectedElement"
+form = "list"
+cases = ["listselection-index-001", "listselection-resize-001", "listselection-template-001"]
+
+[[form]]
+command = "SelectedIndex"
+form = "list"
+cases = ["listselection-index-001", "listselection-resize-001", "listselection-template-001"]
 
 [[form]]
 command = "Semicircle"
@@ -1149,8 +1158,7 @@ cases = ["geomclosure-locusmeasure-001", "geomclosure-locusmeasure-002"]
 [[form]]
 command = "Distance"
 form = "path,point"
-cases = ["geomclosure-projection-001"]
-difference = "geometry-command-arguments: `Distance(point, path)` and `Distance(path, point)`"
+cases = ["geomclosure-projection-001", "geomkernel-implicitpath-005"]
 
 [[form]]
 command = "Length"
@@ -1191,7 +1199,6 @@ cases = ["geomclosure-locusmeasure-001", "geomclosure-locusmeasure-002"]
 command = "PointIn"
 form = "region"
 cases = ["geomclosure-region-001", "geomclosure-region-002", "geomclosure-regionmoves-001"]
-difference = "geometry-command-arguments: `PointIn(region)`"
 
 [[form]]
 command = "PolyLine"
@@ -1538,13 +1545,13 @@ cases = ["calculus-derivative-002", "funcrest-derivative-001"]
 [[form]]
 command = "Derivative"
 form = "function,any"
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
 
 [[form]]
 command = "Derivative"
 form = "function,any,number"
 cases = ["calculus-curvederivative-011"]
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
 
 [[form]]
 command = "Derivative"
@@ -1554,13 +1561,13 @@ cases = ["calculus-curvederivative-001", "calculus-curvederivative-004", "calcul
 [[form]]
 command = "Derivative"
 form = "curve,any"
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
 
 [[form]]
 command = "Derivative"
 form = "curve,any,number"
 cases = ["calculus-curvederivative-013"]
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+difference = "calculus-commands: `Derivative` and `NDerivative` of curves and two-variable functions and the variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)` and `Derivative(curve, any, number)`"
 
 [[form]]
 command = "NDerivative"
@@ -1600,7 +1607,7 @@ cases = ["calculus-integral-001", "calculus-rootpower-001"]
 [[form]]
 command = "Integral"
 form = "function,number"
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+cases = ["integralvariable-named-001"]
 
 [[form]]
 command = "Integral"
@@ -1635,7 +1642,7 @@ cases = ["calculus-integral-016"]
 [[form]]
 command = "IntegralBetween"
 form = "function,number"
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+cases = ["integralvariable-named-001"]
 
 [[form]]
 command = "IntegralBetween"
@@ -1680,7 +1687,7 @@ cases = ["calculus-integral-001", "calculus-rootpower-001", "keptvalues-vectorle
 [[form]]
 command = "NIntegral"
 form = "function,number"
-difference = "calculus-commands: The variable forms `Derivative(function, any)`, `Derivative(curve, any)`, `Derivative(function, any, number)`, `Derivative(curve, any, number)`, `Integral(function, number)`, `IntegralBetween(function, number)` and `NIntegral(function, number)`"
+cases = ["integralvariable-named-001"]
 
 [[form]]
 command = "NIntegral"
@@ -2092,13 +2099,11 @@ cases = ["charts-barchart-007"]
 command = "BarChart"
 form = "number,number,any,number,number,number"
 cases = ["charts-barchart-005"]
-difference = "charts: `BarChart(number, number, any, number, number, number)`"
 
 [[form]]
 command = "BarChart"
 form = "number,number,any,number,number,number,number"
 cases = ["charts-barchart-006"]
-difference = "charts: `BarChart(number, number, any, number, number, number, number)`"
 
 [[form]]
 command = "BoxPlot"
@@ -2154,7 +2159,6 @@ cases = ["charts-histogram-011"]
 command = "Histogram"
 form = "boolean,list,list,boolean,number,any"
 cases = ["charts-histogram-014"]
-difference = "charts: `Histogram(boolean, list, list, boolean, number, any)`"
 
 [[form]]
 command = "Histogram"
@@ -2195,7 +2199,6 @@ cases = ["charts-histogramright-011"]
 command = "HistogramRight"
 form = "boolean,list,list,boolean,number,any"
 cases = ["charts-histogramright-014"]
-difference = "charts: `HistogramRight(boolean, list, list, boolean, number, any)`"
 
 [[form]]
 command = "HistogramRight"
@@ -2368,25 +2371,21 @@ cases = ["misc-alias-005"]
 command = "SlowPlot"
 form = "function"
 cases = ["funcrest-slowplot-001", "funcrest-slowplot-007"]
-difference = "numerical-function-analysis: `SlowPlot(function)`, `SlowPlot(function, number)`, `SlowPlot(line)`, `SlowPlot(line, number)`"
 
 [[form]]
 command = "SlowPlot"
 form = "function,number"
 cases = ["funcrest-slowplot-002", "funcrest-slowplot-009"]
-difference = "numerical-function-analysis: `SlowPlot(function)`, `SlowPlot(function, number)`, `SlowPlot(line)`, `SlowPlot(line, number)`"
 
 [[form]]
 command = "SlowPlot"
 form = "line"
 cases = ["funcrest-slowplot-006"]
-difference = "numerical-function-analysis: `SlowPlot(function)`, `SlowPlot(function, number)`, `SlowPlot(line)`, `SlowPlot(line, number)`"
 
 [[form]]
 command = "SlowPlot"
 form = "line,number"
 cases = ["funcrest-slowplot-013"]
-difference = "numerical-function-analysis: `SlowPlot(function)`, `SlowPlot(function, number)`, `SlowPlot(line)`, `SlowPlot(line, number)`"
 
 [[form]]
 command = "Corner"
@@ -2506,7 +2505,7 @@ cases = ["discrete-delaunay-001"]
 [[form]]
 command = "MinimumSpanningTree"
 form = "number,number,..."
-difference = "discrete-geometry: `MinimumSpanningTree(number, number, ...)`"
+cases = ["discrete-tree-001"]
 
 [[form]]
 command = "TravelingSalesman"
@@ -2612,7 +2611,6 @@ cases = ["funcrest-emptyfunction-001", "funcrest-emptyfunction-002"]
 command = "Function"
 form = "function,any,number,number"
 cases = ["funcanalysis-forms-010"]
-difference = "numerical-function-analysis: `Function(function, any, number, number)`"
 
 [[form]]
 command = "Function"
@@ -2864,7 +2862,7 @@ difference = "curve-and-implicit-intersections: `Intersect(path, point)` and `In
 [[form]]
 command = "Vertex"
 form = "image,number"
-difference = "geometry-command-arguments: `Vertex(image, number)`"
+cases = ["imagevertex-anchors-001"]
 
 [[form]]
 command = "IntersectPath"
@@ -2891,76 +2889,65 @@ command = "Expand"
 form = "list"
 cases = ["cas-rejected-001"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "Expand"
 form = "line"
 cases = ["cas-rejected-001"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "Expand"
 form = "conic"
 cases = ["cas-rejected-001"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "Factor"
 form = "list"
 cases = ["cas-rejected-002"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "Factor"
 form = "line"
 cases = ["cas-rejected-002"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "Factor"
 form = "conic"
 cases = ["cas-rejected-002"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "IFactor"
 form = "list"
 cases = ["cas-rejected-003"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "IFactor"
 form = "line"
 cases = ["cas-rejected-003"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "IFactor"
 form = "conic"
 cases = ["cas-rejected-003"]
 refusal = true
-difference = "polynomial-cas: `Expand(list)`, `Expand(line)`, `Expand(conic)`, `Factor(list)`, `Factor(line)`, `Factor(conic)`, `IFactor(list)`, `IFactor(line)`, `IFactor(conic)`"
 
 [[form]]
 command = "Simplify"
 form = "text"
 cases = ["cas-text-001", "cas-text-003"]
-difference = "polynomial-cas: `Simplify(text)`"
 
 [[form]]
 command = "Simplify"
 form = "list"
 cases = ["cas-rejected-004"]
 refusal = true
-difference = "polynomial-cas: `Simplify(list)`"
 
 [[form]]
 command = "IntersectPath"
@@ -3179,6 +3166,11 @@ cases = ["implicit-conic-001", "implicit-conic-002", "implicit-conic-003"]
 
 [[form]]
 command = "Intersect"
+form = "implicit,implicit"
+cases = ["implicit-pair-001", "implicit-pair-009", "scriptparity-implicit-001"]
+
+[[form]]
+command = "Intersect"
 form = "conic,implicit"
 cases = ["implicit-conic-004"]
 
@@ -3366,7 +3358,6 @@ cases = ["misc-sum-010"]
 command = "SetConstructionStep"
 form = "number"
 cases = ["misc-protocol-004", "misc-protocol-008", "misc-protocol-009", "misc-protocol-013"]
-difference = "numerical-function-analysis: `SetConstructionStep(number)`"
 
 [[form]]
 command = "Cubic"
@@ -4244,6 +4235,8 @@ cases = [
 command = "PathParameter"
 form = "point"
 cases = [
+    "geomrest-closestparameter-001",
+    "geomrest-pathlist-003",
     "arcs-chain-001",
     "arcs-chain-002",
     "arcs-keptpart-001",
@@ -4786,14 +4779,12 @@ difference = "geometry-command-arguments: `AreCongruent(any, any)`"
 [[form]]
 command = "ClosestPoint"
 form = "path,point"
-cases = ["points-infinity-001", "geomclosure-projection-001"]
-difference = "geometry-command-arguments: `ClosestPoint(path, point)` and `ClosestPoint(point, path)`"
+cases = ["points-infinity-001", "geomclosure-projection-001", "geomkernel-implicitpath-001", "geomkernel-closestpath-001", "geomrest-closestlist-001", "geomrest-closestlist-002", "geomrest-closestlist-003", "geomrest-closestlist-004"]
 
 [[form]]
 command = "ClosestPoint"
 form = "point,path"
-cases = ["points-infinity-001", "geomclosure-projection-001"]
-difference = "geometry-command-arguments: `ClosestPoint(path, point)` and `ClosestPoint(point, path)`"
+cases = ["points-infinity-001", "geomclosure-projection-001", "geomkernel-implicitpath-005", "geomkernel-closestpath-001"]
 
 [[form]]
 command = "Direction"
@@ -6159,8 +6150,7 @@ cases = ["importgaps-curve-001", "matrixdilate-dilateleaves-013", "matrixdilate-
 [[form]]
 command = "Distance"
 form = "point,path"
-cases = ["openforms-pathdistance-001"]
-difference = "geometry-command-arguments: `Distance(point, path)` and `Distance(path, point)`"
+cases = ["openforms-pathdistance-001", "geomkernel-implicitpath-005", "geomkernel-closestpath-001", "geomrest-closestlist-001", "geomrest-closestlist-002", "geomrest-closestlist-003"]
 
 [[form]]
 command = "If"
@@ -6176,7 +6166,7 @@ difference = "numerical-function-analysis: `Locus(point, point)` of an optimum a
 [[form]]
 command = "Point"
 form = "path,number"
-cases = ["openforms-pathparameter-001"]
+cases = ["openforms-pathparameter-001", "geomrest-pathlist-002", "geomrest-pathlist-003", "locuspathorder-segments-001", "locuslist-named-001"]
 difference = "geometry-command-arguments: `Point(path)` and `Point(path, number)`"
 
 [[form]]
@@ -6396,3 +6386,307 @@ command = "Envelope"
 form = "path,point"
 cases = ["envelope-carrier-001", "envelope-carrier-002", "envelope-carrier-003"]
 difference = "algebraic-geometry: `Envelope(path, point)`"
+
+[[form]]
+command = "Random"
+form = "()"
+cases = ["randomcommands-uniform-001"]
+
+[[form]]
+command = "Random"
+form = "number,number"
+cases = ["randomcommands-between-001"]
+
+[[form]]
+command = "Random"
+form = "number,number,boolean"
+cases = ["randomcommands-between-001"]
+
+[[form]]
+command = "Random"
+form = "number,number,number"
+cases = ["randomcommands-lists-001"]
+
+[[form]]
+command = "RandomUniform"
+form = "number,number"
+cases = ["randomcommands-uniform-001"]
+
+[[form]]
+command = "RandomUniform"
+form = "number,number,number"
+cases = ["randomcommands-lists-001"]
+
+[[form]]
+command = "RandomElement"
+form = "list"
+cases = ["randomcommands-elements-001"]
+
+[[form]]
+command = "RandomDiscrete"
+form = "list,list"
+cases = ["randomcommands-elements-001"]
+
+[[form]]
+command = "RandomNormal"
+form = "number,number"
+cases = ["randomobjects-distributions-001"]
+
+[[form]]
+command = "RandomBinomial"
+form = "number,number"
+cases = ["randomobjects-distributions-001"]
+
+[[form]]
+command = "RandomPoisson"
+form = "number"
+cases = ["randomobjects-distributions-001"]
+
+[[form]]
+command = "RandomPolynomial"
+form = "number,number,number"
+cases = ["randomobjects-polynomial-001"]
+
+[[form]]
+command = "RandomPointIn"
+form = "polygon"
+cases = ["randomobjects-pointin-001"]
+
+[[form]]
+command = "RandomPointIn"
+form = "conic"
+cases = ["randomobjects-pointin-001"]
+
+[[form]]
+command = "RandomPointIn"
+form = "list"
+cases = ["randomobjects-pointin-001"]
+
+[[form]]
+command = "RandomPointIn"
+form = "number,number,number,number"
+cases = ["randomobjects-pointin-001"]
+
+[[form]]
+command = "RandomPointIn"
+form = "point,point,point,..."
+cases = ["randomobjects-pointin-001"]
+
+[[form]]
+command = "Shuffle"
+form = "list"
+cases = ["randomobjects-lists-001"]
+
+[[form]]
+command = "Shuffle"
+form = "number,number,..."
+cases = ["randomobjects-lists-001"]
+
+[[form]]
+command = "Shuffle"
+form = "point,point,..."
+cases = ["randomobjects-lists-001"]
+
+[[form]]
+command = "Sample"
+form = "list,number"
+cases = ["randomobjects-lists-001"]
+
+[[form]]
+command = "Sample"
+form = "list,number,boolean"
+cases = ["randomobjects-lists-001"]
+
+[[form]]
+command = "ParseToNumber"
+form = "text"
+cases = ["kernelparityter-parsetext-001", "kernelparityter-parsetext-003"]
+
+[[form]]
+command = "ParseToNumber"
+form = "number,text"
+cases = ["ggbscripts-commands-001"]
+
+[[form]]
+command = "ParseToFunction"
+form = "text"
+cases = ["kernelparityter-parsetext-001", "kernelparityter-parsetext-003"]
+
+[[form]]
+command = "ParseToFunction"
+form = "text,list"
+cases = ["parsefunctions-variables-001"]
+
+[[form]]
+command = "ParseToFunction"
+form = "function,text"
+cases = ["ggbscripts-commands-001"]
+
+[[form]]
+command = "Point"
+form = "list"
+cases = ["geomextras-pointlist-004", "geomextras-pointlist-005"]
+
+[[form]]
+command = "Point"
+form = "path"
+cases = ["misc-minimizepoint-001", "geomrest-pathlist-001", "locuspathorder-driver-001", "locuslist-open-001", "locuslist-inline-001"]
+difference = "geometry-command-arguments: `Point(path)` and `Point(path, number)`"
+
+[[form]]
+command = "ClosestPointRegion"
+form = "region,point"
+difference = "geometry-command-arguments: `ClosestPointRegion(region, point)`, `ClosestPointRegion(point, region)`"
+
+[[form]]
+command = "ClosestPointRegion"
+form = "point,region"
+difference = "geometry-command-arguments: `ClosestPointRegion(region, point)`, `ClosestPointRegion(point, region)`"
+
+[[form]]
+command = "AreCollinear"
+form = "point,point,point"
+cases = ["predicates-collinear-001", "predicates-collinear-010", "predicates-collinear-011"]
+
+[[form]]
+command = "AreEqual"
+form = "any,any"
+cases = ["predicates-equal-001", "predicates-equal-003", "predicates-equal-005"]
+difference = "geometry-command-arguments: `AreEqual(any, any)`"
+
+[[form]]
+command = "If"
+form = "boolean,any,..."
+cases = ["logic-if-001", "logic-if-003", "funcrest-conditionalmixed-001"]
+difference = "remaining-transformations-equation-sides-and-conditionals: `If(boolean, any, ...)`"
+
+[[form]]
+command = "IsInRegion"
+form = "point,region"
+cases = ["regionprojection-circle-001", "regionprojection-polygon-001"]
+
+[[form]]
+command = "ProveDetails"
+form = "boolean,boolean"
+cases = ["prove-relation-001", "relationdetails-circle-001"]
+
+[[form]]
+command = "SolveQuartic"
+form = "polynomial"
+cases = ["cas-solvequartic-001"]
+giac = true
+
+[[form]]
+command = "Mod"
+form = "number,number"
+cases = ["commandformsclosure-mod-001"]
+forced_gaps = ["funcrest-splinelong-003"]
+
+[[form]]
+command = "Intersect"
+form = "curve,curve"
+cases = ["curvepairs-parabola-001", "curvepairs-independent-001"]
+giac = true
+
+[[form]]
+command = "Locus"
+form = "point,number"
+cases = ["commandformsclosure-locus-001"]
+forced_gaps = ["locus-samplingbudget-002"]
+
+[[form]]
+command = "PenStroke"
+form = "point,point,..."
+cases = ["commandformsclosure-pen-001"]
+
+[[form]]
+command = "Prove"
+form = "boolean"
+cases = ["commandformsclosure-prove-001"]
+forced_gaps = ["prove-peer-001"]
+
+[[form]]
+command = "ProveDetails"
+form = "boolean"
+cases = ["commandformsclosure-prove-001"]
+forced_gaps = ["prove-peer-001"]
+
+[[form]]
+command = "Derivative"
+form = "curve"
+cases = ["commandformsclosure-spline-001"]
+forced_gaps = ["funcrest-splinelong-003"]
+
+[[form]]
+command = "Degree"
+form = "function"
+cases = ["commandformsclosure-degree-001"]
+forced_gaps = ["calculus-degree-010"]
+
+[[form]]
+command = "SolveODE"
+form = "function"
+cases = ["odesymbolic-polynomial-001"]
+giac = true
+
+[[form]]
+command = "SolveODE"
+form = "function,point"
+cases = ["odesymbolic-polynomial-002"]
+giac = true
+
+[[form]]
+command = "Spline"
+form = "list"
+cases = ["commandformsclosure-spline-001"]
+forced_gaps = ["funcrest-derivative-004"]
+
+[[form]]
+command = "Spline"
+form = "list,number"
+cases = ["commandformsclosure-spline-001"]
+forced_gaps = ["funcrest-splinelong-003"]
+
+[[form]]
+command = "Sequence"
+form = "any,number,number,number"
+cases = ["commandformsclosure-sequence-001"]
+difference = "list-commands: `Sequence(any, number, number, number)` and `Sequence(any, number, number, number, number)`"
+forced_gaps = ["funcrest-derivative-004", "funcrest-splinelong-003", "locus-samplingbudget-002"]
+
+[[form]]
+command = "Sum"
+form = "list"
+cases = ["commandformsclosure-sum-001"]
+forced_gaps = ["locus-samplingbudget-002", "spreadsheet-filldistinctbudget-001"]
+
+[[form]]
+command = "MinimumSpanningTree"
+form = "list"
+cases = ["commandformsclosure-tree-001"]
+forced_gaps = ["discrete-tree-005", "discrete-tree-007"]
+
+[[form]]
+command = "MinimumSpanningTree"
+form = "point,point,..."
+cases = ["commandformsclosure-tree-001"]
+forced_gaps = ["discrete-tree-003"]
+
+[[form]]
+command = "DelauneyTriangulation"
+form = "list"
+cases = ["commandformsclosure-delaunay-001"]
+forced_gaps = ["discrete-upstream-019"]
+
+[[form]]
+command = "ShortestDistance"
+form = "list,point,point,boolean"
+cases = ["commandformsclosure-distance-001"]
+forced_gaps = ["discrete-path-004"]
+
+[[form]]
+command = "ExtendedGCD"
+form = "number,number"
+cases = ["cas-extendedgcd-001"]
+giac = true
+forced_gaps = ["cascell-stackclose-007"]

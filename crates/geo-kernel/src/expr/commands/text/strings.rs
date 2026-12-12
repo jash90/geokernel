@@ -140,7 +140,7 @@ thread_local! {
 
 /// Runs `parse` one parsing level deeper; `None` past
 /// [`MAX_PARSE_NESTING`].
-fn parse_nested(parse: impl FnOnce() -> Option<f64>) -> Option<f64> {
+pub(in crate::expr) fn parse_nested<T>(parse: impl FnOnce() -> Option<T>) -> Option<T> {
     let depth = PARSE_NESTING.with(std::cell::Cell::get);
     if depth >= MAX_PARSE_NESTING {
         return None;

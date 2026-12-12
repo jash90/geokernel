@@ -122,8 +122,7 @@ fn area_plot(
             (p.paths.into_iter().map(to).collect(), p.label)
         }
         _ => {
-            let mut f = |x: f64| c.function_value(id, x).unwrap_or(f64::NAN);
-            let p = plot::function::plot(&mut f, &frame);
+            let p = plot::function::object(c, id, &frame, 0.0);
             (p.paths.into_iter().map(to).collect(), p.label)
         }
     }

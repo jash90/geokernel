@@ -23,11 +23,44 @@ pub(super) fn screen(x: f64, y: f64) -> Pos2 {
     Pos2::new(sx as f32, sy as f32)
 }
 
+#[test]
+fn a_shade_only_integral_and_trapezoidal_sum_paint_their_regions() {
+    let wb = crate::workbench::Workbench::from_script(
+        "f(x) = x + 1\na = Integral(f, 0, 2, false)\nb = TrapezoidalSum(f, -2, 0, 2)",
+    )
+    .unwrap();
+    let c = wb.construction();
+    let outline = frame(&wb);
+    for (name, inside) in [("a", (1.0, 0.5)), ("b", (-0.5, 0.2))] {
+        let id = c.id(name).unwrap();
+        assert!(geo_app_core::fill::is_fillable(c, id));
+        let point = screen(inside.0, inside.1);
+        assert!(
+            outline.iter().any(|shape| {
+                matches!(shape, Shape::Mesh(mesh) if mesh.calc_bounds().contains(point))
+            }),
+            "{name} did not paint a fill"
+        );
+        assert_eq!(
+            geo_app_core::hit::hit(
+                c,
+                id,
+                &transform(),
+                (f64::from(point.x), f64::from(point.y)),
+                3.0,
+                &geo_app_core::hit::Reach::square(3.0),
+            ),
+            Some(geo_app_core::hit::HitType::Filling),
+        );
+    }
+}
+
 /// The shapes one frame of `wb` paints on an 800 by 600 canvas.
 pub(super) fn frame(wb: &crate::workbench::Workbench) -> Vec<Shape> {
     let c = wb.construction();
     let t = transform();
     let ctx = Context::default();
+    ctx.set_fonts(theme::fonts());
     let mut out = ctx.run_ui(Default::default(), |ui| {
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let scene = Scene {
@@ -425,4 +458,30 @@ fn a_pie_chart_takes_its_saved_alpha_and_line_type() {
         })
         .count();
     assert!(dashes > 8, "{dashes} dashes");
+}
+
+/// `DrawInequality1Var`: the border is dashed for a strict inequality and
+/// full otherwise, whatever line type the object itself has.
+#[test]
+fn an_inequality_border_is_dashed_by_strictness_not_by_its_line_type() {
+    use geo_app_core::properties::Field;
+    let border_segments = |script: &str, line_type: &str| {
+        let mut wb = crate::workbench::Workbench::from_script(script).unwrap();
+        wb.edit_property(&["f".to_owned()], Field::LineType, line_type, None)
+            .unwrap();
+        let x = screen(2.0, 0.0).x;
+        frame(&wb)
+            .into_iter()
+            .filter(|shape| {
+                matches!(shape, Shape::LineSegment { points, .. }
+                    if (points[0].x - x).abs() < 0.6 && (points[1].x - x).abs() < 0.6)
+            })
+            .count()
+    };
+    // A non-strict border is one solid line, even in a dashed line type.
+    assert_eq!(border_segments("f(x) = x >= 2", "0"), 1);
+    assert_eq!(border_segments("f(x) = x >= 2", "2"), 1);
+    // A strict border is dashed, short dashes in every line type.
+    assert!(border_segments("f(x) = x > 2", "0") > 1);
+    assert!(border_segments("f(x) = x > 2", "2") > 1);
 }

@@ -400,31 +400,66 @@ fn the_wheel_zooms_nothing_while_a_text_field_has_the_focus() {
     assert_eq!(scales(&h), was, "the wheel zoomed over the field");
 }
 
+/// A touchpad reaches the desktop as the mouse and its wheel: a pinch
+/// does nothing (`EuclidianControllerD` has no magnification listener),
+/// and a two-finger scroll, also a horizontal one, zooms as the wheel
+/// (`mouseWheelMoved`).
 #[test]
-fn the_trackpad_pinch_zooms_only_without_text_field_focus() {
+fn the_trackpad_pinch_does_nothing_and_its_scroll_zooms() {
     let mut h = harness("A = (1, 1)\n");
-    h.state_mut().focus_input = true;
-    h.run();
-    assert!(h.ctx.egui_wants_keyboard_input());
-
     let at = drawn(&h, 2.0, -2.0);
     let before = scales(&h);
-    let pinch = |h: &mut Harness<'_, App>| {
-        h.input_mut()
-            .events
-            .extend([Event::PointerMoved(at), Event::Zoom(1.25)]);
-        h.step();
-    };
-    pinch(&mut h);
-    assert_eq!(scales(&h), before, "the pinch zoomed while typing");
+    h.input_mut()
+        .events
+        .extend([Event::PointerMoved(at), Event::Zoom(1.25)]);
+    h.step();
+    h.run();
+    assert_eq!(scales(&h), before, "the pinch zoomed");
 
-    h.ctx.memory_mut(|m| {
-        if let Some(id) = m.focused() {
-            m.surrender_focus(id);
-        }
+    for (delta, factor) in [(egui::vec2(12.0, 0.0), 1.1), (egui::vec2(-12.0, 0.0), 1.0)] {
+        h.input_mut().events.push(Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta,
+            modifiers: egui::Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+        });
+        h.step();
+        h.run();
+        let (nx, ny) = scales(&h);
+        assert!(
+            close(nx, before.0 * factor) && close(ny, before.1 * factor),
+            "{delta:?}: {nx} {ny}"
+        );
+    }
+}
+
+/// `EuclidianController.wheelZoom` calls `setUnsaved`: under the reference's
+/// rule the document is unsaved while the step of the zoom still waits.
+#[test]
+fn a_wheel_zoom_marks_the_document_before_its_step() {
+    let mut h = harness("A = (1, 1)");
+    h.state_mut().set_rules(OwnerRules::REFERENCE);
+    assert!(h.state().is_saved());
+    let at = drawn(&h, 2.0, -2.0);
+    h.input_mut().events.push(Event::PointerMoved(at));
+    h.input_mut().events.push(Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: egui::vec2(0.0, 1.0),
+        modifiers: Modifiers::NONE,
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
     });
-    let (sx, sy) = scales(&h);
-    pinch(&mut h);
-    let (nx, ny) = scales(&h);
-    assert!(close(nx, sx * 1.25) && close(ny, sy * 1.25));
+    h.run();
+    assert_eq!(h.state().wb.undo_depth().0, 0, "the step waits");
+    assert!(!h.state().is_saved());
+    // Ctrl and plus, through `GlobalKeyDispatcher`, marks it as well.
+    h.state_mut()
+        .document_saved(std::path::Path::new("saved.ggb"));
+    h.run();
+    assert!(h.state().is_saved(), "saved, and no frame marks it again");
+    h.state_mut()
+        .run_action(geo_app_core::shortcuts::Action::ZoomIn);
+    h.run();
+    assert!(!h.state().is_saved(), "the keys");
 }

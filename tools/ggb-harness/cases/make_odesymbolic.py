@@ -68,6 +68,38 @@ case("cas", "f(x, y) = x\ng = SolveODE(f)\nh = SolveODE(f, (1, 1))")
 case("cas", "f(x) = If(x < 0, x, 2x)\ng = SolveODE(f)")
 case("cas", "b = 2\nf(x) = x^b\ng = SolveODE(f)", [setn("b", -1), setn("b", 0.5), setn("b", 3)])
 
+# the arbitrary constant of the general solution is a labelled number the
+# construction can use and change (`ArbitraryConstantRegistry`)
+cases.topic("constant")
+case("constant", "f(x) = x\ng = SolveODE(f)\nk = c_{1} + 1", [setn("c_1", 2), setn("c_1", -1)])
+# deleting the solution keeps the constant
+case("constant", "f(x) = x\ng = SolveODE(f)\nk = c_{1} + 1",
+     [setn("c_1", 2), {"action": "delete", "label": "g"}, setn("c_1", 4)])
+# a new right-hand side keeps the constant and its value
+case("constant", "a = 1\nf(x) = a x\ng = SolveODE(f)\nk = c_{1} + 1",
+     [setn("c_1", 2), setn("a", 3), {"action": "redefine", "line": "f(x) = x^2"}])
+# a number c_1 made before, and a second solution
+case("constant", "c_1 = 5\nf(x) = x\ng = SolveODE(f)\nk = c_{2} + 1", [setn("c_2", 3)])
+case("constant", "f(x) = x\ng = SolveODE(f)\nh = SolveODE(2x)\nk = c_{1} + c_{2}",
+     [setn("c_1", 1), setn("c_2", 3)])
+# a constant factor starts at 1
+case("constant", "f(x, y) = y\ng = SolveODE(f)\nk = c_{1} + 1", [setn("c_1", 3)])
+# undo, redo and reloading keep the constant
+case("constant", "f(x) = x\ng = SolveODE(f)\nk = c_{1} + 1",
+     [setn("c_1", 2), {"action": "undo"}, {"action": "redo"}, {"action": "reload"},
+      {"action": "reload_ggb"}, setn("c_1", 4)])
+# redefining the solution
+case("constant", "f(x) = x\ng = SolveODE(f)\nk = c_{1} + 1",
+     [setn("c_1", 2), {"action": "redefine", "line": "g = SolveODE(2x)"}, setn("c_1", 3),
+      {"action": "reload"}])
+
+# deleting the constant keeps the solution with the constant's last value
+case("constant", "a = 1\nf(x) = a x\ng = SolveODE(f)",
+     [setn("c_1", 2), {"action": "delete", "label": "c_1"}, setn("a", 3), {"action": "reload"}])
+case("constant", "f(x) = x\ng = SolveODE(f)\nh = SolveODE(2x)",
+     [setn("c_2", 3), {"action": "delete", "label": "c_2"}, {"action": "redefine", "line": "f(x) = x^2"},
+      {"action": "undo"}, {"action": "reload_ggb"}])
+
 # These cases run against the backend with symbolic evaluation disabled.
 cases.topic("nocas")
 case("nocas", "a = 1\nf(x) = -x/a\nP = (1, 1)\ng = SolveODE(f)\nh = SolveODE(f, P)",

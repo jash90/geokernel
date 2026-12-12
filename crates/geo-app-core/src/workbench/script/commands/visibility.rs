@@ -54,13 +54,21 @@ fn set_condition(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 
 /// `setShowObjectCondition` with an expression that has been read.
 fn set_condition_of(w: &mut Workbench, label: &str, condition: &str) -> Result<(), String> {
+    condition_of(w, label, condition, true)
+}
+
+/// `note`: the change records its own step; a tool use records its one
+/// step when it ends.
+fn condition_of(w: &mut Workbench, label: &str, condition: &str, note: bool) -> Result<(), String> {
     let id = w.object(label)?;
     if w.log.condition_source(label) == Some(condition) {
         w.fire_update(&[id]);
         return Ok(());
     }
     let before = w.construction.len();
-    w.note_change();
+    if note {
+        w.note_change();
+    }
     w.log.edit_condition(&mut w.construction, label, "")?;
     w.log
         .set_condition(&mut w.construction, label, condition)
@@ -111,6 +119,16 @@ impl Workbench {
         condition: &str,
     ) -> Result<(), String> {
         set_condition_of(self, label, condition)
+    }
+
+    /// The tool line `SetConditionToShowObject(object, condition)` of the
+    /// checkbox tool (`CheckboxCreationDialog.apply`), inside its tool use.
+    pub(crate) fn condition_line_in_tool(&mut self, line: &str) -> Option<Result<(), String>> {
+        let args = line
+            .strip_prefix("SetConditionToShowObject(")?
+            .strip_suffix(')')?;
+        let (label, condition) = args.split_once(',')?;
+        Some(condition_of(self, label.trim(), condition.trim(), false))
     }
 
     fn set_layer_shown(&mut self, command: &str, args: &[&str], shown: bool) -> Result<(), String> {

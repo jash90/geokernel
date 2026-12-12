@@ -60,7 +60,7 @@ PointIn,geometry,1,region
 AffineRatio,geometry,1,"point,point,point"
 CrossRatio,geometry,1,"point,point,point,point"
 ClosestPoint,geometry,3,"path,point | point,path | line,line"
-ClosestPointRegion,geometry,0,
+ClosestPointRegion,geometry,2,"region,point | point,region"
 Prove,geometry,1,boolean
 ProveDetails,geometry,2,"boolean | boolean,boolean"
 AreCollinear,geometry,1,"point,point,point"
@@ -174,6 +174,8 @@ Product,list,4,"list | list,number | list,list | any,number,number,number"
 Frequency,list,8,"list | boolean,list | list,list | boolean,list,list | list,list,boolean | boolean,list,list,boolean | list,list,boolean,number | boolean,list,list,boolean,number"
 Unique,list,1,list
 Classes,list,2,"list,number | list,number,number"
+SelectedElement,list,1,list
+SelectedIndex,list,1,list
 Zip,list,1,"any,any,list,..."
 Intersection,list,1,"list,list"
 PointList,list,3,"list | number,number,... | point,point,..."
@@ -340,3 +342,16 @@ TDistribution,probability,4,"number,number | number,number,boolean | number,func
 InverseTDistribution,probability,1,"number,number"
 FDistribution,probability,4,"number,number,number | number,number,number,boolean | number,number,function | number,number,function,boolean"
 InverseFDistribution,probability,1,"number,number,number"
+RandomElement,list,1,"list"
+Random,probability,4,"() | number,number | number,number,boolean | number,number,number"
+RandomUniform,probability,2,"number,number | number,number,number"
+RandomDiscrete,probability,1,"list,list"
+RandomNormal,probability,1,"number,number"
+RandomBinomial,probability,1,"number,number"
+RandomPoisson,probability,1,"number"
+RandomPolynomial,probability,1,"number,number,number"
+RandomPointIn,probability,5,"polygon | conic | list | number,number,number,number | point,point,point,..."
+Shuffle,statistics,3,"list | number,number,... | point,point,..."
+Sample,statistics,2,"list,number | list,number,boolean"
+ParseToNumber,scripting,2,"text | number,text"
+ParseToFunction,scripting,3,"text | text,list | function,text"

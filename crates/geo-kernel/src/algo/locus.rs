@@ -60,7 +60,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// `PathMover.MIN_STEPS`.
-const MIN_STEPS: f64 = 128.0;
+const MIN_STEPS: usize = 128;
 /// `PathMover.STEP_DECREASE_FACTOR`.
 const STEP_DECREASE_FACTOR: f64 = 0.5;
 /// `PathMover.STEP_INCREASE_FACTOR`.
@@ -78,13 +78,18 @@ pub(crate) const HEADLESS_VIEW: [f64; 6] = [-4.3, 11.700000000000001, -5.7, 6.3,
 /// `AlgoLocusND.MAX_X_PIXEL_DIST` and `MAX_Y_PIXEL_DIST`.
 const MAX_PIXEL_DIST: f64 = 5.0;
 
+#[path = "locus/list_trace.rs"]
+mod list_trace;
 #[path = "locus/numeric.rs"]
 mod numeric;
+use list_trace::TracePath;
 pub(crate) use numeric::NumericLocus;
 
 /// A locus command.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LocusDef {
+    /// A frozen copy of a locus and all its sampled points.
+    Frozen,
     /// `Locus(Q, P)` with `P` a point on a path (`AlgoLocus`).
     Path {
         point: Id,
@@ -123,9 +128,27 @@ pub struct LocusData {
     pub points: Arc<Vec<LocusPoint>>,
     pub defined: bool,
     bounds: Option<[f64; 4]>,
+    macro_view: bool,
 }
 
 impl LocusData {
+    /// The value of a copied locus, with no construction inputs.
+    pub fn frozen_definition(&self) -> String {
+        use std::fmt::Write as _;
+        let mut out = format!("$frozenLocus({}", u8::from(self.defined));
+        for point in self.points.iter() {
+            let _ = write!(
+                out,
+                ", {}, {}, {}",
+                point.x,
+                point.y,
+                u8::from(point.line_to)
+            );
+        }
+        out.push(')');
+        out
+    }
+
     /// Bounds of the finite samples, in the order xmin, xmax, ymin, ymax.
     pub fn bounds(&self) -> Option<[f64; 4]> {
         self.bounds
@@ -175,6 +198,12 @@ impl Construction {
     /// The points of the locus `id`; `None` for any other object.
     pub fn locus(&self, id: Id) -> Option<&LocusData> {
         let id = self.conditional_source(id)?;
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.locus(output);
+        }
+        if let Some(locus) = self.copied_locus(id) {
+            return Some(locus);
+        }
         match self.defs.get(id.0)? {
             Def::Locus(_) | Def::Discrete(_) => {
                 self.locus_slot(id.0).map(|slot| &self.loci[slot].1)
@@ -204,7 +233,7 @@ impl Construction {
         ymax: f64,
         xscale: f64,
         yscale: f64,
-    ) {
+    ) -> bool {
         let view = [xmin, xmax, ymin, ymax, xscale, yscale];
         let valid = view.iter().all(|v| v.is_finite())
             && xmax >= xmin
@@ -212,10 +241,15 @@ impl Construction {
             && xscale > 0.0
             && yscale > 0.0;
         if !valid || self.locus_view == Some(view) {
-            return;
+            return false;
         }
         self.locus_view = Some(view);
+        if self.view_state.is_none() {
+            // Until set_view supplies the primary window, this is its scale.
+            self.redraw_density_plots(false);
+        }
         self.update_sampled();
+        true
     }
 
     /// Recomputes what the sampling window decides.
@@ -232,14 +266,28 @@ impl Construction {
                 || matches!(
                     def,
                     Def::Vector(crate::algo::vector::VectorDef::ApplyMatrix {
-                        kind: Kind::Function | Kind::Image,
+                        kind: Kind::Image,
                         ..
                     }) | Def::Transform(crate::algo::transform::TransformDef::Dilate {
                         kind: Kind::Image,
                         ..
                     })
                 )
+                || self.view_state.is_none()
+                    && matches!(
+                        def,
+                        Def::Vector(crate::algo::vector::VectorDef::ApplyMatrix {
+                            kind: Kind::Function,
+                            ..
+                        })
+                    )
+                // As in update_view_readers, a plot attached to a drawable
+                // moves its dots without recomputing the frequency list.
+                || self.view_state.is_none()
+                    && matches!(def, Def::Chart(chart) if chart.reads_view(self))
+                    && self.chart(Id(i)).is_none_or(|chart| chart.dot_views.is_none())
                 || matches!(def, Def::Analysis(analysis) if analysis.uses_view())
+                || self.tool_reads_view(*def)
             {
                 dirty.insert(i);
             }
@@ -276,22 +324,56 @@ impl Construction {
         }
         let changed = self.view() != view;
         self.view_state = Some(view);
-        changed && self.update_view_readers()
+        changed && (self.redraw_density_plots(false) | self.update_primary_view_readers())
     }
 
     /// Recomputes the objects that read a graphics window; `false` without
     /// any.
-    pub(super) fn update_view_readers(&mut self) -> bool {
+    pub(crate) fn update_view_readers(&mut self) -> bool {
         if self.view_readers.is_empty() {
             return false;
         }
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.defs.len());
         for &i in &self.view_readers {
+            if self
+                .chart(Id(i))
+                .is_some_and(|chart| chart.dot_views.is_some())
+            {
+                continue;
+            }
             dirty.insert(i);
         }
         self.propagate_dirty(dirty, 0);
         true
+    }
+
+    pub(crate) fn add_frozen_locus(&mut self, label: &str, values: &[f64]) -> Result<Id, String> {
+        let Some((&defined, points)) = values.split_first() else {
+            return Err("a saved locus needs its defined flag".into());
+        };
+        let (triples, remainder) = points.as_chunks::<3>();
+        if !remainder.is_empty() || triples.len() as u64 > crate::expr::MAX_ELEMENTS {
+            return Err("invalid saved locus point count".into());
+        }
+        let mut data = locus_from_points(
+            triples
+                .iter()
+                .map(|&[x, y, line_to]| LocusPoint {
+                    x,
+                    y,
+                    line_to: line_to != 0.0,
+                })
+                .collect(),
+        );
+        data.defined = defined != 0.0;
+        let id = self
+            .add(label, Def::Locus(LocusDef::Frozen))
+            .map_err(|e| e.to_string())?;
+        let slot = self.locus_slot(id.0).expect("locus record was just added");
+        self.values[id.0] = data.value();
+        self.loci[slot].1 = data;
+        Ok(id)
     }
 
     pub(super) fn store_locus(&mut self, id: Id, data: LocusData) -> Value {
@@ -386,6 +468,7 @@ fn pointer_changeable(c: &Construction, id: Id) -> bool {
 /// depends on does not recompute it.
 pub(crate) fn reads(c: &Construction, d: LocusDef) -> Vec<Id> {
     let point = match d {
+        LocusDef::Frozen => return Vec::new(),
         LocusDef::Ode { point, source } => {
             let mut ids = vec![source, point];
             if let Some(function) = slope_source(c.def(source)) {
@@ -413,7 +496,8 @@ pub(crate) fn reads(c: &Construction, d: LocusDef) -> Vec<Id> {
         let reads = match d {
             LocusDef::Path { mover, .. } => id != mover && pointer_changeable(c, id),
             LocusDef::Slider { .. } => c.def(id).is_free(),
-            LocusDef::Ode { .. }
+            LocusDef::Frozen
+            | LocusDef::Ode { .. }
             | LocusDef::SlopeField(_)
             | LocusDef::Hull(_)
             | LocusDef::Numeric(_) => unreachable!(),
@@ -460,13 +544,28 @@ fn valid(c: &Construction, chain: &[usize], q: Id) -> bool {
 
 /// `Path.isClosedPath`: a full circle or ellipse, a polygon, and a polyline
 /// that starts and ends at the same point object.
-fn is_closed(c: &Construction, path: Id, g: &Geom<'_>) -> bool {
+fn is_closed(c: &Construction, path: Option<Id>, g: &Geom<'_>) -> bool {
     match g {
         Geom::Conic(d) => matches!(d.ty, ConicType::Circle | ConicType::Ellipse),
         Geom::Polygon { .. } => true,
-        Geom::PolyLine { .. } => {
+        Geom::PolyLine { .. } => path.is_some_and(|path| {
             let ids: Vec<Id> = c.inputs(path).collect();
             ids.len() > 1 && ids.first() == ids.last()
+        }),
+        // `GeoLocusND.isClosedPath`: the first and the last point are equal
+        // (`MyPoint.isEqual`)
+        Geom::Locus { points, .. } => ends_equal(points),
+        Geom::Implicit { points, .. } => ends_equal(points),
+        Geom::List { order, .. } => order.is_some(),
+        _ => false,
+    }
+}
+
+fn ends_equal(points: &[LocusPoint]) -> bool {
+    match (points.first(), points.last()) {
+        (Some(a), Some(b)) => {
+            let eq = |u: f64, v: f64| u == v || (u - v).abs() < crate::tol::MIN_PRECISION;
+            eq(a.x, b.x) && eq(a.y, b.y)
         }
         _ => false,
     }
@@ -636,6 +735,7 @@ impl Saved {
         for (i, walk) in self.walks {
             c.set_walk(Id(i), walk);
         }
+        c.images.clear_frames();
     }
 }
 
@@ -662,9 +762,17 @@ impl OptimizerCascade {
             .children(mover)
             .take(MAX_EDGES)
             .any(|id| id != owner && matches!(c.def(id), Def::Optimize(_)));
+        // A search in the objective's chain needs its own mover cascade
+        // while the outer trial is still in effect.
+        let has_nested = !has_peer
+            && !c.optimizers.is_empty()
+            && chain(c, objective, mover)
+                .into_iter()
+                .any(|i| matches!(c.defs[i], Def::Optimize(d) if d.updates_construction(c)));
         // Restoring a mover can put a projection back at infinity. The
         // final live cascade then uses the last angle from the search.
         if !has_peer
+            && !has_nested
             && (c.homogeneous_points.is_empty()
                 || !chain(c, objective, mover).into_iter().any(|i| {
                     matches!(
@@ -823,7 +931,16 @@ impl OptimizerCascade {
 /// Recomputes object `i` from its parents, as an update does.
 pub(crate) fn recompute(c: &mut Construction, i: usize) {
     let def = c.defs[i];
+    if def.kind() == Kind::Image {
+        c.images.forget_frame(Id(i));
+    }
     match def {
+        Def::ToolOutput {
+            invocation, output, ..
+        } => {
+            let epoch = c.begin_tool_update();
+            c.update_tool_output(Id(i), invocation, output, epoch);
+        }
         Def::Expr(d) => {
             c.update_expr(i, d);
         }
@@ -843,6 +960,10 @@ pub(crate) fn recompute(c: &mut Construction, i: usize) {
         // also when a locus chain reads it.
         Def::Walk(d) => {
             c.update_walk(Id(i), d);
+        }
+        // the tree of a function a command made (`Sequence(Derivative(x^k), ...)`)
+        Def::Calculus(d) if d.has_record() => {
+            c.update_calculus(i, &d);
         }
         // a locus is never between a moving object and the point of a locus
         Def::Locus(_) => {}
@@ -881,18 +1002,27 @@ pub(crate) fn record(c: &mut Construction, d: LocusDef, owner: Id) -> LocusData 
     // own between updates.
     let live = c.analysis.enter_copy(c, owner.0);
     let end = crate::expr::work_done().saturating_add(crate::expr::MAX_EVALUATION_WORK);
-    let data = match d {
+    let macro_view = uses_macro_view(c, owner);
+    let mut data = match d {
         LocusDef::Path { .. } | LocusDef::Slider { .. } => {
             crate::expr::with_work_deadline(end, || record_samples(c, d, owner))
         }
         _ => record_samples(c, d, owner),
     };
+    data.macro_view = macro_view;
     c.analysis.leave_copy(owner.0, live);
     data
 }
 
+fn uses_macro_view(c: &Construction, owner: Id) -> bool {
+    c.tool_depth() > 0
+        || c.locus_slot(owner.0)
+            .is_some_and(|slot| c.loci[slot].1.macro_view)
+}
+
 fn record_samples(c: &mut Construction, d: LocusDef, owner: Id) -> LocusData {
     match d {
+        LocusDef::Frozen => LocusData::default(),
         LocusDef::Path { point, mover } => record_path(c, point, mover, owner),
         LocusDef::Slider { point, slider } => record_slider(c, point, slider, owner),
         LocusDef::Ode { point, source } => record_ode(c, point, source),
@@ -1026,42 +1156,110 @@ fn record_path(c: &mut Construction, q: Id, p: Id, owner: Id) -> LocusData {
         return LocusData::default();
     };
     let chain = chain(c, q, p);
-    let (min, max, closed) = {
-        let g = path::geom(c, path);
-        if !state.is_defined() || !g.is_defined() || !valid(c, &chain, q) {
-            return LocusData::default();
-        }
-        let (min, max) = g.range();
-        (min, max, is_closed(c, path, &g))
-    };
-    let mut ids = chain.clone();
-    ids.push(p.0);
-    let Some(saved) = Saved::with_expression_results(c, &ids) else {
+    if !state.is_defined() || !path::geom(c, path).is_defined() || !valid(c, &chain, q) {
         return LocusData::default();
+    }
+    let mut trace = PathTrace {
+        q,
+        p,
+        owner,
+        def,
+        state,
+        chain: &chain,
     };
-
-    // `resetMacroConstruction`: the copy of P takes P's coordinates
-    // (`GeoPoint.set`, which puts them on the path again), and
-    // `updateConstruction` runs its `AlgoPointOnPath`.
-    let mut st = state;
-    {
-        let g = path::geom(c, path);
-        let (x, y, z) = state.coords();
-        st.set_coords_hom(&g, x, y, z);
-    }
-    st = def.update(c, &st);
-    // lines start at 0 rather than at an infinite end
-    if !min.is_finite() && 0.0 < max {
-        st.set_t(0.0);
+    let path = TracePath::new(path);
+    if c.list_paths.samples_independently(owner) {
+        list_trace::record(c, &mut trace, path)
     } else {
-        st.set_t(min);
+        trace.sample(c, &path, MIN_STEPS, false)
     }
-    path::freeze_line_start(c, path, owner);
-    let copy = PathCopy { id: p, path, st };
-    let mover = Mover::new(copy.st.parameter(), min, max, closed, false);
-    let data = sample(c, (q, owner), &chain, copy, mover, false);
-    saved.restore(c, &chain);
-    data
+}
+
+struct PathTrace<'a> {
+    q: Id,
+    p: Id,
+    owner: Id,
+    def: PathDef,
+    state: PathState,
+    chain: &'a [usize],
+}
+
+impl PathTrace<'_> {
+    fn sample(
+        &self,
+        c: &mut Construction,
+        path: &TracePath,
+        min_steps: usize,
+        sublocus: bool,
+    ) -> LocusData {
+        let Self {
+            q,
+            p,
+            owner,
+            def,
+            state,
+            chain,
+        } = *self;
+        let (min, max, closed, on_points) = {
+            let g = path.geometry(c);
+            if !g.is_defined() {
+                return LocusData::default();
+            }
+            let (min, max) = g.range();
+            (min, max, is_closed(c, path.object(), &g), mover_points(&g))
+        };
+        let mut ids = chain.to_vec();
+        ids.push(p.0);
+        let Some(saved) = Saved::with_expression_results(c, &ids) else {
+            return LocusData::default();
+        };
+
+        // `resetMacroConstruction`: the copy of P takes P's coordinates
+        // (`GeoPoint.set`, which puts them on the path again), and
+        // `updateConstruction` runs its `AlgoPointOnPath`.
+        let mut st = state;
+        {
+            let g = path.geometry(c);
+            let (x, y, z) = state.coords();
+            st.set_coords_hom(&g, x, y, z);
+        }
+        // The macro keeps the original AlgoPointOnPath even when its copy
+        // of P has been assigned a different path by AlgoLocusList.
+        st = def.update(c, &st);
+        // lines start at 0 rather than at an infinite end
+        if !min.is_finite() && 0.0 < max {
+            st.set_t(0.0);
+        } else {
+            st.set_t(min);
+        }
+        if let Some(id) = path.object() {
+            path::freeze_line_start(c, id, owner);
+        }
+        let copy = PathCopy {
+            id: p,
+            path,
+            st,
+            on_points: on_points.clone(),
+        };
+        let mut mover = Mover::new(copy.st.parameter(), min, max, closed, false, min_steps);
+        if let Some(points) = on_points {
+            mover.points = Some(LocusMoves {
+                points,
+                no_line_to: false,
+                last_no_line_to: false,
+            });
+        }
+        let data = sample(
+            c,
+            (q, (!sublocus).then_some(owner)),
+            chain,
+            copy,
+            mover,
+            false,
+        );
+        saved.restore(c, chain);
+        data
+    }
 }
 
 /// `AlgoLocusSliderND.compute` for `Locus(Q, slider)`.
@@ -1074,7 +1272,13 @@ fn record_slider(c: &mut Construction, q: Id, a: Id, owner: Id) -> LocusData {
     if !min.is_finite() || !max.is_finite() {
         return LocusData::default();
     }
-    let chain = chain(c, q, a);
+    let mut chain = chain(c, q, a);
+    // The macro construction reloads the spline with a fresh point array.
+    // When that rejects its degree, the dependent point's algorithm fails
+    // to load and only its saved coordinates are available to the copy.
+    chain.retain(|&i| {
+        !path_of(c, Id(i)).is_some_and(|path| c.analysis.spline_missing_on_copy(path))
+    });
     let mut ids = chain.clone();
     ids.push(a.0);
     let Some(saved) = Saved::with_expression_results(c, &ids) else {
@@ -1086,8 +1290,8 @@ fn record_slider(c: &mut Construction, q: Id, a: Id, owner: Id) -> LocusData {
         max,
         value: min,
     };
-    let mover = Mover::new(min, min, max, false, true);
-    let data = sample(c, (q, owner), &chain, copy, mover, true);
+    let mover = Mover::new(min, min, max, false, true, MIN_STEPS);
+    let data = sample(c, (q, Some(owner)), &chain, copy, mover, true);
     saved.restore(c, &chain);
     data
 }
@@ -1107,10 +1311,23 @@ trait Moving: Clone {
 }
 
 #[derive(Clone)]
-struct PathCopy {
+struct PathCopy<'a> {
     id: Id,
-    path: Id,
+    path: &'a TracePath,
     st: PathState,
+    /// The points of a locus path (`GeoLocus`, or the locus of an implicit
+    /// curve), which `PathMoverLocus.calcPoint` places the copy between.
+    on_points: Option<std::sync::Arc<[LocusPoint]>>,
+}
+
+/// The points `PathMoverLocus` moves along: those of a locus, and of the
+/// locus of an implicit curve (`GeoImplicitCurve.createPathMover`).
+fn mover_points(g: &Geom<'_>) -> Option<std::sync::Arc<[LocusPoint]>> {
+    match g {
+        Geom::Locus { points, .. } => Some(points.to_vec().into()),
+        Geom::Implicit { points, .. } => Some(points.clone()),
+        _ => None,
+    }
 }
 
 pub(crate) fn sample_path_point(
@@ -1120,10 +1337,12 @@ pub(crate) fn sample_path_point(
     state: PathState,
     parameter: f64,
 ) -> Value {
+    let path = TracePath::new(path);
     let mut point = PathCopy {
         id,
-        path,
+        path: &path,
         st: state,
+        on_points: None,
     };
     point.calc(c, parameter);
     point.apply(c);
@@ -1151,7 +1370,7 @@ pub(crate) fn sample_path_point_on(
     c.value(id)
 }
 
-impl Moving for PathCopy {
+impl Moving for PathCopy<'_> {
     fn key(&self) -> f64 {
         self.st.parameter()
     }
@@ -1168,9 +1387,28 @@ impl Moving for PathCopy {
     }
 
     fn calc(&mut self, c: &Construction, param: f64) {
+        if let Some(points) = &self.on_points {
+            // `PathMoverLocus.calcPoint`: between the two points around the
+            // parameter, without `pathChanged`
+            self.st.put_t(param);
+            if points.is_empty() {
+                self.st.set_undefined();
+                return;
+            }
+            let last = points.len() as f64 - 1.0;
+            let left = param.floor().max(0.0) as usize;
+            let right = param.ceil().min(last) as usize;
+            let (a, b) = (&points[left], &points[right]);
+            let t1 = param - left as f64;
+            let t2 = 1.0 - t1;
+            self.st
+                .set_coords_2d(t2 * a.x + t1 * b.x, t2 * a.y + t1 * b.y, 1.0);
+            self.st.update_coords();
+            return;
+        }
         // `pp.t = param; path.pathChanged(p); p.updateCoords()`
         self.st.put_t(param);
-        path::geom(c, self.path).path_changed(&mut self.st);
+        self.path.geometry(c).path_changed(&mut self.st);
         self.st.update_coords();
     }
 
@@ -1179,7 +1417,7 @@ impl Moving for PathCopy {
         // the coordinates on the path again
         self.st = start.st;
         let (x, y, z) = start.st.coords();
-        self.st.set_coords_hom(&path::geom(c, self.path), x, y, z);
+        self.st.set_coords_hom(&self.path.geometry(c), x, y, z);
     }
 }
 
@@ -1237,6 +1475,7 @@ struct Mover {
     closed: bool,
     path_min: f64,
     path_max: f64,
+    min_steps: usize,
     mode: Bounds,
     start: f64,
     start_up: f64,
@@ -1251,15 +1490,59 @@ struct Mover {
     min_border: bool,
     last_max_border: bool,
     last_min_border: bool,
+    /// `PathMoverLocus`: the points of the locus path.
+    points: Option<LocusMoves>,
+}
+
+/// The state `PathMoverLocus` adds to `PathMoverGeneric`.
+struct LocusMoves {
+    points: std::sync::Arc<[LocusPoint]>,
+    no_line_to: bool,
+    last_no_line_to: bool,
+}
+
+impl LocusMoves {
+    fn is_move_to(&self, i: usize) -> bool {
+        !self.points[i].line_to
+    }
+
+    fn last(&self) -> f64 {
+        self.points.len() as f64 - 1.0
+    }
+
+    /// `noLineTo`: whether a piece starts between the two parameters.
+    fn no_line_to(&self, curr: f64, new: f64, min: f64, max: f64) -> bool {
+        if new >= max || new <= min {
+            return false;
+        }
+        let (from, to) = if curr < new {
+            (curr, new)
+        } else if curr > new {
+            (new, curr)
+        } else {
+            return false;
+        };
+        let left = from.floor().max(0.0) as usize;
+        let right = to.ceil().min(self.last()) as usize;
+        (left + 1..=right).any(|i| self.is_move_to(i))
+    }
 }
 
 impl Mover {
-    fn new(param: f64, path_min: f64, path_max: f64, closed: bool, slider: bool) -> Self {
+    fn new(
+        param: f64,
+        path_min: f64,
+        path_max: f64,
+        closed: bool,
+        slider: bool,
+        min_steps: usize,
+    ) -> Self {
         let mut m = Mover {
             slider,
             closed,
             path_min,
             path_max,
+            min_steps,
             mode: Bounds::Fixed,
             start: 0.0,
             start_up: 0.0,
@@ -1274,6 +1557,7 @@ impl Mover {
             min_border: false,
             last_max_border: false,
             last_min_border: false,
+            points: None,
         };
         m.init(param);
         m
@@ -1322,7 +1606,7 @@ impl Mover {
         self.max = max;
         self.start = start;
         self.start_up = start + extent;
-        self.max_step = extent / MIN_STEPS;
+        self.max_step = extent / self.min_steps as f64;
         if !self.slider
             && (self.max_step < MIN_STEP_WIDTH
                 || self.max_step.is_nan()
@@ -1335,6 +1619,10 @@ impl Mover {
 
     /// `resetStartParameter`.
     fn reset_start(&mut self) {
+        if let Some(l) = &mut self.points {
+            l.no_line_to = false;
+            l.last_no_line_to = false;
+        }
         self.curr = self.start;
         self.last = self.start;
         self.max_border = false;
@@ -1348,6 +1636,9 @@ impl Mover {
     /// when it jumped from one end of the parameter range to the other
     /// (always for a slider, only on an open path for a point on a path).
     fn next(&mut self) -> bool {
+        if self.points.is_some() {
+            return self.next_on_points();
+        }
         let mut line_to = true;
         self.last = self.curr;
         self.last_max_border = self.max_border;
@@ -1399,6 +1690,9 @@ impl Mover {
     /// The orientation is always positive: it only changes for continuous
     /// constructions, which this kernel does not have.
     fn has_next(&self) -> bool {
+        if let Some(l) = &self.points {
+            return self.has_next_on_points(l);
+        }
         let next = self.curr + self.step;
         !(self.curr < self.start && next >= self.start
             || self.curr < self.start_up && next >= self.start_up)
@@ -1456,8 +1750,134 @@ impl Mover {
         }
     }
 
+    /// `PathMoverLocus.getNext` without `calcPoint`.
+    fn next_on_points(&mut self) -> bool {
+        let mut line_to = true;
+        self.last = self.curr;
+        self.last_max_border = self.max_border;
+        self.last_min_border = self.min_border;
+        let (no_line_to, max, min) = {
+            let l = self.points.as_mut().expect("a locus mover");
+            l.last_no_line_to = l.no_line_to;
+            (l.no_line_to, self.max, self.min)
+        };
+        if self.max_border {
+            self.curr = self.min;
+            line_to = self.closed;
+            self.max_border = false;
+        } else if self.min_border {
+            self.curr = self.max;
+            line_to = self.closed;
+            self.min_border = false;
+        } else if no_line_to {
+            self.curr = self.border_param(self.curr);
+            line_to = false;
+            self.set_no_line_to(false);
+        } else {
+            let blocked = |m: &Mover, new: f64| {
+                m.points
+                    .as_ref()
+                    .is_some_and(|l| l.no_line_to(m.curr, new, min, max))
+            };
+            let mut new = self.curr + self.step;
+            if new >= max {
+                while (new >= max || blocked(self, new)) && self.smaller() {
+                    new = self.curr + self.step;
+                }
+                if new >= max {
+                    new = max;
+                    self.max_border = true;
+                } else if blocked(self, new) {
+                    new = self.border_param(new);
+                    self.set_no_line_to(true);
+                }
+            } else if new <= min {
+                while (new <= min || blocked(self, new)) && self.smaller() {
+                    new = self.curr + self.step;
+                }
+                if new <= min {
+                    new = min;
+                    self.min_border = true;
+                } else if blocked(self, new) {
+                    new = self.border_param(new);
+                    self.set_no_line_to(true);
+                }
+            } else if blocked(self, new) {
+                while blocked(self, new) && self.smaller() {
+                    new = self.curr + self.step;
+                }
+                if blocked(self, new) {
+                    new = self.border_param(new);
+                    self.set_no_line_to(true);
+                }
+            }
+            self.curr = new;
+        }
+        line_to
+    }
+
+    fn set_no_line_to(&mut self, value: bool) {
+        if let Some(l) = &mut self.points {
+            l.no_line_to = value;
+        }
+    }
+
+    /// `PathMoverLocus.borderParam` (the orientation is positive).
+    fn border_param(&mut self, param: f64) -> f64 {
+        let l = self.points.as_ref().expect("a locus mover");
+        let last = l.last();
+        if self.curr < param {
+            return self.curr.ceil().min(last);
+        } else if self.curr > param {
+            return self.curr.floor().max(0.0);
+        }
+        // `(int) Math.round(param)`, clamped to the points
+        let index = ((param + 0.5).floor().max(0.0) as usize).min(l.points.len() - 1);
+        for i in index + 2..l.points.len() {
+            if !l.is_move_to(i) {
+                return (i - 1) as f64;
+            }
+        }
+        self.max_border = true;
+        self.max
+    }
+
+    /// `PathMoverLocus.hasNext` (the orientation is positive).
+    fn has_next_on_points(&self, l: &LocusMoves) -> bool {
+        if l.points.is_empty() {
+            return false;
+        }
+        let n = l.points.len();
+        let mut next = self.curr + self.step;
+        let skip = |from: usize, fallback: f64| {
+            (from + 1..n)
+                .find(|&i| !l.is_move_to(i))
+                .map_or(fallback, |i| (i - 1) as f64)
+        };
+        if next < self.max {
+            let right = next.ceil().min(l.last()) as usize;
+            if l.is_move_to(right) {
+                next = skip(right, self.max);
+            }
+        } else if next > self.max {
+            let little = next - n as f64 + 1.0;
+            let right = little.ceil().min(l.last()).max(0.0) as usize;
+            let little = if l.is_move_to(right) {
+                skip(right, self.max)
+            } else {
+                little
+            };
+            next = little + n as f64 - 1.0;
+        }
+        !(self.curr < self.start && next >= self.start
+            || self.curr < self.start_up && next >= self.start_up)
+    }
+
     /// `stepBack`.
     fn step_back(&mut self) {
+        if let Some(l) = &mut self.points {
+            l.no_line_to = l.last_no_line_to;
+        }
         self.curr = self.last;
         self.max_border = self.last_max_border;
         self.min_border = self.last_min_border;
@@ -1698,20 +2118,27 @@ impl<M: Moving> Run<'_, M> {
 /// not continuous).
 fn sample<M: Moving>(
     c: &mut Construction,
-    (q, owner): (Id, Id),
+    (q, owner): (Id, Option<Id>),
     chain: &[usize],
     mut copy: M,
     mover: Mover,
     slider: bool,
 ) -> LocusData {
-    let mut view = View::new(c.locus_view.unwrap_or(HEADLESS_VIEW));
-    if let Some((shown, window)) = c.locus_views(owner) {
-        view.visible[0] = shown[0];
-        if let Some(window) = window.filter(|_| shown[1]) {
-            view.visible[1] = true;
-            view.set_window(1, window);
+    // MacroKernel delegates overall bounds to its parent, but the
+    // per-view bounds read by AlgoLocusND remain zero.
+    let view = if c.tool_depth() > 0 || owner.is_some_and(|owner| uses_macro_view(c, owner)) {
+        View::new([0.0; 6])
+    } else {
+        let mut view = View::new(c.locus_view.unwrap_or(HEADLESS_VIEW));
+        if let Some((shown, window)) = owner.and_then(|owner| c.locus_views(owner)) {
+            view.visible[0] = shown[0];
+            if let Some(window) = window.filter(|_| shown[1]) {
+                view.visible[1] = true;
+                view.set_window(1, window);
+            }
         }
-    }
+        view
+    };
     let views = view.count();
     let mut run = Run {
         q,
@@ -1871,6 +2298,7 @@ pub(crate) fn locus_from_points(points: Vec<LocusPoint>) -> LocusData {
         points: Arc::new(points),
         defined: true,
         bounds,
+        macro_view: false,
     }
 }
 
@@ -1881,6 +2309,7 @@ impl Group for LocusDef {
 
     fn parents(&self) -> Parents {
         match *self {
+            LocusDef::Frozen => Parents::none(),
             LocusDef::Path { point, mover }
             | LocusDef::Slider {
                 point,
@@ -1901,12 +2330,13 @@ impl Group for LocusDef {
     /// object.
     fn check(&self, c: &Construction) -> Result<(), Error> {
         let (point, mover) = match *self {
+            LocusDef::Frozen => return Ok(()),
             LocusDef::Ode { point, source } => {
                 c.expect(point, POINT)?;
                 return if slope_source(c.def(source)).is_some() {
                     Ok(())
                 } else {
-                    c.expect(source, &[Kind::Function])
+                    c.expect(source, &[Kind::Function, Kind::FunctionNVar])
                 };
             }
             LocusDef::SlopeField(source) => {
@@ -1943,7 +2373,8 @@ impl Group for LocusDef {
                     return Err(wrong(NUMBER));
                 }
             }
-            LocusDef::Ode { .. }
+            LocusDef::Frozen
+            | LocusDef::Ode { .. }
             | LocusDef::SlopeField(_)
             | LocusDef::Hull(_)
             | LocusDef::Numeric(_) => unreachable!(),
@@ -2015,7 +2446,7 @@ fn parse_locus(c: &Construction, args: &[&str]) -> Result<LocusDef, String> {
             point: first,
             slider: second,
         },
-        (Kind::Function | Kind::Locus, Kind::Point) => LocusDef::Ode {
+        (Kind::Function | Kind::FunctionNVar | Kind::Locus, Kind::Point) => LocusDef::Ode {
             point: second,
             source: first,
         },
@@ -2031,7 +2462,9 @@ fn parse_locus(c: &Construction, args: &[&str]) -> Result<LocusDef, String> {
         LocusDef::Ode { .. } => {
             format!("`Locus({a}, {b})` needs a slope function or field and a point")
         }
-        LocusDef::SlopeField(_) | LocusDef::Hull(_) | LocusDef::Numeric(_) => unreachable!(),
+        LocusDef::Frozen | LocusDef::SlopeField(_) | LocusDef::Hull(_) | LocusDef::Numeric(_) => {
+            unreachable!()
+        }
     })?;
     Ok(def)
 }
@@ -2059,6 +2492,50 @@ fn parse_hull(c: &Construction, list: &str, number: &str) -> Result<LocusDef, St
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_integral_locus_accepts_inline_slope_and_point_arguments() {
+        let c = crate::script::load(
+            "a = Locus(x + y, Point(x^2 + y^2 = 1))\n\
+             b = Locus(SlopeField(x / y), Point(x^2 + y^2 = 1))\n\
+             d = Locus(x + y, (0, 0))",
+        )
+        .unwrap();
+        for label in ["a", "b", "d"] {
+            let id = c.id(label).unwrap();
+            assert!(matches!(
+                c.def(id),
+                crate::Def::Locus(super::LocusDef::Ode { .. })
+            ));
+            assert!(
+                c.locus(id).is_some_and(|locus| !locus.points.is_empty()),
+                "{label}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_slider_copy_keeps_the_position_of_a_point_whose_spline_does_not_reload() {
+        let mut c =
+            crate::script::load("a = Slider(2, 4)\ns = Spline(Sequence((k, k), k, 1, 6 - a))")
+                .unwrap();
+        c.set_number(c.id("a").unwrap(), 4.0).unwrap();
+        for line in [
+            "P = Point(s, 0.5)",
+            "Q = Midpoint(P, (0, 0))",
+            "l = Locus(Q, a)",
+        ] {
+            crate::script::exec(&mut c, line).unwrap();
+        }
+        let locus = c.locus(c.id("l").unwrap()).unwrap();
+        assert!(locus.defined);
+        assert_eq!(locus.points.len(), 129);
+        for (i, point) in locus.points.iter().enumerate() {
+            assert_eq!((point.x, point.y), (0.75, 0.75));
+            assert_eq!(point.line_to, i != 0);
+        }
+        assert_eq!(c.point(c.id("Q").unwrap()), Some((0.75, 0.75)));
+    }
 
     #[test]
     fn slider_locus_charges_cascade_visits() {

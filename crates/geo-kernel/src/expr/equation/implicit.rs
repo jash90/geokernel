@@ -1,9 +1,11 @@
 // Licensed under the EUPL 1.2.
 
 use super::{build_normal, Builder, Entry, NotPolynomial, Poly};
+use crate::algo::implicit::quadtree::{self, Polynomial, Window};
 use crate::algo::implicit::{barycentric, locus_equation};
 use crate::algo::{conic_nd::ConicData, general_conic};
-use crate::expr::{eval, parse, shift_children, Bin, Elem, Element, Lit, Node, Raw, Ty};
+use crate::expr::{eval, parse, shift_children, Bin, Elem, Element, Lit, Node, Raw, Slot, Ty};
+use crate::kernel::locus::{LocusPoint, HEADLESS_VIEW};
 use crate::{Construction, Def, Error, Id, Kind, Value};
 
 mod transform;
@@ -20,12 +22,24 @@ pub(crate) struct Record {
     pub(crate) kind: Kind,
     pub(crate) coefficients: Coefficients,
     pub(crate) conic: Option<ConicData>,
+    /// `coeffSquarefree`: the factors the curve is traced by; empty when the
+    /// whole polynomial is the one factor.
+    pub(crate) factors: Vec<Coefficients>,
     fingerprint: u64,
+    /// The last paths (`GeoImplicitCurve.getLocus`), with the fingerprint and
+    /// the window each was traced for: the construction's and a view's.
+    trace: std::sync::Mutex<Vec<Trace>>,
     construction_parents: Option<Box<[Id]>>,
     locus_inputs: Option<Vec<[u64; 3]>>,
     solved: Option<Box<locus_equation::Solved>>,
     #[cfg(feature = "giac")]
     giac_equation: Option<String>,
+}
+
+#[derive(Debug)]
+struct Trace {
+    key: (u64, [u64; 6]),
+    points: std::sync::Arc<[LocusPoint]>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -59,7 +73,9 @@ impl Record {
             kind: Kind::ImplicitCurve,
             coefficients: Vec::new(),
             conic: None,
+            factors: Vec::new(),
             fingerprint: 0,
+            trace: std::sync::Mutex::new(Vec::new()),
             construction_parents: None,
             locus_inputs: None,
             solved: None,
@@ -100,6 +116,31 @@ fn store_sides(c: &mut Construction, sides: [parse::Parsed; 2]) -> [u32; 2] {
     })
 }
 
+/// GeoConic.getEquation reparses the element's value string.
+pub(in crate::expr) fn selected_conic(c: &Construction, slot: &Slot) -> Option<ConicData> {
+    let text = crate::expr::commands::text::conic_index_equation(c, slot)?;
+    let (left, right) = super::split_equation(&text).ok()?;
+    let left = Entry::new(c, parse::parse_equation_left(c, left).ok()?, true);
+    let right = Entry::new(c, parse::parse_equation(c, right).ok()?, true);
+    let (degree, coefficients) = normal(c, &left, Some(&right), None).ok()?;
+    if degree != 2 {
+        return None;
+    }
+    let at = |x, y| {
+        coefficients
+            .get(x)
+            .and_then(|row: &Vec<f64>| row.get(y))
+            .copied()
+            .unwrap_or(0.0)
+    };
+    let mut conic = ConicData::new();
+    super::set_conic(
+        &mut conic,
+        &[at(2, 0), at(1, 1), at(0, 2), at(1, 0), at(0, 1), at(0, 0)],
+    );
+    Some(conic)
+}
+
 impl Construction {
     /// Adds a saved implicit polynomial with all coefficients given explicitly.
     /// An empty matrix represents an undefined saved curve.
@@ -119,7 +160,7 @@ impl Construction {
             self,
             label,
             Record {
-                fingerprint: fingerprint(&coefficients),
+                fingerprint: fingerprint(&coefficients, &[]),
                 coefficients,
                 ..Record::new(Source::Matrix)
             },
@@ -130,6 +171,9 @@ impl Construction {
 
     /// The current implicit polynomial, indexed by the powers of x and y.
     pub fn implicit_coefficients(&self, id: Id) -> Option<&[Vec<f64>]> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.implicit_coefficients(output);
+        }
         let Def::ImplicitCurve(index) = self.def(id) else {
             return None;
         };
@@ -147,6 +191,9 @@ impl Construction {
 
     /// A cache key for the current implicit coefficients.
     pub fn implicit_revision(&self, id: Id) -> Option<u64> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.implicit_revision(output);
+        }
         let Def::ImplicitCurve(index) = self.def(id) else {
             return None;
         };
@@ -167,6 +214,100 @@ impl Construction {
                 .max()
                 .unwrap_or(0),
         )
+    }
+}
+
+impl Construction {
+    /// The polynomial of an implicit curve and of its factors.
+    pub(crate) fn implicit_surface(&self, id: Id) -> Option<Polynomial<'_>> {
+        let full = self.implicit_coefficients(id)?;
+        let Def::ImplicitCurve(index) = self.def(id) else {
+            return None;
+        };
+        let record = &self.implicit_curves[index as usize].1;
+        let factors = if record.factors.is_empty() {
+            vec![full]
+        } else {
+            record.factors.iter().map(Vec::as_slice).collect()
+        };
+        Some(Polynomial { full, factors })
+    }
+
+    /// The path of an implicit curve (`GeoImplicitCurve.getLocus`) in the
+    /// window of the views that show it; empty when the trace runs out of
+    /// work.
+    pub(crate) fn implicit_path(&self, id: Id) -> Option<(std::sync::Arc<[LocusPoint]>, Window)> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.implicit_path(output);
+        }
+        let view = self.implicit_view(id);
+        Some((self.implicit_locus(id, view)?, Window::new(view)))
+    }
+
+    /// The locus of the implicit curve `id` (`GeoImplicitCurve.getLocus`)
+    /// traced in the window `view` (`[xmin, xmax, ymin, ymax, xscale,
+    /// yscale]`, the scales in pixels per unit): the pieces of the curve,
+    /// each starting at a point whose `line_to` is false. Empty when the
+    /// trace runs out of work.
+    pub fn implicit_locus(&self, id: Id, view: [f64; 6]) -> Option<std::sync::Arc<[LocusPoint]>> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.implicit_locus(output, view);
+        }
+        let surface = self.implicit_surface(id)?;
+        let Def::ImplicitCurve(index) = self.def(id) else {
+            return None;
+        };
+        let record = &self.implicit_curves[index as usize].1;
+        let key = (record.fingerprint, view.map(f64::to_bits));
+        let mut traces = record.trace.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(t) = traces.iter().find(|t| t.key == key) {
+            return Some(t.points.clone());
+        }
+        let mut points = quadtree::trace(&surface, Window::new(view)).unwrap_or_default();
+        quadtree::add_single_points(&surface.factors, &mut points);
+        let points: std::sync::Arc<[LocusPoint]> = points.into();
+        // the construction's window and one view's
+        if traces.len() == 2 {
+            traces.remove(0);
+        }
+        traces.push(Trace {
+            key,
+            points: points.clone(),
+        });
+        Some(points)
+    }
+
+    /// `Kernel.getViewBoundsForGeo`: the bounds of the views that show the
+    /// object, or those `doUpdatePath` takes when no view does.
+    fn implicit_view(&self, id: Id) -> [f64; 6] {
+        let (shown, second) = self.locus_views(id).unwrap_or(([true, false], None));
+        let mut bounds = [
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ];
+        let views = [
+            shown[0].then(|| self.first_locus_view().unwrap_or(HEADLESS_VIEW)),
+            second.filter(|_| shown[1]),
+        ];
+        for v in views.into_iter().flatten() {
+            bounds = [
+                bounds[0].min(v[0]),
+                bounds[1].max(v[1]),
+                bounds[2].min(v[2]),
+                bounds[3].max(v[3]),
+                bounds[4].max(v[4]),
+                bounds[5].max(v[5]),
+            ];
+        }
+        if bounds[0] == f64::INFINITY {
+            [-10.0, 10.0, -10.0, 10.0, 10.0, 10.0]
+        } else {
+            bounds
+        }
     }
 }
 
@@ -441,6 +582,7 @@ fn coefficient_value(c: &Construction, builder: &Builder, root: u32) -> Option<f
 pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
     let (owner, record) = &c.implicit_curves[index as usize];
     let owner = Id(*owner);
+    let mut factors_of_update = Vec::new();
     let (kind, coefficients) = match record.source {
         Source::Matrix => {
             return if record.coefficients.is_empty() {
@@ -475,7 +617,21 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
                 2 => Kind::Conic,
                 _ => Kind::ImplicitCurve,
             };
-            (kind, coefficients)
+            let factored = (kind == Kind::ImplicitCurve)
+                .then(|| {
+                    factored(
+                        c,
+                        &c.exprs.entries[left as usize],
+                        &c.exprs.entries[right as usize],
+                    )
+                })
+                .flatten();
+            if let Some((factors, product)) = factored {
+                factors_of_update = factors;
+                (kind, product)
+            } else {
+                (kind, coefficients)
+            }
         }
         Source::Function(id) => {
             let Def::Expr(def) = c.def(id) else {
@@ -567,8 +723,9 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
     }
     let record = &mut c.implicit_curves[index as usize].1;
     record.kind = kind;
-    record.fingerprint = fingerprint(&coefficients);
+    record.fingerprint = fingerprint(&coefficients, &factors_of_update);
     record.coefficients = coefficients;
+    record.factors = factors_of_update;
     let coefficient = |x: usize, y: usize| {
         record
             .coefficients
@@ -603,17 +760,73 @@ pub(crate) fn update(c: &mut Construction, index: u32) -> Value {
     }
 }
 
-fn fingerprint(coefficients: &[Vec<f64>]) -> u64 {
+fn fingerprint(coefficients: &[Vec<f64>], factors: &[Coefficients]) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hash = std::collections::hash_map::DefaultHasher::new();
-    coefficients.len().hash(&mut hash);
-    for row in coefficients {
-        row.len().hash(&mut hash);
-        for value in row {
-            value.to_bits().hash(&mut hash);
+    for matrix in std::iter::once(coefficients).chain(factors.iter().map(Vec::as_slice)) {
+        matrix.len().hash(&mut hash);
+        for row in matrix {
+            row.len().hash(&mut hash);
+            for value in row {
+                value.to_bits().hash(&mut hash);
+            }
         }
     }
     hash.finish()
+}
+
+/// `GeoImplicitCurve.fromEquation` when the right side is a constant 0: the
+/// factors of the left side (`ExpressionNode.getFactorsWithoutPow`) with
+/// their coefficients, and the coefficients of their product, which stand
+/// for the curve (`updateFromFactors`).
+fn factored(
+    c: &Construction,
+    lhs: &Entry,
+    rhs: &Entry,
+) -> Option<(Vec<Coefficients>, Coefficients)> {
+    if rhs
+        .nodes
+        .iter()
+        .any(|n| matches!(n, Node::Var | Node::VarY))
+    {
+        return None;
+    }
+    let value = eval::sample_subtree(c, rhs, rhs.root, f64::NAN);
+    // `DoubleUtil.isEqual(value, 0)`
+    if !(value == 0.0 || value.abs() < crate::tol::STANDARD_PRECISION) {
+        return None;
+    }
+    let mut builder = Builder::function(lhs);
+    builder.max_degree = MAX_DEGREE;
+    fn collect(b: &Builder, i: u32, out: &mut Vec<u32>) {
+        match b.node(i) {
+            Node::Bin(Bin::Mul, left, right) => {
+                collect(b, left, out);
+                collect(b, right, out);
+            }
+            _ => out.push(i),
+        }
+    }
+    let mut roots = Vec::new();
+    collect(&builder, lhs.root, &mut roots);
+    for root in &mut roots {
+        if let Node::Bin(Bin::Pow, base, exponent) = builder.node(*root) {
+            if matches!(builder.node(exponent), Node::Num(_)) {
+                *root = base;
+            }
+        }
+    }
+    let mut factors = Vec::with_capacity(roots.len());
+    for &root in &roots {
+        let poly = builder.expand(c, root).ok()?;
+        factors.push(matrix(c, &mut builder, poly).ok()?.1);
+    }
+    let product = roots[1..].iter().fold(roots[0], |product, &factor| {
+        builder.push(Node::Bin(Bin::Mul, product, factor))
+    });
+    let poly = builder.expand(c, product).ok()?;
+    let (_, product) = matrix(c, &mut builder, poly).ok()?;
+    Some((factors, product))
 }
 
 pub(crate) fn raw_equation(coefficients: &[Vec<f64>], number: impl Fn(f64) -> String) -> String {
@@ -840,40 +1053,73 @@ fn through_points(c: &Construction, list: Id) -> Option<Coefficients> {
         .then_some(coefficients)
 }
 
+/// Solves the square system of `rows` without the column `fixed`, whose
+/// coefficient is 1, as `GeoImplicitCurve.throughPoints` does: the LU
+/// decomposition of Apache Commons Math (`LUDecomposition`, Crout with
+/// partial pivoting and a singularity threshold of 1e-11), in its order of
+/// operations so that the coefficients agree to the last bit.
 fn solve(rows: &[Vec<f64>], fixed: usize) -> Option<Vec<f64>> {
+    const SINGULARITY_THRESHOLD: f64 = 1e-11;
     let n = rows.len();
-    let mut a: Vec<Vec<f64>> = rows
+    let mut lu: Vec<Vec<f64>> = rows
         .iter()
         .map(|row| {
             let mut coefficients = row.clone();
-            let rhs = -coefficients.remove(fixed);
-            coefficients.push(rhs);
+            coefficients.remove(fixed);
             coefficients
         })
         .collect();
-    const MINIMUM_PIVOT: f64 = 1e-11;
-    for k in 0..n {
-        let pivot = (k..n).min_by(|&i, &j| a[j][k].abs().total_cmp(&a[i][k].abs()))?;
-        let divisor = a[pivot][k];
-        if divisor.abs() < MINIMUM_PIVOT || !divisor.is_finite() {
-            return None;
+    let b: Vec<f64> = rows.iter().map(|row| -row[fixed]).collect();
+    let mut permutation: Vec<usize> = (0..n).collect();
+    for col in 0..n {
+        for row in 0..col {
+            let mut sum = lu[row][col];
+            for i in 0..row {
+                sum -= lu[row][i] * lu[i][col];
+            }
+            lu[row][col] = sum;
         }
-        a.swap(k, pivot);
-        let (top, bottom) = a.split_at_mut(k + 1);
-        for row in bottom {
-            let factor = row[k] / divisor;
-            for j in k + 1..=n {
-                row[j] -= factor * top[k][j];
+        let mut max = col;
+        let mut largest = f64::NEG_INFINITY;
+        for row in col..n {
+            let mut sum = lu[row][col];
+            for i in 0..col {
+                sum -= lu[row][i] * lu[i][col];
+            }
+            lu[row][col] = sum;
+            if sum.abs() > largest {
+                largest = sum.abs();
+                max = row;
             }
         }
-    }
-    let mut result = vec![0.0; n];
-    for k in (0..n).rev() {
-        let residual = a[k][n] - (k + 1..n).map(|j| a[k][j] * result[j]).sum::<f64>();
-        result[k] = residual / a[k][k];
-        if !result[k].is_finite() {
+        if lu[max][col].abs() < SINGULARITY_THRESHOLD || !lu[max][col].is_finite() {
             return None;
         }
+        if max != col {
+            lu.swap(max, col);
+            permutation.swap(max, col);
+        }
+        let diagonal = lu[col][col];
+        for row in lu.iter_mut().take(n).skip(col + 1) {
+            row[col] /= diagonal;
+        }
+    }
+    let mut result: Vec<f64> = permutation.iter().map(|&row| b[row]).collect();
+    for col in 0..n {
+        let value = result[col];
+        for i in col + 1..n {
+            result[i] -= value * lu[i][col];
+        }
+    }
+    for col in (0..n).rev() {
+        result[col] /= lu[col][col];
+        let value = result[col];
+        for i in 0..col {
+            result[i] -= value * lu[i][col];
+        }
+    }
+    if result.iter().any(|v| !v.is_finite()) {
+        return None;
     }
     result.insert(fixed, 1.0);
     Some(result)

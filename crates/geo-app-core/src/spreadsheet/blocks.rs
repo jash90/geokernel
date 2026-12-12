@@ -329,13 +329,13 @@ fn series(
 fn clip_text(wb: &Workbench, id: Id) -> String {
     let c = wb.construction();
     if let Some(text) = c.text(id) {
-        return text.to_owned();
+        return trimmed(text).to_owned();
     }
     match c.value(id) {
         Value::Number(n) if c.kind(id) == Kind::Angle => {
             format!("{}°", precise(n.to_degrees()))
         }
-        Value::Number(n) => trimmed(&precise(n)),
+        Value::Number(n) => trimmed(&precise(n)).to_owned(),
         Value::Point { x, y } => format!("({}, {})", precise(x), precise(y)),
         _ => Address::parse(c.label(id))
             .map(|address| wb.spreadsheet_display(address))
@@ -464,8 +464,16 @@ fn external(c: &Construction, address: Address, text: &str) -> SheetLine {
             optional: used,
         };
     }
+    // Without `=`, an input that is not a quoted text is the text itself.
+    let input = if text.starts_with('=')
+        || (text.len() > 1 && text.starts_with('"') && text.ends_with('"'))
+    {
+        std::borrow::Cow::Borrowed(text)
+    } else {
+        std::borrow::Cow::Owned(geo_kernel::spreadsheet::text_input(text))
+    };
     SheetLine {
-        line: edit_line(address, text),
+        line: edit_line(address, &input),
         fallback: text
             .strip_prefix('=')
             .map(|formula| edit_line(address, formula.trim())),
@@ -735,19 +743,30 @@ mod tests {
                 cells.sort();
                 cells
             };
+            // A sheet built again shows the empty cells that expressions
+            // name, which the edits kept empty (`isEmptySpreadsheetCell`).
+            let rebuilt = |cells: Vec<(Address, String)>, kept: &[(Address, String)]| {
+                for cell in kept {
+                    assert!(cells.contains(cell), "{cell:?} in {cells:?}");
+                }
+                assert!(cells
+                    .iter()
+                    .all(|cell| kept.contains(cell) || cell.1 == "?"));
+            };
             let before = cells(wb);
             edit(wb);
             assert_eq!(steps(wb), depth + 1);
             let after = cells(wb);
             assert!(wb.undo());
-            assert_eq!(cells(wb), before);
+            rebuilt(cells(wb), &before);
             assert!(wb.redo());
-            assert_eq!(cells(wb), after);
+            let redone = cells(wb);
+            rebuilt(redone.clone(), &after);
             let mut again = Workbench::default();
             again
                 .load_bytes(&wb.export_ggb(None).unwrap(), "again")
                 .unwrap();
-            assert_eq!(cells(&again), after);
+            assert_eq!(cells(&again), redone);
             states.push(after);
         };
         step(&mut wb, &|wb| wb.import_table("1;2\n3;4").unwrap());
@@ -780,5 +799,87 @@ mod tests {
         wb.paste_cells(Some(&clip), &text, block("C3", "C3"))
             .unwrap();
         assert_eq!(shown(&wb, "C3"), "3");
+    }
+
+    #[test]
+    fn a_function_cell_can_be_unlocked_for_deletion_after_reopening() {
+        use crate::properties::Field;
+
+        let mut wb = Workbench::from_script("A1 = x^2").unwrap();
+        let selection = block("A1", "A1");
+        wb.delete_selected_cells(selection).unwrap();
+        let id = wb.construction().id("A1").unwrap();
+        assert_eq!(wb.property_value(id, Field::Fixed), "true");
+        wb.edit_property(&["A1".into()], Field::Fixed, "false", None)
+            .unwrap();
+
+        let bytes = wb.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "unlocked-function").unwrap();
+        reopened.delete_selected_cells(selection).unwrap();
+        assert!(reopened.construction().id("A1").is_none());
+    }
+
+    #[test]
+    fn spreadsheet_angles_in_degrees_minutes_and_seconds_survive_reopening() {
+        use crate::options::Opt;
+
+        let mut wb = Workbench::from_script("A1 = 30.5°\nB1 = {A1}").unwrap();
+        wb.set_option(Opt::AngleUnit, "2").unwrap();
+        let check = |wb: &Workbench| {
+            assert_eq!(shown(wb, "A1"), "30°30'0″");
+            assert_eq!(shown(wb, "B1"), "{30°30'0″}");
+        };
+        check(&wb);
+
+        let bytes = wb.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "angles").unwrap();
+        check(&reopened);
+    }
+
+    #[test]
+    fn formats_shift_as_the_reference_shifts_them() {
+        // `CellFormat.shiftFormats` with the extent of a map read from a
+        // file: an inserted row moves nothing, a deleted row clears the
+        // formats of its first row.
+        let xml = r#"<geogebra format="5.0"><spreadsheetView>
+            <spreadsheetCellFormat formatMap="0,0,a,0:0,3,c,-65536"/></spreadsheetView>
+            <construction><element type="numeric" label="A1"><value val="1"/></element>
+            </construction></geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "formats").unwrap();
+        let background = |wb: &Workbench, cell| {
+            wb.spreadsheet_grid()
+                .formats
+                .as_ref()
+                .unwrap()
+                .get(at(cell))
+                .background
+        };
+        assert_eq!(background(&wb, "A4"), Some([255, 0, 0]));
+        wb.insert_cells(block("A2", "A2"), Insert::Above).unwrap();
+        assert_eq!(background(&wb, "A4"), Some([255, 0, 0]));
+        assert_eq!(background(&wb, "A5"), None);
+        wb.delete_rows(Selection {
+            kind: SelectionKind::Rows,
+            ..block("A4", "A4")
+        })
+        .unwrap();
+        assert_eq!(background(&wb, "A4"), None);
+        let bytes = wb.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&bytes, "reopened").unwrap();
+        assert_eq!(background(&reopened, "A4"), None);
+        let align = |wb: &Workbench| {
+            wb.spreadsheet_grid()
+                .formats
+                .as_ref()
+                .unwrap()
+                .get(at("A1"))
+                .align
+        };
+        assert_eq!(align(&reopened), align(&wb));
+        assert!(align(&wb).is_some());
     }
 }

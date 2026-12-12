@@ -24,10 +24,7 @@ type Rows = Vec<Vec<f64>>;
 /// `U` (`m` by `n`), the `n` singular values in descending order and `V`
 /// (`n` by `n`), with `a = U diag(s) V^T`. `charge` is asked for the work
 /// of every vector operation; `None` when it refuses.
-pub(super) fn decompose(
-    mut a: Rows,
-    charge: impl Fn(u64) -> bool,
-) -> Option<(Rows, Vec<f64>, Rows)> {
+pub fn decompose(mut a: Rows, charge: impl Fn(u64) -> bool) -> Option<(Rows, Vec<f64>, Rows)> {
     let m = a.len();
     let n = a[0].len();
     debug_assert!(m >= n && n >= 1);

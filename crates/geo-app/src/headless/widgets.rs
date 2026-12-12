@@ -198,6 +198,7 @@ pub(super) fn collect(
                 w.object = Some(object.to_owned());
             }
         } else if role == Role::TextInput
+            && label != text::label(Label::SpreadsheetInput)
             && (regions.algebra.egui().contains(center)
                 || regions.input.is_some_and(|bar| bar.egui().contains(center)))
         {
@@ -266,7 +267,11 @@ fn rows(ctx: &Context, app: &App, out: &mut Vec<Widget>) {
         top += height;
         let id = algebra::row_id(&row.label);
         let kinds = [WidgetKind::Row, WidgetKind::RowMarker, WidgetKind::RowMenu];
-        for (kind, (salt, placed)) in kinds.into_iter().zip(algebra::row_parts(row, rect)) {
+        for (kind, (salt, placed)) in
+            kinds
+                .into_iter()
+                .zip(algebra::row_parts(row, rect, algebra::scale(ctx)))
+        {
             let (rect, visible) = match by_id.get(&id.with(salt)) {
                 Some(w) => (w.rect, w.interact_rect.is_positive()),
                 None => (placed, false),

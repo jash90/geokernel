@@ -373,10 +373,12 @@ REPLAYED = ("t", "tRound", "add")
 # was).
 CHECKS_RE = re.compile(r"^(assert\w*|Log|shouldFail|checkError)$")
 SHOULD_FAIL_RE = re.compile(r"^AlgebraTestHelper\.shouldFail\(")
-# Settings the harness applies: the random seed and the CAS switch.
+# Settings the harness applies before evaluating input.
 SEED_RE = re.compile(r"^(?:app|getApp\(\))\.setRandomSeed\((\d+)\);$")
 CAS_RE = re.compile(
     r"^AlgebraTestHelper\.enableCAS\((?:app|getApp\(\)), (true|false)\);$")
+IMAGE_MANAGER_RE = re.compile(
+    r"^app\.setImageManager\(Mockito\.mock\(ImageManagerCommon\.class\)\);$")
 TEST_ANNOTATIONS = ("Test", "ParameterizedTest")
 
 
@@ -454,8 +456,8 @@ def replayed_call(toks, s, e):
 def extract_scripts(text, rel, constants, pair_lines):
     """One record per method that holds an extracted pair: every top-level
     statement in source order, as a step the harness can replay (`t`,
-    `tRound`, `add` with literal arguments; `seed` and `cas` for the random
-    seed and the CAS switch), a check that changes nothing (`assert...`,
+    `tRound`, `add` with literal arguments; the random seed, CAS switch or
+    headless image manager), a check that changes nothing (`assert...`,
     `Log...`, an input that must fail; left out), or `other`, which the
     harness cannot replay.
     A method with an `other` step, or that is not itself a test, is not
@@ -484,6 +486,9 @@ def extract_scripts(text, rel, constants, pair_lines):
                     ("line", first.line), ("call", "seed" if seed else "cas"),
                     ("value", int(seed.group(1)) if seed
                      else cas.group(1) == "true")]))
+                continue
+            if IMAGE_MANAGER_RE.fullmatch(raw):
+                steps.append(OrderedDict([("line", first.line), ("call", "image_manager")]))
                 continue
             call = replayed_call(toks, s, e)
             step = None

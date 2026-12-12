@@ -1,0 +1,38 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listmoments-sequence-001",
+      "group": "listmoments",
+      "script": [
+        "s = Sequence(Sxx(If(k == 1, {(1, 2), (3, 4)}, {2, 3})), k, 1, 2)",
+        "q = Sequence(SigmaXX(If(k == 1, {(1, 2), (3, 4)}, {2, 3})), k, 1, 2)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "s": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": false }
+            ]
+          },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 10.0 },
+              { "type": "number", "defined": false }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

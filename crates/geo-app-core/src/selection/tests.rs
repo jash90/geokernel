@@ -162,8 +162,8 @@ fn copying_keeps_the_selection_and_pasting_clears_it() {
         .clipboard
         .as_ref()
         .unwrap()
-        .text()
-        .contains("M = Midpoint(A, B)"));
+        .labels()
+        .contains(&"M".to_owned()));
     // An empty selection keeps the copy.
     app.select_only(None);
     assert!(!app.copy_selection() && app.can_paste());
@@ -189,7 +189,14 @@ fn cutting_and_duplicating() {
     select(&mut app, &["M"]);
     assert!(app.duplicate_selection());
     assert!(app.wb.construction().id("M_{1}").is_some());
+    // `pasteFromXML` stores no checkpoint: nothing to undo yet, and the
+    // next step is undone with the paste
+    assert!(!app.undo());
+    app.wb.run_line("D = (5, 5)").unwrap();
     assert!(app.undo());
+    for label in ["M_{1}", "D"] {
+        assert!(app.wb.construction().id(label).is_none(), "{label}");
+    }
     select(&mut app, &["M"]);
     assert!(app.cut_selection());
     // The inputs go with the cut object, and what they carry.
@@ -256,7 +263,27 @@ fn a_copy_takes_the_objects_in_the_order_of_the_construction() {
         .collect();
     assert_eq!(ordered, ["A_{2}", "A_{10}"]);
     assert!(app.copy_selection());
-    let text = app.clipboard.as_ref().unwrap().text().to_owned();
-    let (first, second) = (text.find("A_{2}").unwrap(), text.find("A_{10}").unwrap());
-    assert!(first < second, "{text}");
+    let labels = app.clipboard.as_ref().unwrap().labels().to_vec();
+    assert_eq!(labels, ["A_{2}", "A_{10}"]);
+}
+
+#[test]
+fn the_selection_keeps_the_order_of_selecting() {
+    // `SelectionManager.selectedGeos` is a list: F3 lists the definitions
+    // and F5 takes the first object in the order they were selected.
+    let mut app = app("A = (1, 2)\nB = (3, 4)\nC = (5, 6)");
+    let (a, b, c) = (id(&app, "A"), id(&app, "B"), id(&app, "C"));
+    app.select_algebra_object(c, false);
+    app.select_algebra_object(a, true);
+    app.select_algebra_object(b, true);
+    assert_eq!(app.selected_labels(), ["C", "A", "B"]);
+    assert!(app.press_shortcut(crate::shortcuts::Chord::plain(crate::shortcuts::Key::F(3))));
+    assert_eq!(app.input, "{(5, 6),(1, 2),(3, 4)}");
+    app.set_input_draft(String::new());
+    app.input_cursor = 0;
+    assert!(app.press_shortcut(crate::shortcuts::Chord::plain(crate::shortcuts::Key::F(5))));
+    assert_eq!(app.input, " C ");
+    // deselecting keeps the order of the others
+    app.select_algebra_object(a, true);
+    assert_eq!(app.selected_labels(), ["C", "B"]);
 }

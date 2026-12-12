@@ -15,42 +15,7 @@ pub(crate) fn define_relation(
     };
     let start = c.checkpoint();
     let result = (|| {
-        let mut list = None;
-        let ids = match *args.as_slice() {
-            [only] if only.starts_with('{') && only.ends_with('}') => {
-                let inner = &only[1..only.len() - 1];
-                let call = format!("Relation({inner})");
-                let (_, args) = crate::script::split_call(&call).ok_or("invalid relation list")?;
-                arguments(c, args)?
-            }
-            [name] => {
-                let id = c.id(name).ok_or("expected a list of objects")?;
-                list = Some(id);
-                let Def::Expr(def) = c.def(id) else {
-                    return Err("expected a list of objects".into());
-                };
-                let entry = expr::entry(c, def);
-                let Node::List(start, len @ 2..=4) = entry.nodes[entry.root as usize] else {
-                    return Err("expected a list of two to four objects".into());
-                };
-                (start..start + len)
-                    .map(|i| {
-                        let Node::Item(item) = entry.nodes[i as usize] else {
-                            unreachable!()
-                        };
-                        match entry.nodes[item as usize] {
-                            Node::Obj(id) | Node::ItemObject(id) => Ok(id),
-                            _ => Err("expected a list of named objects".into()),
-                        }
-                    })
-                    .collect::<Result<Vec<Id>, String>>()?
-            }
-            [a, b] => arguments(c, [a, b])?,
-            _ => return Err("Relation needs two objects or a list".into()),
-        };
-        if !(2..=4).contains(&ids.len()) {
-            return Err("Relation needs two to four objects".into());
-        }
+        let (ids, list) = inputs(c, &args)?;
         let mut objects = [ids[0]; 4];
         objects[..ids.len()].copy_from_slice(&ids);
         let node = Node::Relation {
@@ -66,6 +31,86 @@ pub(crate) fn define_relation(
         c.discard_since(start);
     }
     Some(result)
+}
+
+pub(crate) fn evaluate_relation(
+    c: &mut Construction,
+    args: &[&str],
+) -> Result<(Vec<RelationReport>, Vec<String>), String> {
+    let before = c.len();
+    let checkpoint = c.checkpoint();
+    let result = inputs(c, args).and_then(|(ids, _)| {
+        let reports =
+            compare_objects(c, &ids).ok_or("Relation comparison exceeds the work limit")?;
+        let labels = if ids
+            .iter()
+            .all(|id| id.index() < before && !c.label(*id).starts_with('\0'))
+        {
+            ids.iter().map(|&id| c.label(id).to_owned()).collect()
+        } else {
+            Vec::new()
+        };
+        Ok((reports, labels))
+    });
+    c.discard_since(checkpoint);
+    result
+}
+
+fn inputs(c: &mut Construction, args: &[&str]) -> Result<(Vec<Id>, Option<Id>), String> {
+    let mut list = None;
+    let ids = match args {
+        [only] if only.starts_with('{') && only.ends_with('}') => literal_arguments(c, only)?,
+        [name] => {
+            let id = c.id(name).ok_or("expected a list of objects")?;
+            list = Some(id);
+            let Def::Expr(def) = c.def(id) else {
+                return Err("expected a list of objects".into());
+            };
+            let entry = expr::entry(c, def);
+            let Node::List(start, len @ 2..=4) = entry.nodes[entry.root as usize] else {
+                return Err("expected a list of two to four objects".into());
+            };
+            let named = (start..start + len)
+                .map(|i| {
+                    let Node::Item(item) = entry.nodes[i as usize] else {
+                        unreachable!()
+                    };
+                    match entry.nodes[item as usize] {
+                        Node::Obj(id) | Node::ItemObject(id) => Some(id),
+                        _ => None,
+                    }
+                })
+                .collect::<Option<Vec<Id>>>();
+            if let Some(named) = named {
+                named
+            } else {
+                let source = expr::literal_list_source(c, id)
+                    .ok_or("expected the source of the relation list")?
+                    .to_owned();
+                literal_arguments(c, &source)?
+            }
+        }
+        [a, b] => arguments(c, [*a, *b])?,
+        _ => return Err("Relation needs two objects or a list".into()),
+    };
+    if !(2..=4).contains(&ids.len()) {
+        return Err("Relation needs two to four objects".into());
+    }
+    Ok((ids, list))
+}
+
+fn literal_arguments(c: &mut Construction, source: &str) -> Result<Vec<Id>, String> {
+    let inner = source
+        .trim()
+        .strip_prefix('{')
+        .and_then(|s| s.strip_suffix('}'))
+        .ok_or("invalid relation list")?;
+    let call = format!("Relation({inner})");
+    let (_, args) = crate::script::split_call(&call).ok_or("invalid relation list")?;
+    if !(2..=4).contains(&args.len()) {
+        return Err("Relation needs two to four objects".into());
+    }
+    arguments(c, args)
 }
 
 fn arguments<'a>(

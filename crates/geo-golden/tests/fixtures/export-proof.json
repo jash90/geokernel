@@ -142,7 +142,7 @@
       "fixture": "saved-styles-003",
       "label": "w",
       "saved": 3,
-      "without": 0
+      "without": 1
     },
     "label_offset": {
       "fixture": "saved-styles-003",
@@ -172,13 +172,13 @@
       "fixture": "saved-styles-003",
       "label": "w",
       "saved": 0,
-      "without": 1
+      "without": 2
     },
     "line.opacity": {
       "fixture": "saved-styles-003",
       "label": "w",
       "saved": 146,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-003",
@@ -378,7 +378,7 @@
       "fixture": "saved-styles-002",
       "label": "a",
       "saved": 44,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-002",
@@ -587,9 +587,9 @@
         255
       ],
       "without": [
-        255,
-        255,
-        255,
+        101,
+        87,
+        210,
         255
       ]
     },
@@ -614,9 +614,9 @@
         96
       ],
       "without": [
-        28,
-        28,
-        31
+        255,
+        255,
+        255
       ]
     },
     "color_space": {
@@ -876,7 +876,7 @@
       "fixture": "saved-styles-002",
       "label": "k",
       "saved": 176,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-002",
@@ -1082,7 +1082,7 @@
       "fixture": "saved-styles-002",
       "label": "e",
       "saved": 210,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-002",
@@ -1253,7 +1253,7 @@
       "fixture": "saved-styles-004",
       "label": "c",
       "saved": 231,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-004",
@@ -1334,7 +1334,7 @@
         }
       ],
       "fixture": "saved-styles-001",
-      "label": "P",
+      "label": "A",
       "reload": [
         {
           "labelVisible": "false"
@@ -2681,7 +2681,7 @@
     "strokeBezierCoords": {
       "export": [
         {
-          "val": "0.0,0.0,1.0,0.014641,0.0095393,4.0,0.029282,0.019079,4.0,0.045,0.05,3.0,0.060718,0.080921,4.0,0.077513,0.13322,4.0,0.09,0.18,3.0,0.10249,0.22678,4.0,0.11067,0.26802,4.0,0.12,0.32,3.0,0.15,0.5,0.0,0.18,0.72,0.0,0.21,0.98,0.0,0.22001,1.0476,4.0,0.23,1.0771,4.0,0.24,1.28,3.0,0.25,1.4829,4.0,0.26,1.8592,4.0,0.27,1.62,3.0,0.3,0.3,0.0,0.31,0.074021,4.0,0.32,0.47685,4.0,0.33,0.72,3.0,0.36,1.18,0.0,0.39,1.68,0.0,NaN,NaN,0.0"
+          "val": "0.0000E0,0.0000E0,1,1.4641E-2,9.5393E-3,4,2.9282E-2,1.9079E-2,4,4.5000E-2,5.0000E-2,3,6.0718E-2,8.0921E-2,4,7.7513E-2,1.3322E-1,4,9.0000E-2,1.8000E-1,3,1.0249E-1,2.2678E-1,4,1.1067E-1,2.6802E-1,4,1.2000E-1,3.2000E-1,3,1.5000E-1,5.0000E-1,0,1.8000E-1,7.2000E-1,0,2.1000E-1,9.8000E-1,0,2.2001E-1,1.0476E0,4,2.3000E-1,1.0771E0,4,2.4000E-1,1.2800E0,3,2.5000E-1,1.4829E0,4,2.6000E-1,1.8592E0,4,2.7000E-1,1.6200E0,3,3.0000E-1,3.0000E-1,0,3.1000E-1,7.4021E-2,4,3.2000E-1,4.7685E-1,4,3.3000E-1,7.2000E-1,3,3.6000E-1,1.1800E0,0,3.9000E-1,1.6800E0,0,NaN,NaN,0"
         }
       ],
       "fixture": "saved-strokes-001",
@@ -2990,10 +2990,10 @@
       "without": null
     },
     "fixed": {
-      "fixture": "saved-styles-004",
+      "fixture": "saved-class-defaults-002",
       "label": "f",
-      "saved": true,
-      "without": false
+      "saved": false,
+      "without": true
     },
     "fixed_size": {
       "fixture": "saved-styles-004",
@@ -3041,7 +3041,7 @@
       "fixture": "saved-styles-004",
       "label": "f",
       "saved": 197,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-004",
@@ -3103,7 +3103,7 @@
       "fixture": "saved-styles-004",
       "label": "j",
       "saved": 0.28999999165534973,
-      "without": 0.0
+      "without": 0.75
     },
     "auxiliary": {
       "fixture": "saved-styles-004",
@@ -3479,7 +3479,7 @@
       "fixture": "saved-styles-010",
       "label": "p",
       "saved": 86,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-010",
@@ -3546,7 +3546,12 @@
         230,
         255
       ],
-      "without": null
+      "without": [
+        255,
+        255,
+        255,
+        255
+      ]
     },
     "breakpoint": {
       "fixture": "saved-styles-007",
@@ -3801,7 +3806,7 @@
       "fixture": "saved-styles-001",
       "label": "l",
       "saved": 108,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-001",
@@ -4190,7 +4195,7 @@
       "fixture": "saved-styles-004",
       "label": "path",
       "saved": 48,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-004",
@@ -4456,8 +4461,8 @@
         80.0
       ],
       "without": [
-        30.0,
-        50.0
+        38.0,
+        58.0
       ]
     },
     "slider.show_algebra": {
@@ -4599,7 +4604,7 @@
       "fixture": "saved-styles-013",
       "label": "s",
       "saved": 103,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-013",
@@ -4661,7 +4666,7 @@
       "fixture": "saved-styles-005",
       "label": "chart",
       "saved": 0.15000000596046448,
-      "without": 0.0
+      "without": 1.0
     },
     "auxiliary": {
       "fixture": "saved-styles-005",
@@ -5200,7 +5205,7 @@
       "fixture": "saved-styles-005",
       "label": "open",
       "saved": 99,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-005",
@@ -5413,7 +5418,7 @@
       "fixture": "saved-styles-005",
       "label": "tri",
       "saved": 65,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-005",
@@ -5583,7 +5588,7 @@
       "fixture": "saved-styles-001",
       "label": "h",
       "saved": 142,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-001",
@@ -5789,7 +5794,7 @@
       "fixture": "saved-styles-002",
       "label": "d",
       "saved": 78,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-002",
@@ -5972,7 +5977,7 @@
       "fixture": "saved-styles-001",
       "label": "s",
       "saved": 125,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-001",
@@ -6347,7 +6352,7 @@
       "fixture": "saved-styles-001",
       "label": "v",
       "saved": 159,
-      "without": 255
+      "without": 178
     },
     "line.thickness": {
       "fixture": "saved-styles-001",

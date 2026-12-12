@@ -19,6 +19,7 @@ pub(in crate::expr) mod integers;
 pub(crate) mod polynomial;
 
 use crate::expr::eval::{number_of, Ctx, Val};
+use crate::expr::lex::Tok;
 use crate::expr::math::{binomial, check_integer, is_equal, is_integer, is_zero, java_round, n_pr};
 use crate::expr::parse::{list_form, Parser};
 use crate::expr::types::of_numbers;
@@ -48,6 +49,9 @@ const TWO_NUMBER_COMMANDS: &[(&str, Bin)] = &[
     ("Min", Bin::Min),
     ("nCr", Bin::Ncr),
     ("nPr", Bin::Npr),
+    // the other names of `nCr` (`Commands.englishToInternal`)
+    ("Binomial", Bin::Ncr),
+    ("BinomialCoefficient", Bin::Ncr),
 ];
 
 /// The canonical spelling of a command of two numbers written in any case
@@ -113,6 +117,19 @@ pub(super) fn parse(p: &mut Parser, name: &str) -> Result<Option<u32>, String> {
             value,
             radix,
         })));
+    }
+    if matches!(text, "Min" | "Max")
+        && matches!(p.toks.get(p.pos + 2).map(|t| &t.tok), Some(Tok::RParen))
+    {
+        // CmdMin/CmdMax of a named interval: AlgoIntervalMin/Max.
+        if let Some(id) = p
+            .object_at(p.pos + 1)
+            .filter(|&id| crate::algo::conic::ConicDef::is_named_interval(p.c, id))
+        {
+            p.pos += 3;
+            p.read(id, true);
+            return Ok(Some(p.push(Node::IntervalBound(text == "Min", id))));
+        }
     }
     if matches!(text, "Min" | "Max") {
         let uses_var = p.uses_var;

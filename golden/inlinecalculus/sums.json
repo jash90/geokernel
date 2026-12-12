@@ -1,0 +1,110 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "inlinecalculus-sums-001",
+      "group": "inlinecalculus",
+      "script": [
+        "n = 42",
+        "a = LeftSum(sin(x), 4, 13, n)",
+        "b = LowerSum(sin(x), 4, 13, n)",
+        "c = UpperSum(sin(x), 4, 13, n)",
+        "d = TrapezoidalSum(sin(x), 4, 13, n)",
+        "e = RectangleSum(sin(x), 4, 13, n, 0.05)",
+        "s(x) = sin(x)",
+        "p = LowerSum(s, 4, 13, n)",
+        "q = UpperSum(s, 4, 13, n)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 7.0 },
+        { "action": "set_number", "label": "n", "value": 100.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 42.0 },
+          "a": { "type": "number", "defined": true, "value": -1.681216143937807 },
+          "b": { "type": "number", "defined": true, "value": -2.1618994317454048 },
+          "c": { "type": "number", "defined": true, "value": -0.9494578809924563 },
+          "d": { "type": "number", "defined": true, "value": -1.5551122654948175 },
+          "e": { "type": "number", "defined": true, "value": -1.6703498237676007 },
+          "s": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "p": { "type": "number", "defined": true, "value": -2.1618994317454048 },
+          "q": { "type": "number", "defined": true, "value": -0.9494578809924563 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0964974602944637 },
+          "b": { "type": "number", "defined": true, "value": -4.980601456346419 },
+          "c": { "type": "number", "defined": true, "value": 1.8940806600143902 },
+          "d": { "type": "number", "defined": true, "value": -1.3398741896365263 },
+          "e": { "type": "number", "defined": true, "value": -2.09174114230961 },
+          "s": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "p": { "type": "number", "defined": true, "value": -4.980601456346419 },
+          "q": { "type": "number", "defined": true, "value": 1.8940806600143902 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 100.0 },
+          "a": { "type": "number", "defined": true, "value": -1.613000152956498 },
+          "b": { "type": "number", "defined": true, "value": -1.8148752787661702 },
+          "c": { "type": "number", "defined": true, "value": -1.3052157104811744 },
+          "d": { "type": "number", "defined": true, "value": -1.5600365240104421 },
+          "e": { "type": "number", "defined": true, "value": -1.6080071715932838 },
+          "s": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.9893582466233818],
+              [-4.0, 0.7568024953079282],
+              [-2.0, -0.9092974268256817],
+              [-1.0, -0.8414709848078965],
+              [-0.5, -0.479425538604203],
+              [0.0, 0.0],
+              [0.5, 0.479425538604203],
+              [1.0, 0.8414709848078965],
+              [2.0, 0.9092974268256817],
+              [4.0, -0.7568024953079282],
+              [8.0, 0.9893582466233818]
+            ]
+          },
+          "p": { "type": "number", "defined": true, "value": -1.8148752787661702 },
+          "q": { "type": "number", "defined": true, "value": -1.3052157104811744 }
+        }
+      ]
+    }
+  ]
+}

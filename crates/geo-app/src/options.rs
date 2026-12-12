@@ -7,7 +7,7 @@ use eframe::egui::{self, ComboBox, Id, Key as Press, Modal, Modifiers, Ui};
 use geo_app_core::defaults;
 use geo_app_core::options::{Dialog, Key, Opt, Page, GUI_FONTS};
 use geo_app_core::preferences::Preferences;
-use geo_app_core::properties::{EditError, Input};
+use geo_app_core::properties::{EditError, Field, Input};
 use geo_app_core::window::Bar;
 
 pub(crate) const TITLE: &str = "Opcje";
@@ -104,7 +104,10 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             dialog.error = dialog.error.or(error.err());
         }
         if let Some(action) = action {
-            act(app, &mut dialog, action);
+            let frame = ui
+                .ctx()
+                .input(|i| i.viewport().inner_rect.map(|r| r.size()));
+            act(app, &mut dialog, action, frame);
         }
         if next != dialog.page {
             dialog.page = next;
@@ -161,12 +164,18 @@ fn page(
         Page::Defaults => return styles(app, ui, dialog, previous, edits, action),
         Page::Graphics => {
             let borders = app.view_borders().unwrap_or_default();
+            // A view that follows bounds shows their objects, as the
+            // reference's text fields show the min/max object labels.
+            let sources = app.wb.view_bounds();
             for (at, label) in ["x min", "x maks", "y min", "y maks"]
                 .into_iter()
                 .enumerate()
             {
                 let key = Key::Border(at);
-                let mut value = ((borders[at] * 1e6).round() / 1e6).to_string();
+                let mut value = match sources {
+                    Some(bounds) => bounds[[0, 2, 1, 3][at]].to_owned(),
+                    None => ((borders[at] * 1e6).round() / 1e6).to_string(),
+                };
                 ui.push_id(label, |ui| {
                     if field_input(
                         ui,
@@ -196,7 +205,10 @@ fn page(
                     edits.push((key, value));
                 }
             });
-            ui.checkbox(&mut app.decor.axes, "Pokaż osie");
+            let mut axes = app.decor.axes;
+            if ui.checkbox(&mut axes, "Pokaż osie").changed() {
+                app.set_decor_as_step(geo_app_core::app::Decor { axes, ..app.decor });
+            }
             let view = app.view_at().panel();
             crate::protocol::navigation_check(app, ui, view, NAVIGATION);
         }
@@ -211,7 +223,9 @@ fn page(
         _ => {}
     }
     for &option in Opt::ALL {
-        if option.page() != dialog.page {
+        // `OptionsLayoutD` has the check box commented out; the flag is
+        // only in the preferences
+        if option.page() != dialog.page || option == Opt::IgnoreDocument {
             continue;
         }
         let key = Key::Option(option);
@@ -299,7 +313,8 @@ fn styles(
     });
     ui.separator();
     let kind = dialog.kind;
-    if let Some(mut turn) = app.wb.default_auto_color(kind) {
+    let auto_color = app.wb.default_auto_color(kind);
+    if let Some(mut turn) = auto_color {
         if ui.checkbox(&mut turn, "Kolejne kolory").changed() {
             *action = Some(Action::AutoColor(turn));
         }
@@ -308,6 +323,9 @@ fn styles(
         return;
     };
     for field in defaults::fields(kind) {
+        if field == Field::Color && auto_color == Some(true) {
+            continue;
+        }
         let Some(mut value) = defaults::value(style, field) else {
             continue;
         };
@@ -339,7 +357,7 @@ fn styles(
     });
 }
 
-fn act(app: &mut App, dialog: &mut Dialog, action: Action) {
+fn act(app: &mut App, dialog: &mut Dialog, action: Action, frame: Option<egui::Vec2>) {
     match action {
         Action::RestoreStyles => app.wb.restore_defaults(),
         Action::AutoColor(on) => app.wb.set_default_auto_color(dialog.kind, on),
@@ -354,7 +372,16 @@ fn act(app: &mut App, dialog: &mut Dialog, action: Action) {
             let Some(store) = &app.preferences else {
                 return;
             };
-            let saved = store.save(&app.wb.preferences());
+            // the size of the window (`<window width height>`)
+            let mut preferences = app.wb.preferences();
+            if let Some(frame) = frame {
+                geo_app_core::preferences::set_window_size(
+                    &mut preferences,
+                    frame.x.round() as u32,
+                    frame.y.round() as u32,
+                );
+            }
+            let saved = store.save(&preferences);
             if saved.is_ok() {
                 // a new document starts with them from now on
                 app.wb.set_preferences(store.load());
@@ -365,13 +392,11 @@ fn act(app: &mut App, dialog: &mut Dialog, action: Action) {
             });
         }
         Action::RestorePreferences => {
+            app.wb.set_decor(app.decor);
             app.wb.restore_options_to_factory();
-            // the first view keeps its axes
-            let first = app.view_at() == geo_app_core::views::ViewId::First;
-            app.decor = geo_app_core::app::Decor {
-                grid: true,
-                axes: app.decor.axes || !first,
-            };
+            if let Some(decor) = app.wb.take_restored_decor() {
+                app.decor = decor;
+            }
             if let Some(Err(error)) = app
                 .preferences
                 .as_ref()

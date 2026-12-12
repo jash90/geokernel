@@ -9,7 +9,8 @@ use std::collections::BTreeMap;
 const MIN_STEPS: usize = 1864;
 const MIN_METHODS: usize = 580;
 
-/// `GEOKERNEL_TPAIRS_COMMAND=Midpoint` narrows the run to one command, so a
+/// `GEOKERNEL_TPAIRS_COMMAND=Midpoint` narrows the run to one command (or to
+/// the steps whose id starts with the value, `arithmetic/ArithmeticTest`), so a
 /// lane can see its red pairs: only that command's verdicts are checked
 /// (another command's new disagreement or stale entry does not fail this
 /// run). The other commands still feed the counters, the per-command
@@ -48,7 +49,14 @@ fn kernel_agrees_with_the_verified_t_pairs() {
     let gaps_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("t-pairs-gaps.toml");
     let gaps_text = std::fs::read_to_string(&gaps_path)
         .unwrap_or_else(|e| panic!("{}: {e}", gaps_path.display()));
-    let gaps = tpairs::parse_gaps(&gaps_text).unwrap_or_else(|e| panic!("{e}"));
+    let mut gaps = tpairs::parse_gaps(&gaps_text).unwrap_or_else(|e| panic!("{e}"));
+    // With the Giac backend `t-pairs-gaps-giac.toml` replaces or adds entries.
+    if geo_kernel::giac_backend_active() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("t-pairs-gaps-giac.toml");
+        let text =
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        gaps.extend(tpairs::parse_gaps(&text).unwrap_or_else(|e| panic!("{e}")));
+    }
     let filter = filter_command();
 
     let steps: usize = methods.iter().map(|m| m.steps.len()).sum();
@@ -82,10 +90,9 @@ fn kernel_agrees_with_the_verified_t_pairs() {
             let entry = by_command.entry(out.command.clone()).or_default();
             entry[2] += 1;
 
-            if filter
-                .as_ref()
-                .is_some_and(|f| !out.command.contains(f.as_str()))
-            {
+            if filter.as_ref().is_some_and(|f| {
+                !out.command.contains(f.as_str()) && !out.id.starts_with(f.as_str())
+            }) {
                 // Not in the report and not verdict-checked, but still part
                 // of the counters and the regenerated gap list.
                 if let Some(kind) = out.pass {
@@ -194,6 +201,7 @@ fn kernel_agrees_with_the_verified_t_pairs() {
     let total_passes: usize = passes.values().sum();
     let headline = passes.get("compared-value").copied().unwrap_or(0);
     let other: Vec<String> = [
+        "compared-definition",
         "parse-only",
         "no-output",
         "error-class",
@@ -235,13 +243,20 @@ fn kernel_agrees_with_the_verified_t_pairs() {
     // reason survives a blessing when the entry itself did not change, and
     // the regeneration never runs in CI: CI checks the list, it must not
     // rewrite it.
-    if std::env::var("GEOKERNEL_TPAIRS_BLESS").ok().as_deref() == Some("1") {
+    // With giac the list would take the Giac build's verdicts: never written.
+    let bless = std::env::var("GEOKERNEL_TPAIRS_BLESS").ok().as_deref() == Some("1");
+    assert!(
+        !(bless && cfg!(feature = "giac")),
+        "GEOKERNEL_TPAIRS_BLESS writes the default build's list; run it without giac"
+    );
+    if bless {
         assert_ne!(
             std::env::var("CI").ok().as_deref(),
             Some("true"),
             "GEOKERNEL_TPAIRS_BLESS rewrites the gap list; it must never run in CI"
         );
-        std::fs::write(&gaps_path, tpairs::write_gaps(&current))
+        let updated = tpairs::write_gaps(&current, &gaps_text).unwrap_or_else(|e| panic!("{e}"));
+        std::fs::write(&gaps_path, updated)
             .unwrap_or_else(|e| panic!("write {}: {e}", gaps_path.display()));
     }
 
@@ -282,7 +297,7 @@ fn preserved_reason(gaps: &geo_golden::tpairs::Gaps, out: &tpairs::StepOutcome) 
     match gaps.get(&out.id) {
         Some((category, reason, ls))
             if *category == out.category.unwrap()
-                && *category != tpairs::Category::Cascade
+                && (*category != tpairs::Category::Cascade || reason.starts_with("Forced:"))
                 && *ls == labels
                 && !STALE_RUNNER_REASONS.iter().any(|s| reason.contains(s))
                 && !stale_refusal(reason)
@@ -301,5 +316,77 @@ fn preserved_reason(gaps: &geo_golden::tpairs::Gaps, out: &tpairs::StepOutcome) 
                     .replace("GeoGebra", "the reference")
             })
             .unwrap_or_default(),
+    }
+}
+
+/// The supplementary pairs of `tools/ggb-harness/cases/make_xmlnumbers.py`,
+/// recorded by the same replay: free numbers in the XML template. They have
+/// no gap list; every step must agree.
+#[test]
+fn kernel_agrees_with_the_supplementary_xml_number_pairs() {
+    check_supplementary_pairs("xmlnumbers.jsonl", 24);
+}
+
+#[test]
+fn kernel_agrees_with_the_supplementary_symbolic_number_pairs() {
+    check_supplementary_pairs("symbolicnumbers.jsonl", 25);
+}
+
+fn check_supplementary_pairs(file: &str, expected_steps: usize) {
+    let path = repo_root().join("golden/t-pairs").join(file);
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let methods = tpairs::load(&text).unwrap_or_else(|e| panic!("{file}: {e}"));
+    let steps: usize = methods.iter().map(|m| m.steps.len()).sum();
+    assert_eq!(steps, expected_steps, "a truncated {file}");
+    let mut failures = Vec::new();
+    for method in &methods {
+        for (pair, out) in method.steps.iter().zip(tpairs::replay_method(method)) {
+            if out.pass.is_none() || !out.disagreements.is_empty() {
+                let why: Vec<_> = out.disagreements.iter().map(|d| d.why.as_str()).collect();
+                failures.push(format!("{} `{}`: {why:?}", out.id, pair.input));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// GeoInputBoxLinkedGeoTest.java:353-366 at 112919f2. Both recorded
+// scripting calls return no objects, so also check the original assertions.
+#[test]
+fn undefined_complex_inputs_clear_the_linked_editor() {
+    let text = std::fs::read_to_string(repo_root().join("golden/t-pairs/verified.jsonl")).unwrap();
+    let methods = tpairs::load(&text).unwrap();
+    for (line, symbolic) in [(355, false), (362, true)] {
+        let id = format!("geos/GeoInputBoxLinkedGeoTest.java:{line}");
+        let method = methods
+            .iter()
+            .find(|m| m.steps.iter().any(|s| s.id == id))
+            .unwrap();
+        let tpairs::Doc::App(mut w) = tpairs::Doc::for_method(method) else {
+            panic!("expected application")
+        };
+        let z = w.construction().id("z1").unwrap();
+        assert_eq!(w.construction().kind(z), geo_kernel::Kind::Point);
+        let ib = w.construction().id("ib").unwrap();
+        assert_eq!(w.construction().input_box_link(ib), Some(z));
+        assert!(w.construction().value(z).is_defined());
+        assert!(!w.construction().input_box_text(ib).is_empty());
+        let pair = method.steps.iter().find(|s| s.id == id).unwrap();
+        w.run_line(&pair.input).unwrap();
+        if symbolic {
+            w.edit_property(
+                &["ib".into()],
+                geo_app_core::properties::Field::Symbolic,
+                "true",
+                None,
+            )
+            .unwrap();
+        }
+        let c = w.construction();
+        let ib = c.id("ib").unwrap();
+        assert!(!c.value(c.id("z1").unwrap()).is_defined());
+        assert_eq!(c.symbolic_mode(ib), symbolic);
+        assert!(c.input_box_text(ib).is_empty());
+        assert!(c.input_box_edit_text(ib).is_empty());
     }
 }

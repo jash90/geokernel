@@ -218,17 +218,17 @@ pub(super) fn precise(value: f64) -> String {
     }
 }
 
-/// Without the zeros after the last digit of a decimal number.
-pub(super) fn trimmed(number: &str) -> String {
-    if number.contains('.') && !number.contains('E') {
-        number
-            .trim_end_matches('0')
-            .trim_end_matches('.')
-            .to_owned()
-    } else if let Some((digits, exponent)) = number.split_once('E') {
-        format!("{}E{exponent}", trimmed(digits))
+/// `CopyPasteCut.removeTrailingZeros` trims the entire value string when it
+/// contains a decimal point, including text and scientific notation.
+pub(super) fn trimmed(value: &str) -> &str {
+    let Some(point) = value.find('.') else {
+        return value;
+    };
+    let without_zeros = value.trim_end_matches('0');
+    if without_zeros.len() == point + 1 {
+        &without_zeros[..point]
     } else {
-        number.to_owned()
+        without_zeros
     }
 }
 
@@ -279,7 +279,7 @@ mod tests {
             (2.5, "2.5"),
             (10.0, "10"),
             (-100.25, "-100.25"),
-            (1e20, "1E20"),
+            (1e20, "1.00000000000000E2"),
         ] {
             assert_eq!(trimmed(&precise(value)), text);
         }

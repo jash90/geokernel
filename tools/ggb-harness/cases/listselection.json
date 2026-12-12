@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "listselection-index-001", "group": "listselection", "script": ["l = {10, 20, 30}", "i = SelectedIndex(l)", "v = SelectedElement(l)", "q = 2v"], "steps": [{"action": "initial"}, {"action": "run", "line": "SetValue(l, 3)"}, {"action": "reload"}, {"action": "reload_ggb"}, {"action": "run", "line": "SetValue(l, 0)"}]},
+    {"id": "listselection-template-001", "group": "listselection", "script": ["l = {\"one\", \"two\", 3}", "t = SelectedElement(l)", "i = SelectedIndex(l)"], "steps": [{"action": "initial"}, {"action": "run", "line": "SetValue(l, 2)"}, {"action": "run", "line": "SetValue(l, 3)"}, {"action": "run", "line": "SetValue(l, 1)"}]},
+    {"id": "listselection-resize-001", "group": "listselection", "script": ["n = 4", "l = Sequence(10k, k, 1, n)", "i = SelectedIndex(l)", "v = SelectedElement(l)"], "steps": [{"action": "initial"}, {"action": "run", "line": "SetValue(l, 4)"}, {"action": "set_number", "label": "n", "value": 2.0}, {"action": "set_number", "label": "n", "value": 4.0}]}
+  ]
+}

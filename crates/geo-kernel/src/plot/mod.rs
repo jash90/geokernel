@@ -13,12 +13,16 @@
 //! at any zoom. The paths are cut against that rectangle segment by
 //! segment in world coordinates, where the numbers stay finite.
 
+pub mod area;
 pub mod conic;
 pub mod function;
+mod function_interval;
 pub mod implicit;
 pub mod inequality;
+pub use crate::algo::curve::draw as cartesian_plot;
 pub use crate::algo::curve::plot as cartesian;
 pub use crate::algo::curve::plot_samples as cartesian_samples;
+pub use crate::algo::curve::plot_samples_complete as cartesian_samples_complete;
 
 #[cfg(test)]
 mod conic_tests;
@@ -235,9 +239,13 @@ pub(crate) struct Cutter<'a> {
 
 impl<'a> Cutter<'a> {
     pub(crate) fn new(frame: &'a Frame) -> Cutter<'a> {
+        Self::with_padding(frame, PAD)
+    }
+
+    pub(crate) fn with_padding(frame: &'a Frame, padding: f64) -> Cutter<'a> {
         Cutter {
             frame,
-            rect: frame.visible(PAD),
+            rect: frame.visible(padding),
             paths: Vec::new(),
             run: Vec::new(),
             last: None,

@@ -20,6 +20,9 @@ pub const NAME: &str = "AttachCopyToView";
 /// The label of the hidden matrix.
 const MATRIX: &str = "\0attach";
 
+/// The separate definedness cell of a function copy.
+const FUNCTION_DEFINED: u8 = 9;
+
 /// The second view before it is opened (`EuclidianSettings`): the left
 /// edge, the top edge and the scales.
 const CLOSED_VIEW: [f64; 4] = [-4.3, 6.3, 50.0, 50.0];
@@ -31,6 +34,7 @@ pub struct AttachDef {
     pub cell: u8,
     pub view: u32,
     pub points: [u32; 4],
+    pub function: bool,
 }
 
 impl AttachDef {
@@ -45,8 +49,27 @@ impl AttachDef {
             .chain([self.number()])
     }
 
+    fn view(self, c: &Construction) -> i32 {
+        c.number(self.number()).unwrap_or(f64::NAN) as i32
+    }
+
+    /// The reference leaves a function's defined flag false once an
+    /// invalid view clears it. View 0 skips the function transformation.
+    pub(crate) fn keep_value(self, c: &Construction, previous: Value) -> bool {
+        self.function
+            && if self.cell == FUNCTION_DEFINED {
+                !previous.is_defined()
+            } else {
+                self.view(c) == 0
+            }
+    }
+
     pub(crate) fn compute(self, c: &Construction) -> Option<Value> {
-        let window = match c.number(self.number()).unwrap_or(f64::NAN) as i32 {
+        let view = self.view(c);
+        if self.cell == FUNCTION_DEFINED {
+            return (0..=2).contains(&view).then_some(Value::Number(1.0));
+        }
+        let window = match view {
             0 => {
                 return Some(Value::Number(f64::from(u8::from(
                     self.cell.is_multiple_of(4),
@@ -70,7 +93,10 @@ impl AttachDef {
             };
         }
         let [(x1, y1), (x3, y3), screen1, screen3] = points;
-        let world = |(x, y): (f64, f64)| (left + x / xs, top - y / ys);
+        // EuclidianSettings converts the pixel difference in one division.
+        // Splitting the division changes the last digits in XML output.
+        let (x_zero, y_zero) = (-left * xs, top * ys);
+        let world = |(x, y): (f64, f64)| ((x - x_zero) / xs, (y_zero - y) / ys);
         let ((u1, v1), (u3, v3)) = (world(screen1), world(screen3));
         // `MyMath.adjoint` of the rows (x1, y1, 1), (x3, y3, 1), (x1, y3, 1).
         let adjoint = [
@@ -148,11 +174,15 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
         Kind::Point
             | Kind::Vector
             | Kind::Line
+            | Kind::Ray
             | Kind::Segment
             | Kind::Circle
             | Kind::Conic
+            | Kind::Arc
+            | Kind::Sector
             | Kind::Polygon
             | Kind::PolyLine
+            | Kind::PenStroke
             | Kind::Curve
             | Kind::Function
             | Kind::Image
@@ -178,13 +208,15 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
         let point = argument(c, text, Some(Kind::Point))?;
         *id = u32::try_from(point.0).map_err(|_| "too many objects")?;
     }
-    let mut cells = Vec::with_capacity(9);
-    for cell in 0..9 {
+    let function = kind == Kind::Function;
+    let mut cells = Vec::with_capacity(10);
+    for cell in 0..(9 + u8::from(function)) {
         let label = format!("\0cell{}", c.len());
         let def = MeasureDef::Attach(AttachDef {
             cell,
             view,
             points: ids,
+            function,
         });
         c.add(&label, Def::Measure(def))
             .map_err(|e| e.to_string())?;
@@ -192,12 +224,13 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
     }
     let source = src;
     let src = c.label(source).to_owned();
-    if kind == Kind::Function {
-        let [d, _, e, _, f, g, _, _, w] = &cells[..] else {
-            unreachable!("there are nine cells")
+    if function {
+        let [d, _, e, _, f, g, _, _, w, defined] = &cells[..] else {
+            unreachable!("there are ten function cells")
         };
-        let line =
-            format!("{name}(x) = {src}(x * ({w} / {d}) - {e} / {d}) * ({f} / {w}) + {g} / {w}");
+        let line = format!(
+            "{name}(x) = If({defined} == 1, {src}(x * ({w} / {d}) - {e} / {d}) * ({f} / {w}) + {g} / {w})"
+        );
         return crate::script::exec(c, &line);
     }
     let label = format!("{MATRIX}{}", c.len());
@@ -218,7 +251,20 @@ fn attach(c: &mut Construction, name: &str, args: &[&str]) -> Result<Option<Id>,
             .map(Some)
             .map_err(|e| e.to_string());
     }
-    if matches!(kind, Kind::Polygon | Kind::PolyLine) {
+    if matches!(kind, Kind::Arc | Kind::Sector) {
+        return c
+            .add(
+                name,
+                Def::Arc(super::arc::ArcDef::ApplyMatrix {
+                    kind,
+                    src: source,
+                    matrix,
+                }),
+            )
+            .map(Some)
+            .map_err(|e| e.to_string());
+    }
+    if matches!(kind, Kind::Polygon | Kind::PolyLine | Kind::PenStroke) {
         // The vertices of the copy have no labels.
         let def = Def::Vector(VectorDef::ApplyMatrix {
             matrix,

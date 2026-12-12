@@ -21,10 +21,11 @@
 //! Sums and descriptive statistics.
 
 mod paired;
+mod ranks;
 
 use crate::algo::measure::segment_length;
 use crate::expr::eval::{number_of, slot_val, Ctx, Lists, Val};
-use crate::expr::parse::{list_arity, list_form, Parser};
+use crate::expr::parse::{list_arity, list_form, ListHead, Parser};
 use crate::expr::types::of_numbers;
 use crate::expr::{Bin, CallOp, Elem, ListOp, Node, Slot, Ty, NONE};
 use crate::{Kind, Value};
@@ -117,7 +118,11 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
         if let Some(node) = p.fold(text)? {
             return Ok(Some(node));
         }
+        if let Some(node) = p.folded_arguments(Bin::Add, 0.0)? {
+            return Ok(Some(node));
+        }
     }
+    let start = p.nodes.len();
     p.typed_list_command(|p, arguments| {
         let weighted = takes_frequencies(op);
         let args: Vec<_> = arguments.iter().map(|&(root, _, _)| root).collect();
@@ -132,7 +137,7 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             .collect();
         if let (&[l, f], &[true, true]) = (&args[..], &lists[..]) {
             return if op == ListOp::Sum || weighted {
-                Ok(Some(Node::ListOp(op, l, f)))
+                angle_result(p, start, arguments[0].1, Node::ListOp(op, l, f)).map(Some)
             } else {
                 Err(list_arity(text, args.len()))
             };
@@ -151,7 +156,10 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                 let list = p.wrap_list(&args);
                 return Ok(Some(Node::ListOp(op, list, NONE)));
             }
-            return list_form(text, op, false, &args, &lists);
+            return match list_form(text, op, false, &args, &lists)? {
+                Some(node) => angle_result(p, start, arguments[0].1, node).map(Some),
+                None => Ok(None),
+            };
         }
         // `Sum(a, b, ...)` of anything but a list folds the arguments,
         // which GeoGebra wraps in a list of the class of the first
@@ -180,11 +188,74 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                 }
                 return Ok(Some(Node::Bin(Bin::Add, acc, *last)));
             }
+            // A list of expressions that read the function variable is no
+            // list value: their sum stays an expression of the function.
+            if args.iter().any(|&a| p.reads_function_variable(a)) {
+                let mut folded = args[0];
+                for &a in &args[1..] {
+                    folded = p.push(Node::Bin(Bin::Add, folded, a));
+                }
+                return Ok(Some(p.node(folded)));
+            }
             let list = p.wrap_list(&args);
             return Ok(Some(Node::ListOp(op, list, NONE)));
         }
-        list_form(text, op, true, &args, &lists)
+        match list_form(text, op, true, &args, &lists)? {
+            Some(node) => angle_result(p, start, arguments[0].1, node).map(Some),
+            None => Ok(None),
+        }
     })
+}
+
+/// `AlgoStats1D` makes its output an unbounded angle when its list starts
+/// with an angle as the command is made (`Sum`, `Mean`, `SD`, `Variance`,
+/// `SampleSD`, `SampleVariance`, `MAD`, and `Product` with frequencies).
+pub(super) fn angle_result(
+    p: &mut Parser,
+    start: usize,
+    list_ty: Option<Ty>,
+    node: Node,
+) -> Result<Node, String> {
+    let Node::ListOp(op, l, _) = node else {
+        return Ok(node);
+    };
+    let stats = matches!(
+        op,
+        ListOp::Sum
+            | ListOp::Product
+            | ListOp::Mean
+            | ListOp::Variance
+            | ListOp::Sd
+            | ListOp::SampleVariance
+            | ListOp::SampleSd
+            | ListOp::Mad
+    );
+    if !stats || !matches!(list_ty, Some(Ty::List(Elem::Num | Elem::Any))) {
+        return Ok(node);
+    }
+    // A literal or a sequence tells its first element by its type, which
+    // spares evaluating the list a second time.
+    let first = match p.node(l) {
+        Node::List(_, 0) => None,
+        Node::List(first, _) => match p.node(first) {
+            Node::Item(item) => Some(item),
+            _ => Some(first),
+        },
+        Node::Seq(body, ..) => Some(body),
+        _ => None,
+    };
+    let angle = match (p.node(l), first) {
+        (Node::List(..) | Node::Seq(..), Some(first)) => {
+            p.checked_type(first).is_ok_and(|ty| ty == Ty::Num(1))
+        }
+        (Node::List(..), None) => false,
+        _ => p.first_list_kind(start, l)? == Some(Kind::Angle),
+    };
+    if !angle {
+        return Ok(node);
+    }
+    let inner = p.push(node);
+    Ok(Node::ListOp(ListOp::AngleStat, inner, NONE))
 }
 
 fn parse_x_moment(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
@@ -208,11 +279,13 @@ fn parse_x_moment(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                 ListOp::SigmaXX {
                     points,
                     angle: false,
+                    late: false,
                 }
             } else {
                 ListOp::Sxx {
                     points,
                     angle: false,
+                    late: false,
                 }
             };
             return Ok(Some(Node::ListOp(op, list, NONE)));
@@ -222,18 +295,36 @@ fn parse_x_moment(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
             [(l, Some(Ty::List(_)), _), (r, Some(Ty::List(_)), _)] => (l, r),
             _ => return Err(list_arity(text, args.len())),
         };
-        // Paired Sxx is always scalar; the other forms keep their initial dispatch.
-        let first = if sigma || right == NONE {
-            p.first_list_kind(start, left)?
+        // Paired Sxx is always scalar; the other forms keep their initial
+        // dispatch. The one-list forms read the first element
+        // (`GeoList.get(0)`), which throws for an empty list.
+        let head = if sigma || right == NONE {
+            p.list_head_with_locals(start, left, true)?
         } else {
-            None
+            ListHead::Unknown
+        };
+        if right == NONE && head == ListHead::Empty {
+            return Err(format!("`{text}` of an empty list fails in the reference"));
+        }
+        let first = match head {
+            ListHead::First(kind) => Some(kind),
+            _ => None,
         };
         let points = right == NONE && first.is_some_and(|kind| !numeric_magnitude(kind));
         let angle = first == Some(Kind::Angle);
+        let late = right == NONE && head == ListHead::Unknown;
         let op = if sigma {
-            ListOp::SigmaXX { points, angle }
+            ListOp::SigmaXX {
+                points,
+                angle,
+                late,
+            }
         } else {
-            ListOp::Sxx { points, angle }
+            ListOp::Sxx {
+                points,
+                angle,
+                late,
+            }
         };
         Ok(Some(Node::ListOp(op, left, right)))
     })
@@ -320,6 +411,7 @@ pub(super) fn list_type(
         ListOp::Mean if n == NONE && matches!(elem, Elem::Vec | Elem::Complex) => Ty::Num(0),
         ListOp::Mean if n == NONE => of_numbers(numbers)?,
         ListOp::Mode => Ty::List(Elem::Num),
+        ListOp::AngleStat => Ty::Num(1),
         ListOp::GeometricMean | ListOp::HarmonicMean | ListOp::RootMeanSquare => Ty::Num(0),
         ListOp::Sxx { angle, .. } | ListOp::SigmaXX { angle, .. } => Ty::Num(i8::from(angle)),
         op if takes_frequencies(op) => Ty::Num(0),
@@ -347,16 +439,23 @@ pub(super) fn list_value<const M: bool>(
         }
         ListOp::Mean if n == NONE => Val::N(ctx.stats(op, l, n)),
         ListOp::Median | ListOp::Q1 | ListOp::Q3 => {
-            Val::N(ctx.rank_statistic(op, l, n).unwrap_or(f64::NAN))
+            Val::N(crate::expr::distributions::kept(ctx, i, || {
+                ctx.rank_statistic(op, l, n)
+            }))
         }
         ListOp::Mode => Val::N(f64::NAN),
+        ListOp::AngleStat => Val::N(ctx.full_number(l)),
         ListOp::GeometricMean | ListOp::HarmonicMean | ListOp::RootMeanSquare => {
             Val::N(ctx.simple_mean(op, l).unwrap_or(f64::NAN))
         }
-        ListOp::Sxx { points, .. } => Val::N(ctx.x_moment(true, points, l, n).unwrap_or(f64::NAN)),
-        ListOp::SigmaXX { points, .. } if n == NONE => {
-            Val::N(ctx.x_moment(false, points, l, NONE).unwrap_or(f64::NAN))
-        }
+        ListOp::Sxx { points, late, .. } => Val::N(
+            ctx.x_moment(true, points, late, i, l, n)
+                .unwrap_or(f64::NAN),
+        ),
+        ListOp::SigmaXX { points, late, .. } if n == NONE => Val::N(
+            ctx.x_moment(false, points, late, i, l, NONE)
+                .unwrap_or(f64::NAN),
+        ),
         op if takes_frequencies(op) => Val::N(ctx.moments(op, l, n).unwrap_or(f64::NAN)),
         op if op.is_paired_statistic() => {
             Val::N(ctx.paired_statistic(op, l, n).unwrap_or(f64::NAN))
@@ -404,12 +503,74 @@ fn magnitude_sample(slot: Slot) -> Option<f64> {
     }
 }
 
+/// What a rank statistic's compute gives.
+enum Rank {
+    Value(f64),
+    Undefined,
+    /// The reference leaves the output as it was.
+    Kept,
+}
+
+impl From<Option<f64>> for Rank {
+    fn from(value: Option<f64>) -> Self {
+        value.map_or(Self::Undefined, Self::Value)
+    }
+}
+
 impl<const M: bool> Ctx<'_, M> {
     /// Raw x samples. The paired form of `Sxx` checks Y's size and element
     /// types. Its centered sum depends only on X.
-    fn x_moment(&self, centered: bool, points: bool, x: u32, y: u32) -> Option<f64> {
+    fn x_moment_template(&self, node: u32, operand: u32) -> Option<Kind> {
+        let lists = self.lists?;
+        let previous = self
+            .e
+            .list_history
+            .records()
+            .x_moment_kinds
+            .get(&node)
+            .copied();
+        if previous.is_some() {
+            return previous;
+        }
+        let mark = lists.len();
+        let template = Ctx {
+            use_zip_templates: true,
+            ..*self
+        };
+        let kind = template.list(operand).and_then(|(start, len)| {
+            if len == 0 {
+                crate::expr::eval::throw();
+                return None;
+            }
+            Some(lists.read(self.c, start).kind)
+        });
+        lists.truncate(mark);
+        if let Some(kind) = kind {
+            let mut records = self.e.list_history.records();
+            records.x_moment_kinds.insert(node, kind);
+            records.revision = records.revision.wrapping_add(1);
+        }
+        kind
+    }
+
+    fn x_moment(
+        &self,
+        centered: bool,
+        points: bool,
+        late: bool,
+        node: u32,
+        x: u32,
+        y: u32,
+    ) -> Option<f64> {
         let lists = self.lists?;
         let (start, len) = self.list(x)?;
+        let points = if !late {
+            points
+        } else if self.locals.is_some() {
+            !numeric_magnitude(self.x_moment_template(node, x)?)
+        } else {
+            len != 0 && !numeric_magnitude(lists.read(self.c, start).kind)
+        };
         let y_start = if y == NONE {
             None
         } else {
@@ -472,76 +633,50 @@ impl<const M: bool> Ctx<'_, M> {
         if len == 0 {
             return None;
         }
-        let frequencies = if arity == 3 {
-            let (start, frequency_len) = self.list(first + 1)?;
-            if frequency_len != len {
+        if arity == 3 {
+            // `AlgoPercentile.computeFromFrequencies`
+            let (fstart, frequency_len) = self.list(first + 1)?;
+            if frequency_len != len || !lists.charge(u64::from(len) * u64::from(4 + len.ilog2())) {
                 return None;
             }
-            Some(start)
-        } else {
-            None
-        };
-        let work_per_row = 3 + len.ilog2() + u32::from(frequencies.is_some());
-        if !lists.charge(u64::from(len) * u64::from(work_per_row)) {
-            return None;
-        }
-
-        // One row per supplied value, regardless of the size of its count.
-        let mut rows = Vec::with_capacity(len as usize);
-        let mut total = 0i32;
-        for k in 0..len {
-            let value = magnitude_sample(lists.read(self.c, start + k))?;
-            let count = if let Some(fstart) = frequencies {
+            let mut pairs = Vec::with_capacity(len as usize);
+            for k in 0..len {
+                let value = magnitude_sample(lists.read(self.c, start + k))?;
                 let frequency = magnitude_sample(lists.read(self.c, fstart + k))?;
-                if !frequency.is_finite()
-                    || frequency < 0.0
-                    || frequency.trunc() > f64::from(i32::MAX)
-                {
+                if !frequency.is_finite() || frequency < 0.0 {
                     return None;
                 }
-                frequency as i32
-            } else {
-                1
-            };
-            total = total.checked_add(count)?;
-            if count != 0 {
-                // Undefined samples still occupy ranks and sort after all other values.
-                rows.push((if value.is_nan() { f64::NAN } else { value }, count));
+                pairs.push((value, frequency));
             }
+            let table = ranks::Table::new(pairs.into_iter());
+            let n = table.n;
+            if n == 0 || !lists.charge(2 * table.len() as u64) {
+                return None;
+            }
+            let pos = percent / 100.0 * (f64::from(n) + 1.0);
+            return Some(if pos < 1.0 {
+                table.value_at(0)
+            } else if pos >= f64::from(n) {
+                table.value_at(n.wrapping_sub(1))
+            } else {
+                let int_pos = pos.floor() as i32;
+                let lower = table.value_at(int_pos - 1);
+                let upper = table.value_at(int_pos);
+                lower + (pos - f64::from(int_pos)) * (upper - lower)
+            });
         }
-        if total == 0 {
+        if !lists.charge(u64::from(len)) {
             return None;
         }
-
-        // Keep the percent round-trip: rounding can cross an interpolation boundary.
-        let rank = (percent / 100.0) * (f64::from(total) + 1.0);
-        let (lower, upper, fraction) = if rank < 1.0 {
-            (0, 0, 0.0)
-        } else if rank >= f64::from(total) {
-            (total - 1, total - 1, 0.0)
-        } else {
-            let floor = rank.floor();
-            (floor as i32 - 1, floor as i32, rank - floor)
-        };
-        rows.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        let mut seen = 0;
-        let mut first = None;
-        for (value, count) in rows {
-            seen += count;
-            if seen > lower {
-                let first = *first.get_or_insert(value);
-                if seen > upper {
-                    // At an interior integer rank the next sample still participates,
-                    // so an undefined upper sample propagates through interpolation.
-                    return Some(if lower == upper {
-                        value
-                    } else {
-                        first + fraction * (value - first)
-                    });
-                }
-            }
+        let mut work = Vec::with_capacity(len as usize);
+        for k in 0..len {
+            let value = magnitude_sample(lists.read(self.c, start + k))?;
+            work.push(if value.is_nan() { f64::NAN } else { value });
         }
-        None
+        if len == 1 {
+            return Some(work[0]);
+        }
+        ranks::legacy_percentile(&mut work, percent, &mut |units| lists.charge(units))
     }
 
     pub(super) fn mode(&self, l: u32) -> Option<(u32, u32)> {
@@ -671,104 +806,142 @@ impl<const M: bool> Ctx<'_, M> {
         })
     }
 
-    /// Median, or the median of the lower/upper half (excluding the middle
-    /// observation for odd sizes). Carry each value with its count so work
-    /// depends on the supplied list length, not the sum of the frequencies.
+    /// `AlgoMedian`, `AlgoQ1` and `AlgoQ3`. `None` when the reference
+    /// leaves its output as it was: a quartile of a value list and a
+    /// frequency list of different lengths, a grouped median with no class
+    /// that reaches half the total.
     fn rank_statistic(&self, op: ListOp, l: u32, f: u32) -> Option<f64> {
-        let lists = self.lists?;
-        let (start, len) = self.list(l)?;
-        let quartile = op != ListOp::Median;
-        if len == 0 || (quartile && len < 2) {
-            return None;
-        }
-        let frequencies = if f == NONE {
-            None
-        } else {
-            let (fstart, flen) = self.list(f)?;
-            if len != flen {
-                return if quartile {
-                    // The reference skips computation and a fresh output is zero.
-                    Some(0.0)
-                } else if len == flen + 1 {
-                    self.grouped_median(lists, start, fstart, flen)
-                } else {
-                    None
-                };
-            }
-            Some(fstart)
-        };
-        let work_per_row = 3 + len.ilog2() + u32::from(frequencies.is_some());
-        if !lists.charge(u64::from(len) * u64::from(work_per_row)) {
-            return None;
-        }
-        let mut rows = Vec::with_capacity(len as usize);
-        let mut total = 0;
-        for k in 0..len {
-            let value = number_of(lists.read(self.c, start + k))?;
-            let count = match frequencies {
-                Some(fstart) => {
-                    let weight = number_of(lists.read(self.c, fstart + k))?;
-                    if weight < 0.0 {
-                        return None;
-                    }
-                    // Java casts fractions toward zero and NaN to zero.
-                    (weight as i32) as u64
-                }
-                None => 1,
-            };
-            total += count;
-            rows.push((if value.is_nan() { f64::NAN } else { value }, count));
-        }
-        let size = if quartile { total / 2 } else { total };
-        if size == 0 {
-            return None;
-        }
-        let offset = if op == ListOp::Q3 { total - size } else { 0 };
-        let lower = offset + (size - 1) / 2;
-        let upper = offset + size / 2;
-        rows.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        let mut seen = 0;
-        let mut first = None;
-        for (value, count) in rows {
-            seen += count;
-            if seen > lower {
-                let first = *first.get_or_insert(value);
-                if seen > upper {
-                    return Some(if lower == upper {
-                        value
-                    } else {
-                        (first + value) / 2.0
-                    });
-                }
-            }
-        }
-        None
+        Some(match self.rank_statistic_value(op, l, f) {
+            Rank::Value(value) => value,
+            Rank::Undefined => f64::NAN,
+            Rank::Kept => return None,
+        })
     }
 
-    /// `AlgoMedian` interpolates inside the class that contains half of the
-    /// total weight. Its running count uses truncated frequencies, though
-    /// the target uses their original fractional weights.
-    fn grouped_median(&self, lists: &Lists, start: u32, fstart: u32, len: u32) -> Option<f64> {
-        if !lists.charge(4 * u64::from(len)) {
+    fn rank_statistic_value(&self, op: ListOp, l: u32, f: u32) -> Rank {
+        let Some(lists) = self.lists else {
+            return Rank::Undefined;
+        };
+        let Some((start, len)) = self.list(l) else {
+            return Rank::Undefined;
+        };
+        let quartile = op != ListOp::Median;
+        if len == 0 || (quartile && len < 2) {
+            return Rank::Undefined;
+        }
+        if f == NONE {
+            return self.raw_rank(lists, op, start, len).into();
+        }
+        let Some((fstart, flen)) = self.list(f) else {
+            return Rank::Undefined;
+        };
+        if len != flen {
+            return if quartile {
+                Rank::Kept
+            } else if len == flen + 1 {
+                self.grouped_median(lists, start, fstart, flen)
+            } else {
+                Rank::Undefined
+            };
+        }
+        if !lists.charge(u64::from(len) * u64::from(4 + len.ilog2())) {
+            return Rank::Undefined;
+        }
+        let mut pairs = Vec::with_capacity(len as usize);
+        for k in 0..len {
+            let Some(frequency) = number_of(lists.read(self.c, fstart + k)) else {
+                return Rank::Undefined;
+            };
+            // NaN passes the check of a negative frequency and counts 0.
+            if frequency < 0.0 {
+                return Rank::Undefined;
+            }
+            pairs.push((f64::NAN, frequency));
+        }
+        for (k, pair) in pairs.iter_mut().enumerate() {
+            let Some(value) = number_of(lists.read(self.c, start + k as u32)) else {
+                return Rank::Undefined;
+            };
+            pair.0 = value;
+        }
+        let table = ranks::Table::new(pairs.into_iter());
+        let n = table.n;
+        if !lists.charge(2 * table.len() as u64) {
+            return Rank::Undefined;
+        }
+        let at = |index: i32| table.value_at(index);
+        let pair = |a: i32, b: i32| (at(a) + at(b)) / 2.0;
+        // Java's 32-bit arithmetic, wrapping like the reference's.
+        let (n1, n3) = (n.wrapping_add(1), n.wrapping_mul(3));
+        Rank::Value(match op {
+            ListOp::Median if n == 0 => return Rank::Undefined,
+            ListOp::Median if n % 2 == 0 => pair(n / 2, n / 2 - 1),
+            ListOp::Median => at(n.wrapping_sub(1) / 2),
+            _ if n < 2 => return Rank::Undefined,
+            ListOp::Q1 => match n % 4 {
+                0 => pair(n / 4 - 1, n.wrapping_add(4) / 4 - 1),
+                1 => pair((n - 1) / 4 - 1, n.wrapping_add(3) / 4 - 1),
+                2 => at(n.wrapping_add(2) / 4 - 1),
+                _ => at(n1 / 4 - 1),
+            },
+            _ => match n % 4 {
+                0 => pair(n3 / 4 - 1, n3.wrapping_add(4) / 4 - 1),
+                1 => pair(n3.wrapping_add(1) / 4 - 1, n3.wrapping_add(5) / 4 - 1),
+                2 => at(n3.wrapping_add(2) / 4 - 1),
+                _ => at(n3.wrapping_add(3) / 4 - 1),
+            },
+        })
+    }
+
+    /// The raw forms: the sorted samples, read at the positions of the
+    /// reference's formulas (the median of the lower or upper half for the
+    /// quartiles).
+    fn raw_rank(&self, lists: &Lists, op: ListOp, start: u32, len: u32) -> Option<f64> {
+        if !lists.charge(u64::from(len) * u64::from(3 + len.ilog2())) {
             return None;
         }
-        let read = |i| number_of(lists.read(self.c, i)).unwrap_or(f64::NAN);
-        let target = (0..len).map(|k| read(fstart + k)).sum::<f64>() / 2.0;
-        let mut cumulative = 0.0;
+        let mut sorted = Vec::with_capacity(len as usize);
         for k in 0..len {
-            let frequency = f64::from(read(fstart + k) as i32);
-            if frequency < 0.0 {
-                return None;
-            }
-            if cumulative + frequency >= target {
-                let low = read(start + k);
-                let high = read(start + k + 1);
-                return Some(low + (high - low) * (target - cumulative) / frequency);
-            }
-            cumulative += frequency;
+            let value = number_of(lists.read(self.c, start + k))?;
+            sorted.push(if value.is_nan() { f64::NAN } else { value });
         }
-        // With no qualifying class, the reference leaves a fresh output at zero.
-        Some(0.0)
+        sorted.sort_unstable_by(f64::total_cmp);
+        let len = len as usize;
+        let size = if op == ListOp::Median { len } else { len / 2 };
+        let offset = if op == ListOp::Q3 { len - size } else { 0 };
+        let (lower, upper) = (offset + (size - 1) / 2, offset + size / 2);
+        Some(if lower == upper {
+            sorted[lower]
+        } else {
+            (sorted[lower] + sorted[upper]) / 2.0
+        })
+    }
+
+    /// `AlgoMedian` of classes: interpolates inside the class that holds
+    /// half of the total weight. The target uses the fractional weights,
+    /// the running count their `(int)` casts in 32-bit arithmetic.
+    fn grouped_median(&self, lists: &Lists, start: u32, fstart: u32, len: u32) -> Rank {
+        if !lists.charge(4 * u64::from(len)) {
+            return Rank::Undefined;
+        }
+        let read = |i| number_of(lists.read(self.c, i)).unwrap_or(f64::NAN);
+        let n = (0..len).map(|k| read(fstart + k)).sum::<f64>();
+        let mut cumulative = 0i32;
+        for k in 0..len {
+            let low = read(start + k);
+            let high = read(start + k + 1);
+            let frequency = read(fstart + k) as i32;
+            if frequency < 0 {
+                return Rank::Undefined;
+            }
+            if f64::from(cumulative.wrapping_add(frequency)) >= n / 2.0 {
+                return Rank::Value(
+                    low + (high - low) * (n / 2.0 - f64::from(cumulative)) / f64::from(frequency),
+                );
+            }
+            cumulative = cumulative.wrapping_add(frequency);
+        }
+        Rank::Kept
     }
 
     /// `AlgoStats1D`: the sum, product or mean of the first `n` (all by
@@ -1025,8 +1198,6 @@ mod tests {
         )
         .unwrap();
         for (call, expected) in [
-            ("Sxx({})", None),
-            ("SigmaXX({})", Some(0.0)),
             ("SigmaXX({}, {})", Some(0.0)),
             ("SigmaXX({2}, {})", Some(0.0)),
             ("Sxx({(1, 2)}, {0})", None),
@@ -1042,6 +1213,9 @@ mod tests {
             assert_eq!(c.kind(id), Kind::Number, "{call}");
         }
         for call in [
+            // `GeoList.get(0)` of an empty list throws
+            "Sxx({})",
+            "SigmaXX({})",
             "Sxx(1, 2)",
             "Sxx({1, 2}, 1)",
             "SigmaXX({1, 2}, {1, 2}, true)",
@@ -1098,11 +1272,8 @@ mod tests {
 
         for args in [
             "{1, 10}, {1, 1}, 0 / 0",
-            "{1, 10}, {1, 2147483647}, 0.5",
-            "{1, 10}, {2147483647, 1}, 0.5",
-            "{1, 10}, {2147483648, 0}, 0.5",
+            // duplicate counts whose 32-bit sum wraps below the first rank
             "{1, 1, 10}, {2147483647, 1, 0}, 0.5",
-            "{1, 10}, {2147483647, 2147483647}, 0.5",
             "{1, 10}, {-0.5, 1}, 0.5",
             "{1, 10}, {1 / 0, 1}, 0.5",
             "{1, 10}, {\"x\", 1}, 0.5",
@@ -1116,10 +1287,52 @@ mod tests {
     }
 
     #[test]
+    fn percentile_and_rank_counts_wrap_like_java_ints() {
+        // `(int)` casts saturate and the sums wrap, as in the reference's
+        // overflow probes: a negative total reads the smallest sample.
+        for args in [
+            "{1, 10}, {1, 2147483647}, 0.5",
+            "{1, 10}, {2147483647, 1}, 0.5",
+            "{1, 10}, {2147483648, 0}, 0.5",
+            "{1, 10}, {2147483647, 2147483647}, 0.5",
+        ] {
+            let c = script::load(&format!("a = Percentile({args})")).unwrap();
+            assert_eq!(c.value(c.id("a").unwrap()), Value::Number(1.0), "{args}");
+        }
+        // n = 2^31 - 4: 3 n wraps
+        let c = script::load("a = Q3({1, 10}, {2147483643, 1})").unwrap();
+        assert_eq!(c.value(c.id("a").unwrap()), Value::Number(1.0));
+        let c = script::load("a = Median({1, 10}, {2147483647, 2147483647})").unwrap();
+        assert_eq!(c.value(c.id("a").unwrap()), Value::Number(1.0));
+    }
+
+    #[test]
+    fn rank_statistics_keep_their_result_where_the_reference_skips_it() {
+        // a new output is zero
+        let c = script::load("a = Q1({1, 2, 3}, {1, 1})\nb = Median({0, 1, 2}, {0 / 0, 0 / 0})")
+            .unwrap();
+        assert_eq!(c.value(c.id("a").unwrap()), Value::Number(0.0));
+        assert_eq!(c.value(c.id("b").unwrap()), Value::Number(0.0));
+        let mut c = script::load(
+            "f = {1, 1, 1, 1}\nq = Q3({1, 2, 3, 4}, f)\ng = {1, 1}\nm = Median({0, 1, 2}, g)",
+        )
+        .unwrap();
+        let (q, m) = (c.id("q").unwrap(), c.id("m").unwrap());
+        assert_eq!(c.value(q), Value::Number(3.5));
+        assert_eq!(c.value(m), Value::Number(1.0));
+        script::exec(&mut c, "f = {1, 1}").unwrap();
+        script::exec(&mut c, "g = {0 / 0, 1}").unwrap();
+        assert_eq!(c.value(q), Value::Number(3.5));
+        assert_eq!(c.value(m), Value::Number(1.0));
+        script::exec(&mut c, "f = {0, 1, 1, 1}").unwrap();
+        assert_eq!(c.value(q), Value::Number(4.0));
+    }
+
+    #[test]
     fn percentile_charges_sorting_work() {
         let mut c = script::load("l = Sequence(1024)").unwrap();
         let line = "a = Percentile(l, 0.5)";
-        let id = with_evaluation_budget(4096, || script::exec(&mut c, line))
+        let id = with_evaluation_budget(1024, || script::exec(&mut c, line))
             .unwrap()
             .unwrap();
         assert_eq!(c.value(id), Value::Undefined);

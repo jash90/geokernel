@@ -6,7 +6,7 @@
 
 use crate::interact::ViewTransform;
 use crate::labels::{next_label, polygon_label};
-use geo_kernel::{Construction, Kind};
+use geo_kernel::{ConicData, ConicType, Construction, Kind};
 use std::fmt::Write as _;
 
 pub const MAX_STROKE_SAMPLES: usize = 512;
@@ -25,276 +25,543 @@ fn distance(a: Point, b: Point) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
-#[derive(Default)]
-struct Moments {
+/// The stroke moments of the points `start..=end` (`Inertia`): sums
+/// weighted by the length of each step, from its first point.
+#[derive(Clone, Copy, Default)]
+struct Inertia {
     mass: f64,
-    x: f64,
-    y: f64,
-    xx: f64,
-    xy: f64,
-    yy: f64,
+    sx: f64,
+    sxx: f64,
+    sy: f64,
+    sxy: f64,
+    syy: f64,
 }
 
-impl Moments {
-    fn of(stroke: &[Point]) -> Option<Self> {
-        let origin = stroke[0];
-        let mut moments = Self::default();
-        for pair in stroke.windows(2) {
-            let (x, y) = (pair[0].0 - origin.0, pair[0].1 - origin.1);
-            let mass = distance(pair[0], pair[1]);
-            moments.mass += mass;
-            moments.x += mass * x;
-            moments.y += mass * y;
-            moments.xx += mass * x * x;
-            moments.xy += mass * x * y;
-            moments.yy += mass * y * y;
+impl Inertia {
+    /// `calc_inertia`
+    fn of(points: &[Point], start: usize, end: usize) -> Self {
+        let mut s = Self::default();
+        for i in start..end {
+            s.add(points, i, 1.0);
         }
-        let mass = moments.mass;
-        if mass <= 0.0 {
-            return None;
-        }
-        let x = moments.x / mass;
-        let y = moments.y / mass;
-        Some(Self {
-            mass,
-            x: origin.0 + x,
-            y: origin.1 + y,
-            xx: moments.xx / mass - x * x,
-            xy: moments.xy / mass - x * y,
-            yy: moments.yy / mass - y * y,
-        })
+        s
     }
 
-    fn determinant(&self) -> f64 {
-        let trace = self.xx + self.yy;
-        if trace <= 0.0 {
+    /// `incrInertia`: adds (or with `coeff` −1 removes) the step from
+    /// point `start`.
+    fn add(&mut self, points: &[Point], start: usize, coeff: f64) {
+        let (Some(&(x1, y1)), Some(&(x2, y2))) = (points.get(start), points.get(start + 1)) else {
+            return;
+        };
+        let dm = coeff * (x2 - x1).hypot(y2 - y1);
+        self.mass += dm;
+        self.sx += dm * x1;
+        self.sy += dm * y1;
+        self.sxx += dm * x1 * x1;
+        self.syy += dm * y1 * y1;
+        self.sxy += dm * x1 * y1;
+    }
+
+    fn xx(&self) -> f64 {
+        if self.mass <= 0.0 {
             return 0.0;
         }
-        4.0 * (self.xx * self.yy - self.xy * self.xy) / trace.powi(2)
+        (self.sxx - self.sx * self.sx / self.mass) / self.mass
     }
 
-    fn segment(&self, stroke: &[Point]) -> [Point; 2] {
-        let angle = 0.5 * (2.0 * self.xy).atan2(self.xx - self.yy);
+    fn xy(&self) -> f64 {
+        if self.mass <= 0.0 {
+            return 0.0;
+        }
+        (self.sxy - self.sx * self.sy / self.mass) / self.mass
+    }
+
+    fn yy(&self) -> f64 {
+        if self.mass <= 0.0 {
+            return 0.0;
+        }
+        (self.syy - self.sy * self.sy / self.mass) / self.mass
+    }
+
+    /// `i_det`: 0 for a straight piece, 1 for a round one.
+    fn det(&self) -> f64 {
+        let (ixx, iyy, ixy) = (self.xx(), self.yy(), self.xy());
+        if self.mass <= 0.0 || ixx + iyy <= 0.0 {
+            return 0.0;
+        }
+        4.0 * (ixx * iyy - ixy * ixy) / (ixx + iyy) / (ixx + iyy)
+    }
+
+    fn center(&self) -> Point {
+        (self.sx / self.mass, self.sy / self.mass)
+    }
+}
+
+/// `getCost`
+fn cost(a: &Inertia, b: &Inertia) -> f64 {
+    a.det() * a.det() + b.det() * b.det()
+}
+
+/// `LINE_MAX_DET`
+const LINE_MAX_DET: f64 = 0.015;
+/// `MAX_POLYGON_SIDES`
+const MAX_POLYGON_SIDES: usize = 4;
+/// `SLANT_TOLERANCE`
+const SLANT_TOLERANCE: f64 = 5.0 * std::f64::consts::PI / 180.0;
+/// `RECTANGLE_LINEAR_TOLERANCE` and `POLYGON_LINEAR_TOLERANCE` of the
+/// Freehand Shape tool.
+const LINEAR_TOLERANCE: f64 = 0.20;
+/// `RECTANGLE_ANGLE_TOLERANCE`
+const RECTANGLE_ANGLE_TOLERANCE: f64 = 15.0 * std::f64::consts::PI / 180.0;
+
+/// A straight piece of a stroke in screen coordinates (`RecoSegment`).
+#[derive(Clone, Copy, Debug, Default)]
+struct Edge {
+    start: usize,
+    center: Point,
+    angle: f64,
+    radius: f64,
+    from: Point,
+    to: Point,
+    reversed: bool,
+}
+
+impl Edge {
+    /// `getSegmentGeometry`
+    fn of(points: &[Point], s: &Inertia, start: usize, end: usize) -> Self {
+        let center = s.center();
+        let (a, b, c) = (s.xx(), s.xy(), s.yy());
+        let angle = (2.0 * b).atan2(a - c) / 2.0;
         let (sin, cos) = angle.sin_cos();
         let (mut min, mut max) = (0.0_f64, 0.0_f64);
-        for &(x, y) in stroke {
-            let along = (x - self.x) * cos + (y - self.y) * sin;
+        for &(x, y) in points.get(start..=end).unwrap_or_default() {
+            let along = (x - center.0) * cos + (y - center.1) * sin;
             min = min.min(along);
             max = max.max(along);
         }
-        let slant = 5.0_f64.to_radians();
-        [min, max].map(|along| {
-            (
-                self.x
-                    + if cos.abs() < slant.sin() {
-                        0.0
-                    } else {
-                        along * cos
-                    },
-                self.y
-                    + if angle.abs() < slant {
-                        0.0
-                    } else {
-                        along * sin
-                    },
-            )
-        })
+        Self {
+            start,
+            center,
+            angle,
+            radius: (3.0 * (a + c)).sqrt(),
+            from: (center.0 + min * cos, center.1 + min * sin),
+            to: (center.0 + max * cos, center.1 + max * sin),
+            reversed: false,
+        }
     }
-}
 
-/// A closed triangle or quadrilateral whose sides each meet the line tolerance.
-/// Split the piece with the largest normalized bend, up to four pieces.
-fn polygon(stroke: &[Point], length: f64) -> Option<Vec<Point>> {
-    let last = stroke.len() - 1;
-    if last < 5 || distance(stroke[0], stroke[last]) > 0.10 * length {
-        return None;
-    }
-    let mut corners = vec![0, last];
-    while corners.len() <= 4 {
-        let (piece, split, _) = corners
-            .windows(2)
-            .enumerate()
-            .filter_map(|(i, edge)| {
-                let (lo, hi) = (edge[0], edge[1]);
-                let a = stroke[lo];
-                let b = stroke[hi];
-                let d = distance(a, b);
-                let deviation = |p: Point| {
-                    if d == 0.0 {
-                        distance(a, p)
-                    } else {
-                        ((p.0 - a.0) * (b.1 - a.1) - (p.1 - a.1) * (b.0 - a.0)).abs() / d
-                    }
-                };
-                (lo + 1..hi)
-                    .map(|j| (i, j, deviation(stroke[j])))
-                    .max_by(|a, b| a.2.total_cmp(&b.2))
-            })
-            .max_by(|a, b| a.2.total_cmp(&b.2))?;
-        corners.insert(piece + 1, split);
-        if corners.len() < 4 {
-            continue;
-        }
-        if corners.windows(2).all(|edge| {
-            let (lo, hi) = (edge[0], edge[1]);
-            distance(stroke[lo], stroke[hi]) >= length * 0.09
-                && Moments::of(&stroke[lo..=hi]).is_some_and(|m| m.determinant() <= 0.015)
-        }) {
-            corners.pop();
-            return Some(corners.into_iter().map(|i| stroke[i]).collect());
-        }
-    }
-    None
-}
-
-/// Fit the ten reference samples to an ellipse. The stroke is normalized
-/// before solving the least-squares normal equations with partial pivoting.
-/// The fit with unit constant is sufficient when the origin is inside the ellipse.
-fn conic(stroke: &[Point], center: Point, scale: f64) -> Option<Shape> {
-    let count = 10;
-    if stroke.len() < count || scale <= 0.0 {
-        return None;
-    }
-    let normalized = |(x, y): Point| ((x - center.0) / scale, (y - center.1) / scale);
-    let mut matrix = [[0.0; 6]; 5];
-    for p in stroke.iter().step_by(stroke.len() / count).take(count) {
-        let (x, y) = normalized(*p);
-        let row = [x * x, x * y, y * y, x, y, 1.0];
-        for i in 0..5 {
-            for (cell, coefficient) in matrix[i].iter_mut().zip(row) {
-                *cell += row[i] * coefficient;
-            }
-        }
-    }
-    for i in 0..5 {
-        let pivot = (i..5).max_by(|&a, &b| matrix[a][i].abs().total_cmp(&matrix[b][i].abs()))?;
-        matrix.swap(i, pivot);
-        let d = matrix[i][i];
-        if d.abs() < 1e-10 {
-            return None;
-        }
-        for entry in &mut matrix[i][i..] {
-            *entry /= d;
-        }
-        let row = matrix[i];
-        for (other, cells) in matrix.iter_mut().enumerate() {
-            if i != other {
-                let factor = cells[i];
-                for (cell, coefficient) in cells[i..].iter_mut().zip(&row[i..]) {
-                    *cell -= factor * coefficient;
-                }
-            }
-        }
-    }
-    let [a, b, c, d, e] = matrix.map(|row| row[5]);
-    let determinant = a * c - 0.25 * b * b;
-    if determinant.abs() <= 1e-10 {
-        return None;
-    }
-    let x0 = (b * e * 0.5 - c * d) / (2.0 * determinant);
-    let y0 = (b * d * 0.5 - a * e) / (2.0 * determinant);
-    let rhs = 1.0 - 0.5 * (d * x0 + e * y0);
-    let separation = (a - c).hypot(b);
-    let angle = 0.5 * (-b).atan2(c - a);
-    if determinant < 0.0 {
-        let low = 0.5 * (a + c - separation);
-        let high = 0.5 * (a + c + separation);
-        let (along, across, angle) = if rhs > 0.0 {
-            (high, low, angle + std::f64::consts::FRAC_PI_2)
+    /// The end that meets the next edge, or with `next` false the one that
+    /// meets the previous edge.
+    fn joint(&self, next: bool) -> Point {
+        if self.reversed == next {
+            self.from
         } else {
-            (low, high, angle)
-        };
-        let transverse = (rhs / along).sqrt();
-        let conjugate = (-rhs / across).sqrt();
-        if !(transverse.is_finite() && transverse > 0.0 && conjugate.is_finite() && conjugate > 0.0)
-        {
-            return None;
+            self.to
         }
-        let (sin, cos) = angle.sin_cos();
-        let error = stroke
-            .iter()
-            .map(|&point| {
-                let (x, y) = normalized(point);
-                let (x, y) = (x - x0, y - y0);
-                let a = (x * cos + y * sin) / transverse;
-                let b = (y * cos - x * sin) / conjugate;
-                (a * a - b * b - 1.0).abs()
-            })
-            .sum::<f64>()
-            / stroke.len() as f64;
-        if !(error.is_finite() && error <= 0.15) {
-            return None;
-        }
-        let focus = transverse.hypot(conjugate);
-        let points = [-focus, focus, transverse].map(|offset| {
-            (
-                center.0 + scale * (x0 + offset * cos),
-                center.1 + scale * (y0 + offset * sin),
-            )
-        });
-        return points
-            .iter()
-            .all(|&(x, y)| x.is_finite() && y.is_finite())
-            .then_some(Shape::Hyperbola(points));
     }
-    if a <= 0.0 {
-        return None;
-    }
-    let minor = (rhs / (0.5 * (a + c + separation))).sqrt();
-    let major = (rhs / (0.5 * (a + c - separation))).sqrt();
-    if !(major.is_finite() && minor > 0.0) {
-        return None;
-    }
-    let (sin, cos) = angle.sin_cos();
-    let error = stroke
-        .iter()
-        .map(|&p| {
-            let (x, y) = normalized(p);
-            let (x, y) = (x - x0, y - y0);
-            let along = (x * cos + y * sin) / major;
-            let across = (y * cos - x * sin) / minor;
-            (along.hypot(across) - 1.0).abs() * major
-        })
-        .sum::<f64>()
-        / stroke.len() as f64;
-    if error * 10.0 > minor {
-        return None;
-    }
-    let focus = (major * major - minor * minor).sqrt();
-    Some(Shape::Ellipse([-focus, focus, major].map(|offset| {
-        (
-            center.0 + scale * (x0 + offset * cos),
-            center.1 + scale * (y0 + offset * sin),
-        )
-    })))
 }
 
-fn shape(stroke: &[Point], view: &ViewTransform) -> Option<Shape> {
-    let m = Moments::of(stroke)?;
+/// `calc_edge_isect`
+fn meet(a: &Edge, b: &Edge) -> Point {
+    let t = (b.center.0 - a.center.0) * b.angle.sin() - (b.center.1 - a.center.1) * b.angle.cos();
+    let t = t / (b.angle - a.angle).sin();
+    (
+        a.center.0 + t * a.angle.cos(),
+        a.center.1 + t * a.angle.sin(),
+    )
+}
+
+/// The straight pieces of earlier strokes that a later stroke can close
+/// into a polygon (`recos`, `recognizerQueueLength`). The pen of the
+/// Freehand Shape tool keeps them until a polygon is made.
+#[derive(Clone, Debug, Default)]
+pub struct Edges {
+    edges: [Edge; MAX_POLYGON_SIDES + 1],
+    len: usize,
+}
+
+/// The pieces of one stroke (`getPolygonal`, `findPolygonal`, ported from
+/// xournal): up to [`MAX_POLYGON_SIDES`] straight pieces, split at `brk`.
+struct Polygonal<'a> {
+    points: &'a [Point],
+    brk: [usize; MAX_POLYGON_SIDES + 1],
+    inertias: [Inertia; MAX_POLYGON_SIDES],
+}
+
+impl<'a> Polygonal<'a> {
+    fn of(points: &'a [Point]) -> (Self, usize) {
+        let mut p = Self {
+            points,
+            brk: [0; MAX_POLYGON_SIDES + 1],
+            inertias: [Inertia::default(); MAX_POLYGON_SIDES],
+        };
+        let n = p.find(0, points.len() - 1, MAX_POLYGON_SIDES, 0, 0);
+        (p, n)
+    }
+
+    fn find(
+        &mut self,
+        start: usize,
+        end: usize,
+        n: usize,
+        offset1: usize,
+        offset2: usize,
+    ) -> usize {
+        if end == start || n == 0 {
+            return 0;
+        }
+        let nsides = if end - start < 5 { 1 } else { n };
+        let points = self.points;
+        // a linear piece that is big enough
+        let found = (0..nsides).find_map(|k| {
+            let i1 = start + k * (end - start) / nsides;
+            let i2 = start + (k + 1) * (end - start) / nsides;
+            let s = Inertia::of(points, i1, i2);
+            (s.det() < LINE_MAX_DET).then_some((i1, i2, s))
+        });
+        let Some((mut i1, mut i2, mut s)) = found else {
+            return 0;
+        };
+        loop {
+            let (mut s1, mut s2) = (s, s);
+            let det1 = if i1 > start {
+                s1.add(points, i1 - 1, 1.0);
+                s1.det()
+            } else {
+                1.0
+            };
+            let det2 = if i2 < end {
+                s2.add(points, i2, 1.0);
+                s2.det()
+            } else {
+                1.0
+            };
+            if det1 < det2 && det1 < LINE_MAX_DET {
+                i1 -= 1;
+                s = s1;
+            } else if det2 < det1 && det2 < LINE_MAX_DET {
+                i2 += 1;
+                s = s2;
+            } else {
+                break;
+            }
+        }
+        let n1 = if i1 > start {
+            let rest = if i2 == end {
+                nsides - 1
+            } else {
+                nsides.saturating_sub(2)
+            };
+            let n1 = self.find(start, i1, rest, offset1, offset2);
+            if n1 == 0 {
+                return 0;
+            }
+            n1
+        } else {
+            0
+        };
+        let (Some(_), Some(_), Some(_)) = (
+            self.brk.get(n1 + offset1),
+            self.brk.get(n1 + 1 + offset1),
+            self.inertias.get(offset2 + n1),
+        ) else {
+            return 0;
+        };
+        self.brk[n1 + offset1] = i1;
+        self.brk[n1 + 1 + offset1] = i2;
+        self.inertias[offset2 + n1] = s;
+        let n2 = if i2 < end {
+            let Some(rest) = nsides.checked_sub(n1 + 1) else {
+                return 0;
+            };
+            let n2 = self.find(i2, end, rest, offset1 + n1 + 1, offset2 + n1 + 1);
+            if n2 == 0 {
+                return 0;
+            }
+            n2
+        } else {
+            0
+        };
+        n1 + n2 + 1
+    }
+
+    /// `optimizePolygonal`: moves each break while that straightens the
+    /// pieces on both sides.
+    fn optimize(&mut self, nsides: usize) {
+        let points = self.points;
+        for i in 1..nsides {
+            let (mut t1, mut t2) = (self.inertias[i - 1], self.inertias[i]);
+            let mut cost0 = cost(&t1, &t2);
+            let mut improved = false;
+            while self.brk[i] > self.brk[i - 1] + 1 {
+                t1.add(points, self.brk[i] - 1, -1.0);
+                t2.add(points, self.brk[i] - 1, 1.0);
+                let next = cost(&t1, &t2);
+                if next >= cost0 {
+                    break;
+                }
+                improved = true;
+                cost0 = next;
+                self.brk[i] -= 1;
+                (self.inertias[i - 1], self.inertias[i]) = (t1, t2);
+            }
+            if improved {
+                continue;
+            }
+            (t1, t2) = (self.inertias[i - 1], self.inertias[i]);
+            while self.brk[i] + 1 < self.brk[i + 1] {
+                t1.add(points, self.brk[i], 1.0);
+                t2.add(points, self.brk[i], -1.0);
+                let next = cost(&t1, &t2);
+                if next >= cost0 {
+                    break;
+                }
+                cost0 = next;
+                self.brk[i] += 1;
+                (self.inertias[i - 1], self.inertias[i]) = (t1, t2);
+            }
+        }
+    }
+}
+
+impl Edges {
+    /// `tryLine`: the stroke of one piece is a segment, snapped to the
+    /// axes within [`SLANT_TOLERANCE`]. Like the reference, it writes the
+    /// first slot of the queue.
+    fn line(&mut self, p: &Polygonal) -> [Point; 2] {
+        let mut e = Edge::of(p.points, &p.inertias[0], p.brk[0], p.brk[1]);
+        if e.angle.abs() < SLANT_TOLERANCE {
+            e.angle = 0.0;
+            e.from.1 = e.center.1;
+            e.to.1 = e.center.1;
+        }
+        if e.angle.abs() > std::f64::consts::FRAC_PI_2 - SLANT_TOLERANCE {
+            e.angle = std::f64::consts::FRAC_PI_2.copysign(e.angle);
+            e.from.0 = e.center.0;
+            e.to.0 = e.center.0;
+        }
+        self.edges[0] = e;
+        [e.from, e.to]
+    }
+
+    /// `tryPolygon`: queues the `n` pieces of the stroke, dropping the
+    /// oldest strokes beyond [`MAX_POLYGON_SIDES`] pieces, and closes the
+    /// last four or three pieces into a rectangle, triangle or
+    /// quadrilateral; a polygon empties the queue.
+    fn polygon(&mut self, mut p: Polygonal, n: usize) -> Option<Vec<Point>> {
+        p.optimize(n);
+        while n + self.len > MAX_POLYGON_SIDES {
+            let mut j = 1;
+            while j < self.len && self.edges[j].start != 0 {
+                j += 1;
+            }
+            self.len -= j;
+            for k in 0..self.len {
+                let next = self.edges[k + j];
+                // the reference copies `y2` into `y1` here
+                self.edges[k] = Edge {
+                    from: (next.from.0, next.to.1),
+                    ..next
+                };
+            }
+        }
+        for j in 0..n {
+            self.edges[self.len + j] = Edge::of(p.points, &p.inertias[j], p.brk[j], p.brk[j + 1]);
+        }
+        self.len += n;
+        let made = self
+            .rectangle()
+            .or_else(|| self.closed(3))
+            .or_else(|| self.closed(4));
+        if made.is_some() {
+            self.len = 0;
+        }
+        made
+    }
+
+    /// The last `n` queued pieces, when they start a stroke.
+    fn last(&mut self, n: usize) -> Option<&mut [Edge]> {
+        let first = self.len.checked_sub(n)?;
+        let edges = &mut self.edges[first..self.len];
+        (edges[0].start == 0).then_some(edges)
+    }
+
+    /// The corners where each piece meets the next, the first being where
+    /// the last piece meets the first.
+    fn corners(edges: &[Edge]) -> Vec<Point> {
+        let n = edges.len();
+        let mut corners: Vec<_> = (0..n)
+            .map(|i| meet(&edges[i], &edges[(i + 1) % n]))
+            .collect();
+        corners.rotate_right(1);
+        corners
+    }
+
+    /// `try_rectangle`
+    fn rectangle(&mut self) -> Option<Vec<Point>> {
+        let edges = self.last(4)?;
+        let mut average = 0.0;
+        for i in 0..4 {
+            let (r1, r2) = (edges[i], edges[(i + 1) % 4]);
+            if ((r1.angle - r2.angle).abs() - std::f64::consts::FRAC_PI_2).abs()
+                > RECTANGLE_ANGLE_TOLERANCE
+            {
+                return None;
+            }
+            average += r1.angle;
+            let turn = (i + 1) as f64 * std::f64::consts::FRAC_PI_2;
+            average += if r2.angle > r1.angle { turn } else { -turn };
+            edges[i].reversed = (r1.to.0 - r1.from.0) * (r2.center.0 - r1.center.0)
+                + (r1.to.1 - r1.from.1) * (r2.center.1 - r1.center.1)
+                < 0.0;
+        }
+        for i in 0..4 {
+            let (r1, r2) = (edges[i], edges[(i + 1) % 4]);
+            if distance(r1.joint(true), r2.joint(false))
+                > LINEAR_TOLERANCE * (r1.radius + r2.radius)
+            {
+                return None;
+            }
+        }
+        average /= 4.0;
+        if average.abs() < SLANT_TOLERANCE {
+            average = 0.0;
+        }
+        if average.abs() > std::f64::consts::FRAC_PI_2 - SLANT_TOLERANCE {
+            average = std::f64::consts::FRAC_PI_2;
+        }
+        for (i, edge) in edges.iter_mut().enumerate() {
+            edge.angle = average + i as f64 * std::f64::consts::FRAC_PI_2;
+        }
+        Some(Self::corners(edges))
+    }
+
+    /// `try_closed_polygon`
+    fn closed(&mut self, n: usize) -> Option<Vec<Point>> {
+        let edges = self.last(n)?;
+        for i in 0..n {
+            let (r1, r2) = (edges[i], edges[(i + 1) % n]);
+            let pt = meet(&r1, &r2);
+            edges[i].reversed = distance(pt, r1.from) < distance(pt, r1.to);
+        }
+        for i in 0..n {
+            let (r1, r2) = (edges[i], edges[(i + 1) % n]);
+            let pt = meet(&r1, &r2);
+            if distance(r1.joint(true), pt) + distance(r2.joint(false), pt)
+                > LINEAR_TOLERANCE * (r1.radius + r2.radius)
+            {
+                return None;
+            }
+        }
+        Some(Self::corners(edges))
+    }
+}
+
+/// `makeAConic`: the right singular vector of the smallest singular value
+/// of the ten sampled rows `[1, y, x, y², xy, x²]` (commons-math
+/// `SingularValueDecomposition`, column 5 of `V`) gives the conic, which is
+/// kept when both half axes are more than [`CONIC_AXIS_ERROR_RATIO`] times
+/// the mean distance of the stroke from it. The shape is made of the foci
+/// (`AlgoFocus`, in the order the sign of the singular vector gives) and
+/// the point the origin moves to on the conic (`AlgoDispatcher.point`).
+fn conic(stroke: &[Point]) -> Option<Shape> {
+    const SAMPLES: usize = 10;
+    /// Work allowed to the decomposition of the 10 × 6 matrix.
+    const SVD_WORK: u64 = 1 << 20;
+    if stroke.len() < SAMPLES {
+        return None;
+    }
+    let step = stroke.len() / SAMPLES;
+    let rows: Vec<Vec<f64>> = stroke
+        .iter()
+        .step_by(step)
+        .take(SAMPLES)
+        .map(|&(x, y)| vec![1.0, y, x, y * y, x * y, x * x])
+        .collect();
+    let spent = std::cell::Cell::new(0u64);
+    let (_, _, v) = geo_kernel::expr::singular_value_decomposition(rows, |work| {
+        spent.set(spent.get().saturating_add(work));
+        spent.get() <= SVD_WORK
+    })?;
+    // `coeffs[5 - i] = V(i, 5)`: x², xy, y², x, y, 1
+    let c: Vec<f64> = (0..6).map(|i| v[5 - i][5]).collect();
+    if !c.iter().all(|x| x.is_finite()) {
+        return None;
+    }
+    // `GeoConic(cons, coeffs)`: the matrix A, C, F, B/2, D/2, E/2
+    let mut fitted = ConicData::new();
+    fitted.set_matrix([c[0], c[2], c[5], c[1] / 2.0, c[3] / 2.0, c[4] / 2.0]);
+    let hyperbola = match fitted.ty {
+        ConicType::Ellipse | ConicType::Circle => false,
+        ConicType::Hyperbola => true,
+        _ => return None,
+    };
+    let mut error = 0.0;
+    for &p in stroke {
+        error += distance(p, fitted.closest_point(p)?);
+    }
+    error /= stroke.len() as f64;
+    let [a, b] = fitted.half_axes;
+    if !(fitted.defined && a / error > CONIC_AXIS_ERROR_RATIO && b / error > CONIC_AXIS_ERROR_RATIO)
+    {
+        return None;
+    }
+    let [cx, cy] = fitted.midpoint;
+    let [ux, uy] = fitted.eigenvec[0];
+    let e = fitted.linear_eccentricity;
+    let (dx, dy) = (e * ux, e * uy);
+    let points = [
+        (cx - dx, cy - dy),
+        (cx + dx, cy + dy),
+        fitted.closest_point((0.0, 0.0))?,
+    ];
+    if !points.iter().all(|&(x, y)| x.is_finite() && y.is_finite()) {
+        return None;
+    }
+    Some(if hyperbola {
+        Shape::Hyperbola(points)
+    } else {
+        Shape::Ellipse(points)
+    })
+}
+
+/// `EuclidianPenFreehand.CONIC_AXIS_ERROR_RATIO`
+const CONIC_AXIS_ERROR_RATIO: f64 = 10.0;
+
+/// `checkShapes`: a segment or polygon (`tryPolygonOrLine`), a circle
+/// (`tryCircle`), then a conic (`makeAConic`).
+fn shape(stroke: &[Point], view: &ViewTransform, edges: &mut Edges) -> Option<Shape> {
     let world = |(x, y)| view.screen_to_world(x, y);
-    let det = m.determinant();
-    if det < 0.015 {
-        return Some(Shape::Segment(m.segment(stroke).map(world)));
+    let (pieces, n) = Polygonal::of(stroke);
+    if n == 1 {
+        return Some(Shape::Segment(edges.line(&pieces).map(world)));
     }
-    if let Some(vertices) = polygon(stroke, m.mass) {
-        return Some(Shape::Polygon(vertices.into_iter().map(world).collect()));
+    if n > 1 {
+        if let Some(corners) = edges.polygon(pieces, n) {
+            return Some(Shape::Polygon(corners.into_iter().map(world).collect()));
+        }
     }
-    let center = (m.x, m.y);
-    let radius = (m.xx + m.yy).sqrt();
-    if det > 0.95 && radius > 0.0 {
-        let error = stroke
+    let s = Inertia::of(stroke, 0, stroke.len() - 1);
+    if s.det() > 0.95 {
+        // `scoreCircle`
+        let center = s.center();
+        let radius = if s.xx() + s.yy() <= 0.0 {
+            0.0
+        } else {
+            (s.xx() + s.yy()).sqrt()
+        };
+        let score = stroke
             .windows(2)
-            .map(|pair| distance(pair[0], pair[1]) * (distance(center, pair[0]) - radius).abs())
+            .map(|pair| distance(pair[0], pair[1]) * (distance(pair[0], center) - radius).abs())
             .sum::<f64>()
-            / (m.mass * radius);
-        if error < 0.10 {
-            let r = (m.xx / view.xscale().powi(2) + m.yy / view.yscale().powi(2)).sqrt();
+            / (s.mass * radius);
+        if score < 0.10 {
+            let r = (s.xx() / view.xscale().powi(2) + s.yy() / view.yscale().powi(2)).sqrt();
             return Some(Shape::Circle(world(center), r));
         }
     }
     let world_stroke: Vec<_> = stroke.iter().copied().map(world).collect();
-    let radius = radius / view.xscale().min(view.yscale());
-    conic(&world_stroke, world(center), radius)
+    conic(&world_stroke)
 }
 
 /// First y in each integer pixel column wins. Missing columns are interpolated
@@ -343,6 +610,7 @@ pub(crate) fn recognize(
     world: &[Point],
     view: &ViewTransform,
     function_only: bool,
+    edges: &mut Edges,
 ) -> Option<(Vec<String>, Vec<String>)> {
     if !(2..=MAX_STROKE_SAMPLES).contains(&world.len()) {
         return None;
@@ -363,7 +631,7 @@ pub(crate) fn recognize(
     let detected = if function_only {
         None
     } else {
-        shape(&stroke, view)
+        shape(&stroke, view, edges)
     };
     let Some(detected) = detected else {
         let data = function_data(&stroke, view)?;
@@ -444,8 +712,67 @@ mod tests {
         let stroke: Vec<_> = (0..=MAX_STROKE_SAMPLES)
             .map(|i| (i as f64 / 50.0, 0.0))
             .collect();
-        assert!(recognize(&construction, &stroke, &view, false).is_none());
-        assert!(recognize(&construction, &[(0.0, 0.0), (1e8, 1.0)], &view, true).is_none());
+        assert!(recognize(&construction, &stroke, &view, false, &mut Edges::default()).is_none());
+        assert!(recognize(
+            &construction,
+            &[(0.0, 0.0), (1e8, 1.0)],
+            &view,
+            true,
+            &mut Edges::default()
+        )
+        .is_none());
+    }
+
+    /// Two strokes of two sides each close a rectangle: the first stroke's
+    /// sides wait in the queue (`tryPolygon`, `try_rectangle`).
+    #[test]
+    fn a_later_stroke_closes_the_sides_of_an_earlier_one() {
+        let view = Camera::STANDARD.transform(400.0, 400.0);
+        let c = Construction::new();
+        let path = |corners: &[Point]| -> Vec<Point> {
+            corners
+                .windows(2)
+                .flat_map(|e| {
+                    (0..20).map(move |i| {
+                        let t = f64::from(i) / 20.0;
+                        (
+                            e[0].0 + (e[1].0 - e[0].0) * t,
+                            e[0].1 + (e[1].1 - e[0].1) * t,
+                        )
+                    })
+                })
+                .chain(corners.last().copied())
+                .collect()
+        };
+        let mut edges = Edges::default();
+        let first = recognize(
+            &c,
+            &path(&[(0.0, 0.0), (3.0, 0.0), (3.0, 2.0)]),
+            &view,
+            false,
+            &mut edges,
+        );
+        assert!(!first.is_some_and(|(lines, _)| lines.iter().any(|l| l.contains("Polygon("))));
+        assert_eq!(edges.len, 2);
+        let (lines, _) = recognize(
+            &c,
+            &path(&[(3.0, 2.0), (0.0, 2.0), (0.0, 0.0)]),
+            &view,
+            false,
+            &mut edges,
+        )
+        .unwrap();
+        assert!(lines.iter().any(|l| l.contains("Polygon(")), "{lines:?}");
+        assert_eq!(edges.len, 0);
+        // the same second stroke alone makes no polygon
+        let alone = recognize(
+            &c,
+            &path(&[(3.0, 2.0), (0.0, 2.0), (0.0, 0.0)]),
+            &view,
+            false,
+            &mut Edges::default(),
+        );
+        assert!(!alone.is_some_and(|(lines, _)| lines.iter().any(|l| l.contains("Polygon("))));
     }
 
     #[test]
@@ -473,10 +800,17 @@ mod tests {
             (circle, "Circle("),
             (ellipse, "Ellipse("),
         ] {
-            let (lines, _) = recognize(&c, &stroke, &view, false).unwrap();
+            let (lines, _) = recognize(&c, &stroke, &view, false, &mut Edges::default()).unwrap();
             assert!(lines.iter().any(|line| line.contains(command)), "{lines:?}");
         }
-        assert!(recognize(&c, &[(0.0, 0.0), (1.0, 1.0), (0.0, 0.0)], &view, true).is_none());
+        assert!(recognize(
+            &c,
+            &[(0.0, 0.0), (1.0, 1.0), (0.0, 0.0)],
+            &view,
+            true,
+            &mut Edges::default()
+        )
+        .is_none());
     }
 }
 
@@ -498,4 +832,81 @@ fn round_one_freehand_fits_an_open_hyperbola() {
         .is_some_and(|d| d.ty == geo_kernel::ConicType::Hyperbola)));
     assert!(wb.undo());
     assert!(wb.construction().is_empty());
+}
+
+/// `EuclidianPenFreehandTest`, with the same screen points.
+#[cfg(test)]
+#[test]
+fn upstream_freehand_pen_scenarios() {
+    let view = crate::view::Camera::STANDARD.transform(400.0, 400.0);
+    let c = Construction::new();
+    let segment = [(10.0, 10.0), (15.0, 15.0), (20.0, 20.0)];
+    let octagon = [
+        (0.0, 10.0),
+        (7.0, 7.0),
+        (10.0, 0.0),
+        (7.0, -7.0),
+        (0.0, -10.0),
+        (-7.0, -7.0),
+        (-10.0, 0.0),
+        (-7.0, 7.0),
+    ];
+    let made = |stroke: &[Point], function_only| {
+        recognize(&c, stroke, &view, function_only, &mut Edges::default())
+            .map(|(lines, _)| lines.join("\n"))
+    };
+    // freehandPenShouldRecognizeSegment
+    assert!(made(&segment, false).unwrap().contains("Segment("));
+    // restrictedFreehandPenShouldRecognizeFunction
+    assert!(made(&segment, true).unwrap().contains("Function"));
+    // freehandPenShouldRecognizeConic
+    assert!(made(&octagon, false).unwrap().contains("Circle("));
+    // restrictedFreehandPenShouldFailRecognizingConic
+    assert!(made(&octagon, true).is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn the_conic_fit_takes_the_smallest_singular_vector_of_the_samples() {
+    // (x − 1)²/9 + (y − 2)²/4 = 1, sampled at 40 points
+    let ellipse: Vec<Point> = (0..40)
+        .map(|i| {
+            let t = f64::from(i) * std::f64::consts::TAU / 40.0;
+            (1.0 + 3.0 * t.cos(), 2.0 + 2.0 * t.sin())
+        })
+        .collect();
+    let Some(Shape::Ellipse([f0, f1, p])) = conic(&ellipse) else {
+        panic!("an ellipse")
+    };
+    let e = 5f64.sqrt();
+    let near = |a: Point, b: Point| distance(a, b) < 1e-6;
+    assert!(
+        (near(f0, (1.0 - e, 2.0)) && near(f1, (1.0 + e, 2.0)))
+            || (near(f0, (1.0 + e, 2.0)) && near(f1, (1.0 - e, 2.0))),
+        "{f0:?} {f1:?}"
+    );
+    // the point of the ellipse closest to the origin
+    let on = ((p.0 - 1.0) / 3.0).powi(2) + ((p.1 - 2.0) / 2.0).powi(2);
+    assert!((on - 1.0).abs() < 1e-9 && p.0 < 1.0 && p.1 < 2.0, "{p:?}");
+    // x² − y² = 1 on both sides of one branch
+    let hyperbola: Vec<Point> = (-20..=20)
+        .map(|i| {
+            let t = f64::from(i) / 10.0;
+            (t.cosh(), t.sinh())
+        })
+        .collect();
+    let Some(Shape::Hyperbola([f0, f1, p])) = conic(&hyperbola) else {
+        panic!("a hyperbola")
+    };
+    let e = 2f64.sqrt();
+    assert!(near((f0.0.abs(), f0.1), (e, 0.0)) && near((f1.0.abs(), f1.1), (e, 0.0)));
+    assert!(near(p, (1.0, 0.0)) || near(p, (-1.0, 0.0)), "{p:?}");
+    // a parabola has no half axes and gives no conic (`makeAConic`)
+    let parabola: Vec<Point> = (-20..=20)
+        .map(|i| {
+            let x = f64::from(i) / 10.0;
+            (x, x * x)
+        })
+        .collect();
+    assert!(conic(&parabola).is_none());
 }

@@ -2533,6 +2533,33 @@
       ]
     },
     {
+      "name": "tool_distance_segment_value_label",
+      "tool_mode": 38,
+      "initial_script": [
+        "A = (1, 1)",
+        "B = (4, 1)",
+        "s = Segment(A, B)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            2.5,
+            1.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            2.5,
+            1.01
+          ]
+        }
+      ]
+    },
+    {
       "name": "tool_distance_arc_text",
       "tool_mode": 38,
       "initial_script": [

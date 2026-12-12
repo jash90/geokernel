@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "id": "spreadsheet-clipboard-001",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = \"abc\" + (UnicodeToLetter(34)) + \"def\""
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-clipboard-002",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = 1E20"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-clipboard-003",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = {\"a0\", \"b0\"}"
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-clipboard-004",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = \"version 1.20\""
+      ],
+      "steps": [
+        {
+          "action": "initial"
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1"
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptangles-slider-001",
+      "group": "scriptangles",
+      "script": [
+        "n = 2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "a = Slider(0, 5, 1, 1, 120, true, false)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "a",
+          "fields": [
+            "slider_width",
+            "horizontal",
+            "visible",
+            "label_mode"
+          ],
+          "seen": { "slider_width": 120.0, "horizontal": false, "visible": true, "label_mode": 1 }
+        },
+        { "action": "run", "line": "b = Slider(0, 360°, 1, 1, 140)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "slider_width",
+            "horizontal",
+            "visible",
+            "label_mode"
+          ],
+          "seen": { "slider_width": 140.0, "horizontal": true, "visible": true, "label_mode": 1 }
+        }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 },
+          "b": { "type": "angle", "defined": true, "value": 0.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "a": { "type": "angle", "defined": true, "value": 0.0 },
+          "b": { "type": "angle", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

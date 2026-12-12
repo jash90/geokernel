@@ -13,7 +13,7 @@ use super::super::Workbench;
 use super::{argument_error, count_error, Command};
 use crate::workbench::script::args::Arg;
 use geo_kernel::script::find_top_level;
-use geo_kernel::{Id, Kind};
+use geo_kernel::{Construction, Id, Kind};
 
 pub(crate) const PARSE_TO_NUMBER: Command = Command {
     name: "ParseToNumber",
@@ -28,8 +28,8 @@ pub(crate) const PARSE_TO_FUNCTION: Command = Command {
 /// The longest text parsed as an expression.
 const MAX_PARSE_BYTES: usize = 4096;
 
-/// The object and the text of the two-argument forms; a single text makes an
-/// object that follows the text, which the kernel cannot define yet.
+/// The object and the text of the two-argument forms; a single text is an
+/// object the kernel computes (`commands::computed`).
 fn arguments(
     w: &mut Workbench,
     command: &str,
@@ -45,7 +45,12 @@ fn arguments(
             _ => count_error(command, "1 or 2"),
         });
     };
-    let id = match w.read(target) {
+    let read_target = if kind == Kind::Function {
+        function_target(&w.construction, target).unwrap_or(target)
+    } else {
+        target
+    };
+    let id = match w.read(read_target) {
         Ok(Arg::Object(id)) => id,
         // A number or a function written in the argument takes the value
         // and goes away with the command.
@@ -82,6 +87,18 @@ fn arguments(
     Ok(Some((id, text)))
 }
 
+/// A function applied to a formal variable is an unlabelled copy of that
+/// function. `CmdParseToFunction` writes back to the source of the copy.
+fn function_target<'a>(c: &Construction, target: &'a str) -> Option<&'a str> {
+    let (label, variable) = target.strip_suffix(')')?.split_once('(')?;
+    let (label, variable) = (label.trim(), variable.trim());
+    let id = c.id(label)?;
+    (c.kind(id) == Kind::Function
+        && c.id(variable).is_none()
+        && (variable == "x" || c.function_variable(id) == Some(variable)))
+    .then_some(label)
+}
+
 fn run_number(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let Some((id, text)) = arguments(w, "ParseToNumber", args, Kind::Number)? else {
         return Ok(());
@@ -95,6 +112,16 @@ fn run_number(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 }
 
 fn run_function(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
+    if let [text, vars] = args {
+        let is_text = match w.read(text) {
+            Ok(Arg::Text(_)) => true,
+            Ok(Arg::Object(id)) => w.construction.kind(id) == Kind::Text,
+            _ => false,
+        };
+        if is_text {
+            return w.define(&format!("ParseToFunction({text}, {vars})"));
+        }
+    }
     let Some((id, text)) = arguments(w, "ParseToFunction", args, Kind::Function)? else {
         return Ok(());
     };

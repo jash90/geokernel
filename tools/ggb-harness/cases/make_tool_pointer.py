@@ -152,6 +152,8 @@ scenarios = [
     case("tool_distance_point_line_text", 38, ["A = (1, 3)", "a: y = -2"],
          [[1, 2.99], [6, -2.01]]),
     case("tool_distance_circle_text", 38, [CIRCLE], [[-4, 2.99]]),
+    case("tool_distance_segment_value_label", 38, ["A = (1, 1)", "B = (4, 1)", "s = Segment(A, B)"],
+         [[2.5, 1.01]]),
     case("tool_distance_arc_text", 38, ["d = CircularArc((0, 0), (2, 0), (0, 2))"],
          [[1.42, 1.41]]),
     case("tool_distance_polygon_text", 38, ["A = (1, 1)", "B = (3, 1)", "C = (2, 3)",

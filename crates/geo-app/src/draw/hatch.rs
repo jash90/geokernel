@@ -99,26 +99,18 @@ fn tiles(painter: &eframe::egui::Painter) -> Arc<Mutex<Tiles>> {
 /// The symbol of a hatch as the fonts lay it out: the ascent and the row
 /// height of the font the tile is sized with, and where its pixels are.
 fn symbol(ctx: &Context, text: &str, distance: i32) -> Option<((f64, f64), Stamp)> {
-    let font = FontId::proportional(SYMBOL_FONT);
     // Only the first glyph of a symbol is drawn, however long a file made it.
-    let text = text.get(..text.chars().next()?.len_utf8())?;
-    let drawable = ctx.fonts_mut(|fonts| text.chars().all(|c| fonts.has_glyph(&font, c)));
-    // The window has no font for the symbol (`getFontCanDisplay` finds
-    // one in the reference): nothing is drawn for it.
-    if !drawable {
+    let character = text.chars().next()?;
+    let text = &text[..character.len_utf8()];
+    let font = crate::theme::fill_symbol_font(ctx, SYMBOL_FONT, character);
+    if !ctx.fonts_mut(|fonts| fonts.has_glyph(&font, character)) {
         return None;
     }
+    let measured_font = FontId::new(hatching::symbol_size(distance) as f32, font.family.clone());
     let white = Color32::WHITE;
-    let measured = ctx.fonts_mut(|fonts| {
-        fonts.layout_no_wrap(
-            text.to_owned(),
-            FontId::proportional(hatching::symbol_size(distance) as f32),
-            white,
-        )
-    });
-    let drawn = ctx.fonts_mut(|fonts| {
-        fonts.layout_no_wrap(text.to_owned(), FontId::proportional(SYMBOL_FONT), white)
-    });
+    let measured =
+        ctx.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_owned(), measured_font, white));
+    let drawn = ctx.fonts_mut(|fonts| fonts.layout_no_wrap(text.to_owned(), font, white));
     let big = first_glyph(&measured)?;
     let small = first_glyph(&drawn)?;
     let rect = small.uv_rect;
@@ -181,8 +173,8 @@ fn draw(raster: &mut RenderContext, tile: &Tile, stroke: f64) {
     let rect = |[x, y, width, height]: [f64; 4]| {
         kurbo::Rect::new(x - left, y - top, x - left + width, y - top + height)
     };
-    // The undashed stroke of the object, with the caps of `BasicStroke`.
-    let pen = || kurbo::Stroke::new(stroke).with_caps(kurbo::Cap::Square);
+    // EuclidianStatic's full decoration stroke uses round caps and joins.
+    let pen = || kurbo::Stroke::new(stroke);
     for mark in &tile.marks {
         match mark {
             Mark::Line([a, b]) => {
@@ -295,7 +287,14 @@ impl Tiles {
         fill: &Fill,
         stroke: f32,
     ) -> Option<(TextureId, [f64; 2])> {
-        let density = ctx.pixels_per_point();
+        // HatchingHandler creates its desktop pattern image at one pixel
+        // per tile unit. TexturePaint scales that image with the view.
+        // Symbols still come from the context's device-density font atlas.
+        let density = if fill.pattern == Pattern::Symbols {
+            ctx.pixels_per_point()
+        } else {
+            1.0
+        };
         let key = Key {
             pattern: fill.pattern,
             angle: fill.angle,
@@ -345,6 +344,8 @@ impl Tiles {
             wrap_mode: TextureWrapMode::Repeat,
             ..TextureOptions::LINEAR
         };
+        // TexturePaint's anchor is the logical rectangle of the tile,
+        // independent of any rounding in the source image.
         let size = [f64::from(tile.width), f64::from(tile.height)];
         let entry = match self.entries.remove(&key) {
             // The same tile with another glyph under its symbol.
@@ -377,6 +378,7 @@ mod tests {
 
     fn context() -> Context {
         let ctx = Context::default();
+        ctx.set_fonts(crate::theme::fonts());
         let mut first = ctx.run_ui(eframe::egui::RawInput::default(), |_| {});
         first.textures_delta.clear();
         ctx
@@ -416,6 +418,18 @@ mod tests {
     /// Luminance coverage of a pixel, 0 to 255.
     fn cover(image: &ColorImage, x: usize, y: usize) -> u8 {
         image[(x, y)].a()
+    }
+
+    #[test]
+    fn a_fractional_scale_keeps_the_logical_period_and_source_raster() {
+        let ctx = context();
+        ctx.set_pixels_per_point(1.25);
+        let mut frame = ctx.run_ui(Default::default(), |_| {});
+        frame.textures_delta.clear();
+        let mut tiles = Tiles::default();
+        let (_, size, image) = tile(&ctx, &mut tiles, &fill(Pattern::Hatch, 10, None));
+        assert_eq!(image.size, [14, 14]);
+        assert_eq!(size, [14.0, 14.0]);
     }
 
     #[test]
@@ -528,11 +542,28 @@ mod tests {
     fn a_symbol_without_a_glyph_in_the_fonts_draws_nothing() {
         let ctx = context();
         let mut tiles = Tiles::default();
-        // None of the fonts of the window has a black star.
         assert!(tiles
-            .get(&ctx, &fill(Pattern::Symbols, 10, Some("★")), 2.5)
+            .get(&ctx, &fill(Pattern::Symbols, 10, Some("\u{10ffff}")), 2.5)
             .is_none());
         assert_eq!(tiles_rastered(), 0);
+    }
+
+    #[test]
+    fn fill_picker_symbols_have_glyphs() {
+        let ctx = context();
+        let mut tiles = Tiles::default();
+        for character in crate::properties::fill_symbols() {
+            let character = character.to_string();
+            let (_, _, image) = tile(
+                &ctx,
+                &mut tiles,
+                &fill(Pattern::Symbols, 14, Some(&character)),
+            );
+            assert!(
+                image.pixels.iter().any(|pixel| pixel.a() > 0),
+                "{character}"
+            );
+        }
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 use crate::App;
 use eframe::egui::{self, ComboBox, Id, Key, LayerId, Modal, Modifiers, TextEdit, Ui};
-use geo_app_core::properties::{EditError, Field, Input, Tab};
+use geo_app_core::properties::{ConicForms, EditError, Field, Input, Tab, CONIC_EQUATIONS};
 use geo_kernel::Id as ObjectId;
 
 pub(crate) const TITLE: &str = "Właściwości obiektu";
@@ -14,9 +14,12 @@ pub(crate) fn canvas_id() -> Id {
 pub(crate) fn tab_label(tab: Tab) -> &'static str {
     match tab {
         Tab::Basic => "Podstawowe",
+        Tab::Text => "Tekst",
+        Tab::Slider => "Suwak",
         Tab::Color => "Kolor",
         Tab::Style => "Styl",
         Tab::Position => "Położenie",
+        Tab::Algebra => "Algebra",
         Tab::Advanced => "Zaawansowane",
         Tab::Scripting => "Skrypty",
     }
@@ -50,14 +53,26 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             ui.label(format!("Wybrane obiekty: {}", dialog.targets().len()));
         }
         let mut next_tab = dialog.tab;
+        let tabs = dialog.fields.iter().fold(0u16, |tabs, field| {
+            tabs | (1 << field.tab_for(app.wb.construction(), id) as u8)
+        });
         ui.horizontal_wrapped(|ui| {
+            let ctx = ui.ctx().clone();
+            ctx.accesskit_node_builder(ui.unique_id(), |node| {
+                node.set_role(egui::accesskit::Role::TabList);
+            });
             for tab in Tab::ALL {
                 let scripts = tab == Tab::Scripting && dialog.targets().len() == 1;
-                if (scripts || dialog.fields.iter().any(|field| field.tab() == tab))
-                    && ui
-                        .selectable_label(dialog.tab == tab, tab_label(tab))
-                        .clicked()
-                {
+                if !scripts && tabs & (1 << tab as u8) == 0 {
+                    continue;
+                }
+                let selected = dialog.tab == tab;
+                let response = ui.selectable_label(selected, tab_label(tab));
+                ctx.accesskit_node_builder(response.id, |node| {
+                    node.set_role(egui::accesskit::Role::Tab);
+                    node.set_selected(selected);
+                });
+                if response.clicked() {
                     next_tab = tab;
                 }
             }
@@ -66,6 +81,15 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
         let previous_draft = dialog.draft.take();
         let mut blurred = None;
         let mut changes = Vec::new();
+        let uses_dynamic_caption = dialog.tab == Tab::Basic
+            && app.wb.property_value(id, Field::UseDynamicCaption) == "true";
+        let conic_forms = (dialog.tab == Tab::Algebra
+            && dialog.fields.contains(&Field::ConicEquation))
+        .then(|| {
+            let c = app.wb.construction();
+            let ids = dialog.targets().iter().filter_map(|label| c.id(label));
+            ConicForms::for_selection(c, ids)
+        });
         // each object's window starts at the top of its tabs
         egui::ScrollArea::vertical()
             .id_salt((dialog.tab as u8, id))
@@ -73,26 +97,60 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
             .auto_shrink([false, true])
             .show(ui, |ui| {
                 for &field in &dialog.fields {
-                    if field.tab() != dialog.tab {
+                    if field.tab_for(app.wb.construction(), id) != dialog.tab
+                        || field == Field::DynamicCaption && !uses_dynamic_caption
+                    {
                         continue;
                     }
                     let mut value = app.wb.property_value(id, field);
                     let condition_controls_visibility = field == Field::Visible
                         && !app.wb.property_value(id, Field::Condition).is_empty();
-                    let result = ui.add_enabled_ui(!condition_controls_visibility, |ui| {
-                        ui.push_id(field, |ui| {
-                            field_input(
-                                ui,
-                                field,
-                                field.input(),
-                                field.label_for(app.wb.construction(), id),
-                                &mut value,
-                                previous_draft.as_ref(),
-                                &mut dialog.draft,
-                            )
-                        })
-                        .inner
-                    });
+                    let caption_is_read_only = field == Field::Caption && uses_dynamic_caption;
+                    let result = ui.add_enabled_ui(
+                        !condition_controls_visibility && !caption_is_read_only,
+                        |ui| {
+                            ui.push_id(field, |ui| {
+                                if let Some(forms) = conic_forms
+                                    .as_ref()
+                                    .filter(|_| field == Field::ConicEquation)
+                                {
+                                    return ui
+                                        .horizontal(|ui| {
+                                            let label = ui.label(field.label());
+                                            let current = value.parse::<usize>().unwrap_or(0);
+                                            let shown = forms
+                                                .allows(current)
+                                                .then(|| (current, CONIC_EQUATIONS[current]));
+                                            choice_input(
+                                                ui,
+                                                label.id,
+                                                shown,
+                                                forms.choices(),
+                                                &mut value,
+                                            )
+                                        })
+                                        .inner;
+                                }
+                                if field == Field::DynamicCaption {
+                                    return dynamic_caption(ui, &app.wb, &mut value);
+                                }
+                                if field == Field::FillSymbol && fill_symbol_picker(ui, &mut value)
+                                {
+                                    return true;
+                                }
+                                field_input(
+                                    ui,
+                                    field,
+                                    field.input_for(app.wb.construction(), id),
+                                    field.label_for(app.wb.construction(), id),
+                                    &mut value,
+                                    previous_draft.as_ref(),
+                                    &mut dialog.draft,
+                                )
+                            })
+                            .inner
+                        },
+                    );
                     if result.inner {
                         if previous_draft
                             .as_ref()
@@ -136,6 +194,7 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                         | Field::Anchor
                         | Field::TextLatex
                         | Field::FillType
+                        | Field::ShowOnAxis
                         | Field::Visible
                         | Field::Condition
                         | Field::ListAsCombo
@@ -194,6 +253,46 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
     }
 }
 
+fn dynamic_caption(
+    ui: &mut Ui,
+    wb: &geo_app_core::workbench::Workbench,
+    value: &mut String,
+) -> bool {
+    let c = wb.construction();
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        let label = ui.label(Field::DynamicCaption.label());
+        ComboBox::from_id_salt("caption_text")
+            .selected_text(if value.is_empty() {
+                "Brak tekstu"
+            } else {
+                value.as_str()
+            })
+            .show_ui(ui, |ui| {
+                if ui
+                    .selectable_label(value.is_empty(), "Brak tekstu")
+                    .clicked()
+                {
+                    value.clear();
+                    changed = true;
+                }
+                for id in wb
+                    .object_ids()
+                    .filter(|&id| c.kind(id) == geo_kernel::Kind::Text)
+                {
+                    let text = c.label(id);
+                    if ui.selectable_label(value == text, text).clicked() {
+                        text.clone_into(value);
+                        changed = true;
+                    }
+                }
+            })
+            .response
+            .labelled_by(label.id);
+    });
+    changed
+}
+
 /// Egui flattens separately painted layers into a fresh buffer each frame.
 /// With the entire scene already in that buffer, appending even one dialog
 /// shape would double its allocation. Preserve the modal's input layer but
@@ -234,6 +333,46 @@ pub(crate) fn append_to_scene(ctx: &egui::Context, scene: LayerId, modal: LayerI
     });
 }
 
+pub(crate) fn fill_symbols() -> impl Iterator<Item = char> {
+    // FillingPanelD.buildInsertUnicodeButton.
+    (0x2660..0x2670)
+        .chain(0x2654..0x2660)
+        .chain(0x2725..0x2728)
+        .chain(0x2729..0x2740)
+        .chain([u32::from('$'), u32::from('#')])
+        .chain(0x2b12..0x2b1a)
+        .filter_map(char::from_u32)
+}
+
+fn fill_symbol_picker(ui: &mut Ui, value: &mut String) -> bool {
+    let response = ui.button("Wybierz symbol");
+    let mut selected = None;
+    egui::Popup::menu(&response).show(|ui| {
+        egui::Grid::new("fill_symbols").show(ui, |ui| {
+            for (index, symbol) in fill_symbols().enumerate() {
+                let font = crate::theme::fill_symbol_font(ui.ctx(), 16.0, symbol);
+                let text = egui::RichText::new(symbol.to_string()).font(font);
+                if ui
+                    .add_sized([24.0, 24.0], egui::Button::new(text))
+                    .clicked()
+                {
+                    selected = Some(symbol);
+                    ui.close();
+                }
+                if index % 8 == 7 {
+                    ui.end_row();
+                }
+            }
+        });
+    });
+    let Some(symbol) = selected else {
+        return false;
+    };
+    value.clear();
+    value.push(symbol);
+    true
+}
+
 /// One input of a dialog. The answer is whether `value` is a new one.
 pub(crate) fn field_input<K: Copy + PartialEq>(
     ui: &mut Ui,
@@ -255,27 +394,12 @@ pub(crate) fn field_input<K: Copy + PartialEq>(
     ui.horizontal(|ui| {
         let label = ui.label(label);
         if let Input::Choice(choices) = input {
-            let current = value.parse::<usize>().unwrap_or(0).min(choices.len() - 1);
-            let mut chosen = None;
-            ComboBox::from_id_salt("choice")
-                .selected_text(choices[current])
-                .show_ui(ui, |ui| {
-                    for (i, choice) in choices.iter().enumerate() {
-                        if *choice == geo_app_core::properties::IMAGE_FILL && i != current {
-                            continue;
-                        }
-                        if ui.selectable_label(i == current, *choice).clicked() {
-                            chosen = Some(i);
-                        }
-                    }
-                })
-                .response
-                .labelled_by(label.id);
-            if let Some(chosen) = chosen {
-                *value = chosen.to_string();
-                return true;
-            }
-            return false;
+            let current = value.parse::<usize>().ok();
+            let selected = current.and_then(|i| Some((i, *choices.get(i)?)));
+            let choices = choices.iter().copied().enumerate().filter(|&(i, choice)| {
+                choice != geo_app_core::properties::IMAGE_FILL || Some(i) == current
+            });
+            return choice_input(ui, label.id, selected, choices, value);
         }
         // Without a draft the field edits the value in place: it is copied
         // only while it has the focus.
@@ -283,14 +407,22 @@ pub(crate) fn field_input<K: Copy + PartialEq>(
             .filter(|(editing, _)| *editing == field)
             .map(|(_, value)| value.clone());
         let edited = draft.as_mut().unwrap_or(value);
-        let response = ui
-            .add(
-                TextEdit::singleline(edited)
-                    .desired_width(135.0)
-                    .char_limit(2048),
-            )
-            .labelled_by(label.id);
-        if response.has_focus() {
+        let multiline = matches!(input, Input::Multiline);
+        let editor = if multiline {
+            TextEdit::multiline(edited)
+                .desired_rows(3)
+                .desired_width(230.0)
+        } else {
+            TextEdit::singleline(edited).desired_width(135.0)
+        };
+        let response = ui.add(editor.char_limit(2048)).labelled_by(label.id);
+        let submit = multiline
+            && response.has_focus()
+            && ui.input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::Enter));
+        if submit {
+            response.surrender_focus();
+        }
+        if response.has_focus() && !submit {
             *next_draft = Some((field, edited.clone()));
         } else if let Some(draft) = draft {
             if draft != *value {
@@ -303,6 +435,42 @@ pub(crate) fn field_input<K: Copy + PartialEq>(
         false
     })
     .inner
+}
+
+fn choice_input<'a>(
+    ui: &mut Ui,
+    label: Id,
+    selected: Option<(usize, &str)>,
+    choices: impl Iterator<Item = (usize, &'a str)>,
+    value: &mut String,
+) -> bool {
+    let mut chosen = None;
+    ComboBox::from_id_salt("choice")
+        .selected_text(selected.map_or_else(
+            || {
+                if value.parse::<usize>().is_err() {
+                    value.as_str()
+                } else {
+                    ""
+                }
+            },
+            |(_, name)| name,
+        ))
+        .show_ui(ui, |ui| {
+            for (i, choice) in choices {
+                let active = selected.is_some_and(|(index, _)| index == i);
+                if ui.selectable_label(active, choice).clicked() {
+                    chosen = Some(i);
+                }
+            }
+        })
+        .response
+        .labelled_by(label);
+    if let Some(chosen) = chosen {
+        *value = chosen.to_string();
+        return true;
+    }
+    false
 }
 
 pub(crate) fn open(app: &mut App, id: ObjectId) {

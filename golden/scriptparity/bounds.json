@@ -1,0 +1,98 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptparity-bounds-001",
+      "group": "scriptparity",
+      "script": [
+        "n = -2"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "ZoomIn(n, -2, 6, 4)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "origin",
+            "scale"
+          ],
+          "seen": {
+            "origin": [200.0, 400.0],
+            "scale": [100.0, 100.0]
+          }
+        },
+        { "action": "set_number", "label": "n", "value": -4.0 },
+        {
+          "action": "look",
+          "fields": [
+            "origin",
+            "scale"
+          ],
+          "seen": {
+            "origin": [320.0, 400.0],
+            "scale": [80.0, 100.0]
+          }
+        },
+        { "action": "run", "line": "ZoomIn(2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "fields": [
+            "origin",
+            "scale"
+          ],
+          "seen": {
+            "origin": [320.0, 400.0],
+            "scale": [80.0, 100.0]
+          }
+        },
+        { "action": "reload_ggb" },
+        { "action": "set_number", "label": "n", "value": -6.0 },
+        {
+          "action": "look",
+          "fields": [
+            "origin",
+            "scale"
+          ],
+          "seen": {
+            "origin": [400.0, 400.0],
+            "scale": [66.66666666666667, 100.0]
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -6.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -6.0 }
+        }
+      ]
+    }
+  ]
+}

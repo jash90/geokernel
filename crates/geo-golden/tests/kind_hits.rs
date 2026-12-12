@@ -15,21 +15,6 @@ use geo_kernel::{script, Construction};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// Cases whose recorded hits the kernel does not reproduce yet, with why.
-const OPEN: &[(&str, &str)] = &[
-    (
-        "kindhits-number-003",
-        "the recorded track of `Slider(0, 10, 1)` lies about 6 px right of and 8 px below \
-         the (30, 50) of `GeoNumeric.initScreenLocation` that the kernel uses",
-    ),
-    (
-        "kindhits-angle-001",
-        "the recorded track of `Slider(0°, 180°, 1°)` lies about 6 px right of and 8 px below \
-         the (30, 50) of `GeoNumeric.initScreenLocation` that the kernel uses, as the track \
-         of kindhits-number-003 does",
-    ),
-];
-
 /// Cases whose script the kernel refuses, with why; the other tests skip
 /// them.
 const UNBUILT: &[(&str, &str)] = &[(
@@ -181,9 +166,6 @@ fn the_kernel_hits_where_the_reference_hits() {
             continue;
         }
         let id = case["id"].as_str().unwrap();
-        if OPEN.iter().any(|(open, _)| *open == id) {
-            continue;
-        }
         let c = build(case);
         let label = case["target"].as_str().unwrap();
         let expected = recorded_pixels(case, step);
@@ -203,29 +185,6 @@ fn the_kernel_hits_where_the_reference_hits() {
         }
     }
     assert!(errors.is_empty(), "{}", errors.join("\n"));
-}
-
-#[test]
-fn open_cases_still_differ() {
-    // When an open case starts to agree, it leaves the list.
-    let recorded = recorded();
-    let size = recorded["size"].as_i64().unwrap();
-    let step = recorded["step"].as_i64().unwrap();
-    for (id, _) in OPEN {
-        let case = recorded["cases"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|case| case["id"] == *id)
-            .unwrap();
-        let c = build(case);
-        let expected = recorded_pixels(case, step);
-        let actual = kernel_pixels(&c, case["target"].as_str().unwrap(), size, step);
-        assert!(
-            !unmatched(&expected, &actual, step).is_empty(),
-            "{id} agrees now"
-        );
-    }
 }
 
 #[test]

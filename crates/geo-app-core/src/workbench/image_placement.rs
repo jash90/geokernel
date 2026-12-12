@@ -42,6 +42,25 @@ fn corner_index(field: Field) -> usize {
 }
 
 impl Workbench {
+    /// Moves an image's first anchor in the coordinate system of its placement.
+    pub(super) fn set_image_coords(&mut self, id: Id, x: f64, y: f64) -> Result<(), String> {
+        let c = &self.construction;
+        let image = c.image(id).ok_or("the image cannot be moved")?;
+        let mut placement = image.placement;
+        match &mut placement {
+            ImagePlacement::Screen(xy) => *xy = [f64::from(x as i32), f64::from(y as i32)],
+            ImagePlacement::World { corners, .. } => {
+                if let Some(ImageCorner::Point(point)) = corners[0] {
+                    self.move_point(point, x, y);
+                    return Ok(());
+                }
+                corners[0] = Some(ImageCorner::Coordinates([x, y]));
+            }
+        }
+        let line = self.image_placement_definition(id, placement);
+        self.define(&line)
+    }
+
     /// The value of a placement field of the image `id`.
     pub(super) fn image_property_value(&self, id: Id, field: Field) -> String {
         let c = &self.construction;
@@ -176,6 +195,13 @@ impl Workbench {
                 };
             }
         }
+        Ok(self.image_placement_definition(id, placement))
+    }
+
+    fn image_placement_definition(&self, id: Id, placement: ImagePlacement) -> String {
+        let c = &self.construction;
+        let image = c.image(id).expect("image placement");
+        let label = c.label(id);
         let labels = match placement {
             ImagePlacement::Screen(xy) => ImagePlacement::Screen(xy),
             ImagePlacement::World {
@@ -194,6 +220,6 @@ impl Workbench {
             },
         };
         let definition = geo_kernel::script::image::definition(&image.name, labels, image.style);
-        Ok(format!("{label} = {definition}"))
+        format!("{label} = {definition}")
     }
 }

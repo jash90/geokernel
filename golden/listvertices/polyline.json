@@ -1,0 +1,163 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listvertices-polyline-001",
+      "group": "listvertices",
+      "script": [
+        "n = 3",
+        "L = Take({(0, 0), (2, 0), (2, 2), (0, 2)}, 1, n)",
+        "p = PolyLine(L)",
+        "v = Vertex(p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "run", "line": "u = y(v_{4})", "reported": false, "message": null },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "set_number", "label": "n", "value": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [2.0, 2.0]
+            ],
+            "length": 4.0
+          },
+          "v_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "v_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v_{3}": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [2.0, 2.0],
+              [0.0, 2.0]
+            ],
+            "length": 6.0
+          },
+          "v_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "v_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v_{3}": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [2.0, 2.0],
+              [0.0, 2.0]
+            ],
+            "length": 6.0
+          },
+          "v_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "v_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v_{3}": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "v_{4}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [2.0, 2.0]
+            ],
+            "length": 4.0
+          },
+          "v_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "v_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v_{3}": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "v_{4}": { "type": "point", "defined": false },
+          "u": { "type": "number", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 0.0, "y": 2.0 }
+            ]
+          },
+          "p": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [2.0, 2.0],
+              [0.0, 2.0]
+            ],
+            "length": 6.0
+          },
+          "v_{1}": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "v_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "v_{3}": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "v_{4}": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "u": { "type": "number", "defined": true, "value": 2.0 }
+        }
+      ]
+    }
+  ]
+}

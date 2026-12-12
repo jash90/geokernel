@@ -302,7 +302,10 @@ impl Group for ConicDef {
             }
             ConicDef::Incircle(a, b, cc) => incircle(c, a, b, cc),
             ConicDef::Center(k) => {
-                let (cx, cy, _) = c.circle(k)?;
+                let (cx, cy) = c
+                    .circle(k)
+                    .map(|(x, y, _)| (x, y))
+                    .or_else(|| c.infinite_circle_center(c.conditional_source(k)?))?;
                 Some(Value::Point { x: cx, y: cy })
             }
             ConicDef::IntervalCenter(f) => Self::named_interval_midpoint(c, f),

@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomparity-distcurve-001",
+      "group": "geomparity",
+      "script": [
+        "P = (1, 3)",
+        "c = Curve(cos(t), sin(t), t, 0, 3)",
+        "d = Distance(P, c)",
+        "e = Distance(c, P)",
+        "E = ClosestPoint(c, P)",
+        "F = ClosestPoint(P, c)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": -2.0, "y": -1.0 },
+        { "action": "move", "label": "P", "x": 0.5, "y": 0.2 }
+      ],
+      "snapshots": [
+        {
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 3.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 2.1622776601683795 },
+          "e": { "type": "number", "defined": true, "value": 2.1622776601683795 },
+          "E": { "type": "point", "defined": true, "x": 0.31622775451642154, "y": 0.9486833018839859 },
+          "F": { "type": "point", "defined": true, "x": 0.31622775451642154, "y": 0.9486833018839859 }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": -1.0 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 1.5239038160805063 },
+          "e": { "type": "number", "defined": true, "value": 1.5239038160805063 },
+          "E": { "type": "point", "defined": true, "x": -0.9899917860753474, "y": 0.14112499248305946 },
+          "F": { "type": "point", "defined": true, "x": -0.9899917860753474, "y": 0.14112499248305946 }
+        },
+        {
+          "P": { "type": "point", "defined": true, "x": 0.5, "y": 0.2 },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 0.46148351928655024 },
+          "e": { "type": "number", "defined": true, "value": 0.46148351928655024 },
+          "E": { "type": "point", "defined": true, "x": 0.9284766790663963, "y": 0.37139070590126 },
+          "F": { "type": "point", "defined": true, "x": 0.9284766790663963, "y": 0.37139070590126 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "translatefunctionhead-piecewise-001", "group": "translatefunctionhead", "script": ["k = 1", "f(x) = If(0 < x < k, 2 + x, 1 < x < 2, -1)", "A = (4, 0)", "u = Vector((0, 0), A)", "g(x) = Translate(f, u)", "a = g(4.5)", "b = g(5.5)", "s = Text(g)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "k", "value": 2.0}, {"action": "move", "label": "A", "x": 3.0, "y": 2.0}, {"action": "set_number", "label": "k", "value": 1.0}]}
+  ]
+}

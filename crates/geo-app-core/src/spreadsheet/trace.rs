@@ -38,6 +38,9 @@ pub fn trace_mode(wb: &Workbench, id: Id) -> Option<TraceMode> {
     }
     match c.kind(id) {
         Kind::Point | Kind::Vector => Some(TraceMode::Both),
+        // `GeoText.isSpreadsheetTraceable`: a text made of strings and a
+        // number traces the number or a copy, any other one a copy
+        Kind::Text if text_number(wb, id).is_some() => Some(TraceMode::Both),
         Kind::Text => Some(TraceMode::Copy),
         Kind::List => Some(members(wb, id).map_or(TraceMode::Copy, |members| {
             let copies = members
@@ -52,6 +55,59 @@ pub fn trace_mode(wb: &Workbench, id: Id) -> Option<TraceMode> {
         _ if number(c, id).is_some() => Some(TraceMode::Values),
         _ => None,
     }
+}
+
+/// The terms of a sum at its top level: `"v " + n + "cm"`.
+fn sum_terms(source: &str) -> Vec<&str> {
+    let mut terms = Vec::new();
+    let (mut depth, mut quoted, mut start) = (0i32, false, 0);
+    for (at, ch) in source.char_indices() {
+        match ch {
+            '"' => quoted = !quoted,
+            '(' | '[' | '{' if !quoted => depth += 1,
+            ')' | ']' | '}' if !quoted => depth -= 1,
+            '+' if !quoted && depth == 0 => {
+                terms.push(source[start..at].trim());
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    terms.push(source[start..].trim());
+    terms
+}
+
+/// A dependent text of strings and numbers: the first number of it, which
+/// a value trace takes, and the heading with ` ... ` in its place
+/// (`AlgoDependentText.setSpreadsheetTraceableText`).
+pub(crate) fn text_number(wb: &Workbench, id: Id) -> Option<(String, String)> {
+    let c = wb.construction();
+    if c.def(id).is_free() {
+        return None;
+    }
+    let source = wb.definition(c.label(id))?;
+    let terms = sum_terms(source);
+    if terms.len() < 2 || !terms.iter().any(|term| term.starts_with('"')) {
+        return None;
+    }
+    let numeric = |term: &str| match c.id(term) {
+        Some(found) => number(c, found).is_some(),
+        // a number or a command of numbers: `x(A)`, `Length(s)`
+        None => !term.starts_with('"') && !term.is_empty(),
+    };
+    let at = terms.iter().position(|term| numeric(term))?;
+    let heading: Vec<String> = terms
+        .iter()
+        .enumerate()
+        .map(|(index, term)| {
+            if index == at {
+                "\" ... \"".to_owned()
+            } else {
+                (*term).to_owned()
+            }
+        })
+        .collect();
+    Some((terms[at].to_owned(), heading.join(" + ")))
 }
 
 /// The objects of `{A, n}`. Each of them has columns of its own.
@@ -126,6 +182,10 @@ pub(crate) fn headings(wb: &Workbench, id: Id, copy: bool, out: &mut Vec<String>
                 headings(wb, member, false, out);
             }
         }
+        Kind::Text => match text_number(wb, id) {
+            Some((_, heading)) => out.push(heading),
+            None => out.push(format!("Name({label})")),
+        },
         _ => out.push(format!("Name({label})")),
     }
 }

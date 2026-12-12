@@ -332,9 +332,9 @@ const SCENARIOS: &[Scenario] = &[
         // The typed angle is unnamed (`DialogManager.rotateObject`).
         expect: &[
             ("t1", Kind::Polygon, "Polygon((1,-1),(2,-2),(1,-2))"),
-            ("f", Kind::Segment, "Segment((1,-1),(2,-2),t1)"),
-            ("g", Kind::Segment, "Segment((2,-2),(1,-2),t1)"),
-            ("h", Kind::Segment, "Segment((1,-2),(1,-1),t1)"),
+            ("f", Kind::Segment, "Segment((1,-1), (2,-2), t1)"),
+            ("g", Kind::Segment, "Segment((2,-2), (1,-2), t1)"),
+            ("h", Kind::Segment, "Segment((1,-2), (1,-1), t1)"),
             ("A", Kind::Point, "(3, -3)"),
             ("t1'", Kind::Polygon, "Rotate(t1, -270°, A)"),
         ],
@@ -791,8 +791,8 @@ fn expect_diff(
                 c.kind(id)
             ));
         }
-        let actual = app.wb.definition(label);
-        if actual != Some(*def) {
+        let actual = app.wb.shown_definition(label);
+        if actual.as_deref() != Some(*def) {
             diff.push(format!("{name}: `{label}` is {actual:?}, expected `{def}`"));
         }
     }
@@ -840,6 +840,8 @@ struct GapsFile {
     gap: Vec<ToolGap>,
     #[serde(default)]
     missing: Vec<MissingTool>,
+    #[serde(default)]
+    forced: Vec<MissingTool>,
 }
 
 #[derive(serde::Deserialize)]
@@ -852,11 +854,9 @@ struct ToolGap {
 
 #[derive(serde::Deserialize)]
 struct MissingTool {
-    #[allow(dead_code)]
     method: String,
     #[allow(dead_code)]
     tool: String,
-    #[allow(dead_code)]
     reason: String,
 }
 
@@ -865,10 +865,13 @@ const GAPS_FILE: &str = include_str!("upstream-tool-gaps.toml");
 #[test]
 fn ported_controller_scenarios_hold() {
     let gaps: GapsFile = toml::from_str(GAPS_FILE).unwrap_or_else(|e| panic!("{e}"));
-    assert!(
-        !gaps.missing.is_empty(),
-        "the missing-tool audit list must name the tools that are absent"
-    );
+    for entry in &gaps.forced {
+        assert!(
+            entry.reason.starts_with("Forced: "),
+            "`{}` needs a `Forced:` reason",
+            entry.method
+        );
+    }
     let mut failures = Vec::new();
     for s in SCENARIOS {
         let listed = gaps.gap.iter().find(|g| g.id == s.name);
@@ -903,10 +906,36 @@ fn ported_controller_scenarios_hold() {
     }
     let passing = SCENARIOS.len() - gaps.gap.len();
     println!(
-        "upstream tool scenarios: {} ported, {passing} pass, {} gaps, {} upstream methods with no tool here",
+        "upstream tool scenarios: {} ported, {passing} pass, {} gaps, {} upstream methods with no tool here, {} of Notes tools",
         SCENARIOS.len(),
         gaps.gap.len(),
-        gaps.missing.len()
+        gaps.missing.len(),
+        gaps.forced.len()
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// `EuclidianControllerTest.penTool`: a drag of the pen makes `stroke1` in
+/// the pen colour (`EuclidianPen.getPenColor`, `NEUTRAL_900`).
+#[test]
+fn pen_tool_draws_a_stroke_in_the_pen_colour() {
+    let mut h = harness("");
+    h.state_mut().tool.set_tool(Tool::PenStroke);
+    let (from, to) = (px(0, 0), px(50, 50));
+    drag_button(
+        &mut h,
+        world(from.0, from.1),
+        world(to.0, to.1),
+        PointerButton::Primary,
+    );
+    let app = h.state();
+    let c = app.wb.construction();
+    let id = c.id("stroke1").expect("stroke1");
+    assert_eq!(c.kind(id), Kind::PenStroke);
+    assert_eq!(
+        app.wb
+            .property_value(id, geo_app_core::properties::Field::Color)
+            .to_uppercase(),
+        "#1C1C1F"
+    );
 }

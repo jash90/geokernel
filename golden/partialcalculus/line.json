@@ -1,0 +1,42 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "partialcalculus-line-001",
+      "group": "partialcalculus",
+      "script": [
+        "l: y = 2 (x + 1)",
+        "f(x) = l(x) + x^2",
+        "t = Text(f)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "l": { "type": "line", "defined": true, "a": -2.0, "b": 1.0, "c": -2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 50.0],
+              [-4.0, 10.0],
+              [-2.0, 2.0],
+              [-1.0, 1.0],
+              [-0.5, 1.25],
+              [0.0, 2.0],
+              [0.5, 3.25],
+              [1.0, 5.0],
+              [2.0, 10.0],
+              [4.0, 26.0],
+              [8.0, 82.0]
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "2 (x + 1) + x²" }
+        }
+      ]
+    }
+  ]
+}

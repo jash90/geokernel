@@ -1,0 +1,92 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptparity-filling-001",
+      "group": "scriptparity",
+      "script": [
+        "c = Circle((0, 0), 2)",
+        "n = ?"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetFilling(c, 0.5)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": 0.5 }
+        },
+        { "action": "run", "line": "SetFilling(c, 2)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": 0.5 }
+        },
+        { "action": "run", "line": "SetFilling(c, n)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": "NaN" }
+        },
+        { "action": "run", "line": "SetFilling(c, 0.25)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "alpha"
+          ],
+          "seen": { "alpha": 0.25 }
+        }
+      ],
+      "snapshots": [
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        },
+        {
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "n": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

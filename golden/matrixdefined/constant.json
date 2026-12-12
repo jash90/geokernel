@@ -1,0 +1,43 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "matrixdefined-constant-001",
+      "group": "matrixdefined",
+      "script": [
+        "M = {{0/0, 0/0}, {0/0, 0/0}}",
+        "n = IsDefined(M)",
+        "s = SVD(M)",
+        "P = {{0/0, 1}}",
+        "m = IsDefined(P)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "M": { "type": "list", "defined": false },
+          "n": { "type": "boolean", "defined": true, "value": false },
+          "s": { "type": "list", "defined": false },
+          "P": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": false },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "m": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

@@ -2,13 +2,14 @@
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/app/GeoGebraFrame.java (instances, createNewWindow, setVisible)
 //   source/desktop/desktop/src/main/java/org/geogebra/desktop/gui/GuiManagerD.java (exitAll)
+//   source/desktop/desktop/src/main/java/org/geogebra/desktop/main/GlobalKeyDispatcherD.java (handleCtrlShiftN)
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 //! The windows of the program. Every window has a document, a state and
 //! egui data of its own; they share the copied objects and the list of
-//! recent files. The first one is the root viewport of eframe, the others
-//! are deferred viewports, each drawn on its own.
+//! recent files. The first one uses eframe's root viewport, which can host
+//! the event loop invisibly after that document closes.
 
 use crate::app::{self, App};
 use eframe::egui::util::IdTypeMap;
@@ -43,7 +44,6 @@ struct Document {
 
 /// What the windows share.
 struct Shared {
-    /// The first one is in the root viewport.
     documents: Vec<Document>,
     opened: u64,
     clipboard: Option<Clipboard>,
@@ -52,11 +52,16 @@ struct Shared {
     metrics: Metrics,
     /// The file chooser every window asks with.
     choose_files: Option<ChooseFiles>,
+    root_can_hide: bool,
     /// The last window was closed.
     exiting: bool,
     /// The program was asked to quit (macOS: the Quit item of the
     /// application menu); served as Close All.
     quit: Arc<AtomicBool>,
+    /// The windows Close All has yet to close, in their order.
+    closing: Vec<ViewportId>,
+    /// The window of Close All whose question waits for its answer.
+    asked: Option<ViewportId>,
 }
 
 /// The windows, as eframe runs them.
@@ -64,7 +69,7 @@ struct Shared {
 pub(crate) struct Windows(Arc<Mutex<Shared>>);
 
 impl Windows {
-    pub fn new(app: App, metrics: Metrics) -> Windows {
+    pub fn new(app: App, metrics: Metrics, root_can_hide: bool) -> Windows {
         let choose_files = app.files.choose_files;
         Windows(Arc::new(Mutex::new(Shared {
             documents: vec![Document {
@@ -80,8 +85,11 @@ impl Windows {
             preferences: None,
             metrics,
             choose_files,
+            root_can_hide,
             exiting: false,
             quit: Arc::default(),
+            closing: Vec::new(),
+            asked: None,
         })))
     }
 
@@ -121,19 +129,30 @@ impl Windows {
         self.lock().open(Some(file), None);
     }
 
+    pub fn logic(&self, ctx: &egui::Context) {
+        let mut shared = self.lock();
+        if shared.quit.swap(false, Ordering::Relaxed) {
+            shared.close_all(ctx);
+        }
+    }
+
     /// Draws the root viewport and says which other ones there are.
     pub fn show(&self, ui: &mut egui::Ui) {
         self.draw(ViewportId::ROOT, ui);
-        let others: Vec<_> = self.lock().documents[1..]
-            .iter_mut()
-            .zip(1..)
-            .map(|(document, nth)| {
-                let builder = document
-                    .builder
-                    .get_or_insert_with(|| beside(ui.ctx(), nth));
-                (document.viewport, builder.clone())
-            })
-            .collect();
+        let others: Vec<_> = {
+            self.lock()
+                .documents
+                .iter_mut()
+                .filter(|document| document.viewport != ViewportId::ROOT)
+                .zip(1..)
+                .map(|(document, nth)| {
+                    let builder = document.builder.get_or_insert_with(|| {
+                        preferred_size(&document.app, beside(ui.ctx(), nth))
+                    });
+                    (document.viewport, builder.clone())
+                })
+                .collect()
+        };
         for (viewport, builder) in others {
             let windows = self.clone();
             ui.ctx()
@@ -167,9 +186,7 @@ impl Windows {
         ctx.data_mut(|shown| std::mem::swap(shown, data));
         shared.take_back(at);
         shared.serve(at, &ctx);
-        if viewport == ViewportId::ROOT && shared.quit.swap(false, Ordering::Relaxed) {
-            shared.close_all(&ctx);
-        }
+        shared.go_on_closing(&ctx);
         shared.update_titles(&ctx);
     }
 }
@@ -227,10 +244,10 @@ impl Shared {
             wb.set_preferences(store.load());
             wb.take_preferred_options();
         }
-        let table = file.is_some_and(geo_app_core::spreadsheet::is_table_file);
+        let page = file.is_some_and(geo_app_core::files::is_web_page);
         let result = match file {
-            Some(file) if !table => crate::cli::load_into(&mut wb, file),
-            _ => Ok(()),
+            Some(file) => crate::cli::load_into(&mut wb, file),
+            None => Ok(()),
         };
         let loaded = result.is_ok();
         let mut app = App::new(wb, result.err());
@@ -239,11 +256,11 @@ impl Shared {
         app.preferences.clone_from(&self.preferences);
         app.files.recent = std::mem::take(&mut self.recent);
         match file {
-            Some(file) if table => app.import_spreadsheet_file(file),
-            Some(file) if loaded => app.document_loaded(Some(file)),
+            Some(file) if loaded && !page => app.document_loaded(Some(file)),
             _ => {}
         }
         self.recent = std::mem::take(&mut app.files.recent);
+        let builder = builder.map(|builder| preferred_size(&app, builder));
         self.opened += 1;
         self.documents.push(Document {
             viewport: ViewportId::from_hash_of(("document", self.opened)),
@@ -260,73 +277,108 @@ impl Shared {
             path.is_some_and(|path| same_file(path, file))
         };
         if let Some(document) = self.documents.iter().find(has_file) {
-            ctx.send_viewport_cmd_to(document.viewport, ViewportCommand::Minimized(false));
-            ctx.send_viewport_cmd_to(document.viewport, ViewportCommand::Focus);
+            Self::focus(document.viewport, ctx);
         }
     }
 
-    /// Closes the window: the last one ends the program.
+    fn focus(viewport: ViewportId, ctx: &egui::Context) {
+        ctx.send_viewport_cmd_to(viewport, ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd_to(viewport, ViewportCommand::Focus);
+    }
+
+    /// Closes the window: the last one ends the program. The list of recent
+    /// files is written then (`GeoGebraPreferencesD.saveFileList`).
     fn close(&mut self, viewport: ViewportId, ctx: &egui::Context) {
         let Some(at) = self.documents.iter().position(|d| d.viewport == viewport) else {
             return;
         };
+        if let Some(store) = &self.preferences {
+            // The list is a convenience; a full disk must not be in the way.
+            let _ = self.recent.save(store);
+        }
         if self.documents.len() == 1 {
             self.exiting = true;
             ctx.send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::Close);
             return;
         }
         self.documents.remove(at);
-        if at == 0 {
-            self.move_to_root(ctx);
+        if viewport == ViewportId::ROOT {
+            if self.root_can_hide {
+                ctx.send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::Visible(false));
+            } else {
+                self.move_to_root(ctx);
+            }
         }
         ctx.request_repaint_of(ViewportId::ROOT);
     }
 
-    /// eframe ends with its root viewport, so the next window takes its
-    /// place when the one there is closed.
+    /// Winit cannot hide a Wayland window, so keep using the root surface.
     fn move_to_root(&mut self, ctx: &egui::Context) {
         let document = &mut self.documents[0];
-        let left = std::mem::replace(&mut document.viewport, ViewportId::ROOT);
-        let (place, size) = ctx.input(|i| {
-            let info = i.raw.viewports.get(&left);
-            let info = info.cloned().unwrap_or_default();
-            (
-                info.outer_rect.map(|rect| rect.min),
-                info.inner_rect.map(|rect| rect.size()),
-            )
-        });
+        let old = std::mem::replace(&mut document.viewport, ViewportId::ROOT);
+        let size = ctx.input(|i| i.raw.viewports.get(&old)?.inner_rect.map(|r| r.size()));
+        for viewport in self.closing.iter_mut().chain(self.asked.as_mut()) {
+            if *viewport == old {
+                *viewport = ViewportId::ROOT;
+            }
+        }
         let send = |command| ctx.send_viewport_cmd_to(ViewportId::ROOT, command);
         if let Some(size) = size {
             send(ViewportCommand::InnerSize(size));
         }
-        if let Some(place) = place {
-            send(ViewportCommand::OuterPosition(place));
-        }
         send(ViewportCommand::Minimized(false));
         send(ViewportCommand::Focus);
-        // The root shows the title of the closed window.
         document.title.clear();
     }
 
-    /// Closes the windows without unsaved changes; the others ask.
+    /// Closes every window, one after another (`GuiManagerD.exitAll`): a
+    /// window with unsaved changes asks, and the next one waits for the
+    /// answer. Cancel keeps that window. While one runs, another does not
+    /// start.
     fn close_all(&mut self, ctx: &egui::Context) {
-        let mut closed = Vec::new();
-        for document in &mut self.documents {
-            let files = &document.app.files;
-            if files.asking() || document.app.save_path.is_some() {
+        if self.closing.is_empty() && self.asked.is_none() {
+            self.closing = self.documents.iter().map(|d| d.viewport).collect();
+        }
+        self.go_on_closing(ctx);
+    }
+
+    /// The next steps of Close All, until a question waits.
+    fn go_on_closing(&mut self, ctx: &egui::Context) {
+        loop {
+            if let Some(asked) = self.asked {
+                let waits = |d: &Document| {
+                    let app = &d.app;
+                    app.files.asking()
+                        || app.save_path.is_some()
+                        || app.files.due.is_some()
+                        || !app.files.requests.is_empty()
+                };
+                match self.documents.iter().find(|d| d.viewport == asked) {
+                    Some(document) if !self.exiting && waits(document) => return,
+                    _ => self.asked = None,
+                }
+            }
+            if self.closing.is_empty() || self.exiting {
+                self.closing.clear();
+                return;
+            }
+            let viewport = self.closing.remove(0);
+            let Some(document) = self.documents.iter_mut().find(|d| d.viewport == viewport) else {
+                continue;
+            };
+            if document.app.files.asking() || document.app.save_path.is_some() {
+                self.asked = Some(viewport);
                 continue;
             }
             document.app.ask_to_save(Next::Close);
             if document.app.files.due.take().is_some() {
-                closed.push(document.viewport);
+                self.close(viewport, ctx);
             } else {
-                ctx.send_viewport_cmd_to(document.viewport, ViewportCommand::Minimized(false));
-                ctx.request_repaint_of(document.viewport);
+                self.asked = Some(viewport);
+                ctx.send_viewport_cmd_to(viewport, ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd_to(viewport, ViewportCommand::Focus);
+                ctx.request_repaint_of(viewport);
             }
-        }
-        // The last ones first: a window that moves to the root is not there.
-        for viewport in closed.into_iter().rev() {
-            self.close(viewport, ctx);
         }
     }
 
@@ -341,6 +393,18 @@ impl Shared {
                 ctx.send_viewport_cmd_to(document.viewport, ViewportCommand::Title(title));
             }
         }
+    }
+}
+
+fn preferred_size(app: &App, builder: ViewportBuilder) -> ViewportBuilder {
+    let size = app.wb.document_window_size().or_else(|| {
+        app.preferences
+            .as_ref()
+            .and_then(|store| geo_app_core::preferences::window_size(&store.load()))
+    });
+    match size {
+        Some(size) => builder.with_inner_size(Vec2::from(size)),
+        None => builder,
     }
 }
 

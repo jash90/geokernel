@@ -7,6 +7,7 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 mod svd;
+pub use svd::decompose as singular_value_decomposition;
 
 use crate::expr::{
     eval::{function_entry, number_of, slot_val, Ctx, Env, Local, Val, MAX_ELEMENTS},
@@ -146,7 +147,11 @@ impl<const M: bool> Ctx<'_, M> {
         let mut constants = Vec::with_capacity(root as usize + 1);
         for node in &entry.nodes[..=root as usize] {
             let constant = match *node {
-                Node::Num(_) | Node::MinusOne | Node::Degree | Node::Bool(_) => true,
+                Node::Num(_)
+                | Node::MinusOne
+                | Node::Degree
+                | Node::AngleLiteral(_)
+                | Node::Bool(_) => true,
                 Node::Bin(op, a, b) if !op.is_command() => {
                     constants[a as usize] && constants[b as usize]
                 }
@@ -287,23 +292,7 @@ pub(super) fn svd<const M: bool>(ctx: &Ctx<'_, M>, l: u32) -> Option<(u32, u32)>
     if cols == 0 {
         return stick();
     }
-    // `AlgebraProcessor.processList`: an independent list literal whose
-    // rows hold only undefined elements (`GeoList.isUndefinedMatrix`) is
-    // undefined itself, so `SVD({{0/0}})` meets an undefined input.
-    let undefined_row = |i: u32| {
-        lists
-            .read(ctx.c, start + i)
-            .run()
-            .is_some_and(|(input, length)| {
-                length > 0
-                    && (0..length).all(|j| {
-                        let slot = lists.read(ctx.c, input + j);
-                        let (kind, defined) = (slot.kind, slot.value.is_defined());
-                        kind != Kind::List && number_of(slot).map_or(!defined, f64::is_nan)
-                    })
-            })
-    };
-    if ctx.is_constant(l) && (0..rows).all(undefined_row) {
+    if ctx.constant_undefined_matrix(l, start, rows) {
         return stick();
     }
     for i in 0..rows {
@@ -376,12 +365,22 @@ fn parse_iteration(p: &mut Parser<'_>, collect: bool) -> Result<Node, String> {
     let first = *first;
     let initial_start = rest.last().copied().unwrap_or(first) + 1;
     p.pos = initial_start;
+    let initial_node_start = p.nodes.len();
     let initial = p.expression()?;
     p.expect(&Tok::Comma, ",")?;
     let count = p.expression()?;
     p.expect(&Tok::RParen, ")")?;
     let end = p.pos;
     let initial_type = p.checked_type(initial)?;
+    let kind = if !collect
+        && !rest.is_empty()
+        && matches!(initial_type, Ty::List(Elem::Object | Elem::Function))
+    {
+        p.first_list_kind(initial_node_start, initial)?
+            .filter(|&kind| super::super::list::is_element_object(kind))
+    } else {
+        None
+    };
     let previous_var = p.uses_var;
     let previous_equation = p.equation;
     let local_start = p.locals.len();
@@ -436,6 +435,7 @@ fn parse_iteration(p: &mut Parser<'_>, collect: bool) -> Result<Node, String> {
         formula: formula?,
         initial,
         count,
+        kind,
     })
 }
 
@@ -454,6 +454,13 @@ pub(in crate::expr) fn iteration_type(
             formula @ (Ty::Num(_) | Ty::Vec | Ty::Bool),
             Ty::List(elem),
         ) if elem == elem_of(formula) || elem == Elem::Empty => ty_of(elem_of(formula))?,
+        // lists and texts as local values (`AlgoIterationList` takes any class)
+        (IterationMode::Local { .. }, Ty::List(inner), Ty::List(Elem::List | Elem::Empty)) => {
+            Ty::List(inner)
+        }
+        (IterationMode::Local { .. }, Ty::Text, Ty::List(Elem::Text | Elem::Empty)) => Ty::Text,
+        (IterationMode::Local { .. }, Ty::Object, Ty::List(Elem::Object)) => Ty::Object,
+        (IterationMode::Local { .. }, Ty::Function, Ty::List(Elem::Function)) => Ty::Function,
         _ => return Err("invalid iteration formula or starting values".into()),
     };
     if !matches!(count, Ty::Num(_)) {
@@ -549,13 +556,28 @@ impl<const M: bool> Ctx<'_, M> {
         output: Option<u32>,
     ) -> Option<Val> {
         let lists = self.lists?;
+        // the elements are copies of the seeds (`AlgoIterationList`), so
+        // vector seeds make vectors
+        let coords = match mode {
+            IterationMode::Local { .. } => {
+                self.list(initial)
+                    .filter(|&(_, len)| len > 0)
+                    .map_or(Kind::Point, |(start, _)| {
+                        match lists.read(self.c, start).kind {
+                            Kind::Vector => Kind::Vector,
+                            _ => Kind::Point,
+                        }
+                    })
+            }
+            _ => Kind::Point,
+        };
         let write = |i, val| {
             if let Some(start) = output {
                 lists.set(
                     start + i,
                     match val {
                         Val::N(x) => Slot::number(x),
-                        Val::V(x, y) => Slot::coords(Kind::Point, x, y),
+                        Val::V(x, y) => Slot::coords(coords, x, y),
                         Val::C(x, y) => Slot::complex(x, y),
                         Val::B(x, true) => Slot::boolean(x),
                         Val::B(_, false) => Slot::undefined(Kind::Boolean),
@@ -564,6 +586,14 @@ impl<const M: bool> Ctx<'_, M> {
             }
         };
         if let IterationMode::Local { first, count } = mode {
+            if matches!(
+                self.e.tys[formula as usize],
+                Ty::List(_) | Ty::Text | Ty::Object | Ty::Function
+            ) {
+                return self
+                    .iterate_slots(first, count, formula, initial, steps, output)
+                    .map(|_| Val::N(f64::NAN));
+            }
             let (start, len) = self.list(initial)?;
             if len < count || !lists.charge(u64::from(len.min(steps + 1))) {
                 return None;
@@ -626,6 +656,131 @@ impl<const M: bool> Ctx<'_, M> {
     }
 }
 
+impl<const M: bool> Ctx<'_, M> {
+    /// An iteration whose local values need a typed slot: each step binds
+    /// the variables to the elements themselves, as a `Zip` does, and the
+    /// formula gives the next element. The last element, or `None` when
+    /// the iteration is undefined; with `output` every element is written
+    /// from there.
+    fn iterate_slots(
+        &self,
+        first: u32,
+        count: u32,
+        formula: u32,
+        initial: u32,
+        steps: u32,
+        output: Option<u32>,
+    ) -> Option<Slot> {
+        let lists = self.lists?;
+        let (start, len) = self.list(initial)?;
+        if len < count || !lists.charge(u64::from(len.min(steps + 1))) {
+            return None;
+        }
+        let write = |i: u32, slot: &Slot| {
+            if let Some(out) = output {
+                lists.set(out + i, slot.clone());
+            }
+        };
+        for i in 0..len.min(steps + 1) {
+            write(i, &lists.read(self.c, start + i));
+        }
+        if steps < len {
+            return Some(lists.read(self.c, start + steps));
+        }
+        let mut history: Vec<Slot> = (len - count..len)
+            .map(|i| lists.read(self.c, start + i))
+            .collect();
+        let mut value = history.last()?.clone();
+        for i in len..=steps {
+            if !lists.charge(u64::from(count)) {
+                return None;
+            }
+            value = local_slots(self, formula, first, &history);
+            if !lists.charge(value.copy_cost()) {
+                return None;
+            }
+            history.rotate_left(1);
+            *history.last_mut()? = value.clone();
+            write(i, &value);
+        }
+        Some(value)
+    }
+
+    pub(crate) fn iteration_object(
+        &self,
+        mode: IterationMode,
+        formula: u32,
+        initial: u32,
+        count: u32,
+    ) -> Option<Slot> {
+        let IterationMode::Local { first, count: vars } = mode else {
+            return None;
+        };
+        let steps = self.iteration_count(count)?;
+        self.iterate_slots(first, vars, formula, initial, steps, None)
+    }
+
+    /// The list of `Iteration` of list values (see [`Self::iterate_slots`]).
+    pub(crate) fn iteration_last_list(
+        &self,
+        mode: IterationMode,
+        formula: u32,
+        initial: u32,
+        count: u32,
+    ) -> Option<(u32, u32)> {
+        let IterationMode::Local { first, count: vars } = mode else {
+            return None;
+        };
+        let steps = self.iteration_count(count)?;
+        self.iterate_slots(first, vars, formula, initial, steps, None)?
+            .run()
+    }
+
+    /// The text of `Iteration` of text values (see [`Self::iterate_slots`]).
+    pub(crate) fn iteration_last_text(
+        &self,
+        mode: IterationMode,
+        formula: u32,
+        initial: u32,
+        count: u32,
+    ) -> Option<String> {
+        let IterationMode::Local { first, count: vars } = mode else {
+            return None;
+        };
+        let steps = self.iteration_count(count)?;
+        self.iterate_slots(first, vars, formula, initial, steps, None)?
+            .text_value()
+            .map(str::to_owned)
+    }
+}
+
+/// The formula with the local variables bound to `values`, as an element.
+fn local_slots<const M: bool>(ctx: &Ctx<'_, M>, node: u32, depth: u32, values: &[Slot]) -> Slot {
+    if let Some((slot, rest)) = values.split_first() {
+        let local = Local {
+            depth,
+            value: slot_val(slot),
+            run: slot.run(),
+            vector: slot.kind == Kind::Vector,
+            text: slot.text_value(),
+            object: Some(slot),
+            up: ctx.locals,
+            position: 0,
+        };
+        local_slots(
+            &Ctx {
+                locals: Some(&local),
+                ..*ctx
+            },
+            node,
+            depth + 1,
+            rest,
+        )
+    } else {
+        ctx.element(node)
+    }
+}
+
 fn local_formula<const M: bool>(ctx: &Ctx<'_, M>, node: u32, depth: u32, values: &[Val]) -> Val {
     if let Some((&value, rest)) = values.split_first() {
         let local = Local {
@@ -634,7 +789,9 @@ fn local_formula<const M: bool>(ctx: &Ctx<'_, M>, node: u32, depth: u32, values:
             run: None,
             vector: false,
             text: None,
+            object: None,
             up: ctx.locals,
+            position: 0,
         };
         local_formula(
             &Ctx {
@@ -653,6 +810,39 @@ fn local_formula<const M: bool>(ctx: &Ctx<'_, M>, node: u32, depth: u32, values:
 #[cfg(test)]
 mod tests {
     use crate::{script, Value};
+
+    #[test]
+    fn iteration_copies_a_polygon_into_a_live_output() {
+        let mut c = script::load(concat!(
+            "A = (0, 0)\nB = (2, 0)\nC = (0, 2)\nq = Polygon(A, B, C)\n",
+            "r = Iteration(Dilate(p, 2, A), p, {q}, 2)",
+        ))
+        .unwrap();
+        let r = c.id("r").unwrap();
+        assert_eq!(c.value(r), Value::Polygon { area: 32.0 });
+        c.move_point(c.id("B").unwrap(), 3.0, 1.0).unwrap();
+        assert_eq!(c.value(r), Value::Polygon { area: 48.0 });
+    }
+
+    #[test]
+    fn iterations_carry_lists_texts_and_circles() {
+        let c = script::load(
+            "L = Iteration(Append(a, 1), a, {{1}}, 2)\nT = IterationList(a + \"x\", a, {\"b\"}, 2)\nU = Iteration(b + a, a, b, {\"p\", \"q\"}, 3)\nk = Circle((1, 1), 1)\nC = Iteration(Dilate(a, 2, (1, 1)), a, {k}, 3)",
+        )
+        .unwrap();
+        let value = |label| c.value(c.id(label).unwrap());
+        assert_eq!(value("L"), Value::List { len: 3 });
+        assert_eq!(value("T"), Value::List { len: 3 });
+        assert_eq!(c.text(c.id("U").unwrap()), Some("qpq"));
+        assert_eq!(
+            value("C"),
+            Value::Circle {
+                cx: 1.0,
+                cy: 1.0,
+                r: 8.0
+            }
+        );
+    }
 
     #[test]
     fn oversized_iteration_is_undefined_before_allocating_output() {

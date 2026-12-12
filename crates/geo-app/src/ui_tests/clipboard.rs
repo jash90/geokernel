@@ -53,17 +53,16 @@ fn the_clipboard_events_of_the_platform_copy_cut_and_paste() {
     select(&mut h, &["s_{1}"]);
     send(&mut h, Event::Cut);
     assert_eq!(labels(&h)[4..], ["C_{1}"]);
-    for _ in 0..2 {
-        assert!(h.state_mut().undo());
-    }
+    // the paste stored no checkpoint: the cut is undone with it
+    assert!(h.state_mut().undo());
     assert_eq!(labels(&h).len(), 4);
     assert!(!h.state().wb.can_undo());
 }
 
-/// A platform whose clipboard is empty sends no paste event, so a copy
-/// leaves a text there.
+/// A copy of objects stays inside the program (`CopyPasteD.copyToXML`):
+/// the system clipboard keeps what it had.
 #[test]
-fn a_copy_puts_the_definitions_on_the_clipboard_of_the_platform() {
+fn a_copy_leaves_the_clipboard_of_the_platform_alone() {
     let mut h = harness(SCRIPT);
     select(&mut h, &["s"]);
     h.input_mut().events.push(Event::Copy);
@@ -73,14 +72,36 @@ fn a_copy_puts_the_definitions_on_the_clipboard_of_the_platform() {
         .platform_output
         .commands
         .iter()
+        .any(|command| matches!(command, egui::OutputCommand::CopyText(_)));
+    assert!(!copied);
+    assert!(h.state().clipboard.is_some());
+}
+
+/// Ctrl+Shift+B (`App.copyBase64ToClipboard`): the saved file as Base64.
+#[test]
+fn ctrl_shift_b_puts_the_file_as_base64_on_the_clipboard() {
+    let mut h = harness(SCRIPT);
+    h.input_mut().events.push(Event::Key {
+        key: Key::B,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND | Modifiers::SHIFT,
+    });
+    h.step();
+    let copied = h
+        .output()
+        .platform_output
+        .commands
+        .iter()
         .find_map(|command| match command {
             egui::OutputCommand::CopyText(text) => Some(text.clone()),
             _ => None,
-        });
-    assert_eq!(
-        copied.as_deref(),
-        Some("s = Segment(A, B)\nA = (1, 1)\nB = (3, 1)\n")
-    );
+        })
+        .expect("a text was copied");
+    let bytes = crate::app::file_bytes(h.state()).unwrap();
+    assert_eq!(copied, geo_kernel::base64::encode(&bytes));
+    assert!(copied.starts_with("UEsDB"), "a zip file");
 }
 
 #[test]
@@ -143,7 +164,9 @@ fn the_arrow_keys_move_the_view_when_nothing_is_selected() {
 }
 
 #[test]
-fn tab_walks_the_objects_and_then_the_buttons() {
+fn tab_walks_the_objects_and_starts_again_past_the_last() {
+    // `handleTabDesktop` consumes Tab in the views: past the last object
+    // nothing is selected, and the next Tab selects the first one again.
     let mut h = harness(SCRIPT);
     for label in ["A", "B", "s", "C"] {
         press(&mut h, Modifiers::NONE, Key::Tab);
@@ -152,7 +175,9 @@ fn tab_walks_the_objects_and_then_the_buttons() {
     }
     press(&mut h, Modifiers::NONE, Key::Tab);
     assert!(!h.state().has_selection());
-    assert!(h.ctx.memory(|m| m.focused()).is_some());
+    assert!(h.ctx.memory(|m| m.focused()).is_none());
+    press(&mut h, Modifiers::NONE, Key::Tab);
+    assert_eq!(h.state().selected_labels(), ["A"]);
 }
 
 #[test]
@@ -208,4 +233,43 @@ fn the_whole_selection_is_highlighted() {
     h.run();
     let three = shapes(&h);
     assert!(none < one && one < three, "{none} {one} {three}");
+}
+
+/// Ctrl+Shift+C and Edit, Graphics View to Clipboard
+/// (`AppD.copyGraphicsViewToClipboard`): the view at twice its size, less
+/// for a big view, without the selection.
+#[test]
+fn ctrl_shift_c_copies_the_view_as_a_picture() {
+    let mut h = harness(SCRIPT);
+    select(&mut h, &["s"]);
+    h.input_mut().events.push(Event::Key {
+        key: Key::C,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND | Modifiers::SHIFT,
+    });
+    let mut size = None;
+    for _ in 0..2 {
+        h.step();
+        size = size.or_else(|| {
+            h.output()
+                .platform_output
+                .commands
+                .iter()
+                .find_map(|command| match command {
+                    egui::OutputCommand::CopyImage(image) => Some(image.size),
+                    _ => None,
+                })
+        });
+    }
+    let [w, h_px] = size.expect("a picture was copied");
+    let (rect, _) = h.state().view.unwrap();
+    let area = f64::from(rect.width()) * f64::from(rect.height());
+    let scale = crate::picture_export::clipboard_scale(area);
+    assert!(scale < 2.0, "a big view is copied smaller");
+    assert_eq!(w, (f64::from(rect.width()) * scale).floor() as usize);
+    assert_eq!(h_px, (f64::from(rect.height()) * scale).floor() as usize);
+    assert!(h.state().selected_ids().is_empty());
+    assert!(!h.state().wb.can_undo());
 }

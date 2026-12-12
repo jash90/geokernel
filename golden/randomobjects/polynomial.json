@@ -1,0 +1,208 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "randomobjects-polynomial-001",
+      "group": "randomobjects",
+      "script": [
+        "n = 2",
+        "f = RandomPolynomial(n, 3, 3)",
+        "g = RandomPolynomial(n, -1, -1)",
+        "h = RandomPolynomial(2, 0, 0)",
+        "k = RandomPolynomial(1, 0.2, 0.8)",
+        "m = RandomPolynomial(-1, 1, 2)",
+        "p = RandomPolynomial(n, 2.5, 3.5)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 3.0 },
+        { "action": "set_number", "label": "n", "value": 0.0 },
+        { "action": "set_number", "label": "n", "value": -1.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 171.0],
+              [-4.0, 39.0],
+              [-2.0, 9.0],
+              [-1.0, 3.0],
+              [-0.5, 2.25],
+              [0.0, 3.0],
+              [0.5, 5.25],
+              [1.0, 9.0],
+              [2.0, 21.0],
+              [4.0, 63.0],
+              [8.0, 219.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -57.0],
+              [-4.0, -13.0],
+              [-2.0, -3.0],
+              [-1.0, -1.0],
+              [-0.5, -0.75],
+              [0.0, -1.0],
+              [0.5, -1.75],
+              [1.0, -3.0],
+              [2.0, -7.0],
+              [4.0, -21.0],
+              [8.0, -73.0]
+            ]
+          },
+          "h": { "type": "function", "defined": false },
+          "k": { "type": "function", "defined": false },
+          "m": { "type": "function", "defined": false },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 171.0],
+              [-4.0, 39.0],
+              [-2.0, 9.0],
+              [-1.0, 3.0],
+              [-0.5, 2.25],
+              [0.0, 3.0],
+              [0.5, 5.25],
+              [1.0, 9.0],
+              [2.0, 21.0],
+              [4.0, 63.0],
+              [8.0, 219.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1365.0],
+              [-4.0, -153.0],
+              [-2.0, -15.0],
+              [-1.0, 0.0],
+              [-0.5, 1.875],
+              [0.0, 3.0],
+              [0.5, 5.625],
+              [1.0, 12.0],
+              [2.0, 45.0],
+              [4.0, 255.0],
+              [8.0, 1755.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 455.0],
+              [-4.0, 51.0],
+              [-2.0, 5.0],
+              [-1.0, 0.0],
+              [-0.5, -0.625],
+              [0.0, -1.0],
+              [0.5, -1.875],
+              [1.0, -4.0],
+              [2.0, -15.0],
+              [4.0, -85.0],
+              [8.0, -585.0]
+            ]
+          },
+          "h": { "type": "function", "defined": false },
+          "k": { "type": "function", "defined": false },
+          "m": { "type": "function", "defined": false },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1365.0],
+              [-4.0, -153.0],
+              [-2.0, -15.0],
+              [-1.0, 0.0],
+              [-0.5, 1.875],
+              [0.0, 3.0],
+              [0.5, 5.625],
+              [1.0, 12.0],
+              [2.0, 45.0],
+              [4.0, 255.0],
+              [8.0, 1755.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 3.0],
+              [-2.0, 3.0],
+              [-1.0, 3.0],
+              [-0.5, 3.0],
+              [0.0, 3.0],
+              [0.5, 3.0],
+              [1.0, 3.0],
+              [2.0, 3.0],
+              [4.0, 3.0],
+              [8.0, 3.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -1.0],
+              [-4.0, -1.0],
+              [-2.0, -1.0],
+              [-1.0, -1.0],
+              [-0.5, -1.0],
+              [0.0, -1.0],
+              [0.5, -1.0],
+              [1.0, -1.0],
+              [2.0, -1.0],
+              [4.0, -1.0],
+              [8.0, -1.0]
+            ]
+          },
+          "h": { "type": "function", "defined": false },
+          "k": { "type": "function", "defined": false },
+          "m": { "type": "function", "defined": false },
+          "p": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 3.0],
+              [-4.0, 3.0],
+              [-2.0, 3.0],
+              [-1.0, 3.0],
+              [-0.5, 3.0],
+              [0.0, 3.0],
+              [0.5, 3.0],
+              [1.0, 3.0],
+              [2.0, 3.0],
+              [4.0, 3.0],
+              [8.0, 3.0]
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -1.0 },
+          "f": { "type": "function", "defined": false },
+          "g": { "type": "function", "defined": false },
+          "h": { "type": "function", "defined": false },
+          "k": { "type": "function", "defined": false },
+          "m": { "type": "function", "defined": false },
+          "p": { "type": "function", "defined": false }
+        }
+      ]
+    }
+  ]
+}

@@ -6,13 +6,21 @@ use std::fmt::Write;
 
 pub(super) fn image_source(out: &mut String, id: usize, asset: &RasterAsset) {
     let [width, height] = asset.size();
-    let bytes = asset.bytes();
-    let format = if bytes.starts_with(b"GIF") {
-        "gif"
-    } else if bytes.starts_with(b"\x89PNG") {
-        "png"
-    } else {
-        "jpeg"
+    // a picture drawn from an SVG document is an image of its own: it
+    // cannot run scripts or load other files there
+    let png;
+    let (format, bytes) = match asset.extension() {
+        "svg" => ("svg+xml", asset.bytes()),
+        "gif" => ("gif", asset.bytes()),
+        "png" => ("png", asset.bytes()),
+        "jpg" => ("jpeg", asset.bytes()),
+        _ => {
+            let Some(encoded) = asset.rgba_png() else {
+                return;
+            };
+            png = encoded;
+            ("png", png.as_slice())
+        }
     };
     let _ = write!(
         out,
@@ -159,7 +167,7 @@ pub(super) fn chart(
                 ChartMark::Point { at, open } => {
                     let (x, y) = screen(at);
                     let fill = if open { "none" } else { "#2e7d32" };
-                    let r = if chart.dot_stack.is_some() { 5 } else { 4 };
+                    let r = chart.dot_stack.as_ref().map_or(4.0, |stack| stack.radius());
                     if x.is_finite() && y.is_finite() {
                         let _ = writeln!(
                             out,

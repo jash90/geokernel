@@ -4,12 +4,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use super::{ToolUse, Workbench};
-use crate::properties::Field;
 use crate::scriptlog::rename::moved;
 use crate::spreadsheet::Shift;
-use geo_kernel::kernel::{Id, Kind};
+use geo_kernel::kernel::Id;
 use geo_kernel::script::saved::Property;
-use geo_kernel::spreadsheet::{edit_line, Address};
+use geo_kernel::spreadsheet::{edit_line, is_fill_line, Address};
 
 /// Cells to delete, then lines to run.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -40,11 +39,73 @@ impl From<String> for SheetLine {
 }
 
 impl Workbench {
-    /// Whether the object is fixed, so a block edit leaves it alone. The
-    /// reference fixes every new function (`ConstructionDefaults`).
+    /// Grows the spreadsheet view to its cells (`SpreadsheetViewD.update`).
+    pub(super) fn grow_spreadsheet_to_cells(&mut self) {
+        let Some(view) = &mut self.file_spreadsheet_view else {
+            return;
+        };
+        if let Some((row, column)) = self
+            .construction
+            .spreadsheet_cells()
+            .map(|(address, _)| (address.row, address.column))
+            .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
+        {
+            view.grow_to(geo_kernel::spreadsheet::Address { column, row });
+        }
+    }
+
+    /// Shows the spreadsheet grid up to the cell, growing the sheet as the
+    /// table of the reference grows with its selection.
+    pub(crate) fn grow_spreadsheet_to(&mut self, address: geo_kernel::spreadsheet::Address) {
+        if let Some(view) = &mut self.file_spreadsheet_view {
+            view.grow_to(address);
+        }
+    }
+
+    /// Sets the width of one column of the spreadsheet view.
+    pub fn set_spreadsheet_column_width(&mut self, column: u16, width: u16) {
+        self.file_spreadsheet_view
+            .get_or_insert_with(Default::default)
+            .set_cell_size(true, column, width);
+        self.mark_unsaved();
+    }
+
+    /// Sets the height of one row of the spreadsheet view.
+    pub fn set_spreadsheet_row_height(&mut self, row: u16, height: u16) {
+        self.file_spreadsheet_view
+            .get_or_insert_with(Default::default)
+            .set_cell_size(false, row, height);
+        self.mark_unsaved();
+    }
+
+    /// The format the spreadsheet draws in a cell.
+    pub fn spreadsheet_cell_format(
+        &self,
+        address: geo_kernel::spreadsheet::Address,
+    ) -> geo_import::CellFormat {
+        self.file_spreadsheet_view
+            .as_ref()
+            .map_or_else(Default::default, |view| view.cell_format(address))
+    }
+
+    /// Sets or clears one format of a block of cells (`CellFormat.setFormat`).
+    pub fn set_spreadsheet_cell_format(
+        &mut self,
+        first: geo_kernel::spreadsheet::Address,
+        last: geo_kernel::spreadsheet::Address,
+        token: &str,
+        value: Option<&str>,
+    ) {
+        self.file_spreadsheet_view
+            .get_or_insert_with(Default::default)
+            .set_cell_format(first, last, token, value);
+        self.mark_unsaved();
+        self.version += 1;
+    }
+
+    /// Whether a block edit leaves the object alone.
     pub fn is_fixed(&self, id: Id) -> bool {
-        self.construction.kind(id) == Kind::Function
-            || self.property_value(id, Field::Fixed) == "true"
+        self.fixed(id)
     }
 
     /// Applies the change as one undo step. The objects that depend on a
@@ -53,7 +114,11 @@ impl Workbench {
         if change.clear.is_empty() && change.lines.is_empty() {
             return Ok(());
         }
-        self.outside_tool_use(|w| w.change_sheet_in_use(change))
+        let result = self.outside_tool_use(|w| w.change_sheet_in_use(change));
+        if result.is_ok() {
+            self.grow_spreadsheet_to_cells();
+        }
+        result
     }
 
     fn change_sheet_in_use(&mut self, change: &SheetChange) -> Result<(), String> {
@@ -95,27 +160,61 @@ impl Workbench {
         }
     }
 
+    /// A cell that others read takes a definition of another kind: the
+    /// construction is built again with it in its place
+    /// (`Construction.replace`), and the readers follow.
+    fn replace_in_sheet_use(&mut self, line: &str, error: String) -> Result<(), String> {
+        let label = geo_kernel::script::assignment_target(&self.construction, line)
+            .map(|id| self.construction.label(id).to_owned())
+            .ok_or_else(|| error.clone())?;
+        let next = self
+            .log
+            .replaced(&label, line)
+            .ok_or_else(|| error.clone())?;
+        self.restore_state(next, false, None)?;
+        self.construction.forget_blank_cells();
+        if let Some(tool_use) = &mut self.tool_use {
+            tool_use.changed = true;
+        }
+        Ok(())
+    }
+
     fn run_sheet_lines(&mut self, lines: &[SheetLine]) -> Result<(), String> {
         let single = |line: &SheetLine| line.fallback.is_some() || line.optional;
         for group in lines.chunk_by(|a, b| !single(a) && !single(b)) {
-            let sources: Vec<String> = group.iter().map(|line| line.line.clone()).collect();
-            let result = self.exec_lines(&sources, true);
-            let [SheetLine {
-                fallback, optional, ..
-            }] = group
-            else {
-                result?;
+            if let [entry] = group {
+                let result = self.run_sheet_line(&entry.line).or_else(|error| {
+                    if let Some(fallback) = &entry.fallback {
+                        self.run_sheet_line(fallback)
+                    } else {
+                        Err(error)
+                    }
+                });
+                if !entry.optional {
+                    result?;
+                }
                 continue;
-            };
-            let result = match (result, fallback) {
-                (Err(_), Some(fallback)) => self.exec_lines(std::slice::from_ref(fallback), true),
-                (result, _) => result,
-            };
-            if !optional {
-                result?;
+            }
+            let sources: Vec<String> = group.iter().map(|line| line.line.clone()).collect();
+            match self.exec_lines(&sources, true) {
+                Err(error) if Self::requires_redefinition_replay(&error) => {
+                    for line in &sources {
+                        self.run_sheet_line(line)?;
+                    }
+                }
+                result => result?,
             }
         }
         Ok(())
+    }
+
+    fn run_sheet_line(&mut self, line: &String) -> Result<(), String> {
+        match self.exec_lines(std::slice::from_ref(line), true) {
+            Err(error) if Self::requires_redefinition_replay(&error) => {
+                self.replace_in_sheet_use(line, error)
+            }
+            result => result,
+        }
     }
 
     /// The visibility and the edited style of each copied cell.
@@ -170,7 +269,7 @@ impl Workbench {
                 }
             }
             let to = |address: Address| shift.to(address).filter(|_| !taken.contains(&address));
-            let next = w.log.move_cells(&to)?;
+            let next = w.log.move_cells(&to, &w.construction)?;
             if next == w.log {
                 return Ok(());
             }
@@ -184,25 +283,38 @@ impl Workbench {
                 tool_use.changed = true;
             }
             Ok(())
-        })
+        })?;
+        // `CellRangeProcessor`: the formats follow (`shiftFormats`); the
+        // sizes and the traces keep their places.
+        if let Some(view) = &mut self.file_spreadsheet_view {
+            use geo_import::ShiftDirection::*;
+            let direction = match (shift.columns, shift.by > 0) {
+                (true, true) => Right,
+                (true, false) => Left,
+                (false, true) => Down,
+                (false, false) => Up,
+            };
+            view.shift_formats(i32::from(shift.start) - 1, shift.by.abs(), direction);
+        }
+        self.grow_spreadsheet_to_cells();
+        Ok(())
     }
 
-    /// Removes the cells from the journal with one replay. A cell that
-    /// shares its line with others is emptied by the line returned.
+    /// Removes the cells from the journal with one replay. Old fill entries
+    /// which still share a journal line are emptied in place.
     pub(super) fn clear_cells(&mut self, cells: &[Address]) -> Result<Vec<String>, String> {
         let mut next = self.copy(&self.log);
         let mut lines = Vec::new();
         let mut removed = Vec::new();
-        // how many labels the last line of each label makes
-        let made: BTreeMap<&str, usize> = self
+        let made: BTreeMap<&str, bool> = self
             .log
             .entries()
             .flat_map(|entry| {
-                let count = entry.labels.len();
+                let shared_fill = entry.labels.len() > 1 && is_fill_line(&entry.line);
                 entry
                     .labels
                     .iter()
-                    .map(move |label| (label.as_str(), count))
+                    .map(move |label| (label.as_str(), shared_fill))
             })
             .collect();
         let frozen = self.construction.frozen_line_starts();
@@ -212,10 +324,10 @@ impl Workbench {
                 continue;
             }
             let label = address.label();
-            let Some(&count) = made.get(label.as_str()) else {
+            let Some(&shared_fill) = made.get(label.as_str()) else {
                 continue;
             };
-            if count != 1 {
+            if shared_fill {
                 lines.push(edit_line(address, ""));
                 continue;
             }

@@ -19,6 +19,7 @@ use crate::algo::arc::ArcData;
 use crate::algo::conic_nd::ConicData;
 use crate::algo::transform::Map;
 use crate::algo::vector::matrix::Matrix;
+use crate::kernel::angle::AngleGeometry;
 use crate::kernel::{Construction, Id, Kind, Value};
 use std::sync::Arc;
 
@@ -198,8 +199,27 @@ impl Image {
     }
 }
 
+/// A function `Sequence` or `Zip` copied from one a command made: the
+/// tree, with the variables of the walk read as their values.
+#[derive(Clone)]
+pub(crate) struct SlotFunction(Arc<super::Entry>);
+
+impl std::fmt::Debug for SlotFunction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SlotFunction")
+    }
+}
+
+impl PartialEq for SlotFunction {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 #[derive(Debug, PartialEq)]
 enum SlotExtra {
+    Angle(AngleGeometry),
+    Function(SlotFunction),
     Conic(Box<SlotConic>),
     Image(Image),
     Text(String),
@@ -209,6 +229,9 @@ enum SlotExtra {
     /// nested list by the kinds of its own elements.
     ListShape(Arc<[ListShape]>),
     InfiniteCircle,
+    /// A polygon or polyline that `Sequence` or `Zip` copied: its vertices,
+    /// `None` for one that is undefined.
+    Vertices(Arc<[Option<(f64, f64)>]>),
     Polynomial(crate::cas::Poly),
     Symbolic(String),
     /// A function the Giac backend read from its output (the `giac` feature).
@@ -314,6 +337,12 @@ impl Slot {
             value,
             ..Self::undefined(kind)
         }
+    }
+
+    pub(super) fn with_angle(value: Value, geometry: Option<AngleGeometry>) -> Self {
+        let mut slot = Self::with_value(Kind::Angle, value);
+        slot.extra = geometry.map(|g| Arc::new(SlotExtra::Angle(g)));
+        slot
     }
 
     /// A number element. An infinite one keeps its value, like a number
@@ -425,6 +454,33 @@ impl Slot {
         }
     }
 
+    /// A polygon or polyline copied with its vertices, showing `value`.
+    pub(super) fn with_vertices(
+        kind: Kind,
+        value: Value,
+        vertices: Arc<[Option<(f64, f64)>]>,
+    ) -> Self {
+        Self {
+            value,
+            extra: Some(Arc::new(SlotExtra::Vertices(vertices))),
+            ..Self::undefined(kind)
+        }
+    }
+
+    /// The vertices of a copied polygon or polyline.
+    pub(crate) fn vertices(&self) -> Option<&[Option<(f64, f64)>]> {
+        match self.extra.as_deref()? {
+            SlotExtra::Vertices(vertices) => Some(vertices),
+            _ => None,
+        }
+    }
+
+    /// The work of copying this slot: one unit, and one per vertex it holds.
+    pub(crate) fn copy_cost(&self) -> u64 {
+        1 + self.vertices().map_or(0, |v| v.len() as u64)
+            + self.function_tree().map_or(0, |e| e.nodes.len() as u64)
+    }
+
     /// The part of a conic this slot holds, when it is one.
     pub(crate) fn part(&self) -> Option<&ArcData> {
         match self.extra.as_deref()? {
@@ -463,6 +519,27 @@ impl Slot {
     pub(crate) fn text_value(&self) -> Option<&str> {
         match self.extra.as_deref()? {
             SlotExtra::Text(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    /// A copy of a function tree (see [`SlotFunction`]).
+    pub(crate) fn function_copy(entry: super::Entry) -> Slot {
+        let (kind, value) = match entry.nodes[entry.root as usize] {
+            super::Node::SystemFunction(..) => (Kind::FunctionNVar, Value::FunctionNVar),
+            _ => (Kind::Function, Value::Function),
+        };
+        Slot {
+            value,
+            extra: Some(Arc::new(SlotExtra::Function(SlotFunction(Arc::new(entry))))),
+            ..Self::undefined(kind)
+        }
+    }
+
+    /// The tree a copied function holds.
+    pub(crate) fn function_tree(&self) -> Option<&super::Entry> {
+        match self.extra.as_deref()? {
+            SlotExtra::Function(f) => Some(&f.0),
             _ => None,
         }
     }
@@ -603,17 +680,37 @@ impl Slot {
             return Some(Self::undefined(kind));
         }
         Some(match kind {
-            Kind::Number
-            | Kind::Angle
-            | Kind::Boolean
-            | Kind::Vector
-            | Kind::Segment
-            | Kind::Ray => Self::with_value(kind, value),
+            Kind::Number | Kind::Boolean | Kind::Vector | Kind::Segment | Kind::Ray => {
+                Self::with_value(kind, value)
+            }
+            Kind::Angle => Self::with_angle(value, c.list_angle_geometry(id)),
             Kind::Point => Self::point(value),
             Kind::Line => Self::line(value),
             Kind::Circle | Kind::Conic => Self::with_conic(c.conic(id)?, kind, value),
+            Kind::Polygon | Kind::PolyLine => {
+                Self::with_vertices(kind, value, c.vertices(id).collect())
+            }
+            // `GeoConicPart.set` leaves the arc length of the copy at zero.
+            Kind::Arc | Kind::Sector => Self::with_part(c.arc(id)?.conditional_copy(), kind, value),
             _ => return None,
         })
+    }
+
+    pub(super) fn copy_for_tool(&self, source: &Construction) -> Self {
+        let Some(id) = self.object_id() else {
+            if self.image().is_some() {
+                return Self::undefined(self.kind);
+            }
+            return self.clone();
+        };
+        let copied = match self.kind {
+            Kind::Text => self.text_value().map(|text| Self::text(text, None)),
+            Kind::Function => super::portable_tool_function(source, id).map(Self::function_copy),
+            _ => Self::detached(source, id),
+        };
+        copied
+            .unwrap_or_else(|| Self::with_value(self.kind, self.value))
+            .with_complex(self.complex)
     }
 
     pub(super) fn is_defined(&self) -> bool {
@@ -708,8 +805,10 @@ pub(super) fn object_kind(kind: Kind) -> bool {
             | Kind::Circle
             | Kind::Conic
             | Kind::Curve
+            | Kind::ImplicitCurve
             | Kind::Line
             | Kind::Locus
+            | Kind::PieChart
             | Kind::Polygon
             | Kind::PolyLine
             | Kind::Ray
@@ -727,6 +826,7 @@ pub(crate) fn is_element_object(kind: Kind) -> bool {
         kind,
         Kind::Curve
             | Kind::Function
+            | Kind::FunctionNVar
             | Kind::Polygon
             | Kind::PolyLine
             | Kind::Arc
@@ -746,6 +846,26 @@ pub(super) fn object_parents(c: &Construction, id: Id) -> Vec<Id> {
         crate::algo::vector::line_hidden(c, id, &mut parents);
     }
     parents
+}
+
+/// Apply the list interval to anonymous angles, including those in anonymous
+/// sublists. A named object owns its own interval and its entire subtree.
+pub(super) fn apply_angle_style(slots: &mut [Slot], len: u32, style: super::AngleStyle) {
+    let mut pending = Vec::new();
+    let mut next = Some((0, len));
+    while let Some((start, len)) = next {
+        for slot in &mut slots[start as usize..(start + len) as usize] {
+            if slot.object_id().is_some() {
+                continue;
+            }
+            if let Some(run) = slot.run() {
+                pending.push(run);
+            } else if let (Kind::Angle, Value::Number(raw)) = (slot.kind, slot.value) {
+                slot.value = Value::Number(style.value(raw));
+            }
+        }
+        next = pending.pop();
+    }
 }
 
 /// Whether two flattened lists are the same, bit for bit.
@@ -807,8 +927,84 @@ pub struct CanvasMember<'a> {
 }
 
 impl CanvasMember<'_> {
+    /// Text of a drawable list item, borrowed from the current evaluation.
+    pub fn text(&self) -> Option<&str> {
+        self.slot.text_value()
+    }
+
+    pub fn angle(&self, c: &Construction) -> Option<AngleGeometry> {
+        if self.slot.kind != Kind::Angle {
+            return None;
+        }
+        match self.slot.extra.as_deref() {
+            Some(SlotExtra::Angle(geometry)) => Some(*geometry),
+            _ => c.angle_geometry(self.object?),
+        }
+    }
+
     pub fn conic(&self, c: &Construction) -> Option<ConicData> {
         self.slot.conic(c)
+    }
+
+    /// The vertices of a copied polygon or polyline.
+    pub fn vertices(&self) -> Option<&[Option<(f64, f64)>]> {
+        self.slot.vertices()
+    }
+
+    /// The arc or sector of an anonymous member.
+    pub fn part(&self) -> Option<ArcData> {
+        self.slot.part().copied()
+    }
+
+    /// Visits the outline samples of an anonymous transformed curve. The
+    /// result says whether the whole parameter interval was visited.
+    pub fn curve_samples(
+        &self,
+        c: &Construction,
+        visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
+    ) -> bool {
+        let (Some(image), Value::Curve { start, end }) = (self.slot.image(), self.value) else {
+            return false;
+        };
+        crate::algo::curve::plot_image_samples(c, image, start, end, visit)
+    }
+
+    /// The graph or parametric curve of a member copied into the list, in
+    /// frame pixels.
+    pub fn curve_paths(
+        &self,
+        c: &Construction,
+        frame: &crate::plot::Frame,
+    ) -> Vec<crate::plot::Path> {
+        if !frame.resolves() {
+            return Vec::new();
+        }
+        if matches!(self.value, Value::Curve { .. }) && self.slot.image().is_some() {
+            let mut cutter = crate::plot::Cutter::new(frame);
+            self.curve_samples(c, |point| {
+                cutter.line_to(point);
+                std::ops::ControlFlow::Continue(())
+            });
+            return cutter.finish();
+        }
+        let list = List::new(std::slice::from_ref(self.slot), 1);
+        let deadline = super::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
+        super::with_work_deadline(deadline, || match self.value {
+            Value::Function => {
+                crate::plot::function::plot(
+                    &mut |x| list.function_sample_at(c, 0, x).unwrap_or(f64::NAN),
+                    frame,
+                )
+                .paths
+            }
+            Value::Curve { start, end } => crate::algo::curve::plot_parametric(
+                frame,
+                (start, end),
+                |t| list.curve_sample_at(c, 0, t),
+                || true,
+            ),
+            _ => Vec::new(),
+        })
     }
 
     /// Endpoints that cover the view for a line or ray, or the actual
@@ -871,7 +1067,7 @@ impl CanvasMember<'_> {
     }
 }
 
-/// Anonymous circles and conics can require many points for their outlines.
+/// Anonymous circles, conics and Cartesian curves require sampled outlines.
 /// Charge them to limit the work to four curves per list and eight per
 /// desktop frame, using the same per-list prefix for painting and picking.
 const CANVAS_CURVED_COST: usize = 64;
@@ -1004,20 +1200,25 @@ impl<'a> List<'a> {
 
     /// Visits members eligible for graphics, with one allowance shared by
     /// the entire list tree. Named elements have their own drawables.
+    /// Returns whether traversal finished within the allowance.
     pub fn canvas_members(
         self,
         frame_remaining: &mut usize,
         mut visit: impl FnMut(CanvasMember<'a>) -> std::ops::ControlFlow<()>,
-    ) {
+    ) -> bool {
         let limit = (*frame_remaining).min(MAX_CANVAS_LIST_ITEMS);
         let mut remaining = limit;
-        if self
+        let complete = if self
             .canvas_drawable
             .unwrap_or_else(|| self.probe_canvas_drawable(&mut remaining))
         {
-            let _ = self.visit_canvas_members(&mut remaining, &mut visit);
-        }
+            self.visit_canvas_members(&mut remaining, &mut visit, true)
+                .is_continue()
+        } else {
+            false
+        };
         *frame_remaining -= limit - remaining;
+        complete
     }
 
     fn probe_canvas_drawable(self, remaining: &mut usize) -> bool {
@@ -1040,31 +1241,47 @@ impl<'a> List<'a> {
         self,
         remaining: &mut usize,
         visit: &mut impl FnMut(CanvasMember<'a>) -> std::ops::ControlFlow<()>,
+        owns_text: bool,
     ) -> std::ops::ControlFlow<()> {
         use std::ops::ControlFlow;
         for i in 0..self.len() {
             if *remaining == 0 {
-                break;
+                return ControlFlow::Break(());
             }
             let slot = &self.slots[self.start as usize + i];
             let object = slot.object_id();
-            let cost = if matches!(slot.kind, Kind::Circle | Kind::Conic)
+            let cost = if (matches!(
+                slot.kind,
+                Kind::Circle
+                    | Kind::Conic
+                    | Kind::Arc
+                    | Kind::Sector
+                    | Kind::Function
+                    | Kind::Curve
+            ) || matches!(slot.extra.as_deref(), Some(SlotExtra::Angle(_))))
                 && slot.is_defined()
                 && object.is_none()
             {
                 CANVAS_CURVED_COST
+            } else if owns_text && object.is_none() && slot.kind == Kind::Text {
+                // Charge layout by source bytes, so a list of long strings
+                // cannot send unbounded glyph work to one graphics frame.
+                slot.text_value().map_or(1, |s| s.len().div_ceil(16).max(1))
             } else {
                 1
             };
             let Some(left) = remaining.checked_sub(cost) else {
                 *remaining = 0;
-                break;
+                return ControlFlow::Break(());
             };
             *remaining = left;
             match self.get(i).unwrap() {
-                Element::List(list) => list.visit_canvas_members(remaining, visit)?,
+                Element::List(list) => {
+                    list.visit_canvas_members(remaining, visit, owns_text && object.is_none())?
+                }
                 Element::Value(
-                    Kind::Point
+                    Kind::Angle
+                    | Kind::Point
                     | Kind::Vector
                     | Kind::Segment
                     | Kind::Line
@@ -1072,11 +1289,36 @@ impl<'a> List<'a> {
                     | Kind::Circle
                     | Kind::Conic
                     | Kind::Arc
-                    | Kind::Sector,
+                    | Kind::Sector
+                    | Kind::Angle
+                    | Kind::Polygon
+                    | Kind::PolyLine
+                    | Kind::Function
+                    | Kind::Curve,
                     value,
                 ) if value.is_defined() => visit(CanvasMember {
                     object,
                     value,
+                    slot,
+                })?,
+                Element::Value(
+                    Kind::Function
+                    | Kind::FunctionNVar
+                    | Kind::Image
+                    | Kind::ImplicitCurve
+                    | Kind::Locus
+                    | Kind::PenStroke
+                    | Kind::PieChart
+                    | Kind::Text,
+                    value,
+                ) if object.is_some() && value.is_defined() => visit(CanvasMember {
+                    object,
+                    value,
+                    slot,
+                })?,
+                Element::Text(_) if owns_text || object.is_some() => visit(CanvasMember {
+                    object,
+                    value: Value::Text,
                     slot,
                 })?,
                 _ => {}
@@ -1090,6 +1332,15 @@ impl<'a> List<'a> {
         (k < self.len())
             .then(|| self.slots[self.start as usize + k].object_id())
             .flatten()
+    }
+
+    /// Whether this member carries the geometry of an anonymous angle.
+    pub fn has_angle_geometry(&self, k: usize) -> bool {
+        k < self.len()
+            && matches!(
+                self.slots[self.start as usize + k].extra.as_deref(),
+                Some(SlotExtra::Angle(_))
+            )
     }
 
     /// The stored point value, including homogeneous coordinates.
@@ -1112,6 +1363,15 @@ impl<'a> List<'a> {
             .flatten()
     }
 
+    /// The construction object an element of any kind copies, when it
+    /// copies one (a function, a function of two variables, a curve).
+    pub fn object_at(&self, k: usize) -> Option<Id> {
+        if k >= self.len() {
+            return None;
+        }
+        self.slots[self.start as usize + k].object_id()
+    }
+
     /// Samples a function stored at this list position.
     pub fn function_sample_at(&self, c: &Construction, k: usize, x: f64) -> Option<f64> {
         if k >= self.len() {
@@ -1120,6 +1380,7 @@ impl<'a> List<'a> {
         let slot = &self.slots[self.start as usize + k];
         match slot.extra.as_deref() {
             Some(SlotExtra::Polynomial(p)) => Some(p.value([x, f64::NAN, f64::NAN])),
+            Some(SlotExtra::Function(f)) => Some(super::sample_entry(c, &f.0, x)),
             #[cfg(feature = "giac")]
             Some(SlotExtra::Giac(f)) => Some(f.value(x)),
             Some(SlotExtra::Image(image)) => c.image_function_sample(image, x),
@@ -1158,17 +1419,40 @@ impl<'a> List<'a> {
         c.curve_sample(slot.object_id()?, t)
     }
 
+    pub(crate) fn curve_image_at(&self, k: usize) -> Option<&'a Image> {
+        (k < self.len())
+            .then(|| &self.slots[self.start as usize + k])?
+            .image()
+    }
+
     /// The vertices of the polygon or polyline at this list position: those
     /// of its object, or of its image under the transformations of its list.
     pub fn vertices_at(&self, c: &Construction, k: usize) -> Option<Vec<Option<(f64, f64)>>> {
+        Some(self.shape_vertices_at(c, k)?.collect())
+    }
+
+    pub(crate) fn shape_vertices_at<'b>(
+        &self,
+        c: &'b Construction,
+        k: usize,
+    ) -> Option<crate::algo::polygon::Vertices<'b>>
+    where
+        'a: 'b,
+    {
         let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
+        if let Some(vertices) = slot.vertices() {
+            return Some(crate::algo::polygon::Vertices::copied(c, vertices));
+        }
         match (slot.image(), slot.object_id()) {
-            (Some(image), _) => {
-                Some(crate::algo::polygon::image_shape_vertices(c, image)?.collect())
-            }
-            (None, Some(id)) => Some(c.vertices(id).collect()),
+            (Some(image), _) => crate::algo::polygon::image_shape_vertices(c, image),
+            (None, Some(id)) => Some(c.vertices(id)),
             (None, None) => None,
         }
+    }
+
+    pub(crate) fn function_tree_at(&self, k: usize) -> Option<&'a super::Entry> {
+        let slot = (k < self.len()).then(|| &self.slots[self.start as usize + k])?;
+        slot.function_tree()
     }
 
     /// The coefficients and equation form of an implicit curve element.
@@ -1785,4 +2069,114 @@ mod image_tests {
         };
         assert_eq!(error.message, "the expression is too large to evaluate");
     }
+}
+
+#[cfg(test)]
+mod angle_style_tests {
+    use super::{Element, Kind, Value};
+    use crate::kernel::appearance::{SavedTag, SavedTags};
+
+    #[test]
+    fn list_angle_style_updates_anonymous_angles_and_their_dependents() {
+        let mut c = crate::script::load(
+            "A = (1, 0)\nB = (0, 0)\nC = (0, 1)\na = 45°\n\
+             L = {45°, a, Angle(A, B, C)}\nn = Element(L, 1)\nm = Element(L, 3)",
+        )
+        .unwrap();
+        let id = c.id("L").unwrap();
+        let check = |c: &crate::Construction, first: f64, third: f64| {
+            let list = c.elements(id).unwrap();
+            assert!(list.has_angle_geometry(2));
+            assert!(!list.has_angle_geometry(0));
+            assert!(!list.has_angle_geometry(3));
+            for (k, degrees) in [first, 45.0, third].into_iter().enumerate() {
+                let Some(Element::Value(Kind::Angle, Value::Number(v))) = list.get(k) else {
+                    panic!("expected an angle at {k}");
+                };
+                assert!((v.to_degrees() - degrees).abs() < 1e-9, "{k}: {v}");
+            }
+            for (name, degrees) in [("n", first), ("m", third), ("a", 45.0)] {
+                let Value::Number(v) = c.value(c.id(name).unwrap()) else {
+                    panic!("expected a number for {name}");
+                };
+                assert!((v.to_degrees() - degrees).abs() < 1e-9, "{name}: {v}");
+            }
+        };
+        check(&c, 45.0, 90.0);
+        let mut style = c.appearance(id).clone();
+        style.saved_tags = Some(SavedTags {
+            class: "list".into(),
+            tags: vec![SavedTag {
+                name: "angleStyle".into(),
+                attributes: vec![["val".into(), "2".into()]],
+                ..Default::default()
+            }],
+        });
+        c.set_appearance(id, style.clone()).unwrap();
+        check(&c, 315.0, 270.0);
+        c.move_point(c.id("C").unwrap(), 1.0, 1.0).unwrap();
+        check(&c, 315.0, 315.0);
+        style
+            .file_tags
+            .insert("angleStyle".into(), vec![("val".into(), "1".into())]);
+        c.set_appearance(id, style).unwrap();
+        check(&c, 45.0, 45.0);
+    }
+
+    #[test]
+    fn list_angle_style_preserves_default_and_named_sublists() {
+        let mut c = crate::script::load("P = {450°}\nL = {{450°}, P}").unwrap();
+        let id = c.id("L").unwrap();
+        let mut style = c.appearance(id).clone();
+        style.saved_tags = Some(SavedTags {
+            class: "list".into(),
+            tags: vec![SavedTag {
+                name: "angleStyle".into(),
+                attributes: vec![["val".into(), "0".into()]],
+                ..Default::default()
+            }],
+        });
+        let check = |c: &crate::Construction, first: f64| {
+            let list = c.elements(id).unwrap();
+            for (k, degrees) in [first, 450.0].into_iter().enumerate() {
+                let Some(Element::List(nested)) = list.get(k) else {
+                    panic!("expected a list at {k}");
+                };
+                let Some(Element::Value(Kind::Angle, Value::Number(v))) = nested.get(0) else {
+                    panic!("expected an angle at {k}");
+                };
+                assert!((v.to_degrees() - degrees).abs() < 1e-9, "{k}: {v}");
+            }
+        };
+        c.set_appearance(id, style.clone()).unwrap();
+        check(&c, 450.0);
+        style.saved_tags.as_mut().unwrap().tags.push(SavedTag {
+            name: "forceReflexAngle".into(),
+            attributes: vec![["val".into(), "true".into()]],
+            ..Default::default()
+        });
+        c.set_appearance(id, style).unwrap();
+        check(&c, 270.0);
+        c.set_appearance(id, Default::default()).unwrap();
+        check(&c, 450.0);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn canvas_list_text_charges_bytes_and_leaves_named_lists_to_their_own_drawable() {
+    let c = crate::script::load(
+        r#"P = {"Named sublist"}
+L = {P, {"Anonymous sublist"}}"#,
+    )
+    .unwrap();
+    let list = c.elements(c.id("L").unwrap()).unwrap();
+    let mut left = 5;
+    let mut seen = Vec::new();
+    assert!(list.canvas_members(&mut left, |member| {
+        seen.push(member.text().unwrap().to_owned());
+        std::ops::ControlFlow::Continue(())
+    }));
+    assert_eq!(seen, ["Anonymous sublist"]);
+    assert_eq!(left, 0);
 }

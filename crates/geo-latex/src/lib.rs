@@ -108,7 +108,32 @@ pub fn layout(source: &str, size: f32, style: Style, face: Face) -> Layout {
     } else {
         16.0
     };
-    layout::layout(&parser::parse(source), size, style, face)
+    let source = parser::macros::expand(source);
+    layout::layout(&parser::parse(&source), size, style, face)
+}
+
+pub const SANS_BOLD: &[u8] = include_bytes!("../assets/DejaVuSans-Bold.ttf");
+pub const SERIF_BOLD: &[u8] = include_bytes!("../assets/DejaVuSerif-Bold.ttf");
+pub const SERIF: &[u8] = include_bytes!("../assets/DejaVuSerif.ttf");
+
+/// Dimensions of a plain text block and distance from its top to the first baseline.
+#[derive(Clone, Copy, Debug)]
+pub struct PlainMetrics {
+    pub width: f32,
+    pub height: f32,
+    pub baseline: f32,
+    pub line_height: f32,
+}
+
+/// GeoGebra's desktop line spacing with advances measured in the selected font.
+pub fn plain_metrics(text: &str, size: f32, serif: bool, bold: bool, italic: bool) -> PlainMetrics {
+    let (width, lines) = font::plain_width(text, size, serif, bold, italic);
+    PlainMetrics {
+        width: width.trunc(),
+        height: (lines as f32 * size * 1.5).trunc(),
+        baseline: size,
+        line_height: (size * 1.5).trunc(),
+    }
 }
 
 /// The widest line of plain text in the bundled face.

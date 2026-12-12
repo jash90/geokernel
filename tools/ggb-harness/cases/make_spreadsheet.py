@@ -74,7 +74,7 @@ cases.extend([
     case("nestedlatecell", command("n = 5", "n"), command("v = Cell(n,1)+1", "v"),
          edit("E1", "9")),
     case("unrelatedcellkind", edit("A1", "2"), edit("B1", "3"), command("n = 1", "n"),
-         command("v = Cell(n,1)", "v"), edit("B1", "text")),
+         command("v = Cell(n,1)", "v"), edit("B1", "word")),
     case("repeatedlookup", command("FillCells(A1:ALL1, {2})"), command("n = 1", "n"),
          command("v = " + "+".join(["Cell(n,1)"] * 100), "v")),
     case("fillslider", command("B1 = Slider(0,10)"), command("FillRow(1,{7,8})")),

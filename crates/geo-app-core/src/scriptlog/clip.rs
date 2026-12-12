@@ -331,13 +331,24 @@ impl Log {
         // Automatic labels would follow from what else is there, so every
         // line states its labels.
         let same: Names = labels.iter().map(|l| (l.clone(), l.clone())).collect();
+        // Only owners whose slots `restore_boundary_labels` reads keep
+        // their line form. A regular polygon grows through its own output
+        // slots, which that replay does not restore.
         let growing = self
             .entries()
             .filter_map(|entry| entry.labels.first())
             .filter(|label| labels.contains(*label))
             .filter(|label| {
-                c.id(label)
-                    .is_some_and(|id| id.index() < c.len() && geo_kernel::script::can_grow(c, id))
+                c.id(label).is_some_and(|id| {
+                    id.index() < c.len()
+                        && geo_kernel::script::can_grow(c, id)
+                        && !matches!(
+                            c.def(id),
+                            geo_kernel::Def::Polygon(
+                                geo_kernel::algo::polygon::PolygonDef::Regular { .. }
+                            )
+                        )
+                })
             })
             .cloned()
             .collect();
@@ -561,10 +572,15 @@ impl Log {
         let mut grown: Option<Vec<GrownOutputs<'_>>> = None;
         let mut labels = BTreeSet::new();
         let mut starts = Vec::new();
+        let mut freed = Vec::new();
         for label in wanted {
             let Some(&(_, entry)) = active.get(label.as_str()) else {
                 continue;
             };
+            if self.frees_list_point(label, c, wanted) {
+                freed.push(label.clone());
+                continue;
+            }
             let slot = boundary_slot_owner(entry.rhs()).is_some();
             let list_point = slot
                 && c.id(label).is_some_and(|id| {
@@ -584,7 +600,7 @@ impl Log {
                 .flatten();
             labels.extend(group.unwrap_or_else(|| entry.labels.clone()));
         }
-        if labels.is_empty() {
+        if labels.is_empty() && freed.is_empty() {
             return false;
         }
         for (line, x, y, owner) in frozen {
@@ -626,6 +642,13 @@ impl Log {
             if let Some(compacted) = next.compact_removed_inputs(c, &labels, &repeated) {
                 next.ops = compacted;
             }
+        }
+        next.keep_deleted_constants(&labels, c);
+        for label in freed {
+            next.ops
+                .push(Op::SavedProperty(Box::new(Property::FreedListPoint {
+                    label,
+                })));
         }
         next.ops.retain(|op| match op {
             Op::Define(e) => !e.labels.iter().any(|label| labels.contains(label)),

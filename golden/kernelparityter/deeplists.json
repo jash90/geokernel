@@ -1,0 +1,238 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityter-deeplists-001",
+      "group": "kernelparityter",
+      "script": [
+        "d = {{{1, 2}, {3}}}",
+        "a = d(1, 1)",
+        "b = d(1, 1, 2)",
+        "c = Length(d(1, 2))",
+        "e = d(1, 2, 1)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 1.0 },
+                      { "type": "number", "defined": true, "value": 2.0 }
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 3.0 }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "e": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityter-deeplists-002",
+      "group": "kernelparityter",
+      "script": [
+        "n = 1",
+        "d = {{{1, 2}, {3}}, {{4}}}",
+        "a = d(1, n)",
+        "b = d(1, n + 1, 1)",
+        "c = d(2, 1, n)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 1.0 },
+                      { "type": "number", "defined": true, "value": 2.0 }
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 3.0 }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 4.0 }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "b": { "type": "number", "defined": true, "value": 3.0 },
+          "c": { "type": "number", "defined": true, "value": 4.0 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 1.0 },
+                      { "type": "number", "defined": true, "value": 2.0 }
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 3.0 }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 4.0 }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 1.0 },
+                      { "type": "number", "defined": true, "value": 2.0 }
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 3.0 }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  {
+                    "type": "list",
+                    "defined": true,
+                    "elements": [
+                      { "type": "number", "defined": true, "value": 4.0 }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "a": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": false }
+        }
+      ]
+    }
+  ]
+}

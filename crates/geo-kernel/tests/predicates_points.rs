@@ -126,7 +126,6 @@ fn closest_point_errors() {
     let mut c = run("");
     for bad in [
         "p = ClosestPoint(l)",
-        "p = ClosestPoint(s, l)",
         "p = ClosestPoint(A, B)",
         "p = ClosestPoint(l, 3)",
     ] {

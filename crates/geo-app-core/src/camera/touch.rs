@@ -38,11 +38,14 @@ pub enum TouchTarget {
         start: Position,
         span: f64,
     },
+    /// `MultitouchMode.moveLine`: the start and end points of the line,
+    /// the world positions of the touches attached to them
+    /// (`firstFingerTouch`, `secondFingerTouch`), and whether the first
+    /// finger is the one attached to the start point.
     Line {
         endpoints: [Id; 2],
-        points: [Position; 2],
         fingers: [Position; 2],
-        crossed: bool,
+        attached: bool,
     },
 }
 
@@ -102,18 +105,22 @@ impl TouchTarget {
             Def::Line(first, second) | Def::Segment(first, second)
                 if free(first) && free(second) =>
             {
-                let points = [point(first)?, point(second)?];
-                let mut fingers = [a, b].map(|(x, y)| t.screen_to_world(x, y));
-                let crossed = distance(fingers[0], points[0]) + distance(fingers[1], points[1])
-                    > distance(fingers[1], points[0]) + distance(fingers[0], points[1]);
-                if crossed {
-                    fingers.swap(0, 1);
-                }
+                let touches = [a, b].map(|(x, y)| t.screen_to_world(x, y));
+                // `setFirstTouchToStartPoint`
+                let attached = if point(first)?.0 < point(second)?.0 {
+                    touches[0].0 < touches[1].0
+                } else {
+                    touches[1].0 < touches[0].0
+                };
+                let fingers = if attached {
+                    touches
+                } else {
+                    [touches[1], touches[0]]
+                };
                 Some(Self::Line {
                     endpoints: [first, second],
-                    points,
                     fingers,
-                    crossed,
+                    attached,
                 })
             }
             _ => None,
@@ -125,7 +132,7 @@ impl TouchTarget {
     }
 
     pub fn update(
-        self,
+        &mut self,
         app: &mut App,
         camera: &mut Camera,
         size: (f64, f64),
@@ -136,7 +143,7 @@ impl TouchTarget {
             return;
         }
         match self {
-            Self::Axis { x, span, scale } => {
+            &mut Self::Axis { x, span, scale } => {
                 let span_now = if x { a.0 - b.0 } else { a.1 - b.1 };
                 let next = scale * span_now / span;
                 if next.is_finite() && next > 0.0 {
@@ -150,7 +157,7 @@ impl TouchTarget {
                     }
                 }
             }
-            Self::Circle {
+            &mut Self::Circle {
                 through,
                 center: (cx, cy),
                 start: (x, y),
@@ -162,33 +169,46 @@ impl TouchTarget {
             }
             Self::Line {
                 endpoints,
-                points,
                 fingers,
-                crossed,
+                attached,
             } => {
-                let view = camera.transform(size.0, size.1);
-                let mut next = [a, b].map(|(x, y)| view.screen_to_world(x, y));
-                if crossed {
-                    next.swap(0, 1);
-                }
-                let (dx, dy) = difference(next[1], next[0]);
-                let length2 = dx * dx + dy * dy;
-                if !length2.is_finite() || length2 == 0.0 {
+                // `onlyJitter`, which compares the world positions of the
+                // touches with the new screen positions
+                let threshold = Reach::of(&app.metrics, true).threshold;
+                let near = |finger: Position, touch: Position| {
+                    (finger.0 - touch.0).abs() < threshold && (finger.1 - touch.1).abs() < threshold
+                };
+                if near(fingers[0], a) && near(fingers[1], b) {
                     return;
                 }
-                let positions = [0, 1].map(|i| {
-                    let (x, y) = if next == fingers {
-                        // Preserve the original endpoints, including a slight
-                        // offset between the line and the touch pixels.
-                        points[i]
-                    } else {
-                        let (px, py) = difference(points[i], next[0]);
-                        let along = (px * dx + py * dy) / length2;
-                        let (tx, ty) = difference(next[i], fingers[i]);
-                        (next[0].0 + dx * along + tx, next[0].1 + dy * along + ty)
+                let view = camera.transform(size.0, size.1);
+                let old = *fingers;
+                let [first, second] = [a, b].map(|(x, y)| view.screen_to_world(x, y));
+                *fingers = if *attached {
+                    [first, second]
+                } else {
+                    [second, first]
+                };
+                // the line through the two touches, `crossProduct`
+                let [(x1, y1), (x2, y2)] = *fingers;
+                let (lx, ly, lz) = (y1 - y2, x2 - x1, x1 * y2 - y1 * x2);
+                let c = app.wb.construction();
+                let mut positions = [(endpoints[0], 0.0, 0.0); 2];
+                for (i, slot) in positions.iter_mut().enumerate() {
+                    let Value::Point { x: px, y: py } = c.value(endpoints[i]) else {
+                        return;
                     };
-                    (endpoints[i], x, y)
-                });
+                    // `GeoLine.pointChanged`: the point projected on the
+                    // line, then moved with its finger
+                    let t = -(lz + lx * px + ly * py) / (lx * lx + ly * ly);
+                    let (px, py) = (px + t * lx, py + t * ly);
+                    let x = px - (old[i].0 - fingers[i].0);
+                    let y = py - (old[i].1 - fingers[i].1);
+                    if !(x.is_finite() && y.is_finite()) {
+                        return;
+                    }
+                    *slot = (endpoints[i], x, y);
+                }
                 let c = app.wb.construction();
                 if positions.iter().any(|&(id, x, y)| {
                     !matches!(c.value(id), Value::Point { x: old_x, y: old_y }

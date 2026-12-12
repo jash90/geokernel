@@ -1,0 +1,350 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptfixed-types-001",
+      "group": "scriptfixed",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 2)",
+        "a = Slider(0, 10)",
+        "n = 2",
+        "d = Distance(A, B)",
+        "s = Slope(Line(A, B))",
+        "t = true",
+        "b = n > 0",
+        "angle = Angle(B, A, (4, 0))"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "cb = Checkbox(\"Check\")", "reported": false, "message": null },
+        { "action": "run", "line": "SetFixed(a, true, false)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "a",
+          "fields": [
+            "fixed",
+            "selectable"
+          ],
+          "seen": { "fixed": false, "selectable": false }
+        },
+        { "action": "run", "line": "SetFixed(n, true)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "n",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": true }
+        },
+        { "action": "run", "line": "SetFixed(d, true)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "d",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": true }
+        },
+        { "action": "run", "line": "SetFixed(s, true)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": false }
+        },
+        { "action": "run", "line": "SetFixed(t, true)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "t",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": true }
+        },
+        { "action": "run", "line": "SetFixed(b, true)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "b",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": false }
+        },
+        { "action": "run", "line": "SetFixed(cb, true, false)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "cb",
+          "fields": [
+            "fixed",
+            "selectable"
+          ],
+          "seen": { "fixed": false, "selectable": false }
+        },
+        { "action": "run", "line": "SetFixed(angle, true)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "angle",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": false }
+        },
+        { "action": "run", "line": "SetFixed(n, false)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "n",
+          "fields": [
+            "fixed"
+          ],
+          "seen": { "fixed": false }
+        }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "s": { "type": "number", "defined": true, "value": 2.0 },
+          "t": { "type": "boolean", "defined": true, "value": true },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "angle": { "type": "angle", "defined": true, "value": 5.176036589385496 },
+          "cb": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

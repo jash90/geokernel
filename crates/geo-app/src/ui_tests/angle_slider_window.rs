@@ -94,6 +94,26 @@ fn the_absolute_position_puts_the_track_back_to_its_default_length() {
 }
 
 #[test]
+fn an_angle_slider_keeps_both_screen_coordinates_after_reopening() {
+    use Field::*;
+    let mut h = harness("α = Slider(0°, 180°, 15°)");
+    open(&mut h, "α");
+    set(&mut h, PositionX, "101");
+    set(&mut h, PositionY, "202");
+    round_trip(
+        &mut h,
+        &witness("saved-angle-slider-002"),
+        &[("α", PositionX, "38"), ("α", PositionY, "58")],
+    );
+    for restored in reopened(&h.state().wb) {
+        let c = restored.construction();
+        let style = c.slider_style(c.id("α").unwrap());
+        assert!(style.absolute);
+        assert_eq!(style.position, Some((38.0, 58.0)));
+    }
+}
+
+#[test]
 fn an_angle_slider_plays_from_the_basic_tab_and_takes_a_named_end() {
     use Field::*;
     let mut h = harness("α = Slider(0°, 180°, 15°)\na = 3");
@@ -143,7 +163,7 @@ fn radian_ends_and_increments_show_in_degrees_and_are_saved_as_typed() {
         (SliderStep, "0.1", "5.72957795°"),
     ] {
         let depth = h.state().wb.undo_depth().0;
-        super::property_window::click_label(&mut h, crate::properties::tab_label(field.tab()));
+        super::property_window::click_tab(&mut h, field.tab());
         let label = field.label_for(h.state().wb.construction(), id(&h, "α"));
         type_into(&mut h, label, typed);
         assert_eq!(h.state().wb.undo_depth().0, depth + 1, "{field:?}");

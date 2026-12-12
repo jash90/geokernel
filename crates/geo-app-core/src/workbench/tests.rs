@@ -1,6 +1,31 @@
 use super::*;
 
 #[test]
+fn point_context_keeps_complex_arithmetic_in_edits_and_saved_expressions() {
+    let mut typed = Workbench::from_script("P = 1 + 2i").unwrap();
+    let input = typed.point_redefinition("P = sqrt(-25)").unwrap();
+    typed.run_line(&input).unwrap();
+    let mut imported = Workbench::default();
+    let xml = r#"<geogebra><construction>
+        <expression label="P" type="point" exp="sqrt(-25)"/>
+        <element type="point" label="P"><coords x="0" y="5" z="1"/></element>
+        </construction></geogebra>"#;
+    imported
+        .load_bytes(xml.as_bytes(), "complex-point.ggb")
+        .unwrap();
+    for (source, book) in [("edited", typed), ("imported", imported)] {
+        let c = book.construction();
+        let id = c.id("P").unwrap();
+        assert_eq!(
+            c.coordinate_mode(id),
+            Some(geo_kernel::algo::point::CoordMode::Complex),
+            "{source}"
+        );
+        assert_eq!(c.coordinate_value(id).as_deref(), Some("5ί"), "{source}");
+    }
+}
+
+#[test]
 fn typed_text_preserves_punctuation_and_does_not_require_a_label() {
     let mut wb = Workbench::from_script("P = (3, 4)").unwrap();
     wb.run_line(r#""P = " + P"#).unwrap();
@@ -174,15 +199,38 @@ fn row_value<'a>(w: &'a mut Workbench, label: &str) -> &'a str {
 }
 
 #[test]
+fn axis_steps_follow_grid_options_after_edit_and_reopen() {
+    use crate::options::Opt;
+
+    let mut w =
+        Workbench::from_script("a = AxisStepX()\nb = AxisStepY()\ns = (a + b) / pi").unwrap();
+    w.set_option(Opt::YUnit, "π").unwrap();
+    assert_eq!(row_value(&mut w, "s"), "1.32");
+    w.set_option(Opt::GridX, "3").unwrap();
+    w.set_option(Opt::GridY, "4").unwrap();
+    assert_eq!(row_value(&mut w, "a"), "3");
+    assert_eq!(row_value(&mut w, "b"), "4");
+    let bytes = w.export_ggb(None).unwrap();
+    let mut restored = Workbench::default();
+    restored.load_for_export(&bytes, "manual grid").unwrap();
+    assert_eq!(row_value(&mut restored, "a"), "3");
+    assert_eq!(row_value(&mut restored, "b"), "4");
+}
+
+#[test]
 fn a_construction_step_refreshes_rows_and_survives_replay() {
     let mut w = Workbench::from_script("s = ConstructionStep()\nA = (1, 2)\n").unwrap();
     assert_eq!(row_value(&mut w, "s"), "2");
+    w.run_line("B = (3, 4)").unwrap();
     w.run_line("SetConstructionStep(1)").unwrap();
     assert_eq!(row_value(&mut w, "s"), "1");
+    // The step command stores no undo step: undo takes back `B`, and undo
+    // and redo end at the last step, as in the reference.
     assert!(w.undo());
     assert_eq!(row_value(&mut w, "s"), "2");
     assert!(w.redo());
-    assert_eq!(row_value(&mut w, "s"), "1");
+    assert_eq!(row_value(&mut w, "s"), "3");
+    w.run_line("SetConstructionStep(1)").unwrap();
 
     let mut restored = Workbench::default();
     assert!(restored
@@ -1471,7 +1519,7 @@ fn a_boundary_output_grown_by_a_slider_keeps_its_label_after_deletion() {
     }
     let text = w.snapshot_text();
     let mut restored = Workbench::default();
-    assert!(restored.restore_text(&text).unwrap().is_empty());
+    assert_eq!(restored.restore_text(&text).unwrap(), vec![]);
     assert_eq!(restored.snapshot_text(), text);
     let mut w = Workbench::from_script(&text).unwrap();
     let number = w.construction().id("n").unwrap();
@@ -1888,6 +1936,50 @@ fn typed_slider_assignments_reveal_interval_roots() {
 }
 
 #[test]
+fn rigid_polygon_removes_siblings_and_saves_the_replacement_vertices() {
+    let source = [
+        "A = (0, 0)",
+        "B = (0, 3)",
+        "g = Line(A, (1, 0))",
+        "c = Circle(A, 2)",
+        "I = Intersect(g, c)",
+        "D = I_{2} + (0, 1)",
+    ]
+    .join("\n");
+    let mut w = Workbench::from_script(&source).unwrap();
+    let sibling = w.construction().id("I_{2}").unwrap();
+    w.run_line("p = RigidPolygon(A, I_{1}, B)").unwrap();
+    let c = w.construction();
+    assert!(!c.exists(sibling));
+    assert!(c.id("I_{2}").is_none());
+    assert!(c.id("D").is_none());
+    assert!(w.undo());
+    assert!(w.construction().id("I_{2}").is_some());
+    assert!(w.construction().id("D").is_some());
+    assert!(w.redo());
+    assert!(w.construction().id("I_{2}").is_none());
+    w.run_line("I_{2} = 7").unwrap();
+
+    let pivot = w.construction().id("I_{1}").unwrap();
+    assert!(w.move_point(pivot, 0.0, 2.0));
+    let archive = w.export_ggb(None).unwrap();
+    let mut restored = Workbench::default();
+    restored.load_for_export(&archive, "Rigid polygon").unwrap();
+    let c = restored.construction();
+    assert_eq!(c.value(c.id("I_{2}").unwrap()), Value::Number(7.0));
+    assert!(c.id("D").is_none());
+    for label in ["A", "B", "I_{1}"] {
+        let expected = w
+            .construction()
+            .point(w.construction().id(label).unwrap())
+            .unwrap();
+        let actual = c.point(c.id(label).unwrap()).unwrap();
+        assert!((actual.0 - expected.0).abs() < 1e-8, "{label}: {actual:?}");
+        assert!((actual.1 - expected.1).abs() < 1e-8, "{label}: {actual:?}");
+    }
+}
+
+#[test]
 fn a_saved_surplus_list_point_stays_undefined_when_the_list_regrows() {
     let src = "a = 1\nl = If(a > 0, {{a, 2}}, {{a, 2}, {3, 4}})\nP = Point(l)";
     let mut w = Workbench::from_script(src).unwrap();
@@ -2020,6 +2112,34 @@ fn interval_roots_free_labels_and_take_new_ones_through_every_replay() {
 }
 
 #[test]
+fn a_grown_polynomial_root_keeps_its_label_after_reopen() {
+    let mut w =
+        Workbench::from_script("a = 0\nb = 0\nf(x) = x * (a*x - 1) * (b*x - 1)\nR = Root(f)")
+            .unwrap();
+    assert!(w.set_number(w.construction().id("a").unwrap(), 0.5));
+    assert!(w.construction().id("A").is_some());
+    assert!(w.set_number(w.construction().id("a").unwrap(), 0.0));
+    let bytes = w.export_ggb(None).unwrap();
+    let mut restored = Workbench::default();
+    restored
+        .load_for_export(&bytes, "grown polynomial roots")
+        .unwrap();
+    let c = restored.construction();
+    let a = c.id("a").unwrap();
+    let b = c.id("b").unwrap();
+    let root = c.id("A").unwrap();
+    assert_eq!(c.value(root), Value::Undefined);
+    assert!(restored.set_number(a, 0.25));
+    assert_eq!(
+        restored.construction().value(root),
+        Value::Point { x: 4.0, y: 0.0 }
+    );
+    assert!(restored.set_number(b, 0.5));
+    let c = restored.construction();
+    assert_eq!(c.value(c.id("B").unwrap()), Value::Point { x: 4.0, y: 0.0 });
+}
+
+#[test]
 fn export_refuses_interval_roots_with_a_freed_label() {
     let src = "f(x) = x^2 - 1\nh(x) = 0\na = 3\nb = -3\nR = Intersect(f, h, a, b)";
     let mut w = Workbench::from_script(src).unwrap();
@@ -2119,16 +2239,16 @@ fn deleting_a_slider_keeps_the_surviving_sliders_default_position() {
             let b = c.id("b").unwrap();
             c.slider_position(b, c.slider_style(b))
         };
-        assert_eq!(position(&w), (30.0, 90.0));
+        assert_eq!(position(&w), (38.0, 98.0));
         assert!(w.delete(w.construction().id("a").unwrap()));
-        assert_eq!(position(&w), (30.0, 90.0));
+        assert_eq!(position(&w), (38.0, 98.0));
         assert!(w.undo());
-        assert_eq!(position(&w), (30.0, 90.0));
+        assert_eq!(position(&w), (38.0, 98.0));
         assert!(w.redo());
-        assert_eq!(position(&w), (30.0, 90.0));
+        assert_eq!(position(&w), (38.0, 98.0));
         assert_eq!(
             position(&Workbench::from_script(&w.snapshot_text()).unwrap()),
-            (30.0, 90.0)
+            (38.0, 98.0)
         );
     }
 }
@@ -2313,12 +2433,12 @@ fn a_hidden_slider_does_not_take_a_default_placement_slot() {
         let b = c.id("b").unwrap();
         c.slider_position(b, c.slider_style(b))
     };
-    assert_eq!(position(&w), (30.0, 50.0));
+    assert_eq!(position(&w), (38.0, 58.0));
     w.toggle_visible(w.construction().id("a").unwrap());
-    assert_eq!(position(&w), (30.0, 50.0));
+    assert_eq!(position(&w), (38.0, 58.0));
     assert_eq!(
         position(&Workbench::from_script(&w.snapshot_text()).unwrap()),
-        (30.0, 50.0)
+        (38.0, 58.0)
     );
 }
 
@@ -2390,7 +2510,7 @@ fn checkbox_caption_formats_the_adjacent_number_without_rounding_literal_text() 
     let pattern = encode_text("Measure: %c / 0.333333");
     let literal = encode_text("0.333333");
     let w = Workbench::from_script(&format!(
-        "$numberRounding(figures, 4)\nB1 = 1 / 3\n\
+        "$numberRounding(figures, 4)\nB1 = 7\nB2 = 1 / 3\n\
          A2 = $checkBox(true, {pattern})\nA3 = $checkBox(true, {literal})",
     ))
     .unwrap();
@@ -2896,24 +3016,111 @@ fn an_assignment_past_a_slider_interval_survives_undo_and_reopen() {
         let bytes = w.export_ggb(None).unwrap();
         let mut reopened = Workbench::default();
         reopened.load_bytes(&bytes, "Assigned slider").unwrap();
-        assert_eq!(state(&reopened), after, "{line}");
+        let (value, bounds) = state(&reopened);
+        assert_eq!(value, after.0, "{line}");
+        if max.is_infinite() {
+            assert_eq!(bounds, [Some(0.0), None], "{line}");
+        } else {
+            assert_eq!(bounds, after.1, "{line}");
+        }
     }
 }
 
 #[test]
+fn reopening_restores_the_default_for_an_infinite_literal_slider_bound() {
+    let b1 = geo_kernel::spreadsheet::Address::parse("B1").unwrap();
+    let mut wb = Workbench::from_script("B1 = Slider(0, 10)").unwrap();
+    wb.run_line("B1 = infinity").unwrap();
+    let b1_id = wb.construction().spreadsheet_cell(b1).unwrap();
+    assert!(wb.set_number(b1_id, 4.0));
+    let slider = wb.construction().spreadsheet_cell(b1).unwrap();
+    assert_eq!(
+        wb.construction().slider_literal_bounds(slider),
+        [Some(0.0), Some(f64::INFINITY)]
+    );
+
+    let bytes = wb.export_ggb(None).unwrap();
+    wb.load_bytes(&bytes, "Infinite slider bound").unwrap();
+    let c = wb.construction();
+    let slider = c.spreadsheet_cell(b1).unwrap();
+    assert_eq!(c.value(slider), Value::Number(4.0));
+    assert_eq!(c.slider_interval(slider), Some((0.0, 5.0)));
+}
+
+#[test]
+fn cells_from_a_loaded_fill_can_be_copied_and_cleared_individually() {
+    let a2 = geo_kernel::spreadsheet::Address::parse("A2").unwrap();
+    let mut source = Workbench::from_script("FillRow(2, {3, 5})\nq = A2 + 2").unwrap();
+    let mut clip = source
+        .copy_objects(&["A2".into(), "q".into()])
+        .unwrap()
+        .unwrap();
+    let mut pasted = Workbench::default();
+    pasted.paste_objects(&mut clip).unwrap();
+    assert_eq!(pasted.spreadsheet_display(a2), "3");
+    assert!(pasted.construction().id("B2").is_none());
+    pasted.edit_spreadsheet_cell(a2, "7").unwrap();
+    let bytes = pasted.export_ggb(None).unwrap();
+    pasted.load_bytes(&bytes, "Copied filled cells").unwrap();
+    let c = pasted.construction();
+    assert_eq!(c.value(c.id("q").unwrap()), Value::Number(9.0));
+
+    source.delete_cells(a2, a2, false).unwrap();
+    assert!(source.construction().spreadsheet_cell(a2).is_none());
+    assert!(source.construction().id("q").is_none());
+    assert_eq!(
+        source.spreadsheet_display(geo_kernel::spreadsheet::Address::parse("B2").unwrap()),
+        "5"
+    );
+    assert!(source.undo());
+    assert_eq!(source.spreadsheet_display(a2), "3");
+}
+
+#[test]
+fn clearing_one_cell_from_a_legacy_labelled_fill_keeps_its_neighbours() {
+    let mut wb = Workbench::default();
+    let rejected = wb
+        .restore_text(
+            "# geokernel snapshot 1\n\
+         r = FillRow(2, {3, 5}) # labels: A2, B2, r\n\
+         q = A2 + 2\n",
+        )
+        .unwrap();
+    assert!(rejected.is_empty(), "{rejected:?}");
+    let a2 = geo_kernel::spreadsheet::Address::parse("A2").unwrap();
+    let b2 = geo_kernel::spreadsheet::Address::parse("B2").unwrap();
+    assert_eq!(wb.spreadsheet_display(a2), "3");
+    wb.delete_cells(a2, a2, false).unwrap();
+    let check = |wb: &Workbench| {
+        assert_eq!(wb.spreadsheet_display(a2), "");
+        assert_eq!(wb.spreadsheet_display(b2), "5");
+        let c = wb.construction();
+        assert!(c.id("q").is_none());
+        assert!(c.id("r").is_some());
+    };
+    check(&wb);
+    assert!(wb.undo());
+    assert_eq!(wb.spreadsheet_display(a2), "3");
+    assert!(wb.redo());
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "legacy-fill.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    check(&reopened);
+}
+
+#[test]
 fn a_fill_that_replaces_a_slider_survives_undo_redo_and_reopen() {
-    // FillCells removes the destination: the reopened file has no slider.
+    // FillCells removes the destination with its dependents
+    // (`removePossibleGeo`): the reopened file has no slider and no `q`.
     let mut w = Workbench::from_script("B1 = Slider(0,10)\nq = B1 * 2").unwrap();
     w.run_line("FillCells(A1:B1, 3)").unwrap();
-    assert_eq!(
-        slider_sheet(&w),
-        (
-            Some(Value::Number(3.0)),
-            Value::Number(3.0),
-            [None, None],
-            Value::Number(6.0)
-        )
-    );
+    let c = w.construction();
+    assert_eq!(c.value(c.id("A1").unwrap()), Value::Number(3.0));
+    assert_eq!(c.value(c.id("B1").unwrap()), Value::Number(3.0));
+    assert!(!c.has_slider_bounds(c.id("B1").unwrap()));
+    assert_eq!(c.id("q"), None);
     assert!(w.undo());
     assert_eq!(
         slider_sheet(&w),
@@ -2934,13 +3141,56 @@ fn a_fill_that_replaces_a_slider_survives_undo_redo_and_reopen() {
     let b1 = c.id("B1").unwrap();
     assert_eq!(c.value(b1), Value::Number(3.0));
     assert!(!c.has_slider_bounds(b1));
-    assert_eq!(c.value(c.id("q").unwrap()), Value::Number(6.0));
+    assert_eq!(c.id("q"), None);
+}
+
+#[test]
+fn filling_an_occupied_cell_keeps_all_the_intersection_outputs() {
+    let wb = Workbench::from_script("O = (0, 0)\ng: y = 0\nc = Circle(O, 2)\nB1 = 7\nq = B1 + 1")
+        .unwrap();
+    let mut app = crate::app::App::new(wb, None);
+    app.set_input_draft("FillCells(B1:B1, Intersect(g, c))".into());
+    app.submit_input();
+    assert_eq!(app.input_error, None);
+
+    let check = |wb: &Workbench| {
+        let c = wb.construction();
+        let b1 = c.id("B1").unwrap();
+        let c1 = c.id("C1").unwrap();
+        assert_eq!(c.output_owner(c1), Some(b1));
+        assert_eq!(c.id("q"), None);
+        let mut xs = [b1, c1].map(|id| match c.value(id) {
+            Value::Point { x, y } => {
+                assert_eq!(y, 0.0);
+                x
+            }
+            other => panic!("expected an intersection point, got {other:?}"),
+        });
+        xs.sort_by(f64::total_cmp);
+        assert_eq!(xs, [-2.0, 2.0]);
+    };
+    check(&app.wb);
+    assert!(app.wb.undo());
+    let c = app.wb.construction();
+    assert_eq!(c.value(c.id("B1").unwrap()), Value::Number(7.0));
+    assert_eq!(c.value(c.id("q").unwrap()), Value::Number(8.0));
+    assert_eq!(c.id("C1"), None);
+    assert!(app.wb.redo());
+    check(&app.wb);
+    check(&Workbench::from_script(&app.wb.snapshot_text()).unwrap());
+
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&app.wb.export_ggb(None).unwrap(), "fill-intersections.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    check(&reopened);
 }
 
 #[test]
 fn a_labelled_fill_survives_undo_redo_and_reopen() {
-    // The label keeps the list the fill wrote (`{"text", 9}`); A1 may become
-    // a text although the list was computed from it as a number.
+    // The label names no object (`CmdFillRow` returns its list unlabelled);
+    // the cells keep what the fill wrote.
     let mut w = Workbench::default();
     let a1 = geo_kernel::spreadsheet::Address::parse("A1").unwrap();
     let b1 = geo_kernel::spreadsheet::Address::parse("B1").unwrap();
@@ -2965,11 +3215,7 @@ fn a_labelled_fill_survives_undo_redo_and_reopen() {
             result(w),
         )
     };
-    let after = (
-        "text".to_owned(),
-        "9".to_owned(),
-        Some(["text", "9"].map(String::from).to_vec()),
-    );
+    let after = ("text".to_owned(), "9".to_owned(), None);
     w.edit_spreadsheet_cell(a1, "3").unwrap();
     w.run_line(r#"r = FillRow(1,{"text",A1^2})"#).unwrap();
     assert_eq!(cells(&w), after);
@@ -3013,9 +3259,10 @@ fn label_tool_changes_only_label_visibility_and_replays_it() {
 fn image_tool_rejects_excessive_raster_dimensions_without_creating_anchors() {
     let mut wb = Workbench::from_script("").unwrap();
     let request = crate::editor::ImageRequest {
-        anchor: None,
+        corners: Vec::new(),
         at: (0.0, 0.0),
         scale: 50.0,
+        yscale: 50.0,
         xmax: 10.0,
         ymax: 10.0,
     };
@@ -3031,7 +3278,7 @@ fn image_tool_rejects_excessive_raster_dimensions_without_creating_anchors() {
 }
 
 #[test]
-fn round_one_style_undo_precedes_changes_outside_the_tool() {
+fn a_label_tool_click_joins_the_next_step() {
     let mut wb = Workbench::from_script("A = (2, 1)").unwrap();
     let a = wb.construction().id("A").unwrap();
     let state = |wb: &Workbench| {
@@ -3046,28 +3293,25 @@ fn round_one_style_undo_precedes_changes_outside_the_tool() {
         )
     };
 
+    // `tool_label_then_cas_undo`: one undo after the CAS submission restores
+    // the label and removes the row.
     wb.toggle_label_in_mode(a);
     assert!(wb.submit_cas(0, "1 + 2"));
     wb.finish_style_edits();
     assert!(wb.undo());
-    assert_eq!(state(&wb), (false, 0, (2.0, 1.0)));
-    assert!(wb.undo());
     assert_eq!(state(&wb), (true, 0, (2.0, 1.0)));
-    assert!(wb.redo());
+    assert!(!wb.undo());
     assert!(wb.redo());
     assert_eq!(state(&wb), (false, 1, (2.0, 1.0)));
+    assert!(!wb.redo());
 
     wb.toggle_label_in_mode(a);
     assert!(wb.delete_cas(0));
-    assert!(wb.undo());
-    assert_eq!(state(&wb), (true, 1, (2.0, 1.0)));
     assert!(wb.undo());
     assert_eq!(state(&wb), (false, 1, (2.0, 1.0)));
 
     wb.toggle_label_in_mode(a);
     assert!(wb.move_point(a, 3.0, 4.0));
-    assert!(wb.undo());
-    assert_eq!(state(&wb), (true, 1, (2.0, 1.0)));
     assert!(wb.undo());
     assert_eq!(state(&wb), (false, 1, (2.0, 1.0)));
 }
@@ -3079,7 +3323,7 @@ fn round_one_copied_color_survives_opening_the_export() {
     )
     .unwrap();
     let c = wb.construction();
-    wb.copy_drawing_style(c.id("A").unwrap(), c.id("B").unwrap());
+    wb.copy_visual_style(c.id("A").unwrap(), c.id("B").unwrap());
     let file = wb.export_ggb(None).unwrap();
     let mut restored = Workbench::default();
     restored.load_bytes(&file, "copied color").unwrap();
@@ -3103,15 +3347,48 @@ fn round_one_image_insertion_reserves_archive_entries() {
             .unwrap();
     }
     let request = crate::editor::ImageRequest {
-        anchor: None,
+        corners: Vec::new(),
         at: (0.0, 0.0),
         scale: 50.0,
+        yscale: 50.0,
         xmax: 8.0,
         ymax: 6.0,
     };
     assert!(wb.insert_image(&request, bytes.to_vec()).is_err());
     assert!(wb.construction().is_empty());
     assert_eq!(wb.undo_depth().0, 0);
+}
+
+#[test]
+fn the_label_tool_toggles_the_saved_label_flag_of_an_image() {
+    // `showHideLabel` flips the flag of any top hit but an axis; an image
+    // draws no label, and its flag is saved.
+    let bytes = include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    let mut wb = Workbench::default();
+    let request = crate::editor::ImageRequest {
+        corners: Vec::new(),
+        at: (0.0, 0.0),
+        scale: 50.0,
+        yscale: 50.0,
+        xmax: 8.0,
+        ymax: 6.0,
+    };
+    wb.insert_image(&request, bytes.to_vec()).unwrap();
+    let image = wb.construction().images().next().unwrap().0;
+    let shown = wb.construction().drawing_style(image).show_label;
+    let depth = wb.undo_depth().0;
+    wb.toggle_label_in_mode(image);
+    wb.finish_style_edits();
+    assert_eq!(wb.construction().drawing_style(image).show_label, !shown);
+    assert_eq!(wb.undo_depth().0, depth + 1);
+    let label = wb.construction().label(image).to_owned();
+    let saved = wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&saved, "archive").unwrap();
+    let id = reopened.construction().id(&label).unwrap();
+    assert_eq!(reopened.construction().drawing_style(id).show_label, !shown);
+    assert!(wb.undo());
+    assert_eq!(wb.construction().drawing_style(image).show_label, shown);
 }
 
 #[test]
@@ -3297,6 +3574,420 @@ fn a_rename_keeps_the_window_references_to_the_object() {
                 value,
                 "{name} {label} {field:?}"
             );
+        }
+    }
+}
+
+/// A drag that keeps no step of its own leaves a change before it that
+/// stored no checkpoint waiting for the next step.
+#[test]
+fn a_dropped_drag_step_keeps_the_unstored_change_before_it() {
+    let mut wb = Workbench::from_script("A = (1, 1)\nB = (2, 2)").unwrap();
+    let [a, b] = ["A", "B"].map(|label| wb.construction().id(label).unwrap());
+    wb.without_checkpoint(|w| w.move_point(a, 5.0, 5.0));
+    wb.begin_gesture();
+    assert!(wb.move_point(b, 3.0, 3.0));
+    wb.end_gesture_without_step();
+    assert_eq!(wb.undo_depth().0, 0);
+    wb.run_line("C = (0, 0)").unwrap();
+    assert!(wb.undo());
+    let c = wb.construction();
+    assert_eq!(c.value(a), Value::Point { x: 1.0, y: 1.0 });
+    assert_eq!(c.value(b), Value::Point { x: 2.0, y: 2.0 });
+    assert!(c.id("C").is_none());
+}
+
+#[test]
+fn the_distances_of_the_grid_are_set_together() {
+    use crate::options::Opt;
+    let mut w = Workbench::from_script("A = (1, 1)").unwrap();
+    w.set_option(Opt::GridX, "2").unwrap();
+    assert_eq!(w.option_value(Opt::GridX), "2");
+    // the other takes what the grid shows at 50 pixels a unit
+    assert_eq!(w.option_value(Opt::GridY), "1");
+    w.set_option(Opt::GridY, "3").unwrap();
+    assert_eq!(w.option_value(Opt::GridX), "2");
+    w.set_option(Opt::GridX, "").unwrap();
+    assert_eq!(w.option_value(Opt::GridY), "", "both automatic");
+}
+
+#[test]
+fn typed_cells_that_depend_on_their_old_value_replay_the_same() {
+    use geo_kernel::spreadsheet::Address;
+    let at = |label: &str| Address::parse(label).unwrap();
+    let mut w = Workbench::default();
+    for (cell, input) in [
+        // a text keeps an input that does not read (`updateOldValue`)
+        ("A1", "hello"),
+        ("A1", "=1+"),
+        // a free point given a number stays a point
+        ("A2", "(1, 1)"),
+        ("A2", "5"),
+        // a free number that reads itself takes the new value
+        ("A3", "2"),
+        ("A3", "=A3+1"),
+        // a cell with a dependent keeps a failed input out
+        ("A4", "2"),
+        ("B4", "=A4*10"),
+        ("A4", "=1+"),
+    ] {
+        let _ = w.edit_spreadsheet_cell(at(cell), input);
+    }
+    let cells =
+        |w: &Workbench| ["A1", "A2", "A3", "A4", "B4"].map(|cell| w.spreadsheet_display(at(cell)));
+    let typed = ["=1+", "(5, 0)", "3", "2", "20"].map(String::from);
+    assert_eq!(cells(&w), typed);
+    assert!(w.undo());
+    assert!(w.redo());
+    assert_eq!(cells(&w), typed);
+    // a rename replays the journal
+    w.run_line("q = 1").unwrap();
+    w.rename_object("q", "r").unwrap();
+    assert_eq!(cells(&w), typed);
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&w.export_ggb(None).unwrap(), "Typed cells")
+        .unwrap();
+    assert_eq!(cells(&reopened), typed);
+}
+
+#[test]
+fn a_fixed_cell_function_can_be_filled_and_becomes_deletable_when_unlocked() {
+    use crate::properties::Field;
+    use crate::spreadsheet::Selection;
+    use geo_kernel::spreadsheet::Address;
+
+    let [a1, a2] = ["A1", "A2"].map(|cell| Address::parse(cell).unwrap());
+    let mut wb = Workbench::from_script("A1 = x^2\nA2 = x + 1").unwrap();
+    let function = wb.construction().spreadsheet_cell(a2).unwrap();
+    assert!(wb.is_fixed(function));
+    wb.fill_cells(Selection::cells(a1, a1), (a2, a2)).unwrap();
+    let function = wb.construction().spreadsheet_cell(a2).unwrap();
+    assert_eq!(wb.construction().function_value(function, 3.0), Some(9.0));
+    wb.delete_cells(a2, a2, false).unwrap();
+    assert!(wb.construction().spreadsheet_cell(a2).is_some());
+
+    wb.edit_property(&[a2.label()], Field::Fixed, "false", None)
+        .unwrap();
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "unlocked.ggb")
+        .unwrap();
+    reopened.delete_cells(a2, a2, false).unwrap();
+    assert!(reopened.construction().spreadsheet_cell(a2).is_none());
+    assert!(reopened.undo());
+    assert!(reopened.construction().spreadsheet_cell(a2).is_some());
+}
+
+#[test]
+fn turned_independent_objects_survive_the_journal_and_a_saved_file() {
+    let mut w =
+        Workbench::from_script("A = (0, 0)\nf: y = 1\nc: x^2 / 4 + y^2 = 1\nu = (2, 1)\n").unwrap();
+    for label in ["f", "c"] {
+        let id = w.construction().id(label).unwrap();
+        let mut style = w.construction().appearance(id).clone();
+        style.fixed = Some(false);
+        let property = Property::Appearance {
+            label: label.into(),
+            style: Box::new(style),
+        };
+        property.apply(&mut w.construction).unwrap();
+        w.log.record_saved_property(property);
+    }
+    let ids = ["f", "c", "u"].map(|label| w.construction().id(label).unwrap());
+    for id in ids {
+        assert!(w.rotate(id, (1.0, 0.5), 0.3));
+    }
+    let values = |w: &Workbench| {
+        ["f", "c", "u"].map(|label| {
+            let c = w.construction();
+            let id = c.id(label).unwrap();
+            let numbers = match c.value(id) {
+                Value::Line { a, b, c } => vec![a, b, c],
+                Value::Vector { x, y } => vec![x, y],
+                _ => c.conic(id).unwrap().matrix.to_vec(),
+            };
+            let norm = numbers.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+            numbers.into_iter().map(|v| v / norm).collect::<Vec<_>>()
+        })
+    };
+    let turned = values(&w);
+    // the line turns about (1, 0.5): its normal turns by 0.3
+    let (sin, cos) = 0.3_f64.sin_cos();
+    assert!((turned[0][0] / turned[0][1] - (-sin / cos)).abs() < 1e-12);
+    let reopened = Workbench::from_script(&w.snapshot_text()).unwrap();
+    assert_eq!(values(&reopened), turned);
+    let bytes = w.export_ggb(None).unwrap();
+    let mut loaded = Workbench::default();
+    loaded.load_bytes(&bytes, "turned.ggb").unwrap();
+    assert_eq!(loaded.file_import_losses, (0, 0));
+    for (got, want) in values(&loaded).iter().zip(&turned) {
+        assert!(
+            got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-9),
+            "{got:?} {want:?}"
+        );
+    }
+}
+
+#[test]
+fn a_turned_image_placed_by_coordinates_survives_the_journal_and_a_saved_file() {
+    use geo_kernel::kernel::image::{encode_png, ImageCorner, ImagePlacement, ImageStyle};
+    let mut w = Workbench::default();
+    let bytes = encode_png(2, 1, &[1, 2, 3, 4, 5, 6]).unwrap();
+    let name: std::sync::Arc<str> = "pic1".into();
+    let asset = w
+        .construction
+        .decode_image_asset(name.clone(), bytes)
+        .unwrap()
+        .unwrap();
+    w.log
+        .record_saved_property(Property::ImageAsset { name, asset });
+    let placement = ImagePlacement::World {
+        corners: [
+            Some(ImageCorner::Coordinates([1.0, 1.0])),
+            Some(ImageCorner::Coordinates([3.0, 1.0])),
+            None,
+        ],
+        centered: false,
+        screen_coords: false,
+    };
+    let definition =
+        geo_kernel::script::image::definition("pic1", placement, ImageStyle::default());
+    w.run_line(&format!("pic1 = {definition}")).unwrap();
+    // an image whose corner is a named point keeps its place
+    w.run_line("P = (5, 5)").unwrap();
+    let pinned = ImagePlacement::World {
+        corners: [Some(ImageCorner::Point("P")), None, None],
+        centered: false,
+        screen_coords: false,
+    };
+    let pinned = geo_kernel::script::image::definition("pic1", pinned, ImageStyle::default());
+    w.run_line(&format!("pic2 = {pinned}")).unwrap();
+    let c = w.construction();
+    let pic2 = c.id("pic2").unwrap();
+    assert!(!crate::interact::turns_itself(c, pic2));
+    let id = c.id("pic1").unwrap();
+    assert!(crate::interact::turns_itself(c, id));
+    assert!(w.rotate(id, (1.0, 1.0), std::f64::consts::FRAC_PI_2));
+    let corners = |w: &Workbench| {
+        let c = w.construction();
+        c.image_corners(c.id("pic1").unwrap()).unwrap()
+    };
+    let turned = corners(&w);
+    // `GeoImage.rotate`: the first, second and fourth corners turn about
+    // (1, 1); the fourth was (1, 2) by the image's aspect
+    for (got, want) in turned.iter().zip([[1.0, 1.0], [1.0, 3.0], [0.0, 1.0]]) {
+        assert!(
+            (got[0] - want[0]).abs() < 1e-12 && (got[1] - want[1]).abs() < 1e-12,
+            "{turned:?}"
+        );
+    }
+    let reopened = Workbench::from_script(&w.snapshot_text()).unwrap();
+    assert_eq!(corners(&reopened), turned);
+    let bytes = w.export_ggb(None).unwrap();
+    let mut loaded = Workbench::default();
+    loaded.load_bytes(&bytes, "turned.ggb").unwrap();
+    assert_eq!(loaded.file_import_losses, (0, 0));
+    for (got, want) in corners(&loaded).iter().zip(&turned) {
+        assert!(
+            (got[0] - want[0]).abs() < 1e-9 && (got[1] - want[1]).abs() < 1e-9,
+            "{got:?} {want:?}"
+        );
+    }
+}
+
+#[test]
+fn sides_of_a_polygon_name_their_vertices_and_the_polygon() {
+    let mut w = Workbench::from_script("A = (1, -1)\nt1 = Polygon(A, (2,-2), (1,-2))\n").unwrap();
+    let rows: Vec<_> = w.rows().iter().map(|r| r.head.clone()).collect();
+    assert_eq!(
+        rows[2..],
+        [
+            "f = Segment(A, (2,-2), t1)",
+            "a = Segment((2,-2), (1,-2), t1)",
+            "g = Segment((1,-2), A, t1)",
+        ],
+        "{rows:?}"
+    );
+    assert_eq!(
+        w.shown_definition("a").as_deref(),
+        Some("Segment((2,-2), (1,-2), t1)")
+    );
+    assert_eq!(
+        w.shown_definition("t1").as_deref(),
+        Some("Polygon(A, (2,-2), (1,-2))")
+    );
+}
+
+#[test]
+fn the_description_style_names_what_made_an_object_in_words() {
+    // `AlgebraViewCellRenderer`, DESCRIPTION: `addLabelText(getDefinitionDescription)`
+    let mut w =
+        Workbench::from_script("A = (0, 0)\nB = (4, 0)\nf = Segment(A, B)\nM = Midpoint(A, B)")
+            .unwrap();
+    w.set_option(crate::options::Opt::AlgebraStyle, "1")
+        .unwrap();
+    let head = |w: &mut Workbench, label: &str| {
+        let row = w.rows().iter().find(|row| row.label == label).unwrap();
+        (row.head.clone(), row.value.clone())
+    };
+    let c = w.construction();
+    let f = c.id("f").unwrap();
+    let words = crate::tooltip::made_by(c, w.definition("f").unwrap());
+    assert_eq!(head(&mut w, "f"), (format!("f = {words}"), None));
+    assert!(!words.contains("Segment("), "{words}");
+    // a free point keeps its value
+    assert_eq!(head(&mut w, "A").0, "A = (0, 0)");
+    // the definition style again
+    w.set_option(crate::options::Opt::AlgebraStyle, "2")
+        .unwrap();
+    assert_eq!(head(&mut w, "f").0, "f = Segment(A, B)");
+    let _ = f;
+}
+
+#[test]
+fn a_sorted_algebra_view_has_group_headings_that_collapse() {
+    // `AlgebraViewD`: the children of the root, `<collapsed val="…"/>`
+    let mut w = Workbench::from_script("A = (0, 0)\nB = (4, 0)\nf = Segment(A, B)").unwrap();
+    let headings = |w: &mut Workbench| {
+        w.refresh_rows();
+        let rows: Vec<_> = w.shown_rows().cloned().collect();
+        rows.iter()
+            .map(|row| w.row_group(row).map(|group| group.title().into_owned()))
+            .collect::<Vec<_>>()
+    };
+    // the construction order has none
+    assert_eq!(headings(&mut w), [None, None, None]);
+    w.set_option(crate::options::Opt::AlgebraSort, "0").unwrap();
+    let free = Some("Obiekty swobodne".to_owned());
+    let dependent = Some("Obiekty zależne".to_owned());
+    assert_eq!(headings(&mut w), [free.clone(), free, dependent]);
+    w.set_option(crate::options::Opt::AlgebraSort, "1").unwrap();
+    // the groups in the order of their names
+    let segment = Some("Odcinek".to_owned());
+    let point = Some("Punkt".to_owned());
+    assert_eq!(headings(&mut w), [segment, point.clone(), point]);
+    w.toggle_group(1);
+    w.toggle_group(0);
+    assert_eq!(w.collapsed_groups(), [0, 1]);
+    w.toggle_group(0);
+    assert_eq!(w.collapsed_groups(), [1]);
+    assert_eq!(
+        w.options().get(
+            geo_import::options::Section::Algebra,
+            "collapsed",
+            None,
+            "val"
+        ),
+        Some("1")
+    );
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&w.export_ggb(None).unwrap(), "Groups.ggb")
+        .unwrap();
+    assert_eq!(reopened.collapsed_groups(), [1]);
+    assert_eq!(headings(&mut reopened), headings(&mut w));
+}
+
+#[test]
+fn deleting_the_first_list_point_keeps_the_later_ones() {
+    // AlgoPointsFromList.remove: the command keeps its other outputs
+    let src = "m = 1\nl = If(m == 1, {{1, 2}}, {{1, 2}, {3, 4}})\nP = Point(l)";
+    let mut w = Workbench::from_script(src).unwrap();
+    let m = w.construction().id("m").unwrap();
+    w.set_number(m, 2.0);
+    let p = w.construction().id("P").unwrap();
+    assert!(w.delete(p));
+    let a = vec![
+        "A = Point { x: 3.0, y: 4.0 }",
+        "l = List { len: 2 }",
+        "m = Number(2.0)",
+    ];
+    assert_eq!(labelled_values(&w), a);
+    let text = w.snapshot_text();
+    let mut restored = Workbench::default();
+    assert_eq!(restored.restore_text(&text).unwrap(), vec![]);
+    assert_eq!(labelled_values(&restored), a);
+    // the label is free again, and undo brings the point back
+    w.run_line("P = (5, 6)").unwrap();
+    assert!(w.undo() && w.undo());
+    assert!(labelled_values(&w).contains(&"P = Point { x: 1.0, y: 2.0 }".to_owned()));
+}
+
+#[test]
+fn a_point_on_a_list_of_paths_follows_its_element() {
+    // GeoList as a path: the parameter names the element and its own
+    // parameter, and an undefined element leaves it as it was
+    let src = "n = 1\nU = (-2, 0)\nA = If(n > 0, U)\nB = (0, 2)\nC = (2, 0)\n\
+               paths = {CircumcircleArc(A, B, C)}\nP = Point(paths)";
+    let mut w = Workbench::from_script(src).unwrap();
+    let n = w.construction().id("n").unwrap();
+    let p = w.construction().id("P").unwrap();
+    let end = Value::Point { x: 2.0, y: 0.0 };
+    assert_eq!(w.construction().value(p), end);
+    w.set_number(n, 0.0);
+    assert_eq!(w.construction().value(p), Value::Undefined);
+    w.set_number(n, 1.0);
+    assert_eq!(w.construction().value(p), end);
+
+    let bytes = w.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "paths.ggb").unwrap();
+    let n = reopened.construction().id("n").unwrap();
+    let p = reopened.construction().id("P").unwrap();
+    for (enabled, expected) in [(0.0, Value::Undefined), (1.0, end)] {
+        reopened.set_number(n, enabled);
+        assert_eq!(reopened.construction().value(p), expected);
+    }
+}
+#[test]
+fn an_empty_polygon_clip_reopens_with_its_unnamed_edge() {
+    let wb = Workbench::from_script(concat!(
+        "A = (0, 0)\nB = (2, 0)\nC = (0, 2)\np = Polygon(A, B, C)\n",
+        "D = (4, 4)\nE = (5, 4)\nF = (4, 5)\nq = Polygon(D, E, F)\n",
+        "r = IntersectPath(p, q)"
+    ))
+    .unwrap();
+    let archive = wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&archive, "empty-clip.ggb").unwrap();
+    for book in [wb, reopened] {
+        let c = book.construction();
+        let edge = c
+            .ids()
+            .find(|&id| c.label(id).starts_with("\0clipEdge"))
+            .unwrap();
+        assert_eq!(c.kind(edge), Kind::Segment);
+        assert_eq!(c.value(edge), Value::Undefined);
+        assert!(c.output_owner(edge).is_some());
+    }
+}
+
+#[test]
+fn zip_function_arguments_survive_reload_and_stay_live() {
+    let source = Workbench::from_script(
+        "n = 1\nlist1 = Zip[f(1), f, {x, x+n}]\nlist2 = Zip[f(1,2), f, {x+y, y+x+n}]\na = Element(list1, 2)\nb = Element(list2, 2)",
+    ).unwrap();
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&source.export_ggb(None).unwrap(), "zip.ggb")
+        .unwrap();
+    let mut native = Workbench::default();
+    assert!(native
+        .restore_text(&source.snapshot_text())
+        .unwrap()
+        .is_empty());
+    for mut book in [source, archive, native] {
+        let n = book.construction().id("n").unwrap();
+        for v in [1., 5.] {
+            book.set_number(n, v);
+            let c = book.construction();
+            for (name, expected) in [("a", 1. + v), ("b", 3. + v)] {
+                assert_eq!(
+                    c.value(c.id(name).unwrap()),
+                    geo_kernel::Value::Number(expected)
+                );
+            }
         }
     }
 }

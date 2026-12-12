@@ -61,11 +61,22 @@ fn conics_are_drawn_cut_to_the_image() {
     )
     .unwrap();
     let svg = render(&c, view(), W as u32, H as u32);
+    // The hyperbola's branches are polylines, cut by the plotter.
     let paths = polylines(&svg);
+    within_image(&paths);
+    // The ellipse and the parabola are Java2D cubic shapes, as the reference
+    // draws them; the outermost svg clips them, like the graphics context.
     // The ellipse lies inside the view, the hyperbola has two branches and
     // the parabola is one arc.
-    assert!(paths.len() >= 4, "{} paths: {svg}", paths.len());
+    let outlines = svg
+        .lines()
+        .filter(|l| l.starts_with("<polyline ") || l.starts_with("<path "))
+        .count();
+    assert!(outlines >= 4, "{outlines} outlines: {svg}");
     // The ellipse is closed.
-    assert!(paths.iter().any(|p| p.len() > 10 && p[0] == p[p.len() - 1]));
-    within_image(&paths);
+    assert!(
+        svg.lines()
+            .any(|l| l.starts_with(r#"<path fill="none" d="M "#) && l.ends_with(r#" Z"/>"#)),
+        "{svg}"
+    );
 }

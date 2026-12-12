@@ -47,9 +47,17 @@ fn only_a_save_or_a_new_document_has_no_unsaved_changes() {
     let file = folder.file("a.ggb");
     app.document_saved(&file);
     assert!(app.is_saved());
+    // `UndoManager.notifyUnsaved` comes with a stored step only
     assert!(app.redo());
     app.track_changes();
-    assert!(!app.is_saved(), "a step back or forth after a save counts");
+    assert!(app.is_saved(), "redo stores no step");
+    assert!(app.undo());
+    app.track_changes();
+    assert!(app.is_saved(), "undo stores no step");
+    app.wb.run_line("C = (3, 3)").unwrap();
+    app.track_changes();
+    assert!(!app.is_saved());
+    app.document_saved(&file);
     app.document_loaded(Some(&file));
     app.track_changes();
     assert!(app.is_saved());
@@ -60,6 +68,123 @@ fn only_a_save_or_a_new_document_has_no_unsaved_changes() {
     app.decor.grid = !app.decor.grid;
     app.track_changes();
     assert!(!app.is_saved(), "what the view shows");
+}
+
+#[test]
+fn the_changes_that_call_set_unsaved_and_no_others() {
+    let mut app = app("A = (1, 1)\nB = (2, 2)\nC = (3, 3)\n");
+    let folder = Folder::new("marks");
+    let file = folder.file("a.ggb");
+    app.track_changes();
+    let saved = |app: &mut App| {
+        app.track_changes();
+        let saved = app.is_saved();
+        app.document_saved(&file);
+        saved
+    };
+    // Showing, hiding and moving panels mark nothing.
+    app.show_panel(crate::dock::SPREADSHEET, true);
+    app.show_panel(crate::dock::ALGEBRA, false);
+    assert!(saved(&mut app), "the panels");
+    // `Kernel.setConstructionStep`
+    assert!(app.wb.set_construction_step(1));
+    assert!(!saved(&mut app), "the construction step");
+    assert!(!app.wb.set_construction_step(1));
+    assert!(saved(&mut app), "the same step");
+    // F9 and Ctrl+R mark even when no value changes.
+    app.wb.recompute_construction();
+    assert!(!saved(&mut app), "a recomputation");
+    // `PropertiesViewD.closeDialog` stores undo info on every close.
+    app.options = Some(crate::options::Dialog::default());
+    assert!(saved(&mut app), "opening the options");
+    // These rows of the options call no `setUnsaved`.
+    app.wb.set_option(Opt::TooltipTimeout, "3").unwrap();
+    app.wb.set_option(Opt::LocalizedLabels, "false").unwrap();
+    assert!(saved(&mut app), "the tooltips and the labels");
+    app.wb.set_option(Opt::AngleUnit, "1").unwrap();
+    assert!(!saved(&mut app), "the angle unit");
+    app.options = None;
+    assert!(!saved(&mut app), "closing the options");
+    // `App.toggleShowConstructionProtocolNavigation` calls `setUnsaved`.
+    app.show_navigation_bar(true);
+    assert!(!saved(&mut app), "the navigation bar");
+    app.show_navigation_bar(true);
+    assert!(saved(&mut app), "the same navigation bar again");
+    // `ZoomIn` and `ZoomOut` call `setUnsaved`, one after another too.
+    app.wb.run_line("ZoomIn(2)").unwrap();
+    assert!(!saved(&mut app), "a zoom");
+    app.wb.run_line("ZoomIn(2)").unwrap();
+    assert!(!saved(&mut app), "another zoom");
+}
+
+#[test]
+fn the_coordinates_and_the_tooltips_of_a_document_mark_it_on_closing_only() {
+    // `OptionsAdvancedD.actionPerformed`: the coordinates, the tooltip
+    // timeout and the tooltip language call no `setUnsaved`.
+    let file = "<geogebra><gui><tooltipSettings language=\"de\" timeout=\"5\"/></gui>\
+        <kernel><coordStyle val=\"1\"/></kernel>\
+        <construction><element type=\"point\" label=\"A\">\
+        <coords x=\"1\" y=\"1\" z=\"1\"/></element></construction></geogebra>";
+    let mut wb = Workbench::default();
+    wb.load_bytes(file.as_bytes(), "a.xml").unwrap();
+    let mut app = App::new(wb, None);
+    app.document_loaded(None);
+    app.track_changes();
+    assert_eq!(app.wb.option_value(Opt::Coordinates), "1");
+    assert_eq!(
+        app.wb.option_value(Opt::TooltipTimeout),
+        "2",
+        "five seconds"
+    );
+    app.options = Some(crate::options::Dialog::default());
+    app.track_changes();
+    app.wb.set_option(Opt::Coordinates, "2").unwrap();
+    app.track_changes();
+    assert!(app.is_saved(), "the coordinates");
+    app.wb.set_option(Opt::TooltipTimeout, "4").unwrap();
+    app.track_changes();
+    assert!(app.is_saved(), "the tooltips");
+    assert_eq!(app.wb.option_value(Opt::Coordinates), "2");
+    let language = app
+        .wb
+        .options()
+        .get(Section::Gui, "tooltipSettings", None, "language");
+    assert_eq!(language, Some("de"), "the language of the document is kept");
+    app.options = None;
+    app.track_changes();
+    assert!(!app.is_saved(), "closing the options");
+}
+
+#[test]
+fn a_document_with_only_custom_tools_has_started() {
+    let mut wb = Workbench::default();
+    for line in ["A = (0, 0)", "B = (1, 1)", "s = Segment(A, B)"] {
+        wb.run_line(line).unwrap();
+    }
+    let owned = |labels: &[&str]| labels.iter().map(|l| (*l).to_owned()).collect::<Vec<_>>();
+    let texts = geo_import::tools::draft::Texts {
+        command: "Own".into(),
+        name: "Own tool".into(),
+        ..Default::default()
+    };
+    let tool = wb
+        .tool_draft()
+        .unwrap()
+        .create(
+            &owned(&["A", "B"]),
+            &owned(&["s"]),
+            &texts,
+            wb.custom_tools(),
+        )
+        .unwrap();
+    let mut app = App::new(Workbench::default(), None);
+    app.track_changes();
+    app.wb.set_option(Opt::Labeling, "3").unwrap();
+    app.track_changes();
+    assert!(app.is_saved(), "nothing has started");
+    app.wb.add_custom_tool(tool).unwrap();
+    app.track_changes();
+    assert!(!app.is_saved(), "`getMacroNumber() > 0`");
 }
 
 #[test]
@@ -111,14 +236,11 @@ fn the_three_answers() {
 }
 
 #[test]
-fn a_file_of_another_program_is_not_replaced_without_a_question() {
+fn save_uses_a_writable_native_file() {
     let folder = Folder::new("own");
     let file = folder.file("a.ggb");
     let mut app = app("A = (1, 1)\n");
     app.document_loaded(Some(&file));
-    assert_eq!(app.save(), Saving::Asks);
-    assert_eq!(app.save_path.as_deref(), file.to_str());
-    app.document_saved(&file);
     assert_eq!(app.save(), Saving::To(file.clone()));
     let mut permissions = std::fs::metadata(&file).unwrap().permissions();
     let writable = permissions.clone();
@@ -165,12 +287,24 @@ fn the_first_document_opens_here_and_the_others_in_new_windows() {
             Opening::Elsewhere(c.clone()),
         ]
     );
+    // a table is a document to the loader, which fails on it
     assert_eq!(
         app.openings(&[table.clone(), gone.clone(), folder.0.join("t.ggb")]),
         [
-            Opening::Into(table),
+            Opening::Here(table),
             Opening::Missing(gone),
             Opening::Into(tools)
+        ]
+    );
+    // a page counts no window, and `.html` and `.htm` are tried in turn
+    let [page, old_page] = ["p.html", "q.HTM"].map(|name| folder.file(name));
+    assert_eq!(
+        app.openings(&[folder.0.join("p"), b.clone(), old_page.clone(), a.clone()]),
+        [
+            Opening::Page(page),
+            Opening::Here(b.clone()),
+            Opening::Page(old_page),
+            Opening::Elsewhere(a.clone()),
         ]
     );
     app.files.open_files = vec![b.clone()];
@@ -195,8 +329,9 @@ fn recent_files() {
     app.preferences = Some(Store::new(folder.0.join("preferences")));
     app.document_saved(&b);
     assert_eq!(app.files.recent.files(), [b.clone(), a.clone()]);
+    // The list is written when a window closes (`saveFileList`).
     let store = app.preferences.clone().unwrap();
-    assert_eq!(Recent::load(&store), app.files.recent);
+    assert_eq!(Recent::load(&store), Recent::default());
 
     app.track_changes();
     app.wb.run_line("B = (2, 2)").unwrap();
@@ -213,33 +348,62 @@ fn recent_files() {
 }
 
 #[test]
-fn dropped_tools_and_tables_leave_the_document() {
+fn a_drop_takes_documents_and_tools_only() {
     let folder = Folder::new("dropped");
-    let [a, tools, table] = ["a.ggb", "t.ggt", "t.csv"].map(|name| folder.file(name));
+    let names = ["a.ggb", "t.ggt", "t.csv", "p.html", "d.dat"];
+    let [a, tools, table, page, data] = names.map(|name| folder.file(name));
     let mut app = app("A = (1, 1)\n");
     app.wb.run_line("B = (2, 2)").unwrap();
-    for file in [&tools, &table] {
-        app.open_dropped(vec![file.clone()]);
-        assert!(app.files.question().is_none());
-        assert_eq!(app.files.due.take(), Some(Next::Open(vec![file.clone()])));
-    }
+    // tools alone leave the document without a question
+    app.open_dropped(vec![tools.clone()]);
+    assert!(app.files.question().is_none());
+    assert_eq!(app.files.due.take(), Some(Next::Open(vec![tools.clone()])));
+    // `FileDropTargetListener` passes over everything else
+    app.open_dropped(vec![table.clone(), page, data]);
+    assert!(app.files.question().is_none() && app.files.due.is_none());
     app.open_dropped(vec![table, tools.clone(), a.clone()]);
-    let next = Next::Open(vec![a, tools]);
+    let next = Next::Open(vec![tools, a]);
     assert_eq!(app.files.question(), Some(&next));
+}
+
+#[test]
+fn a_web_page_keeps_the_file_of_the_window() {
+    let folder = Folder::new("page");
+    let a = folder.file("a.ggb");
+    let mut app = app("A = (1, 1)\n");
+    app.document_loaded(Some(&a));
+    app.track_changes();
+    app.wb.run_line("B = (2, 2)").unwrap();
+    app.track_changes();
+    assert!(!app.is_saved());
+    app.web_page_loaded();
+    assert_eq!(app.source_path, Some(a.clone()));
+    assert_eq!(app.files.recent.files(), [a]);
+    app.track_changes();
+    assert!(app.is_saved());
 }
 
 #[test]
 fn the_next_file_of_the_folder() {
     let folder = Folder::new("next");
     let [c, a, _] = ["c.ggb", "a.ggb", "b.txt"].map(|name| folder.file(name));
+    let first = std::fs::read_dir(&folder.0)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| has_extension(path, "ggb"));
     let mut app = app("");
-    assert_eq!(app.next_in_folder(), None, "no folder yet");
+    app.files.recent.add(&a);
+    assert_eq!(
+        app.next_in_folder(),
+        first,
+        "starts in the recent file's folder"
+    );
     app.document_loaded(Some(&a));
     assert_eq!(app.next_in_folder(), Some(c.clone()));
     app.document_loaded(Some(&c));
-    assert_eq!(app.next_in_folder(), Some(a.clone()));
+    assert_eq!(app.next_in_folder(), first);
     app.document_loaded(None);
-    assert_eq!(app.next_in_folder(), Some(a));
+    assert_eq!(app.next_in_folder(), first);
 }
 
 #[test]
@@ -251,7 +415,8 @@ fn titles() {
     assert_eq!(app.title(), "geokernel (2)");
     app.wb.run_line("B = (2, 2)").unwrap();
     app.track_changes();
-    assert_eq!(app.title(), "*geokernel (2)");
+    assert!(!app.is_saved());
+    assert_eq!(app.title(), "geokernel (2)");
     app.document_loaded(Some(Path::new("folder/a.ggb")));
     assert_eq!(app.title(), "a.ggb");
 }
@@ -259,7 +424,7 @@ fn titles() {
 const IMAGE: &[u8] = include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
 
 #[test]
-fn images_are_placed_at_the_lower_quarters_of_the_view_as_one_step() {
+fn images_are_placed_at_the_lower_quarters_of_the_view_with_no_step() {
     use geo_kernel::kernel::Value;
     let mut app = app("A = (1, 1)\n");
     assert!(app.insert_images(vec![IMAGE.to_vec()]).is_err(), "no view");
@@ -284,7 +449,11 @@ fn images_are_placed_at_the_lower_quarters_of_the_view_as_one_step() {
         assert!(!c.drawing_style(id).show_label);
     }
     assert_eq!(app.selected_labels(), ["pic2"]);
-    assert_eq!(app.wb.undo_depth(), (1, 0));
+    // `GuiManagerD.loadImage` stores no checkpoint: the next step is
+    // undone with the images
+    assert_eq!(app.wb.undo_depth(), (0, 0));
+    assert!(!app.undo());
+    app.wb.run_line("F = (0, 0)").unwrap();
     assert!(app.undo());
     assert_eq!(app.wb.object_ids().count(), 1);
     assert!(app.redo());
@@ -297,9 +466,9 @@ fn images_are_placed_at_the_lower_quarters_of_the_view_as_one_step() {
         app.wb.construction().id("pic3").is_some(),
         "the others stay"
     );
-    assert_eq!(app.wb.undo_depth(), (2, 0));
+    assert_eq!(app.wb.undo_depth(), (1, 0));
     assert!(app.insert_images(vec![b"no image".to_vec()]).is_err());
-    assert_eq!(app.wb.undo_depth(), (2, 0), "no image, no step");
+    assert_eq!(app.wb.undo_depth(), (1, 0), "no image, no step");
     assert!(app.wb.export_ggb(None).is_ok());
 }
 

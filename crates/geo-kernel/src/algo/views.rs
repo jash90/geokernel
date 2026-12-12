@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use super::{Construction, Def, Id};
 use crate::algo::measure::MeasureDef;
 use crate::algo::point::{parse_view_corner, PointDef};
+use crate::algo::vector::VectorDef;
 
 /// The window of the second view while it is shown, and the loci that are
 /// not in the first view only.
@@ -12,12 +13,68 @@ use crate::algo::point::{parse_view_corner, PointDef};
 pub(crate) struct SecondView {
     window: Option<[f64; 6]>,
     loci: BTreeMap<usize, [bool; 2]>,
+    dot_plots: BTreeMap<Id, bool>,
+    primary_update: bool,
 }
 
 impl Construction {
+    /// The application window size. A standalone construction has no window.
+    pub fn window_size(&self) -> [u32; 2] {
+        self.window_size
+    }
+
+    /// Publishes an application resize and recomputes its view readers.
+    pub fn set_window_size(&mut self, size: [u32; 2]) -> bool {
+        if self.window_size == size {
+            return false;
+        }
+        self.window_size = size;
+        self.update_view_readers()
+    }
+
     /// The window of the second graphics view, when it is shown.
     pub fn second_view(&self) -> Option<[f64; 6]> {
         self.second_view.window
+    }
+
+    /// Publishes which stacked plots the second view draws, paired with
+    /// whether the first view also draws each plot.
+    pub fn set_second_view_and_dot_plots(
+        &mut self,
+        window: Option<[f64; 6]>,
+        dot_plots: BTreeMap<Id, bool>,
+    ) -> bool {
+        let changed = self.second_view.dot_plots != dot_plots;
+        if changed {
+            self.second_view.dot_plots = dot_plots;
+        }
+        if self.second_view.window == window {
+            changed && self.update_view_readers()
+        } else {
+            self.set_second_view(window)
+        }
+    }
+
+    pub(crate) fn update_primary_view_readers(&mut self) -> bool {
+        self.second_view.primary_update = true;
+        let changed = self.update_view_readers();
+        self.second_view.primary_update = false;
+        changed
+    }
+
+    /// The view whose drawable supplies a density plot's list coordinates.
+    pub(crate) fn dot_plot_view(&self, owner: Option<Id>) -> [f64; 6] {
+        let use_second = owner
+            .and_then(|id| self.second_view.dot_plots.get(&id))
+            .is_some_and(|&in_first| !in_first || !self.second_view.primary_update);
+        self.second_view
+            .window
+            .filter(|_| use_second)
+            .unwrap_or_else(|| self.view())
+    }
+
+    pub(super) fn discard_dot_plot_views_since(&mut self, len: usize) {
+        self.second_view.dot_plots.split_off(&Id(len));
     }
 
     /// Sets the window of the second graphics view, `None` when it is not
@@ -39,7 +96,7 @@ impl Construction {
         }
         self.second_view.window = window;
         self.update_sampled();
-        self.update_view_readers()
+        self.redraw_density_plots(window.is_some()) | self.update_view_readers()
     }
 
     /// Sets whether the locus `id` is shown in each of the two views.
@@ -69,6 +126,11 @@ impl Construction {
         self.locus_view
     }
 
+    /// Bounds and scales shared by geometry that reads all shown views.
+    pub(crate) fn live_geometry_view(&self) -> Option<[f64; 6]> {
+        self.with_second_view(self.view_state.or(self.locus_view))
+    }
+
     /// `first` with the window of the second view (`Kernel.getXmin` and
     /// the others: the smallest bound, the largest bound and scale).
     pub(crate) fn with_second_view(&self, first: Option<[f64; 6]>) -> Option<[f64; 6]> {
@@ -88,12 +150,19 @@ impl Construction {
 }
 
 /// Whether the object follows every change of a graphics window.
-pub(crate) fn reads_view(def: &Def) -> bool {
+pub(crate) fn reads_view(c: &Construction, def: &Def) -> bool {
     matches!(
         def,
-        Def::Point(PointDef::ViewCorner { .. } | PointDef::DrawableCorner { .. })
-            | Def::Measure(MeasureDef::AxisStep { .. } | MeasureDef::Attach(_))
-    )
+        Def::Point(
+            PointDef::ViewCorner { .. }
+                | PointDef::DrawableCorner { .. }
+                | PointDef::ImageVertex { .. }
+        ) | Def::Measure(MeasureDef::AxisStep { .. } | MeasureDef::Attach(_))
+            | Def::Vector(VectorDef::ApplyMatrix {
+                kind: crate::Kind::Function,
+                ..
+            })
+    ) || matches!(def, Def::Chart(chart) if chart.reads_view(c))
 }
 
 /// The corner of a view in an expression, as in `x(Corner(1))`.
@@ -180,5 +249,53 @@ mod tests {
         assert_eq!(c.locus_view(), Some([-1.0, 10.0, -2.0, 5.0, 50.0, 80.0]));
         c.set_second_view(Some([0.0, f64::NAN, -1.0, 5.0, 20.0, 80.0]));
         assert_eq!(c.locus_view().unwrap()[1], 10.0);
+    }
+
+    #[test]
+    fn a_matrix_image_of_a_function_follows_the_live_views_without_a_locus() {
+        let mut c =
+            crate::script::load("f(x) = x\ng = ApplyMatrix({{2, 0}, {0, 3}}, f)\nP = Point(g, 1)")
+                .unwrap();
+        let g = c.id("g").unwrap();
+        let p = c.id("P").unwrap();
+        assert!(!c.has_loci());
+
+        assert!(c.set_view(0.0, 10.0, -2.0, 2.0, 50.0, 50.0));
+        assert_eq!(
+            c.value(g),
+            Value::Curve {
+                start: -14.0,
+                end: 24.0
+            }
+        );
+        assert_eq!(c.value(p), Value::Point { x: 48.0, y: 72.0 });
+
+        c.set_locus_view(-10.0, 10.0, -5.0, 5.0, 50.0, 50.0);
+        assert_eq!(
+            c.value(g),
+            Value::Curve {
+                start: -14.0,
+                end: 24.0
+            }
+        );
+
+        assert!(c.set_second_view(Some([-5.0, 6.0, -3.0, 3.0, 20.0, 20.0])));
+        assert_eq!(
+            c.value(g),
+            Value::Curve {
+                start: -26.0,
+                end: 31.0
+            }
+        );
+        assert_eq!(c.value(p), Value::Point { x: 62.0, y: 93.0 });
+
+        assert!(c.set_second_view(None));
+        assert_eq!(
+            c.value(g),
+            Value::Curve {
+                start: -14.0,
+                end: 24.0
+            }
+        );
     }
 }

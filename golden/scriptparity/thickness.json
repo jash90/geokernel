@@ -1,0 +1,101 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptparity-thickness-001",
+      "group": "scriptparity",
+      "script": [
+        "s = Segment((0, 0), (1, 1))",
+        "c = Circle((0, 0), 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetLineThickness(s, 300.75)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "thickness",
+            "visible"
+          ],
+          "seen": { "thickness": 300, "visible": true }
+        },
+        { "action": "run", "line": "SetLineThickness(c, 0)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "c",
+          "fields": [
+            "thickness",
+            "visible"
+          ],
+          "seen": { "thickness": 0, "visible": true }
+        },
+        { "action": "run", "line": "SetLineThickness(s, 0)", "reported": false, "message": null },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "thickness",
+            "visible"
+          ],
+          "seen": { "thickness": 300, "visible": false }
+        },
+        { "action": "run", "line": "SetLineThickness(s, 301)", "reported": false, "message": null },
+        { "action": "reload" },
+        {
+          "action": "look",
+          "label": "s",
+          "fields": [
+            "thickness",
+            "visible"
+          ],
+          "seen": { "thickness": 301, "visible": true }
+        }
+      ],
+      "snapshots": [
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        },
+        {
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 }
+        }
+      ]
+    }
+  ]
+}

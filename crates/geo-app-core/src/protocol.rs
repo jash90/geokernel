@@ -241,6 +241,8 @@ impl App {
                 views.retain(|&other| other != view);
             }
         });
+        // `App.toggleShowConstructionProtocolNavigation`
+        self.wb.mark_unsaved();
         self.leave_steps_without_controls();
     }
 
@@ -406,15 +408,42 @@ fn split_head(head: &str) -> (&str, &str) {
         .map_or((head, ""), |(label, rest)| (label, rest.trim()))
 }
 
-/// What made the object, in words: the tool and what it was used on.
+/// What made the object, in words (`getDescriptionHTML`: the `toString`
+/// of the parent algorithm, nothing for a free object).
 pub fn description(c: &Construction, row: Option<&Row>) -> String {
     let definition = definition(c, row);
-    let Some((tool, (_, arguments))) =
-        tool_of_definition(definition).zip(geo_kernel::script::split_call(definition))
-    else {
-        return definition.to_owned();
+    if definition.is_empty() {
+        return String::new();
+    }
+    point_sentence(c, definition).unwrap_or_else(|| crate::tooltip::made_by(c, definition))
+}
+
+/// The sentences of the algorithms that make points (`AlgoIntersectND`,
+/// `AlgoIntersectSingle`, `AlgoMidpoint`, `AlgoPointOnPath`, ...), which a
+/// tooltip never shows.
+fn point_sentence(c: &Construction, definition: &str) -> Option<String> {
+    let (name, arguments) = geo_kernel::script::split_call(definition)?;
+    let arg = |at: usize| arguments.get(at).map(|a| a.trim());
+    let point = |at: usize| {
+        arg(at)
+            .and_then(|a| c.id(a))
+            .is_some_and(|id| c.kind(id) == Kind::Point)
     };
-    format!("{}: {}", tool.caption(), arguments.join(", "))
+    Some(match (name, arguments.len()) {
+        ("Intersect", 2) => format!("Punkt przecięcia {}, {}", arg(0)?, arg(1)?),
+        ("Intersect", 3) if point(2) => format!(
+            "Punkt przecięcia {}, {} w pobliżu punktu {}",
+            arg(0)?,
+            arg(1)?,
+            arg(2)?
+        ),
+        ("Intersect", 3) => format!("Przecięcie {}, {}", arg(0)?, arg(1)?),
+        ("Midpoint", 2) => format!("Środek {}, {}", arg(0)?, arg(1)?),
+        ("Midpoint" | "Center", 1) => format!("Środek {}", arg(0)?),
+        ("Point", 1) if !point(0) => format!("Punkt na {}", arg(0)?),
+        ("PointIn", 1) => format!("Punkt w {}", arg(0)?),
+        _ => return None,
+    })
 }
 
 /// The value as the algebra list shows it. A function shows its rule: the
@@ -440,45 +469,109 @@ pub fn caption(wb: &Workbench, id: Id) -> String {
     wb.property_value(id, crate::properties::Field::Caption)
 }
 
-/// The tool that makes such an object, for the first row of an element.
+/// The tool whose icon the first row of an element shows
+/// (`ConstructionProtocolView.RowData`: the `getRelatedModeID` of the
+/// parent algorithm, else of the object itself).
 pub fn tool(c: &Construction, id: Id, row: Option<&Row>) -> Option<Tool> {
     if c.def(id).is_free() {
         return match c.kind(id) {
+            // `GeoPoint`, `GeoNumeric` (an angle too), `GeoBoolean`,
+            // `GeoText` and `GeoImage` name their tool themselves
             Kind::Point => Some(Tool::Point),
-            Kind::Number | Kind::Angle if c.has_slider_bounds(id) => Some(Tool::Slider),
+            Kind::Number | Kind::Angle => Some(Tool::Slider),
             Kind::Boolean => Some(Tool::Checkbox),
             Kind::Text => Some(Tool::Text),
             Kind::Image => Some(Tool::Image),
-            Kind::PenStroke => Some(Tool::PenStroke),
+            // a stroke is made by `AlgoLocusStroke`
+            Kind::PenStroke => Some(Tool::Polyline),
             _ => None,
         };
     }
     match c.def(id) {
         Def::InputBox(_) => Some(Tool::InputBox),
         Def::Button => Some(Tool::Button),
-        _ => tool_of_definition(definition(c, row)),
+        _ => {
+            let definition = definition(c, row);
+            tool_of_definition(c, definition).or_else(|| match c.kind(id) {
+                // `AlgoDependentText`, `AlgoDependentList`
+                Kind::Text => Some(Tool::Text),
+                Kind::List if definition.trim_start().starts_with('{') => Some(Tool::CreateList),
+                _ => None,
+            })
+        }
     }
 }
 
-fn tool_of_definition(definition: &str) -> Option<Tool> {
+/// The kind of an argument of a definition: an object, a command that
+/// makes one, or a number.
+fn argument_kind(c: &Construction, argument: &str) -> Option<Kind> {
+    let argument = argument.trim();
+    if let Some(id) = c.id(argument) {
+        return Some(c.kind(id));
+    }
+    if let Some((name, _)) = geo_kernel::script::split_call(argument) {
+        return Some(match name {
+            "Segment" => Kind::Segment,
+            "Line" | "PerpendicularLine" | "PerpendicularBisector" => Kind::Line,
+            "Circle" => Kind::Circle,
+            "Point" | "Midpoint" | "Intersect" => Kind::Point,
+            "Vector" => Kind::Vector,
+            _ => return None,
+        });
+    }
+    if argument.starts_with('(') {
+        return Some(Kind::Point);
+    }
+    Some(Kind::Number)
+}
+
+/// The `getRelatedModeID` of the algorithm behind a definition.
+fn tool_of_definition(c: &Construction, definition: &str) -> Option<Tool> {
     let (name, arguments) = geo_kernel::script::split_call(definition)?;
     let count = arguments.len();
+    let kind = |at: usize| arguments.get(at).and_then(|a| argument_kind(c, a));
+    let is = |at: usize, kinds: &[Kind]| kind(at).is_some_and(|k| kinds.contains(&k));
+    let path = [
+        Kind::Line,
+        Kind::Segment,
+        Kind::Ray,
+        Kind::Circle,
+        Kind::Conic,
+        Kind::Arc,
+        Kind::Function,
+        Kind::Polygon,
+        Kind::PolyLine,
+        Kind::Locus,
+        Kind::Curve,
+        Kind::Sector,
+    ];
     Some(match name {
-        "Point" => Tool::PointOnObject,
+        // `AlgoPointVectorND`, `AlgoPointOnPath`, `AlgoPointInRegion`
+        "Point" if count == 2 && is(1, &[Kind::Vector]) => Tool::VectorFromPoint,
+        "Point" if is(0, &path) => Tool::Point,
+        "PointIn" => Tool::PointOnObject,
         "Intersect" => Tool::Intersect,
         "Midpoint" | "Center" => Tool::Midpoint,
-        "Line" => Tool::Line,
-        "Segment" => Tool::Segment,
+        // `AlgoJoinPoints`, `AlgoLinePointLine`
+        "Line" if count == 2 && is(1, &[Kind::Point]) => Tool::Line,
+        "Line" if count == 2 && is(1, &[Kind::Line, Kind::Segment, Kind::Ray]) => Tool::Parallel,
+        "Segment" if count == 2 && is(1, &[Kind::Point]) => Tool::Segment,
         "Ray" => Tool::Ray,
-        "Vector" => Tool::Vector,
-        "PerpendicularLine" => Tool::Perpendicular,
-        "PerpendicularBisector" => Tool::Bisector,
-        "AngleBisector" => Tool::AngleBisector,
+        // `AlgoVector`, `AlgoVectorPoint`
+        "Vector" if count == 2 => Tool::Vector,
+        "Vector" if count == 1 && is(0, &[Kind::Point]) => Tool::VectorFromPoint,
+        "PerpendicularLine" | "OrthogonalLine" => Tool::Perpendicular,
+        "PerpendicularBisector" | "LineBisector" => Tool::Bisector,
+        "AngleBisector" | "AngularBisector" => Tool::AngleBisector,
         "Tangent" => Tool::Tangents,
-        "Polar" => Tool::Polar,
-        "FitLine" => Tool::FitLine,
+        "Polar" | "Diameter" => Tool::Polar,
+        "FitLine" | "FitLineY" => Tool::FitLine,
         "Circle" if count == 3 => Tool::Circle3,
-        "Circle" => Tool::Circle,
+        // `AlgoCircleTwoPoints`; `AlgoCirclePointRadius` with a number or
+        // with a segment (the compasses)
+        "Circle" if count == 2 && is(1, &[Kind::Point]) => Tool::Circle,
+        "Circle" if count == 2 && is(1, &[Kind::Segment]) => Tool::Compasses,
+        "Circle" if count == 2 && is(1, &[Kind::Number, Kind::Angle]) => Tool::CircleRadius,
         "Semicircle" => Tool::Semicircle,
         "CircularArc" => Tool::CircularArc,
         "CircumcircularArc" => Tool::CircumcircularArc,
@@ -488,19 +581,23 @@ fn tool_of_definition(definition: &str) -> Option<Tool> {
         "Hyperbola" => Tool::Hyperbola,
         "Parabola" => Tool::Parabola,
         "Conic" if count == 5 => Tool::Conic5,
+        // `AlgoPolygonRegularND`
+        "Polygon" if count == 3 && is(2, &[Kind::Number]) => Tool::RegularPolygon,
+        "RegularPolygon" => Tool::RegularPolygon,
         "Polygon" => Tool::Polygon,
-        "RigidPolygon" => Tool::RigidPolygon,
-        "Polyline" => Tool::Polyline,
+        "Polyline" | "PolyLine" | "PenStroke" => Tool::Polyline,
         "Angle" => Tool::Angle,
-        "Distance" | "Length" | "Perimeter" => Tool::Distance,
+        "Distance" => Tool::Distance,
         "Area" => Tool::Area,
         "Slope" => Tool::Slope,
         "Rotate" => Tool::Rotate,
         "Translate" => Tool::Translate,
         "Dilate" => Tool::Dilate,
+        // `AlgoMirror`
+        "Reflect" | "Mirror" if is(1, &[Kind::Line, Kind::Segment, Kind::Ray]) => Tool::ReflectLine,
+        "Reflect" | "Mirror" if is(1, &[Kind::Point]) => Tool::ReflectPoint,
+        "Reflect" | "Mirror" if is(1, &[Kind::Circle, Kind::Conic]) => Tool::ReflectCircle,
         "Locus" => Tool::Locus,
-        "Extremum" => Tool::Extremum,
-        "Root" => Tool::Roots,
         "Text" => Tool::Text,
         _ => return None,
     })
@@ -598,16 +695,11 @@ mod tests {
     }
 
     /// Where a case goes another way from some action on, and why.
-    const DIFFERENT: [(&str, usize); 5] = [
-        // The reference makes a tangent with a hidden helper of its own,
-        // which keeps the conic from moving as far as it could.
-        ("intersections", 6),
+    const DIFFERENT: [(&str, usize); 3] = [
         // A command of another kind is no new definition of the object here.
         ("redefine-childless", 6),
         ("redefine-parent", 6),
         ("redefine-later-input", 6),
-        // A breakpoint is an undo step of its own here.
-        ("breakpoint-undo", 7),
     ];
 
     /// A construction with everything of the protocol that a file holds.
@@ -703,6 +795,62 @@ mod tests {
         }
         assert!(differences.is_empty(), "{}", differences.join("\n"));
     }
+    #[test]
+    fn the_description_is_the_sentence_of_the_algorithm() {
+        let mut wb = Workbench::from_script(
+            "A = (1, 2)\nB = (3, 4)\ng = Line(A, B)\nh = Segment(A, B)\nk = Circle(A, B)\n\
+             M = Midpoint(A, B)\nS = Intersect(g, k, 1)\nP = Point(k)\n",
+        )
+        .unwrap();
+        wb.refresh_rows();
+        let c = wb.construction();
+        let said = |label: &str| {
+            let id = c.id(label).unwrap_or_else(|| panic!("{label}"));
+            description(c, text_row(wb.current_rows(), id))
+        };
+        assert_eq!(said("A"), "");
+        assert_eq!(said("g"), "Prosta A, B");
+        assert_eq!(said("h"), "Odcinek A, B");
+        assert_eq!(said("M"), "Środek A, B");
+        assert_eq!(said("S"), "Przecięcie g, k");
+        assert_eq!(said("P"), "Punkt na k");
+    }
+
+    #[test]
+    fn the_icon_is_the_tool_of_the_algorithm() {
+        // `getRelatedModeID` of the parent algorithm, else of the object
+        let mut wb = Workbench::from_script(
+            "A = (1, 2)\nB = (3, 4)\nn = 3\ng = Line(A, B)\nh = Line(A, g)\ns = Segment(A, B)\n\
+             c = Circle(A, 2)\nd = Circle(A, s)\ne = Circle(A, B)\nP = Point(g)\n\
+             r = Reflect(B, g)\nR = Reflect(B, A)\nq = Polygon(A, B, 4)\nv = Vector(A)\n\
+             w = Root(x^2 - 1, 0, 3)\nm = Length(s)\nL = {A, B}\n",
+        )
+        .unwrap();
+        wb.refresh_rows();
+        let c = wb.construction();
+        let icon = |label: &str| {
+            let id = c.id(label).unwrap_or_else(|| panic!("{label}"));
+            tool(c, id, text_row(wb.current_rows(), id))
+        };
+        assert_eq!(icon("A"), Some(Tool::Point));
+        assert_eq!(icon("n"), Some(Tool::Slider));
+        assert_eq!(icon("g"), Some(Tool::Line));
+        assert_eq!(icon("h"), Some(Tool::Parallel));
+        assert_eq!(icon("s"), Some(Tool::Segment));
+        assert_eq!(icon("c"), Some(Tool::CircleRadius));
+        assert_eq!(icon("d"), Some(Tool::Compasses));
+        assert_eq!(icon("e"), Some(Tool::Circle));
+        assert_eq!(icon("P"), Some(Tool::Point));
+        assert_eq!(icon("r"), Some(Tool::ReflectLine));
+        assert_eq!(icon("R"), Some(Tool::ReflectPoint));
+        assert_eq!(icon("q"), Some(Tool::RegularPolygon));
+        assert_eq!(icon("v"), Some(Tool::VectorFromPoint));
+        // `AlgoRoot` and `AlgoLengthSegment` name no tool
+        assert_eq!(icon("w"), None);
+        assert_eq!(icon("m"), None);
+        assert_eq!(icon("L"), Some(Tool::CreateList));
+    }
+
     #[test]
     fn a_function_shows_its_rule() {
         let mut wb = Workbench::from_script(

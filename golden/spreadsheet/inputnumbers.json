@@ -1,0 +1,74 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputnumbers-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "-3",
+          "cells": { "A1": "-3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5%",
+          "cells": { "A1": "-3", "A2": "0.05" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "30°",
+          "cells": { "A1": "-3", "A2": "0.05", "A3": "30°" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "1E3",
+          "cells": { "A1": "-3", "A2": "0.05", "A3": "30°", "A4": "1000" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "2.50",
+          "cells": { "A1": "-3", "A2": "0.05", "A3": "30°", "A4": "1000", "A5": "2.5" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5"
+          ],
+          "cells": { "A1": "-3", "A2": "0.05", "A3": "30°", "A4": "1000", "A5": "2.5" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": -3.0 },
+            "A2": { "type": "number", "defined": true, "value": 0.05 },
+            "A3": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+            "A4": { "type": "number", "defined": true, "value": 1000.0 },
+            "A5": { "type": "number", "defined": true, "value": 2.5 }
+          }
+        }
+      ]
+    }
+  ]
+}

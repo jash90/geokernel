@@ -26,7 +26,6 @@ pub struct Encoder<W: Write> {
     repeat: bool,
     started: bool,
     finished: bool,
-    palette: Palette,
     indices: Vec<u8>,
     lzw: lzw::Encoder,
 }
@@ -44,17 +43,16 @@ impl<W: Write> Encoder<W> {
                 .filter(|&side| side > 0)
                 .ok_or_else(|| invalid("the frame has no valid size"))
         };
-        // `Math.round(ms / 10.0f)`
-        let delay = (u64::from(delay) + 5) / 10;
+        // `Math.round(ms / 10.0f)`, then the low 16 bits of the result.
+        let delay = ((delay as f32 / 10.0).round() as u32) as u16;
         Ok(Self {
             out,
             width: side(width)?,
             height: side(height)?,
-            delay: u16::try_from(delay).unwrap_or(u16::MAX),
+            delay,
             repeat,
             started: false,
             finished: false,
-            palette: Palette::default(),
             indices: Vec::new(),
             lzw: lzw::Encoder::default(),
         })
@@ -66,14 +64,15 @@ impl<W: Write> Encoder<W> {
         if (frame.width, frame.height) != (width, height) || frame.pixels.len() != width * height {
             return Err(invalid("the frames differ in size"));
         }
-        self.palette.index(&frame.pixels, &mut self.indices);
+        let palette = Palette::train(&frame.pixels);
+        palette.index(&frame.pixels, &mut self.indices);
         let first = !std::mem::replace(&mut self.started, true);
         if first {
             self.out.write_all(b"GIF89a")?;
             self.size()?;
             // a global palette of 256 colours at 8 bits
             self.out.write_all(&[0xf7, 0, 0])?;
-            self.out.write_all(&self.palette.table())?;
+            self.out.write_all(palette.table())?;
             if self.repeat {
                 self.out
                     .write_all(b"\x21\xff\x0bNETSCAPE2.0\x03\x01\0\0\0")?;
@@ -88,7 +87,7 @@ impl<W: Write> Encoder<W> {
             self.out.write_all(&[0])?;
         } else {
             self.out.write_all(&[0x87])?;
-            self.out.write_all(&self.palette.table())?;
+            self.out.write_all(palette.table())?;
         }
         self.lzw.write(&self.indices, &mut self.out)
     }

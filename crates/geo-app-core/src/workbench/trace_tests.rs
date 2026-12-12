@@ -1,7 +1,9 @@
 //! Tracing to the sheet: the journal, undo and the limits.
 
 use super::*;
+use crate::properties::Field;
 use crate::spreadsheet::TraceOption;
+use geo_kernel::spreadsheet::Address;
 
 fn cells(wb: &Workbench) -> Vec<String> {
     let mut cells: Vec<_> = wb
@@ -111,14 +113,26 @@ fn a_deleted_object_is_no_longer_traced_until_undo() {
 }
 
 #[test]
-fn text_is_traced_as_copies_and_functions_are_not_traced() {
-    let mut wb =
-        Workbench::from_script("n = Slider(0, 9, 1)\nt = \"v \" + n\nf(x) = x\nb = true").unwrap();
+fn a_text_of_a_number_traces_the_number_and_functions_are_not_traced() {
+    // `GeoText.isSpreadsheetTraceable`: a text of strings and a number
+    // traces the number under the heading with ` ... ` in its place; one
+    // without a number traces copies
+    let mut wb = Workbench::from_script(
+        "n = Slider(0, 9, 1)\nt = \"v \" + n\nu = Text(n)\nf(x) = x\nb = true\nA = (n, 1)\nw = \"x: \" + x(A)",
+    )
+    .unwrap();
     assert!(wb.add_trace("f", None).is_err());
     wb.add_trace("t", None).unwrap();
     wb.add_trace("b", None).unwrap();
     drag(&mut wb, 4..=5);
-    assert_eq!(cells(&wb), ["A1=t", "A2=v 4", "A3=v 5", "B1=b"]);
+    assert_eq!(cells(&wb), ["A1=v  ... ", "A2=4", "A3=5", "B1=b"]);
+    wb.add_trace("w", None).unwrap();
+    drag(&mut wb, 6..=6);
+    assert!(cells(&wb).contains(&"C2=6".to_owned()), "{:?}", cells(&wb));
+    assert_eq!(
+        crate::spreadsheet::trace::trace_mode(&wb, wb.construction().id("u").unwrap()),
+        Some(crate::spreadsheet::trace::TraceMode::Copy)
+    );
 }
 
 #[test]
@@ -248,4 +262,28 @@ fn a_script_pauses_the_traces_as_one_step() {
     let depth = wb.undo_depth();
     wb.run_command("StartRecord(true)").unwrap();
     assert_eq!(wb.undo_depth(), depth);
+}
+
+#[test]
+fn a_traced_copy_takes_the_look_of_its_object() {
+    // `setTraceCellAsGeoCopy`: `setAllVisualProperties`, no label, auxiliary
+    let mut wb = Workbench::from_script("n = Slider(0, 9, 1)\nP = (n, 1)").unwrap();
+    let p = wb.construction().id("P").unwrap();
+    wb.edit_property(&["P".into()], Field::Color, "#FF0000", None)
+        .unwrap();
+    wb.edit_property(&["P".into()], Field::PointSize, "7", None)
+        .unwrap();
+    wb.add_trace("P", None).unwrap();
+    wb.set_trace_option("P", TraceOption::Copy(true)).unwrap();
+    drag(&mut wb, 2..=3);
+    let c = wb.construction();
+    let copy = c.spreadsheet_cell(Address::parse("A3").unwrap()).unwrap();
+    assert_ne!(copy, p);
+    assert_eq!(
+        wb.property_value(copy, Field::Color).to_uppercase(),
+        "#FF0000"
+    );
+    assert_eq!(wb.property_value(copy, Field::PointSize), "7");
+    assert_eq!(wb.property_value(copy, Field::ShowLabel), "false");
+    assert_eq!(wb.property_value(copy, Field::Auxiliary), "true");
 }

@@ -154,7 +154,7 @@ macro_rules! options {
 
 use Input::{Check, Choice, Integer, Number, Text};
 use Place::{Bit, Coded, Own, Plain};
-use Section::{Algebra, Gui, Kernel, View};
+use Section::{Algebra, Gui, Kernel, Spreadsheet, View};
 
 const ROUNDINGS: &[&str] = &[
     "0 miejsc po przecinku",
@@ -257,6 +257,18 @@ options! {
 
     SpreadsheetStyle, Spreadsheet, "Opisy w arkuszu", Choice(&["Wartość", "Opis", "Definicja"]),
         Plain(Kernel, "algebraStyle", None, "spreadsheet"), "0";
+    SheetFormulaBar, Spreadsheet, "Pokaż pasek formuły", Check, Plain(Spreadsheet, "layout", None, "showFormulaBar"), "false";
+    SheetAutocomplete, Spreadsheet, "Uzupełniaj nazwy poleceń", Check, Plain(Spreadsheet, "layout", None, "autoComplete"), "false";
+    SheetGrid, Spreadsheet, "Pokaż linie siatki", Check, Plain(Spreadsheet, "layout", None, "showGrid"), "true";
+    SheetColumns, Spreadsheet, "Pokaż nagłówki kolumn", Check, Plain(Spreadsheet, "layout", None, "showColumnHeader"), "true";
+    SheetRows, Spreadsheet, "Pokaż nagłówki wierszy", Check, Plain(Spreadsheet, "layout", None, "showRowHeader"), "true";
+    SheetVerticalBar, Spreadsheet, "Pionowy pasek przewijania", Check,
+        Plain(Spreadsheet, "layout", None, "showVScrollBar"), "true";
+    SheetHorizontalBar, Spreadsheet, "Poziomy pasek przewijania", Check,
+        Plain(Spreadsheet, "layout", None, "showHScrollBar"), "true";
+    SheetSpecialEditor, Spreadsheet, "Przyciski i pola wyboru w komórkach", Check, Plain(Spreadsheet, "layout", None, "allowSpecialEditor"), "false";
+    SheetTooltips, Spreadsheet, "Pokaż podpowiedzi komórek", Check, Plain(Spreadsheet, "layout", None, "allowToolTips"), "true";
+    SheetEquals, Spreadsheet, "Wymagaj znaku = przed formułą", Check, Plain(Spreadsheet, "layout", None, "equalsRequired"), "false";
 
     TitleBar, Layout, "Pokaż paski tytułu", Check, Own, "true";
     StyleBar, Layout, "Zezwalaj na pasek stylu", Check, Own, "true";
@@ -452,6 +464,12 @@ impl Opt {
 
     pub fn is_on(self, options: &Options) -> bool {
         match self.place() {
+            Plain(Spreadsheet, tag, None, key) => options
+                .section(Spreadsheet)
+                .tag(tag, None)
+                .map_or(self.default() == "true", |layout| {
+                    layout.get(key) == Some("true")
+                }),
             Plain(section, tag, id, key) => options
                 .get(section, tag, id, key)
                 .map_or(self.default() == "true", |value| value == "true"),
@@ -483,6 +501,9 @@ impl Opt {
         let attribute = |tag, id, key| options.get(View, tag, id, key);
         let number = |tag, id, key| attribute(tag, id, key)?.parse::<f64>().ok();
         match self.place() {
+            Plain(Spreadsheet, tag, None, key) => Some(
+                (options.section(Spreadsheet).tag(tag, None)?.get(key) == Some("true")).to_string(),
+            ),
             Plain(section, tag, id, key) => {
                 let value = options.get(section, tag, id, key)?;
                 match self.input() {
@@ -578,7 +599,7 @@ impl Opt {
             Integer(min, max) => raw.parse::<i32>().is_ok_and(|v| (min..=max).contains(&v)),
             Number(min, max) => number(raw).is_some_and(|v| (min..=max).contains(&v)),
             Input::Color => defaults::hex(raw).is_some(),
-            Text => raw.len() <= MAX_TEXT && !raw.chars().any(char::is_control),
+            Text | Input::Multiline => raw.len() <= MAX_TEXT && !raw.chars().any(char::is_control),
         };
         if !valid {
             return false;
@@ -586,6 +607,21 @@ impl Opt {
         let index = || raw.parse::<usize>().unwrap_or(0);
         let mut put = |tag, id, key, value: Option<String>| options.set(View, tag, id, key, value);
         match self.place() {
+            Plain(Spreadsheet, tag, None, key) => {
+                if options.section(Spreadsheet).tag(tag, None).is_none() {
+                    for shown in [
+                        "showGrid",
+                        "showColumnHeader",
+                        "showRowHeader",
+                        "showHScrollBar",
+                        "showVScrollBar",
+                        "allowToolTips",
+                    ] {
+                        options.set(Spreadsheet, tag, None, shown, Some("true".to_owned()));
+                    }
+                }
+                options.set(Spreadsheet, tag, None, key, Some(raw.to_owned()))
+            }
             Plain(section, tag, id, key) => {
                 let value = match self {
                     // `1 : 2`, or the number the first axis is longer by
@@ -867,6 +903,22 @@ impl<'a> Plane<'a> {
     }
 }
 
+/// The distances of the grid are set together (`EuclidianSettings
+/// .setGridDistances`): an emptied one leaves both automatic, and a set one
+/// gives the other the distance the grid shows now.
+pub(crate) fn pair_grid_distances(options: &mut Options, emptied: bool, scales: [f64; 2]) {
+    if emptied {
+        for key in ["distX", "distY"] {
+            options.set(View, "grid", None, key, None);
+        }
+        return;
+    }
+    let set = ["distX", "distY"].map(|key| options.get(View, "grid", None, key).is_some());
+    if set[0] != set[1] {
+        complete_grid(options, scales);
+    }
+}
+
 /// A file has both distances of the grid or none, where a document may have
 /// one of its own: the other is what the grid shows now.
 pub(crate) fn complete_grid(options: &mut Options, scales: [f64; 2]) {
@@ -895,12 +947,7 @@ impl Plane<'_> {
 
     /// Which axes are drawn while the axes are shown at all.
     pub fn shown_axes(&self) -> [bool; 2] {
-        let shown = [self.axes[0].show, self.axes[1].show];
-        if shown == [false; 2] {
-            [true; 2]
-        } else {
-            shown
-        }
+        [self.axes[0].show, self.axes[1].show]
     }
 
     /// The distances of the numbers of the axes
@@ -934,7 +981,7 @@ mod tests {
                 Number(_, max) if max < 45.0 => vec!["0.5".into(), max.to_string()],
                 Number(..) => vec!["45".into(), "1.5".into()],
                 Input::Color => vec!["#123456".into()],
-                Text => vec!["2".into(), String::new()],
+                Text | Input::Multiline => vec!["2".into(), String::new()],
             };
             let mut options = Options::default();
             for value in values {

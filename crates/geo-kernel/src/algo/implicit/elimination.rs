@@ -203,7 +203,7 @@ fn insert(points: &mut Vec<Point>, point: Point) {
 
 /// Eliminate x via a bounded, reduced Sylvester determinant in y.
 pub(super) fn pair(f: &[Vec<f64>], g: &[Vec<f64>], work: &IntersectionWork) -> Option<Vec<Point>> {
-    intersections(f, g, work, pair_roots, false)
+    intersections(f, g, work, pair_roots, true)
 }
 
 pub(super) fn tangent_contacts(

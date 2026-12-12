@@ -45,23 +45,41 @@ fn cell_range(text: &str) -> Option<(Address, Address)> {
 
 impl Workbench {
     /// A fixed spreadsheet cell (`GeoElement.isProtected` for a removal).
-    fn protected(&self, id: Id) -> bool {
+    pub(crate) fn protected(&self, id: Id) -> bool {
         self.is_fixed(id) && Address::parse(self.construction.label(id)).is_some()
+    }
+
+    /// Deletes `id` as the Delete tool and Delete do
+    /// (`removeOrSetUndefinedIfHasFixedDescendent`): whether anything
+    /// changed.
+    pub fn delete_or_set_undefined(&mut self, id: Id) -> bool {
+        if id.index() >= self.construction.len() || self.protected(id) {
+            return false;
+        }
+        if !self.holds_fixed_cell(id) {
+            return self.delete(id);
+        }
+        let version = self.version;
+        self.remove_or_set_undefined(id).is_ok() && self.version != version
+    }
+
+    /// Whether a fixed cell depends on `id` (`preventsAncestorRemoval`).
+    pub(crate) fn holds_fixed_cell(&self, id: Id) -> bool {
+        self.dependents(&[id]).iter().any(|label| {
+            self.construction
+                .id(label)
+                .is_some_and(|child| self.protected(child))
+        })
     }
 
     /// `GeoElement.removeOrSetUndefinedIfHasFixedDescendent`: a fixed cell
     /// stays; an object a fixed cell depends on becomes undefined instead;
     /// anything else goes with what depends on it.
-    fn remove_or_set_undefined(&mut self, id: Id) -> Result<(), String> {
+    pub(crate) fn remove_or_set_undefined(&mut self, id: Id) -> Result<(), String> {
         if self.protected(id) {
             return Ok(());
         }
-        let descendants = self.dependents(&[id]);
-        let held = descendants.iter().any(|label| {
-            self.construction
-                .id(label)
-                .is_some_and(|child| self.protected(child))
-        });
+        let held = self.holds_fixed_cell(id);
         let label = self.construction.label(id).to_owned();
         // `?` keeps a free number or point of its kind, journaled.
         let undefined_by_value = matches!(

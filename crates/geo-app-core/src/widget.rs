@@ -26,6 +26,22 @@ pub fn is_drop_down(c: &Construction, id: Id) -> bool {
         && crate::properties::file_tag(c, None, id, "comboBox", "val") == Some("true")
 }
 
+/// Display and editor strings from a saved unfinished input box edit.
+pub fn input_box_draft<'a>(
+    c: &'a Construction,
+    saved: Option<&'a ObjectStyle>,
+    id: Id,
+) -> Option<(&'a str, &'a str)> {
+    let tags = crate::properties::file_tags(c, saved, id);
+    let eval = tags.attr("tempUserInput", "eval")?;
+    let display = if tags.attr("symbolic", "val") == Some("true") {
+        tags.attr("tempUserInput", "display").unwrap_or(eval)
+    } else {
+        eval
+    };
+    Some((display, eval))
+}
+
 /// The horizontal alignment of the text of an input box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Align {
@@ -44,6 +60,8 @@ pub struct Look {
     pub bold: bool,
     pub italic: bool,
     pub align: Align,
+    /// A dynamic caption ends at the saved x, to the left of the field.
+    pub dynamic_caption: bool,
     /// The size of a button with a fixed size, in pixels.
     pub fixed_size: Option<[f64; 2]>,
 }
@@ -56,6 +74,7 @@ impl Default for Look {
             bold: false,
             italic: false,
             align: Align::Left,
+            dynamic_caption: false,
             fixed_size: None,
         }
     }
@@ -84,12 +103,20 @@ impl Look {
         let fixed_size = tags
             .button_size()
             .map(|size| size.map(|side| side.min(1e5)));
+        let serif = if c.kind(id) == Kind::InputBox {
+            tags.attr("symbolic", "val") == Some("true")
+                && tags.attr("contentSerif", "val") == Some("true")
+        } else {
+            font.is_some_and(|font| font.serif)
+        };
         Look {
             multiplier,
-            serif: font.is_some_and(|font| font.serif),
+            serif,
             bold: style & 1 != 0,
             italic: style & 2 != 0,
             align,
+            dynamic_caption: c.kind(id) == Kind::InputBox
+                && crate::style::uses_dynamic_caption(c, saved, id),
             fixed_size,
         }
     }
@@ -101,25 +128,66 @@ impl Look {
 
     /// The size of the caption of a button, in pixels.
     pub fn button_font_size(&self) -> f64 {
-        f64::from(BUTTON_FONT_SIZE) * self.multiplier
+        (f64::from(BUTTON_FONT_SIZE) * self.multiplier)
+            .trunc()
+            .max(1.0)
+    }
+
+    /// `DrawButtonWidget.resize` walks the text size presets down until
+    /// there is room for the caption and its margins in the fixed box.
+    pub fn fitted_button_font_size(&self, mut measure: impl FnMut(f32) -> [f32; 2]) -> f32 {
+        let preferred = self.button_font_size() as f32;
+        let Some([width, height]) = self.fixed_size else {
+            return preferred;
+        };
+        let mut fits = |size| {
+            let [text_width, text_height] = measure(size);
+            f64::from(text_height).trunc() + 11.0 <= height
+                && f64::from(text_width).trunc() + 20.0 <= width
+        };
+        if fits(preferred) {
+            return preferred;
+        }
+        let sizes = [0.5_f32, 0.7, 1.0, 1.4, 2.0, 4.0, 8.0];
+        let index = [0.5, 0.8, 1.0, 1.5, 2.0, 4.0]
+            .partition_point(|&threshold| self.multiplier > threshold);
+        sizes[..index]
+            .iter()
+            .rev()
+            .map(|&multiplier| (BUTTON_FONT_SIZE * multiplier).trunc())
+            .find(|&size| fits(size))
+            .unwrap_or_else(|| (BUTTON_FONT_SIZE * sizes[0]).trunc().min(preferred))
+    }
+
+    pub fn formula_face(&self) -> geo_latex::Face {
+        geo_latex::Face {
+            bold: self.bold,
+            italic: self.italic,
+            ..Default::default()
+        }
     }
 
     /// The field of the input box `id` in canvas pixels: the kernel's box
     /// for the default font, else `DrawInputBox.getPreferredWidth` and
     /// `getPreferredHeight` with the saved font after the larger caption.
     pub fn input_box_rect(&self, c: &Construction, id: Id) -> [f64; 4] {
-        let rect = c.input_box_rect(id);
-        if self.multiplier == 1.0 {
-            return rect;
+        if self.multiplier == 1.0 && !self.dynamic_caption {
+            return c.input_box_rect(id);
         }
         let style = c.input_box_style(id);
         let [x, y] = style.position.map(f64::from);
         let size = self.input_font_size();
-        let caption = geo_latex::plain_width(
-            c.input_box_caption(id),
-            size as f32,
-            geo_latex::Face::default(),
-        );
+        // DrawDynamicCaption uses CanvasDrawable.calculateBoxBounds()
+        // without adding the caption width to the saved screen position.
+        let caption = if self.dynamic_caption {
+            0.0
+        } else {
+            geo_latex::plain_width(
+                c.input_box_caption(id),
+                size as f32,
+                geo_latex::Face::default(),
+            )
+        };
         let width = (size * f64::from(style.length.clamp(1, 100)) * TF_WIDTH_FACTOR).round();
         let height = ((size * TF_HEIGHT_FACTOR).round() + TF_MARGIN_VERTICAL).max(MIN_HEIGHT);
         [x + f64::from(caption) + 2.0, y, width, height]
@@ -132,6 +200,18 @@ impl Look {
         let [x, y, width, height] = c.button_rect(id);
         if let Some([width, height]) = self.fixed_size {
             return [x, y, width.trunc(), height.trunc()];
+        }
+        if let Some(source) = geo_kernel::kernel::control::latex_caption(c.button_caption(id)) {
+            let measured = geo_latex::layout(
+                source,
+                self.button_font_size() as f32,
+                geo_latex::Style::Display,
+                self.formula_face(),
+            );
+            let [w, h] = measured.size().map(f64::from);
+            let width = (w + 20.0).trunc().max(MIN_HEIGHT);
+            let height = (h + 11.0).trunc().max(MIN_HEIGHT);
+            return [x, y, width, height];
         }
         if self.multiplier == 1.0 {
             return [x, y, width, height];
@@ -180,12 +260,58 @@ mod tests {
 </construction></geogebra>"#;
 
     #[test]
+    fn a_fixed_button_reduces_the_caption_to_the_first_size_that_fits() {
+        let mut look = Look {
+            multiplier: 2.0,
+            fixed_size: Some([80.0, 50.0]),
+            ..Look::default()
+        };
+        assert_eq!(
+            look.fitted_button_font_size(|size| [4.0 * size, size]),
+            12.0
+        );
+        look.fixed_size = Some([120.0, 27.0]);
+        assert_eq!(look.fitted_button_font_size(|size| [20.0, size]), 16.0);
+        look.fixed_size = Some([120.0, 26.0]);
+        assert_eq!(look.fitted_button_font_size(|size| [20.0, size]), 12.0);
+        look.fixed_size = Some([30.0, 20.0]);
+        assert_eq!(look.fitted_button_font_size(|size| [4.0 * size, size]), 6.0);
+    }
+
+    #[test]
+    fn a_fraction_caption_sizes_a_button_in_both_dimensions() {
+        let caption = geo_kernel::script::text::literal(r"$\frac{x}{y}$");
+        let c = geo_kernel::script::load(&format!("b = Button({caption})")).unwrap();
+        let id = c.id("b").unwrap();
+        let look = Look::default();
+        let formula = geo_kernel::kernel::control::latex_caption(c.button_caption(id)).unwrap();
+        let measure = |size| {
+            geo_latex::layout(
+                formula,
+                size,
+                geo_latex::Style::Display,
+                look.formula_face(),
+            )
+            .size()
+        };
+        let [w, h] = measure(12.0);
+        let [_, _, width, height] = look.button_rect(&c, id);
+        assert_eq!(width, (f64::from(w) + 20.0).trunc().max(24.0));
+        assert_eq!(height, (f64::from(h) + 11.0).trunc().max(24.0));
+        let fixed = Look {
+            fixed_size: Some([100.0, height - 1.0]),
+            ..look
+        };
+        assert!(fixed.fitted_button_font_size(measure) < 12.0);
+    }
+
+    #[test]
     fn saved_fonts_alignment_and_fixed_sizes_shape_the_widgets() {
         let (c, field) = style_of(FILE, "field");
         let id = c.id("field").unwrap();
         let look = Look::of(&c, Some(&field), id);
         assert_eq!(look.multiplier, 2.0);
-        assert!(look.serif && look.bold && look.italic);
+        assert!(!look.serif && look.bold && look.italic);
         assert_eq!(look.align, Align::Right);
         let [_, _, width, height] = look.input_box_rect(&c, id);
         // 16 * 2 * 10 * 0.81 and 32 * 1.22 + 10

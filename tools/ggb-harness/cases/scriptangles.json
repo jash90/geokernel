@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "scriptangles-slider-001", "group": "scriptangles", "script": ["n = 2"], "steps": [{"action": "initial"}, {"action": "run", "line": "a = Slider(0, 5, 1, 1, 120, true, false)"}, {"action": "look", "label": "a", "fields": ["slider_width", "horizontal", "visible", "label_mode"]}, {"action": "run", "line": "b = Slider(0, 360\u00b0, 1, 1, 140)"}, {"action": "look", "label": "b", "fields": ["slider_width", "horizontal", "visible", "label_mode"]}]},
+    {"id": "scriptangles-animation-001", "group": "scriptangles", "script": ["h = 0.25", "v = 2"], "steps": [{"action": "initial"}, {"action": "run", "line": "a = Slider(0, 5, h, v, 120, true)"}, {"action": "slider_animation", "label": "a"}, {"action": "set_number", "label": "h", "value": 0.5}, {"action": "set_number", "label": "v", "value": 3.0}, {"action": "slider_animation", "label": "a"}, {"action": "reload"}, {"action": "slider_animation", "label": "a"}]}
+  ]
+}

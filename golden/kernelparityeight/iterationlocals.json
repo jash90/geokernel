@@ -1,0 +1,1213 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityeight-iterationlocals-001",
+      "group": "kernelparityeight",
+      "script": [
+        "n = 3",
+        "L = IterationList(Append(a, Length(a)), a, {{1}}, n)",
+        "M = Iteration(Join(a, b), a, b, {{1}, {2, 3}}, n)",
+        "T = IterationList(a + \"x\", a, {\"b\"}, n)",
+        "U = Iteration(b + a, a, b, {\"p\", \"q\"}, n)",
+        "V = IterationList(Reverse(a), a, {{1, 2, 3}}, n)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "set_number", "label": "n", "value": 0.0 },
+        { "action": "set_number", "label": "n", "value": 5.0 },
+        { "action": "set_number", "label": "n", "value": -1.0 },
+        { "action": "set_number", "label": "n", "value": 2.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          },
+          "M": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "bx" },
+              { "type": "text", "defined": true, "text": "bxx" },
+              { "type": "text", "defined": true, "text": "bxxx" }
+            ]
+          },
+          "U": { "type": "text", "defined": true, "text": "qpq" },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "M": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "bx" }
+            ]
+          },
+          "U": { "type": "text", "defined": true, "text": "q" },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "M": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" }
+            ]
+          },
+          "U": { "type": "text", "defined": true, "text": "p" },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 5.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 4.0 },
+                  { "type": "number", "defined": true, "value": 5.0 }
+                ]
+              }
+            ]
+          },
+          "M": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "bx" },
+              { "type": "text", "defined": true, "text": "bxx" },
+              { "type": "text", "defined": true, "text": "bxxx" },
+              { "type": "text", "defined": true, "text": "bxxxx" },
+              { "type": "text", "defined": true, "text": "bxxxxx" }
+            ]
+          },
+          "U": { "type": "text", "defined": true, "text": "qpqqpqpq" },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -1.0 },
+          "L": { "type": "list", "defined": false },
+          "M": { "type": "list", "defined": false },
+          "T": { "type": "list", "defined": false },
+          "U": { "type": "text", "defined": false },
+          "V": { "type": "list", "defined": false }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              }
+            ]
+          },
+          "M": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "T": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "b" },
+              { "type": "text", "defined": true, "text": "bx" },
+              { "type": "text", "defined": true, "text": "bxx" }
+            ]
+          },
+          "U": { "type": "text", "defined": true, "text": "qp" },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 3.0 }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityeight-iterationlocals-002",
+      "group": "kernelparityeight",
+      "script": [
+        "n = 3",
+        "A = (1, 1)",
+        "c = Circle(A, 1)",
+        "C = IterationList(Dilate(a, 2, A), a, {c}, n)",
+        "D = {Iteration(Translate(a, Vector((1, 0))), a, {c}, n)}",
+        "E = IterationList(Circle(Center(a), Radius(a) + 1), a, {c}, n)",
+        "e = Ellipse((0, 0), (2, 0), 3)",
+        "F = IterationList(Rotate(a, 30°), a, {e}, n)",
+        "G = {Iteration(Dilate(a, 0.5), a, {e}, n)}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 2.0 },
+        { "action": "set_number", "label": "n", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+          "C": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 4.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 8.0 }
+            ]
+          },
+          "D": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 4.0, "cy": 1.0, "r": 1.0 }
+            ]
+          },
+          "E": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 3.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 4.0 }
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+            "midpoint": [1.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "F": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+                "midpoint": [1.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [132.0, 140.0, -1024.0, -6.928203230275509, -110.85125168440814, -64.0],
+                "midpoint": [0.8660254037844386, 0.5],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.8660254037844386, 0.5],
+                  [-0.5, 0.8660254037844386]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [140.0, 132.0, -1024.0, -6.928203230275508, -63.999999999999986, -110.85125168440814],
+                "midpoint": [0.4999999999999999, 0.8660254037844386],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.4999999999999999, 0.8660254037844386],
+                  [-0.8660254037844386, 0.4999999999999999]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [144.0, 128.0, -1024.0, 1.3322676295501878E-15, 1.4210854715202004E-14, -127.99999999999997],
+                "midpoint": [-1.1102230246251565E-16, 0.9999999999999998],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [-1.1102230246251565E-16, 0.9999999999999998],
+                  [-0.9999999999999998, -1.1102230246251565E-16]
+                ]
+              }
+            ]
+          },
+          "G": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [8192.0, 9216.0, -1024.0, 0.0, -1024.0, 0.0],
+                "midpoint": [0.125, -0.0],
+                "half_axes": [0.375, 0.3535533905932738],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+          "C": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 }
+            ]
+          },
+          "D": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 2.0, "cy": 1.0, "r": 1.0 }
+            ]
+          },
+          "E": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 }
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+            "midpoint": [1.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "F": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+                "midpoint": [1.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [132.0, 140.0, -1024.0, -6.928203230275509, -110.85125168440814, -64.0],
+                "midpoint": [0.8660254037844386, 0.5],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.8660254037844386, 0.5],
+                  [-0.5, 0.8660254037844386]
+                ]
+              }
+            ]
+          },
+          "G": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [512.0, 576.0, -1024.0, 0.0, -256.0, 0.0],
+                "midpoint": [0.5, -0.0],
+                "half_axes": [1.5, 1.4142135623730951],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+          "C": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 4.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 8.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 16.0 }
+            ]
+          },
+          "D": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 5.0, "cy": 1.0, "r": 1.0 }
+            ]
+          },
+          "E": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 3.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 4.0 },
+              { "type": "circle", "defined": true, "cx": 1.0, "cy": 1.0, "r": 5.0 }
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+            "midpoint": [1.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "F": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+                "midpoint": [1.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [132.0, 140.0, -1024.0, -6.928203230275509, -110.85125168440814, -64.0],
+                "midpoint": [0.8660254037844386, 0.5],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.8660254037844386, 0.5],
+                  [-0.5, 0.8660254037844386]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [140.0, 132.0, -1024.0, -6.928203230275508, -63.999999999999986, -110.85125168440814],
+                "midpoint": [0.4999999999999999, 0.8660254037844386],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.4999999999999999, 0.8660254037844386],
+                  [-0.8660254037844386, 0.4999999999999999]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [144.0, 128.0, -1024.0, 1.3322676295501878E-15, 1.4210854715202004E-14, -127.99999999999997],
+                "midpoint": [-1.1102230246251565E-16, 0.9999999999999998],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [-1.1102230246251565E-16, 0.9999999999999998],
+                  [-0.9999999999999998, -1.1102230246251565E-16]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [140.0, 132.0, -1024.0, 6.92820323027551, 64.0, -110.85125168440811],
+                "midpoint": [-0.5, 0.8660254037844384],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [-0.5, 0.8660254037844384],
+                  [-0.8660254037844384, -0.5]
+                ]
+              }
+            ]
+          },
+          "G": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [32768.0, 36864.0, -1024.0, 0.0, -2048.0, 0.0],
+                "midpoint": [0.0625, -0.0],
+                "half_axes": [0.1875, 0.1767766952966369],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 },
+          "C": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 4.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 8.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 16.0 }
+            ]
+          },
+          "D": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": 3.0, "cy": 2.0, "r": 1.0 }
+            ]
+          },
+          "E": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 2.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 3.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 4.0 },
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 5.0 }
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+            "midpoint": [1.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "F": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+                "midpoint": [1.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [132.0, 140.0, -1024.0, -6.928203230275509, -110.85125168440814, -64.0],
+                "midpoint": [0.8660254037844386, 0.5],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.8660254037844386, 0.5],
+                  [-0.5, 0.8660254037844386]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [140.0, 132.0, -1024.0, -6.928203230275508, -63.999999999999986, -110.85125168440814],
+                "midpoint": [0.4999999999999999, 0.8660254037844386],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [0.4999999999999999, 0.8660254037844386],
+                  [-0.8660254037844386, 0.4999999999999999]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [144.0, 128.0, -1024.0, 1.3322676295501878E-15, 1.4210854715202004E-14, -127.99999999999997],
+                "midpoint": [-1.1102230246251565E-16, 0.9999999999999998],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [-1.1102230246251565E-16, 0.9999999999999998],
+                  [-0.9999999999999998, -1.1102230246251565E-16]
+                ]
+              },
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [140.0, 132.0, -1024.0, 6.92820323027551, 64.0, -110.85125168440811],
+                "midpoint": [-0.5, 0.8660254037844384],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [-0.5, 0.8660254037844384],
+                  [-0.8660254037844384, -0.5]
+                ]
+              }
+            ]
+          },
+          "G": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [32768.0, 36864.0, -1024.0, 0.0, -2048.0, 0.0],
+                "midpoint": [0.0625, -0.0],
+                "half_axes": [0.1875, 0.1767766952966369],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "A": { "type": "point", "defined": true, "x": -1.0, "y": 2.0 },
+          "c": { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 },
+          "C": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 }
+            ]
+          },
+          "D": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 }
+            ]
+          },
+          "E": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "circle", "defined": true, "cx": -1.0, "cy": 2.0, "r": 1.0 }
+            ]
+          },
+          "e": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+            "midpoint": [1.0, 0.0],
+            "half_axes": [3.0, 2.8284271247461903],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "F": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+                "midpoint": [1.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          },
+          "G": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "conic",
+                "defined": true,
+                "conic_type": "ellipse",
+                "matrix": [128.0, 144.0, -1024.0, 0.0, -128.0, -0.0],
+                "midpoint": [1.0, 0.0],
+                "half_axes": [3.0, 2.8284271247461903],
+                "eigenvectors": [
+                  [1.0, 0.0],
+                  [-0.0, 1.0]
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityeight-iterationlocals-003",
+      "group": "kernelparityeight",
+      "script": [
+        "n = 3",
+        "g = Line((0, 0), (1, 1))",
+        "s = Segment((0, 0), (2, 0))",
+        "v = Vector((1, 2))",
+        "L = IterationList(Rotate(a, 45°), a, {g}, n)",
+        "S = IterationList(Dilate(a, 2), a, {s}, n)",
+        "V = IterationList(Rotate(a, 90°), a, {v}, n)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.0 },
+        { "action": "set_number", "label": "n", "value": 4.0 },
+        { "action": "set_number", "label": "n", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -1.414213562373095, "b": 1.1102230246251565E-16, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -1.0, "b": -0.9999999999999997, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -3.3306690738754696E-16, "b": -1.414213562373095, "c": 0.0 }
+            ]
+          },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 16.0, "y2": 0.0 }
+            ]
+          },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "vector", "defined": true, "x": -2.0, "y": 1.0000000000000002 },
+              { "type": "vector", "defined": true, "x": -1.0000000000000004, "y": -2.0 },
+              { "type": "vector", "defined": true, "x": 2.0, "y": -1.0000000000000007 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -1.414213562373095, "b": 1.1102230246251565E-16, "c": 0.0 }
+            ]
+          },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 }
+            ]
+          },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "vector", "defined": true, "x": -2.0, "y": 1.0000000000000002 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -1.414213562373095, "b": 1.1102230246251565E-16, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -1.0, "b": -0.9999999999999997, "c": 0.0 },
+              { "type": "line", "defined": true, "a": -3.3306690738754696E-16, "b": -1.414213562373095, "c": 0.0 },
+              { "type": "line", "defined": true, "a": 0.9999999999999996, "b": -1.0000000000000002, "c": 0.0 }
+            ]
+          },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 8.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 16.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 32.0, "y2": 0.0 }
+            ]
+          },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "vector", "defined": true, "x": -2.0, "y": 1.0000000000000002 },
+              { "type": "vector", "defined": true, "x": -1.0000000000000004, "y": -2.0 },
+              { "type": "vector", "defined": true, "x": 2.0, "y": -1.0000000000000007 },
+              { "type": "vector", "defined": true, "x": 1.0000000000000009, "y": 2.0 }
+            ]
+          }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 0.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+          "v": { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "line", "defined": true, "a": -1.0, "b": 1.0, "c": 0.0 }
+            ]
+          },
+          "S": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 }
+            ]
+          },
+          "V": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "vector", "defined": true, "x": 1.0, "y": 2.0 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

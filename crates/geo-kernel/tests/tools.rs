@@ -210,15 +210,14 @@ fn the_look_of_an_output_follows_the_inputs_of_its_run() {
 
 #[test]
 fn a_look_goes_with_its_object() {
-    // one that reads the output itself cannot be moved to another object
-    for (condition, kept) in [("a > 1", true), ("c > 1", false)] {
+    for condition in ["a > 1", "c > 1"] {
         let mut c = with(vec![styled(condition, [""; 4])]);
         exec(&mut c, "n = 4").unwrap();
         exec(&mut c, "k = 1").unwrap();
         exec(&mut c, "k = Sty(n)").unwrap();
         let id = c.id("k").unwrap();
         assert_eq!(c.value(id), Value::Number(5.0));
-        assert_eq!(c.tool_condition(id), kept.then_some(true));
+        assert_eq!(c.tool_condition(id), Some(true));
         exec(&mut c, "k = 2").unwrap();
         assert_eq!(c.tool_condition(id), None);
     }

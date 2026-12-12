@@ -1,0 +1,88 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "implicitparameters-cubic-001",
+      "group": "implicitparameters",
+      "script": [
+        "c: y^2 = x^3 - x + 1",
+        "P = Point(c)",
+        "p = PathParameter(P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 1.0, "y": 2.0 },
+        { "action": "move", "label": "P", "x": -1.0, "y": 0.5 },
+        { "action": "move", "label": "P", "x": 3.0, "y": -5.0 }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 1.0],
+              [1.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = x^(3) - x + 1",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": 0.33845899853232897, "y": -0.8368470647380866 },
+          "p": { "type": "number", "defined": true, "value": 0.6818123210232613 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 1.0],
+              [1.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = x^(3) - x + 1",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": 1.5083549161975722, "y": 1.709782289135001 },
+          "p": { "type": "number", "defined": true, "value": 0.2348675092329883 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 1.0],
+              [1.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = x^(3) - x + 1",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": -1.2393440003154939, "y": 0.5794345399620286 },
+          "p": { "type": "number", "defined": true, "value": 0.034010520740395726 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 1.0],
+              [1.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [-1.0, 0.0, 0.0]
+            ],
+            "equation": "y^(2) = x^(3) - x + 1",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": 3.000000021154978, "y": -5.000000054934146 },
+          "p": { "type": "number", "defined": true, "value": 0.9590664534690109 }
+        }
+      ]
+    }
+  ]
+}

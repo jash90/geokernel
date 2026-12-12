@@ -48,7 +48,11 @@ fn pick(h: &mut Harness<'_, App>, label: &str) {
     for _ in 0..3 {
         h.run_ok();
     }
-    h.get_by_label(label).click();
+    if let Some(node) = h.query_by_role_and_label(egui::accesskit::Role::Tab, label) {
+        node.click_accesskit();
+    } else {
+        h.get_by_label(label).click();
+    }
     h.run();
 }
 
@@ -102,7 +106,7 @@ fn slider_bound_clamps_the_number_and_updates_its_dependent() {
     let id = h.state().wb.construction().id("a").unwrap();
     h.state_mut().wb.set_number(id, 7.0);
     open_point_properties(&mut h);
-    pick(&mut h, "Zaawansowane");
+    pick(&mut h, "Suwak");
     enter(&mut h, "Maksimum suwaka", "4");
     let c = h.state().wb.construction();
     assert_eq!(
@@ -184,7 +188,7 @@ fn tab_order_follows_the_form_and_escape_returns_focus_to_graphics() {
     h.get_by_label("Podpis").focus();
     h.run();
     for label in [
-        "Tekst jako podpis",
+        geo_app_core::properties::Field::UseDynamicCaption.label(),
         "Pokaż obiekt",
         "Pokaż etykietę",
         "Treść etykiety",
@@ -357,8 +361,50 @@ fn rendered_views(h: &mut Harness<'_, App>) -> [Vec<egui::epaint::ClippedShape>;
 }
 
 #[test]
+fn the_inequality_window_switches_from_a_region_to_axis_intervals() {
+    use super::property_window::{harness_of, open, reopened, set};
+    use geo_app_core::properties::Field;
+    let mut h = harness("f(x) = x > -1 && x <= 2");
+    let endpoints = |h: &mut Harness<'_, App>| {
+        let [shapes, _] = rendered_views(h);
+        let (rect, view) = h.state().view.unwrap();
+        let screen = |x| {
+            let (x, y) = view.world_to_screen(x, 0.0);
+            rect.egui().min + egui::vec2(x as f32, y as f32)
+        };
+        let mut endpoints = [None; 2];
+        for shape in shapes {
+            if let egui::Shape::Circle(circle) = shape.shape {
+                for (i, x) in [-1.0, 2.0].into_iter().enumerate() {
+                    if circle.center.distance(screen(x)) < 0.01 {
+                        endpoints[i] = Some(circle.fill != egui::Color32::TRANSPARENT);
+                    }
+                }
+            }
+        }
+        endpoints
+    };
+    assert_eq!(endpoints(&mut h), [None, None]);
+    open(&mut h, "f");
+    assert!(super::property_window::offered(&h, Field::FillInverse));
+    set(&mut h, Field::ShowOnAxis, "true");
+    assert!(!super::property_window::offered(&h, Field::FillType));
+    assert!(!super::property_window::offered(&h, Field::FillInverse));
+    pick(&mut h, "Zamknij");
+    assert_eq!(endpoints(&mut h), [Some(false), Some(true)]);
+    for restored in reopened(&h.state().wb) {
+        let id = restored.construction().id("f").unwrap();
+        assert_eq!(restored.property_value(id, Field::ShowOnAxis), "true");
+        assert_eq!(
+            endpoints(&mut harness_of(restored)),
+            [Some(false), Some(true)]
+        );
+    }
+}
+
+#[test]
 fn each_property_is_a_labelled_control_and_commits_one_step() {
-    use geo_app_core::properties::{Field, Input, Tab};
+    use geo_app_core::properties::{Field, Input};
     use std::collections::HashSet;
 
     const SCENE: &str = "A = (2, 1)\nB = (4, 1)\nC = (2, 3)\nflag = false\nbox1 = $checkBox(false, _)\n        s = Segment(A, B)\nv = Vector(A, B)\np = Polygon(A, B, C)\n        α = Angle(B, A, C)\nl = Line(A, B)\nk = Circle(A, B)\n        n = Slider(0, 10)\nT = Text(\"x^2\", (2, 1), true, true)\n        field = $inputBox(n, _)";
@@ -370,11 +416,17 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
     h.run();
     h.state_mut().select_tool(Tool::Image);
     click(&mut h, world(1.0, 1.0));
+    // the first corner of a click on empty space is a fifth into the view
+    // (`ensure1stCornerOnScreen`); here it is put where the scene shows it
+    h.state_mut().image_request.as_mut().unwrap().at = (1.0, 1.0);
     h.state_mut()
         .finish_image(
             include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png").to_vec(),
         )
         .unwrap();
+    // `loadImage` stores no checkpoint: a step after it keeps the image when
+    // each edit below is undone
+    h.state_mut().wb.run_line("m = 1").unwrap();
     h.run();
     let image = {
         let c = h.state().wb.construction();
@@ -392,21 +444,15 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
         walk_tab_order(&mut h, id, &fields);
         println!("{kind:?} {label}: {} fields", fields.len());
         for field in fields {
-            // Renaming a vertex renames the edges the polygon named after
-            // it, which the rename refuses; the property window tests cover
-            // the name field.
-            if field == Field::Name || !covered.insert(field) {
+            if matches!(
+                field,
+                Field::Name | Field::UseDynamicCaption | Field::DynamicCaption
+            ) || !covered.insert(field)
+            {
                 continue;
             }
-            let tab = match field.tab() {
-                Tab::Basic => "Podstawowe",
-                Tab::Color => "Kolor",
-                Tab::Style => "Styl",
-                Tab::Position => "Położenie",
-                Tab::Advanced => "Zaawansowane",
-                Tab::Scripting => "Skrypty",
-            };
-            pick(&mut h, tab);
+            let tab = field.tab_for(h.state().wb.construction(), id);
+            pick(&mut h, crate::properties::tab_label(tab));
             let before = h.state().wb.property_value(id, field);
             let rendered_before = rendered_views(&mut h);
             let depth = h.state().wb.undo_depth().0;
@@ -416,9 +462,14 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     h.step();
                     h.state_mut().wb.set_animation_running(false);
                 }
-                Input::Check => pick(&mut h, field.label()),
+                Input::Check => {
+                    h.get_by_label(field.label()).click_accesskit();
+                    h.run();
+                }
                 Input::Choice(choices) => {
-                    pick(&mut h, field.label());
+                    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, field.label())
+                        .click_accesskit();
+                    super::property_window::settle(&mut h);
                     let current: usize = before.parse().unwrap();
                     let choice = choices[(current + 1) % choices.len()];
                     h.get_by_role_and_label(egui::accesskit::Role::Button, choice)
@@ -440,6 +491,7 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     enter(&mut h, field.label(), &value.to_string());
                 }
                 Input::Color => enter(&mut h, field.label(), "#cc9955"),
+                Input::Multiline => super::property_window::set(&mut h, field, "First\nSecond"),
                 Input::Text => {
                     let value = match field {
                         Field::Condition => "flag",
@@ -451,7 +503,6 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                         | Field::DynamicGreen
                         | Field::DynamicBlue
                         | Field::DynamicAlpha => "0.7",
-                        Field::DynamicCaption => "T",
                         Field::AnimationStep => "0.5",
                         Field::VerticalIncrement => "0.25",
                         Field::StartPoint => "A",
@@ -528,7 +579,6 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
                     | Field::ImageCorner2
                     | Field::ImageCorner4
                     | Field::CenterImage
-                    | Field::DynamicCaption
             );
             let algebra_changes = matches!(
                 field,
@@ -576,6 +626,8 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
         Field::InFirstView,
         Field::InSecondView,
         Field::Name,
+        Field::UseDynamicCaption,
+        Field::DynamicCaption,
         Field::TrimmedLines,
         Field::ListAsCombo,
         Field::SlopeTriangleSize,
@@ -590,6 +642,9 @@ fn each_property_is_a_labelled_control_and_commits_one_step() {
         Field::TextContent,
         Field::StartPoint,
         Field::ImageCenter,
+        // Existing programmatic precision edits use the same storage as Rounding.
+        Field::DecimalPlaces,
+        Field::SignificantFigures,
     ];
     let missing: Vec<_> = Field::ALL
         .iter()
@@ -616,16 +671,30 @@ fn linked_number_rounding_changes_the_input_box_preview_and_undo_restores_it() {
     let id = find(h.state());
     h.state_mut().open_properties(id);
     h.run();
-    pick(&mut h, "Zaawansowane");
-    enter(&mut h, "Miejsca po przecinku", "3");
+    pick(&mut h, "Tekst");
+    super::property_window::set(&mut h, geo_app_core::properties::Field::Rounding, "4");
     let preview = |app: &App| app.wb.construction().input_box_text(find(app)).into_owned();
     assert_eq!(preview(h.state()), "1.235");
-    enter(&mut h, "Cyfry znaczące", "2");
-    assert_eq!(preview(h.state()), "1.2");
+    super::property_window::set(&mut h, geo_app_core::properties::Field::Rounding, "10");
+    assert_eq!(preview(h.state()), "1.23");
     assert!(h.state_mut().undo());
     assert_eq!(preview(h.state()), "1.235");
     assert!(h.state_mut().undo());
-    assert_eq!(preview(h.state()), "1.234567");
+    assert_eq!(preview(h.state()), "1.23");
+
+    super::property_window::set(&mut h, geo_app_core::properties::Field::Rounding, "4");
+    let [_, archive] = super::property_window::reopened(&h.state().wb);
+    let mut h = super::property_window::harness_of(archive);
+    assert_eq!(preview(h.state()), "1.235");
+    super::property_window::open(&mut h, "field");
+    super::property_window::set(&mut h, geo_app_core::properties::Field::Rounding, "0");
+    assert_eq!(preview(h.state()), "1.23");
+    for wb in super::property_window::reopened(&h.state().wb) {
+        let c = wb.construction();
+        let field = c.id("field").unwrap();
+        assert_eq!(c.input_box_text(field), "1.23");
+        assert_eq!(c.input_box_value_text(field), "1.234567");
+    }
 }
 
 #[test]
@@ -838,17 +907,16 @@ fn walk_tab_order(
     id: geo_kernel::Id,
     fields: &[geo_app_core::properties::Field],
 ) {
-    use geo_app_core::properties::Tab;
-    for (tab, label) in [
-        (Tab::Basic, "Podstawowe"),
-        (Tab::Color, "Kolor"),
-        (Tab::Style, "Styl"),
-        (Tab::Position, "Położenie"),
-        (Tab::Advanced, "Zaawansowane"),
-    ] {
+    use geo_app_core::properties::{Field, Tab};
+    let caption_enabled = h.state().wb.property_value(id, Field::UseDynamicCaption) == "true";
+    for tab in Tab::ALL {
+        let label = crate::properties::tab_label(tab);
         let labels: Vec<_> = fields
             .iter()
-            .filter(|f| f.tab() == tab)
+            .filter(|&&f| {
+                f.tab_for(h.state().wb.construction(), id) == tab
+                    && (f != Field::DynamicCaption || caption_enabled)
+            })
             .map(|f| f.label_for(h.state().wb.construction(), id))
             .collect();
         let Some(first) = labels.first() else {
@@ -878,7 +946,7 @@ fn slider_thickness_uses_pixels_and_text_size_accepts_reference_extremes() {
     let a = h.state().wb.construction().id("a").unwrap();
     h.state_mut().open_properties(a);
     h.run();
-    pick(&mut h, "Styl");
+    pick(&mut h, "Suwak");
     enter(&mut h, "Grubość linii (px)", "2");
     let witness = include_bytes!("../../../../golden/ggb/saved/saved-property-slider-step-001.xml");
     let mut reference = Workbench::default();
@@ -896,7 +964,7 @@ fn slider_thickness_uses_pixels_and_text_size_accepts_reference_extremes() {
     let t = h.state().wb.construction().id("T").unwrap();
     h.state_mut().open_properties(t);
     h.run();
-    pick(&mut h, "Styl");
+    pick(&mut h, "Tekst");
     for size in ["1", "10000"] {
         enter(&mut h, "Rozmiar tekstu (%)", size);
         assert_eq!(h.state().wb.property_value(t, Field::TextSize), size);
@@ -916,7 +984,7 @@ fn circle_parametric_form_is_available_and_matches_the_saved_reference() {
     let k = h.state().wb.construction().id("k").unwrap();
     h.state_mut().open_properties(k);
     h.run();
-    pick(&mut h, "Zaawansowane");
+    pick(&mut h, "Algebra");
     pick(&mut h, Field::ConicEquation.label());
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Parametryczna")
         .click_accesskit();
@@ -1013,8 +1081,7 @@ fn properties_merge_imports_five_presentation_fields() {
     let text = h.state().wb.construction().id("value").unwrap();
     h.state_mut().open_properties(text);
     h.run();
-    h.get_by_label("Styl").click_accesskit();
-    h.run();
+    super::property_window::click_tab(&mut h, geo_app_core::properties::Tab::Text);
     h.get_by_label(Field::TextSize.label());
     assert_eq!(h.state().wb.property_value(text, Field::TextSize), "70");
     assert_eq!(h.state().wb.property_value(text, Field::TextItalic), "true");
@@ -1269,4 +1336,33 @@ fn fill_fields_follow_the_pattern_through_the_dialog() {
     assert_eq!(archive.property_value(saved, Field::FillSymbol), "");
     assert_eq!(archive.property_value(saved, Field::HatchAngle), "30");
     assert_eq!(archive.property_value(saved, Field::HatchDistance), "12");
+}
+
+#[test]
+fn the_pie_chart_dialog_keeps_the_symbol_and_opacity_after_reopening() {
+    use super::property_window::{offered, open, reopened, set};
+    use geo_app_core::properties::Field::*;
+
+    let mut h = harness("chart = PieChart({1, 2, 3}, (4, 0), 2)");
+    open(&mut h, "chart");
+    assert!(!offered(&h, FillInverse));
+    set(&mut h, FillOpacity, "40");
+    set(&mut h, FillType, "1");
+    set(&mut h, HatchAngle, "30");
+    set(&mut h, HatchDistance, "15");
+    set(&mut h, FillType, "8");
+    assert!(!offered(&h, HatchAngle));
+    set(&mut h, FillSymbol, "#");
+    pick(&mut h, "Zamknij");
+    for wb in reopened(&h.state().wb) {
+        let id = wb.construction().id("chart").unwrap();
+        for (field, expected) in [
+            (FillOpacity, "40"),
+            (FillType, "8"),
+            (HatchDistance, "15"),
+            (FillSymbol, "#"),
+        ] {
+            assert_eq!(wb.property_value(id, field), expected, "{field:?}");
+        }
+    }
 }

@@ -52,6 +52,7 @@
 pub(crate) mod relation;
 pub use relation::Report as RelationReport;
 
+use super::general_conic::GeneralConicDef;
 use super::measure::segment_length;
 use super::vector::VectorDef;
 use super::{normalized_coefficients, Group, Parents, POINT};
@@ -506,9 +507,40 @@ fn function_equal(c: &Construction, a: Id, b: Id) -> bool {
     }
 }
 
-/// `isEqualExtended` of two objects, for `==` of an expression.
+/// `GeoLine.isEqualExtended` of a line and a function: the function is a
+/// polynomial of degree at most one with the line's slope and intercept.
+fn line_function_equal(c: &Construction, line: Id, function: Id) -> bool {
+    if !c.value(line).is_defined() || !c.value(function).is_defined() {
+        return false;
+    }
+    let Some(poly) = c.function_polynomial(function) else {
+        return false;
+    };
+    if poly[2..].iter().any(|&k| k != 0.0) {
+        return false;
+    }
+    let (x, y, z) = raw_line(c, line);
+    if poly[1] == 0.0 {
+        is_equal(x, 0.0) && is_equal(-z / y, poly[0])
+    } else {
+        is_equal(-x / y, poly[1]) && is_equal(-z / y, poly[0])
+    }
+}
+
+/// `isEqual` of two objects (`IndexOf`, list equality): `isEqualExtended`,
+/// with "unknown" read as false.
 pub(crate) fn objects_equal(c: &Construction, a: Id, b: Id) -> bool {
-    equal(c, a, b)
+    objects_equal_extended(c, a, b).unwrap_or(false)
+}
+
+/// `isEqualExtended` of two objects, for `==` of an expression: `None` is
+/// "unknown", which two curves are (`GeoCurveCartesianND`), even one curve
+/// compared with itself.
+pub(crate) fn objects_equal_extended(c: &Construction, a: Id, b: Id) -> Option<bool> {
+    if c.kind(a) == Kind::Curve {
+        return (c.kind(b) != Kind::Curve).then_some(false);
+    }
+    Some(equal(c, a, b))
 }
 
 /// `isEqualExtended` of the first object, called with the second. Kinds added
@@ -529,6 +561,7 @@ fn equal(c: &Construction, a: Id, b: Id) -> bool {
         }
         Kind::Line => match kb {
             Kind::Line => lines_equal(c, a, b),
+            Kind::Function => line_function_equal(c, a, b),
             // A segment or ray is never equal to a line, but a line that
             // is undefined is equal to every degenerate line-like object.
             Kind::Segment | Kind::Ray => {
@@ -574,9 +607,51 @@ fn equal(c: &Construction, a: Id, b: Id) -> bool {
             (Some(a), Some(b)) => list_equal(c, a, b),
             _ => false,
         },
+        // `c == f` of a function and a line is the line's answer
+        Kind::Function if kb == Kind::Line => line_function_equal(c, b, a),
         Kind::Function => kb == Kind::Function && function_equal(c, a, b),
-        Kind::Locus | Kind::Curve => a == b,
+        Kind::Locus => a == b,
         _ => false,
+    }
+}
+
+/// GeoConicND uses the parent inputs of a parabola, ellipse, hyperbola
+/// or double line only when both algorithms have the expected arity.
+fn conic_congruence_inputs(c: &Construction, id: Id) -> Option<usize> {
+    match c.def(id) {
+        Def::Equation(_) => {
+            let inputs = c.read_ids(&c.def(id)).len();
+            (inputs > 0).then_some(inputs)
+        }
+        Def::GeneralConic(GeneralConicDef::CoefficientExpr { .. }) => Some(1),
+        _ => Some(c.inputs(id).count()),
+    }
+}
+
+pub(crate) fn invalid_conic_congruence(c: &Construction, a: Id, b: Id) -> bool {
+    use super::conic_nd::ConicType;
+
+    let (Some(first), Some(second)) = (super::conic_object(c, a), super::conic_object(c, b)) else {
+        return false;
+    };
+    let (arity, supported): (usize, fn(Def) -> bool) = match (first.ty, second.ty) {
+        (ConicType::Parabola, ConicType::Parabola) => (2, |def| {
+            matches!(def, Def::GeneralConic(GeneralConicDef::Parabola { .. }))
+        }),
+        (ConicType::Ellipse, ConicType::Ellipse)
+        | (ConicType::Hyperbola, ConicType::Hyperbola)
+        | (ConicType::DoubleLine, ConicType::DoubleLine) => (3, |def| {
+            matches!(def, Def::GeneralConic(GeneralConicDef::FociPoint { .. }))
+        }),
+        _ => return false,
+    };
+    // A free conic has no parent algorithm. With the expected arity,
+    // a different algorithm can provide inputs of incompatible classes.
+    match (conic_congruence_inputs(c, a), conic_congruence_inputs(c, b)) {
+        (None, _) | (_, None) => true,
+        (Some(n), Some(m)) => {
+            n == arity && m == arity && !(supported(c.def(a)) && supported(c.def(b)))
+        }
     }
 }
 
@@ -584,6 +659,7 @@ fn equal(c: &Construction, a: Id, b: Id) -> bool {
 /// prover's "unknown".
 fn congruent(c: &Construction, a: Id, b: Id) -> Option<bool> {
     let (ka, kb) = (c.kind(a), c.kind(b));
+    let (ka_id, kb_id) = (a, b);
     Some(match ka {
         Kind::Point => kb == Kind::Point,
         Kind::Line | Kind::Ray => LINE_LIKE.contains(&kb),
@@ -607,16 +683,64 @@ fn congruent(c: &Construction, a: Id, b: Id) -> Option<bool> {
             let (Some(a), Some(b)) = (super::conic_object(c, a), super::conic_object(c, b)) else {
                 return Some(false);
             };
-            return match (a.ty, b.ty) {
-                (ConicType::Circle, ConicType::Circle) => {
-                    Some(is_equal(a.half_axes[0], b.half_axes[0]))
+            return Some(match (a.ty, b.ty) {
+                (ConicType::Circle, ConicType::Circle) => is_equal(a.half_axes[0], b.half_axes[0]),
+                (ConicType::Parabola, ConicType::Parabola) => {
+                    match (parabola_parameter(c, ka_id), parabola_parameter(c, kb_id)) {
+                        (Some(d1), Some(d2)) => is_equal(d1, d2),
+                        _ => false,
+                    }
                 }
-                _ => Some(false),
-            };
+                (ConicType::Ellipse, ConicType::Ellipse)
+                | (ConicType::Hyperbola, ConicType::Hyperbola)
+                | (ConicType::DoubleLine, ConicType::DoubleLine) => {
+                    let ellipse = a.ty == ConicType::Ellipse;
+                    match (
+                        foci_lengths(c, ka_id, ellipse),
+                        foci_lengths(c, kb_id, ellipse),
+                    ) {
+                        (Some((d1, d2)), Some((e1, e2))) => is_equal(d1, e1) && is_equal(d2, e2),
+                        _ => false,
+                    }
+                }
+                _ => false,
+            });
         }
         Kind::Polygon => polygon_congruent(c, a, b),
         _ => equal(c, a, b),
     })
+}
+
+/// `GeoConicND.isCongruent` of two parabolas: the distance of the focus
+/// from the closest point of the directrix, read from `Parabola(F, d)`.
+fn parabola_parameter(c: &Construction, id: Id) -> Option<f64> {
+    let Def::GeneralConic(GeneralConicDef::Parabola { focus, directrix }) = c.def(id) else {
+        return None;
+    };
+    let f = point(c, focus);
+    match super::path::project(c, directrix, f)? {
+        Value::Point { x, y } => Some((x - f.0).hypot(y - f.1)),
+        _ => None,
+    }
+}
+
+/// `GeoConicND.isCongruent` of two ellipses, hyperbolas or double lines
+/// made from two foci and a point: the distance of the foci and the sum
+/// (ellipse) or the absolute difference of the distances to the point.
+fn foci_lengths(c: &Construction, id: Id, ellipse: bool) -> Option<(f64, f64)> {
+    let Def::GeneralConic(GeneralConicDef::FociPoint {
+        f1, f2, through, ..
+    }) = c.def(id)
+    else {
+        return None;
+    };
+    let (f1, f2, p) = (point(c, f1), point(c, f2), point(c, through));
+    let dist = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).hypot(a.1 - b.1);
+    let (r1, r2) = (dist(f1, p), dist(f2, p));
+    Some((
+        dist(f1, f2),
+        if ellipse { r1 + r2 } else { (r1 - r2).abs() },
+    ))
 }
 
 /// `AlgoIsTangent.compute`: a tangent of the circle by construction, or a
@@ -668,6 +792,59 @@ fn tangent(c: &Construction, line: Id, circle: Id) -> bool {
     is_equal_eps(d * d - u * w, 0.0, delta)
 }
 
+/// Whether `point ∈ object` takes the object as a region or a path
+/// (`Operation.IS_ELEMENT_OF`): conics, their parts, polygons and functions
+/// are regions, lines, segments, rays and polylines paths.
+pub(crate) fn is_element_set(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Circle
+            | Kind::Conic
+            | Kind::Arc
+            | Kind::Sector
+            | Kind::Polygon
+            | Kind::Function
+            | Kind::Line
+            | Kind::Segment
+            | Kind::Ray
+            | Kind::PolyLine
+    )
+}
+
+/// `point ∈ object` for a point object (`Operation.IS_ELEMENT_OF`): a region
+/// first (`Region.isInRegion`), else a path (`Path.isOnPath` at
+/// `STANDARD_PRECISION`). The result is a defined boolean, false for an
+/// undefined point or object.
+pub(crate) fn point_element_of(c: &Construction, point: Id, object: Id) -> bool {
+    match c.kind(object) {
+        Kind::Line | Kind::Segment | Kind::Ray | Kind::PolyLine => c
+            .point(point)
+            .and_then(|p| relation::on_path(c, object, p, &|_| false))
+            .unwrap_or(false),
+        _ => in_region(c, point, object),
+    }
+}
+
+/// The coordinates `GeoFunction.isInRegion` reads: the point's separately
+/// stored `x2D`, `y2D`. A new point holds (0, 0), and only a region that
+/// places the point refreshes them from its coordinates (`updateCoords2D` in
+/// `pointChangedForRegion` of a polygon, a conic or a conic part, and in
+/// `GeoFunctionNVar.isInRegion` of a Boolean function of x and y); a moved,
+/// dependent or set point keeps the stale pair, so `IsInRegion(P, f)` of a
+/// function `f` reads f at x = 0 for every other point.
+fn coords_2d(c: &Construction, point: Id) -> (f64, f64) {
+    let region = match c.def(point) {
+        Def::Path(super::path::PathDef::InRegion { region })
+        | Def::Point(super::point::PointDef::ClosestInRegion { region, .. }) => region,
+        _ => return (0.0, 0.0),
+    };
+    if super::path::boolean_region(c, region) == Some(false) {
+        (0.0, 0.0)
+    } else {
+        c.point(point).unwrap_or((0.0, 0.0))
+    }
+}
+
 /// Numeric region membership (AlgoIsInRegion).
 fn in_region(c: &Construction, point: Id, region: Id) -> bool {
     use super::path::{conic_contains, part_contains, polygon_contains};
@@ -675,7 +852,11 @@ fn in_region(c: &Construction, point: Id, region: Id) -> bool {
     let Some(p) = c.point(point) else {
         return false;
     };
+    if super::path::boolean_region(c, region) == Some(true) {
+        return c.function_value_xy(region, p.0, p.1) == Some(1.0);
+    }
     if let Some(signature) = crate::expr::function_signature(c, region) {
+        let p = coords_2d(c, point);
         let coordinate = if signature.of_y { p.1 } else { p.0 };
         return signature.boolean && c.function_value(region, coordinate) == Some(1.0);
     }
@@ -743,11 +924,7 @@ impl Group for PredicateDef {
             }
             PredicateDef::InRegion(point, region) => {
                 c.expect(point, POINT)?;
-                if crate::expr::function_signature(c, region).is_some_and(|s| s.boolean) {
-                    Ok(())
-                } else {
-                    c.expect(region, super::path::REGIONS)
-                }
+                super::path::check_region(c, region)
             }
             PredicateDef::Tangent { line, circle } => {
                 c.expect(line, super::CARRIERS)?;
@@ -797,6 +974,10 @@ impl Group for PredicateDef {
             }
         }
         let [a, b, d, e] = ids;
+        if func == "AreCongruent" && invalid_conic_congruence(c, a, b) {
+            return Some(Err("Invalid input".into()));
+        }
+
         Some(Ok(match func {
             "AreCollinear" => PredicateDef::Collinear(a, b, d),
             "AreConcurrent" => PredicateDef::Concurrent(a, b, d),
@@ -808,5 +989,37 @@ impl Group for PredicateDef {
             "IsInRegion" => PredicateDef::InRegion(a, b),
             _ => PredicateDef::Tangent { line: a, circle: b },
         }))
+    }
+}
+#[cfg(test)]
+mod tests {
+    use crate::{script, Value};
+
+    #[test]
+    fn conic_congruence_checks_the_parent_algorithm_inputs() {
+        let mut c = script::load(
+            "A = (-1, 0)\nB = (1, 0)\nP = (0, 2)\ne = Ellipse(A, B, P)\nf = Ellipse(A, B, 3)\ng: x^2 + 4y^2 = 4",
+        )
+        .unwrap();
+        for input in ["t = AreCongruent(e, f)", "t = AreCongruent(e, g)"] {
+            assert_eq!(script::exec(&mut c, input).unwrap_err(), "Invalid input");
+            assert!(c.id("t").is_none());
+        }
+        let t = script::exec(&mut c, "t = AreCongruent(e, e)")
+            .unwrap()
+            .unwrap();
+        assert_eq!(c.value(t), Value::Bool(true));
+    }
+
+    #[test]
+    fn a_failed_live_congruence_comparison_keeps_the_boolean() {
+        let mut c = script::load(
+            "a = 1\nb = 1\nr = 4\ne: a*x^2 + b*y^2 = r\nf: a*x^2 + b*y^2 = r\nt = AreCongruent(e, f)",
+        )
+        .unwrap();
+        let t = c.id("t").unwrap();
+        assert_eq!(c.value(t), Value::Bool(true));
+        c.set_number(c.id("b").unwrap(), 4.0).unwrap();
+        assert_eq!(c.value(t), Value::Bool(true));
     }
 }

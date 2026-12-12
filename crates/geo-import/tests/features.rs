@@ -469,6 +469,37 @@ fn polygon_outputs_are_labelled_by_the_kernel() {
     let r = polygon("<output a0=\"p\" a1=\"mine\" a2=\"a\" a3=\"b\"/>");
     assert!(r.skipped.is_empty(), "{:?}", r.skipped);
     assert_eq!(r.script[3], "{p, mine, a, b} = Polygon(A, B, C)");
+    // Swapping two existing names still assigns them to the new slots.
+    let r = polygon("<output a0=\"p\" a1=\"a\" a2=\"c\" a3=\"b\"/>");
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    assert!(matches!(
+        c.value(c.id("a").unwrap()),
+        geo_kernel::Value::Segment {
+            x1: 0.0,
+            x2: 4.0,
+            ..
+        }
+    ));
+    assert!(matches!(
+        c.value(c.id("c").unwrap()),
+        geo_kernel::Value::Segment {
+            x1: 4.0,
+            x2: 0.0,
+            ..
+        }
+    ));
+    let r = polygon("<output a0=\"p\" a1=\"mine\" a2=\"\" a3=\"kept\"/>");
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    for (side, ends) in [
+        ("mine", ["A", "B"]),
+        ("f", ["B", "C"]),
+        ("kept", ["C", "A"]),
+    ] {
+        let [a, b] = ends.map(|label| c.id(label).unwrap());
+        assert_eq!(c.segment_endpoints(c.id(side).unwrap()), Some((a, b)));
+    }
     // without all the labels there is no telling which side is which
     let r = polygon("<output a0=\"p\" a1=\"mine\" a2=\"a\"/>");
     assert_eq!(r.skipped.len(), 1);
@@ -476,6 +507,30 @@ fn polygon_outputs_are_labelled_by_the_kernel() {
     assert!(r.skipped[0].reason.contains("does not make"));
     assert_eq!(r.script[3], "p = Polygon(A, B, C)");
     assert_eq!(r.script[4], "ar = Area(p)");
+}
+
+#[test]
+fn regular_polygon_output_keeps_empty_side_and_vertex_slots() {
+    let r = ok(&(free("A", "0", "0")
+        + &free("B", "4", "0")
+        + r#"<command name="Polygon"><input a0="A" a1="B" a2="4"/>
+            <output a0="p" a1="mine" a2="" a3="kept" a4="tail" a5="" a6="V"/>
+        </command><element type="point" label="V"/>"#));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    for (point, expected) in [("C", (4.0, 4.0)), ("V", (0.0, 4.0))] {
+        let (x, y) = c.point(c.id(point).unwrap()).unwrap();
+        assert!((x - expected.0).abs() < 1e-12 && (y - expected.1).abs() < 1e-12);
+    }
+    for (side, ends) in [
+        ("mine", ["A", "B"]),
+        ("f", ["B", "C"]),
+        ("kept", ["C", "V"]),
+        ("tail", ["V", "A"]),
+    ] {
+        let [a, b] = ends.map(|label| c.id(label).unwrap());
+        assert_eq!(c.side_endpoints(c.id(side).unwrap()), Some((a, b)));
+    }
 }
 
 /// The rectangle `p`, the square `q` with the corners (`q[0]`, `q[1]`) and
@@ -946,11 +1001,13 @@ fn presentation_tags_are_kept_as_the_saved_style() {
         }))
     );
     assert_eq!(r.object_styles["t"].rounding, Some(Rounding::Decimals(4)));
-    // An object without any tag still has an entry: its tags stay left out.
+    // An object without any tag still has an entry: its tags stay left out,
+    // but for the layer of `A`, the highest used before it.
     assert_eq!(
         r.object_styles["B"],
         ObjectStyle {
             untagged: true,
+            layer: Some(4),
             ..ObjectStyle::default()
         }
     );
@@ -1006,13 +1063,15 @@ fn style_arithmetic_over_undefined_inputs_is_kept() {
     let animation = style.animation.as_deref().unwrap();
     assert_eq!(animation.step.as_deref(), Some("sqrt(a)"));
     assert_eq!(animation.speed.as_deref(), Some("x(Q) + 1"));
-    // A list command the kernel parses without running and an assignment
-    // are still refused.
     let animation = r.object_styles["B"].animation.as_deref().unwrap();
-    assert_eq!((&animation.step, &animation.speed), (&None, &None));
+    assert_eq!(
+        animation.step.as_deref(),
+        Some("Sum(Sequence(k, k, 1, 10))")
+    );
+    assert_eq!(animation.speed, None);
     let notes = r.notes.join("\n");
     assert!(!notes.contains("of `A`"), "{notes}");
-    assert!(notes.contains("animation step of `B`"), "{notes}");
+    assert!(!notes.contains("animation step of `B`"), "{notes}");
     assert!(notes.contains("animation speed of `B`"), "{notes}");
 }
 
@@ -1027,91 +1086,51 @@ fn styled(conic: &str, slider: &str) -> Imported {
     ))
 }
 
+/// `ConsElementXMLHandler.handleObjColor` reads the hatch angle, the hatch
+/// distance, the fill pattern and the opacity outside any guard: a missing
+/// or malformed one makes the reference reader give up the file, and the
+/// import refuses it the same way.
 #[test]
-fn a_fill_is_read_up_to_the_number_the_reference_reader_stops_at() {
+fn a_fill_the_reference_reader_cannot_read_refuses_the_file() {
     use geo_import::export::Fill;
-    let fill = |tag: &str| {
-        let r = styled(tag, "");
-        let style = r.object_styles["k"].clone();
-        let stops = r
-            .notes
-            .iter()
-            .any(|note| note.contains("`<objColor>` of `k`"));
-        (
-            style.color,
-            style.fill.map(|fill| *fill),
-            style.alpha,
-            stops,
-        )
+    let refused = |tag: &str| {
+        let body = format!(
+            "{}{}<command name=\"Circle\"><input a0=\"A\" a1=\"B\"/><output a0=\"k\"/></command>\
+             <element type=\"conic\" label=\"k\">{tag}</element>",
+            free("A", "1", "2"),
+            free("B", "3", "1"),
+        );
+        match import(file(&body).as_bytes()) {
+            Err(e) => e.to_string().contains("`<objColor>` of `k`"),
+            Ok(_) => false,
+        }
     };
-    // The angle is no number: the colour is set, nothing else.
-    assert_eq!(
-        fill("<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"abc\" hatchDistance=\"7\" fillType=\"2\" inverseFill=\"true\"/>"),
-        (Some([10, 20, 30]), None, None, true)
+    for tag in [
+        "<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"abc\" hatchDistance=\"7\" fillType=\"2\" inverseFill=\"true\"/>",
+        "<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"60\" fillType=\"2\" inverseFill=\"true\"/>",
+        "<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"60\" hatchDistance=\"7\" fillType=\"-1\" fillSymbol=\"x\"/>",
+        "<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"abc\" fillType=\"3\"/>",
+    ] {
+        assert!(refused(tag), "{tag}");
+    }
+    // A complete tag reads everything.
+    let r = styled(
+        "<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"60\" hatchDistance=\"7\" fillType=\"2\"/>",
+        "",
     );
-    // The distance is missing: the angle and the inversion are set, the
-    // distance and the pattern keep their defaults, the opacity is not read.
+    let style = &r.object_styles["k"];
+    assert_eq!(style.color, Some([10, 20, 30]));
     assert_eq!(
-        fill("<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"60\" fillType=\"2\" inverseFill=\"true\"/>"),
-        (
-            Some([10, 20, 30]),
-            Some(Fill {
-                pattern: 0,
-                hatch: Some([60, Fill::DEFAULT_DISTANCE]),
-                symbol: None,
-                inverse: Some(true),
-                image: None,
-            }),
-            None,
-            true
-        )
+        style.fill.as_deref(),
+        Some(&Fill {
+            pattern: 2,
+            hatch: Some([60, 7]),
+            symbol: None,
+            inverse: None,
+            image: None,
+        })
     );
-    // No pattern has the index -1: the hatch is set, the symbol and the
-    // opacity are not read.
-    assert_eq!(
-        fill("<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"60\" hatchDistance=\"7\" fillType=\"-1\" fillSymbol=\"x\"/>"),
-        (
-            Some([10, 20, 30]),
-            Some(Fill {
-                pattern: 1,
-                hatch: Some([60, 7]),
-                symbol: None,
-                inverse: None,
-                image: None,
-            }),
-            None,
-            true
-        )
-    );
-    // The opacity is no number: the pattern before it is set.
-    assert_eq!(
-        fill("<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"abc\" fillType=\"3\"/>"),
-        (
-            Some([10, 20, 30]),
-            Some(Fill {
-                pattern: 3,
-                ..Fill::default()
-            }),
-            None,
-            true
-        )
-    );
-    // A complete tag reads everything and stops nothing.
-    assert_eq!(
-        fill("<objColor r=\"10\" g=\"20\" b=\"30\" alpha=\"0.5\" hatchAngle=\"60\" hatchDistance=\"7\" fillType=\"2\"/>"),
-        (
-            Some([10, 20, 30]),
-            Some(Fill {
-                pattern: 2,
-                hatch: Some([60, 7]),
-                symbol: None,
-                inverse: None,
-                image: None,
-            }),
-            Some(0.5),
-            false
-        )
-    );
+    assert_eq!(style.alpha, Some(0.5));
 }
 
 #[test]
@@ -1535,4 +1554,253 @@ fn a_number_parsed_from_a_text_is_saved_and_reopened() {
         geo_kernel::script::exec(&mut c, line).unwrap();
     }
     assert_eq!(c.value(c.id("n").unwrap()), geo_kernel::Value::Number(6.0));
+}
+
+/// `ConstructionDefaults.setMaxLayerUsed`: an object without a `<layer>` tag
+/// takes the highest layer of the tags read before it was made. The outputs
+/// of a command are made before the element tag of the first of them.
+#[test]
+fn an_object_without_a_layer_tag_takes_the_highest_layer_used_before_it() {
+    let r = ok(&(free("A", "0", "0")
+        + &free("B", "1", "0")
+        + "<command name=\"Segment\"><input a0=\"A\" a1=\"B\"/><output a0=\"s\"/></command>\
+           <element type=\"segment\" label=\"s\"><layer val=\"3\"/></element>"
+        + &free("C", "2", "0")
+        + "<command name=\"Segment\"><input a0=\"A\" a1=\"C\"/><output a0=\"t\"/></command>\
+           <element type=\"segment\" label=\"t\"><layer val=\"1\"/></element>"
+        + &free("D", "3", "0")
+        + "<command name=\"Segment\"><input a0=\"A\" a1=\"D\"/><output a0=\"u\"/></command>\
+           <element type=\"segment\" label=\"u\"><layer val=\"9\"/></element>"
+        + &free("E", "4", "0")));
+    let layer = |label: &str| r.object_styles.get(label).and_then(|style| style.layer);
+    assert_eq!(layer("A"), None);
+    assert_eq!(layer("B"), None);
+    assert_eq!(layer("s"), Some(3));
+    assert_eq!(layer("C"), Some(3));
+    // A lower tag does not lower the highest layer used.
+    assert_eq!(layer("t"), Some(1));
+    assert_eq!(layer("D"), Some(3));
+    // A new object goes at most on layer 8.
+    assert_eq!(layer("E"), Some(8));
+    assert!(r
+        .script
+        .iter()
+        .any(|line| line.starts_with("$drawingStyle(_44, 3,")));
+}
+
+/// `ConsElementXMLHandler.handleExtraTag` throws on a chart tag of a known
+/// key whose numbers it cannot read, and the reference reader gives up the
+/// file; the import refuses it. An empty attribute or an unknown key is
+/// passed over.
+#[test]
+fn a_chart_tag_the_reference_reader_cannot_read_refuses_the_file() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../golden/ggb/saved/saved-property-review-001.xml"
+    );
+    let source = std::fs::read_to_string(path).unwrap();
+    let tag = r#"<tag key="barFillType" barNumber="2" value="1"/>"#;
+    assert!(source.contains(tag));
+    let with = |replacement: &str| import(source.replacen(tag, replacement, 1).as_bytes());
+    for refused in [
+        r#"<tag key="barFillType" barNumber="2" value="invalid"/>"#,
+        r#"<tag key="barFillType" barNumber="2" value="10"/>"#,
+        r#"<tag key="barFillType" barNumber="x" value="1"/>"#,
+        r#"<tag key="barAlpha" barNumber="2" value="half"/>"#,
+        r#"<tag key="barHatchAngle" barNumber="2" value="1.5"/>"#,
+        r#"<tag key="barColor" barNumber="2" value="rgba(1,2)"/>"#,
+        r#"<tag key="barSymbol" value="x"/>"#,
+        r#"<tag barNumber="2" value="1"/>"#,
+    ] {
+        let error = with(refused).map(|_| ()).unwrap_err().to_string();
+        assert!(error.contains("`<tag>` of `pie`"), "{refused}: {error}");
+    }
+    for read in [
+        r#"<tag key="barFillType" barNumber="2" value=""/>"#,
+        r#"<tag key="barAlpha" barNumber="2" value="0x1.0p-1"/>"#,
+        r#"<tag key="barColor" barNumber="2" value="rgba(1,2,3,1)"/>"#,
+        r#"<tag key="unknown" barNumber="x" value="y"/>"#,
+        r#"<tag key="" value="1"/>"#,
+    ] {
+        assert!(with(read).is_ok(), "{read}");
+    }
+}
+
+/// `GeoElement.setLineThickness` keeps any thickness of a file; the 13 of
+/// `MAX_LINE_WIDTH` bounds only the slider of the properties window.
+#[test]
+fn a_line_keeps_a_thickness_above_the_slider_range() {
+    let r = styled("<lineStyle thickness=\"40\" type=\"0\"/>", "");
+    assert!(r
+        .script
+        .iter()
+        .any(|line| line.starts_with("$drawingStyle(_6b, 0, ") && line.contains(", 40")));
+}
+
+/// A comparison chain in the body of a dependent function is the whole
+/// body, not the part after its last `=` (`<=` holds one).
+#[test]
+fn dependent_function_bodies_keep_comparisons_with_an_equals_sign() {
+    for (exp, line) in [
+        ("f(x) = a &lt; x &lt;= 4", "f(x) = a < x <= 4"),
+        ("f(x) = a &lt; x ≤ 4", "f(x) = a < x ≤ 4"),
+        ("a &lt; x &lt;= 4", "f(x) = a < x <= 4"),
+        ("x &gt;= a", "f(x) = x >= a"),
+    ] {
+        let r = ok(&format!(
+            "<element type=\"numeric\" label=\"a\"><value val=\"1\"/></element>\
+             <expression label=\"f\" exp=\"{exp}\"/>\
+             <element type=\"function\" label=\"f\"/>"
+        ));
+        assert!(r.skipped.is_empty(), "{exp}: {:?}", r.skipped);
+        assert!(r.notes.is_empty(), "{exp}: {:?}", r.notes);
+        assert!(r.mismatched.is_empty(), "{exp}: {:?}", r.mismatched);
+        assert_eq!(r.script, ["a = 1", line], "{exp}");
+    }
+}
+
+/// An older file keeps the equation of an independent implicit curve in
+/// `<userinput value=>`, which the reader takes as its definition
+/// (`ConsElementXMLHandler.handleUserInput`); one marked invalid is not read.
+#[test]
+fn legacy_user_input_defines_an_independent_implicit_curve() {
+    let curve = |label: &str, userinput: &str| {
+        format!(
+            "<element type=\"implicitpoly\" label=\"{label}\">{userinput}\
+             <coefficients rep=\"array\" \
+             data=\"[[-2.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0]]\"/>\
+             </element>"
+        )
+    };
+    let r = ok(
+        &(curve("c", "<userinput show=\"true\" value=\"x^3 + y^3 = 1\"/>")
+            + &curve(
+                "d",
+                "<userinput show=\"true\" valid=\"false\" value=\"x^3 + y^3 = 1\"/>",
+            )
+            + &curve("e", "<userinput show=\"false\" value=\"x^3 + y^3 = 5\"/>")),
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(r.script[0], "c: x^3 + y^3 = 1");
+    assert!(
+        r.script[1].starts_with("$implicitCoefficients(d, "),
+        "{}",
+        r.script[1]
+    );
+    assert_eq!(r.script[2], "e: x^3 + y^3 = 5");
+    // the coefficients of a curve with a definition are not read
+    assert!(r.mismatched.is_empty(), "{:?}", r.mismatched);
+}
+
+/// `GeoNumeric.setEuclidianVisible` makes a shown free angle a slider with
+/// the interval of the default angle, 0 to 2π, widened to a multiple of π
+/// around a value outside it, before the endpoints the file names apply.
+#[test]
+fn a_shown_free_angle_is_a_slider() {
+    // the angles b and c may leave 0 to 2π (`AngleStyle.UNBOUNDED` before
+    // the value is read)
+    let angle = |label: &str, value: f64, slider: &str| {
+        format!(
+            "<element type=\"angle\" label=\"{label}\">{}<value val=\"{value}\"/>{slider}\
+             <show object=\"true\" label=\"true\"/></element>",
+            if value > 2.0 * std::f64::consts::PI || value < 0.0 {
+                "<angleStyle val=\"3\"/>"
+            } else {
+                ""
+            }
+        )
+    };
+    let r = ok(&(angle("a", 1.0, "")
+        + &angle("b", 7.0, "")
+        + &angle("c", -1.0, "")
+        + &angle(
+            "d",
+            0.5,
+            "<slider min=\"0\" max=\"3.141592653589793\" width=\"180\" fixed=\"true\"/>",
+        )
+        + "<element type=\"angle\" label=\"e\"><value val=\"1\"/>\
+           <show object=\"false\" label=\"true\"/></element>"));
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert!(r.notes.is_empty(), "{:?}\n{:?}", r.notes, r.script);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let interval = |label: &str| c.slider_interval(c.id(label).unwrap());
+    let pi = std::f64::consts::PI;
+    assert_eq!(interval("a"), Some((0.0, 2.0 * pi)));
+    assert_eq!(interval("b"), Some((0.0, 3.0 * pi)));
+    assert_eq!(interval("c"), Some((-pi, 2.0 * pi)));
+    assert_eq!(interval("d"), Some((0.0, pi)));
+    // hidden, it stays no slider
+    assert_eq!(interval("e"), None);
+}
+
+#[test]
+fn numbers_angles_and_lists_without_a_show_tag_load_hidden() {
+    // `GeoNumeric` hides itself in its constructor and the writer leaves
+    // `<show>` out of what cannot be drawn: a command or an expression keeps
+    // that hidden state, while a segment it makes stays shown.
+    let r = ok(
+        "<element type=\"point\" label=\"A\"><show object=\"true\"/>\
+         <coords x=\"0\" y=\"0\" z=\"1\"/></element>\
+         <element type=\"point\" label=\"B\"><show object=\"true\"/>\
+         <coords x=\"3\" y=\"4\" z=\"1\"/></element>\
+         <command name=\"Distance\"><input a0=\"A\" a1=\"B\"/><output a0=\"d\"/></command>\
+         <element type=\"numeric\" label=\"d\"><value val=\"5\"/></element>\
+         <expression label=\"w\" exp=\"2d\"/>\
+         <element type=\"numeric\" label=\"w\"><value val=\"10\"/></element>\
+         <expression label=\"β\" exp=\"30°\"/>\
+         <element type=\"angle\" label=\"β\"><value val=\"0.5235987755982988\"/></element>\
+         <expression label=\"L\" exp=\"{1, 2, 3}\"/>\
+         <element type=\"list\" label=\"L\"/>\
+         <command name=\"Segment\"><input a0=\"A\" a1=\"B\"/><output a0=\"s\"/></command>\
+         <element type=\"segment\" label=\"s\"/>",
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(r.hidden, ["d", "w", "β", "L"]);
+}
+#[test]
+fn legacy_missing_graphics_origins_open_at_zero_in_both_views() {
+    let xml = br#"<geogebra format="5.0">
+<euclidianView>
+  <size width="640" height="480"/>
+  <coordSystem xZero="NaN" yZero="30" scale="40" yscale="50"/>
+  <axis id="0" show="false"/><axis id="1" show="true"/>
+</euclidianView>
+<euclidianView>
+  <viewNumber viewNo="2"/>
+  <size width="500" height="300"/>
+  <coordSystem xZero="undefined" yZero="null" scale="20"/>
+  <evSettings grid="true"/>
+</euclidianView>
+<construction/>
+</geogebra>"#;
+    let imported = geo_import::import(xml).unwrap();
+    let first = imported.view.unwrap();
+    assert_eq!(first.origin, [0.0, 30.0]);
+    assert_eq!(first.scale, [40.0, 50.0]);
+    assert_eq!(first.axes, [false, true]);
+    let second = imported.second_view.unwrap();
+    assert_eq!(second.origin, [0.0, 0.0]);
+    assert_eq!(second.scale, [20.0, 20.0]);
+    assert!(second.grid);
+}
+
+/// A file may hold an object named like a built-in function: the object
+/// hides the function, as in GeoGebra (`Construction.isFreeLabel` skips its
+/// reserved names while a file loads).
+#[test]
+fn a_file_may_hold_an_object_named_like_a_function() {
+    use geo_kernel::{script, Value};
+
+    let body = "<element type=\"numeric\" label=\"sin\"><value val=\"3\"/></element>".to_string()
+        + "<expression label=\"d\" exp=\"2 sin\"/>"
+        + "<element type=\"numeric\" label=\"d\"><value val=\"6\"/></element>";
+    let r = ok(&body);
+    let mut c = geo_kernel::Construction::new();
+    // The importer runs a file's script with the file's labels allowed.
+    c.set_file_labels(true);
+    for line in &r.script {
+        script::exec(&mut c, line).unwrap();
+    }
+    assert_eq!(c.value(c.id("sin").unwrap()), Value::Number(3.0));
+    assert_eq!(c.value(c.id("d").unwrap()), Value::Number(6.0));
 }

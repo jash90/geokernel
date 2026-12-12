@@ -31,18 +31,30 @@ geo-app-core = { path = "../geo-app-core" }
 # helpers. We want the wgpu renderer and the bundled fonts everywhere.
 eframe = { version = "0.37.0", default-features = false, features = ["wgpu", "default_fonts"] }
 png = "0.18"
+# Inserted BMP files become PNG (`app::bmp_as_png`).
+image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
 vello_cpu = { version = "0.2.0", default-features = false, features = ["std"] }
+# The outlines of glyphs, for text as shapes in SVG and PDF pictures
+# (`vector_picture`); egui already uses this version to draw text.
+skrifa = { version = "0.44", default-features = false, features = ["std"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
 eframe = { version = "0.37.0", default-features = false, features = ["accesskit", "clipboard"] }
-# The file chooser of the system (`chooser.rs`); on Linux through the
-# desktop portal, without GTK.
+# The image of the system clipboard also when a text comes with it
+# (`GuiManagerD.getImageFromTransferable`); eframe's clipboard uses it too.
+arboard = { version = "3.6", default-features = false, features = ["image-data"] }
+# The file chooser of the system (`GuiManagerD.openFile`); on Linux the
+# desktop portal, else zenity.
 rfd = "0.18.0"
 
 # The Quit item of the application menu goes through Close All
 # (`mac_quit.rs`).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
+
+[target.'cfg(windows)'.dependencies]
+quick-xml = "0.42"
+windows = { version = "0.62", features = ["Win32_Data_Xml_MsXml", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -52,6 +64,7 @@ libc = "0.2"
 # without them.
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.37.0", default-features = false, features = ["x11", "wayland"] }
+raw-window-handle = "0.6"
 
 # The Android build will be a separate shell crate (a `cdylib` with
 # `android_main` and eframe's `android-game-activity` feature for that
@@ -60,5 +73,7 @@ eframe = { version = "0.37.0", default-features = false, features = ["x11", "way
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu"] }
 image = { version = "0.25", default-features = false, features = ["png", "gif"] }
+quick-xml = "0.42"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
+zip = { version = "9.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }

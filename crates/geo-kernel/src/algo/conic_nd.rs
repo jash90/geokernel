@@ -961,13 +961,19 @@ impl ConicData {
         self.midpoint = [self.midpoint[0] * factor, self.midpoint[1] * factor];
     }
 
-    /// The conic through five points (`AlgoConicFivePoints.compute`)
-    /// without its special case of five points on a parabola by
-    /// construction, which needs the definitions of the points.
+    /// The conic through five Cartesian points.
     pub fn set_five_points(&mut self, p: [(f64, f64); 5]) {
-        // `GeoVec3D.cross` of two points with `z = 1`
-        let cross = |(x0, y0): (f64, f64), (x1, y1): (f64, f64)| {
-            let (x, y, z) = (y0 - y1, x1 - x0, x0 * y1 - y0 * x1);
+        self.set_homogeneous_five_points(p.map(|(x, y)| (x, y, 1.0)), false);
+    }
+
+    /// `AlgoConicFivePoints.compute` through five homogeneous points.
+    pub(crate) fn set_homogeneous_five_points(
+        &mut self,
+        p: [(f64, f64, f64); 5],
+        on_parabola: bool,
+    ) {
+        let cross = |(x0, y0, z0): (f64, f64, f64), (x1, y1, z1): (f64, f64, f64)| {
+            let (x, y, z) = (y0 * z1 - z0 * y1, z0 * x1 - x0 * z1, x0 * y1 - y0 * x1);
             if (z.is_finite() && z.abs() > INV_MAX_DOUBLE_PRECISION)
                 || (z != 0.0 && z.abs() < MAX_PRECISION)
             {
@@ -1005,7 +1011,11 @@ impl ConicData {
                 c[i][j] = e1 * a[i][j] + e2 * b[i][j];
             }
         }
-        self.err_det_s = MIN_PRECISION;
+        self.err_det_s = if on_parabola {
+            f64::INFINITY
+        } else {
+            MIN_PRECISION
+        };
         self.set_matrix([
             c[0][0],
             c[1][1],
@@ -1014,6 +1024,17 @@ impl ConicData {
             (c[0][2] + c[2][0]) / 2.0,
             (c[1][2] + c[2][1]) / 2.0,
         ]);
+    }
+
+    /// The point of the conic a point at `(x, y)` moves to
+    /// (`GeoConicND.pointChanged`): the closest point of an ellipse, a
+    /// hyperbola or a parabola, as `GeoConicND.distance` and
+    /// `AlgoPointOnPath` take it. `None` when the result is undefined.
+    pub fn closest_point(&self, (x, y): (f64, f64)) -> Option<(f64, f64)> {
+        match super::path::project_conic(*self, (x, y))? {
+            crate::Value::Point { x, y } if x.is_finite() && y.is_finite() => Some((x, y)),
+            _ => None,
+        }
     }
 
     /// Whether `(x, y)` lies on the conic within `eps`
@@ -1126,9 +1147,8 @@ fn outer(a: [f64; 3], b: [f64; 3]) -> [[f64; 3]; 3] {
     m
 }
 
-/// `AlgoConicFivePoints.evalMatrix` at the point `(x, y, 1)`.
-fn eval_matrix(m: &[[f64; 3]; 3], (x, y): (f64, f64)) -> f64 {
-    let z = 1.0;
+/// `AlgoConicFivePoints.evalMatrix` at the point `(x, y, z)`.
+fn eval_matrix(m: &[[f64; 3]; 3], (x, y, z): (f64, f64, f64)) -> f64 {
     m[0][0] * x * x
         + m[1][1] * y * y
         + m[2][2] * z * z

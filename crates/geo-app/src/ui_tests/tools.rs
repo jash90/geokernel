@@ -126,6 +126,10 @@ fn every_tool_works_with_real_clicks() {
         click(&mut h, world(last.0, last.1));
         if h.state().tool.asking().is_some() {
             // The number dialog: take the value it offers.
+            // the radius and the factor dialogs start empty (`InputDialogRadiusD`)
+            if h.state().number_text.is_empty() {
+                h.state_mut().number_text = "2".to_owned();
+            }
             h.key_press(egui::Key::Enter);
             h.run();
         }
@@ -233,6 +237,9 @@ fn undo_and_redo_after_a_regular_polygon_and_a_circle_with_radius() {
         (Tool::CircleRadius, vec![(-6.0, -3.0)], vec!["c"]),
     ] {
         let mut h = with_clicks(tool, &clicks);
+        if h.state().number_text.is_empty() {
+            h.state_mut().number_text = "2".to_owned();
+        }
         h.key_press(egui::Key::Enter);
         h.run();
         let mut full = scene_labels();

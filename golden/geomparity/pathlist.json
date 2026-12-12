@@ -1,0 +1,448 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomparity-pathlist-001",
+      "group": "geomparity",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, -1)",
+        "C = (-2, 3)",
+        "L = {A, B, C}",
+        "P = Point(L)",
+        "p = PathParameter(P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.5, "y": -0.5 },
+        { "action": "move", "label": "B", "x": 5.0, "y": 1.0 },
+        { "action": "move", "label": "P", "x": -1.0, "y": 2.5 },
+        { "action": "move", "label": "C", "x": -3.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 3.3333333333333334E-9 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.33333333666666665 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.3333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.66666667 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": -3.0, "y": 4.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": -3.0, "y": 4.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -3.0, "y": 4.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        }
+      ]
+    },
+    {
+      "id": "geomparity-pathlist-002",
+      "group": "geomparity",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, -1)",
+        "C = (-2, 3)",
+        "k = Slider(0, 1, 0.05)",
+        "P = Point({A, B, C}, k)",
+        "p = PathParameter(P)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "k", "value": 0.3 },
+        { "action": "set_number", "label": "k", "value": 0.6 },
+        { "action": "set_number", "label": "k", "value": 0.95 },
+        { "action": "move", "label": "C", "x": 0.0, "y": 0.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 0.0 },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 0.3 },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.3333333333333333 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 0.6 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 0.95 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.95 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "k": { "type": "number", "defined": true, "value": 0.95 },
+          "P": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 }
+        }
+      ]
+    },
+    {
+      "id": "geomparity-pathlist-003",
+      "group": "geomparity",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, -1)",
+        "L = {A, 7, B}",
+        "P = Point(L)",
+        "Q = Point(L, 0.4)",
+        "p = PathParameter(P)",
+        "q = PathParameter(Q)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.0, "y": 0.0 },
+        { "action": "move", "label": "A", "x": 2.0, "y": 2.0 },
+        { "action": "move", "label": "B", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 3.3333333333333334E-9 },
+          "q": { "type": "number", "defined": true, "value": 0.4000000000000001 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.66666667 },
+          "q": { "type": "number", "defined": true, "value": 0.4000000000000001 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 },
+          "q": { "type": "number", "defined": true, "value": 0.4000000000000001 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+              { "type": "number", "defined": true, "value": 7.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "Q": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.6666666666666666 },
+          "q": { "type": "number", "defined": true, "value": 0.4000000000000001 }
+        }
+      ]
+    },
+    {
+      "id": "geomparity-pathlist-004",
+      "group": "geomparity",
+      "script": [
+        "a = 1",
+        "A = (1, 2)",
+        "B = (sqrt(a), -1)",
+        "L = {A, B}",
+        "P = Point(L)",
+        "p = PathParameter(P)",
+        "D = Point({(5, 5), (-5, 5), (0, -6)})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 1.0, "y": 1.5 },
+        { "action": "set_number", "label": "a", "value": -1.0 },
+        { "action": "set_number", "label": "a", "value": 4.0 },
+        { "action": "move", "label": "D", "x": -4.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": -1.0 },
+          "p": { "type": "number", "defined": true, "value": 0.500000005 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": -6.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 1.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 5.0E-9 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": -6.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": -1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": false },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": false }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": -6.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "D": { "type": "point", "defined": true, "x": 0.0, "y": -6.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": -1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": -1.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "p": { "type": "number", "defined": true, "value": 0.0 },
+          "D": { "type": "point", "defined": true, "x": -5.0, "y": 5.0 }
+        }
+      ]
+    },
+    {
+      "id": "geomparity-pathlist-005",
+      "group": "geomparity",
+      "script": [
+        "A = (1, 2)",
+        "B = (4, -1)",
+        "C = (-2, 3)",
+        "L = {A, B, C}",
+        "P = Point(L)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 3.5, "y": -0.5 },
+        { "action": "move", "label": "P", "x": -1.0, "y": 2.5 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+          "C": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": -1.0 },
+              { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+            ]
+          },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 3.0 }
+        }
+      ]
+    }
+  ]
+}

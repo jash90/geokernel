@@ -24,11 +24,21 @@ pub struct ProtocolSettings {
     pub navigation: Option<NavigationBar>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProtocolOptions {
     pub use_colors: bool,
     pub add_icons: bool,
     pub only_breakpoints: bool,
+}
+
+impl Default for ProtocolOptions {
+    fn default() -> Self {
+        Self {
+            use_colors: true,
+            add_icons: false,
+            only_breakpoints: false,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

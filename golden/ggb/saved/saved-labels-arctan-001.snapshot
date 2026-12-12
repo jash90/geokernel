@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-arctan-001",
+  "script": [
+    "arctan = 2"
+  ],
+  "objects": {
+    "arctan_{1}": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

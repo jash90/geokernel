@@ -1,5 +1,5 @@
 command,alias_of,group,priority,status,forms_total,forms_done,notes
-Mod,,algebra,P2,partial,2,1,"Mod(number, number)"
+Mod,,algebra,P2,done,2,2,"Numeric remainder and polynomial remainder. The gap in funcrest-splinelong-003 affects the spline coefficients, which are computed after the remainders."
 Div,,algebra,P2,done,2,2,"Div(number, number)"
 Min,,algebra,P2,done,5,5,"Min(number, number); Min(list)"
 Max,,algebra,P2,done,5,5,"Max(number, number); Max(list)"
@@ -32,13 +32,13 @@ Slope,,geometry,P1,done,2,2,"Slope(line, segment, ray or function)"
 Angle,,geometry,P1,done,13,13,"Angle(angle); Angle(number); Angle(point); Angle(vector); Angle(conic); Angle(polygon); Angle(point, point); Angle(point, vector); Angle(vector, point); Angle(vector, vector); Angle(line, line); Angle(point, point, point); Angle(point, point, number)"
 InteriorAngles,,geometry,P1,done,1,1,InteriorAngles(polygon)
 Direction,,geometry,P1,done,2,2,"Direction(line, segment or ray)"
-Point,,geometry,P1,partial,4,2,"Coordinate list, point and vector, or a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector or Cartesian curve with an optional path parameter"
+Point,,geometry,P1,done,4,4,"Coordinate list, point and vector, or a line, segment, vector, ray, circle, conic, polygon, polyline, arc, sector, Cartesian curve, function graph, locus, implicit curve or compound list with an optional path parameter"
 Midpoint,,geometry,P0,done,4,4,"Midpoint(point, point); Midpoint(segment); Midpoint(circle or conic)"
 LineBisector,,geometry,P1,done,2,2,"LineBisector(point, point); LineBisector(segment)"
-Intersect,,geometry,P0,partial,79,77,"Carriers, conics, functions, polygonal boundaries and implicit polynomials. Includes line and Cartesian curve, polynomial and seeded Cartesian curve pairs, and path and point incidence."
+Intersect,,geometry,P0,done,79,79,"Carriers, conics, functions, polygonal boundaries and implicit polynomials. Includes line and Cartesian curve, polynomial and seeded Cartesian curve pairs, and path and point incidence. Done only with the giac feature (docs/cas-giac.md): Intersect(curve, curve)."
 IntersectPath,,geometry,P1,done,9,9,"Polygons with lines, segments, rays or other polygons. Conics with segments, polylines and polygon boundaries within the clipping work budget."
 IntersectRegion,,english,P2,done,9,9,
-Distance,,geometry,P0,done,4,4,"Distance(point, point); point and path in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers"
+Distance,,geometry,P0,done,4,4,"Distance(point, point); point and path in either order (line, segment, ray, vector, conic, arc, sector, polygon, polyline, function, Cartesian curve, locus, implicit curve or compound list); two line carriers"
 Length,,geometry,P1,done,11,11,"Point, vector, segment, list, text, locus sample count, conic part, function or Cartesian curve between bounds"
 Radius,,geometry,P1,done,1,1,Radius(conic or conic part); defined for circle and single-point types
 Type,,geometry,P1,done,1,1,
@@ -53,7 +53,7 @@ RigidPolygon,,geometry,P1,done,3,3,Copy of a polygon with optional offsets or ri
 Area,,geometry,P1,done,3,3,"Area(conic, arc, sector or polygon); Area of three or more points"
 Circumference,,geometry,P1,done,3,3,"Conic, conic part, polygon or locus"
 Perimeter,,geometry,P1,done,3,3,"Polygon, conic, conic part or locus"
-Locus,,geometry,P1,partial,4,3,"Tracing point with a movable path point or slider, slope function with initial point, or slope field with initial point"
+Locus,,geometry,P1,done,4,4,"Tracing point with a movable path point or slider, slope function with initial point, or slope field with initial point"
 Centroid,,geometry,P1,done,1,1,Centroid(polygon)
 TriangleCenter,,geometry,P1,done,1,1,"TriangleCenter(point, point, point, index)"
 Barycenter,,geometry,P1,done,1,1,
@@ -62,26 +62,26 @@ Cubic,,geometry,P1,done,1,1,
 TriangleCurve,,geometry,P1,done,1,1,
 Vertex,,geometry,P1,done,12,12,"Conic, polygon, polyline and graphics view corners. Indexed polygon, polyline, segment, raster image, headless text and hidden checkbox corners. Inequality border intersections."
 PolyLine,,geometry,P1,done,4,4,Live list with optional Boolean or separate points with an optional false flag
-PenStroke,,geometry,P1,partial,2,1,Literal points smoothed into cubic pieces in the view and frozen; saved strokes restore their points.
+PenStroke,,geometry,P1,done,2,2,Literal points smoothed into cubic pieces in the view and frozen; saved strokes restore their points.
 PenStrokeBezier,,english,,out_of_scope,,,"A pen stroke reads the pointing device and the tablet state, not the construction."
-PointIn,,geometry,P1,done,1,1,"PointIn(polygon, conic or conic part as a single region argument)"
+PointIn,,geometry,P1,done,1,1,"PointIn(polygon, conic, conic part, inequality or Boolean function as a single region argument)"
 AffineRatio,,geometry,P1,done,1,1,"AffineRatio(point, point, point)"
 CrossRatio,,geometry,P1,done,1,1,"CrossRatio(point, point, point, point)"
-ClosestPoint,,geometry,P1,done,3,3,"Path and point in either order (line, segment, ray, conic, arc, sector, polygon, polyline, function or point list); two line carriers except line with segment"
-ClosestPointRegion,,geometry,P1,todo,0,0,
-Prove,,geometry,P1,todo,1,0,"Predicate statements (AreCollinear, AreParallel, ArePerpendicular, AreConcurrent, AreConcyclic, AreEqual of points, lines or circles) over points, lines, segments, midpoints, perpendiculars, parallels, perpendicular bisectors, circles, points on paths and labelled or indexed circle intersections, including intersections with segment and ray carriers, and line, segment or ray intersections with a focus-directrix parabola (including point and number selectors and reuse after a drag) or with an ellipse or hyperbola of two foci and a point; == of points, lines, segments, circles and distances; formulas over segments with integer coefficients"
-ProveDetails,,geometry,P1,todo,2,0,"ProveDetails(boolean) for the statements Prove covers, with conditions read from a unique or variable-disjoint elimination basis and from the quotient of a formula over segments; the relation-tool wording of geometric conditions differs"
-AreCollinear,,geometry,P1,todo,1,0,"AreCollinear(point, point, point)"
+ClosestPoint,,geometry,P1,done,3,3,"Path and point in either order (line, segment, ray, vector, conic, arc, sector, polygon, polyline, function, Cartesian curve, locus, implicit curve or compound list); two line carriers except line with segment"
+ClosestPointRegion,,geometry,P1,done,2,2,
+Prove,,geometry,P1,done,1,1,"Predicate statements (AreCollinear, AreParallel, ArePerpendicular, AreConcurrent, AreConcyclic, AreEqual of points, lines or circles) over points, lines, segments, midpoints, perpendiculars, parallels, perpendicular bisectors, circles, points on paths and labelled or indexed circle intersections, including intersections with segment and ray carriers, and line, segment or ray intersections with a focus-directrix parabola (including point and number selectors and reuse after a drag) or with an ellipse or hyperbola of two foci and a point; == of points, lines, segments, circles and distances; formulas over segments with integer coefficients"
+ProveDetails,,geometry,P1,done,2,2,"ProveDetails(boolean) for the statements Prove covers, with conditions read from a unique or variable-disjoint elimination basis and from the quotient of a formula over segments; the relation-tool wording of geometric conditions differs"
+AreCollinear,,geometry,P1,done,1,1,"AreCollinear(point, point, point)"
 AreParallel,,geometry,P1,done,1,1,"AreParallel of two lines, segments or rays"
 AreConcyclic,,geometry,P1,done,1,1,"AreConcyclic(point, point, point, point)"
 ArePerpendicular,,geometry,P1,done,1,1,"ArePerpendicular of two lines, segments or rays"
-AreEqual,,geometry,P1,todo,1,0,"Numeric equality by object kind, including cyclic vertex equality and polynomial equality through degree four"
+AreEqual,,geometry,P1,done,1,1,"Numeric equality by object kind, including cyclic vertex equality and polynomial equality through degree four"
 AreConcurrent,,geometry,P1,done,1,1,"AreConcurrent of three lines, segments or rays"
 AreCongruent,,geometry,P1,done,1,1,"Numeric congruence by object kind, including cyclic or reversed polygon congruence"
 IsTangent,,geometry,P1,done,1,1,"IsTangent(line, segment or ray, conic or conic part)"
 LocusEquation,,geometry,P1,done,3,3,
 Envelope,,geometry,P1,done,1,1,
-Volume,,3d,,out_of_scope,,,
+Volume,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
 Difference,,geometry,P1,done,2,2,"Difference(polygon, polygon); Difference(polygon, polygon, boolean)"
 Text,,text,P2,done,7,7,
 LaTeX,,text,P2,done,3,3,
@@ -99,43 +99,43 @@ Ordinal,,text,P2,done,1,1,
 ContinuedFraction,,text,P2,done,4,4,
 ReplaceAll,,text,P2,done,1,1,
 Split,,text,P2,done,1,1,
-If,,logical,P2,partial,2,1,"Scalar, coordinate, boolean, text, list and numeric-function branches, plus same-kind geometry alternatives with live shape records and mixed segment and line alternatives."
+If,,logical,P2,done,2,2,"Scalar, coordinate, boolean, text, list and numeric-function branches, plus same-kind geometry alternatives with live shape records and mixed segment and line alternatives."
 CountIf,,logical,P2,done,2,2,
 IsInteger,,logical,P2,done,1,1,
 KeepIf,,logical,P2,done,2,2,
 Relation,,logical,P2,done,2,2,Numerical reports for supported objects. CAS function comparisons and the symbolic prover are outside scope.
 Defined,,logical,P2,done,1,1,
-IsInRegion,,logical,P2,todo,1,0,
-Root,,function,P2,done,4,4,"Seed, interval, polynomial factors and legacy function intersection. Growing additional output labels after creation is pending."
-Roots,,function,P2,done,2,2,Numerical crossings in a supplied interval or the active sampling window. Growing additional output labels after creation is pending.
+IsInRegion,,logical,P2,done,1,1,
+Root,,function,P2,done,4,4,"Seed, interval, polynomial factors and legacy function intersection. Additional results acquire labels when an edit reveals them."
+Roots,,function,P2,done,2,2,Numerical crossings in a supplied interval or the active sampling window. Additional results acquire labels when an edit reveals them.
 TurningPoint,,function,P2,done,1,1,
 Polynomial,,function,P2,done,3,3,
 Function,,function,P2,done,4,4,"Domain restrictions with an optional local variable, the empty data function and freehand functions of a list."
-Extremum,,function,P2,done,2,2,Polynomial extrema or a bounded numerical search. Growing additional output labels after creation is pending.
+Extremum,,function,P2,done,2,2,Polynomial extrema or a bounded numerical search. Additional results acquire labels when an edit reveals them.
 RemovableDiscontinuity,,function,P2,done,1,1,Rational holes have reference evidence. Other expressions use a bounded numerical estimate.
 CurveCartesian,,function,P2,done,3,3,
 ParametricDerivative,,function,P2,done,1,1,
-Derivative,,function,P2,partial,8,7,
+Derivative,,function,P2,done,8,8,
 NDerivative,,function,P2,done,9,9,
 Integral,,function,P2,done,7,7,
 IntegralBetween,,function,P2,done,7,7,
 LowerSum,,function,P2,done,1,1,
 LeftSum,,function,P2,done,1,1,
 RectangleSum,,function,P2,done,1,1,
-TaylorSeries,,function,,out_of_scope,,,A symbolic Taylor polynomial uses the CAS.
+TaylorSeries,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. A symbolic Taylor polynomial uses the CAS.
 UpperSum,,function,P2,done,1,1,
 TrapezoidalSum,,function,P2,done,1,1,
-Limit,,function,,out_of_scope,,,"Symbolic limits, including variable and infinite endpoints, use the CAS."
-LimitBelow,,function,,out_of_scope,,,Symbolic one-sided limits use the CAS.
-LimitAbove,,function,,out_of_scope,,,Symbolic one-sided limits use the CAS.
+Limit,,function,,out_of_scope,,,"Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic limits, including variable and infinite endpoints, use the CAS."
+LimitBelow,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic one-sided limits use the CAS.
+LimitAbove,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic one-sided limits use the CAS.
 Factors,,function,P2,done,2,2,"Polynomial factors or integer prime factors, each paired with its exponent."
-Degree,,function,P2,todo,1,0,
+Degree,,function,P2,done,1,1,Forced: no JVM. The recording for calculus-degree-010 depends on the reference exhausting its heap.
 Coefficients,,function,P2,done,2,2,
-PartialFractions,,function,,out_of_scope,,,Symbolic partial fraction decomposition uses the CAS.
+PartialFractions,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic partial fraction decomposition uses the CAS.
 Numerator,,function,P2,done,2,2,
 Denominator,,function,P2,done,2,2,
 ComplexRoot,,function,P2,done,1,1,"Numeric polynomial roots, returned as points with real and imaginary coordinates."
-SolveODE,,function,P2,partial,7,5,"Numeric first-order, parametric and second-order systems. The local symbolic solver handles polynomial slopes in x, with or without an initial point."
+SolveODE,,function,P2,done,7,7,"Numeric first-order, parametric and second-order systems. The symbolic function forms use Giac, with or without an initial point. Done only with the giac feature (docs/cas-giac.md): SolveODE(function), SolveODE(function, point)."
 SlopeField,,function,P2,done,4,4,
 Iteration,,function,P2,done,3,3,
 PathParameter,,function,P2,done,1,1,PathParameter(point on a path)
@@ -146,11 +146,11 @@ OsculatingCircle,,function,P2,done,3,3,
 IterationList,,function,P2,done,3,3,
 RootList,,function,P2,done,3,3,
 ImplicitCurve,,function,P2,done,3,3,
-ImplicitDerivative,,function,,out_of_scope,,,The implicit derivative command uses the CAS.
+ImplicitDerivative,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. The implicit derivative command uses the CAS.
 NSolveODE,,function,P2,done,1,1,
-Spline,,function,P2,partial,4,2,
+Spline,,function,P2,done,4,4,
 BezierCurve,,function,P2,done,1,1,
-ImplicitSurface,,english,,out_of_scope,,,Implicit surfaces are 3D-only objects.
+ImplicitSurface,,english,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views. Implicit surfaces are 3D-only objects.
 Normalize,,function,P2,done,3,3,
 SVD,,function,P2,done,1,1,
 Ellipse,,conic,P1,done,2,2,"Ellipse(focus, focus, point); Ellipse(focus, focus, semi-major axis length)"
@@ -185,10 +185,10 @@ Append,,list,P2,done,2,2,"Append(list, object); Append(object, list)"
 Join,,list,P2,done,2,2,"Join(list, list, ...); Join(list of lists)"
 Flatten,,list,P2,done,1,1,Flatten(list)
 Insert,,list,P2,done,1,1,"Insert(object, list, position)"
-Sequence,,list,P2,partial,5,4,"Sequence(end); Sequence(start, end); Sequence(start, end, step); Sequence(expression, variable, start, end); Sequence(expression, variable, start, end, step)"
-SelectedElement,,list,,out_of_scope,,,
-SelectedIndex,,list,,out_of_scope,,,
-RandomElement,,list,,out_of_scope,,,
+Sequence,,list,P2,done,5,5,"Sequence(end); Sequence(start, end); Sequence(start, end, step); Sequence(expression, variable, start, end); Sequence(expression, variable, start, end, step)"
+SelectedElement,,list,P2,done,1,1,
+SelectedIndex,,list,P2,done,1,1,
+RandomElement,,list,P2,done,1,1,A random element of a list.
 Product,,list,P2,done,4,4,"Product(list); Product(list, number of elements); Product(list, list of frequencies); Product(expression, variable, from, to)"
 Frequency,,list,P2,done,8,8,"Frequency of numbers, with classes, a cumulative flag, density and a scale factor"
 Unique,,list,P2,done,1,1,Unique(list)
@@ -205,17 +205,17 @@ BoxPlot,,charts,P2,done,4,4,
 Histogram,,charts,P2,done,8,8,
 HistogramRight,,charts,P2,done,8,8,
 DotPlot,,charts,P2,done,4,4,
-StemPlot,,charts,,out_of_scope,,,Produces a LaTeX stem-and-leaf table.
+StemPlot,,charts,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts. Produces a LaTeX stem-and-leaf table.
 ResidualPlot,,charts,P2,done,1,1,
 FrequencyPolygon,,charts,P2,done,6,6,
 NormalQuantilePlot,,charts,P2,done,3,3,
-FrequencyTable,,charts,,out_of_scope,,,Produces a LaTeX frequency table.
+FrequencyTable,,charts,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts. Produces a LaTeX frequency table.
 StickGraph,,charts,P2,done,4,4,
 StepGraph,,charts,P2,done,6,6,
 LineGraph,,charts,P2,done,1,1,
 PieChart,,charts,P2,done,3,3,
-ContingencyTable,,charts,,out_of_scope,,,"Produces a LaTeX contingency table, optionally with a test report."
-Sum,,statistics,P2,partial,8,7,"List and indexed forms, plus variadic numbers, points, functions and text. Direct vector arguments are rejected."
+ContingencyTable,,charts,,out_of_scope,,,"Phase 2 (step 2): Further statistics and charts. Produces a LaTeX contingency table, optionally with a test report."
+Sum,,statistics,P2,done,8,8,"List and indexed forms, plus variadic numbers, points, functions and text. Direct vector arguments are rejected."
 Mean,mean,statistics,P2,done,,,
 mean,,statistics,P2,done,5,5,"Numeric list, weighted values or class midpoints, and separate numbers."
 Variance,,statistics,P2,done,5,5,"Numeric list, weighted values or class midpoints, and separate numbers."
@@ -239,69 +239,69 @@ Covariance,,statistics,P2,done,3,3,"Population covariance of a 2D point list, pa
 SXY,,statistics,P2,done,3,3,"Centered cross-product sum of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
 SXX,,statistics,P2,done,3,3,"Centered sum of squares of a numeric-compatible list, x coordinates of 2D points, or X in two equal-length numeric-compatible lists."
 SYY,,statistics,P2,done,2,2,Centered y sum of squares of a 2D point list or at least two separate 2D points.
-MeanX,,statistics,,out_of_scope,,,
-MeanY,,statistics,,out_of_scope,,,
+MeanX,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+MeanY,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
 PMCC,,statistics,P2,done,3,3,"Pearson correlation of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
-SampleSDX,,statistics,,out_of_scope,,,
-SampleSDY,,statistics,,out_of_scope,,,
-SDX,,statistics,,out_of_scope,,,
-SDY,,statistics,,out_of_scope,,,
+SampleSDX,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+SampleSDY,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+SDX,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+SDY,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
 FitLineY,,statistics,P2,done,4,4,Least-squares regression of y on x from a list of finite 2D points.
 FitLineX,,statistics,P2,done,4,4,Least-squares regression of x on y from a list of finite 2D points.
-FitPoly,,statistics,,out_of_scope,,,
-FitExp,,statistics,,out_of_scope,,,
-FitLog,,statistics,,out_of_scope,,,
-FitPow,,statistics,,out_of_scope,,,
-Fit,,statistics,,out_of_scope,,,
-FitGrowth,,statistics,,out_of_scope,,,
-FitSin,,statistics,,out_of_scope,,,
-FitLogistic,,statistics,,out_of_scope,,,
-SumSquaredErrors,,statistics,,out_of_scope,,,
-RSquare,,statistics,,out_of_scope,,,
-Sample,,statistics,,out_of_scope,,,
-Shuffle,,statistics,,out_of_scope,,,
-FitImplicit,,statistics,,out_of_scope,,,
+FitPoly,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+FitExp,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+FitLog,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+FitPow,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+Fit,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+FitGrowth,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+FitSin,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+FitLogistic,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+SumSquaredErrors,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+RSquare,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+Sample,,statistics,P2,done,2,2,Elements of a list drawn with or without replacement.
+Shuffle,,statistics,P2,done,3,3,"The elements of a list, or of numbers or points, in a random order."
+FitImplicit,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
 Spearman,,statistics,P2,done,3,3,"Average-rank correlation of a 2D point list, paired numeric-compatible lists, or at least two separate 2D points."
-TTest,,statistics,,out_of_scope,,,
-ZProportionTest,,statistics,,out_of_scope,,,
-ZProportion2Test,,statistics,,out_of_scope,,,
-ZProportionEstimate,,statistics,,out_of_scope,,,
-ZProportion2Estimate,,statistics,,out_of_scope,,,
-ZMeanEstimate,,statistics,,out_of_scope,,,
-ZMean2Estimate,,statistics,,out_of_scope,,,
-ZMeanTest,,statistics,,out_of_scope,,,
-ZMean2Test,,statistics,,out_of_scope,,,
-TTestPaired,,statistics,,out_of_scope,,,
-TTest2,,statistics,,out_of_scope,,,
-TMeanEstimate,,statistics,,out_of_scope,,,
-TMean2Estimate,,statistics,,out_of_scope,,,
-ChiSquaredTest,,statistics,,out_of_scope,,,
-ANOVA,,statistics,,out_of_scope,,,
+TTest,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZProportionTest,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZProportion2Test,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZProportionEstimate,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZProportion2Estimate,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZMeanEstimate,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZMean2Estimate,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZMeanTest,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ZMean2Test,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+TTestPaired,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+TTest2,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+TMeanEstimate,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+TMean2Estimate,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ChiSquaredTest,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+ANOVA,,statistics,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
 Percentile,,statistics,P2,done,2,2,"Numeric-compatible list with a probability, with optional frequencies whose truncated counts total at most 2147483647."
 GeometricMean,,statistics,P2,done,4,4,Geometric mean of a numeric-compatible list or at least two separate numbers.
 HarmonicMean,,statistics,P2,done,4,4,Harmonic mean of a numeric-compatible list or at least two separate numbers.
 RootMeanSquare,,statistics,P2,done,4,4,Root mean square of a numeric-compatible list or at least two separate numbers.
-Random,,probability,,out_of_scope,,,
-RandomNormal,,probability,,out_of_scope,,,
-RandomUniform,,probability,,out_of_scope,,,
-RandomBinomial,,probability,,out_of_scope,,,
-RandomPoisson,,probability,,out_of_scope,,,
+Random,,probability,P2,done,4,4,"random(), Random(a, b) and Random(a, b, fixed) with the generator of the reference; Random(a, b, n) makes a list."
+RandomNormal,,probability,P2,done,1,1,A normal number of a mean and a deviation (polar method of the reference).
+RandomUniform,,probability,P2,done,2,2,"A uniform number between two bounds, and a list of n of them."
+RandomBinomial,,probability,P2,done,1,1,A binomial number of n trials and a probability.
+RandomPoisson,,probability,P2,done,1,1,A Poisson number of a mean.
 Normal,,probability,P2,done,5,5,"Numeric density, cumulative probability and interval, and the explicit distribution function in x."
 LogNormal,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 Logistic,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseLogistic,,probability,P2,done,1,1,Logistic quantile for a numeric probability.
 InverseNormal,,probability,P2,done,1,1,Normal quantile for a numeric probability.
 Binomial,nCr,english,P2,done,,,
-BinomialDist,,probability,,out_of_scope,,,
-Bernoulli,,probability,,out_of_scope,,,
-InverseBinomial,,probability,,out_of_scope,,,
-InverseBinomialMinimumTrials,,probability,,out_of_scope,,,
+BinomialDist,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+Bernoulli,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InverseBinomial,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InverseBinomialMinimumTrials,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
 TDistribution,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseTDistribution,,probability,P2,done,1,1,Student t quantile for a numeric probability.
 FDistribution,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseFDistribution,,probability,P2,done,1,1,F distribution quantile for a numeric probability.
-BetaDist,,probability,,out_of_scope,,,
-InverseBeta,,probability,,out_of_scope,,,
+BetaDist,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InverseBeta,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
 Gamma,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseGamma,,probability,P2,done,1,1,Gamma quantile for a numeric probability.
 Cauchy,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
@@ -310,23 +310,23 @@ ChiSquared,,probability,P2,done,4,4,"Numeric density, cumulative probability and
 InverseChiSquared,,probability,P2,done,1,1,Chi-squared quantile for a numeric probability.
 Exponential,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseExponential,,probability,P2,done,1,1,Exponential quantile for a numeric probability.
-HyperGeometric,,probability,,out_of_scope,,,
-InverseHyperGeometric,,probability,,out_of_scope,,,
-Pascal,,probability,,out_of_scope,,,
-InversePascal,,probability,,out_of_scope,,,
-Poisson,,probability,,out_of_scope,,,
-InversePoisson,,probability,,out_of_scope,,,
+HyperGeometric,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InverseHyperGeometric,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+Pascal,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InversePascal,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+Poisson,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InversePoisson,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
 Weibull,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseWeibull,,probability,P2,done,1,1,Weibull quantile for a numeric probability.
-Zipf,,probability,,out_of_scope,,,
-InverseZipf,,probability,,out_of_scope,,,
-Triangular,,probability,,out_of_scope,,,
-Uniform,,probability,,out_of_scope,,,
+Zipf,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+InverseZipf,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+Triangular,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
+Uniform,,probability,,out_of_scope,,,Phase 2 (step 1): Further probability distributions and quantiles.
 Erlang,,probability,P2,done,4,4,"Numeric density, cumulative probability and the explicit distribution function in x."
 InverseLogNormal,,probability,P2,done,1,1,Log-normal quantile for a numeric probability.
-RandomPolynomial,,probability,,out_of_scope,,,
-RandomDiscrete,,probability,,out_of_scope,,,
-RandomPointIn,,probability,,out_of_scope,,,
+RandomPolynomial,,probability,P2,done,1,1,"A polynomial of a degree with integer coefficients between two bounds, drawn again at every update."
+RandomDiscrete,,probability,P2,done,1,1,A value of a list drawn with the weights of a second list.
+RandomPointIn,,probability,P2,done,5,5,"A point in a polygon, a conic, a list of points, separate points or a box of four bounds."
 ApplyMatrix,,vector,P2,done,10,10,"2 x 2 or 3 x 3 matrix on a point, vector, line, conic, polygon, polyline, Cartesian curve, function graph, raster image or list"
 UnitVector,,vector,P2,done,3,3,"UnitVector(vector, line, segment or ray)"
 Vector,,vector,P2,done,3,3,"Vector(point, point); Vector(point); a free (x, y) under a lower-case label"
@@ -393,8 +393,8 @@ UpdateConstruction,,scripting,,out_of_scope,,,
 SetValue,,scripting,,out_of_scope,,,
 PlaySound,,scripting,,out_of_scope,,,
 ReadText,,scripting,,out_of_scope,,,
-ParseToNumber,,scripting,,out_of_scope,,,
-ParseToFunction,,scripting,,out_of_scope,,,
+ParseToNumber,,scripting,P2,done,2,2,"A number that follows its text, and the script form that sets a free number."
+ParseToFunction,,scripting,P2,done,3,3,"A function that follows its text, a function of the variables a list of texts names, and the script form that sets a free function."
 StartAnimation,,scripting,,out_of_scope,,,
 Delete,,scripting,,out_of_scope,,,
 Slider,,scripting,,out_of_scope,,,
@@ -418,10 +418,10 @@ SetImage,,scripting,,out_of_scope,,,
 Voronoi,,discrete,P2,done,3,3,
 Hull,,english,P2,done,1,1,
 ConvexHull,,discrete,P2,done,2,2,
-MinimumSpanningTree,,discrete,P2,partial,3,1,
-DelauneyTriangulation,,discrete,P2,partial,2,1,
+MinimumSpanningTree,,discrete,P2,done,3,3,Forced: nondeterminism of the reference itself. Identity-hash iteration controls edge order and equal-weight choices.
+DelauneyTriangulation,,discrete,P2,done,2,2,Forced: no JVM. The cocircular comparison in discrete-upstream-019 depends on the JVM-specific result of cos(6).
 TravelingSalesman,,discrete,P2,done,3,3,
-ShortestDistance,,discrete,P2,todo,1,0,
+ShortestDistance,,discrete,P2,done,1,1,Forced: nondeterminism of the reference itself. Identity-hash iteration chooses among equal-cost paths.
 Corner,,geogebra,P2,done,11,11,
 AxisStepX,,geogebra,P2,done,1,1,
 AxisStepY,,geogebra,P2,done,1,1,
@@ -451,8 +451,8 @@ UnitPerpendicularVector,UnitOrthogonalVector,vector,P2,done,,,
 CorrelationCoefficient,PMCC,statistics,P2,done,,,
 FitLine,FitLineY,statistics,P2,done,,,
 BinomialCoefficient,nCr,english,P2,done,,,
-RandomBetween,Random,probability,,out_of_scope,,,
-TaylorPolynomial,TaylorSeries,function,,out_of_scope,,,
+RandomBetween,Random,probability,P2,done,,,
+TaylorPolynomial,TaylorSeries,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view.
 AngleBisector,AngularBisector,geometry,P1,done,,,
 CircumcircularSector,CircumcircleSector,geometry,P1,done,,,
 CircumcircularArc,CircumcircleArc,geometry,P1,done,,,
@@ -462,40 +462,40 @@ Polyline,PolyLine,geometry,P1,done,,,
 Sxx,SXX,statistics,P2,done,,,
 Syy,SYY,statistics,P2,done,,,
 Sxy,SXY,statistics,P2,done,,,
-Side,QuadricSide,3d,,out_of_scope,,,
-DelaunayTriangulation,DelauneyTriangulation,discrete,P2,partial,,,
+Side,QuadricSide,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+DelaunayTriangulation,DelauneyTriangulation,discrete,P2,done,,,
 InflectionPoint,TurningPoint,function,P2,done,,,
-var,,english,,out_of_scope,,,
-cov,,english,,out_of_scope,,,
-Bottom,,3d,,out_of_scope,,,
-Cone,,3d,,out_of_scope,,,
-Cube,,3d,,out_of_scope,,,
-Cylinder,,3d,,out_of_scope,,,
-Dodecahedron,,3d,,out_of_scope,,,
-Ends,,3d,,out_of_scope,,,
-Icosahedron,,3d,,out_of_scope,,,
-Octahedron,,3d,,out_of_scope,,,
-Plane,,3d,,out_of_scope,,,
-QuadricSide,,3d,,out_of_scope,,,
-Surface,,3d,,out_of_scope,,,
-Tetrahedron,,3d,,out_of_scope,,,
-Top,,3d,,out_of_scope,,,
-Sphere,,3d,,out_of_scope,,,
-Prism,,3d,,out_of_scope,,,
-Pyramid,,3d,,out_of_scope,,,
-PlaneBisector,,3d,,out_of_scope,,,
+var,,english,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+cov,,english,,out_of_scope,,,Phase 2 (step 2): Further statistics and charts.
+Bottom,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Cone,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Cube,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Cylinder,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Dodecahedron,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Ends,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Icosahedron,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Octahedron,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Plane,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+QuadricSide,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Surface,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Tetrahedron,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Top,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Sphere,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Prism,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Pyramid,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+PlaneBisector,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
 IntersectionPaths,,english,P2,done,9,9,
-OrthogonalPlane,,3d,,out_of_scope,,,
-PerpendicularPlane,OrthogonalPlane,3d,,out_of_scope,,,
-ConeInfinite,,3d,,out_of_scope,,,
-InfiniteCone,ConeInfinite,3d,,out_of_scope,,,
-CylinderInfinite,,3d,,out_of_scope,,,
-InfiniteCylinder,CylinderInfinite,3d,,out_of_scope,,,
-IntersectCircle,IntersectConic,3d,,out_of_scope,,,
-IntersectConic,,3d,,out_of_scope,,,
-Height,,3d,,out_of_scope,,,
-CornerThreeD,,english,,out_of_scope,,,
-Net,,3d,,out_of_scope,,,
+OrthogonalPlane,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+PerpendicularPlane,OrthogonalPlane,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+ConeInfinite,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+InfiniteCone,ConeInfinite,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+CylinderInfinite,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+InfiniteCylinder,CylinderInfinite,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+IntersectCircle,IntersectConic,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+IntersectConic,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Height,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+CornerThreeD,,english,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
+Net,,3d,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
 SetViewDirection,,scripting,,out_of_scope,,,
 SetSpinSpeed,,scripting,,out_of_scope,,,
 Turtle,,scripting,,out_of_scope,,,
@@ -505,7 +505,7 @@ TurtleLeft,,scripting,,out_of_scope,,,
 TurtleRight,,scripting,,out_of_scope,,,
 TurtleUp,,scripting,,out_of_scope,,,
 TurtleDown,,scripting,,out_of_scope,,,
-Polyhedron,,english,,out_of_scope,,,
+Polyhedron,,english,,out_of_scope,,,Phase 2 (step 5): Requires 3D geometry or views.
 Reflect,Mirror,transformation,P1,done,,,
 Assume,,cas,P2,done,1,1,"Done only with the giac feature (docs/cas-giac.md): Assume(condition, expression)."
 CFactor,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): CFactor(expression), CFactor(expression, variable)."
@@ -514,8 +514,8 @@ IFactor,,algebra,P2,done,6,6,"Polynomial and rational functions are in scope for
 IntegralSymbolic,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): IntegralSymbolic(expression), IntegralSymbolic(expression, variable)."
 CommonDenominator,,algebra,P2,done,2,2,Number pairs and rational-function pairs.
 Cross,,algebra,P2,done,5,5,"point or vector pairs and list pairs of equal length 2 or 3, including row lists (vectorforms-listcross-001 and vectorforms-nestedcross-001)"
-CSolutions,,algebra,,out_of_scope,,,All algebra-input forms delegate to the CAS.
-CSolve,,algebra,,out_of_scope,,,All algebra-input forms delegate to the CAS.
+CSolutions,,algebra,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. All algebra-input forms delegate to the CAS.
+CSolve,,algebra,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. All algebra-input forms delegate to the CAS.
 Dot,,algebra,P2,done,1,1,
 Eliminate,,cas,P2,done,1,1,"Done only with the giac feature (docs/cas-giac.md): Eliminate(list, list)."
 GroebnerLex,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): GroebnerLex(list), GroebnerLex(list, list)."
@@ -526,14 +526,14 @@ NInvert,,function,P2,done,1,1,
 NSolve,,algebra,P2,done,10,10,"Bounded real polynomial equations and systems with optional variable binding. Done only with the giac feature (docs/cas-giac.md): NSolve(list), NSolve(function), NSolve(line), NSolve(conic), NSolve(implicit), NSolve(function, any), NSolve(line, any), NSolve(conic, any), NSolve(implicit, any), NSolve(list, any)."
 NSolutions,,algebra,P2,done,10,10,"Bounded real polynomial equations and systems with optional variable binding. Done only with the giac feature (docs/cas-giac.md): NSolutions(list), NSolutions(function, any), NSolutions(line, any), NSolutions(conic, any), NSolutions(function), NSolutions(line), NSolutions(conic), NSolutions(implicit), NSolutions(implicit, any), NSolutions(list, any)."
 Numeric,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): Numeric(expression), Numeric(expression, number)."
-Evaluate,,english,,out_of_scope,,,
+Evaluate,,english,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view.
 MixedNumber,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): MixedNumber(number).
 Rationalize,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): Rationalize(expression).
 Solutions,,algebra,P2,done,10,10,"Real polynomial equations and small systems are in scope for the 1.0 CAS. Done only with the giac feature (docs/cas-giac.md): Solutions(list), Solutions(function), Solutions(line), Solutions(conic), Solutions(implicit), Solutions(function, any), Solutions(line, any), Solutions(conic, any), Solutions(implicit, any), Solutions(list, any)."
 Solve,,algebra,P2,done,10,10,"Real polynomial equations and small systems are in scope for the 1.0 CAS. Done only with the giac feature (docs/cas-giac.md): Solve(list), Solve(function), Solve(line), Solve(conic), Solve(implicit), Solve(function, any), Solve(line, any), Solve(conic, any), Solve(implicit, any), Solve(list, any)."
 PlotSolve,,function,P2,done,5,5,"Done only with the giac feature (docs/cas-giac.md): PlotSolve(list), PlotSolve(function), PlotSolve(line), PlotSolve(conic), PlotSolve(implicit)."
 SolveCubic,,cas,P2,done,2,2,"Done only with the giac feature (docs/cas-giac.md): SolveCubic(polynomial), SolveCubic(equation)."
-SolveQuartic,,cas,P2,todo,1,0,
+SolveQuartic,,cas,P2,done,1,1,The preview translation is disabled at the pinned revision. The CAS row matches the reference error. Done only with the giac feature (docs/cas-giac.md): SolveQuartic(polynomial).
 JordanDiagonalization,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): JordanDiagonalization(matrix).
 Eigenvectors,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): Eigenvectors(matrix).
 Eigenvalues,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): Eigenvalues(matrix).
@@ -545,18 +545,18 @@ ToExponential,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md
 InputBox,Textfield,scripting,,out_of_scope,,,
 ToPolar,,geogebra,P2,done,4,4,
 ToPoint,,geogebra,P2,done,4,4,
-TrigExpand,,function,,out_of_scope,,,Symbolic trigonometric expansion uses the CAS.
-TrigSimplify,,function,,out_of_scope,,,Symbolic trigonometric simplification uses the CAS.
-TrigCombine,,function,,out_of_scope,,,Symbolic trigonometric combination uses the CAS.
+TrigExpand,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic trigonometric expansion uses the CAS.
+TrigSimplify,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic trigonometric simplification uses the CAS.
+TrigCombine,,function,,out_of_scope,,,Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Symbolic trigonometric combination uses the CAS.
 nCr,,english,P2,done,1,1,
 nPr,,english,P2,done,1,1,
-CASLoaded,,geogebra,,out_of_scope,,,"Reports whether the CAS view is part of the app, which the kernel has no view of."
+CASLoaded,,geogebra,,out_of_scope,,,"Phase 2 (step 4): Requires symbolic CAS support or the CAS view. Reports whether the CAS view is part of the app, which the kernel has no view of."
 IsVertexForm,,function,P2,done,10,10,
-TableToChart,,english,,out_of_scope,,,
-ExtendedGCD,,cas,P2,partial,2,1,"Done only with the giac feature (docs/cas-giac.md): ExtendedGCD(polynomial, polynomial)."
+TableToChart,,english,,out_of_scope,,,Phase 2 (step 9): Requires Notes objects.
+ExtendedGCD,,cas,P2,done,2,2,"Forced: documented resource bounds. The integer witness cascell-stackclose-007 exceeds the 64 KiB Giac template limit. Done only with the giac feature (docs/cas-giac.md): ExtendedGCD(polynomial, polynomial), ExtendedGCD(number, number)."
 ModularExponent,,cas,P2,done,1,1,"Done only with the giac feature (docs/cas-giac.md): ModularExponent(number, number, number)."
 CharacteristicPolynomial,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): CharacteristicPolynomial(matrix).
 MinimalPolynomial,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): MinimalPolynomial(matrix).
 LUDecomposition,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): LUDecomposition(matrix).
 QRDecomposition,,cas,P2,done,1,1,Done only with the giac feature (docs/cas-giac.md): QRDecomposition(matrix).
-Stadium,,english,,out_of_scope,,,
+Stadium,,english,,out_of_scope,,,Phase 2 (step 9): Requires Notes objects.

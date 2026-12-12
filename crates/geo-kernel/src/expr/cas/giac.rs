@@ -12,6 +12,8 @@
 //! A translation that meets a tree it cannot print gives up (`None`), and the
 //! caller keeps the kernel's own solver.
 
+pub(super) mod curves;
+pub(super) mod ode;
 pub(super) mod rewrite;
 
 use super::{syntax, Op, Slot};
@@ -781,6 +783,27 @@ impl<'a> Printer<'a> {
         }
     }
 
+    /// `infixBinary` of a comparison of two leaves, as `x < 0`.
+    fn comparison(&self, e: &Entry, i: u32, out: &mut String) -> Option<()> {
+        let Node::Bin(op, l, r) = e.nodes[i as usize] else {
+            return None;
+        };
+        let sign = match op {
+            Bin::Less => " < ",
+            Bin::Greater => " > ",
+            Bin::LessEqual => " <= ",
+            Bin::GreaterEqual => " >= ",
+            _ => return None,
+        };
+        let leaf = |k: u32| matches!(e.nodes[k as usize], Node::Var | Node::Num(_) | Node::Obj(_));
+        if !leaf(l) || !leaf(r) {
+            return None;
+        }
+        self.expr(e, l, out)?;
+        out.push_str(sign);
+        self.expr(e, r, out)
+    }
+
     fn operand(&self, e: &Entry, i: u32, out: &mut String) -> Option<()> {
         out.push('(');
         self.expr(e, i, out)?;
@@ -895,6 +918,19 @@ impl<'a> Printer<'a> {
                 self.operand(e, l, out)?;
                 out.push_str(sign);
                 self.operand(e, r, out)
+            }
+            // `IF_ELSE` in the Giac template, its condition a comparison
+            Node::If(crate::expr::IfMode::Else, condition, then, rest)
+                if rest != crate::expr::NONE =>
+            {
+                out.push_str("when(");
+                self.comparison(e, condition, out)?;
+                out.push(',');
+                self.expr(e, then, out)?;
+                out.push(',');
+                self.expr(e, rest, out)?;
+                out.push(')');
+                Some(())
             }
             Node::Un(op, a) => {
                 let name = match op {

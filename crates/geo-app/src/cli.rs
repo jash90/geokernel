@@ -5,7 +5,7 @@ use crate::workbench::Workbench;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb]... | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept\n  --exportAnimation=file.gif --slider=name [--delay=ms] [--loop=false]  write an animated GIF of the file and exit";
+pub const USAGE: &str = "usage: geokernel-app [--touch] [--preferences directory] [script.geo | file.ggb]... | --version\n  --touch  larger hit areas and buttons, as on a touch screen\n  --preferences  where the settings of the program are kept (~/.geokernel/prefs by default)\n  --exportAnimation=file.gif --slider=name [--delay=ms] [--loop=false]  write an animated GIF of the file and exit";
 
 /// What the command line asked for.
 #[derive(Debug, PartialEq, Eq)]
@@ -133,10 +133,54 @@ fn file_name(path: &Path) -> String {
 /// workbench. A construction file is recognised by its content (a zip archive,
 /// or XML whose root is `geogebra`), not by its name (see
 /// `Workbench::load_bytes`). Errors name the file.
+/// A web page loads its construction (`loadBase64File`). A table that is no
+/// construction fails as the reference's loader fails on it
+/// (`Errors.LoadFileFailed`): tables come in through Import Data File of the
+/// spreadsheet.
 pub fn load_into(wb: &mut Workbench, path: &Path) -> Result<(), String> {
     let name = file_name(path);
+    if geo_app_core::files::is_web_page(path) {
+        return load_page(wb, path).map(|_| ());
+    }
     let bytes = std::fs::read(path).map_err(|e| format!("{name}: {e}"))?;
+    if geo_app_core::spreadsheet::is_table_file(path)
+        && !geo_app_core::files::is_construction(&bytes)
+    {
+        return Err(format!("{name}: {LOAD_FAILED}"));
+    }
     wb.load_bytes(&bytes, &name)
+}
+
+pub const LOAD_FAILED: &str = "nie udało się otworzyć pliku";
+
+/// Loads the construction of a web page (`AppD.loadFromHtml`); `Ok(false)`
+/// when the page has none, and the document stays.
+pub fn load_page(wb: &mut Workbench, path: &Path) -> Result<bool, String> {
+    use geo_app_core::files::html::{embedded, Embedded, MAX_PAGE_BYTES};
+    use std::io::Read;
+    let name = file_name(path);
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(MAX_PAGE_BYTES + 1).read_to_end(&mut bytes))
+        .map_err(|e| format!("{name}: {e}"))?;
+    if bytes.len() as u64 > MAX_PAGE_BYTES {
+        return Err(format!("{name}: {LOAD_FAILED}"));
+    }
+    let page = String::from_utf8_lossy(&bytes);
+    match embedded(&page, path) {
+        None => Ok(false),
+        Some(Err(_)) => Err(format!("{name}: {LOAD_FAILED}")),
+        Some(Ok(Embedded::Archive(archive))) => {
+            wb.load_bytes(&archive, &name)
+                .map_err(|_| format!("{name}: {LOAD_FAILED}"))?;
+            Ok(true)
+        }
+        Some(Ok(Embedded::File(file))) => {
+            let bytes = std::fs::read(&file).map_err(|_| format!("{name}: {LOAD_FAILED}"))?;
+            wb.load_bytes(&bytes, &file_name(&file))?;
+            Ok(true)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -350,6 +394,48 @@ mod tests {
         .unwrap();
         load_into(&mut wb, &file).unwrap();
         assert!(wb.construction().id("P").is_some());
+        // a table that is no construction is not read as a script
+        let table = dir.join("t.csv");
+        std::fs::write(&table, "A = (1, 2)\n").unwrap();
+        let error = load_into(&mut wb, &table).unwrap_err();
+        assert_eq!(error, format!("t.csv: {LOAD_FAILED}"));
+        assert!(wb.construction().id("P").is_some(), "the document stays");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_web_page_loads_its_construction() {
+        let dir = std::env::temp_dir().join(format!("geo-app-page-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let xml = "<geogebra><construction><element type=\"point\" label=\"P\">\
+             <coords x=\"1\" y=\"1\" z=\"1\"/></element></construction></geogebra>";
+        let encoded = geo_kernel::base64::encode(xml.as_bytes());
+        let page = dir.join("p.html");
+        std::fs::write(
+            &page,
+            format!("<applet>\n<param name=\"ggbBase64\" value=\"{encoded}\">"),
+        )
+        .unwrap();
+        let mut wb = Workbench::default();
+        assert_eq!(load_page(&mut wb, &page), Ok(true));
+        assert!(wb.construction().id("P").is_some());
+        // a file next to the page
+        std::fs::write(dir.join("Q.ggb"), xml.replace("\"P\"", "\"Q\"")).unwrap();
+        let named = dir.join("named.HTM");
+        std::fs::write(&named, "<article data-param-filename='Q.ggb'>").unwrap();
+        load_into(&mut wb, &named).unwrap();
+        assert!(wb.construction().id("Q").is_some());
+        // nothing to load leaves the document
+        let empty = dir.join("empty.html");
+        std::fs::write(&empty, "<p>no applet</p>").unwrap();
+        assert_eq!(load_page(&mut wb, &empty), Ok(false));
+        assert!(wb.construction().id("Q").is_some());
+        let bad = dir.join("bad.html");
+        std::fs::write(&bad, "<x data-param-ggbbase64='UEs'>").unwrap();
+        assert_eq!(
+            load_page(&mut wb, &bad),
+            Err(format!("bad.html: {LOAD_FAILED}"))
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 

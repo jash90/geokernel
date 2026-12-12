@@ -144,7 +144,7 @@ pub fn type_name(c: &Construction, id: Id) -> &'static str {
 /// What made the object (`AlgoElement.toString`): the sentence of the
 /// algorithms that have one, else the definition with the Polish names of
 /// the commands (`getDefinition` with `localizeCmds`).
-fn made_by(c: &Construction, definition: &str) -> String {
+pub(crate) fn made_by(c: &Construction, definition: &str) -> String {
     sentence(c, definition).unwrap_or_else(|| localized_commands(definition))
 }
 

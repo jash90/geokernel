@@ -53,6 +53,9 @@ impl<const M: bool> Ctx<'_, M> {
             },
             Node::Obj(id) => self.c.text(id).map(Cow::Borrowed),
             Node::Bin(Bin::Add, a, b) => self.concatenate(a, b).map(Cow::Owned),
+            Node::Bin(Bin::Mul, a, b) if self.e.tys[i as usize] == Ty::Text => {
+                self.concatenate(a, b).map(Cow::Owned)
+            }
             Node::Bin(Bin::Pow, a, b) => self.repeat_text(a, b).map(Cow::Owned),
             Node::TextCmd(op, first, count) => self.text_command(op, first, count).map(Cow::Owned),
             Node::ListOp(op, list, index) => self
@@ -105,6 +108,16 @@ impl<const M: bool> Ctx<'_, M> {
             Node::Item(a) => self.text(a),
             // the text element a `Zip` bound to its variable
             Node::Local(depth, _) => self.local(depth)?.text.map(Cow::Borrowed),
+            Node::Iteration {
+                collect: false,
+                mode,
+                formula,
+                initial,
+                count,
+                ..
+            } => self
+                .iteration_last_text(mode, formula, initial, count)
+                .map(Cow::Owned),
             _ => None,
         }
     }

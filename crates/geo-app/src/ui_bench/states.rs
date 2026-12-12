@@ -168,8 +168,9 @@ fn zoom(r: &mut Runner, n: usize) {
     let frames = r.frames(
         n,
         |_, i| {
-            let f = if i % 2 == 0 { 1.03 } else { 1.0 / 1.03 };
-            vec![moved(at), Event::Zoom(f)]
+            // the wheel: a trackpad's pinch does not zoom
+            let dy = if i % 2 == 0 { 3.0 } else { -3.0 };
+            vec![moved(at), wheel(dy)]
         },
         |r, f| {
             let now = r.app.camera.map(|c| c.xscale);

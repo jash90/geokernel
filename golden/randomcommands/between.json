@@ -1,0 +1,62 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "randomcommands-between-001",
+      "group": "randomcommands",
+      "script": [
+        "n = 3",
+        "a = RandomBetween(3, 3)",
+        "b = RandomBetween(4.7, 3.2)",
+        "c = RandomBetween(n, n)",
+        "d = RandomBetween(2, 2, true)",
+        "e = RandomBetween(2, 2, false)",
+        "g = RandomBetween(1, 0/0)",
+        "h = RandomBetween(1, 6) <= 6",
+        "k = RandomBetween(1, 6) >= 1"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 7.0 },
+        { "action": "set_number", "label": "n", "value": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 3.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "c": { "type": "number", "defined": true, "value": 3.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "e": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "number", "defined": false },
+          "h": { "type": "boolean", "defined": true, "value": true },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "c": { "type": "number", "defined": true, "value": 7.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "e": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "number", "defined": false },
+          "h": { "type": "boolean", "defined": true, "value": true },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 4.0 },
+          "c": { "type": "number", "defined": true, "value": -2.0 },
+          "d": { "type": "number", "defined": true, "value": 2.0 },
+          "e": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "number", "defined": false },
+          "h": { "type": "boolean", "defined": true, "value": true },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

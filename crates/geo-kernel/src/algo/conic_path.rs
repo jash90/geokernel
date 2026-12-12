@@ -169,68 +169,37 @@ pub(crate) fn path_changed(d: &ConicData, p: &mut PathState) {
     }
 }
 
-/// The first-quadrant solution of the ellipse normal equation. Axis cases
-/// choose the same one of the equal minima as GeoGebra.
-fn ellipse_parameter([a, b]: [f64; 2], x: f64, y: f64) -> f64 {
-    let (px, py) = (x.abs(), y.abs());
-    let c2 = a * a - b * b;
-    let mut t = if px < crate::tol::STANDARD_PRECISION {
-        PI / 2.0
-    } else if py < crate::tol::STANDARD_PRECISION {
-        (a * px / c2).min(1.0).acos()
-    } else if !px.is_finite() || !py.is_finite() {
-        // The normal equation has no usable root for these coordinates.
-        // A fresh projection keeps its initial first-quadrant parameter.
-        0.0
-    } else {
-        super::curve::bisect(0.0, PI / 2.0, |t| {
-            let (sin, cos) = t.sin_cos();
-            a * px * sin - b * py * cos - c2 * sin * cos
-        })
-    };
-    if x < 0.0 {
-        t = PI - t;
+/// `GeoConicND.pointChangedUnlimitedEllipse`. Non-finite coordinates give
+/// the normal quartic no usable root; a fresh projection keeps its initial
+/// first-quadrant parameter.
+fn ellipse_parameter(axes: [f64; 2], x: f64, y: f64) -> f64 {
+    let eps = crate::tol::STANDARD_PRECISION;
+    let on_axis = |v: f64| v.abs() < eps;
+    let off_axes = !on_axis(x) && !on_axis(y);
+    if off_axes && !(x.is_finite() && y.is_finite()) {
+        let t = if x < 0.0 { PI } else { 0.0 };
+        return if y < 0.0 { -t } else { t };
     }
-    if y < 0.0 {
-        -t
-    } else {
-        t
-    }
+    super::intersect::conics::distance::ellipse_parameter(axes, x, y)
 }
 
-fn hyperbola_parameter([a, b]: [f64; 2], x: f64, y: f64) -> f64 {
-    let (px, py) = (x.abs(), y.abs());
-    let c2 = a * a + b * b;
-    let eps = crate::tol::STANDARD_PRECISION;
-    let u = if py < eps {
-        (a * px / c2).max(1.0).acosh().sinh()
-    } else if px < eps {
-        b * py / c2
-    } else if !px.is_finite() || !py.is_finite() {
+/// `GeoConicND.pointChangedUnlimitedHyperbola`: the branch parameter in
+/// `(-1, 1)`, or in `(1, 3)` for the left branch.
+fn hyperbola_parameter(axes: [f64; 2], x: f64, y: f64) -> f64 {
+    let on_axis = |v: f64| v.abs() < crate::tol::STANDARD_PRECISION;
+    let off_axes = !on_axis(x) && !on_axis(y);
+    let s = if off_axes && !(x.is_finite() && y.is_finite()) {
         // The perpendicular polynomial has nonfinite coefficients. The
         // reference finds no positive root and uses its zero-initialized slot.
         0.0
     } else {
-        super::curve::bisect(0.0, (a * px + b * py) / c2, |u| {
-            c2 * u - a * px * u / (1.0 + u * u).sqrt() - b * py
-        })
+        super::intersect::conics::distance::hyperbola_parameter(axes, x, y)
     };
-    let s = if y < 0.0 { -u.asinh() } else { u.asinh() };
     inverse_inf_function(s) + if x < 0.0 { 2.0 } else { 0.0 }
 }
 
 fn parabola_parameter(p: f64, x: f64, y: f64) -> f64 {
-    let py = y.abs();
-    if py < crate::tol::STANDARD_PRECISION {
-        return (2.0 * (x - p) / p).max(0.0).sqrt();
-    }
-    let bound = (2.0 * x.abs() / p).sqrt() + (2.0 * py / p).cbrt() + 1.0;
-    let t = super::curve::bisect(0.0, bound, |t| p * t * t * t / 2.0 + (p - x) * t - py);
-    if y < 0.0 {
-        -t
-    } else {
-        t
-    }
+    super::intersect::conics::distance::parabola_parameter(p, x, y)
 }
 
 fn curved_at(d: &ConicData, p: &mut PathState) {
@@ -250,4 +219,55 @@ fn curved_at(d: &ConicData, p: &mut PathState) {
     };
     p.set_coords_2d(x, y, 1.0);
     ev_to_rw(d, p);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ellipse_parameter;
+    use std::f64::consts::PI;
+
+    #[test]
+    fn a_point_on_the_minor_axis_of_a_tall_ellipse_projects_to_the_vertex() {
+        // halfAxes[0] < halfAxes[1]: the reference keeps t = 0 instead of the
+        // acos of a negative ratio
+        assert_eq!(ellipse_parameter([1.0, 2.0], 0.5, 0.0), 0.0);
+        assert_eq!(ellipse_parameter([1.0, 2.0], -0.5, 0.0), PI);
+        assert_eq!(ellipse_parameter([2.0, 1.0], 0.0, -0.5), -PI / 2.0);
+    }
+
+    #[test]
+    fn the_foot_parameter_comes_from_the_normal_quartic() {
+        // the foot is a root of a x sin t - b y cos t - (a^2 - b^2) sin t cos t
+        let ([a, b], (x, y)) = ([2.0_f64.sqrt(), 1.0], (0.3, 1.7));
+        let t = ellipse_parameter([a, b], x, y);
+        let (sin, cos) = t.sin_cos();
+        assert!((a * x * sin - b * y * cos - (a * a - b * b) * sin * cos).abs() < 1e-12);
+        assert!(t > 0.0 && t < PI / 2.0);
+    }
+
+    #[test]
+    fn hyperbola_and_parabola_feet_come_from_the_reference_polynomials() {
+        use super::{hyperbola_parameter, inf_function, parabola_parameter};
+        // the foot (a cosh s, b sinh s) is perpendicular to the tangent
+        let ([a, b], (x, y)) = ([1.5, 0.8], (2.6, 1.3));
+        let s = inf_function(hyperbola_parameter([a, b], x, y));
+        let (fx, fy) = (a * s.cosh(), b * s.sinh());
+        assert!(((x - fx) * a * s.sinh() + (y - fy) * b * s.cosh()).abs() < 1e-9);
+        // a point left of the axis takes the left branch, in (1, 3)
+        let t = hyperbola_parameter([a, b], -x, -y);
+        assert!(t > 1.0 && t < 3.0);
+        assert_eq!(inf_function(t - 2.0), -s);
+        // the foot (p t^2 / 2, p t) of a parabola
+        let (p, x, y) = (0.7, 3.0, -1.1);
+        let t = parabola_parameter(p, x, y);
+        let (fx, fy) = (p * t * t / 2.0, p * t);
+        assert!(((x - fx) * p * t + (y - fy) * p).abs() < 1e-9);
+        assert!(t < 0.0);
+    }
+
+    #[test]
+    fn non_finite_coordinates_keep_the_first_quadrant_start() {
+        assert_eq!(ellipse_parameter([2.0, 1.0], f64::INFINITY, 1.0), 0.0);
+        assert_eq!(ellipse_parameter([2.0, 1.0], -1.0, f64::NAN), PI);
+    }
 }

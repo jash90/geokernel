@@ -226,6 +226,38 @@ fn open_asks_the_file_chooser() {
 }
 
 #[test]
+fn open_reads_the_construction_of_a_web_page() {
+    let folder = Folder::new("page");
+    let a = folder.file("a.geo", "P = (3, 3)\n");
+    let xml = "<geogebra><construction><element type=\"point\" label=\"X\">\
+        <coords x=\"1\" y=\"1\" z=\"1\"/></element></construction></geogebra>";
+    let encoded = geo_kernel::base64::encode(xml.as_bytes());
+    let page = folder.file(
+        "w.html",
+        &format!("<param name='ggbBase64' value='{encoded}'>"),
+    );
+    let mut h = harness(SCRIPT);
+    h.state_mut().files.open_paths = Some(a.to_string_lossy().into_owned());
+    h.run();
+    press_button(&mut h, "Otwórz");
+    changed(&mut h);
+    file_row(&mut h, "Otwórz…");
+    press_button(&mut h, "Nie zapisuj");
+    // the extensions are tried in turn (`doOpenFiles`)
+    let asked = page.with_extension("");
+    h.state_mut().files.open_paths = Some(asked.to_string_lossy().into_owned());
+    h.run();
+    press_button(&mut h, "Otwórz");
+    assert_eq!(labels(&h), ["X"]);
+    let app = h.state();
+    assert_eq!(app.load_error, None);
+    // `loadXML(byte[])` keeps the current file and lists no new one
+    assert_eq!(app.source_path.as_ref(), Some(&a));
+    assert_eq!(app.files.recent.files(), [a]);
+    assert!(app.is_saved());
+}
+
+#[test]
 fn recent_files_open_from_the_menu() {
     let folder = Folder::new("recent");
     let a = folder.file("a.geo", "P = (3, 3)\n");
@@ -274,15 +306,67 @@ fn save_as_asks_before_it_replaces_a_file() {
 }
 
 #[test]
-fn an_opened_file_is_confirmed_before_it_is_replaced() {
+fn save_replaces_a_native_file_opened_without_import_losses() {
     let folder = Folder::new("opened");
     let path = folder.0.join("a.ggb");
     let mut h = harness(SCRIPT);
-    crate::app::save_to(h.state(), &path).unwrap();
+    crate::app::save_to(h.state_mut(), &path).unwrap();
     drop_files(&mut h, &[&path]);
     assert_eq!(h.state().source_path.as_ref(), Some(&path));
+    changed(&mut h);
     file_row(&mut h, "Zapisz");
-    assert_eq!(h.state().save_path.as_deref(), path.to_str());
+    assert!(h.state().save_path.is_none() && h.state().save_error.is_none());
+    drop_files(&mut h, &[&path]);
+    assert_eq!(labels(&h), ["A", "B"]);
+}
+
+#[test]
+fn save_updates_a_partly_imported_native_file_in_place() {
+    let folder = Folder::new("opened-partial");
+    let lost = r#"<element type="point3d" label="Q"><coords x="1" y="2" z="3" w="1"/></element>"#;
+    let path = folder.file(
+        "partial.ggb",
+        &format!(
+            r#"<geogebra format="5.0"><construction>
+            <element type="point" label="A"><coords x="1" y="1" z="1"/></element>
+            {lost}
+            </construction></geogebra>"#
+        ),
+    );
+    let mut h = harness(SCRIPT);
+    drop_files(&mut h, &[&path]);
+    assert_eq!(h.state().wb.file_import_losses(), (1, 0));
+    changed(&mut h);
+    file_row(&mut h, "Zapisz");
+    assert!(h.state().save_path.is_none() && h.state().save_error.is_none());
+    drop_files(&mut h, &[&path]);
+    assert_eq!(labels(&h), ["A", "B"]);
+    assert_eq!(h.state().wb.file_import_losses(), (1, 0));
+
+    h.state_mut().wb.run_line("Q = (3, 4)").unwrap();
+    h.run();
+    file_row(&mut h, "Zapisz");
+    assert!(h.state().save_path.is_none() && h.state().save_error.is_none());
+    drop_files(&mut h, &[&path]);
+    assert_eq!(labels(&h), ["A", "B", "Q"]);
+    assert_eq!(h.state().wb.file_import_losses(), (1, 0));
+}
+
+#[test]
+fn animation_export_asks_before_replacing_a_gif() {
+    let folder = Folder::new("gif-overwrite");
+    let target = folder.file("a.gif", "old GIF");
+    let mut h = harness("a = Slider(0, 1, 1)");
+    file_row(&mut h, "Eksportuj animowany GIF…");
+    h.state_mut().animation_export.as_mut().unwrap().path = target.display().to_string();
+    press_button(&mut h, "Eksportuj");
+    press_button(&mut h, "Nie zastępuj (nie nadpisuj)");
+    assert_eq!(std::fs::read(&target).unwrap(), b"old GIF");
+    press_button(&mut h, "Eksportuj");
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Zastąp (Nadpisz)")
+        .click_accesskit();
+    h.run_steps(10);
+    assert!(std::fs::read(&target).unwrap().starts_with(b"GIF89a"));
 }
 
 #[test]
@@ -335,8 +419,8 @@ fn dropped_documents_ask_about_unsaved_changes() {
     changed(&mut h);
     drop_files(&mut h, &[&table]);
     assert!(
-        h.state().wb.construction().id("B1").is_some(),
-        "no question"
+        h.state().wb.construction().id("B1").is_none() && h.state().files.question().is_none(),
+        "a table is passed over"
     );
     drop_files(&mut h, &[&a, &b]);
     assert!(h.state().files.question().is_some());
@@ -380,17 +464,23 @@ fn the_next_file_of_the_folder() {
     let folder = Folder::new("next");
     let [a, b] = ["a.ggb", "b.ggb"].map(|name| folder.0.join(name));
     let mut h = harness(SCRIPT);
-    crate::app::save_to(h.state(), &a).unwrap();
+    crate::app::save_to(h.state_mut(), &a).unwrap();
     changed(&mut h);
-    crate::app::save_to(h.state(), &b).unwrap();
+    crate::app::save_to(h.state_mut(), &b).unwrap();
     file_row(&mut h, "Nowy");
     press_button(&mut h, "Nie zapisuj");
     drop_files(&mut h, &[&a]);
     assert_eq!(labels(&h), ["A"]);
     press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
     assert_eq!(labels(&h), ["A", "B"]);
+    let first = std::fs::read_dir(&folder.0)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
     press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::N);
-    assert_eq!(labels(&h), ["A"]);
+    assert_eq!(h.state().source_path.as_ref(), Some(&first));
 }
 
 fn image_file() -> PathBuf {
@@ -433,63 +523,84 @@ fn an_image_is_inserted_from_a_file() {
     h.run();
     press_button(&mut h, "Wstaw");
     assert_eq!(labels(&h), ["A", "B", "C", "pic1"]);
-    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    // `loadImage` stores no checkpoint
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
     image_row(&mut h, "Plik");
     h.run();
     h.state_mut().files.image_path = Some("missing.png".into());
     h.run();
     press_button(&mut h, "Wstaw");
     assert!(h.state().load_error.is_some());
-    assert_eq!(h.state().wb.undo_depth(), (1, 0));
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
 }
 
 #[test]
-fn an_image_is_inserted_from_the_clipboard() {
+fn an_image_is_inserted_from_the_clipboard_while_it_holds_one() {
     let mut h = harness(SCRIPT);
-    image_row(&mut h, "Schowek");
-    let asked = h.output().viewport_output[&egui::ViewportId::ROOT]
-        .commands
-        .contains(&egui::ViewportCommand::RequestPaste);
-    assert!(asked);
-    send(&mut h, pasted_image());
-    assert_eq!(labels(&h), ["A", "B", "C", "pic1"]);
-    assert_eq!(h.state().wb.undo_depth(), (1, 0));
-    assert!(h.state().load_error.is_none());
-    // A text there is no image and is not pasted.
-    let id = h.state().wb.construction().id("A");
-    h.state_mut().select_only(id);
-    send(&mut h, Event::Copy);
-    image_row(&mut h, "Schowek");
-    send(&mut h, Event::Paste("A = (1, 1)".into()));
-    assert_eq!(labels(&h).len(), 4);
-    assert!(h.state_mut().load_error.take().is_some());
-    // Nothing is there.
+    let pixel = egui::Color32::from_rgb(200, 30, 30);
+    let image = egui::ColorImage::filled([6, 4], pixel);
+    crate::files::test_clipboard::set(Some(image));
     image_row(&mut h, "Schowek");
     h.run();
-    assert!(h.state().load_error.is_some());
-    assert_eq!(h.state().files.clipboard_image, None);
+    assert_eq!(labels(&h), ["A", "B", "C", "pic1"]);
+    assert_eq!(h.state().wb.undo_depth(), (0, 0));
+    assert!(h.state().load_error.is_none());
+    // A bigger image is refused.
+    let image = egui::ColorImage::filled([5000, 1], egui::Color32::RED);
+    crate::files::test_clipboard::set(Some(image));
+    image_row(&mut h, "Schowek");
+    h.run();
+    assert!(h.state_mut().load_error.take().is_some());
+    assert_eq!(labels(&h), ["A", "B", "C", "pic1"]);
+    // `EditMenuD.menuSelected`: without an image the row is disabled.
+    crate::files::test_clipboard::set(None);
+    h.get_by_label("Menu").click();
+    h.run();
+    h.get_by_label_contains("Edycja").click();
+    h.run();
+    h.get_by_label_contains("Wstaw Obrazek z").click();
+    h.run();
+    let button = egui::accesskit::Role::Button;
+    let row = h
+        .get_all_by_role_and_label(button, "Schowek")
+        .last()
+        .unwrap();
+    assert!(row.accesskit_node().is_disabled());
+    crate::files::test_clipboard::set(None);
 }
 
 #[test]
-fn ctrl_v_pastes_an_image_where_no_objects_are_on_the_clipboard() {
+fn ctrl_v_pastes_the_copied_objects_whatever_the_system_clipboard_holds() {
     let mut h = harness(SCRIPT);
-    send(&mut h, pasted_image());
-    assert_eq!(labels(&h), ["A", "B", "C", "pic1"]);
+    // The platform reports Ctrl+V as a paste of what the system clipboard
+    // holds, if anything, and then the release of V.
+    let ctrl_v = |h: &mut Harness<'_, App>, pasted: Option<Event>| {
+        h.input_mut().events.extend(pasted);
+        let release = Event::Key {
+            key: Key::V,
+            physical_key: None,
+            pressed: false,
+            repeat: false,
+            modifiers: Modifiers::COMMAND,
+        };
+        send(h, release);
+    };
+    // `pasteFromXML` with nothing copied does nothing, an image there too.
+    ctrl_v(&mut h, Some(pasted_image()));
+    assert_eq!(labels(&h), ["A"]);
     let id = h.state().wb.construction().id("A");
     h.state_mut().select_only(id);
     send(&mut h, Event::Copy);
-    send(&mut h, Event::Paste("A = (1, 1)".into()));
+    ctrl_v(&mut h, Some(Event::Paste("text of another program".into())));
     assert_eq!(labels(&h).last().unwrap(), "A_{1}");
-    // The image was copied after the objects: their text is gone.
-    send(&mut h, pasted_image());
-    assert_eq!(labels(&h).last().unwrap(), "pic2");
-    // A bigger one is refused.
-    let image = egui::ColorImage::filled([5000, 1], egui::Color32::RED);
-    let count = labels(&h).len();
-    send(&mut h, Event::PasteImage(std::sync::Arc::new(image)));
-    assert!(h.state().load_error.is_some());
-    assert_eq!(labels(&h).len(), count);
+    ctrl_v(&mut h, Some(pasted_image()));
+    assert_eq!(labels(&h).last().unwrap(), "A_{2}");
+    // An empty system clipboard sends no paste.
+    ctrl_v(&mut h, None);
+    assert_eq!(labels(&h).last().unwrap(), "A_{3}");
+    assert_eq!(labels(&h).len(), 4);
     // The spreadsheet has its own clipboard.
+    let count = labels(&h).len();
     h.state_mut().show_spreadsheet = true;
     h.run();
     h.state_mut().spreadsheet_focus = true;
@@ -509,9 +620,69 @@ fn dropped_images_are_placed_without_a_question() {
     assert!(h.state().files.question().is_none());
     let placed = ["A", "B", "C", "D", "pic1", "E", "F", "pic2"];
     assert_eq!(labels(&h), placed);
-    assert_eq!(h.state().wb.undo_depth(), (2, 0), "one step for both");
+    // the document is one step; the images store none (`loadImage`)
+    assert_eq!(h.state().wb.undo_depth(), (1, 0));
     let broken = folder.file("broken.png", "text");
     drop_files(&mut h, &[&broken]);
     assert!(h.state().load_error.is_some());
     assert_eq!(labels(&h), placed);
+}
+
+/// A dropped BMP file is placed like the other images (`GuiManagerD`
+/// takes BMP); the document keeps it as a PNG.
+#[test]
+fn a_dropped_bmp_image_is_placed() {
+    let folder = Folder::new("bmp");
+    let mut pixels = image::RgbImage::new(4, 3);
+    pixels.put_pixel(1, 1, image::Rgb([0, 128, 0]));
+    let path = folder.0.join("picture.bmp");
+    pixels
+        .save_with_format(&path, image::ImageFormat::Bmp)
+        .unwrap();
+    let mut h = harness(SCRIPT);
+    drop_files(&mut h, &[&path]);
+    assert!(h.state().load_error.is_none(), "{:?}", h.state().load_error);
+    assert_eq!(labels(&h), ["A", "B", "C", "pic1"]);
+    let bytes = crate::app::file_bytes(h.state()).unwrap();
+    let mut wb = geo_app_core::workbench::Workbench::default();
+    wb.load_bytes(&bytes, "saved.ggb").unwrap();
+    assert_eq!(wb.construction().image_asset_count(), 1);
+}
+
+#[test]
+fn a_dropped_svg_image_keeps_its_vector_asset_on_reopen() {
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><rect width="12" height="8" fill="blue"/></svg>"#;
+    let folder = Folder::new("svg");
+    let path = folder.file("drawing.svg", svg);
+    let mut h = harness(SCRIPT);
+    let undo = h.state().wb.undo_depth();
+    drop_files(&mut h, &[&path]);
+    assert!(h.state().load_error.is_none(), "{:?}", h.state().load_error);
+    assert_eq!(h.state().wb.undo_depth(), undo);
+
+    let bytes = crate::app::file_bytes(h.state()).unwrap();
+    let mut wb = geo_app_core::workbench::Workbench::default();
+    wb.load_bytes(&bytes, "saved.ggb").unwrap();
+    let c = wb.construction();
+    let image = c.image(c.id("pic1").unwrap()).unwrap();
+    assert!(image.asset.is_svg());
+    assert_eq!(image.asset.bytes(), svg.as_bytes());
+    assert_eq!(image.asset.size(), [12, 8]);
+}
+
+/// A file that cannot be read leaves the document without its file
+/// (`AppD.loadXML` sets no current file), so Save asks for a path.
+#[test]
+fn a_file_that_cannot_be_read_takes_the_file_of_the_window() {
+    let folder = Folder::new("unreadable");
+    let good = folder.file("a.geo", "P = (3, 3)\n");
+    let broken = folder.file("b.ggb", "not a zip");
+    let mut h = harness(SCRIPT);
+    drop_files(&mut h, &[&good]);
+    assert_eq!(h.state().title(), "a.geo");
+    drop_files(&mut h, &[&broken]);
+    assert!(h.state().load_error.is_some());
+    assert_eq!(labels(&h), ["P"], "the document stays");
+    assert_eq!(h.state().title(), "geokernel");
+    assert!(h.state().source_path.is_none());
 }

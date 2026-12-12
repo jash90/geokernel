@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -853,8 +853,8 @@
         {
           "action": "edit",
           "cell": "A2",
-          "input": "t",
-          "cells": { "A1": "1", "A2": "t" },
+          "input": "word",
+          "cells": { "A1": "1", "A2": "word" },
           "outputs": {}
         },
         {
@@ -866,7 +866,7 @@
           "labels": [],
           "definitions": {},
           "shown": {},
-          "cells": { "A1": "1", "A2": "t", "A3": "t", "A4": "t" },
+          "cells": { "A1": "1", "A2": "word", "A3": "word", "A4": "word" },
           "outputs": {}
         }
       ]
@@ -1157,7 +1157,7 @@
           "action": "edit",
           "cell": "A1",
           "input": "3",
-          "cells": { "A1": "3", "B2": "4" },
+          "cells": { "B2": "4" },
           "outputs": {}
         },
         {
@@ -1169,7 +1169,7 @@
           "labels": [],
           "definitions": { "B2": "A1 + 1", "B1": "A1 + 1" },
           "shown": {},
-          "cells": { "A1": "3", "B1": "4", "B2": "4" },
+          "cells": { "B1": "4", "B2": "4" },
           "outputs": {}
         }
       ]
@@ -1196,14 +1196,14 @@
           "action": "edit",
           "cell": "A1",
           "input": "3",
-          "cells": { "A1": "3", "C2": "?" },
+          "cells": { "C2": "?" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "B1",
           "input": "5",
-          "cells": { "A1": "3", "B1": "5", "C2": "8" },
+          "cells": { "C2": "8" },
           "outputs": {}
         },
         {
@@ -1215,7 +1215,7 @@
           "labels": [],
           "definitions": { "C2": "B1 + A1", "B2": "B1 + A1" },
           "shown": {},
-          "cells": { "A1": "3", "B1": "5", "B2": "8", "C2": "8" },
+          "cells": { "B2": "8", "C2": "8" },
           "outputs": {}
         }
       ]
@@ -1249,7 +1249,7 @@
           "action": "edit",
           "cell": "B1",
           "input": "4",
-          "cells": { "A1": "abc", "A2": "x4", "B1": "4" },
+          "cells": { "A1": "abc", "A2": "x4" },
           "outputs": {}
         },
         {
@@ -1261,7 +1261,7 @@
           "labels": [],
           "definitions": { "A2": "\"x\" + B1" },
           "shown": {},
-          "cells": { "A1": "abc", "A2": "x4", "B1": "4", "C1": "abc" },
+          "cells": { "A1": "abc", "A2": "x4", "C1": "abc" },
           "outputs": {}
         },
         {
@@ -1273,7 +1273,7 @@
           "labels": [],
           "definitions": { "A2": "\"x\" + B1", "A3": "\"x\" + B2", "A4": "\"x\" + B3" },
           "shown": {},
-          "cells": { "A1": "abc", "A2": "x4", "A3": "x?", "A4": "x?", "B1": "4", "C1": "abc" },
+          "cells": { "A1": "abc", "A2": "x4", "A3": "x?", "A4": "x?", "C1": "abc" },
           "outputs": {}
         }
       ]

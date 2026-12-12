@@ -5,6 +5,7 @@
 //! user. The settings of the traces are part of the journal.
 
 use super::{ToolUse, Workbench};
+use crate::properties::Field;
 use crate::scriptlog::{exec_definition, Log};
 use crate::spreadsheet::trace::{
     address, copy_source, headings, number_source, place, trace_mode, values, TraceMode,
@@ -29,6 +30,8 @@ struct Block {
 struct Put {
     address: Address,
     source: String,
+    /// The object whose look a new copy takes (`setTraceCellAsGeoCopy`).
+    style: Option<Id>,
 }
 
 impl Workbench {
@@ -432,8 +435,13 @@ impl Workbench {
         }
         let mut numbers = Vec::new();
         values(self, id, &mut numbers);
+        let text_number = (!trace.copy && self.construction.kind(id) == Kind::Text)
+            .then(|| crate::spreadsheet::trace::text_number(self, id))
+            .flatten();
         let sources: Vec<Option<String>> = if trace.copy {
             vec![copy_source(&self.construction, id)]
+        } else if let Some((term, _)) = text_number {
+            vec![Some(self.frozen_number(&term))]
         } else {
             numbers
                 .iter()
@@ -447,11 +455,12 @@ impl Workbench {
         };
         let mut puts = Vec::new();
         if trace.tracing_row != -1 {
+            let style = trace.copy.then_some(id);
             for (column, source) in (trace.column1..).zip(&sources) {
-                puts.extend(put(column, row, source.clone()));
+                puts.extend(put(column, row, source.clone(), style));
             }
         } else {
-            self.shift_rows(&trace, &sources, &mut puts);
+            self.shift_rows(&trace, &sources, trace.copy.then_some(id), &mut puts);
         }
         trace.tracing_row = if row < trace.row2 {
             trace.tracing_row + 1
@@ -473,6 +482,7 @@ impl Workbench {
         &self,
         trace: &SpreadsheetTrace,
         sources: &[Option<String>],
+        traced: Option<Id>,
         puts: &mut Vec<Put>,
     ) {
         let first = trace.row1 + trace.header + i32::from(trace.rows > 1);
@@ -488,10 +498,11 @@ impl Workbench {
                     let cell =
                         address(column, row).and_then(|at| self.construction.spreadsheet_cell(at));
                     let source = cell.and_then(|cell| self.traced_source(cell, trace.copy));
-                    puts.extend(put(column, row - 1, source));
+                    let style = cell.filter(|_| trace.copy);
+                    puts.extend(put(column, row - 1, source, style));
                 }
                 if row == trace.row2 {
-                    puts.extend(put(column, row, newest.clone()));
+                    puts.extend(put(column, row, newest.clone(), traced));
                 }
             }
         }
@@ -520,17 +531,27 @@ impl Workbench {
         Some(Put {
             address,
             source: format!("{list}{comma}{source}}}"),
+            style: None,
         })
     }
 
     fn write_traced(&mut self, puts: Vec<Put>) {
         let mut written = Vec::new();
         let mut added = Vec::new();
-        for Put { address, source } in puts {
+        let mut styled = Vec::new();
+        for Put {
+            address,
+            source,
+            style,
+        } in puts
+        {
             let label = address.label();
             let line = format!("{label} = {source}");
             let c = &mut self.construction;
             let before = c.id(&label).map(|id| c.kind(id));
+            // the look of the traced object, read before a shift replaces it
+            let look = style.map(|from| self.trace_look(from));
+            let c = &mut self.construction;
             if exec_definition(c, &line).is_err() {
                 continue;
             }
@@ -539,6 +560,7 @@ impl Workbench {
             if before.is_some() && before == c.id(&label).map(|id| c.kind(id)) {
                 written.push((label, line));
             } else {
+                styled.extend(look.map(|look| (label.clone(), look)));
                 added.push((label, line));
             }
         }
@@ -549,13 +571,83 @@ impl Workbench {
             self.objects_changed();
         }
         self.log.record_cells(written, added);
+        for (label, look) in styled {
+            if let Some(cell) = self.construction.id(&label) {
+                self.give_trace_look(cell, look);
+            }
+        }
         self.version += 1;
+    }
+
+    /// The value of a numeric term of a text, as a number of a cell: the
+    /// term is evaluated in a scratch object that goes again.
+    fn frozen_number(&mut self, term: &str) -> String {
+        let c = &self.construction;
+        if let Some(id) = c.id(term) {
+            let value = match c.value(id) {
+                Value::Number(n) => n,
+                _ => f64::NAN,
+            };
+            return number_source(value, c.kind(id) == Kind::Angle);
+        }
+        // a free name for the scratch object
+        let Some(scratch) = (0..64)
+            .map(|n| format!("traceValue{n}"))
+            .find(|label| c.id(label).is_none())
+        else {
+            return number_source(f64::NAN, false);
+        };
+        let c = &mut self.construction;
+        let before = c.checkpoint();
+        let value = match exec_definition(c, &format!("{scratch} = {term}")) {
+            Ok(_) => c
+                .id(&scratch)
+                .map(|id| (c.value(id), c.kind(id) == Kind::Angle)),
+            Err(_) => None,
+        };
+        // nothing was moved in between: the scratch object goes again
+        let _ = self.construction.rollback(before);
+        match value {
+            Some((Value::Number(n), angle)) => number_source(n, angle),
+            _ => number_source(f64::NAN, false),
+        }
+    }
+
+    /// The look `setAllVisualProperties` copies from a traced object: the
+    /// fields of the Copy Visual Style tool and the visibility.
+    fn trace_look(&self, from: Id) -> Vec<(Field, String)> {
+        let c = &self.construction;
+        if !c.exists(from) {
+            return Vec::new();
+        }
+        let mut look: Vec<(Field, String)> = super::visual_style::COPIED
+            .iter()
+            .filter(|field| field.supports(c, from))
+            .map(|&field| (field, self.property_value(from, field)))
+            .collect();
+        look.push((Field::Visible, self.property_value(from, Field::Visible)));
+        look
+    }
+
+    /// A new copy takes the look of the traced object, without its label,
+    /// as an auxiliary object; a text copy is not drawn
+    /// (`setTraceCellAsGeoCopy`).
+    fn give_trace_look(&mut self, cell: Id, look: Vec<(Field, String)>) {
+        for (field, value) in look {
+            self.style_property(cell, field, &value);
+        }
+        self.style_property(cell, Field::ShowLabel, "false");
+        self.style_property(cell, Field::Auxiliary, "true");
+        if self.construction.kind(cell) == Kind::Text {
+            self.style_property(cell, Field::Visible, "false");
+        }
     }
 }
 
-fn put(column: i32, row: i32, source: Option<String>) -> Option<Put> {
+fn put(column: i32, row: i32, source: Option<String>, style: Option<Id>) -> Option<Put> {
     Some(Put {
         address: address(column, row)?,
         source: source?,
+        style,
     })
 }

@@ -187,6 +187,24 @@ fn bisect(f: &impl Fn(f64) -> f64, a: f64, b: f64, calls: &mut usize) -> f64 {
     left + do_adaptive_gauss_quad(f, mid, b, calls)
 }
 
+/// Single interval of a sampled antiderivative (AlgoIntegralDefinite.doGaussQuadSimple).
+pub(super) fn simple_gauss(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
+    let Ok(first) = integrate(f, a, b, &ABSCISSAS_3, &WEIGHTS_3) else {
+        return f64::NAN;
+    };
+    if first.is_nan() {
+        return f64::NAN;
+    }
+    let Ok(second) = integrate(f, a, b, &ABSCISSAS_5, &WEIGHTS_5) else {
+        return f64::NAN;
+    };
+    if is_equal(first, second, 1e-5) {
+        second
+    } else {
+        f64::NAN
+    }
+}
+
 /// One integrator run over `[min, max]`. `Err` stands for the exceptions
 /// GeoGebra swallows (the evaluation or iteration budget spent), which send
 /// the caller into the bisection.

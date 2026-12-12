@@ -1,7 +1,7 @@
 {
   "upstream": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "generator": "ggb-harness",
-  "harness_revision_sha256": "ea74c86fa8b8a1d348a528524465f336b6d575e67612856ac7749519b9021307",
+  "harness_revision_sha256": "1e7a7e4e0373092578c0d12e5d152876559d9669ede9e1987c6141921d9b24a2",
   "command": "GEOGEBRA_SRC=<checkout> tools/ggb-harness/linux-x86_64.sh golden parity-scenarios",
   "scenarios": [
     {
@@ -535,7 +535,8 @@
           ]
         },
         { "t": 180, "type": "text", "text": "Placed text" },
-        { "t": 220, "type": "key", "key": "Enter" }
+        { "t": 220, "type": "key", "key": "Enter" },
+        { "t": 260, "type": "button", "button": "dialog_ok" }
       ],
       "initial": {},
       "frames": [
@@ -545,14 +546,7 @@
         },
         {
           "t": 220,
-          "objects": {
-            "text1": {
-              "type": "text",
-              "defined": true,
-              "text": "Placed text",
-              "world_position": [2.0, 0.99]
-            }
-          }
+          "objects": {}
         }
       ],
       "dialogs": [
@@ -585,6 +579,14 @@
         },
         {
           "t": 220,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 17,
+          "selection": [],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 260,
           "view": [446.0, 373.5, 50.0, 50.0],
           "grid_step": [1.0, 1.0],
           "mode": 17,
@@ -2055,6 +2057,124 @@
       ],
       "undo": [
         {}
+      ]
+    },
+    {
+      "name": "create_list_rectangle_two_moves",
+      "tool_mode": 71,
+      "initial_script": [
+        "A = (0, 0)",
+        "B = (2, 2)",
+        "C = (5, 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [-0.5, 2.49]
+        },
+        {
+          "t": 150,
+          "type": "mouse_move",
+          "pos": [2.5, -0.51]
+        },
+        {
+          "t": 180,
+          "type": "mouse_move",
+          "pos": [2.5, -0.51]
+        },
+        {
+          "t": 220,
+          "type": "mouse_up",
+          "pos": [2.5, -0.51]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0, "on_path": false, "in_region": false }
+      },
+      "frames": [
+        {
+          "t": 220,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0, "on_path": false, "in_region": false },
+            "l1": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+                { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+              ]
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 71,
+          "selection": [],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 150,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 71,
+          "selection": [],
+          "undo_steps_added": 0,
+          "rectangle": [421.0, 249.0, 150.0, 150.0]
+        },
+        {
+          "t": 180,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 71,
+          "selection": [],
+          "undo_steps_added": 0,
+          "rectangle": [421.0, 249.0, 150.0, 150.0]
+        },
+        {
+          "t": 220,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 71,
+          "selection": [
+            "A",
+            "B"
+          ],
+          "undo_steps_added": 1
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0, "on_path": false, "in_region": false },
+        "l1": {
+          "type": "list",
+          "defined": true,
+          "elements": [
+            { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+            { "type": "point", "defined": true, "x": 2.0, "y": 2.0 }
+          ]
+        }
+      },
+      "undo_views": [
+        [446.0, 373.5, 50.0, 50.0]
+      ],
+      "undo": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 2.0, "on_path": false, "in_region": false },
+          "C": { "type": "point", "defined": true, "x": 5.0, "y": 1.0, "on_path": false, "in_region": false }
+        }
       ]
     },
     {
@@ -5518,6 +5638,1814 @@
         "A": { "type": "point", "defined": true, "x": -3.0, "y": 1.3900000000000001, "on_path": false, "in_region": false },
         "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.3900000000000001, "on_path": false, "in_region": false },
         "f": { "type": "line", "defined": true, "a": 0.0, "b": 6.0, "c": -8.34 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_free_vector",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "u = (2, 1)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [1.6, 0.81]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [0.8, 1.61]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [-0.8, 1.61]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 2.0, "y": 1.0 }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "u": { "type": "vector", "defined": true, "x": 1.0049967354795644, "y": 1.9974938201845378 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "u"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "u": { "type": "vector", "defined": true, "x": 1.0049967354795644, "y": 1.9974938201845378 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_locked_equation_line",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "f: y = 1"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            2.25
+          ]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_unlocked_line",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "f: y = 1",
+        "SetFixed(f, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [1.42, 1.83]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            2.25
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "f": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -1.0 }
+          }
+        },
+        {
+          "t": 900,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "f": { "type": "line", "defined": true, "a": -0.894427190999916, "b": 0.44721359549995804, "c": -1.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "f"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "f": { "type": "line", "defined": true, "a": -0.894427190999916, "b": 0.44721359549995804, "c": -1.0 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_unlocked_explicit_line",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "g: y = 0.5x + 1",
+        "SetFixed(g, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            2.83
+          ]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            -2,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "g": { "type": "line", "defined": true, "a": -0.5, "b": 1.0, "c": -1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "g": { "type": "line", "defined": true, "a": -0.5, "b": 1.0, "c": -1.0 }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "g": { "type": "line", "defined": true, "a": -1.0606601717798212, "b": 0.35355339059327384, "c": -1.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "g"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "g": { "type": "line", "defined": true, "a": -1.0606601717798212, "b": 0.35355339059327384, "c": -1.0 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_unlocked_conic",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "c: x^2 / 4 + y^2 = 1",
+        "SetFixed(c, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.01
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [1.42, 1.41]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            2.01
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "c": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+          "midpoint": [0.0, 0.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.0, 0.0],
+            [-0.0, 1.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [0.25, 1.0, -1.0, 0.0, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.0, 0.0],
+                [-0.0, 1.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 900,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "c": {
+              "type": "conic",
+              "defined": true,
+              "conic_type": "ellipse",
+              "matrix": [1.0, 0.25, -1.0, -1.3834419720915037E-16, 0.0, 0.0],
+              "midpoint": [0.0, 0.0],
+              "half_axes": [2.0, 1.0],
+              "eigenvectors": [
+                [1.6653345369377348E-16, 1.0],
+                [-1.0, 1.6653345369377348E-16]
+              ]
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "c"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "c": {
+          "type": "conic",
+          "defined": true,
+          "conic_type": "ellipse",
+          "matrix": [1.0, 0.25, -1.0, -1.3834419720915037E-16, 0.0, 0.0],
+          "midpoint": [0.0, 0.0],
+          "half_axes": [2.0, 1.0],
+          "eigenvectors": [
+            [1.6653345369377348E-16, 1.0],
+            [-1.0, 1.6653345369377348E-16]
+          ]
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_unlocked_circle",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "k: (x - 3)^2 + y^2 = 1",
+        "SetFixed(k, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            4,
+            0.01
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [2.83, 2.83]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            4.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": -0.0, "r": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "k": { "type": "circle", "defined": true, "cx": 3.0, "cy": -0.0, "r": 1.0 }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "k": { "type": "circle", "defined": true, "cx": 2.1250583442578073, "cy": 2.1175757444540837, "r": 1.0 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "k"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "k": { "type": "circle", "defined": true, "cx": 2.1250583442578073, "cy": 2.1175757444540837, "r": 1.0 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_unlocked_implicit",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "i: x^3 + y^3 = 8",
+        "SetFixed(i, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [1.42, 1.41]
+        },
+        {
+          "t": 600,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            2.01
+          ]
+        },
+        {
+          "t": 900,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "i": {
+          "type": "implicit",
+          "defined": true,
+          "coefficients": [
+            [-8.0, 0.0, 0.0, 1.0],
+            [0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 0.0]
+          ],
+          "equation": "x^(3) + y^(3) = 8",
+          "input_form": true
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [-8.0, 0.0, 0.0, 1.0],
+                [0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0]
+              ],
+              "equation": "x^(3) + y^(3) = 8",
+              "input_form": true
+            }
+          }
+        },
+        {
+          "t": 900,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "i": {
+              "type": "implicit",
+              "defined": true,
+              "coefficients": [
+                [-8.0, 0.0, 0.0, 0.8049844718999243],
+                [0.0, 0.0, 0.5366563145999494, 0.0],
+                [0.0, 1.6099689437998492, 0.0, 0.0],
+                [-0.6260990336999409, 0.0, 0.0, 0.0]
+              ],
+              "equation": "((0.9497947810491109 * ((0.7046037717862308 * x) + (0.709600961657055 * y))) + (0.3128735749338247 * ((-0.709600961657055 * x) + (0.7046037717862308 * y))))^(3) + ((-0.3128735749338247 * ((0.7046037717862308 * x) + (0.709600961657055 * y))) + (0.9497947810491109 * ((-0.709600961657055 * x) + (0.7046037717862308 * y))))^(3) = 8",
+              "input_form": true
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "i"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 600,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 900,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "i": {
+          "type": "implicit",
+          "defined": true,
+          "coefficients": [
+            [-8.0, 0.0, 0.0, 0.8049844718999243],
+            [0.0, 0.0, 0.5366563145999494, 0.0],
+            [0.0, 1.6099689437998492, 0.0, 0.0],
+            [-0.6260990336999409, 0.0, 0.0, 0.0]
+          ],
+          "equation": "((0.9497947810491109 * ((0.7046037717862308 * x) + (0.709600961657055 * y))) + (0.3128735749338247 * ((-0.709600961657055 * x) + (0.7046037717862308 * y))))^(3) + ((-0.3128735749338247 * ((0.7046037717862308 * x) + (0.709600961657055 * y))) + (0.9497947810491109 * ((-0.709600961657055 * x) + (0.7046037717862308 * y))))^(3) = 8",
+          "input_form": true
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_function_refused",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "f(x) = x^2 / 4 + 1",
+        "SetFixed(f, false)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [
+            0,
+            2.83
+          ]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            -2,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "f": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 17.0],
+            [-4.0, 5.0],
+            [-2.0, 2.0],
+            [-1.0, 1.25],
+            [-0.5, 1.0625],
+            [0.0, 1.0],
+            [0.5, 1.0625],
+            [1.0, 1.25],
+            [2.0, 2.0],
+            [4.0, 5.0],
+            [8.0, 17.0]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "f": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 17.0],
+                [-4.0, 5.0],
+                [-2.0, 2.0],
+                [-1.0, 1.25],
+                [-0.5, 1.0625],
+                [0.0, 1.0],
+                [0.5, 1.0625],
+                [1.0, 1.25],
+                [2.0, 2.0],
+                [4.0, 5.0],
+                [8.0, 17.0]
+              ]
+            }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "f": {
+              "type": "function",
+              "defined": true,
+              "samples": [
+                [-8.0, 17.0],
+                [-4.0, 5.0],
+                [-2.0, 2.0],
+                [-1.0, 1.25],
+                [-0.5, 1.0625],
+                [0.0, 1.0],
+                [0.5, 1.0625],
+                [1.0, 1.25],
+                [2.0, 2.0],
+                [4.0, 5.0],
+                [8.0, 17.0]
+              ]
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "f": {
+          "type": "function",
+          "defined": true,
+          "samples": [
+            [-8.0, 17.0],
+            [-4.0, 5.0],
+            [-2.0, 2.0],
+            [-1.0, 1.25],
+            [-0.5, 1.0625],
+            [0.0, 1.0],
+            [0.5, 1.0625],
+            [1.0, 1.25],
+            [2.0, 2.0],
+            [4.0, 5.0],
+            [8.0, 17.0]
+          ]
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_pen_stroke_refused",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "s = PenStroke((1, 1), (3, 1))"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [
+            1,
+            2.01
+          ]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "s": {
+          "type": "stroke",
+          "defined": true,
+          "points": [
+            [1.0, 1.0, 1],
+            [3.0, 1.0, 0],
+            [
+              null,
+              null,
+              0
+            ]
+          ]
+        }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "s": {
+              "type": "stroke",
+              "defined": true,
+              "points": [
+                [1.0, 1.0, 1],
+                [3.0, 1.0, 0],
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "s": {
+              "type": "stroke",
+              "defined": true,
+              "points": [
+                [1.0, 1.0, 1],
+                [3.0, 1.0, 0],
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "s": {
+          "type": "stroke",
+          "defined": true,
+          "points": [
+            [1.0, 1.0, 1],
+            [3.0, 1.0, 0],
+            [
+              null,
+              null,
+              0
+            ]
+          ]
+        }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_polygon_interior_turns_polygon",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "B = (1, 1)",
+        "C = (3, 1)",
+        "D = (2, 3)",
+        "p = Polygon(B, C, D)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            1.61
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [
+            1,
+            2.01
+          ]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+        "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "d": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+            "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "d": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 0.4929348687384486, "y": 1.325524505688902, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 2.3113942431657994, "y": 2.1581141426393557, "on_path": false, "in_region": false },
+            "D": { "type": "point", "defined": true, "x": 0.5695749190016706, "y": 3.56027869859148, "on_path": false, "in_region": false },
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.4929348687384486, 1.325524505688902],
+                [2.3113942431657994, 2.1581141426393557],
+                [0.5695749190016706, 3.56027869859148]
+              ],
+              "area": 2.000000000000001,
+              "signed_area": 2.000000000000001
+            },
+            "d": { "type": "segment", "defined": true, "x1": 0.4929348687384486, "y1": 1.325524505688902, "x2": 2.3113942431657994, "y2": 2.1581141426393557 },
+            "b": { "type": "segment", "defined": true, "x1": 2.3113942431657994, "y1": 2.1581141426393557, "x2": 0.5695749190016706, "y2": 3.56027869859148 },
+            "c": { "type": "segment", "defined": true, "x1": 0.5695749190016706, "y1": 3.56027869859148, "x2": 0.4929348687384486, "y2": 1.325524505688902 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "p"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 0.4929348687384486, "y": 1.325524505688902, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 2.3113942431657994, "y": 2.1581141426393557, "on_path": false, "in_region": false },
+        "D": { "type": "point", "defined": true, "x": 0.5695749190016706, "y": 3.56027869859148, "on_path": false, "in_region": false },
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [0.4929348687384486, 1.325524505688902],
+            [2.3113942431657994, 2.1581141426393557],
+            [0.5695749190016706, 3.56027869859148]
+          ],
+          "area": 2.000000000000001,
+          "signed_area": 2.000000000000001
+        },
+        "d": { "type": "segment", "defined": true, "x1": 0.4929348687384486, "y1": 1.325524505688902, "x2": 2.3113942431657994, "y2": 2.1581141426393557 },
+        "b": { "type": "segment", "defined": true, "x1": 2.3113942431657994, "y1": 2.1581141426393557, "x2": 0.5695749190016706, "y2": 3.56027869859148 },
+        "c": { "type": "segment", "defined": true, "x1": 0.5695749190016706, "y1": 3.56027869859148, "x2": 0.4929348687384486, "y2": 1.325524505688902 }
+      },
+      "undo_views": [],
+      "undo": []
+    },
+    {
+      "name": "rotate_polygon_edge_turns_side",
+      "tool_mode": 39,
+      "initial_script": [
+        "A = (0, 0)",
+        "B = (1, 1)",
+        "C = (3, 1)",
+        "D = (2, 3)",
+        "p = Polygon(B, C, D)"
+      ],
+      "events": [
+        {
+          "t": 0,
+          "type": "mouse_down",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 60,
+          "type": "mouse_up",
+          "pos": [
+            0,
+            -0.01
+          ]
+        },
+        {
+          "t": 300,
+          "type": "mouse_down",
+          "pos": [
+            2,
+            0.99
+          ]
+        },
+        {
+          "t": 450,
+          "type": "mouse_move",
+          "pos": [1.42, 1.83]
+        },
+        {
+          "t": 750,
+          "type": "mouse_up",
+          "pos": [
+            -1,
+            2.01
+          ]
+        }
+      ],
+      "initial": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+        "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [1.0, 1.0],
+            [3.0, 1.0],
+            [2.0, 3.0]
+          ],
+          "area": 2.0,
+          "signed_area": 2.0
+        },
+        "d": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+        "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+        "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+      },
+      "frames": [
+        {
+          "t": 60,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 3.0, "y": 1.0, "on_path": false, "in_region": false },
+            "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [1.0, 1.0],
+                [3.0, 1.0],
+                [2.0, 3.0]
+              ],
+              "area": 2.0,
+              "signed_area": 2.0
+            },
+            "d": { "type": "segment", "defined": true, "x1": 1.0, "y1": 1.0, "x2": 3.0, "y2": 1.0 },
+            "b": { "type": "segment", "defined": true, "x1": 3.0, "y1": 1.0, "x2": 2.0, "y2": 3.0 },
+            "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 1.0, "y2": 1.0 }
+          }
+        },
+        {
+          "t": 750,
+          "objects": {
+            "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+            "B": { "type": "point", "defined": true, "x": 0.46916355259201414, "y": 1.3341235178645343, "on_path": false, "in_region": false },
+            "C": { "type": "point", "defined": true, "x": 2.2724506230485626, "y": 2.1990834831370543, "on_path": false, "in_region": false },
+            "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+            "p": {
+              "type": "polygon",
+              "defined": true,
+              "vertices": [
+                [0.46916355259201414, 1.3341235178645343],
+                [2.2724506230485626, 2.1990834831370543],
+                [2.0, 3.0]
+              ],
+              "area": 0.8399706404123025,
+              "signed_area": 0.8399706404123025
+            },
+            "d": { "type": "segment", "defined": true, "x1": 0.46916355259201414, "y1": 1.3341235178645343, "x2": 2.2724506230485626, "y2": 2.1990834831370543 },
+            "b": { "type": "segment", "defined": true, "x1": 2.2724506230485626, "y1": 2.1990834831370543, "x2": 2.0, "y2": 3.0 },
+            "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 0.46916355259201414, "y2": 1.3341235178645343 }
+          }
+        }
+      ],
+      "dialogs": [],
+      "interaction": [
+        {
+          "t": 0,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 60,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 300,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A",
+            "d"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 450,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        },
+        {
+          "t": 750,
+          "view": [446.0, 373.5, 50.0, 50.0],
+          "grid_step": [1.0, 1.0],
+          "mode": 39,
+          "selection": [
+            "A"
+          ],
+          "undo_steps_added": 0
+        }
+      ],
+      "metadata": {},
+      "settled": {
+        "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0, "on_path": false, "in_region": false },
+        "B": { "type": "point", "defined": true, "x": 0.46916355259201414, "y": 1.3341235178645343, "on_path": false, "in_region": false },
+        "C": { "type": "point", "defined": true, "x": 2.2724506230485626, "y": 2.1990834831370543, "on_path": false, "in_region": false },
+        "D": { "type": "point", "defined": true, "x": 2.0, "y": 3.0, "on_path": false, "in_region": false },
+        "p": {
+          "type": "polygon",
+          "defined": true,
+          "vertices": [
+            [0.46916355259201414, 1.3341235178645343],
+            [2.2724506230485626, 2.1990834831370543],
+            [2.0, 3.0]
+          ],
+          "area": 0.8399706404123025,
+          "signed_area": 0.8399706404123025
+        },
+        "d": { "type": "segment", "defined": true, "x1": 0.46916355259201414, "y1": 1.3341235178645343, "x2": 2.2724506230485626, "y2": 2.1990834831370543 },
+        "b": { "type": "segment", "defined": true, "x1": 2.2724506230485626, "y1": 2.1990834831370543, "x2": 2.0, "y2": 3.0 },
+        "c": { "type": "segment", "defined": true, "x1": 2.0, "y1": 3.0, "x2": 0.46916355259201414, "y2": 1.3341235178645343 }
       },
       "undo_views": [],
       "undo": []

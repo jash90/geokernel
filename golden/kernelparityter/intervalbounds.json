@@ -1,0 +1,214 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityter-intervalbounds-001",
+      "group": "kernelparityter",
+      "script": [
+        "b = 2",
+        "interval = b < x < 3",
+        "M = Max(interval)",
+        "m = Min(interval)",
+        "l = Max(interval) - Min(interval)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(interval, ?)", "reported": false, "message": null },
+        { "action": "add", "line": "interval2 = 1 < x < 5" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "interval": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "M": { "type": "number", "defined": true, "value": 3.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "l": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "interval": { "type": "function", "defined": false },
+          "M": { "type": "number", "defined": false },
+          "m": { "type": "number", "defined": false },
+          "l": { "type": "number", "defined": false }
+        },
+        {
+          "b": { "type": "number", "defined": true, "value": 2.0 },
+          "interval": { "type": "function", "defined": false },
+          "M": { "type": "number", "defined": false },
+          "m": { "type": "number", "defined": false },
+          "l": { "type": "number", "defined": false },
+          "interval2": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 0.0]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kernelparityter-intervalbounds-002",
+      "group": "kernelparityter",
+      "script": [
+        "a = 1",
+        "interval = a < x < 4",
+        "M = Max(interval)",
+        "m = Min(interval)",
+        "w = 2Max(interval) + Min(interval)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 3.0 },
+        { "action": "set_number", "label": "a", "value": 5.0 },
+        { "action": "set_number", "label": "a", "value": 2.0 },
+        { "action": "reload_ggb" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "interval": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "M": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 1.0 },
+          "w": { "type": "number", "defined": true, "value": 9.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "interval": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "M": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "w": { "type": "number", "defined": true, "value": 11.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "interval": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "M": { "type": "number", "defined": false },
+          "m": { "type": "number", "defined": false },
+          "w": { "type": "number", "defined": false }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "interval": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "M": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 10.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "interval": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 0.0],
+              [4.0, 0.0],
+              [8.0, 0.0]
+            ]
+          },
+          "M": { "type": "number", "defined": true, "value": 4.0 },
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "w": { "type": "number", "defined": true, "value": 10.0 }
+        }
+      ]
+    }
+  ]
+}

@@ -169,6 +169,12 @@ pub(crate) fn free_point_labels<'a>(
     free_labels(POINT_LETTERS, is_taken)
 }
 
+pub(crate) fn free_segment_labels<'a>(
+    is_taken: impl Fn(&str) -> bool + 'a,
+) -> impl Iterator<Item = String> + 'a {
+    free_labels(LINE_LETTERS, is_taken)
+}
+
 fn free_labels<'a>(
     letters: &'a str,
     is_taken: impl Fn(&str) -> bool + 'a,

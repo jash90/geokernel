@@ -26,7 +26,12 @@ pub(super) fn entries(tools: &[Arc<Tool>]) -> Result<Vec<Entry>, ExportError> {
     }
     let mut icons: BTreeMap<&str, &Arc<[u8]>> = BTreeMap::new();
     for tool in tools {
-        let reserved = [archive::XML_FILE, crate::defaults::FILE, FILE];
+        let reserved = [
+            archive::XML_FILE,
+            archive::JAVASCRIPT_FILE,
+            crate::defaults::FILE,
+            FILE,
+        ];
         let free = !reserved.contains(&tool.icon.as_str())
             && tool.icon != crate::spreadsheet::METADATA_FILE;
         if free && !tool.icon.is_empty() && !tool.icon_data.is_empty() {

@@ -80,6 +80,33 @@ cases += [
     case("styled_curve_zoom", 0, ["c: x^2 + 4y^2 = 16"], [],
          thicknesses={"c": 10}, labels=["c"], style=True, zoom=True, regression=True),
 ]
+
+
+def stroke(corners, step=0.1):
+    """A pen stroke along `corners`, sampled every `step` units."""
+    points = []
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:]):
+        count = round(max(abs(x1 - x0), abs(y1 - y0)) / step)
+        points += [(round(x0 + (x1 - x0) * i / count, 4), round(y0 + (y1 - y0) * i / count, 4))
+                   for i in range(count)]
+    points.append(corners[-1])
+    return ([("mouse_down", *points[0])] + [("mouse_move", *q) for q in points[1:]]
+            + [("mouse_up", *points[-1])])
+
+
+# The second stroke closes the two sides of the first into a rectangle
+# (`tryPolygon` keeps the sides in `recos`); the foci of an ellipse come in
+# the order of the singular vector's sign (`makeAConic`).
+ellipse = [(1 + 3 * math.cos(i * math.pi / 20), 1.01 + 1.5 * math.sin(i * math.pi / 20))
+           for i in range(41)]
+cases += [
+    case("freehand_rectangle_two_strokes", 73, [],
+         stroke([(1, 1.01), (4, 1.01), (4, 3.01)]) + stroke([(4, 3.01), (1, 3.01), (1, 1.01)]),
+         points=["A", "B", "C", "D"], conic_type=True, regression=True),
+    case("freehand_ellipse_foci", 73, [],
+         [("mouse_down", *ellipse[0])] + [("mouse_move", *q) for q in ellipse[1:]]
+         + [("mouse_up", *ellipse[-1])], points=["A", "B", "C"], conic_type=True, regression=True),
+]
 directory = Path(__file__).with_name("editor_tools")
 directory.mkdir(exist_ok=True)
 directory.joinpath("inputs.json").write_text(json.dumps({"cases": cases}, indent=2) + "\n")

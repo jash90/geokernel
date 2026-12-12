@@ -62,6 +62,331 @@ fn answer(app: &mut App, value: f64) -> Outcome {
 const MIDDLE: [&str; 3] = ["A = (0, 0)", "B = (4, 2)", "C = Midpoint(A, B)"];
 
 #[test]
+fn a_loaded_tool_registers_layers_before_its_first_output() {
+    let mut app = app(
+        &[
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "SetLayer(C, 9)",
+            "D = Midpoint(A, C)",
+        ],
+        &["A", "B"],
+        &["D"],
+        &["P = (-2, 1)", "Q = (2, 1)"],
+    );
+    click(&mut app, -2.0, 1.0);
+    click(&mut app, 2.0, 1.0);
+    let check = |wb: &Workbench, stage| {
+        let c = wb.construction();
+        for label in ["P", "Q"] {
+            assert_eq!(c.drawing_style(c.id(label).unwrap()).layer, 8);
+        }
+        let output = wb
+            .object_ids()
+            .find(|&id| c.construction_source(id) == Some("Own(P, Q)"))
+            .unwrap();
+        assert_eq!(c.drawing_style(output).layer, 9, "{stage}");
+    };
+    check(&app.wb, "live");
+    check(
+        &Workbench::from_script(&app.wb.snapshot_text()).unwrap(),
+        "snapshot",
+    );
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&app.wb.export_ggb(None).unwrap(), "tool-layers.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    check(&reopened, "reopened");
+}
+
+#[test]
+fn a_tool_looks_up_cells_in_its_own_construction() {
+    let mut app = app(
+        &["n = 1", "A1 = 2", "m = Cell(n, 1)"],
+        &["n", "A1"],
+        &["m"],
+        &["A1 = 100", "p = 1", "q = 4"],
+    );
+    app.set_input_draft("v = Own(p, q)".into());
+    app.submit_input();
+    assert_eq!(app.input_error, None);
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&app.wb.export_ggb(None).unwrap(), "tool-cell.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    for mut wb in [app.wb, reopened] {
+        let c = wb.construction();
+        let v = c.id("v").unwrap();
+        let q = c.id("q").unwrap();
+        assert_eq!(c.value(v), Value::Number(4.0));
+        wb.set_number(q, 7.0);
+        assert_eq!(wb.construction().value(v), Value::Number(7.0));
+    }
+}
+
+#[test]
+fn a_tool_does_not_inherit_the_documents_intersection_order() {
+    let mut app = app(
+        &[
+            "A = (0, 0)",
+            "B = (8, 0)",
+            "c = Circle(A, 5)",
+            "d = Circle(B, 5)",
+            "X = Intersect(c, d, 1)",
+        ],
+        &["c", "d"],
+        &["X"],
+        &[
+            "A = (0, 0)",
+            "B = (8, 0)",
+            "c = Circle(A, 5)",
+            "d = Circle(B, 5)",
+            "U = Intersect(d, c, 1)",
+        ],
+    );
+    click(&mut app, -5.0, 0.0);
+    click(&mut app, 13.0, 0.0);
+    let check = |wb: &Workbench| {
+        let c = wb.construction();
+        let u = c.id("U").unwrap();
+        let own = wb
+            .object_ids()
+            .find(|&id| c.construction_source(id) == Some("Own(c, d)"))
+            .unwrap();
+        assert_eq!(c.value(u), Value::Point { x: 4.0, y: -3.0 });
+        assert_eq!(c.value(own), Value::Point { x: 4.0, y: 3.0 });
+    };
+    check(&app.wb);
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&app.wb.export_ggb(None).unwrap(), "macro-intersection.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    check(&reopened);
+}
+
+#[test]
+fn a_tool_publishes_only_its_outputs_in_the_document_graph() {
+    let mut app = app(
+        &[
+            "A = (0, 0)",
+            "B = (4, 0)",
+            "M = Midpoint(A, B)",
+            "R = Midpoint(M, B)",
+        ],
+        &["A", "B"],
+        &["R"],
+        &["A = (0, 0)", "B = (4, 0)", "M = (100, 100)"],
+    );
+    click(&mut app, 0.0, 0.0);
+    click(&mut app, 4.0, 0.0);
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&app.wb.export_ggb(None).unwrap(), "macro-graph.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    for mut wb in [app.wb, reopened] {
+        let c = wb.construction();
+        let a = c.id("A").unwrap();
+        let b = c.id("B").unwrap();
+        let m = c.id("M").unwrap();
+        let result = c
+            .ids()
+            .find(|&id| c.construction_source(id) == Some("Own(A, B)"))
+            .unwrap();
+        assert_eq!(c.len(), 4);
+        assert_eq!(c.reads(result), [a, b]);
+        assert_eq!(c.direct_dependents(a).collect::<Vec<_>>(), [result]);
+        assert_eq!(c.direct_dependents(m).count(), 0);
+        assert_eq!(c.value(result), Value::Point { x: 3.0, y: 0.0 });
+        wb.begin_gesture();
+        wb.move_point(b, 8.0, 4.0);
+        wb.end_gesture();
+        assert_eq!(
+            wb.construction().value(result),
+            Value::Point { x: 6.0, y: 3.0 }
+        );
+    }
+}
+
+#[test]
+fn a_custom_tool_reads_an_empty_cell_before_and_after_reopening() {
+    let mut app = app(
+        &["a = 1", "b = 2", "n = a + b"],
+        &["a", "b"],
+        &["n"],
+        &["A1 = 1"],
+    );
+    app.set_input_draft("B1 = Own(A1, A9)".into());
+    app.submit_input();
+    assert_eq!(app.input_error, None);
+    let c = app.wb.construction();
+    let blank = c.id("A9").unwrap();
+    assert!(c.is_named_blank_cell(blank));
+    assert_eq!(c.value(c.id("B1").unwrap()), Value::Undefined);
+
+    let archive = app.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&archive, "tool.ggb").unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    for mut app in [app, App::new(reopened, None)] {
+        app.set_input_draft("A9 = 4".into());
+        app.submit_input();
+        assert_eq!(app.input_error, None);
+        let c = app.wb.construction();
+        assert_eq!(c.value(c.id("B1").unwrap()), Value::Number(5.0));
+    }
+}
+
+#[test]
+fn a_macro_copies_its_look_on_successful_computation() {
+    let mut app = app(
+        &[
+            "n = 1",
+            "A = (sqrt(n), 0)",
+            "SetConditionToShowObject(A, n > 0)",
+            "SetDynamicColor(A, n / 8, 0, 0)",
+        ],
+        &["n"],
+        &["A"],
+        &["n = 1", "k = 2", "P = Own(n)"],
+    );
+    let check = |wb: &Workbench, visible, rgb| {
+        let c = wb.construction();
+        let point = c.id("P").unwrap();
+        assert_eq!(wb.is_visible(point), visible);
+        assert_eq!(c.dynamic_color(point, [0; 3]), Some(rgb));
+    };
+    check(&app.wb, true, [31, 0, 0]);
+    app.wb
+        .run_line("SetConditionToShowObject(P, false)")
+        .unwrap();
+    app.wb.run_line("SetDynamicColor(P, 0, 1, 0)").unwrap();
+    app.wb.run_line("k = 3").unwrap();
+    check(&app.wb, false, [0, 255, 0]);
+    app.wb.run_line("n = -1").unwrap();
+    check(&app.wb, false, [0, 255, 0]);
+    app.wb.run_line("n = 4").unwrap();
+    check(&app.wb, true, [127, 0, 0]);
+
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&app.wb.export_ggb(None).unwrap(), "macro-style.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    check(&reopened, true, [127, 0, 0]);
+}
+
+#[test]
+fn macro_recomputation_replaces_a_condition_in_undo_and_snapshots() {
+    let mut app = app(
+        &["n = 1", "P = (n, 0)", "SetConditionToShowObject(P, n > 0)"],
+        &["n"],
+        &["P"],
+        &["n = 1", "P = Own(n)"],
+    );
+    let wb = &mut app.wb;
+    let visible = |wb: &Workbench| wb.is_visible(wb.construction().id("P").unwrap());
+    wb.run_line("SetConditionToShowObject(P, false)").unwrap();
+    assert!(!visible(wb));
+
+    let n = wb.construction().id("n").unwrap();
+    assert!(wb.set_number(n, 2.0));
+    assert!(visible(wb));
+    assert_eq!(wb.visibility_condition("P"), None);
+    let saved = Workbench::from_script(&wb.snapshot_text()).unwrap();
+    assert!(visible(&saved));
+    assert_eq!(saved.visibility_condition("P"), None);
+
+    assert!(wb.undo());
+    assert!(!visible(wb));
+    assert_eq!(wb.visibility_condition("P"), Some("false"));
+    assert!(wb.redo());
+    assert!(visible(wb));
+    assert_eq!(wb.visibility_condition("P"), None);
+}
+
+#[test]
+fn an_old_tool_copies_the_look_from_its_most_recent_computation() {
+    let app = app(
+        &[
+            "A = (0, 0)",
+            "B = (4, 2)",
+            "C = Midpoint(A, B)",
+            "SetConditionToShowObject(C, x(A) < 1)",
+        ],
+        &["A", "B"],
+        &["C"],
+        &[],
+    );
+    let mut tool = (*app.wb.custom_tools()[0]).clone();
+    tool.copy_captions = false;
+    let mut wb = Workbench::default();
+    wb.add_custom_tool(tool).unwrap();
+    for line in [
+        "A = (0, 0)",
+        "B = (4, 2)",
+        "J = (4, 0)",
+        "K = (8, 0)",
+        "M = Own(A, B)",
+        "N = Own(J, K)",
+    ] {
+        wb.run_line(line).unwrap();
+    }
+    let a = wb.construction().id("A").unwrap();
+    assert!(wb.move_point(a, 0.5, 0.0));
+    wb.run_line("P = Own(J, K)").unwrap();
+    let check = |wb: &Workbench| {
+        let c = wb.construction();
+        assert!(wb.is_visible(c.id("P").unwrap()));
+    };
+    check(&wb);
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "old-macro.ggb")
+        .unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    check(&reopened);
+}
+
+#[test]
+fn objects_loaded_from_an_incomplete_file_can_be_made_into_a_tool() {
+    let xml = r#"<geogebra format="5.0"><construction>
+        <element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+        <element type="point" label="B"><coords x="4" y="2" z="1"/></element>
+        <command name="Midpoint"><input a0="A" a1="B"/><output a0="C"/></command>
+        <element type="point" label="C"><coords x="2" y="1" z="1"/></element>
+        <command name="NoSuchCommand"><input a0="A"/><output a0="X"/></command>
+        <element type="point" label="X"><coords x="0" y="0" z="1"/></element>
+        </construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "incomplete.ggb").unwrap();
+    assert_eq!(wb.file_import_losses().0, 1);
+    let mut app = App::new(wb, None);
+    let midpoint = app.wb.construction().id("C").unwrap();
+    app.select_only(Some(midpoint));
+    let mut dialog = crate::tool_dialog::Creation::new(&app).unwrap();
+    assert_eq!(dialog.inputs, ["A", "B"]);
+    dialog.texts.name = "Halfway".into();
+    dialog.name_changed();
+    assert_eq!(dialog.finish(&mut app), crate::tool_dialog::Made::Done);
+
+    let archive = app.wb.export_ggb(None).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&archive, "tool.ggb").unwrap();
+    assert_eq!(reopened.file_import_losses(), (0, 0));
+    let mut app = App::new(reopened, None);
+    app.set_input_draft("M = Halfway(A, C)".into());
+    app.submit_input();
+    assert_eq!(app.input_error, None);
+    let c = app.wb.construction();
+    assert_eq!(c.value(c.id("M").unwrap()), Value::Point { x: 1.0, y: 0.5 });
+}
+
+#[test]
 fn clicks_place_points_and_run_the_tool_as_one_step() {
     let mut app = app(&MIDDLE, &["A", "B"], &["C"], &[]);
     let steps = app.wb.undo_depth().0;
@@ -118,6 +443,7 @@ fn numbers_and_angles_are_asked_for() {
     let mut app = app(&lines, &["A", "n"], &["B"], &["P = (1, 1)"]);
     click(&mut app, 1.0, 1.0);
     assert!(app.tool.asking().is_some_and(|request| !request.degrees));
+    assert!(app.number_text.is_empty());
     assert!(matches!(answer(&mut app, 1.5), Outcome::Run(_)));
     let c = app.wb.construction();
     let id = c
@@ -137,6 +463,34 @@ fn numbers_and_angles_are_asked_for() {
         .find(|&id| c.construction_source(id).is_some())
         .unwrap();
     assert_eq!(c.value(id), Value::Number(9.0));
+}
+
+#[test]
+fn a_dialog_expression_updates_a_custom_tool_output() {
+    let lines = ["A = (0, 0)", "n = 2", "B = A + (n, 0)"];
+    let mut app = app(&lines, &["A", "n"], &["B"], &["P = (1, 1)", "a = 3"]);
+    click(&mut app, 1.0, 1.0);
+    app.number_text = "a + 1".into();
+    let value = app.tool_number_value().unwrap();
+    let source = app.custom_number_source(value);
+    let c = app.wb.construction();
+    let outcome = app
+        .tool
+        .finish_number_text(value, Some(&source), &|label| c.id(label).is_some());
+    assert!(matches!(outcome, Outcome::Run(_)));
+    app.apply_outcome(outcome);
+
+    let c = app.wb.construction();
+    let id = c
+        .ids()
+        .find(|&id| c.construction_source(id) == Some("Own(P, a + 1)"))
+        .unwrap();
+    assert_eq!(c.value(id), Value::Point { x: 5.0, y: 1.0 });
+    app.wb.run_line("a = 5").unwrap();
+    assert_eq!(
+        app.wb.construction().value(id),
+        Value::Point { x: 7.0, y: 1.0 }
+    );
 }
 
 #[test]

@@ -286,7 +286,8 @@ impl Headless {
         crate::configure(&ctx, &metrics);
         ctx.enable_accesskit();
         let mut app = App::new(wb, load_error);
-        app.wb.tool_pictures = Some(crate::tool_icons::picture);
+        app.wb
+            .set_tool_picture_renderer(crate::tool_icons::picture, false);
         app.set_metrics(metrics);
         Headless {
             ctx,

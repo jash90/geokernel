@@ -69,6 +69,7 @@ import org.geogebra.common.kernel.geos.GeoConicPart;
 import org.geogebra.common.kernel.geos.GeoCurveCartesian;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoElementSpreadsheet;
+import org.geogebra.common.gui.view.spreadsheet.RelativeCopy;
 import org.geogebra.common.spreadsheet.kernel.KernelTabularDataAdapter;
 import org.geogebra.common.spreadsheet.core.TabularRange;
 import org.geogebra.common.kernel.geos.GeoFunction;
@@ -396,7 +397,21 @@ final class Session {
                     case "edit" -> {
                         String label = (String) action.get("cell");
                         var coords = GeoElementSpreadsheet.getSpreadsheetCoordsForLabel(label);
-                        data.getCellProcessor().process(source, coords.row, coords.column);
+                        // MyCellEditorSpreadsheet.processGeo of the desktop sheet.
+                        GeoElementND value = kernel.lookupLabel(label);
+                        if (source.isEmpty()) {
+                            if (value != null) {
+                                ((GeoElement) value).removeOrSetUndefinedIfHasFixedDescendent();
+                            }
+                            value = null;
+                        } else {
+                            value = new RelativeCopy(kernel)
+                                    .prepareAddingValueToTableNoStoringUndoInfo(
+                                            source, value, coords.column, coords.row, false);
+                        }
+                        if (value != null) {
+                            app.storeUndoInfo();
+                        }
                     }
                     case "command" -> {
                         processor.processAlgebraCommandNoExceptionHandling(
@@ -410,12 +425,12 @@ final class Session {
                                 (String) action.get("cell"));
                         var to = GeoElementSpreadsheet.getSpreadsheetCoordsForLabel(
                                 (String) action.get("target"));
-                        var drag = data.getCellDragPasteHandler();
-                        drag.setRangeToCopy(new TabularRange(from.row, from.column));
-                        drag.setDestinationForPaste(to.row, to.column);
-                        if (!drag.pasteToDestination()) {
-                            throw new IllegalStateException("spreadsheet drag did not paste");
-                        }
+                        // The fill handle of the desktop sheet (MyTableD) copies the
+                        // cell over the cells it was dragged across.
+                        boolean down = to.row != from.row;
+                        new RelativeCopy(kernel).doDragCopy(from.column, from.row, from.column,
+                                from.row, down ? from.column : from.column + 1,
+                                down ? from.row + 1 : from.row, to.column, to.row);
                         app.storeUndoInfo();
                     }
                     case "visibility", "show" -> {
@@ -430,6 +445,8 @@ final class Session {
                         analysisRange = null;
                     }
                     case "degree_mode" -> kernel.setAngleUnit(Kernel.ANGLE_DEGREE);
+                    case "equals_required" -> app.getSettings().getSpreadsheet()
+                            .setEqualsRequired(true);
                     case "load" -> {
                         try {
                             app.getXMLio().processXMLString(source, true, false);
@@ -1165,7 +1182,8 @@ final class Session {
         if (out != null && out.length >= 1 && (definition.startsWith("Polygon(")
                 || definition.startsWith("RigidPolygon("))) {
             if (definition.startsWith("RigidPolygon(")) {
-                refreshPoints();
+                // Construction.replace may rebuild every live object.
+                refreshObjects();
             }
             return runPolygon(line, label, out);
         }
@@ -1182,6 +1200,20 @@ final class Session {
             for (GeoElement input : plotted.getParentAlgorithm().getInput()) {
                 if (input instanceof GeoNumeric n && n.isLabelSet() && n.isIndependent()) {
                     generated.add(n.getLabelSimple());
+                }
+            }
+        }
+        // the arbitrary constants of a general solution (`c_1`, ...) are
+        // labelled numbers later lines can read (`ArbitraryConstantRegistry`)
+        if (definition.startsWith("SolveODE(")) {
+            for (GeoElement geo : kernel.getConstruction().getGeoSetConstructionOrder()) {
+                if (geo instanceof GeoNumeric n && n.isLabelSet()
+                        && n.getLabelSimple().matches("c_\\{?[0-9]+}?")) {
+                    String simple = n.getLabelSimple();
+                    generated.add(simple);
+                    // a line may write the index with or without braces
+                    generated.add(simple.replaceAll("^c_\\{?([0-9]+)}?$", "c_{$1}"));
+                    generated.add(simple.replaceAll("^c_\\{?([0-9]+)}?$", "c_$1"));
                 }
             }
         }
@@ -1246,8 +1278,9 @@ final class Session {
                     : actual.equals("list") && transformCommand(definition) != null ? "list" : "point";
         }
         if (FOLDED.equals(expected)) {
-            // a sum of an expression: numbers, points or vectors
-            expected = List.of("number", "point", "vector").contains(actual) ? actual : "number";
+            // a sum of an expression: numbers, points or vectors, or a
+            // function when the expression has a free variable (`Sum(t^k, k, 1, n)`)
+            expected = List.of("number", "point", "vector", "function").contains(actual) ? actual : "number";
         }
         if (expression && !equationLine && !planeInequality) {
             expected = expressionType(label, actual, definition);
@@ -1446,13 +1479,6 @@ final class Session {
         }
         objects.put(label, first);
         return first;
-    }
-
-    private void refreshPoints() {
-        objects.replaceAll((label, geo) -> {
-            GeoElement replacement = kernel.lookupLabel(label);
-            return geo instanceof GeoPoint && replacement instanceof GeoPoint ? replacement : geo;
-        });
     }
 
     /**
@@ -2440,6 +2466,9 @@ final class Session {
                 if (target instanceof GeoFunction) {
                     return "curve";
                 }
+                if (target instanceof GeoConicPart) {
+                    return typeOf(target);
+                }
                 return target instanceof GeoConic ? "conic"
                         : target == null ? null : schemaType(target);
             case "Polar":
@@ -2769,8 +2798,7 @@ final class Session {
      * files): an infinite number in place of its value, and an infinite
      * sample, pie fraction or locus coordinate in place of the null that
      * then means NaN only. Otherwise every value that is not finite is
-     * undefined or null (schema 2, which the snapshot and t-pair writers
-     * still produce).
+     * undefined or null (schema 2, which the export snapshot writer produces).
      */
     static boolean recordInfinity;
 

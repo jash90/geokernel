@@ -43,6 +43,9 @@ fn the_dialog_moves_the_toolbar_and_hides_it() {
     h.run();
     h.get_by_label("Po lewej").click();
     h.run();
+    // the reference leaves it to the preferences
+    assert!(h.query_by_label(Opt::IgnoreDocument.label()).is_none());
+    assert!(h.query_by_label(Opt::TitleBar.label()).is_some());
     let toolbar = h.state().regions.toolbar;
     assert_eq!(toolbar.width(), TOOLBAR_HEIGHT);
     assert_eq!(toolbar.height(), SIZE.1);
@@ -85,8 +88,10 @@ fn a_toolbar_at_every_side_selects_tools() {
     }
 }
 
+/// `ToolbarContainer` keeps every tool in its place: in a low window those
+/// past the buttons are cut off, and the wheel moves nothing.
 #[test]
-fn a_low_window_scrolls_a_toolbar_at_the_side() {
+fn a_low_window_cuts_a_toolbar_at_the_side() {
     let mut h = harness("A = (1, 1)");
     h.set_size(egui::vec2(800.0, 400.0));
     set(&mut h, Bar::ToolbarSide, "3");
@@ -95,6 +100,23 @@ fn a_low_window_scrolls_a_toolbar_at_the_side() {
         let button = h.get_by_label(group[0].caption()).rect();
         assert!(button.bottom() <= menu.top(), "{:?}", group[0]);
     }
+    let first = h.get_by_label(GROUPS[0][0].caption()).rect();
+    let last = GROUPS.last().unwrap()[0].caption();
+    let past = h.get_by_label(last).rect();
+    assert!(past.top() >= menu.top(), "the last group keeps its place");
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(first.center()));
+    h.input_mut().events.push(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -200.0),
+        modifiers: egui::Modifiers::NONE,
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+    });
+    h.run();
+    assert_eq!(h.get_by_label(GROUPS[0][0].caption()).rect(), first);
+    assert_eq!(h.get_by_label(last).rect(), past);
 }
 
 #[test]
@@ -142,6 +164,13 @@ fn the_input_bar_moves_and_hides() {
     let field = input(&h).unwrap();
     click(&mut h, field.center());
     h.run();
+    h.event(Event::Text("Midp".into()));
+    h.run();
+    h.get_by_label("Midpoint( <Segment> )").click();
+    h.run();
+    assert_eq!(h.state().input, "Midpoint( <Segment> )");
+    h.state_mut().set_input_draft(String::new());
+    h.run();
     submit(&mut h, "B = (2, 2)");
     assert_eq!(labels(&h), ["A", "B"]);
     set(&mut h, Bar::Input, "false");
@@ -166,11 +195,52 @@ fn the_list_puts_a_command_into_the_input_bar() {
     h.run();
     h.get_by_label("Midpoint").click();
     h.run();
-    assert_eq!(h.state().input.trim(), "Midpoint()");
+    assert_eq!(h.state().input, "Midpoint[]");
     submit(&mut h, "A, B");
     assert_eq!(labels(&h), ["A", "B", "C"]);
     set(&mut h, Bar::Commands, "false");
     assert!(h.query_by_label("Lista poleceń").is_none());
+}
+
+#[test]
+fn f1_opens_local_help_for_the_command_at_the_algebra_caret() {
+    let mut h = harness("A = (1, 1)\nB = (3, 1)");
+    h.key_press(egui::Key::F1);
+    h.run();
+    assert!(h.query_by_label("Pomoc wprowadzania").is_none());
+    let field = input(&h).unwrap();
+    click(&mut h, field.center());
+    h.key_press(egui::Key::F1);
+    h.run();
+    h.get_by_label("Pomoc wprowadzania");
+    h.get_by_label("OK").click();
+    h.run();
+    assert!(h.query_by_label("Pomoc wprowadzania").is_none());
+    assert!(h
+        .ctx
+        .memory(|memory| memory.has_focus(crate::algebra::input_id())));
+
+    h.event(Event::Text("x(Midp[A, B])".into()));
+    h.run();
+    assert_eq!(h.state().input, "x(Midp[A, B])");
+    h.key_press(egui::Key::Home);
+    for _ in 0..7 {
+        h.key_press(egui::Key::ArrowRight);
+    }
+    h.run();
+    assert_eq!(h.state().input_cursor, 7);
+    h.key_press(egui::Key::F1);
+    h.run();
+    h.get_by_label("Midpoint(<point>, <point>)");
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert!(h.query_by_label("Pomoc wprowadzania").is_none());
+    assert_eq!(h.state().input, "x(Midp[A, B])");
+    assert_eq!(h.state().input_cursor, 7);
+    assert_eq!(labels(&h), ["A", "B"]);
+    assert!(h
+        .ctx
+        .memory(|memory| memory.has_focus(crate::algebra::input_id())));
 }
 
 #[test]
@@ -185,11 +255,20 @@ fn the_sidebar_opens_the_perspectives() {
     assert_eq!(west.left(), at(0.0, 0.0).x);
     h.get_by_label("Układy okna").click();
     h.run();
+    // `PerspectivePanel`: a title and an item per perspective of the plane
+    h.get_by_label("GeoGebra Classic");
+    for name in ["Wykresy", "CAS", "Arkusz"] {
+        h.get_by_label(name);
+    }
+    assert!(h.query_by_label("Zamknij").is_none());
+    assert!(h.state().is_saved(), "the bars mark nothing");
     h.get_by_label("Geometria").click();
     h.run();
     assert!(h.state().wb.arranged().is_some());
     // a perspective leaves the bars as they are
     assert!(h.state().wb.bars().sidebar);
+    // `PerspectivePanel` stores undo info for a layout that changed
+    assert!(!h.state().is_saved());
 }
 
 #[test]
@@ -239,24 +318,37 @@ fn a_document_leaves_the_window_when_its_layout_is_ignored() {
 /// The seconds of a step of the harness.
 const STEP: f32 = 0.25;
 
-/// Whether the point at the origin has its tooltip after the pointer rested
+/// The texts drawn near the point at the origin after the pointer rested
 /// there for `seconds`.
-fn tooltip(h: &mut Harness<'_, App>, seconds: f32) -> bool {
+fn tooltip_texts(h: &mut Harness<'_, App>, seconds: f32) -> Vec<String> {
     let (rect, t) = h.state().view.unwrap();
     let (x, y) = t.world_to_screen(0.0, 0.0);
     let place = rect.egui().min + egui::vec2(x as f32, y as f32);
+    tooltip_at(h, place, seconds)
+}
+
+fn tooltip_at(h: &mut Harness<'_, App>, place: egui::Pos2, seconds: f32) -> Vec<String> {
     h.event(Event::PointerMoved(place));
     h.run_steps(1);
     h.run_steps((seconds / STEP) as usize);
     h.output()
         .shapes
         .iter()
-        .any(|clipped| match &clipped.shape {
-            egui::Shape::Text(text) => {
-                text.galley.text() == "Punkt A(0, 0)" && place.distance(text.pos) < 100.0
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(text) if place.distance(text.pos) < 100.0 => {
+                Some(text.galley.text().to_owned())
             }
-            _ => false,
+            _ => None,
         })
+        .collect()
+}
+
+/// Whether the point at the origin has its tooltip after the pointer rested
+/// there for `seconds`.
+fn tooltip(h: &mut Harness<'_, App>, seconds: f32) -> bool {
+    tooltip_texts(h, seconds)
+        .iter()
+        .any(|text| text == "Punkt A(0, 0)")
 }
 
 #[test]
@@ -283,6 +375,74 @@ fn the_tooltips_follow_the_option_and_the_object() {
     assert!(!shown(on, Some("2"), true));
     assert!(!shown(off, None, true));
     assert!(!shown(off, Some("1"), true));
+    // The caption mode shows the caption, or the label when none is set.
+    let mut h = harness("A = (0, 0)");
+    let edit = |h: &mut Harness<'_, App>, field, value: &str| {
+        h.state_mut()
+            .wb
+            .edit_property(&["A".to_owned()], field, value, None)
+            .unwrap();
+    };
+    // The label is not drawn, so the only `A` near the point is the tooltip.
+    edit(&mut h, geo_app_core::properties::Field::ShowLabel, "false");
+    edit(&mut h, geo_app_core::properties::Field::Tooltip, "3");
+    h.run();
+    assert!(tooltip_texts(&mut h, 1.0).iter().any(|text| text == "A"));
+    edit(&mut h, geo_app_core::properties::Field::Caption, "note");
+    h.run();
+    assert!(tooltip_texts(&mut h, 1.0).iter().any(|text| text == "note"));
+}
+
+#[test]
+fn widget_tooltips_follow_the_pointer_without_triggering_a_click() {
+    use geo_kernel::kernel::control::{encode_text, CLICK, GGBSCRIPT};
+    let fields = ["Go", GGBSCRIPT, CLICK, "SetValue(a, 2)"]
+        .map(encode_text)
+        .join(", ");
+    for (definition, label, prefix) in [
+        (format!("b = $button({fields})"), "b", "Przycisk"),
+        ("b = Button(\"Go\")".to_owned(), "b", "Przycisk"),
+        ("f = $inputBox(a, _)".to_owned(), "f", "Pole tekstowe"),
+    ] {
+        let mut h = harness(&format!("a = 1\n{definition}"));
+        let field = geo_app_core::properties::Field::Tooltip;
+        let set_mode = |h: &mut Harness<'_, App>, mode: &str| {
+            h.state_mut()
+                .wb
+                .edit_property(&[label.to_owned()], field, mode, None)
+                .unwrap();
+            h.run();
+        };
+        set_mode(&mut h, "1");
+        let app = h.state();
+        let c = app.wb.construction();
+        let id = c.id(label).unwrap();
+        let place = if label == "b" {
+            let [x, y, w, height] = c.button_rect(id);
+            app.view.unwrap().0.egui().min
+                + egui::vec2((x + w / 2.0) as f32, (y + height / 2.0) as f32)
+        } else {
+            app.input_box_rects
+                .iter()
+                .find(|(i, _)| *i == id)
+                .unwrap()
+                .1
+                .egui()
+                .center()
+        };
+        let texts = tooltip_at(&mut h, place, 1.0);
+        assert!(
+            texts.iter().any(|t| t.starts_with(prefix)),
+            "{definition}: {texts:?}"
+        );
+        set_mode(&mut h, "2");
+        assert!(!tooltip_at(&mut h, place, 1.0)
+            .iter()
+            .any(|t| t.starts_with(prefix)));
+        assert!(h.state().input_box_edit.is_none());
+        let c = h.state().wb.construction();
+        assert_eq!(c.value(c.id("a").unwrap()), geo_kernel::Value::Number(1.0));
+    }
 }
 
 #[test]
@@ -312,6 +472,22 @@ fn the_texts_of_the_dialogs_take_the_chosen_size() {
     // without a size of its own the window takes that of the document
     option(&mut h, Opt::FontSize, "5");
     assert_eq!(size(&h), 24.0);
+}
+
+#[test]
+fn the_rows_of_the_algebra_view_grow_with_the_size_of_the_texts() {
+    // `AlgebraViewD.updateFonts`: the rows take the plain font of the GUI
+    let mut h = harness("A = (1, 1)\nB = A + (1, 0)\nn = 3");
+    let content = |h: &Harness<'_, App>| crate::algebra::geometry(&h.ctx).unwrap().content.y;
+    let before = content(&h);
+    let fonts = geo_app_core::options::GUI_FONTS;
+    let at = fonts.iter().position(|&size| size == "24").unwrap();
+    option(&mut h, Opt::GuiFontSize, &at.to_string());
+    h.run();
+    assert_eq!(content(&h), before * 1.5);
+    option(&mut h, Opt::GuiFontSize, "0");
+    h.run();
+    assert_eq!(content(&h), before);
 }
 
 #[test]
@@ -424,19 +600,22 @@ fn the_cells_show_their_definitions() {
 #[test]
 fn restored_defaults_reach_the_bars_and_the_sliders_in_one_step() {
     use geo_app_core::properties::Field;
-    let mut h = harness("a = Slider(-5, 5, 0.1)");
-    let width = |h: &Harness<'_, App>| {
+    let mut h = harness("a = Slider(0°, 90°)");
+    let property = |h: &Harness<'_, App>, field| {
         let wb = &h.state().wb;
-        wb.property_value(wb.construction().id("a").unwrap(), Field::SliderWidth)
+        wb.property_value(wb.construction().id("a").unwrap(), field)
     };
     set(&mut h, Bar::ToolbarSide, "2");
+    set(&mut h, Bar::Sidebar, "false");
     option(&mut h, Opt::TitleBar, "false");
     option(&mut h, Opt::SpreadsheetStyle, "2");
+    option(&mut h, Opt::YShow, "false");
     let label = ["a".to_owned()];
     let wb = &mut h.state_mut().wb;
     wb.edit_property(&label, Field::SliderWidth, "120", None)
         .unwrap();
-    h.state_mut().decor.axes = false;
+    wb.edit_property(&label, Field::FillOpacity, "50", None)
+        .unwrap();
     h.state_mut().options = Some(Dialog {
         page: Page::Program,
         ..Dialog::default()
@@ -444,15 +623,25 @@ fn restored_defaults_reach_the_bars_and_the_sliders_in_one_step() {
     h.run_steps(24);
     h.get_by_label("Przywróć ustawienia domyślne").click();
     h.run_steps(4);
-    assert_eq!(width(&h), "200");
+    assert_eq!(property(&h, Field::SliderWidth), "200");
+    assert_eq!(property(&h, Field::FillOpacity), "10");
     let wb = &h.state().wb;
     assert_eq!(Bar::ToolbarSide.value(&wb.bars()), "0");
+    assert!(wb.bars().sidebar && wb.bars().sidebar_east);
     assert_eq!(wb.option_value(Opt::TitleBar), "true");
     assert_eq!(wb.option_value(Opt::SpreadsheetStyle), "0");
-    assert!(!h.state().decor.axes);
+    assert!(h.state().decor.axes);
+    assert_eq!(wb.option_value(Opt::XShow), "true");
+    assert_eq!(wb.option_value(Opt::YShow), "false");
+    let bytes = crate::app::file_bytes(h.state()).unwrap();
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&bytes, "restored.ggb").unwrap();
+    assert_eq!(reopened.file_view().unwrap().axes, [true, false]);
+    assert!(reopened.bars().sidebar);
     // the document comes back in one step
     h.state_mut().undo();
-    assert_eq!(width(&h), "120");
+    assert_eq!(property(&h, Field::SliderWidth), "120");
+    assert_eq!(property(&h, Field::FillOpacity), "50");
     assert_eq!(h.state().wb.option_value(Opt::SpreadsheetStyle), "2");
 }
 
@@ -476,4 +665,32 @@ fn the_style_bar_of_a_file_opens_with_its_view() {
     };
     assert!(!open(false));
     assert!(open(true));
+}
+
+#[test]
+fn the_style_bar_toggle_is_saved_with_the_graphics_panel() {
+    let mut h = harness("A = (1, 1)");
+    h.get_by_label("Pasek stylu").click();
+    h.run();
+    assert!(h.state().style_bar);
+    let wb = &h.state().wb;
+    let mut reopened = Workbench::default();
+    reopened
+        .load_bytes(&wb.export_ggb(None).unwrap(), "stylebar.ggb")
+        .unwrap();
+    assert!(App::new(reopened, None).style_bar);
+
+    let directory =
+        std::env::temp_dir().join(format!("geokernel-options-stylebar-{}", std::process::id()));
+    let store = geo_app_core::preferences::Store::new(&directory);
+    store.save(&wb.preferences()).unwrap();
+    let mut fresh = Workbench::default();
+    fresh.set_preferences(store.load());
+    fresh.take_preferred_options();
+    assert!(App::new(fresh, None).style_bar);
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(!h.state().style_bar);
+    assert!(!h.state().wb.layout().unwrap().panel(1).unwrap().style_bar);
+    std::fs::remove_dir_all(directory).unwrap();
 }

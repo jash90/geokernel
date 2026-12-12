@@ -1,0 +1,77 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputretype-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "2",
+          "cells": { "A1": "2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(3, 4)",
+          "cells": { "A1": "(3, 4)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "(1, 1)",
+          "cells": { "A1": "(3, 4)", "A2": "(1, 1)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "5",
+          "cells": { "A1": "(3, 4)", "A2": "(5, 0)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "hello",
+          "cells": { "A1": "(3, 4)", "A2": "(5, 0)", "A3": "hello" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "7",
+          "cells": { "A1": "(3, 4)", "A2": "(5, 0)", "A3": "7" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3"
+          ],
+          "cells": { "A1": "(3, 4)", "A2": "(5, 0)", "A3": "7" },
+          "outputs": {
+            "A1": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+            "A2": { "type": "point", "defined": true, "x": 5.0, "y": 0.0 },
+            "A3": { "type": "number", "defined": true, "value": 7.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

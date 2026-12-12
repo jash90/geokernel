@@ -1,0 +1,98 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "deliberate-infinitypolyline-001",
+      "group": "deliberate",
+      "script": [
+        "A = (0, 0)",
+        "B = (2, 0)",
+        "C = (0, 1)",
+        "D = (2, 1)",
+        "g = Line(A, B)",
+        "h = Line(C, D)",
+        "P = Intersect(g, h)",
+        "p = PolyLine(A, P, C)",
+        "q = PolyLine(A, B, C)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "D", "x": 2.0, "y": 2.0 },
+        { "action": "move", "label": "D", "x": 2.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": -2.0 },
+          "P": { "type": "point", "defined": false },
+          "p": { "type": "polyline", "defined": false },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [0.0, 1.0]
+            ],
+            "length": 4.23606797749979
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": -1.0, "b": 2.0, "c": -2.0 },
+          "P": { "type": "point", "defined": true, "x": -2.0, "y": 0.0 },
+          "p": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [-2.0, 0.0],
+              [0.0, 1.0]
+            ],
+            "length": 4.23606797749979
+          },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [0.0, 1.0]
+            ],
+            "length": 4.23606797749979
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "D": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": -2.0 },
+          "P": { "type": "point", "defined": false },
+          "p": { "type": "polyline", "defined": false },
+          "q": {
+            "type": "polyline",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [0.0, 1.0]
+            ],
+            "length": 4.23606797749979
+          }
+        }
+      ]
+    }
+  ]
+}

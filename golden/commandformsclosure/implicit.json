@@ -1,0 +1,49 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-implicit-001",
+      "group": "commandformsclosure",
+      "script": [
+        "c: x^3 + y^2 = 1",
+        "d: x^3 - y^2 = -1",
+        "P = Intersect(c, d)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-1.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) + y^(2) = 1",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [1.0, 0.0, -1.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0]
+            ],
+            "equation": "x^(3) - y^(2) = -1",
+            "input_form": true
+          },
+          "P_{1}": { "type": "point", "defined": true, "x": 0.0, "y": -1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 }
+        }
+      ]
+    }
+  ]
+}

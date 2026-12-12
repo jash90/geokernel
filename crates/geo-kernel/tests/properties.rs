@@ -236,6 +236,11 @@ fn check_contagion(case: &Case, placed_on_circle: &HashMap<Id, PathState>) -> Re
         // A point at a parameter keeps the parameter it had when the number
         // becomes undefined (`PathParameter.setT` ignores NaN).
         let kept_parameter = |p: Id| matches!(case.c.def(id), Def::Path(PathDef::OnParam { param, .. }) if param == p);
+        // PathParameter can read the stored state of a projective point.
+        let projective_parameter = |p: Id| {
+            matches!(case.c.def(id), Def::Path(PathDef::Parameter { point }) if point == p)
+                && case.c.stored_value(p).is_defined()
+        };
         // A point on an arc or sector is placed, and moved, at its own
         // coordinates while the part is undefined (`GeoConicPart.pointChanged`
         // keeps them for a part that is no circle), and `AlgoPointOnPath`
@@ -260,6 +265,7 @@ fn check_contagion(case: &Case, placed_on_circle: &HashMap<Id, PathState>) -> Re
                 && !line_uses_direction(p)
                 && !read_as_value(p)
                 && !kept_parameter(p)
+                && !projective_parameter(p)
                 && !on_part(p)
                 && !matches!(case.c.def(id), Def::Path(PathDef::On { path })
                     if path == p && placed_on_circle.contains_key(&id))
@@ -2225,7 +2231,7 @@ fn every_command_with_every_argument_kind() {
                             ));
                         }
                         if let Some(bad) =
-                            c.ids().skip(len).find(|&id| !is_all_finite(&c.value(id)))
+                            c.ids().skip(len).find(|&id| non_finite(&c, id).is_some())
                         {
                             problems.push(format!(
                                 "[{world_name}] `{line}` made a non-finite value: `{}` = {:?}",

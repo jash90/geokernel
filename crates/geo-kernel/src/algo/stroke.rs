@@ -7,6 +7,7 @@
 //! once into lines and cubic Bezier pieces and then frozen. A stroke reads
 //! no objects; it only remembers the coordinates of its creation.
 
+use std::fmt::Write as _;
 use std::sync::Arc;
 
 use crate::kernel::{Construction, Id, Value};
@@ -282,11 +283,16 @@ impl StrokeData {
 /// read back later.
 pub const MAX_SAVED_COORDS_BYTES: usize = 1 << 20;
 
+// Exact journal coordinates can use more digits than the XML representation.
+const MAX_JOURNAL_COORDS_BYTES: usize = 3 * MAX_SAVED_COORDS_BYTES;
+
 /// Whether the saved coordinates of `data` fit [`MAX_SAVED_COORDS_BYTES`].
 pub fn fits_saved_limit(data: &StrokeData) -> bool {
-    // every point takes at least six bytes (`0,0,0,`)
-    data.points.len() <= MAX_SAVED_COORDS_BYTES / 6
-        && saved_coords(data).len() <= MAX_SAVED_COORDS_BYTES
+    // Two signed scientific values of at most 12 bytes, a code and three commas.
+    let points = data.points.len();
+    points <= MAX_SAVED_COORDS_BYTES / 28
+        || (points <= MAX_SAVED_COORDS_BYTES / 10 + 1
+            && saved_coords(data).len() <= MAX_SAVED_COORDS_BYTES)
 }
 
 /// `data`, or an undefined stroke where it would not fit the saved limit.
@@ -298,7 +304,7 @@ fn within_saved_limit(data: StrokeData) -> StrokeData {
     }
 }
 
-/// A number of a saved stroke as the reference reader parses it back.
+/// A number in an exact journal entry.
 fn saved_number(v: f64) -> String {
     if v.is_nan() {
         "NaN".into()
@@ -356,21 +362,39 @@ pub fn reference_number(v: f64) -> String {
 }
 
 /// The saved coordinates of a stroke, `x,y,code,...` without spaces: the
-/// value of the `strokeBezierCoords` tag. Every number is written exactly.
+/// value of the `strokeBezierCoords` tag, with five significant digits.
 pub fn saved_coords(data: &StrokeData) -> String {
-    data.triplets()
-        .iter()
-        .map(|&v| saved_number(v))
-        .collect::<Vec<_>>()
-        .join(",")
+    let mut coords = String::new();
+    for (index, point) in data.points.iter().enumerate() {
+        if index != 0 {
+            coords.push(',');
+        }
+        if point.is_defined() {
+            write!(
+                coords,
+                "{},{},{}",
+                reference_number(point.x),
+                reference_number(point.y),
+                point.segment.code()
+            )
+            .expect("formatting into a string");
+        } else {
+            coords.push_str("NaN,NaN,0");
+        }
+    }
+    coords
 }
 
 /// The numbers of a `strokeBezierCoords` value, split at commas as the
 /// reference reader does (trailing empty fields are dropped).
 pub fn parse_saved_coords(text: &str) -> Result<Vec<f64>, String> {
-    if text.len() > MAX_SAVED_COORDS_BYTES {
+    parse_coords(text, MAX_SAVED_COORDS_BYTES)
+}
+
+fn parse_coords(text: &str, limit: usize) -> Result<Vec<f64>, String> {
+    if text.len() > limit {
         return Err(format!(
-            "saved stroke coordinates are longer than {MAX_SAVED_COORDS_BYTES} bytes"
+            "saved stroke coordinates are longer than {limit} bytes"
         ));
     }
     let mut fields: Vec<&str> = text.split(',').collect();
@@ -382,8 +406,8 @@ pub fn parse_saved_coords(text: &str) -> Result<Vec<f64>, String> {
         .map(|f| {
             let f = f.trim();
             match f {
-                "Infinity" | "+Infinity" => Ok(f64::INFINITY),
-                "-Infinity" => Ok(f64::NEG_INFINITY),
+                "Infinity" | "+Infinity" | "∞" => Ok(f64::INFINITY),
+                "-Infinity" | "-∞" => Ok(f64::NEG_INFINITY),
                 "NaN" | "+NaN" | "-NaN" => Ok(f64::NAN),
                 _ if f
                     .bytes()
@@ -399,11 +423,15 @@ pub fn parse_saved_coords(text: &str) -> Result<Vec<f64>, String> {
         .collect()
 }
 
-/// The journal line of a stroke restored from saved coordinates: an
-/// undefined stroke is `PenStroke()`, any other one `$penStroke(...)`.
+/// The journal line that restores a stroke without rounding its points.
 pub fn saved_definition(data: &StrokeData) -> String {
     if data.defined {
-        format!("$penStroke({})", saved_coords(data).replace(',', ", "))
+        let coords = data
+            .triplets()
+            .into_iter()
+            .map(saved_number)
+            .collect::<Vec<_>>();
+        format!("$penStroke({})", coords.join(", "))
     } else {
         "PenStroke()".into()
     }
@@ -825,6 +853,41 @@ pub(crate) fn input_points(args: &[&str]) -> Result<Vec<(f64, f64)>, String> {
 }
 
 impl Construction {
+    /// Maps the stored control points of an attached stroke with its view.
+    pub(crate) fn update_attached_stroke(&mut self, id: Id, source: Id, matrix: Id) -> Value {
+        const MAX_ATTACHED_STROKE_POINTS: usize = 1 << 20;
+        let transform = self
+            .elements(matrix)
+            .and_then(super::vector::matrix::Matrix::read);
+        let source = self.stroke(source).filter(|stroke| stroke.defined).cloned();
+        let stroke = self.strokes.entry(id).or_default();
+        self.attached_stroke_points -= stroke.points.len();
+        let remaining = MAX_ATTACHED_STROKE_POINTS - self.attached_stroke_points;
+        if let (Some(source), Some(transform)) =
+            (source.filter(|s| s.points.len() <= remaining), transform)
+        {
+            let points = Arc::make_mut(&mut stroke.points);
+            points.clear();
+            crate::expr::charge(source.points.len() as u64);
+            points.extend(source.points.iter().map(|&point| {
+                if !point.is_defined() {
+                    return point;
+                }
+                let (x, y, z) = transform.curve_coordinates((point.x, point.y), 1.0);
+                StrokePoint {
+                    x: x / z,
+                    y: y / z,
+                    ..point
+                }
+            }));
+            stroke.defined = true;
+            self.attached_stroke_points += points.len();
+        } else {
+            *stroke = StrokeData::default();
+        }
+        stroke.value()
+    }
+
     /// The frozen points of the pen stroke `id`; `None` for any other object.
     pub fn stroke(&self, id: Id) -> Option<&StrokeData> {
         self.strokes.get(&id)
@@ -849,7 +912,7 @@ impl Construction {
             [""] => &[][..],
             _ => args,
         };
-        let numbers = parse_saved_coords(&args.join(","))?;
+        let numbers = parse_coords(&args.join(","), MAX_JOURNAL_COORDS_BYTES)?;
         // breaks the reader adds can make the points a little longer
         self.add_stroke(
             label,
@@ -1002,6 +1065,37 @@ mod tests {
         let (_, coords) = crate::script::split_call(&line).unwrap();
         assert!(c.add_saved_stroke("u", &coords).is_ok());
         assert!(parse_saved_coords(&"0,".repeat(MAX_SAVED_COORDS_BYTES)).is_err());
+    }
+
+    #[test]
+    fn a_long_stroke_is_rounded_in_xml_and_stays_exact_in_the_journal() {
+        let mut c = Construction::new();
+        let points: Vec<_> = (0..2500)
+            .map(|i| (f64::from(i) * 1.37, f64::from(i % 2) * 1.91))
+            .collect();
+        let id = c.add_stroke_of_points("s", &points).unwrap();
+        let stroke = c.stroke(id).unwrap().clone();
+        assert!(stroke.defined);
+        assert!(saved_coords(&stroke).len() <= MAX_SAVED_COORDS_BYTES);
+        let definition = saved_definition(&stroke);
+        assert!(definition.len() > MAX_SAVED_COORDS_BYTES);
+        crate::script::exec(&mut c, &format!("t = {definition}")).unwrap();
+        let restored = c.stroke(c.id("t").unwrap()).unwrap();
+        assert!(stroke
+            .triplets()
+            .iter()
+            .zip(restored.triplets())
+            .all(|(original, loaded)| original.to_bits() == loaded.to_bits()));
+        assert_eq!(stroke.points.len(), restored.points.len());
+    }
+
+    #[test]
+    fn xml_rounds_the_coordinates_and_keeps_segment_codes() {
+        let stroke = StrokeData::from_triplets(&[125.125, -0.0, 1.0, 1.23454, 2.0, 0.0]);
+        assert_eq!(
+            saved_coords(&stroke),
+            "1.2513E2,-0.0000E0,1,1.2345E0,2.0000E0,0,NaN,NaN,0"
+        );
     }
 
     #[test]

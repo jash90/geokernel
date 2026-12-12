@@ -22,6 +22,7 @@ use super::{Row, Workbench};
 use crate::describe;
 use crate::options::Opt;
 use crate::scriptlog::{GrownOutputs, Log};
+use geo_import::options::Section;
 use geo_kernel::kernel::{Construction, Def, Id, Kind, Value};
 #[cfg(test)]
 use std::collections::HashMap;
@@ -80,6 +81,35 @@ pub(crate) fn same_value(a: Value, b: Value) -> bool {
 /// revision.
 pub(crate) type RowKey = (Value, [u64; 6], Option<u64>);
 
+/// A function value is a marker. Retain the scalar inputs of a small
+/// formula alongside the checkbox, reformatting other dependent trees
+/// conservatively when the construction changes.
+fn function_key(c: &Construction, id: Id) -> [u64; 6] {
+    let mut key = [0; 6];
+    key[0] = u64::from(c.simplifies_coefficients(id));
+    if matches!(describe::algebra_style(), 1 | 2) {
+        return key;
+    }
+    let Some(inputs) = c
+        .function_formula_inputs(id)
+        .filter(|inputs| inputs.len() < key.len())
+    else {
+        return [u64::MAX; 6];
+    };
+    for (&input, slot) in inputs.iter().zip(&mut key[1..]) {
+        let Value::Number(number) = c.value(input) else {
+            return [u64::MAX; 6];
+        };
+        *slot = number.to_bits();
+    }
+    key
+}
+
+fn formula(c: &Construction, id: Id) -> Option<Box<str>> {
+    c.algebra_formula_with_substitution(id, !matches!(describe::algebra_style(), 1 | 2))
+        .map(String::into_boxed_str)
+}
+
 /// The [`RowKey`] of `id`, without allocating.
 fn row_key(c: &Construction, id: Id) -> RowKey {
     let value = c.value(id);
@@ -90,6 +120,9 @@ fn row_key(c: &Construction, id: Id) -> RowKey {
         Value::Point { .. } | Value::Vector { .. } => c
             .coordinate_mode(id)
             .map_or([0; 6], |mode| [mode as u64 + 1; 6]),
+        // a number in symbolic mode shows a fraction or a surd
+        Value::Number(_) => [c.symbolic_key(id); 6],
+        Value::Function => function_key(c, id),
         _ => [0; 6],
     };
     let display = match value {
@@ -109,6 +142,7 @@ fn same_key(a: RowKey, b: RowKey) -> bool {
         return false;
     }
     match (a.0, b.0) {
+        (Value::Function, Value::Function) => a.1[0] != u64::MAX && a.1 == b.1,
         (Value::Conic { ty }, Value::Conic { ty: ty2 }) => ty == ty2 && a.1 == b.1,
         _ => a.1 == b.1 && same_value(a.0, b.0),
     }
@@ -136,7 +170,10 @@ fn is_free(c: &Construction, id: Id) -> bool {
 /// The number of a free number or angle, edited in place.
 fn free_number(c: &Construction, id: Id) -> Option<f64> {
     match c.value(id) {
-        Value::Number(n) if c.def(id).is_free() => Some(n),
+        // a number in symbolic mode shows its fraction or surd as text
+        Value::Number(n) if c.def(id).is_free() && c.symbolic_display_string(id).is_none() => {
+            Some(n)
+        }
         _ => None,
     }
 }
@@ -209,24 +246,84 @@ fn head_parts<'a>(
         .filter(|&p| c.id(p).is_some_and(|p| c.kind(p) == Kind::Polygon));
     match (c.def(id), polygon) {
         (Def::Image(_), _) => ([label, "", "", "", "", "", "", ""], 1),
-        (Def::Segment(p, q), Some(poly)) => (
-            [
-                label,
-                " = Segment(",
-                c.label(p),
-                ", ",
-                c.label(q),
-                ", ",
-                poly,
-                ")",
-            ],
-            8,
-        ),
+        (Def::Segment(p, q), Some(poly)) => {
+            let end = |point| vertex_text(c, point, poly, src.rhs);
+            (
+                [label, " = Segment(", end(p), ", ", end(q), ", ", poly, ")"],
+                8,
+            )
+        }
         _ => match src.rhs {
             Some(rhs) => ([label, " = ", rhs, "", "", "", "", ""], 3),
             None => ([label, "", "", "", "", "", "", ""], 1),
         },
     }
+}
+
+/// The first line of a dependent object's row: [`head_parts`], or in the
+/// description style the words of what made it after the label
+/// (`AlgebraViewCellRenderer`: `addLabelText(getDefinitionDescription)`,
+/// `label: ` when the words hold a `=`).
+fn dependent_head(c: &Construction, id: Id, label: &str, src: Source) -> String {
+    match (describe::algebra_style(), src.rhs) {
+        (1, Some(rhs)) if c.kind(id) != Kind::Image => {
+            let words = crate::tooltip::made_by(c, rhs);
+            if words.contains('=') {
+                if words.starts_with(&format!("{label}(")) {
+                    words
+                } else {
+                    format!("{label}: {words}")
+                }
+            } else {
+                format!("{label} = {words}")
+            }
+        }
+        _ => {
+            let (parts, n) = head_parts(c, id, label, src);
+            parts[..n].concat()
+        }
+    }
+}
+
+/// How the side of the polygon `poly` names its end `point`
+/// (`AlgoJoinPointsSegment` with the polygon): by its label, or, for a
+/// vertex without one, by the polygon's argument it came from
+/// (`Segment((1,-1), (2,-2), t1)`). `rhs` is the polygon's definition.
+fn vertex_text<'a>(c: &'a Construction, point: Id, poly: &str, rhs: Option<&'a str>) -> &'a str {
+    let label = c.label(point);
+    if !label.starts_with('\0') {
+        return label;
+    }
+    let argument = || {
+        let polygon = c.id(poly)?;
+        let index = c.inputs(polygon).position(|vertex| vertex == point)?;
+        let (_, args) = geo_kernel::script::split_call(rhs?)?;
+        args.get(index).map(|arg| arg.trim())
+    };
+    argument().unwrap_or(label)
+}
+
+/// The definition of `id` as its row and the properties show it: a side
+/// the polygon command made prints as `Segment(A, B, poly)` (see
+/// [`head_parts`]), anything else as its line.
+pub(crate) fn shown_definition(log: &Log, c: &Construction, id: Id) -> Option<String> {
+    let label = c.label(id);
+    let rhs = log.rhs_of(label)?;
+    let group = log.multi_output().find(|g| g.iter().any(|l| l == label));
+    let (parts, n) = head_parts(
+        c,
+        id,
+        label,
+        Source {
+            rhs: Some(rhs),
+            group,
+        },
+    );
+    Some(if n == 8 {
+        format!("Segment({}", parts[2..n].concat())
+    } else {
+        rhs.to_owned()
+    })
 }
 
 /// Whether `text` is `parts` joined, without joining them.
@@ -270,7 +367,7 @@ fn make_row(c: &Construction, id: Id, src: Source) -> Row {
         free,
         head: String::new(),
         value: None,
-        formula: c.algebra_formula(id).map(String::into_boxed_str),
+        formula: formula(c, id),
         free_number: None,
         angle: c.kind(id) == Kind::Angle,
         siblings: siblings(src, label).cloned().collect(),
@@ -279,8 +376,7 @@ fn make_row(c: &Construction, id: Id, src: Source) -> Row {
     let (text, free_number) = value_parts(c, id);
     if free_number.is_none() && !free {
         // `label = definition` for every kind, as in the reference.
-        let (parts, n) = head_parts(c, id, label, src);
-        row.head = parts[..n].concat();
+        row.head = dependent_head(c, id, label, src);
     }
     set_value(&mut row, text, free_number);
     row
@@ -326,10 +422,14 @@ fn still_fits(
     let free = is_free(c, id);
     let number = free_number(c, id);
     // A free object's or number's head follows from its label and value.
-    let same_head = free || number.is_some() || {
-        let (parts, n) = head_parts(c, id, &row.label, src);
-        is_joined(&row.head, &parts[..n])
-    };
+    let same_head = free
+        || number.is_some()
+        || if describe::algebra_style() == 1 {
+            row.head == dependent_head(c, id, &row.label, src)
+        } else {
+            let (parts, n) = head_parts(c, id, &row.label, src);
+            is_joined(&row.head, &parts[..n])
+        };
     row.kind == c.kind(id)
         && row.free == free
         && row.angle == (c.kind(id) == Kind::Angle)
@@ -341,36 +441,35 @@ fn still_fits(
         && (key.2.is_none() || row.value.as_deref() == Some(&describe::object_text(c, id)))
 }
 
-/// The place of a kind among the groups of the algebra view, which are in
-/// the order of their names.
-fn kind_group(kind: Kind) -> i32 {
-    const NAMES: &[(Kind, &str)] = &[
-        (Kind::Point, "Punkt"),
-        (Kind::Number, "Liczba"),
-        (Kind::Angle, "Kąt"),
-        (Kind::Line, "Prosta"),
-        (Kind::Ray, "Półprosta"),
-        (Kind::Segment, "Odcinek"),
-        (Kind::Vector, "Wektor"),
-        (Kind::Circle, "Stożkowa"),
-        (Kind::Conic, "Stożkowa"),
-        (Kind::Function, "Funkcja"),
-        (Kind::FunctionNVar, "Funkcja wielu zmiennych"),
-        (Kind::Polygon, "Wielokąt"),
-        (Kind::PolyLine, "Łamana"),
-        (Kind::List, "Lista"),
-        (Kind::Text, "Tekst"),
-        (Kind::Image, "Obraz"),
-        (Kind::Locus, "Miejsce geometryczne"),
-    ];
-    let name = |kind| {
-        NAMES
-            .iter()
-            .find(|(known, _)| *known == kind)
-            .map_or("Z", |(_, name)| *name)
-    };
-    let name = name(kind);
-    NAMES.iter().filter(|(_, other)| *other < name).count() as i32
+/// An Algebra tree heading in its sort order.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum AlgebraGroup {
+    Dependency(usize),
+    Type(&'static str),
+    Layer(u8),
+}
+
+impl AlgebraGroup {
+    pub fn title(self) -> std::borrow::Cow<'static, str> {
+        match self {
+            Self::Dependency(index) => DEPENDENCY_HEADINGS[index].into(),
+            Self::Type(name) => name.into(),
+            Self::Layer(layer) => layer.to_string().into(),
+        }
+    }
+}
+
+const DEPENDENCY_HEADINGS: [&str; 3] =
+    ["Obiekty swobodne", "Obiekty zależne", "Obiekty pomocnicze"];
+
+fn algebra_type(c: &Construction, id: Id) -> &'static str {
+    match c.kind(id) {
+        Kind::Circle | Kind::Conic => "Stożkowa",
+        Kind::Polygon => "Wielokąt",
+        Kind::Point => "Punkt",
+        Kind::Function | Kind::FunctionNVar => "Funkcja",
+        _ => crate::tooltip::type_name(c, id),
+    }
 }
 
 /// Numbers within labels compare as numbers: `A_2` before `A_{10}`.
@@ -504,8 +603,8 @@ impl Workbench {
             let (text, free_number) = value_parts(c, id);
             self.rows_formatted += 1;
             changed |= set_value(row, text, free_number);
-            if row.kind == Kind::List {
-                let formula = c.algebra_formula(id).map(String::into_boxed_str);
+            if matches!(row.kind, Kind::List | Kind::Function) {
+                let formula = formula(c, id);
                 if row.formula != formula {
                     row.formula = formula;
                     changed = true;
@@ -548,6 +647,77 @@ impl Workbench {
         )
     }
 
+    /// The group of `row` in an Algebra view that is not sorted by the
+    /// construction order (`AlgebraViewD`: a child of the root): its key and
+    /// its heading.
+    pub fn row_group(&self, row: &Row) -> Option<AlgebraGroup> {
+        self.algebra_group(Opt::AlgebraSort.code(&self.options), row.id)
+    }
+
+    fn algebra_group(&self, mode: usize, id: Id) -> Option<AlgebraGroup> {
+        let c = &self.construction;
+        Some(match mode {
+            3 => return None,
+            0 if self.is_auxiliary_row(id) => AlgebraGroup::Dependency(2),
+            0 => AlgebraGroup::Dependency(usize::from(!is_free(c, id))),
+            1 => AlgebraGroup::Type(algebra_type(c, id)),
+            _ => AlgebraGroup::Layer(c.drawing_style(id).layer),
+        })
+    }
+
+    /// The dependency tree always contains its free and dependent headings.
+    pub fn dependency_group_count(&self) -> usize {
+        if Opt::AlgebraSort.code(&self.options) == 0 {
+            2 + usize::from(Opt::Auxiliary.is_on(&self.options))
+        } else {
+            0
+        }
+    }
+
+    /// The groups of the Algebra view that are collapsed, by their place
+    /// (`<collapsed val="0,2"/>`, `AlgebraViewD.updateCollapsedNodesIndices`).
+    pub fn collapsed_groups(&self) -> Vec<usize> {
+        self.options
+            .get(Section::Algebra, "collapsed", None, "val")
+            .map(|v| v.split(',').filter_map(|g| g.trim().parse().ok()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Collapses or expands the group at `index`; not an undo step.
+    pub fn toggle_group(&mut self, index: usize) {
+        let mut groups = self.collapsed_groups();
+        match groups.iter().position(|&g| g == index) {
+            Some(at) => {
+                groups.remove(at);
+            }
+            None => {
+                groups.push(index);
+                groups.sort_unstable();
+            }
+        }
+        let value = (!groups.is_empty()).then(|| {
+            groups
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        });
+        let mut options = self.options().clone();
+        options.set(Section::Algebra, "collapsed", None, "val", value);
+        self.take_options_at(options);
+        self.version += 1;
+    }
+
+    fn is_auxiliary_row(&self, id: Id) -> bool {
+        let c = &self.construction;
+        c.appearance(id).auxiliary.unwrap_or_else(|| {
+            self.file_object_styles
+                .get(c.label(id))
+                .and_then(|style| style.auxiliary)
+                .unwrap_or(false)
+        })
+    }
+
     /// Orders the rows as the document asks (`AlgebraView.SortMode`) and
     /// leaves out its auxiliary objects. A change of values alone keeps the
     /// order.
@@ -559,31 +729,16 @@ impl Workbench {
         self.row_order_at = Some(now);
         let mode = Opt::AlgebraSort.code(&self.options);
         let with_auxiliary = Opt::Auxiliary.is_on(&self.options);
-        let c = &self.construction;
-        let auxiliary = |id: Id| {
-            c.appearance(id).auxiliary.unwrap_or_else(|| {
-                self.file_object_styles
-                    .get(c.label(id))
-                    .and_then(|style| style.auxiliary)
-                    .unwrap_or(false)
-            })
-        };
         let mut order: Vec<u32> = (0..self.rows.len() as u32)
-            .filter(|&at| with_auxiliary || !auxiliary(self.rows[at as usize].id))
+            .filter(|&at| with_auxiliary || !self.is_auxiliary_row(self.rows[at as usize].id))
             .collect();
         if mode == 3 {
             self.row_order = (order.len() != self.rows.len()).then_some(order);
             return;
         }
-        let group = |id: Id| match mode {
-            0 if auxiliary(id) => 2,
-            0 => i32::from(!is_free(c, id)),
-            1 => kind_group(c.kind(id)),
-            _ => i32::from(c.drawing_style(id).layer),
-        };
-        let mut keys: Vec<(i32, u32)> = order
+        let mut keys: Vec<_> = order
             .iter()
-            .map(|&at| (group(self.rows[at as usize].id), at))
+            .map(|&at| (self.algebra_group(mode, self.rows[at as usize].id), at))
             .collect();
         keys.sort_by(|a, b| {
             let label = |at: u32| self.rows[at as usize].label.as_str();
@@ -694,10 +849,7 @@ impl Workbench {
                     (Kind::Angle, Value::Number(n)) => describe::degrees(n),
                     _ => describe::object_text(c, id),
                 };
-                let free_number = match value {
-                    Value::Number(n) if free => Some(n),
-                    _ => None,
-                };
+                let free_number = free_number(c, id);
                 let (head, second) = if free_number.is_some() {
                     (format!("{label} ="), None)
                 } else if kind == Kind::Image {
@@ -739,7 +891,7 @@ impl Workbench {
                     free,
                     head,
                     value: second,
-                    formula: c.algebra_formula(id).map(String::into_boxed_str),
+                    formula: formula(c, id),
                     siblings,
                     free_number,
                     angle: c.kind(id) == Kind::Angle,

@@ -18,6 +18,22 @@ fn text(c: &Construction, label: &str) -> String {
 }
 
 #[test]
+fn simplify_keeps_the_previous_text_while_its_input_is_empty() {
+    let mut c = construction(&[
+        "n = 1",
+        "t = If(n > 0, \"x+\" + n, \"\")",
+        "result = Simplify(t)",
+    ]);
+    let n = c.id("n").unwrap();
+    assert_eq!(text(&c, "result"), "x + 1");
+    c.set_number(n, 0.0).unwrap();
+    assert_eq!(text(&c, "t"), "");
+    assert_eq!(text(&c, "result"), "x + 1");
+    c.set_number(n, 2.0).unwrap();
+    assert_eq!(text(&c, "result"), "x + 2");
+}
+
+#[test]
 fn a_definition_text_names_the_command() {
     let c = construction(&[
         "L = {3, 1, 2}",

@@ -3,82 +3,42 @@
 use crate::app::App;
 use crate::interact::ViewTransform;
 use crate::tools::Tool;
-use crate::workbench::Workbench;
-use geo_kernel::{expr, Id, Kind, Value};
-use std::cell::RefCell;
+use geo_kernel::{Id, Kind, Value};
 
-pub const MAX_INSPECTOR_ROWS: usize = 256;
-const MAX_INSPECTOR_WORK: u64 = 65_536;
+pub use crate::inspector::{
+    interval_rows, rounding_menu, Column, Inspector, IntervalReport, Mark, Overlay, Roots, Tab,
+    MAX_GRAPH_SAMPLES, MAX_INSPECTOR_ROWS,
+};
 
-#[derive(Clone, Debug)]
-pub struct Inspector {
-    pub label: String,
-    pub interval: [f64; 3],
-    cached: RefCell<Option<InspectorRows>>,
-}
-
-#[derive(Clone, Debug)]
-struct InspectorRows {
-    object: Id,
-    version: u64,
-    interval: [u64; 3],
-    values: Vec<(f64, f64)>,
-}
-
-impl Inspector {
-    pub fn rows(&self, wb: &Workbench, min: f64, max: f64, step: f64) -> Vec<(f64, f64)> {
-        let c = wb.construction();
-        let Some(id) = c.id(&self.label).filter(|&id| c.kind(id) == Kind::Function) else {
-            return Vec::new();
-        };
-        if !(min.is_finite() && max.is_finite() && step.is_finite() && min <= max && step > 0.0) {
-            return Vec::new();
-        }
-        let interval = [min, max, step].map(f64::to_bits);
-        let version = wb.version();
-        let mut cached = self.cached.borrow_mut();
-        if let Some(rows) = cached.as_ref().filter(|rows| {
-            rows.object == id && rows.version == version && rows.interval == interval
-        }) {
-            return rows.values.clone();
-        }
-        let start = expr::work_done();
-        let values = expr::with_evaluation_budget(MAX_INSPECTOR_WORK, || {
-            let mut values = Vec::new();
-            for index in 0..MAX_INSPECTOR_ROWS {
-                let x = min + index as f64 * step;
-                // The final multiply/add can round one representable number
-                // past the endpoint. Keep the endpoint once.
-                if x > max.next_up() || !x.is_finite() {
-                    break;
-                }
-                let x = x.min(max);
-                let y = c.function_value(id, x).unwrap_or(f64::NAN);
-                values.push((x, y));
-                if x == max || expr::work_done() - start >= MAX_INSPECTOR_WORK {
-                    break;
-                }
-            }
-            values
-        });
-        *cached = Some(InspectorRows {
-            object: id,
-            version,
-            interval,
-            values: values.clone(),
-        });
-        values
+/// `TestGeo.getSpecificTest(source).test(target)`: the first test the
+/// source passes, which objects of a wider class pass too.
+fn takes_style_of(source: Kind, target: Kind) -> bool {
+    use Kind::*;
+    match source {
+        Number => matches!(target, Number | Angle),
+        Line => matches!(target, Line | Segment | Ray),
+        Arc | Sector => matches!(target, Arc | Sector),
+        Circle | Conic => matches!(target, Circle | Conic | Arc | Sector),
+        Locus | PenStroke => matches!(target, Locus | PenStroke),
+        _ => source == target,
     }
 }
 
+/// Where a chosen image goes (`ImageManager.setCornersFromSelection`).
 #[derive(Clone, Debug)]
 pub struct ImageRequest {
-    pub anchor: Option<String>,
+    /// The selected points that become the first corners, at most three.
+    pub corners: Vec<String>,
+    /// The first corner when no point is selected.
     pub at: (f64, f64),
     pub scale: f64,
+    pub yscale: f64,
     pub xmax: f64,
     pub ymax: f64,
 }
+
+/// The most corners an image takes from the selection.
+const IMAGE_CORNERS: usize = 3;
 
 impl App {
     pub fn editor_click(&mut self, hit: Option<Id>, view: &ViewTransform, pos: (f64, f64)) -> bool {
@@ -98,18 +58,26 @@ impl App {
                             self.select_only(None);
                             self.wb.finish_style_edits();
                         }
-                        Some(source) => self.wb.copy_drawing_style(source, id),
+                        Some(source) => self.wb.copy_visual_style(source, id),
                         None => {
                             self.style_source = Some(c.label(id).to_owned());
-                            if let Some(target) = self.wb.selected.filter(|&target| {
-                                target != id
-                                    && target.index() < c.len()
-                                    && c.kind(target) == c.kind(id)
-                            }) {
-                                self.wb.copy_drawing_style(id, target);
-                                self.select_only(None);
-                            } else {
+                            // the objects selected before take the style
+                            // when they pass `TestGeo.getSpecificTest`
+                            let from = c.kind(id);
+                            let targets: Vec<_> = self
+                                .selected_ids()
+                                .into_iter()
+                                .filter(|&target| {
+                                    target != id && takes_style_of(from, c.kind(target))
+                                })
+                                .collect();
+                            if targets.is_empty() {
                                 self.select_only(Some(id));
+                            } else {
+                                for target in targets {
+                                    self.wb.copy_visual_style(id, target);
+                                }
+                                self.select_only(None);
                             }
                         }
                     }
@@ -121,28 +89,22 @@ impl App {
                     let step =
                         crate::ticks::numbering_step(view.xscale(), self.metrics.numbering_px)
                             * 0.25;
-                    let inspector = Inspector {
-                        label: c.label(id).to_owned(),
-                        interval: [center - 4.0 * step, center + 4.0 * step, step],
-                        cached: RefCell::default(),
-                    };
+                    let inspector = Inspector::new(
+                        c.label(id).to_owned(),
+                        [center - 4.0 * step, center + 4.0 * step, step],
+                    );
                     self.select_tool(Tool::Move);
                     self.inspector = Some(inspector);
                 }
             }
             Tool::Image => {
+                // `image`: a hit point is selected, and the selection gives
+                // the corners
                 if self.image_request.is_none() {
-                    let anchor = hit
+                    let corners = hit
                         .filter(|&id| c.kind(id) == Kind::Point)
                         .map(|id| c.label(id).to_owned());
-                    let v = view.view();
-                    self.image_request = Some(ImageRequest {
-                        anchor,
-                        at: view.screen_to_world(pos.0, pos.1),
-                        scale: view.xscale(),
-                        xmax: v.xmax,
-                        ymax: v.ymax,
-                    });
+                    self.image_request = Some(image_request(view, corners.into_iter().collect()));
                     self.image_path.clear();
                 }
             }
@@ -151,9 +113,36 @@ impl App {
         true
     }
 
+    /// The Image tool chosen in the toolbar opens the file chooser at once
+    /// and takes its corners from the selection of the tool before
+    /// (`setMode` calls `image` before `initNewMode` clears it).
+    pub fn open_image_chooser(&mut self) {
+        if self.image_request.is_some() {
+            return;
+        }
+        let Some(view) = self.view.as_ref().map(|(_, view)| *view) else {
+            return;
+        };
+        let c = self.wb.construction();
+        let selected = self.selected_ids();
+        let corners = selected
+            .iter()
+            .take(IMAGE_CORNERS)
+            .filter(|&&id| c.kind(id) == Kind::Point)
+            .map(|&id| c.label(id).to_owned())
+            .collect();
+        let request = image_request(&view, corners);
+        self.select_tool(Tool::Image);
+        self.image_request = Some(request);
+        self.image_path.clear();
+    }
+
     pub fn finish_image(&mut self, bytes: Vec<u8>) -> Result<(), String> {
         let request = self.image_request.as_ref().ok_or("no image placement")?;
-        let id = self.wb.insert_image(request, bytes)?;
+        // `GuiManagerD.loadImage` stores no checkpoint
+        let id = self
+            .wb
+            .without_checkpoint(|w| w.insert_image(request, bytes))?;
         self.select_tool(Tool::Move);
         self.select_only(Some(id));
         Ok(())
@@ -189,5 +178,23 @@ impl App {
             }
             None => None,
         }
+    }
+}
+
+/// The request of a view: without a selected point the first corner is a
+/// fifth of the view in from its left and top (`ensure1stCornerOnScreen`).
+fn image_request(view: &ViewTransform, corners: Vec<String>) -> ImageRequest {
+    let v = view.view();
+    let at = (
+        v.xmin + (v.xmax - v.xmin) / 5.0,
+        v.ymax - (v.ymax - v.ymin) / 5.0,
+    );
+    ImageRequest {
+        corners,
+        at,
+        scale: view.xscale(),
+        yscale: view.yscale(),
+        xmax: v.xmax,
+        ymax: v.ymax,
     }
 }

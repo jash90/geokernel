@@ -3,14 +3,18 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/Kernel.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNodeEvaluator.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoDependentText.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoName.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoText.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoVerticalText.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 mod format;
+pub(in crate::expr) use format::conic_index_equation;
+pub(crate) use format::{expand_function_calls, parameter_expression, xml_number};
 pub(super) use format::{function_expression_has_value, function_has_value};
 mod numeric;
+mod references;
 mod rounding;
 pub(crate) mod strings;
 mod table;
@@ -159,13 +163,15 @@ pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, Strin
         });
     }
     let args = p.arguments()?;
+    if matches!(op, TextOp::ParseToNumber) {
+        references::read_references(p, &args);
+    }
     let node = call_node(p, op, &args);
     Ok(Some(p.push(node)))
 }
 
 /// `Name(g)`: the label of the object `g` as a fixed string (`AlgoName`).
-/// An object the construction keeps hidden has no label to show; its
-/// formula string is not reproduced here.
+/// An anonymous command result prints its definition without substitution.
 fn parse_name(p: &mut Parser<'_>) -> Result<Option<u32>, String> {
     let args = p.arguments()?;
     match args[..] {
@@ -173,7 +179,18 @@ fn parse_name(p: &mut Parser<'_>) -> Result<Option<u32>, String> {
             Node::Obj(id) => {
                 let label = p.name_in_tool(id).unwrap_or(p.label(id)).to_owned();
                 if label.starts_with('\0') {
-                    return Err("`Name` needs an object with a label".into());
+                    let (command, args) =
+                        p.c.construction_source(id)
+                            .and_then(crate::script::split_call)
+                            .ok_or("`Name` needs an object with a label")?;
+                    let printed = args
+                        .iter()
+                        .map(|arg| parameter_expression(p.c, arg))
+                        .collect::<Option<Vec<_>>>()
+                        .ok_or("cannot format the command arguments")?;
+                    return Ok(Some(
+                        p.text_literal(&format!("{command}({})", printed.join(", "))),
+                    ));
                 }
                 Ok(Some(p.text_literal(&label)))
             }
@@ -387,17 +404,21 @@ impl<const M: bool> Ctx<'_, M> {
             Table => table::evaluate(self, &args),
             UnicodeToLetter | UnicodeToText | ReplaceAll | Take | Sum | First | Last
             | TextElement => strings::evaluate(self, op, &args),
-            Simplify => {
-                // The passes work on characters, four bytes each.
-                let charge = |characters: usize| {
-                    (characters <= MAX_TEXT_BYTES
-                        && self.meter.is_none_or(|m| m.charge(characters as u64 * 4)))
-                    .then_some(())
-                };
-                strings::simplify(&self.text(a)?, &charge)
-            }
+            Simplify => return self.simplified_text(self.text(a)?.as_ref()),
             _ => None,
         }?;
+        self.bounded_text(result.len())?;
+        Some(result)
+    }
+
+    pub(in crate::expr) fn simplified_text(&self, input: &str) -> Option<String> {
+        // The passes work on characters, four bytes each.
+        let charge = |characters: usize| {
+            (characters <= MAX_TEXT_BYTES
+                && self.meter.is_none_or(|m| m.charge(characters as u64 * 4)))
+            .then_some(())
+        };
+        let result = strings::simplify(input, &charge)?;
         self.bounded_text(result.len())?;
         Some(result)
     }
@@ -602,21 +623,13 @@ pub(in crate::expr) fn is_independent(c: &Construction, id: crate::Id) -> bool {
         })
 }
 
-/// `Simplify(text)` of an empty or undefined text fails when the command is
-/// created: `AlgoSimplifyText.compute` reads the first character. `None`,
-/// with nothing checked, for every other input.
-pub(crate) fn refuse_empty_simplify(c: &crate::Construction, input: &str) -> Option<String> {
-    if !input.starts_with("Simplify") {
-        return None;
+/// AlgoSimplifyText reads the first character before writing the result.
+pub(in crate::expr) fn simplify_argument(nodes: &[Node], root: u32) -> Option<u32> {
+    match nodes[root as usize] {
+        Node::TextCmd(TextOp::Simplify, first, 1) => match nodes[first as usize] {
+            Node::Item(argument) => Some(argument),
+            _ => None,
+        },
+        _ => None,
     }
-    let (name, args) = crate::script::split_call(input)?;
-    let (true, &[argument]) = (name == "Simplify", args.as_slice()) else {
-        return None;
-    };
-    let argument = argument.trim();
-    let empty = argument == "\"\""
-        || c.id(argument).is_some_and(|id| {
-            c.kind(id) == crate::Kind::Text && c.text(id).is_none_or(str::is_empty)
-        });
-    empty.then(|| "`Simplify` needs a text that is not empty".to_owned())
 }

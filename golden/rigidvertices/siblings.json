@@ -1,0 +1,471 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "rigidvertices-siblings-001",
+      "group": "rigidvertices",
+      "script": [
+        "A = (0, 0)",
+        "B = (0, 3)",
+        "C = (3, 0)",
+        "r = 2",
+        "g = Line(A, C)",
+        "c = Circle(A, r)",
+        "I = Intersect(g, c)",
+        "D = I_{2} + (0, 1)",
+        "p = RigidPolygon(A, I_{1}, B)"
+      ],
+      "observe": [
+        "A",
+        "B",
+        "C",
+        "r",
+        "g",
+        "c",
+        "I_{1}",
+        "p"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "I_{1}", "x": 0.0, "y": 2.0 },
+        { "action": "set_number", "label": "r", "value": 5.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.6739403974420594E-16, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 2.4492935982947064E-16 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [-2.0, 2.4492935982947064E-16],
+              [3.6739403974420594E-16, 3.0]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [3.0, -1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [3.0, -1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -3.3306690738754696E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 0.0, "r": 5.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 0.0],
+              [1.0000000000000002, 2.0],
+              [4.0, -3.3306690738754696E-16]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "rigidvertices-siblings-002",
+      "group": "rigidvertices",
+      "script": [
+        "A = (0, 0)",
+        "B = (0, 3)",
+        "C = (3, 0)",
+        "r = 2",
+        "g = Line(A, C)",
+        "c = Circle(A, r)",
+        "I = Intersect(g, c)",
+        "D = I_{2} + (0, 1)",
+        "E = I_{1} + (0, 1)",
+        "p = RigidPolygon(A, I_{1}, B)"
+      ],
+      "observe": [
+        "A",
+        "B",
+        "C",
+        "r",
+        "g",
+        "c",
+        "I_{1}",
+        "p",
+        "E"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "I_{1}", "x": 0.0, "y": 2.0 },
+        { "action": "set_number", "label": "r", "value": 5.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.6739403974420594E-16, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": -2.0, "y": 2.4492935982947064E-16 },
+          "E": { "type": "point", "defined": true, "x": -2.0, "y": 1.0000000000000002 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [-2.0, 2.4492935982947064E-16],
+              [3.6739403974420594E-16, 3.0]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [3.0, -1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": -1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [3.0, -1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": -3.3306690738754696E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 0.0, "r": 5.0 },
+          "I_{1}": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 0.0],
+              [1.0000000000000002, 2.0],
+              [4.0, -3.3306690738754696E-16]
+            ],
+            "area": 3.0,
+            "signed_area": -3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "rigidvertices-siblings-003",
+      "group": "rigidvertices",
+      "script": [
+        "A = (0, 0)",
+        "B = (0, 3)",
+        "C = (3, 0)",
+        "r = 2",
+        "g = Line(A, C)",
+        "c = Circle(A, r)",
+        "I = Intersect(g, c)",
+        "D = I_{1} + (0, 1)",
+        "p = RigidPolygon(A, I_{2}, B)"
+      ],
+      "observe": [
+        "A",
+        "B",
+        "C",
+        "r",
+        "g",
+        "c",
+        "I_{2}",
+        "p"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "I_{2}", "x": 0.0, "y": 2.0 },
+        { "action": "set_number", "label": "r", "value": 5.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [-3.0, 1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [-3.0, 1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -2.0, "y": 3.3306690738754696E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 0.0, "r": 5.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 0.0],
+              [1.0000000000000002, 2.0],
+              [-2.0, 3.3306690738754696E-16]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "rigidvertices-siblings-004",
+      "group": "rigidvertices",
+      "script": [
+        "A = (0, 0)",
+        "B = (0, 3)",
+        "C = (3, 0)",
+        "r = 2",
+        "g = Line(A, C)",
+        "c = Circle(A, r)",
+        "I = Intersect(g, c)",
+        "D = I_{1} + (0, 1)",
+        "E = I_{2} + (0, 1)",
+        "p = RigidPolygon(A, I_{2}, B)"
+      ],
+      "observe": [
+        "A",
+        "B",
+        "C",
+        "r",
+        "g",
+        "c",
+        "I_{2}",
+        "p",
+        "E"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "I_{2}", "x": 0.0, "y": 2.0 },
+        { "action": "set_number", "label": "r", "value": 5.0 },
+        { "action": "move", "label": "A", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 0.0, "y": 3.0 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "E": { "type": "point", "defined": true, "x": 2.0, "y": 1.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [2.0, 0.0],
+              [0.0, 3.0]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 2.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 2.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [-3.0, 1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -3.0, "y": 1.8369701987210297E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 3.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 0.0, "cy": 0.0, "r": 5.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.2246467991473532E-16, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [1.2246467991473532E-16, 2.0],
+              [-3.0, 1.8369701987210297E-16]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": -2.0, "y": 3.3306690738754696E-16 },
+          "C": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "r": { "type": "number", "defined": true, "value": 5.0 },
+          "g": { "type": "line", "defined": true, "a": 0.0, "b": 2.0, "c": 0.0 },
+          "c": { "type": "circle", "defined": true, "cx": 1.0, "cy": 0.0, "r": 5.0 },
+          "I_{2}": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.0000000000000002, "y": 3.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [1.0, 0.0],
+              [1.0000000000000002, 2.0],
+              [-2.0, 3.3306690738754696E-16]
+            ],
+            "area": 3.0,
+            "signed_area": 3.0
+          }
+        }
+      ]
+    }
+  ]
+}

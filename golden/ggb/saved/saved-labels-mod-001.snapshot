@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-mod-001",
+  "script": [
+    "Mod = 2"
+  ],
+  "objects": {
+    "Mod": { "type": "number", "defined": true, "value": 2.0 }
+  }
+}

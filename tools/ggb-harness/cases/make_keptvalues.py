@@ -156,6 +156,12 @@ cases.case(
 )
 cases.cases[-1]["track_point_list_growth"] = True
 cases.case(
+    "pointgrowth",
+    ["m = 1", "l = If(m == 1, {{1, 2}}, {{m, 2}, {3, 4}})", "P = Point(l)"],
+    [setn("m", 2), {"action": "delete", "label": "P"}, setn("m", 3)],
+)
+cases.cases[-1]["track_point_list_growth"] = True
+cases.case(
     "selfintersect",
     self_intersection[:-1] + ["Q = Intersect(k, k, 2)", "P = Intersect(k, k, 1)"],
     [mv("C", -5, 2)],

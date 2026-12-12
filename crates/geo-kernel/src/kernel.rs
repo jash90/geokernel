@@ -33,6 +33,7 @@
 pub mod angle;
 pub mod animation;
 pub mod appearance;
+mod arbitrary;
 #[path = "algo/axis.rs"]
 mod axis;
 #[path = "control.rs"]
@@ -40,10 +41,14 @@ pub mod control;
 pub mod image;
 #[path = "algo/locus.rs"]
 pub mod locus;
+mod parsed_inputs;
 mod protocol;
+mod random;
+mod rigid;
 mod slider;
 pub mod text;
 pub mod tools;
+mod turn;
 pub mod turtle;
 #[path = "algo/views.rs"]
 pub(crate) mod views;
@@ -67,7 +72,7 @@ use crate::algo::intersect::{
 use crate::algo::lines::{CommonTangentDef, LineDef};
 use crate::algo::measure::MeasureDef;
 use crate::algo::optimize::OptimizeDef;
-use crate::algo::path::{PathDef, PathState};
+use crate::algo::path::{ListPaths, PathDef, PathState};
 use crate::algo::point::PointDef;
 use crate::algo::polygon::PolygonDef;
 use crate::algo::predicate::PredicateDef;
@@ -393,8 +398,6 @@ impl Value {
             | Self::NormalizedPointAtInfinity { .. }
             | Self::UndefinedLine { .. } => Self::Undefined,
             Self::Ray { x, y, .. } if !x.is_finite() || !y.is_finite() => Self::Undefined,
-            Self::Arc { length } if !length.is_finite() => Self::Undefined,
-            Self::Sector { area } if !area.is_finite() => Self::Undefined,
             _ => self,
         }
     }
@@ -519,7 +522,11 @@ pub(crate) fn point_at_infinity(x: f64, y: f64, z: f64) -> bool {
 /// The value of a record-backed calculus object once its record is stored:
 /// a function whose tree the bound on the records left empty is undefined.
 fn capped(d: &CalculusDef, record: &CalcRecord, value: Value) -> Value {
-    match (value, d.keeps_tree(), record.tree.is_none()) {
+    match (
+        value,
+        d.keeps_tree(),
+        record.tree.is_none() && record.samples.is_empty(),
+    ) {
         (Value::Function, true, true) => Value::Undefined,
         (value, ..) => value,
     }
@@ -684,6 +691,13 @@ pub enum Def {
     /// objects it reads are `u32` indices, so the five inputs of a sum
     /// still fit the fixed size of a definition.
     Calculus(CalculusDef),
+    /// A result copied from a custom tool's private construction.
+    ToolOutput {
+        kind: Kind,
+        inputs: IdList,
+        invocation: u32,
+        output: u32,
+    },
 }
 
 /// A line or conic defined by an equation in `x` and `y`: which of the two
@@ -774,6 +788,7 @@ impl Def {
             Def::Number(_) | Def::Distance(..) => Kind::Number,
             Def::Boolean(_) => Kind::Boolean,
             Def::Conditional { kind, .. } => *kind,
+            Def::ToolOutput { kind, .. } => *kind,
             Def::Button => Kind::Button,
             Def::InputBox(_) => Kind::InputBox,
             Def::Image(_) => Kind::Image,
@@ -823,6 +838,7 @@ impl Def {
         match self {
             Def::Image(list) => Some(*list),
             Def::Conditional { args, .. } => Some(*args),
+            Def::ToolOutput { inputs, .. } => Some(*inputs),
             Def::Chart(d) => Some(d.args),
             Def::Walk(d) => Some(d.args),
             Def::Polygon(d) => d.list(),
@@ -837,6 +853,17 @@ impl Def {
         match self {
             Def::Image(_) => Def::Image(list),
             Def::Conditional { kind, .. } => Def::Conditional { args: list, kind },
+            Def::ToolOutput {
+                kind,
+                invocation,
+                output,
+                ..
+            } => Def::ToolOutput {
+                kind,
+                inputs: list,
+                invocation,
+                output,
+            },
             Def::Chart(mut d) => {
                 d.args = list;
                 Def::Chart(d)
@@ -864,6 +891,19 @@ impl Def {
         ) || matches!(*self, Def::AngleObject(d) if d.is_free())
     }
 
+    /// The value of a free number or a free angle, with an angle style or
+    /// without: what can be a slider (`GeoAngle` is a `GeoNumeric`).
+    pub fn free_scalar(&self) -> Option<f64> {
+        match *self {
+            Def::Number(v) | Def::Angle(v) => Some(v),
+            Def::AngleObject(AngleDef {
+                source: AngleSource::Free(v),
+                ..
+            }) => Some(v),
+            _ => None,
+        }
+    }
+
     /// The object whose image this definition is, when a geometric
     /// transform keeps the type of a segment, ray, arc or sector
     /// (`LimitedPath.createTransformedObject`).
@@ -872,6 +912,7 @@ impl Def {
             Def::Transform(d) => Some(algo::transform::source_of(d)),
             Def::Arc(
                 ArcDef::Transform { src, .. }
+                | ArcDef::ApplyMatrix { src, .. }
                 | ArcDef::TranslatePart { src, .. }
                 | ArcDef::InvertPart { src, .. }
                 | ArcDef::InvertSegment { src, .. },
@@ -893,6 +934,7 @@ impl Def {
             | Def::Boolean(_)
             | Def::Button
             | Def::Conditional { .. }
+            | Def::ToolOutput { .. }
             | Def::InputBox(None)
             | Def::Image(_)
             | Def::Chart(_)
@@ -1007,9 +1049,18 @@ pub struct Checkpoint {
     image_assets: usize,
     step: usize,
     tool_lines: usize,
+    hidden_requests: usize,
     /// How many rollbacks the construction had made when it was taken.
     generation: u64,
     protocol: Option<ProtocolCheckpoint>,
+}
+
+#[derive(Clone, Debug)]
+struct RigidReplacement {
+    polygon: Id,
+    point: Id,
+    definition: Def,
+    path: Option<PathState>,
 }
 
 /// Appending a construction element can update earlier protocol dependents.
@@ -1183,8 +1234,14 @@ pub struct Construction {
     defs: Vec<Def>,
     values: Vec<Value>,
     labels: Vec<String>,
+    regular_vertices: BTreeMap<(Id, u32), Id>,
     /// For each object, the objects that read it directly.
     children: Vec<Children>,
+    /// Dependencies discovered by parsing a command's current text.
+    parsed_inputs: BTreeMap<Id, Vec<Id>>,
+    pending_parsed_inputs: BTreeSet<Id>,
+    cell_lookups: BTreeMap<Id, Vec<crate::spreadsheet::Address>>,
+    cell_lookup_readers: BTreeMap<crate::spreadsheet::Address, BTreeSet<Id>>,
     /// Empty while creation order is also evaluation order.
     evaluation_order: EvaluationOrder,
     // The prover reads labels in the reference's XML construction order.
@@ -1199,25 +1256,33 @@ pub struct Construction {
     /// The custom tools of the document.
     tools: tools::Tools,
     /// The names of the run of a tool under way.
-    tool_scope: Option<Box<tools::ToolScope>>,
+    tool_scope: Option<Arc<tools::ToolScope>>,
     /// Lines the runs of tools executed.
     tool_lines: usize,
     /// The outputs of the run of a tool that made an object.
     tool_runs: BTreeMap<Id, Arc<[Id]>>,
+    tool_instances: tools::Instances,
     /// What shows and colours the outputs of tools.
     tool_looks: BTreeMap<Id, tools::RunLook>,
-    /// The last runs of tools of 3.2 or older, by their uids.
-    tool_last_runs: BTreeMap<u32, tools::LastRun>,
     spreadsheet_slots: BTreeMap<crate::spreadsheet::Address, Id>,
     blank_cells: BTreeSet<Id>,
+    /// Cells typed while they were empty cells: the grid keeps them empty
+    /// (`GeoElement.isEmptySpreadsheetCell`), but they are saved and read.
+    hidden_cells: BTreeSet<Id>,
+    /// Empty cells that show `?` since the construction was built again.
+    shown_blank_cells: BTreeSet<Id>,
     cell_inputs: HashMap<Id, String>,
     replacement_target: Option<Id>,
+    input_box_replacement: Option<Id>,
     optimizers: Vec<Id>,
     /// The optimizer updating the rest of the construction after its search.
     optimizer_final_update: Option<(Id, u64)>,
     images: image::Images,
     charts: std::collections::BTreeMap<Id, algo::charts::ChartData>,
     walks: std::collections::BTreeMap<Id, algo::walk::WalkData>,
+    /// The conic records the variables of an iteration hold during its
+    /// walk, which readers take in place of the element they copy.
+    walk_conics: Vec<(Id, ConicData)>,
     proofs: std::collections::BTreeMap<Id, algo::prover::ProofData>,
     proof_intersections: algo::prover::IntersectionTranslations,
     /// The line coefficients a conditional segment took from a selected
@@ -1231,6 +1296,10 @@ pub struct Construction {
     /// Whether the animation timer runs (`AnimationManager.isRunning`); a
     /// playing slider moves only while it does.
     animation_running: bool,
+    /// The objects without a label a script command set playing
+    /// (`StartAnimation(Point(c))`), see
+    /// [`Construction::start_unlabelled_animation`].
+    unlabelled_animations: animation::Unlabelled,
     /// The counter of animation starts (see
     /// [`Construction::set_animation_playing`]): the animation started last
     /// steps first.
@@ -1240,8 +1309,17 @@ pub struct Construction {
     saving: bool,
     /// The sliders that jump to random values (`GeoNumeric.setRandom`).
     random_sliders: std::collections::BTreeSet<Id>,
+    /// The arbitrary constants of CAS answers (see `arbitrary`).
+    arbitrary_constants: std::collections::BTreeSet<Id>,
+    /// Saved arbitrary constants no command has taken yet.
+    unclaimed_constants: Vec<arbitrary::Unclaimed>,
     /// The numbers random sliders jump to.
     random: animation::JavaRandom,
+    /// A full recomputation of the construction's random algorithms.
+    full_random_update: bool,
+    /// The point a `RandomPointIn` takes at its next computation in place of
+    /// a new one (`SetRandomValue`, see `kernel::random`).
+    random_points: std::sync::Mutex<std::collections::BTreeMap<Id, (f64, f64)>>,
     /// Where the animation of a point made by `Point(path)` goes on from:
     /// GeoGebra's `GeoPoint.animationValue`, the normalized path parameter
     /// (0 to 1) of its last `setCoords`.
@@ -1251,10 +1329,14 @@ pub struct Construction {
     hidden_requests: Vec<Id>,
     /// The frozen points of the pen strokes.
     pub(crate) strokes: std::collections::BTreeMap<Id, algo::stroke::StrokeData>,
+    pub(crate) attached_stroke_points: usize,
     /// The paths of the turtles.
     turtles: turtle::Turtles,
     slider_styles: std::collections::BTreeMap<Id, control::SliderStyle>,
     input_box_styles: std::collections::BTreeMap<Id, control::InputBoxStyle>,
+    /// Input boxes linked once the construction was read
+    /// (`processLinkedGeoList`), to the objects they edit.
+    late_input_links: BTreeMap<Id, Id>,
     checkbox_styles: std::collections::BTreeMap<Id, control::CheckboxStyle>,
     slider_labels: BTreeMap<Id, control::SliderLabel>,
     number_rounding: control::NumberRounding,
@@ -1264,6 +1346,11 @@ pub struct Construction {
     /// The segments, rays, arcs and sectors that allow intersections
     /// outside themselves (`LimitedPath.allowOutlyingIntersections`).
     outlying_intersections: std::collections::BTreeSet<Id>,
+    /// Whether the construction was read from a file, whose objects may have
+    /// the label `z` (`Construction.isFileLoading`).
+    file_labels: bool,
+    /// A replay receives the actual output labels from the journal or XML.
+    explicit_labels: bool,
     drawing_styles: std::collections::BTreeMap<Id, DrawingStyle>,
     drawing_layers: u16,
     text_presentations: HashMap<Id, text::TextOverrides>,
@@ -1274,6 +1361,9 @@ pub struct Construction {
     /// style the properties dialog set. A dependent point takes its style
     /// from what its expression evaluates to, so it has no entry.
     coordinate_styles: HashMap<Id, crate::algo::point::CoordMode>,
+    /// The objects in symbolic mode, with what `initSymbolicMode` cached
+    /// of a number's definition (see [`crate::expr::symbolic`]).
+    pub(crate) symbolic: HashMap<Id, Option<crate::expr::symbolic::Cached>>,
     /// Original expressions whose structure is lost when bound to a value,
     /// and the calls of [`Construction::command_source`], which start with
     /// [`COMMAND_SOURCE`].
@@ -1313,11 +1403,13 @@ pub struct Construction {
     closest_circle_parameters: BTreeMap<usize, f64>,
     /// Where the drawable of each text was drawn last (see `place_text`).
     text_boxes: BTreeMap<usize, text::TextBox>,
+    text_layout_font: Option<f32>,
     line_conic_outputs: Vec<LineConicOutput>,
     tangent_outputs: Vec<TangentOutput>,
     /// Most recently added output for each pair owns its solver state.
     line_conic_pairs: BTreeMap<(Id, Id), usize>,
     continuous_conic_intersections: bool,
+    project_constrained_points: bool,
     // Edges that must send an update even when their source value stays
     // equal, along the input graph of a circle intersected with itself.
     self_circle_updates: BTreeMap<Id, BTreeSet<Id>>,
@@ -1338,7 +1430,8 @@ pub struct Construction {
     /// returns before writing (see [`algo::circle::keeps_record`]), by
     /// owner. Used by the point optimizer and readers of the conic record.
     circle_records: Vec<(usize, CircleRecord)>,
-    rigid_replacements: Vec<(Id, Id, Def)>,
+    rigid_replacements: Vec<RigidReplacement>,
+    rigid_removals: Vec<rigid::Removal>,
     /// Helper intersection states for common tangents starting on an arc.
     limited_common_tangents: Vec<(usize, CommonTangentState)>,
     /// The records of the arcs and sectors, with the index of each object,
@@ -1364,6 +1457,9 @@ pub struct Construction {
     /// `AxisStepX`, `AxisStepY`); the app keeps it current, a headless
     /// construction uses the reference window.
     view_state: Option<[f64; 6]>,
+    pub(crate) grid_spacing: algo::measure::GridSpacing,
+    /// Dimensions of the application window in logical pixels for Corner(6).
+    window_size: [u32; 2],
     /// The windows of a document with a second graphics view.
     second_view: views::SecondView,
     /// Definitions that read the graphics window, in creation order.
@@ -1384,12 +1480,16 @@ pub struct Construction {
     /// drops the locus knows which starts it has to place itself; a start a
     /// rebuild installed carries no locus.
     pub(crate) frozen_line_starts: HashMap<Id, (f64, f64, usize, Option<Id>)>,
+    pub(crate) list_paths: ListPaths,
     /// The intervals of the free numbers made by `Slider`, with the index of
     /// each number, in creation order.
     sliders: Vec<(usize, f64, f64)>,
     saved_slider_bounds: HashMap<Id, [Option<slider::Bound>; 2]>,
     slider_default_slots: BTreeMap<Id, usize>,
     slider_updates: Vec<Id>,
+    /// How deep the nested cascades of sliders clamped by an endpoint that
+    /// reads them run (`GeoNumeric.resolveMinMax` calling `updateCascade`).
+    passive_slider_depth: u8,
     slider_animation_options: HashMap<Id, [Option<String>; 2]>,
     controls: Vec<(Id, control::Control)>,
     pub(crate) object_scripts: HashMap<String, Vec<control::ControlScript>>,
@@ -1619,7 +1719,7 @@ pub struct DrawingStyle {
     pub show_label: bool,
     /// An edit should override the label flag of the original file.
     pub label_edited: bool,
-    pub line_thickness: u8,
+    pub line_thickness: i32,
     pub color: Option<[u8; 3]>,
     /// A saved sector with no opacity or fill pattern has no interior hit.
     pub sector_outline_only: bool,
@@ -1627,7 +1727,7 @@ pub struct DrawingStyle {
 
 impl DrawingStyle {
     /// Standard stroke thickness for objects drawn in the graphics view.
-    pub const GRAPHICS_THICKNESS: u8 = 5;
+    pub const GRAPHICS_THICKNESS: i32 = 5;
 }
 
 impl Default for DrawingStyle {
@@ -1653,7 +1753,13 @@ fn redefinable(def: Def) -> bool {
             | Def::Turtle
             | Def::Vector(VectorDef::Free { .. })
             | Def::Expr(_)
+            | Def::ToolOutput { .. }
             | Def::Measure(MeasureDef::Slope(_))
+            | Def::Analysis(AnalysisDef::Curvature {
+                output: crate::algo::analysis::CurvatureKind::Scalar
+                    | crate::algo::analysis::CurvatureKind::Vector,
+                ..
+            })
             | Def::Path(
                 PathDef::On { .. } | PathDef::OnParam { .. } | PathDef::FixedEndpoint { .. }
             )
@@ -1707,6 +1813,9 @@ impl Construction {
     }
 
     pub(crate) fn spreadsheet_slot(&self, address: crate::spreadsheet::Address) -> Option<Id> {
+        if self.tool_scope.is_some() {
+            return self.id(&address.label());
+        }
         self.spreadsheet_slots
             .get(&address)
             .copied()
@@ -1737,6 +1846,51 @@ impl Construction {
         Ok(())
     }
 
+    pub fn is_hidden_cell(&self, id: Id) -> bool {
+        self.hidden_cells.contains(&id)
+    }
+
+    pub fn set_hidden_cell(&mut self, id: Id, hidden: bool) {
+        if hidden {
+            self.hidden_cells.insert(id);
+        } else {
+            self.hidden_cells.remove(&id);
+        }
+    }
+
+    /// An empty cell that an expression names: the reference made it with
+    /// `createSpreadsheetGeoElement`. A cell kept only for a range or a
+    /// `Cell` lookup does not exist there.
+    pub fn is_named_blank_cell(&self, id: Id) -> bool {
+        let label = self.label(id);
+        self.is_blank_cell(id)
+            && self.children(id).any(|child| {
+                self.construction_source(child)
+                    .is_some_and(|source| crate::spreadsheet::names_cell(source, label))
+            })
+    }
+
+    /// The empty-cell flags go when the reference builds the construction
+    /// again (undo, redo, reopening, `Construction.replace`): the flag is
+    /// not saved, and the cells show their values.
+    pub fn forget_blank_cells(&mut self) {
+        self.hidden_cells.clear();
+        let named: Vec<Id> = self
+            .blank_cells
+            .iter()
+            .copied()
+            .filter(|&id| self.is_named_blank_cell(id))
+            .collect();
+        self.shown_blank_cells.extend(named);
+    }
+
+    /// Whether the grid shows the cell: an empty cell does not until the
+    /// construction is built again, nor does a cell typed while empty.
+    pub fn is_shown_cell(&self, id: Id) -> bool {
+        !self.hidden_cells.contains(&id)
+            && (!self.blank_cells.contains(&id) || self.shown_blank_cells.contains(&id))
+    }
+
     pub(crate) fn write_spreadsheet_cell(
         &mut self,
         label: &str,
@@ -1747,10 +1901,11 @@ impl Construction {
             return define(self);
         };
         let was_blank = self.blank_cells.remove(&id);
+        let was_shown = self.shown_blank_cells.remove(&id);
         if blank {
             self.blank_cells.insert(id);
         }
-        let result = self.redefine(id, define);
+        let result = self.redefine(id, false, define);
         if result.is_ok() {
             self.cell_inputs.remove(&id);
         } else {
@@ -1758,6 +1913,9 @@ impl Construction {
                 self.blank_cells.insert(id);
             } else {
                 self.blank_cells.remove(&id);
+            }
+            if was_shown {
+                self.shown_blank_cells.insert(id);
             }
         }
         result
@@ -1772,8 +1930,10 @@ impl Construction {
         Ok(())
     }
 
-    fn is_flexible_cell_dependency(&self, child: Id, parent: Id) -> bool {
-        matches!(self.def(child), Def::Expr(def) if expr::flexible_cell_dependency(self, def, parent))
+    pub(crate) fn is_flexible_cell_dependency(&self, child: Id, parent: Id) -> bool {
+        matches!(self.def(child), Def::Expr(def) if expr::flexible_cell_dependency(
+            self, def, parent, self.is_late_cell_input(child, parent)
+        ))
     }
 
     pub(crate) fn check_spreadsheet_replacement(&self, old: Id, new: Id) -> Result<(), String> {
@@ -1793,7 +1953,8 @@ impl Construction {
         Ok(())
     }
 
-    pub(crate) fn resolve_label(&self, label: &str) -> Option<Id> {
+    /// Resolves an exact label first, then its alternate subscript spelling.
+    pub fn resolve_label(&self, label: &str) -> Option<Id> {
         self.id(label).or_else(|| {
             let (base, subscript) = label.rsplit_once('_')?;
             let alternate = if let Some(index) = subscript
@@ -1814,10 +1975,22 @@ impl Construction {
         })
     }
 
-    pub fn label(&self, id: Id) -> &str {
-        if let Some(label) = self.outer_label(id) {
-            return label;
+    pub(crate) fn definition_owner(&self, label: &str) -> Option<Id> {
+        if self.explicit_labels {
+            self.id(label)
+        } else {
+            self.resolve_label(label)
         }
+    }
+
+    pub fn with_explicit_labels<T>(&mut self, define: impl FnOnce(&mut Self) -> T) -> T {
+        let previous = std::mem::replace(&mut self.explicit_labels, true);
+        let result = define(self);
+        self.explicit_labels = previous;
+        result
+    }
+
+    pub fn label(&self, id: Id) -> &str {
         self.labels
             .get(id.0)
             .map_or_else(|| axis::get(id).expect("object id").label, String::as_str)
@@ -1856,6 +2029,7 @@ impl Construction {
     pub fn kind(&self, id: Id) -> Kind {
         match self.def(id) {
             Def::ImplicitCurve(index) => self.implicit_curves[index as usize].1.kind,
+            Def::Expr(def) if def.kind() == Kind::Conic => expr::indexed_conic_kind(self, def),
             def => def.kind(),
         }
     }
@@ -1865,7 +2039,10 @@ impl Construction {
     /// renumbered everything after it) is not one, and the accessors above
     /// panic on it.
     pub fn exists(&self, id: Id) -> bool {
-        id.0 < self.defs.len() || axis::get(id).is_some()
+        self.labels
+            .get(id.0)
+            .is_some_and(|label| !rigid::removed_label(label))
+            || axis::get(id).is_some()
     }
 
     pub fn value(&self, id: Id) -> Value {
@@ -1949,7 +2126,8 @@ impl Construction {
         self.value_slot(id)
     }
 
-    pub(crate) fn point_at_infinity(&self, id: Id) -> Option<(f64, f64, f64)> {
+    /// The stored homogeneous coordinates of a projective point at infinity.
+    pub fn point_at_infinity(&self, id: Id) -> Option<(f64, f64, f64)> {
         let &(x, y, z) = self.homogeneous_points.get(&id.0)?;
         (point_at_infinity(x, y, z) || self.normalized_directions.contains(&id.0))
             .then_some((x, y, z))
@@ -2100,6 +2278,9 @@ impl Construction {
 
     /// The interval of an angle, including an unbounded numeric angle.
     pub fn angle_style(&self, id: Id) -> Option<AngleStyle> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.angle_style(output);
+        }
         match *self.defs.get(id.0)? {
             Def::AngleObject(d) if d.kind() == Kind::Angle => Some(d.style),
             Def::Angle(_) => Some(AngleStyle::Unbounded),
@@ -2139,8 +2320,17 @@ impl Construction {
 
     /// The drawable sector of an angle with a finite vertex and nonzero sweep.
     pub fn angle_geometry(&self, id: Id) -> Option<AngleGeometry> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.angle_geometry(output);
+        }
         let source = self.angle_source(id)?;
         source.drawing(self, self.number(id)?, self.angle_style(id)?)
+    }
+
+    pub(crate) fn list_angle_geometry(&self, id: Id) -> Option<AngleGeometry> {
+        let source = self.angle_source(id)?;
+        let style = AngleStyle::Anticlockwise;
+        source.drawing(self, style.value(source.raw(self)?), style)
     }
 
     /// Change an angle's interval and update objects that
@@ -2171,6 +2361,17 @@ impl Construction {
     /// Whether intersections with this segment, ray, arc or sector may lie
     /// outside it (`LimitedPath.allowOutlyingIntersections`). Off for every
     /// other kind.
+    /// Lets the objects of a file keep the label `z`, which an input line
+    /// cannot give (the reference reads files with `isFileLoading`).
+    pub fn set_file_labels(&mut self, on: bool) {
+        self.file_labels = on;
+    }
+
+    /// Whether [`Self::set_file_labels`] is on.
+    pub fn file_labels(&self) -> bool {
+        self.file_labels
+    }
+
     pub fn allow_outlying_intersections(&self, id: Id) -> bool {
         self.outlying_intersections.contains(&id) && self.kind(id).is_limited_path()
     }
@@ -2252,6 +2453,11 @@ impl Construction {
         expr::argument_number(self, source)
     }
 
+    /// Whether a numeric argument is an anonymous independent value.
+    pub fn constant_numeric_argument(&self, source: &str) -> bool {
+        expr::independent_number(self, source).is_some()
+    }
+
     /// Whether the kernel evaluates `source` as numeric arithmetic over the
     /// objects of the construction, and its current value: `None` when the
     /// text is no such expression or holds anything the kernel parses
@@ -2281,10 +2487,16 @@ impl Construction {
                     parents.extend(self.slider_bound_parents(id));
                 }
                 parents.extend(self.saved_text_anchor(id));
+                parents.extend(self.parsed_inputs.get(&id).into_iter().flatten().copied());
                 parents
             }
             None => Vec::new(),
         }
+    }
+
+    /// Whether this definition reads a graphics view directly.
+    pub fn reads_view(&self, id: Id) -> bool {
+        self.view_readers.binary_search(&id.0).is_ok()
     }
 
     /// The result of a `Prove` or `ProveDetails` object.
@@ -2294,6 +2506,103 @@ impl Construction {
 
     pub fn chart(&self, id: Id) -> Option<&algo::charts::ChartData> {
         self.charts.get(&id)
+    }
+
+    /// Density plots are updated by the drawable of each view that shows them.
+    pub fn density_plot_ids(&self) -> impl Iterator<Item = Id> + '_ {
+        self.view_readers.iter().copied().filter_map(|index| {
+            matches!(self.defs[index], Def::Chart(chart) if chart.reads_view(self))
+                .then_some(Id(index))
+        })
+    }
+
+    pub fn set_density_plot_views(&mut self, id: Id, shown: [bool; 2]) {
+        let Some(Def::Chart(def)) = self.defs.get(id.0).copied() else {
+            return;
+        };
+        if !def.reads_view(self) {
+            return;
+        }
+        let data = self.charts.get_mut(&id).expect("chart record");
+        if data.dot_views != Some(shown) {
+            data.dot_views = Some(shown);
+            if shown != [false; 2] {
+                self.position_density_plot(id, shown[1]);
+            }
+        }
+    }
+
+    /// Adding a view creates its drawable before the visibility command
+    /// cascades. The other views redraw when its batch update completes.
+    pub fn change_density_plot_visibility(&mut self, id: Id, added_view: Option<bool>) {
+        let Some(shown) = self.chart(id).and_then(|chart| chart.dot_views) else {
+            return;
+        };
+        if let Some(second) = added_view.filter(|&second| shown[usize::from(second)]) {
+            self.position_density_plot(id, second);
+        }
+        self.propagate(id);
+        if shown != [false; 2] {
+            self.position_density_plot(id, shown[1]);
+        }
+    }
+
+    /// A drawable changes the list points without cascading to objects
+    /// that already copied them.
+    pub(crate) fn redraw_density_plots(&mut self, second: bool) -> bool {
+        let mut changed = false;
+        for offset in 0..self.view_readers.len() {
+            let id = Id(self.view_readers[offset]);
+            if self
+                .chart(id)
+                .and_then(|chart| chart.dot_views)
+                .is_some_and(|views| views[usize::from(second)])
+            {
+                changed |= self.position_density_plot(id, second);
+            }
+        }
+        changed
+    }
+
+    /// Moves the dots of one view's drawable. The reference writes the shared
+    /// coordinates of the list points there without notifying their readers;
+    /// only an explicit construction update (as in
+    /// `change_density_plot_visibility`) cascades.
+    fn position_density_plot(&mut self, id: Id, second: bool) -> bool {
+        let view = if second {
+            self.second_view().unwrap_or_else(|| self.view())
+        } else {
+            self.view()
+        };
+        let Some(data) = self.charts.get_mut(&id) else {
+            return false;
+        };
+        let changed = data.position_dots(view);
+        if changed {
+            data.bump_revision();
+        }
+        changed
+    }
+
+    pub fn stacked_dot_plots(&self) -> impl Iterator<Item = Id> + '_ {
+        self.charts
+            .iter()
+            .filter_map(|(&id, chart)| chart.dot_stack.is_some().then_some(id))
+    }
+
+    fn update_chart(&mut self, id: Id, def: algo::charts::ChartDef) -> bool {
+        let data = def.compute(self, Some(id));
+        self.set_chart_data(id, data)
+    }
+
+    fn set_chart_data(&mut self, id: Id, mut data: algo::charts::ChartData) -> bool {
+        if self.chart(id).is_some_and(|old| old.same(&data)) {
+            return false;
+        }
+        data.bump_revision();
+        self.values[id.0] = data.value;
+        self.charts.insert(id, data);
+        true
     }
 
     pub(crate) fn walk(&self, id: Id) -> Option<&algo::walk::WalkData> {
@@ -2316,6 +2625,15 @@ impl Construction {
     /// Puts a saved walk record back.
     pub(crate) fn set_walk(&mut self, id: Id, data: algo::walk::WalkData) {
         self.walks.insert(id, data);
+    }
+
+    /// Sets or clears the conic record of a walk variable (see
+    /// [`Self::set_walk_variable`]).
+    pub(crate) fn set_walk_conic(&mut self, var: Id, record: Option<ConicData>) {
+        self.walk_conics.retain(|&(id, _)| id != var);
+        if let Some(record) = record {
+            self.walk_conics.push((var, record));
+        }
     }
 
     /// Puts `value` in the hidden variable `var` of a walk, without updating
@@ -2353,12 +2671,11 @@ impl Construction {
                     Kind::Point if self.turtle(id).is_some() => {
                         style.line_thickness = DrawingStyle::GRAPHICS_THICKNESS;
                     }
-                    Kind::Point
-                    | Kind::Number
-                    | Kind::Boolean
-                    | Kind::Button
-                    | Kind::InputBox
-                    | Kind::Image => {}
+                    Kind::Number | Kind::Angle if self.has_slider_bounds(id) => {
+                        style.line_thickness = 10;
+                    }
+                    Kind::Number => style.line_thickness = 4,
+                    Kind::Point | Kind::Boolean | Kind::Button | Kind::InputBox | Kind::Image => {}
                     Kind::Function if matches!(self.def(id), Def::Chart(_)) => {}
                     Kind::Polygon | Kind::Locus => {
                         style.show_label = false;
@@ -2373,8 +2690,12 @@ impl Construction {
 
     pub fn set_drawing_style(&mut self, id: Id, mut style: DrawingStyle) {
         style.layer = style.layer.min(9);
+        let color_changed = style.color != self.drawing_style(id).color;
         self.drawing_layers |= 1 << style.layer;
         self.drawing_styles.insert(id, style);
+        if color_changed {
+            self.refresh_tables_for_style(id);
+        }
     }
 
     pub fn drawing_layers(&self) -> impl Iterator<Item = u8> {
@@ -2407,6 +2728,17 @@ impl Construction {
         match self.def(id) {
             Def::Segment(start, end) => Some((start, end)),
             _ => None,
+        }
+    }
+
+    /// The point objects a segment runs between: its two points, or the
+    /// vertices of a side of a regular polygon when both are objects.
+    pub fn side_endpoints(&self, id: Id) -> Option<(Id, Id)> {
+        match self.def(id) {
+            Def::Polygon(algo::polygon::PolygonDef::RegularSide { poly, k, .. }) => {
+                algo::polygon::regular_side_points(self, poly, k)
+            }
+            _ => self.segment_endpoints(id),
         }
     }
 
@@ -2465,7 +2797,13 @@ impl Construction {
     ) -> Result<bool, String> {
         match self.def(child) {
             Def::Expr(def) if crate::spreadsheet::Address::parse(self.label(parent)).is_some() => {
-                expr::spreadsheet_watch_only(self, def, parent, remaining)
+                expr::spreadsheet_watch_only(
+                    self,
+                    def,
+                    parent,
+                    remaining,
+                    self.is_late_cell_input(child, parent),
+                )
             }
             _ => Ok(false),
         }
@@ -2476,6 +2814,11 @@ impl Construction {
     pub(crate) fn evaluate(&self, def: Def) -> Result<Value, Error> {
         self.check(&def)?;
         let def = algo::intersect::prepare(self, def);
+        if let Some(tangent) = TangentDef::of(def) {
+            let mut state = TangentState::default();
+            state.refresh(self, tangent, self.continuous_conic_intersections);
+            return Ok(state.value(tangent).unwrap_or(Value::Undefined));
+        }
         let hint = algo::intersect::hint(self, &def);
         Ok(self.compute_with(def, |_| hint).cartesian())
     }
@@ -2487,6 +2830,34 @@ impl Construction {
         let value = data.value;
         self.proofs.insert(id, data);
         value
+    }
+
+    /// The construction built again from its file (`clearConstruction`
+    /// and `processXML` of an undo step): every proof is decided again in
+    /// the state the objects are in, with fresh helpers, and what reads a
+    /// proof follows.
+    pub fn decide_proofs_again(&mut self) {
+        let proofs: Vec<usize> = (0..self.defs.len())
+            .filter(|&i| matches!(self.defs[i], Def::Prove(_)))
+            .collect();
+        if proofs.is_empty() {
+            return;
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for i in proofs {
+            dirty.insert(self.evaluation_rank(Id(i)));
+        }
+        self.proof_intersections = Default::default();
+        self.propagate_dirty_with(
+            dirty.clone(),
+            0,
+            Propagation::Redefinition {
+                refresh: DefinitionRefresh::Selected(dirty),
+                rebuild_records: false,
+                refresh_proofs: true,
+            },
+        );
     }
 
     pub(crate) fn rewrite_proof_statement(&mut self, statement: Id) -> bool {
@@ -2519,6 +2890,7 @@ impl Construction {
             image_assets: self.images.asset_count(),
             step: self.step,
             tool_lines: self.tool_lines,
+            hidden_requests: self.hidden_requests.len(),
             generation: self.generation,
             protocol: self.protocol_checkpoint(),
         }
@@ -2645,34 +3017,53 @@ impl Construction {
         debug_assert_eq!(at.generation, self.generation, "a checkpoint of this call");
         self.tool_lines = at.tool_lines;
         self.tool_runs.split_off(&Id(at.len));
-        self.tool_looks.split_off(&Id(at.len));
-        self.discard_tool_runs_since(at.len);
+        self.discard_tool_instances_since(at.len);
+        self.discard_tool_looks_since(at.len);
         self.controls
             .truncate(self.controls.partition_point(|(id, _)| id.0 < at.len));
         self.images.discard_since(at.len, at.image_assets);
         self.charts.split_off(&Id(at.len));
+        self.discard_dot_plot_views_since(at.len);
         self.walks.split_off(&Id(at.len));
         self.optimizers
             .truncate(self.optimizers.partition_point(|id| id.0 < at.len));
         self.proofs.split_off(&Id(at.len));
         self.proof_intersections.truncate(at.proof_intersections);
         self.segment_carriers.split_off(&Id(at.len));
-        self.strokes.split_off(&Id(at.len));
+        for (id, stroke) in self.strokes.split_off(&Id(at.len)) {
+            if matches!(
+                self.defs[id.0],
+                Def::Vector(VectorDef::ApplyMatrix {
+                    kind: Kind::PenStroke,
+                    ..
+                })
+            ) {
+                self.attached_stroke_points -= stroke.points.len();
+            }
+        }
         self.turtles.truncate(Id(at.len));
         self.animations.split_off(&Id(at.len));
         for animation in self.animations.values_mut() {
             animation.drop_speed_object_from(at.len);
         }
-        if !self.animations.values().any(|a| a.playing) {
+        if !self.has_animations() {
             self.animation_running = false;
         }
         self.random_sliders.split_off(&Id(at.len));
+        self.random_points
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .split_off(&Id(at.len));
+        self.discard_arbitrary_constants_since(at.len);
         self.path_animation_values.split_off(&Id(at.len));
+        self.hidden_requests.truncate(at.hidden_requests);
         self.hidden_requests.retain(|id| id.0 < at.len);
         self.slider_styles.split_off(&Id(at.len));
         self.slider_default_slots.split_off(&Id(at.len));
         self.slider_labels.split_off(&Id(at.len));
         self.input_box_styles.split_off(&Id(at.len));
+        self.late_input_links
+            .retain(|field, linked| field.0 < at.len && linked.0 < at.len);
         self.checkbox_styles.split_off(&Id(at.len));
         self.free_booleans
             .truncate(self.free_booleans.partition_point(|id| id.0 < at.len));
@@ -2682,6 +3073,7 @@ impl Construction {
         self.appearance_channels.split_off(&Id(at.len));
         self.equation_forms.retain(|id, _| id.0 < at.len);
         self.coordinate_styles.retain(|id, _| id.0 < at.len);
+        self.symbolic.retain(|id, _| id.0 < at.len);
         self.construction_sources.retain(|id, source| {
             if id.0 < at.len {
                 true
@@ -2703,8 +3095,26 @@ impl Construction {
                     self.children[parent.0].remove(id);
                 }
             }
+            if let (Def::Polygon(PolygonDef::RegularVertex { k, .. }), Some(owner)) =
+                (self.def(id), self.output_owner(id))
+            {
+                self.regular_vertices.remove(&(owner, k));
+            }
         }
+        self.parsed_inputs.split_off(&Id(at.len));
+        self.pending_parsed_inputs.split_off(&Id(at.len));
+        self.discard_cell_lookups_since(at.len);
+        let mut removed_inputs = BTreeSet::new();
+        self.parsed_inputs.retain(|&child, parents| {
+            let before = parents.len();
+            parents.retain(|parent| parent.0 < at.len);
+            if before != parents.len() {
+                removed_inputs.insert(child);
+            }
+            !parents.is_empty()
+        });
         self.discard_text_presentations(at.len);
+        self.restore_rigid_removals(at.len);
         let mut first_removed = self.elements.len();
         while self.defs.len() > at.len {
             self.defs.pop();
@@ -2715,15 +3125,19 @@ impl Construction {
                 first_removed = first_removed.min(index as usize);
             }
             if let Some(label) = self.labels.pop() {
-                self.by_label.remove(&label);
+                if self.by_label.get(&label) == Some(&Id(self.defs.len())) {
+                    self.by_label.remove(&label);
+                    self.object_scripts.remove(&label);
+                }
                 if let Some(address) = crate::spreadsheet::Address::parse(&label) {
                     if self.spreadsheet_slots.get(&address) == Some(&Id(self.defs.len())) {
                         self.spreadsheet_slots.remove(&address);
                     }
                 }
                 self.blank_cells.remove(&Id(self.defs.len()));
+                self.hidden_cells.remove(&Id(self.defs.len()));
+                self.shown_blank_cells.remove(&Id(self.defs.len()));
                 self.cell_inputs.remove(&Id(self.defs.len()));
-                self.object_scripts.remove(&label);
             }
         }
         self.slider_animation_options.retain(|id, _| id.0 < at.len);
@@ -2829,6 +3243,18 @@ impl Construction {
         while self.paths.last().is_some_and(|&(owner, _)| owner >= at.len) {
             self.paths.pop();
         }
+        self.list_paths.discard_since(at.len);
+        while let Some(&(owner, driver, state)) = self.list_paths.placements.last() {
+            if owner.0 < at.len {
+                break;
+            }
+            self.list_paths.placements.pop();
+            if let Some(slot) = self.path_slot(driver.0) {
+                self.paths[slot].1 = state;
+                self.values[driver.0] =
+                    self.store_point_coordinates(driver.0, PathDef::value(&state));
+            }
+        }
         self.circle_records.truncate(
             self.circle_records
                 .partition_point(|&(owner, _)| owner < at.len),
@@ -2870,27 +3296,7 @@ impl Construction {
         {
             self.sliders.pop();
         }
-        while self
-            .rigid_replacements
-            .last()
-            .is_some_and(|&(owner, _, _)| owner.0 >= at.len)
-        {
-            let (_, id, prior) = self.rigid_replacements.pop().expect("replacement");
-            if id.0 >= at.len {
-                continue;
-            }
-            let def = self.defs[id.0];
-            for parent in def.parents().as_slice() {
-                self.children[parent.0].remove(id);
-            }
-            if let Some(slot) = self.path_slot(id.0) {
-                self.paths.remove(slot);
-            }
-            self.defs[id.0] = prior;
-            let value = self.compute(prior, id.0);
-            self.values[id.0] = self.store_point_coordinates(id.0, value);
-            self.propagate(id);
-        }
+        self.restore_rigid_points(at.len);
         // Labels became free again, so the hints may be too high.
         self.label_hints
             .get_mut()
@@ -2912,6 +3318,14 @@ impl Construction {
             let restored = self.restore_protocol_records(records, &mut dirty);
             self.queue_protocol_readers(&mut dirty);
             self.propagate_dirty_with(dirty, 0, Propagation::RestoreProtocol(&restored));
+        }
+        if !removed_inputs.is_empty() {
+            let mut dirty = std::mem::take(&mut self.dirty);
+            dirty.fit(self.len());
+            for child in removed_inputs {
+                dirty.insert(self.evaluation_rank(child));
+            }
+            self.propagate_dirty(dirty, 0);
         }
     }
 
@@ -2995,6 +3409,7 @@ impl Construction {
     pub(crate) fn redefine(
         &mut self,
         id: Id,
+        assign_equation_value: bool,
         define: impl FnOnce(&mut Self) -> Result<Option<Id>, String>,
     ) -> Result<Option<Id>, String> {
         let label = self.label(id).to_owned();
@@ -3047,11 +3462,25 @@ impl Construction {
             });
             let old_bounds = self.saved_slider_bounds.get(&id).copied();
             let def = self.defs[new.0];
+            if self.input_box_replacement == Some(id) && def.kind() != old.kind() {
+                return Err(refuse("the input box must keep the linked object's kind"));
+            }
             let same_line = matches!(old, Def::Line(..)) && old == def;
+            let typed_conic = matches!(
+                (old, def),
+                (Def::Equation(a), Def::Equation(b)) if a.conic && b.conic
+            );
+            let free_equation = assign_equation_value
+                && matches!(
+                    (old, def), (Def::Equation(a), Def::Equation(b))
+                        if a.conic == b.conic
+                            && self.read_ids(&old).is_empty()
+                            && self.read_ids(&def).is_empty()
+                );
             // an image placed anew (`ImageCornerModel`, `CenterImageModel`,
             // `AbsoluteScreenLocationModel`) stays the same image
             let image = matches!((old, def), (Def::Image(_), Def::Image(_)));
-            if !redefinable(old) && !same_line && !image {
+            if !redefinable(old) && !same_line && !typed_conic && !free_equation && !image {
                 return Err(refuse("this definition cannot be replaced in place"));
             }
             if new.0 < checkpoint.len
@@ -3063,7 +3492,7 @@ impl Construction {
             {
                 return Err(refuse("a replacement must have one visible output"));
             }
-            if !redefinable(def) && !same_line && !image {
+            if !redefinable(def) && !same_line && !typed_conic && !free_equation && !image {
                 return Err(refuse("this replacement cannot be installed in place"));
             }
             if def.kind() != old.kind()
@@ -3093,6 +3522,10 @@ impl Construction {
             // must account for new indirect reads as well as the replacement's
             // own inputs, so a rejected cycle leaves the live graph intact.
             self.defs[id.0] = def;
+            let old_parsed = self.parsed_inputs.remove(&id);
+            if let Some(inputs) = self.parsed_inputs.get(&new).cloned() {
+                self.parsed_inputs.insert(id, inputs);
+            }
             if let Some(bounds) = new_bounds {
                 self.saved_slider_bounds.insert(id, bounds);
             }
@@ -3106,6 +3539,10 @@ impl Construction {
                 })
                 .collect();
             self.defs[id.0] = old;
+            self.parsed_inputs.remove(&id);
+            if let Some(inputs) = old_parsed {
+                self.parsed_inputs.insert(id, inputs);
+            }
             match old_bounds {
                 Some(bounds) => self.saved_slider_bounds.insert(id, bounds),
                 None => self.saved_slider_bounds.remove(&id),
@@ -3159,6 +3596,7 @@ impl Construction {
         let turtle = self.turtles.remove(&new);
         let turtle_animation = self.animations.get(&new).copied();
         let image = self.images.instances.remove(&new);
+        let parsed = self.parsed_inputs.get(&new).cloned();
 
         let same_definition = expr::same_definition(self, old, def);
         let rebuilds_construction =
@@ -3188,10 +3626,8 @@ impl Construction {
         let closest_angle = self.closest_circle_parameters.remove(&new.0);
         let text_box = self.text_boxes.remove(&new.0);
         let mut source = self.remove_construction_source(new);
-        match self.take_tool_look(new) {
-            Some(look) => self.tool_looks.insert(id, look),
-            None => self.tool_looks.remove(&id),
-        };
+        self.replace_tool_look(new, id);
+        self.replace_tool_instance(new, id);
         match self.tool_runs.remove(&new) {
             Some(_) => self.tool_runs.insert(id, [id].into()),
             None => self.tool_runs.remove(&id),
@@ -3213,6 +3649,15 @@ impl Construction {
         };
         let decimal = expr::free_decimal(self, new).cloned();
         let fraction = expr::free_fraction(self, new);
+        let equation = match (old, def) {
+            (Def::Equation(old), Def::Equation(_)) => {
+                let conic = self.conic(new);
+                let (_, record) = self.equations.pop().expect("the staged equation");
+                def = Def::Equation(old);
+                Some((old.index as usize, record, conic))
+            }
+            _ => None,
+        };
         let mut kept = self.checkpoint();
         kept.len = new.0;
         kept.step = checkpoint.step;
@@ -3223,6 +3668,13 @@ impl Construction {
         }
         self.by_label.insert(label, id);
 
+        if let Some((index, record, conic)) = equation {
+            self.equations[index].1 = record;
+            if let Some(conic) = conic {
+                let slot = self.conic_slot(id.0).expect("a typed conic has a record");
+                self.conics[slot].1 = conic;
+            }
+        }
         let slot = self.paths.partition_point(|(owner, _)| *owner < id.0);
         if self
             .paths
@@ -3269,6 +3721,11 @@ impl Construction {
             };
         }
         self.defs[id.0] = def;
+        self.record_cell_lookup(id, def);
+        self.parsed_inputs.remove(&id);
+        if let Some(inputs) = parsed {
+            self.parsed_inputs.insert(id, inputs);
+        }
         self.values[id.0] = self.store_point_coordinates(id.0, value);
         self.hints[id.0] = hint;
         // The flag belongs to a limited path: a replacement of another kind
@@ -3403,6 +3860,11 @@ impl Construction {
         }
         if rebuilds {
             self.inequality_helpers.pending.clear();
+        }
+        // `Construction.replace` reads the whole file again: every proof
+        // is decided anew, in order, also the ones the edit does not reach
+        if rebuild_records {
+            self.decide_proofs_again();
         }
         if bounds.is_some() {
             self.remember_slider_slot(id);
@@ -3729,7 +4191,30 @@ impl Construction {
     /// [`Construction::add`], but the protocol counts it with its owner's
     /// construction element instead of opening one of its own.
     pub(crate) fn add_output(&mut self, label: &str, def: Def, owner: Id) -> Result<Id, Error> {
-        self.add_with_path_state(label, def, None, Some(owner))
+        let id = self.add_with_path_state(label, def, None, Some(owner))?;
+        if let Def::Polygon(PolygonDef::RegularVertex { k, .. }) = def {
+            self.regular_vertices.insert((owner, k), id);
+        }
+        Ok(id)
+    }
+
+    pub(crate) fn regular_vertex_output(&self, owner: Id, k: u32) -> Option<Id> {
+        if let Some(id) = self.regular_vertices.get(&(owner, k)) {
+            return Some(*id);
+        }
+        // A construction rebuilt from definitions registers no outputs. There
+        // the vertex objects still follow their polygon in creation order.
+        let Def::Polygon(PolygonDef::Regular { a, b, n }) = self.def(owner) else {
+            return None;
+        };
+        let id = Id(owner.0.checked_add(k.checked_sub(2)? as usize)? + 1);
+        (id.0 < self.len()
+            && matches!(
+                self.def(id),
+                Def::Polygon(PolygonDef::RegularVertex { a: va, b: vb, n: vn, k: vk })
+                    if va == a && vb == b && vn == n && vk == k
+            ))
+        .then_some(id)
     }
 
     /// `GeoElement.remove` of an output that its command no longer shows
@@ -3758,7 +4243,7 @@ impl Construction {
     pub(crate) fn relabel_new(&mut self, ids: &[Id], labels: &[&str]) -> Result<(), Error> {
         for label in labels {
             let taken = self
-                .resolve_label(label)
+                .definition_owner(label)
                 .is_some_and(|id| !ids.contains(&id));
             if taken || crate::spreadsheet::Address::parse(label).is_some() {
                 return Err(Error::DuplicateLabel((*label).to_string()));
@@ -3775,7 +4260,7 @@ impl Construction {
             self.by_label.remove(&old);
         }
         for (&id, &label) in ids.iter().zip(labels) {
-            let label = self.scoped_label(label).into_owned();
+            let label = label.to_owned();
             self.labels[id.0].clone_from(&label);
             if let Some(address) = crate::spreadsheet::Address::parse(&label) {
                 self.spreadsheet_slots.entry(address).or_insert(id);
@@ -3802,6 +4287,8 @@ impl Construction {
             self.spreadsheet_slots.remove(&address);
         }
         self.blank_cells.remove(&id);
+        self.hidden_cells.remove(&id);
+        self.shown_blank_cells.remove(&id);
         self.cell_inputs.remove(&id);
         self.object_scripts.remove(&old);
         self.by_label.insert(freed, id);
@@ -3839,13 +4326,13 @@ impl Construction {
         if old == label {
             return Ok(());
         }
-        if self.resolve_label(label).is_some() {
+        if self.definition_owner(label).is_some() {
             return Err(Error::DuplicateLabel(label.to_string()));
         }
         if !old.starts_with('\0') && !self.free_output_label(id) {
             return Err(Error::DuplicateLabel(old));
         }
-        let label = self.scoped_label(label).into_owned();
+        let label = label.to_owned();
         let hidden = std::mem::replace(&mut self.labels[id.0], label.clone());
         self.by_label.remove(&hidden);
         self.by_label.insert(label, id);
@@ -3870,8 +4357,7 @@ impl Construction {
         if label.is_empty() {
             return Err(Error::EmptyLabel);
         }
-        let label = &*self.scoped_label(label);
-        if self.resolve_label(label).is_some() {
+        if self.definition_owner(label).is_some() {
             return Err(Error::DuplicateLabel(label.to_string()));
         }
         if let Some(axis) = axis::definition(def) {
@@ -3887,6 +4373,9 @@ impl Construction {
         // compute reads the hint of the new object from `hints`
         self.hints.push(algo::intersect::hint(self, &def));
         let value = match def {
+            Def::Point(PointDef::Coordinates { list, slot }) => {
+                self.compute_point_row(list, slot, owner)
+            }
             Def::Point(PointDef::Closest { path, point }) => {
                 self.closest_point(id.0, path, point, false)
             }
@@ -3950,7 +4439,7 @@ impl Construction {
                 value
             }
             Def::Chart(d) => {
-                let mut data = d.compute(self);
+                let mut data = d.compute(self, Some(id));
                 data.bump_revision();
                 let value = data.value;
                 self.charts.insert(id, data);
@@ -3968,7 +4457,16 @@ impl Construction {
                 value
             }
             Def::Locus(d) => {
+                let ordered_driver = match d {
+                    LocusDef::Path { mover, .. } => self
+                        .register_locus_list_path(mover, id)
+                        .map(|path| (path, mover)),
+                    _ => None,
+                };
                 let data = locus::record(self, d, id);
+                if let Some((path, mover)) = ordered_driver {
+                    self.reproject_locus_list_driver(path, mover, id);
+                }
                 self.store_locus(id, data)
             }
             Def::Optimize(d) => {
@@ -3984,6 +4482,11 @@ impl Construction {
                 value
             }
             Def::Discrete(d) => self.store_locus(id, d.record(self, None)),
+            Def::Vector(VectorDef::ApplyMatrix {
+                matrix,
+                src,
+                kind: Kind::PenStroke,
+            }) => self.update_attached_stroke(id, src, matrix),
             _ => self.compute(def, id.0),
         };
         if let Def::IntersectBoundary(intersection) = def {
@@ -3996,6 +4499,14 @@ impl Construction {
         }
         // An object that is read twice is still one child.
         let mut parents = self.read_ids(&def);
+        self.record_cell_lookup(id, def);
+        if let Some(inputs) = self
+            .parsed_input_candidates(id, def)
+            .filter(|ids| !ids.is_empty())
+        {
+            parents.extend_from_slice(&inputs);
+            self.parsed_inputs.insert(id, inputs);
+        }
         parents.sort_unstable();
         parents.dedup();
         for parent in parents {
@@ -4063,7 +4574,10 @@ impl Construction {
         if reads_step {
             self.protocol.push(id.0);
         }
-        if views::reads_view(&def) || matches!(def, Def::Expr(d) if expr::reads_view(self, d)) {
+        if views::reads_view(self, &def)
+            || matches!(def, Def::Expr(d) if expr::reads_view(self, d))
+            || self.tool_reads_view(def)
+        {
             self.view_readers.push(id.0);
         }
         if def.kind() == Kind::Text {
@@ -4163,15 +4677,106 @@ impl Construction {
         }
     }
 
-    /// Installs rigid constraints on existing free points after all outputs
+    fn restore_rigid_points(&mut self, len: usize) {
+        let mut restored = BTreeMap::new();
+        while self
+            .rigid_replacements
+            .last()
+            .is_some_and(|record| record.polygon.0 >= len)
+        {
+            let record = self.rigid_replacements.pop().expect("replacement");
+            let id = record.point;
+            if id.0 >= len {
+                continue;
+            }
+            for parent in self.reads(id) {
+                if let Some(children) = self.children.get_mut(parent.0) {
+                    children.remove(id);
+                }
+            }
+            if let Some(slot) = self.path_slot(id.0) {
+                self.paths.remove(slot);
+            }
+            self.defs[id.0] = record.definition;
+            if let Some(path) = record.path {
+                let slot = self.paths.partition_point(|&(other, _)| other < id.0);
+                self.paths.insert(slot, (id.0, path));
+                self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&path));
+            }
+            restored.insert(id, self.reads(id));
+        }
+        if restored.is_empty() {
+            return;
+        }
+        if restored.iter().any(|(&id, parents)| {
+            parents
+                .iter()
+                .any(|&parent| self.dependency_needs_reorder(parent, id))
+        }) {
+            let loci = self.locus_order_inputs().expect("restoring a valid graph");
+            let order = self
+                .replacement_order(&restored, &loci, self.len())
+                .expect("restoring a valid graph");
+            self.install_replacement_order(order);
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        dirty.fit(self.len());
+        for (id, parents) in restored {
+            for parent in parents {
+                if let Some(children) = self.children.get_mut(parent.0) {
+                    children.insert(id);
+                }
+            }
+            dirty.insert(self.evaluation_rank(id));
+            for child in self.children(id) {
+                dirty.insert(self.evaluation_rank(child));
+            }
+        }
+        self.propagate_dirty(dirty, 0);
+    }
+
+    /// Installs rigid constraints on existing points after all outputs
     /// of the polygon have been validated and added.
-    pub(crate) fn rigidify_points(&mut self, owner: Id, defs: Vec<(Id, Def)>) {
+    pub(crate) fn rigidify_points(
+        &mut self,
+        owner: Id,
+        mut defs: Vec<(Id, Def)>,
+    ) -> Result<(), &'static str> {
+        let removal = self.plan_rigid_removal(owner, &defs)?;
+        if defs.iter().any(|&(child, def)| {
+            def.parents()
+                .as_slice()
+                .iter()
+                .any(|&parent| self.dependency_needs_reorder(parent, child))
+        }) {
+            let changed = defs
+                .iter()
+                .map(|&(child, def)| (child, def.parents().as_slice().to_vec()))
+                .collect();
+            let loci = self.locus_order_inputs()?;
+            // Both the replacement and its rollback must fit the reorder budget.
+            let prior = defs.iter().map(|&(id, _)| (id, self.reads(id))).collect();
+            self.replacement_order(&prior, &loci, self.len())?;
+            let order = self.replacement_order(&changed, &loci, self.len())?;
+            self.install_replacement_order(order);
+        }
+        defs.sort_unstable_by_key(|&(id, _)| self.evaluation_rank(id));
         let mut dirty = std::mem::take(&mut self.dirty);
         dirty.fit(self.len());
         for (id, def) in defs {
             let prior = self.defs[id.0];
-            debug_assert!(matches!(prior, Def::FreePoint { .. }));
-            self.rigid_replacements.push((owner, id, prior));
+            for parent in self.reads(id) {
+                if let Some(children) = self.children.get_mut(parent.0) {
+                    children.remove(id);
+                }
+            }
+            let path = self.path_slot(id.0).map(|slot| self.paths.remove(slot).1);
+            self.rigid_replacements.push(RigidReplacement {
+                polygon: owner,
+                point: id,
+                definition: prior,
+                path,
+            });
             self.defs[id.0] = def;
             for parent in def.parents().as_slice() {
                 let children = &mut self.children[parent.0];
@@ -4184,6 +4789,8 @@ impl Construction {
             dirty.insert(self.evaluation_rank(id));
         }
         self.propagate_dirty(dirty, 0);
+        self.remove_rigid_siblings(removal);
+        Ok(())
     }
 
     /// The elements of the list object `id`; `None` when it is not a list
@@ -4295,10 +4902,17 @@ impl Construction {
             return Err(Error::NotFree(axis.label.to_string()));
         }
         let def = self.defs.get(id.0).ok_or(Error::UnknownObject)?;
+        if let Def::ToolOutput {
+            invocation, output, ..
+        } = *def
+        {
+            return self.move_tool_point(id, invocation, output, x, y);
+        }
         if let Def::Path(
             d @ (PathDef::On { .. }
             | PathDef::InRegion { .. }
             | PathDef::RigidEndpoint { .. }
+            | PathDef::RigidCopyEndpoint { .. }
             | PathDef::FixedEndpoint { .. }),
         ) = *def
         {
@@ -4389,7 +5003,10 @@ impl Construction {
     /// Only a move that leaves the state the same, bit for bit, recomputes
     /// nothing, because everything downstream reads only that state.
     fn move_on_path(&mut self, id: Id, d: PathDef, x: f64, y: f64) -> Result<usize, Error> {
-        if !(x.is_finite() && y.is_finite()) {
+        if x.is_nan()
+            || y.is_nan()
+            || (!matches!(d, PathDef::On { .. }) && !(x.is_finite() && y.is_finite()))
+        {
             return Err(Error::NotFinite);
         }
         let slot = self.path_slot(id.0).ok_or(Error::UnknownObject)?;
@@ -4404,7 +5021,7 @@ impl Construction {
         }
         self.cell_inputs.remove(&id);
         self.paths[slot].1 = new;
-        self.values[id.0] = PathDef::value(&new);
+        self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&new));
         Ok(self.propagate(id))
     }
 
@@ -4439,6 +5056,24 @@ impl Construction {
         Some(self.propagate(id))
     }
 
+    /// Overrides the displayed value of an existing text until its defining
+    /// expression runs again.
+    pub fn set_text_until_computed(&mut self, id: Id, text: String, latex: bool) -> Option<usize> {
+        let Def::Expr(def) = self.def(id) else {
+            return None;
+        };
+        if !expr::replace_text_value(self, def, text, latex) {
+            return None;
+        }
+        self.values[id.0] = if self.text_anchor_defined(id) {
+            Value::Text
+        } else {
+            Value::Undefined
+        };
+        self.place_text(id);
+        Some(self.propagate(id))
+    }
+
     /// Changes a free number and recomputes everything that depends on it.
     /// Returns how many dependent objects were recomputed.
     pub fn set_number(&mut self, id: Id, v: f64) -> Result<usize, Error> {
@@ -4468,6 +5103,15 @@ impl Construction {
         clamp_slider: bool,
     ) -> Result<Option<usize>, Error> {
         self.reset_replay_flags();
+        if self.update_number_value(id, v, clamp_slider)? {
+            Ok(Some(self.propagate(id)))
+        } else {
+            // The reference updates the cascade of the number anyway.
+            Ok(self.recompute_armed(std::slice::from_ref(&id)))
+        }
+    }
+
+    fn update_number_value(&mut self, id: Id, v: f64, clamp_slider: bool) -> Result<bool, Error> {
         if let Some(axis) = axis::get(id) {
             return Err(Error::NotFree(axis.label.to_string()));
         }
@@ -4496,6 +5140,15 @@ impl Construction {
             // with an interval stays in it
             let v = self.clamp_slider(id, v);
             (Def::Angle(v), v)
+        } else if let Def::AngleObject(d) = new_def {
+            let v = self.clamp_slider(id, v);
+            (
+                Def::AngleObject(AngleDef {
+                    source: AngleSource::Free(v),
+                    ..d
+                }),
+                v,
+            )
         } else {
             (new_def, v)
         };
@@ -4519,14 +5172,13 @@ impl Construction {
             && old.to_bits() == v.to_bits()
             && self.values[id.0].is_defined()
         {
-            // The reference updates the cascade of the number anyway.
-            return Ok(self.recompute_armed(std::slice::from_ref(&id)));
+            return Ok(false);
         }
         self.defs[id.0] = new_def;
         self.values[id.0] = self.compute(new_def, id.0);
         // a value set by hand is where an animation goes on from
         self.reset_animation_position(id);
-        Ok(Some(self.propagate(id)))
+        Ok(true)
     }
 
     /// True when the last coordinate or value update must replay in order
@@ -5018,8 +5670,10 @@ impl Construction {
         from: usize,
         mode: Propagation<'_>,
     ) -> usize {
-        self.propagate_dirty_while(dirty, from, mode, &mut || true)
-            .expect("unlimited propagation")
+        let recomputed = self
+            .propagate_dirty_while(dirty, from, mode, &mut || true)
+            .expect("unlimited propagation");
+        recomputed + self.refresh_parsed_inputs()
     }
 
     fn propagate_dirty_while(
@@ -5053,10 +5707,13 @@ impl Construction {
         self.function_roots.clear();
         self.clips.clear();
         self.analysis.clear();
+        self.images.clear_frames();
         let mut recomputed = 0;
         let mut transient = DirtySet::default();
         let mut restored_pairs = BTreeSet::new();
+        let mut density_plots = Vec::new();
         let final_update_end = self.optimizer_final_update.map(|(_, end)| end);
+        let tool_epoch = self.begin_tool_update();
         while let Some(rank) = dirty.pop_first(from) {
             if !within_budget() {
                 return None;
@@ -5072,6 +5729,9 @@ impl Construction {
             }
             from = rank + 1;
             let i = self.evaluation_id(rank);
+            if !self.rigid_removals.is_empty() && rigid::removed_label(&self.labels[i]) {
+                continue;
+            }
             if matches!(mode, Propagation::RestoreProtocol(restored) if restored.binary_search(&i).is_ok())
             {
                 continue;
@@ -5105,6 +5765,7 @@ impl Construction {
                 _ => false,
             };
             recomputed += 1;
+            self.forget_symbolic_resolution(Id(i));
             if let Some(children) = self.self_circle_updates.get(&Id(i)) {
                 for &child in children {
                     dirty.insert(self.evaluation_rank(child));
@@ -5130,6 +5791,11 @@ impl Construction {
                 def = self.refresh_intersection_definition(i, def, &mut restored_pairs);
             }
             match def {
+                Def::ToolOutput {
+                    invocation, output, ..
+                } => {
+                    self.update_tool_output(Id(i), invocation, output, tool_epoch);
+                }
                 Def::Lines(LineDef::TangentPoint { .. } | LineDef::TangentLine { .. })
                 | Def::ConicPart(
                     ConicPartDef::TangentPoint { .. } | ConicPartDef::TangentLine { .. },
@@ -5137,6 +5803,9 @@ impl Construction {
                     if !self.update_tangent(i, TangentDef::of(def).expect("tangent definition")) {
                         continue;
                     }
+                }
+                Def::Measure(MeasureDef::Attach(d)) if d.keep_value(self, self.values[i]) => {
+                    continue
                 }
                 Def::Expr(d) => {
                     if !self.update_expr(i, d) {
@@ -5166,10 +5835,12 @@ impl Construction {
                     }
                 }
                 Def::Path(d) if d.has_state() => {
-                    if !self.update_path(i, d) {
+                    let driver_moved = self.list_paths.take_driver_update(Id(i));
+                    if !self.update_path(i, d) && !driver_moved {
                         continue;
                     }
                 }
+                Def::Arc(ArcDef::Frozen { .. }) | Def::Locus(LocusDef::Frozen) => continue,
                 Def::Arc(d) if d.has_record() => {
                     if !self.update_arc(i, d, rebuild_records) {
                         continue;
@@ -5201,6 +5872,13 @@ impl Construction {
                     self.values[i] = value;
                     self.set_segment_carrier(id, carrier);
                 }
+                // AlgoAreCongruent computes the comparison before writing
+                // its Boolean, so a failed conic comparison keeps the value.
+                Def::Predicate(PredicateDef::Congruent(a, b))
+                    if algo::predicate::invalid_conic_congruence(self, a, b) =>
+                {
+                    continue;
+                }
                 // A redefinition can change the structure the proof reads
                 // (a free point put on a path): the reference rebuilds it.
                 Def::Prove(d) if refresh_definitions && refresh_proofs => {
@@ -5218,14 +5896,20 @@ impl Construction {
                 // The result does not depend on positions.
                 Def::Prove(_) => continue,
                 Def::Chart(d) => {
-                    let mut data = d.compute(self);
                     let id = Id(i);
-                    if self.chart(id).is_some_and(|old| old.same(&data)) {
+                    let views = self.chart(id).and_then(|chart| chart.dot_views);
+                    let changed = if let Some(shown) = views {
+                        let data = d.compute_unpositioned(self, Some(id));
+                        if shown != [false; 2] && data.dot_stack.is_some() {
+                            density_plots.push((id, shown[1]));
+                        }
+                        self.set_chart_data(id, data)
+                    } else {
+                        self.update_chart(id, d)
+                    };
+                    if !changed {
                         continue;
                     }
-                    data.bump_revision();
-                    self.values[i] = data.value;
-                    self.charts.insert(id, data);
                 }
                 Def::Walk(d) => {
                     if !self.update_walk(Id(i), d) {
@@ -5246,6 +5930,13 @@ impl Construction {
                     if !self.update_calculus(i, &d) {
                         continue;
                     }
+                }
+                Def::Vector(VectorDef::ApplyMatrix {
+                    matrix,
+                    src,
+                    kind: Kind::PenStroke,
+                }) => {
+                    self.values[i] = self.update_attached_stroke(Id(i), src, matrix);
                 }
                 Def::Number(_) | Def::Angle(_)
                     if self.slider_bound_parents(Id(i)).next().is_some() =>
@@ -5283,6 +5974,9 @@ impl Construction {
                         && !self.inequality_helpers.refreshing
                     {
                         self.inequality_helpers.pending.insert(Id(i));
+                    }
+                    if redefining && def.kind() == Kind::Image {
+                        self.refresh_image_placement(Id(i), def);
                     }
                     let new = match def {
                         Def::Point(PointDef::Closest { path, point }) => {
@@ -5366,6 +6060,15 @@ impl Construction {
             if let (Propagation::RecordProtocol(before), Some(saved)) = (&mut mode, saved) {
                 before.insert(i, saved);
             }
+            if def.kind() == Kind::Number
+                && !self.saved_slider_bounds.is_empty()
+                && matches!(
+                    mode,
+                    Propagation::Live | Propagation::Redefinition { .. } | Propagation::Reload
+                )
+            {
+                recomputed += self.resolve_passive_sliders(Id(i), within_budget)?;
+            }
             // Structural refresh queues descendants even when the value
             // is unchanged. A changed numeric endpoint must also notify
             // its slider listeners before the next endpoint is evaluated.
@@ -5392,8 +6095,61 @@ impl Construction {
             }
         }
 
+        for (id, second) in density_plots {
+            self.position_density_plot(id, second);
+        }
         self.last_update_requires_replay |= self.inequality_helpers.changed();
         self.dirty = dirty;
+        Some(recomputed)
+    }
+
+    /// `GeoNumeric.update` of a slider endpoint: every slider listening to
+    /// it resolves its interval (`resolveMinMax`), and a slider whose value
+    /// this changes runs its own cascade (`updateCascade`), which reaches
+    /// the endpoint again. An endpoint that reads its slider has no edge in
+    /// the dependency order (`Bound::Passive`), so that cascade is a nested
+    /// pass over the slider's dependents.
+    fn resolve_passive_sliders(
+        &mut self,
+        endpoint: Id,
+        within_budget: &mut dyn FnMut() -> bool,
+    ) -> Option<usize> {
+        const MAX_DEPTH: u8 = 8;
+        if self.passive_slider_depth >= MAX_DEPTH {
+            return Some(0);
+        }
+        let mut listeners: Vec<Id> = self
+            .saved_slider_bounds
+            .iter()
+            .filter(|&(&owner, bounds)| {
+                owner != endpoint
+                    && bounds
+                        .iter()
+                        .flatten()
+                        .any(|b| matches!(*b, slider::Bound::Passive(id) if id == endpoint))
+            })
+            .map(|(&owner, _)| owner)
+            .collect();
+        listeners.sort_unstable();
+        let mut recomputed = 0;
+        for slider in listeners {
+            if !self.update_slider_bounds(slider) {
+                continue;
+            }
+            self.remove_construction_source(slider);
+            self.last_update_requires_replay = true;
+            let mut dirty = DirtySet::default();
+            dirty.fit(self.len());
+            for child in self.children[slider.0].iter() {
+                dirty.insert(self.evaluation_rank(child));
+            }
+            let outer = std::mem::take(&mut self.dirty);
+            self.passive_slider_depth += 1;
+            let nested = self.propagate_dirty_while(dirty, 0, Propagation::Live, within_budget);
+            self.passive_slider_depth -= 1;
+            self.dirty = outer;
+            recomputed += nested?;
+        }
         Some(recomputed)
     }
 
@@ -5569,19 +6325,45 @@ impl Construction {
     #[inline(never)]
     fn update_expr(&mut self, i: usize, d: ExprDef) -> bool {
         let revision = expr::list_record_revision(self, d);
-        let (value, changed) = expr::update(self, Id(i), d);
-        self.values[i] = if d.kind() == Kind::Point {
+        let (value, mut changed) = expr::update(self, Id(i), d);
+        self.values[i] = if d.kind() == Kind::Text {
+            let shown = if self.text_anchor_defined(Id(i)) {
+                value
+            } else {
+                Value::Undefined
+            };
+            changed |= self.values[i] != shown;
+            shown
+        } else if d.kind() == Kind::Point {
             self.store_point_coordinates(i, value)
         } else {
             value
         };
+        if d.kind() == Kind::List && self.appearances.contains_key(&Id(i)) {
+            self.clamp_list_selection(Id(i));
+        }
         let has_corner = d.kind() == Kind::Text && self.has_text_corner(Id(i));
         if has_corner {
             self.place_text(Id(i));
         }
         let record_changed = revision.is_some() && revision != expr::list_record_revision(self, d);
+        // AlgoIf updates the conic's dependents even when a recomputed
+        // condition selects the same branch. The first update on a new path
+        // type projects its points, and the next uses the supplied parameter.
+        let conic_condition = d.kind() == Kind::Boolean
+            && self.children(Id(i)).any(|child| {
+                matches!(
+                    self.defs[child.0],
+                    Def::Conditional {
+                        kind: Kind::Conic | Kind::Circle,
+                        ..
+                    }
+                )
+            });
+        let order_changed = d.kind() == Kind::List && self.refresh_locus_list_path(Id(i));
+        self.queue_parsed_inputs(Id(i), Def::Expr(d));
         self.last_update_requires_replay |= record_changed | expr::take_distribution_history(self);
-        changed || record_changed || has_corner
+        changed || record_changed || has_corner || conic_condition || order_changed
     }
 
     /// Recomputes the conic record of object `i` from its previous record;
@@ -5612,6 +6394,16 @@ impl Construction {
     /// previous positions on edits. Other conics retain their default mode.
     pub fn set_conic_intersections_continuous(&mut self, continuous: bool) {
         self.continuous_conic_intersections = continuous;
+    }
+
+    /// With path and region parameters disabled, project the previous
+    /// coordinates when the carrier changes.
+    pub fn set_use_path_and_region_parameters(&mut self, enabled: bool) {
+        self.project_constrained_points = !enabled;
+    }
+
+    pub(crate) fn project_constrained_points(&self) -> bool {
+        self.project_constrained_points
     }
 
     fn conic_intersection_slot(&self, i: usize) -> Option<usize> {
@@ -5883,7 +6675,7 @@ impl Construction {
             return false;
         }
         self.paths[slot].1 = new;
-        self.values[i] = PathDef::value(&new);
+        self.values[i] = self.store_point_coordinates(i, PathDef::value(&new));
         true
     }
 
@@ -5911,7 +6703,7 @@ impl Construction {
     /// Recomputes the calculus object `i`; tells whether its children
     /// must follow. A function always counts as changed, like an
     /// expression function (see `expr::store`).
-    fn update_calculus(&mut self, i: usize, d: &CalculusDef) -> bool {
+    pub(crate) fn update_calculus(&mut self, i: usize, d: &CalculusDef) -> bool {
         let Some(slot) = self.calculus_slot(i) else {
             return false;
         };
@@ -5919,6 +6711,7 @@ impl Construction {
         let record = self.fit_calculus_record(Some(slot), record);
         self.values[i] = capped(d, &record, value);
         self.calculus[slot].1 = record;
+        self.queue_parsed_inputs(Id(i), Def::Calculus(*d));
         true
     }
 
@@ -5977,6 +6770,15 @@ impl Construction {
         true
     }
 
+    pub(crate) fn add_frozen_arc(&mut self, label: &str, record: ArcData) -> Result<Id, Error> {
+        let sector = record.sector;
+        let id = self.add(label, Def::Arc(ArcDef::Frozen { sector }))?;
+        let slot = self.arc_slot(id.0).expect("arc record was just added");
+        self.arcs[slot].1 = record;
+        self.values[id.0] = algo::arc::value(sector, &record);
+        Ok(id)
+    }
+
     /// Where the record of object `i` is kept in `arcs`.
     fn arc_slot(&self, i: usize) -> Option<usize> {
         self.arcs.binary_search_by_key(&i, |&(owner, _)| owner).ok()
@@ -6003,7 +6805,22 @@ impl Construction {
     /// The record of the arc or sector `id`: its conic, the range of its
     /// parameter and its measures. `None` for any other object.
     pub fn arc(&self, id: Id) -> Option<ArcData> {
+        // `Element(list, n)` of an arc or sector a walk made; a named one is
+        // the conditional source below
+        if let Some(Def::Expr(d)) = self.defs.get(id.0) {
+            if matches!(d.kind(), Kind::Arc | Kind::Sector) {
+                if let Some(part) = expr::element_slot(self, id).and_then(|slot| slot.part()) {
+                    return Some(part.conditional_copy());
+                }
+            }
+        }
         let source = self.conditional_source(id)?;
+        if let Some((local, output)) = self.tool_source(source) {
+            return local.arc(output);
+        }
+        if let Some(arc) = self.copied_arc(source) {
+            return Some(arc);
+        }
         let Def::Arc(d) = self.defs.get(source.0)? else {
             return None;
         };
@@ -6040,8 +6857,12 @@ impl Construction {
     /// A circle whose Cartesian centre is infinite still has a defined
     /// reference value, even though the kernel cannot draw its geometry.
     pub(crate) fn has_infinite_circle_center(&self, id: Id) -> bool {
-        matches!(algo::circle::invalid_record(self, self.def(id)), Some((x, y, r))
-            if (x.is_infinite() || y.is_infinite()) && !r.is_nan())
+        self.infinite_circle_center(id).is_some()
+    }
+
+    pub(crate) fn infinite_circle_center(&self, id: Id) -> Option<(f64, f64)> {
+        let (x, y, r) = algo::circle::invalid_record(self, self.def(id))?;
+        ((x.is_infinite() || y.is_infinite()) && !r.is_nan()).then_some((x, y))
     }
 
     /// Keeps the record of a circle command for [`Self::circle_record`],
@@ -6198,9 +7019,34 @@ impl Construction {
     /// construction built again from the definitions gets it back only with
     /// [`Self::restore_path_state`]. `None` for any other object.
     pub fn path_state(&self, id: Id) -> Option<PathState> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.path_state(output);
+        }
         match self.defs.get(id.0)? {
             Def::Path(d) if d.has_state() => self.path_slot(id.0).map(|slot| self.paths[slot].1),
             _ => None,
+        }
+    }
+
+    fn reproject_locus_list_driver(&mut self, path: Id, driver: Id, owner: Id) {
+        if let Some(previous) = self.path_state(driver) {
+            let state = self.project_ordered_list_driver(path, previous);
+            self.install_locus_list_driver(driver, owner, state);
+        }
+    }
+
+    fn install_locus_list_driver(&mut self, driver: Id, owner: Id, state: PathState) {
+        let Some(slot) = self.path_slot(driver.0) else {
+            return;
+        };
+        let previous = self.paths[slot].1;
+        if state != previous {
+            if state.coords() != previous.coords() {
+                self.list_paths.place_driver(driver, owner);
+            }
+            self.list_paths.placements.push((owner, driver, previous));
+            self.paths[slot].1 = state;
+            self.values[driver.0] = self.store_point_coordinates(driver.0, PathDef::value(&state));
         }
     }
 
@@ -6284,7 +7130,7 @@ impl Construction {
             self.remember_path_animation_value(id, path, &state);
         }
         self.paths[slot].1 = state;
-        self.values[id.0] = PathDef::value(&state);
+        self.values[id.0] = self.store_point_coordinates(id.0, PathDef::value(&state));
         Ok(self.propagate(id))
     }
 
@@ -6303,6 +7149,9 @@ impl Construction {
     /// Whether [`Self::move_point`] accepts `id`: a free point, a free
     /// vector, or a point made by `Point(path)`, which moves along its path.
     pub fn is_movable(&self, id: Id) -> bool {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.path_state(output).is_some() && local.is_movable(output);
+        }
         matches!(
             self.defs.get(id.0),
             Some(
@@ -6312,6 +7161,7 @@ impl Construction {
                         PathDef::On { .. }
                             | PathDef::InRegion { .. }
                             | PathDef::RigidEndpoint { .. }
+                            | PathDef::RigidCopyEndpoint { .. }
                             | PathDef::FixedEndpoint { .. }
                     )
             )
@@ -6331,7 +7181,20 @@ impl Construction {
     /// `None` for other objects and for an undefined circle that keeps no
     /// record. A record may be undefined ([`ConicData::defined`]).
     pub fn conic(&self, id: Id) -> Option<ConicData> {
+        if let Some(&(_, record)) = self.walk_conics.iter().find(|&&(var, _)| var == id) {
+            return Some(record);
+        }
+        let kind = self.defs.get(id.0)?.kind();
         let id = self.conditional_source(id)?;
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.conic(output);
+        }
+        if matches!(kind, Kind::Circle | Kind::Conic) && self.kind(id) == Kind::Line {
+            return self.conic_from_line(id);
+        }
+        if let Some(conic) = self.copied_conic(id) {
+            return Some(conic);
+        }
         match self.defs.get(id.0)? {
             Def::ImplicitCurve(index)
                 if self.kind(id) == Kind::Conic && self.value(id).is_defined() =>
@@ -6347,6 +7210,14 @@ impl Construction {
                 _ => None,
             },
         }
+    }
+
+    fn conic_from_line(&self, id: Id) -> Option<ConicData> {
+        let (a, b, c) = self.raw_carrier(id)?;
+        let mut conic = ConicData::new();
+        // GeoConicND.set(GeoLine) classifies the linear equation as a double line.
+        conic.set_matrix([0.0, 0.0, c, 0.0, a / 2.0, b / 2.0]);
+        Some(conic)
     }
 
     /// The stored fields a reader sees when it does not check definedness.
@@ -6506,6 +7377,9 @@ impl Construction {
     }
 
     pub fn text(&self, id: Id) -> Option<&str> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.text(output);
+        }
         expr::text_value(self, id)
     }
 
@@ -6533,6 +7407,16 @@ impl Construction {
         expr::compare_objects(self, objects)
     }
 
+    /// Evaluate a Relation input with temporary operands, leaving the
+    /// construction unchanged. Existing labels allow the dialog to prove
+    /// its numerical findings.
+    pub fn evaluate_relation(
+        &mut self,
+        args: &[&str],
+    ) -> Result<(Vec<algo::predicate::RelationReport>, Vec<String>), String> {
+        expr::evaluate_relation(self, args)
+    }
+
     /// The current numerical findings of a Relation command.
     pub fn relation_reports(&self, id: Id) -> Option<Vec<algo::predicate::RelationReport>> {
         expr::relation_reports(self, id)
@@ -6557,6 +7441,15 @@ impl Construction {
     /// values, an inequality the reference can draw on the x-axis.
     pub fn is_line_inequality(&self, id: Id) -> bool {
         self.kind(id) == Kind::Function && expr::inequality::is_line_inequality(self, id)
+    }
+
+    /// A numeric function of exactly two arguments (`GeoFunctionNVar.isFun2Var`).
+    pub fn is_numeric_two_variable_function(&self, id: Id) -> bool {
+        self.kind(id) == Kind::FunctionNVar
+            && matches!(
+                expr::inequality::two_variable_result(self, id),
+                Some(expr::Ty::Num(_))
+            )
     }
 
     /// Whether a function of two coordinates defines a filled plane region.
@@ -6589,6 +7482,9 @@ impl Construction {
 
     /// Evaluates a two-variable function at the given coordinates.
     pub fn function_value_xy(&self, id: Id, x: f64, y: f64) -> Option<f64> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.function_value_xy(output, x, y);
+        }
         if !matches!(self.value(id), Value::FunctionNVar) {
             return None;
         }
@@ -6617,6 +7513,7 @@ impl Construction {
             | Def::Button
             | Def::InputBox(None)
             | Def::PenStroke
+            | Def::ToolOutput { .. }
             | Def::Turtle => Ok(()),
             Def::Chart(d) => d.check(self),
             Def::Walk(d) => d.check(self),
@@ -6744,6 +7641,13 @@ impl Construction {
         }
     }
 
+    pub(crate) fn closest_circle_angle(&self, id: Id) -> f64 {
+        self.closest_circle_parameters
+            .get(&id.0)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
     /// Recover the retained circle parameter from the saved projection when
     /// the current input cannot supply an angle.
     pub fn saved_closest_circle_angle(&self, id: Id, x: f64, y: f64) -> Option<f64> {
@@ -6790,11 +7694,7 @@ impl Construction {
             }
             return self.compute(Def::Point(PointDef::Closest { path, point }), i);
         };
-        let previous = self
-            .closest_circle_parameters
-            .get(&i)
-            .copied()
-            .unwrap_or(0.0);
+        let previous = self.closest_circle_angle(Id(i));
         let Some((value, parameter)) =
             algo::point::closest_circle_with_geometry(self, circle, point, previous)
         else {
@@ -6817,6 +7717,9 @@ impl Construction {
 
     /// `def` is the definition of the object at index `i`.
     fn compute(&self, def: Def, i: usize) -> Value {
+        if let Def::Point(PointDef::Coordinates { list, slot }) = def {
+            return self.compute_point_row(list, slot, self.output_owner(Id(i)));
+        }
         if let Def::Analysis(AnalysisDef::Spline(input)) = def {
             return self
                 .analysis
@@ -6832,11 +7735,28 @@ impl Construction {
         if let Def::Turtle = def {
             return self.turtle_value(Id(i));
         }
+        if let Def::Point(PointDef::Random(r)) = def {
+            return self.random_point(Id(i), r).unwrap_or(Value::Undefined);
+        }
         if let Def::Polygon(PolygonDef::RegularVertex { a, b, n, k }) = def {
             return algo::polygon::regular_vertex(self, a, b, n, k, self.values.get(i).copied())
                 .unwrap_or(Value::Undefined);
         }
         self.compute_with(def, |c| c.hints[i])
+    }
+
+    fn compute_point_row(&self, list: Id, slot: u32, owner: Option<Id>) -> Value {
+        // The journal keeps the original slot numbers. The former first
+        // point no longer takes a coordinate row after its label is freed.
+        let slot = if owner.is_some_and(|id| self.former_owner_label(id).is_some()) {
+            slot.saturating_sub(1)
+        } else {
+            slot
+        };
+        PointDef::Coordinates { list, slot }
+            .compute(self)
+            .filter(Value::is_valid)
+            .unwrap_or(Value::Undefined)
     }
 
     /// Computes `def` with the hint that `hint` gives, which is only asked
@@ -6853,6 +7773,8 @@ impl Construction {
                 if matches!(
                     def,
                     Def::Vector(VectorDef::LineVector(..) | VectorDef::OrthoLineVector(..))
+                        // `lineThroughPoints` of a point with an infinite coordinate
+                        | Def::Line(..)
                 ) =>
             {
                 v
@@ -6896,14 +7818,26 @@ impl Construction {
                         let (x, y, z) = self.raw_carrier(branch)?;
                         algo::line_value(x, y, z)
                     }
+                    (Kind::Conic, Value::Circle { .. }) => {
+                        let conic = self.conic(branch)?;
+                        Some(algo::general_conic::value(Kind::Conic, &conic))
+                    }
+                    (Kind::Circle | Kind::Conic, Value::Line { .. }) => {
+                        let conic = self.conic_from_line(branch)?;
+                        Some(algo::general_conic::value(Kind::Conic, &conic))
+                    }
+                    (Kind::Line, Value::Conic { .. } | Value::Circle { .. }) => None,
                     (_, value) => Some(value),
                 }
             }
             Def::Button => Some(Value::Button),
             Def::InputBox(_) => Some(Value::InputBox),
-            Def::Chart(d) => Some(d.compute(self).value),
+            Def::Chart(d) => Some(d.compute(self, None).value),
             // the elements are kept by the construction (see `compute`)
             Def::Walk(_) => None,
+            Def::ToolOutput {
+                invocation, output, ..
+            } => self.tool_output_value(invocation, output),
             // the stroke keeps its value in its record (see `compute`)
             Def::PenStroke => None,
             // and so does a turtle
@@ -6980,7 +7914,8 @@ impl Construction {
         }
     }
 
-    pub(crate) fn point(&self, id: Id) -> Option<(f64, f64)> {
+    /// The coordinates of the point `id`, when it has finite ones.
+    pub fn point(&self, id: Id) -> Option<(f64, f64)> {
         self.cartesian_point(id)
             .filter(|(x, y)| x.is_finite() && y.is_finite())
     }
@@ -7286,10 +8221,47 @@ mod tests {
         assert!(vertex < pivot && c.evaluation_rank(pivot) < c.evaluation_rank(vertex));
         let checkpoint = c.checkpoint();
         crate::script::exec(&mut c, "p = RigidPolygon(A, B, C)").unwrap();
-        assert_eq!(c.rigid_replacements[0].1, pivot);
-        assert_eq!(c.rigid_replacements[1].1, vertex);
+        assert_eq!(c.rigid_replacements[0].point, pivot);
+        assert_eq!(c.rigid_replacements[1].point, vertex);
         c.rollback(checkpoint).unwrap();
         assert!(c.def(vertex).is_free());
+    }
+
+    #[test]
+    fn rolling_back_rigid_vertices_restores_the_prior_dependency_order() {
+        let mut c = crate::script::load(
+            "A = (0, 0)\nC = (0, 2)\nS = (8, -2)\nB = Midpoint(C, S)\nn = x(B)",
+        )
+        .unwrap();
+        let (b, s, n) = (c.id("B").unwrap(), c.id("S").unwrap(), c.id("n").unwrap());
+        let checkpoint = c.checkpoint();
+        crate::script::exec(&mut c, "p = RigidPolygon(A, B, C)").unwrap();
+        c.move_point(b, 0.0, 4.0).unwrap();
+        assert!(c.number(n).unwrap().abs() < 1e-10);
+
+        c.rollback(checkpoint).unwrap();
+        assert!(c.take_hidden_requests().is_empty());
+        c.move_point(s, 12.0, -2.0).unwrap();
+        assert_eq!(c.point(b), Some((6.0, 0.0)));
+        assert_eq!(c.number(n), Some(6.0));
+    }
+
+    #[test]
+    fn rolling_back_a_rigid_pivot_restores_its_original_path_and_position() {
+        let mut c =
+            crate::script::load("A = (0, 0)\nB = Point(xAxis)\nC = (0, 2)\nn = y(B)").unwrap();
+        let (b, n) = (c.id("B").unwrap(), c.id("n").unwrap());
+        c.move_point(b, 4.0, 0.0).unwrap();
+        let checkpoint = c.checkpoint();
+        crate::script::exec(&mut c, "p = RigidPolygon(A, B, C)").unwrap();
+        c.move_point(b, 0.0, 4.0).unwrap();
+        assert_eq!(c.number(n), Some(4.0));
+
+        c.rollback(checkpoint).unwrap();
+        assert_eq!(c.point(b), Some((4.0, 0.0)));
+        assert_eq!(c.number(n), Some(0.0));
+        c.move_point(b, 2.0, 3.0).unwrap();
+        assert_eq!(c.point(b), Some((2.0, 0.0)));
     }
 
     #[test]

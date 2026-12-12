@@ -279,3 +279,54 @@ fn nested_middle_delimiters_are_laid_out_once_per_group() {
     let formula = math(&nested, 20.0, Style::Display);
     assert_eq!(formula.ink.len(), 24 * 4 + 3);
 }
+
+#[test]
+fn formula_macros_read_grouped_arguments_and_allow_redefinition() {
+    let defined = math(
+        r"\newcommand{\ratio}[2]{\frac{#1}{#2}}\ratio{x+1}{y}\renewcommand{\ratio}[2]{\frac{#2}{#1}}\ratio{x}{z}",
+        20.0,
+        Style::Display,
+    );
+    let literal = math(r"\frac{x+1}{y}\frac{z}{x}", 20.0, Style::Display);
+    assert_eq!(defined.size(), literal.size());
+    assert_eq!(format!("{:?}", defined.ink), format!("{:?}", literal.ink));
+}
+
+#[test]
+fn recursive_formula_macros_stop_with_fallback() {
+    for input in [
+        r"\newcommand{\grow}[1]{\grow{#1#1}}\grow{x}",
+        r"\newcommand{\again}{\again}\again",
+    ] {
+        let formula = layout(input, 16.0, Style::Display, Face::default());
+        assert!(formula.has_fallback);
+    }
+}
+
+#[test]
+fn plain_text_uses_the_selected_font_and_reference_line_spacing() {
+    let narrow = plain_metrics("iiii", 20.0, false, false, false);
+    let wide = plain_metrics("WWWW\niiii", 20.0, false, false, false);
+    let serif = plain_metrics("WWWW\niiii", 20.0, true, true, false);
+    assert!(wide.width > narrow.width * 2.0);
+    assert_ne!(wide.width, serif.width);
+    assert_eq!(
+        (wide.height, wide.baseline, wide.line_height),
+        (60.0, 20.0, 30.0)
+    );
+}
+
+#[test]
+fn the_math_alphabets_and_additional_array_environments_are_typeset() {
+    let blackboard = math(r"\mathbb{R}", 20.0, Style::Display);
+    assert!(blackboard.ink.iter().any(|ink| matches!(&ink.shape,
+        Shape::Glyphs { text, .. } if text == "ℝ")));
+    for source in [
+        r"\begin{multline}x+y+z\\a+b\\c\end{multline}",
+        r"\begin{subarray}{l}x+y\\z\end{subarray}",
+        r"\begin{flalign}x&=y\\z&=0\end{flalign}",
+    ] {
+        let grid = math(source, 20.0, Style::Display);
+        assert!(grid.width > 0.0 && grid.height > 15.0);
+    }
+}

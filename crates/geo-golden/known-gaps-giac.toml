@@ -1370,11 +1370,6 @@ agrees = true
 id = "cas-plot-025"
 agrees = true
 
-[[gap]]
-id = "cas-plot-022"
-reason = 'For PlotSolve(f, x), GeoGebra reports "Illegal number of arguments: 2" before AlgoSolve (CmdSolve.java:47–76). The reject handler in GoldenGenerator.java:263 copies the fixture error "unknown command `PlotSolve`" after checking rejection. The enabled kernel reports "invalid arguments to `PlotSolve`" (cas_input.rs:67).'
-mismatches = ["1:step"]
-
 # Typed decimals between -1 and 0 keep their sign in the Giac input.
 [[gap]]
 id = "cas-literal-001"
@@ -1973,8 +1968,10 @@ agrees = true
 
 [[gap]]
 id = "cascell-stackclose-007"
+phase = 2
+phase_step = "4"
 mismatches = ["0:latex", "0:output"]
-reason = "The 64 KiB template limit in crates/geo-kernel/src/expr/cas/giac.rs:48 rejects the four copies of the 20,000-digit integer before assembly. The kernel returns \"Sorry, something went wrong. Please check your input\" and empty LaTeX. The reference prints {1, 0, ?} and \\mathbf{ \\left\\{ 1, 0, ? \\right\\} }."
+reason = "Forced: documented resource bounds. The 64 KiB template limit in crates/geo-kernel/src/expr/cas/giac.rs:48 rejects the four copies of the 20,000-digit integer before assembly. The kernel returns \"Sorry, something went wrong. Please check your input\" and empty LaTeX. The reference prints {1, 0, ?} and \\mathbf{ \\left\\{ 1, 0, ? \\right\\} }."
 
 [[gap]]
 id = "cascell-stackclose-008"
@@ -1982,4 +1979,168 @@ agrees = true
 
 [[gap]]
 id = "cascell-lastcommands-001"
+agrees = true
+
+# curvepairs and odesymbolic: the Giac build routes them through the CAS as the reference does.
+
+[[gap]]
+id = "curvepairs-bounded-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-coincident-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-coincident-002"
+agrees = true
+
+[[gap]]
+id = "curvepairs-growth-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-independent-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-order-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-parabola-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-parabola-002"
+agrees = true
+
+[[gap]]
+id = "curvepairs-radical-001"
+agrees = true
+
+[[gap]]
+id = "curvepairs-radical-002"
+agrees = true
+
+[[gap]]
+id = "curvepairs-radical-003"
+agrees = true
+
+[[gap]]
+id = "curvepairs-radical-004"
+agrees = true
+
+[[gap]]
+id = "curvepairs-radical-005"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-cas-001"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-cas-002"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-cas-003"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-cas-004"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-cas-005"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-cas-006"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-001"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-002"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-003"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-004"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-005"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-006"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-007"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-008"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-009"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-010"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-polynomial-011"
+agrees = true
+
+# The arbitrary constant of a general solution.
+
+[[gap]]
+id = "odesymbolic-constant-001"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-002"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-003"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-004"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-005"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-006"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-007"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-008"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-009"
+agrees = true
+
+[[gap]]
+id = "odesymbolic-constant-010"
 agrees = true

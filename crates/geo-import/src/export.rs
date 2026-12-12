@@ -5,8 +5,12 @@
 //! definitions ran.
 
 mod element;
+mod frozen;
+mod helpers;
 mod layout;
 mod live;
+mod lossless;
+pub use lossless::preserve_native_file;
 pub(crate) mod options;
 mod protocol;
 pub mod tools;
@@ -93,6 +97,10 @@ pub struct Presentation<'a> {
     pub slider_bounds: BTreeMap<&'a str, [Option<&'a str>; 2]>,
     /// The objects traced to the sheet, in place of their saved settings.
     pub traces: Option<BTreeMap<&'a str, &'a crate::SpreadsheetTrace>>,
+    /// The PNG picture of the active view (`MyXMLioJre.writeThumbnail`).
+    pub thumbnail: Option<&'a [u8]>,
+    /// Keep a raster's path stable across the two projections of a native save.
+    pub stable_raster_paths: bool,
 }
 
 /// Presentation of one object as its source file saved it. The editor does
@@ -101,6 +109,8 @@ pub struct Presentation<'a> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectStyle {
     pub caption: String,
+    /// A saved literal point or number had an `<expression>` tag.
+    pub literal_expression: bool,
     /// `<show label=>`.
     pub show_label: Option<bool>,
     /// The file had no `<show>` tag, so its reader decides the visibility.
@@ -353,14 +363,48 @@ impl fmt::Display for ExportError {
 
 impl std::error::Error for ExportError {}
 
-impl ExportError {
-    pub fn incomplete_import(skipped: usize, mismatched: usize) -> Self {
-        failure(format!("Export refused: the source had {skipped} skipped objects and {mismatched} saved value mismatches."))
-    }
-}
+/// `Kernel.defaultLibraryJavaScript`.
+pub const DEFAULT_LIBRARY_JAVASCRIPT: &str = "function ggbOnInit() {}";
 
 fn failure(message: impl Into<String>) -> ExportError {
     ExportError(message.into())
+}
+
+/// The definitions in the order of the reference's construction list: an
+/// arbitrary constant after the command whose answer made it
+/// (`ArbitraryConstantRegistry` labels it while the command computes), so
+/// that loading the file makes it with the command and then sets its value.
+fn reference_order<'a>(
+    construction: &Construction,
+    definitions: impl IntoIterator<Item = Definition<'a>>,
+) -> Vec<Definition<'a>> {
+    let owner = |definition: &Definition<'_>| match definition.outputs {
+        [label] => construction
+            .id(label)
+            .and_then(|id| construction.arbitrary_constant_owner(id)),
+        _ => None,
+    };
+    let mut ordered = Vec::new();
+    let mut waiting: Vec<(Id, Definition<'a>)> = Vec::new();
+    for definition in definitions {
+        if let Some(owner) = owner(&definition) {
+            waiting.push((owner, definition));
+            continue;
+        }
+        let made: Vec<Id> = definition
+            .outputs
+            .iter()
+            .filter_map(|label| construction.id(label))
+            .collect();
+        ordered.push(definition);
+        let (after, rest): (Vec<_>, Vec<_>) = waiting
+            .into_iter()
+            .partition(|(owner, _)| made.contains(owner));
+        waiting = rest;
+        ordered.extend(after.into_iter().map(|(_, definition)| definition));
+    }
+    ordered.extend(waiting.into_iter().map(|(_, definition)| definition));
+    ordered
 }
 
 /// Serializes the document before the caller opens the destination file.
@@ -372,7 +416,7 @@ pub fn ggb<'a>(
     // `AlgoElement.getCmdOutputXML` saves such an output as an empty slot.
     if construction
         .ids()
-        .any(|id| construction.is_freed_output(id))
+        .any(|id| construction.is_freed_output(id) && !construction.is_deleted_point_row_owner(id))
     {
         return Err(failure(
             "an interval intersection has an output whose label it freed, \
@@ -385,6 +429,8 @@ pub fn ggb<'a>(
         xml: Xml::default(),
         images: BTreeMap::new(),
         seen: HashSet::new(),
+        defined_by_expression: HashSet::new(),
+        export_helpers: 0,
         expressions: crate::convert::StyleExpressions::default(),
     };
     writer.xml.buffer.push_str(
@@ -395,7 +441,7 @@ pub fn ggb<'a>(
         .xml
         .buffer
         .push_str("<construction title=\"\" author=\"\" date=\"\">\n");
-    for definition in definitions {
+    for definition in reference_order(construction, definitions) {
         let mut ids = definition
             .outputs
             .iter()
@@ -409,12 +455,30 @@ pub fn ggb<'a>(
                 Ok(id)
             })
             .collect::<Result<Vec<_>, _>>()?;
+        // An empty cell an expression names is an undefined object of the
+        // reference (`createSpreadsheetGeoElement`), saved before its reader.
+        for &id in &ids {
+            for parent in construction.reads(id) {
+                if construction.is_named_blank_cell(parent) && writer.seen.insert(parent) {
+                    writer.element(parent, "?", true)?;
+                }
+            }
+        }
         ids.retain(|&id| !construction.is_blank_cell(id));
         if let Some(&first) = ids.first() {
             let source = construction
                 .file_definition(first)
                 .unwrap_or(definition.line);
-            if !writer.live_fixed_segment(&ids, source)? {
+            if construction.has_rigid_output_removals()
+                && ids
+                    .iter()
+                    .all(|&id| live::is_rigid_vertex(construction.def(id)))
+            {
+                for id in ids {
+                    writer.live_rigid_vertex(id, construction.def(id))?;
+                    writer.element(id, source, false)?;
+                }
+            } else if !writer.live_fixed_segment(&ids, source)? {
                 let start = writer.xml.buffer.len();
                 writer.definition(first, &ids, source)?;
                 // Without a definition the element tag creates the object.
@@ -449,7 +513,11 @@ pub fn ggb<'a>(
     let defaults = options::defaults_xml(&presentation.defaults)?;
     let tools = tools::entries(construction.tools())?;
     if writer.xml.buffer.len() as u64 > archive::MAX_XML_BYTES
-        || writer.images.len() + 2 + usize::from(spreadsheet.is_some()) + tools.len()
+        || writer.images.len()
+            + 3
+            + usize::from(spreadsheet.is_some())
+            + tools.len()
+            + usize::from(presentation.thumbnail.is_some())
             > archive::MAX_ZIP_ENTRIES
     {
         return Err(failure("construction exceeds the import archive limits"));
@@ -475,6 +543,10 @@ pub fn ggb<'a>(
     for entry in writer.images.values() {
         write(&entry.name, entry.asset.bytes())?;
     }
+    // `writeGeoGebraFile` puts the thumbnail after the images.
+    if let Some(png) = presentation.thumbnail {
+        write(archive::THUMBNAIL_FILE, png)?;
+    }
     for (name, bytes) in &tools {
         if !writer.images.values().any(|entry| entry.name == *name) {
             write(name, bytes)?;
@@ -483,8 +555,16 @@ pub fn ggb<'a>(
     if let Some(metadata) = spreadsheet {
         write(crate::spreadsheet::METADATA_FILE, metadata.as_bytes())?;
     }
-    write(archive::XML_FILE, writer.xml.buffer.as_bytes())?;
+    // `MyXMLioJre.writeGeoGebraFile` writes the library of the kernel, which
+    // is `Kernel.defaultLibraryJavaScript` unless the file brought one.
+    let library = presentation
+        .settings
+        .library_javascript
+        .as_deref()
+        .unwrap_or(DEFAULT_LIBRARY_JAVASCRIPT);
+    write(archive::JAVASCRIPT_FILE, library.as_bytes())?;
     write(crate::defaults::FILE, defaults.as_bytes())?;
+    write(archive::XML_FILE, writer.xml.buffer.as_bytes())?;
     zip.finish()
         .map(Cursor::into_inner)
         .map_err(|e| failure(e.to_string()))
@@ -525,6 +605,10 @@ struct Writer<'a> {
     xml: Xml,
     images: BTreeMap<u64, RasterEntry<'a>>,
     seen: HashSet<Id>,
+    /// The objects saved with an `<expression>`: a number among them has a
+    /// definition (`GeoElement.getDefinition`).
+    defined_by_expression: HashSet<Id>,
+    export_helpers: usize,
     /// The budget of the style expressions written in this export.
     expressions: crate::convert::StyleExpressions,
 }
@@ -642,15 +726,7 @@ impl Writer<'_> {
                 ("height", &height.to_string()),
             ],
         )?;
-        self.xml.tag(
-            "coordSystem",
-            &[
-                ("xZero", &x.to_string()),
-                ("yZero", &y.to_string()),
-                ("scale", &sx.to_string()),
-                ("yscale", &sy.to_string()),
-            ],
-        )?;
+        self.view_coord_system(Section::View, [x, y, sx, sy])?;
         self.option(
             Section::View,
             "evSettings",
@@ -755,23 +831,77 @@ impl Writer<'_> {
     fn definition(&mut self, id: Id, outputs: &[Id], line: &str) -> Result<(), ExportError> {
         let c = self.c;
         let def = c.def(id);
+        let regular_outputs;
+        let outputs = if matches!(def, Def::Polygon(PolygonDef::Regular { .. })) {
+            // The archive lists the sides before the vertices, even when
+            // the construction allocated both groups in several updates.
+            regular_outputs = {
+                let mut ordered = outputs.to_vec();
+                ordered[1..].sort_by_key(|&id| match c.def(id) {
+                    Def::Polygon(PolygonDef::RegularSide { k, .. }) => (0, k),
+                    Def::Polygon(PolygonDef::RegularVertex { k, .. }) => (1, k),
+                    _ => (2, 0),
+                });
+                ordered
+            };
+            regular_outputs.as_slice()
+        } else {
+            outputs
+        };
         let label = c.label(id);
         if c.relation_reports(id).is_some() {
             return Err(failure(format!(
                 "relation report `{label}` has no saved object form"
             )));
         }
+        if let Some(source) = frozen_copy_source(c, id, line) {
+            return self.frozen_definition(id, source);
+        }
+        if let Def::Point(geo_kernel::algo::point::PointDef::Coordinates { list, .. }) = def {
+            if c.output_owner(id)
+                .is_some_and(|owner| c.is_deleted_point_row_owner(owner))
+                && !c.label(list).starts_with('\0')
+            {
+                return self.command("Point", &[c.label(list)], outputs);
+            }
+        }
         // A stored inline expression can describe inputs without public
         // labels. The live command path is for definitions with named inputs.
-        if c.construction_source(id).is_none() && self.live_definition(def, outputs)? {
+        // A fixed segment whose endpoint has its own new definition is
+        // written as a segment between the two live points.
+        if (c.construction_source(id).is_none() || matches!(def, Def::Segment(..)))
+            && self.live_definition(def, outputs)?
+        {
             return Ok(());
         }
         // The element already stores these values. A spreadsheet edit can
         // clear the cell source while its journal still names a fill command.
+        let saved_style = self.presentation.object_styles.get(label);
         match def {
             Def::Angle(_) => return Ok(()),
             Def::AngleObject(_) if def.is_free() => return Ok(()),
-            Def::Number(_) | Def::FreePoint { .. } if c.construction_source(id).is_none() => {
+            Def::Number(value)
+                if c.construction_source(id).is_none()
+                    || (saved_style.is_some()
+                        && !c.is_blank_cell(id)
+                        && c.construction_source(id)
+                            .is_some_and(|source| source.trim().parse::<f64>().is_ok())) =>
+            {
+                // A bare numeric cell has source text in the spreadsheet journal.
+                // Only a cell with a saved definition writes an expression.
+                if value.is_finite() && saved_style.is_some_and(|style| style.literal_expression) {
+                    return self.expression(id, &number(value));
+                }
+                return Ok(());
+            }
+            Def::FreePoint { x, y } if c.construction_source(id).is_none() => {
+                if x.is_finite()
+                    && y.is_finite()
+                    && saved_style.is_some_and(|style| style.literal_expression)
+                {
+                    let exp = format!("({}, {})", number(x), number(y));
+                    return self.expression(id, &exp);
+                }
                 return Ok(());
             }
             _ => {}
@@ -857,6 +987,9 @@ impl Writer<'_> {
         if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) && lhs.ends_with(')') {
             return self.expression(id, &format!("{lhs} = {}", syntax(source)?));
         }
+        if c.is_plane_inequality(id) {
+            return self.expression(id, &format!("{label}(x, y) = {}", syntax(source)?));
+        }
         // A data function is an expression in the reference, with the cells
         // its lists have now.
         if let Some(("DataFunction", inputs)) = &call {
@@ -870,11 +1003,17 @@ impl Writer<'_> {
             let source = format!("{label}(x) = DataFunction[{{{keys}}}, {{{values}}},{argument}]");
             return self.expression(id, &source);
         }
-        if let Some((name, inputs)) = call {
-            let name = if name == "$regularPolygon" {
-                "Polygon"
-            } else {
-                name
+        if let Some((name, mut inputs)) = call {
+            let name = match name {
+                "$regularPolygon" => {
+                    inputs.truncate(3);
+                    "Polygon"
+                }
+                // a function restricted to an interval is saved as the
+                // command that made it (`CmdFunction`)
+                "$functionInterval" => "Function",
+                "$invertVector" => "Mirror",
+                name => name,
             };
             if let Some(tool) = geo_kernel::kernel::tools::find(c.tools(), name) {
                 let slots = c.tool_outputs(id).unwrap_or(outputs);
@@ -886,15 +1025,9 @@ impl Writer<'_> {
             }
             if name == "Intersect"
                 && inputs.len() == 2
-                && c.inputs(id).any(|id| c.kind(id) == Kind::Curve)
-                && lhs
-                    .strip_prefix('{')
-                    .and_then(|labels| labels.strip_suffix('}'))
-                    .is_some_and(|labels| labels.split(',').any(|label| label.trim().is_empty()))
+                && self.growable_intersection(&inputs, outputs)?
             {
-                return Err(failure(format!(
-                    "curve intersection `{label}` has an unlabelled output slot"
-                )));
+                return Ok(());
             }
             if name.chars().next().is_some_and(char::is_uppercase)
                 && name.chars().all(char::is_alphanumeric)
@@ -918,6 +1051,11 @@ impl Writer<'_> {
                     .copied()
                     .filter(|arg| !arg.is_empty())
                     .collect::<Vec<_>>();
+                let coefficients;
+                if name == "Conic" && inputs.len() == 6 {
+                    coefficients = format!("{{{}}}", inputs.join(", "));
+                    inputs = vec![&coefficients];
+                }
                 // `CmdJoin` reads several lists as the list of them, and the
                 // reference saves that one list (`Join({L, {4}})`)
                 if name == "Join" && inputs.len() > 1 {
@@ -931,28 +1069,6 @@ impl Writer<'_> {
                 if name == "Distance" && matches!(def, Def::Measure(MeasureDef::DistanceLines(..)))
                 {
                     inputs.reverse();
-                }
-                if name == "Polygon"
-                    && inputs.len() == 3
-                    && outputs.get(1).is_some_and(|&id| c.kind(id) == Kind::Point)
-                {
-                    // The kernel allocates the generated points before the
-                    // edges that use them. The saved output slots put edges first.
-                    let ordered = std::iter::once(id)
-                        .chain(
-                            outputs[1..]
-                                .iter()
-                                .copied()
-                                .filter(|&id| c.kind(id) == Kind::Segment),
-                        )
-                        .chain(
-                            outputs[1..]
-                                .iter()
-                                .copied()
-                                .filter(|&id| c.kind(id) != Kind::Segment),
-                        )
-                        .collect::<Vec<_>>();
-                    return self.command(name, &inputs, &ordered);
                 }
                 return self.command_with_sizes(
                     name,
@@ -971,6 +1087,7 @@ impl Writer<'_> {
     }
 
     fn expression(&mut self, id: Id, source: &str) -> Result<(), ExportError> {
+        self.defined_by_expression.insert(id);
         let normalized;
         let source = if matches!(self.c.kind(id), Kind::Function | Kind::FunctionNVar) {
             normalized = distribution_function_defaults(source);
@@ -986,6 +1103,7 @@ impl Writer<'_> {
                 (
                     "type",
                     match self.c.kind(id) {
+                        Kind::FunctionNVar if self.c.is_plane_inequality(id) => "inequality",
                         Kind::FunctionNVar => "function",
                         kind => element::kind(kind),
                     },
@@ -1205,6 +1323,20 @@ fn is_distribution_variable(argument: &str) -> bool {
         };
         rest = next;
     }
+}
+
+fn frozen_copy_source<'a>(c: &'a Construction, id: Id, line: &'a str) -> Option<&'a str> {
+    if !matches!(
+        c.kind(id),
+        Kind::Arc | Kind::Sector | Kind::Locus | Kind::List
+    ) {
+        return None;
+    }
+    let source = c.construction_source(id).or_else(|| {
+        let (_, rhs) = script::split_comment(line).0.split_once('=')?;
+        Some(rhs.trim())
+    })?;
+    script::has_frozen_copy(source).then_some(source)
 }
 
 /// Lower journal-only inline arguments before writing the command parameters.
@@ -1442,6 +1574,44 @@ impl Xml {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use geo_kernel::Value;
+
+    #[test]
+    fn an_out_of_range_conic_selection_reopens_and_recovers() {
+        let lines = [
+            "n = 1",
+            "c = Circle((1, 2), 3)",
+            "e = Ellipse((-2, 0), (2, 0), 3)",
+            "l = {c, e}",
+            "p = l(n)",
+        ];
+        let mut c = geo_kernel::script::load(&lines.join("\n")).unwrap();
+        let index = c.id("n").unwrap();
+        let selected = c.id("p").unwrap();
+        assert_eq!(c.kind(selected), Kind::Conic);
+        c.set_number(index, 3.0).unwrap();
+        assert_eq!(c.kind(selected), Kind::ImplicitCurve);
+        assert_eq!(c.value(selected), Value::Undefined);
+
+        let outputs = ["n", "c", "e", "l", "p"].map(|label| [label.to_owned()]);
+        let definitions = lines
+            .iter()
+            .zip(&outputs)
+            .map(|(line, outputs)| Definition { line, outputs });
+        let bytes = ggb(&c, definitions, &Presentation::default()).unwrap();
+        let reopened = crate::import(&bytes).unwrap();
+        assert!(reopened.skipped.is_empty(), "{:?}", reopened.skipped);
+        assert!(reopened.mismatched.is_empty(), "{:?}", reopened.mismatched);
+        let mut reopened = geo_kernel::script::load(&reopened.script.join("\n")).unwrap();
+        let index = reopened.id("n").unwrap();
+        let selected = reopened.id("p").unwrap();
+        assert_eq!(reopened.kind(selected), Kind::ImplicitCurve);
+        assert_eq!(reopened.value(selected), Value::Undefined);
+        reopened.set_number(index, 2.0).unwrap();
+        let conic = reopened.conic(selected).unwrap();
+        assert_eq!(conic.ty, geo_kernel::ConicType::Ellipse);
+        assert_eq!(conic.matrix, [5.0, 9.0, -45.0, 0.0, 0.0, 0.0]);
+    }
 
     #[test]
     fn export_counts_spreadsheet_metadata_with_the_main_document() {
@@ -1487,6 +1657,76 @@ mod tests {
             limit_error(&presentation),
             "construction exceeds the import object limit",
         );
+    }
+
+    #[test]
+    fn layer_and_label_mode_follow_the_visual_tags_of_the_reference() {
+        // `XMLBuilder.getXMLVisualTags`: no layer for a number with a
+        // definition nor for a list of numbers, which is not drawable
+        let lines = [
+            "a = 2",
+            "b = a + 1",
+            "l = {1, 2}",
+            "A = (1, 2)",
+            "k = Circle((0, 0), 2)",
+            "w = Angle(k)",
+        ];
+        let mut c = Construction::new();
+        for line in lines {
+            geo_kernel::script::exec(&mut c, line).unwrap();
+        }
+        let outputs: Vec<[String; 1]> = lines
+            .iter()
+            .map(|line| [line.split(' ').next().unwrap().to_owned()])
+            .collect();
+        let definitions: Vec<Definition> = lines
+            .iter()
+            .zip(&outputs)
+            .map(|(line, outputs)| Definition { line, outputs })
+            .collect();
+        let bytes = ggb(&c, definitions, &Presentation::default()).unwrap();
+        let xml = archive::extract_xml(&bytes).unwrap().into_owned();
+        let element = |label: &str| {
+            let start = xml.find(&format!("label=\"{label}\">")).unwrap();
+            let end = start + xml[start..].find("</element>").unwrap();
+            xml[start..end].to_owned()
+        };
+        assert!(element("A").contains("<layer "));
+        assert!(!element("b").contains("<layer "));
+        assert!(!element("b").contains("<labelMode "));
+        assert!(!element("l").contains("<layer "));
+        // `GeoNumeric.setLabelModeDefault`: a number and an angle (of a
+        // conic too) save the mode name and value of the default style.
+        assert!(element("w").contains(r#"<labelMode val="1"/>"#));
+        assert!(element("a").contains(r#"<labelMode val="1"/>"#));
+        assert!(element("A").contains(r#"<labelMode val="0"/>"#));
+        // A new list still gets the factory point style, even if it is
+        // made of numbers (saved-export-point-increments-001).
+        assert!(element("l").contains(r#"<pointStyle val="0"/>"#));
+    }
+
+    #[test]
+    fn a_function_on_an_interval_from_a_file_is_saved_as_its_command() {
+        let line = "f = $functionInterval(x^2, 0, 8)";
+        let mut c = Construction::new();
+        geo_kernel::script::exec(&mut c, line).unwrap();
+        let outputs = ["f".to_owned()];
+        let bytes = ggb(
+            &c,
+            [Definition {
+                line,
+                outputs: &outputs,
+            }],
+            &Presentation::default(),
+        )
+        .unwrap();
+        let xml = archive::extract_xml(&bytes).unwrap().into_owned();
+        assert!(xml.contains("<command name=\"Function\">"), "{xml}");
+        let reopened = crate::import(&bytes).unwrap();
+        assert!(reopened
+            .script
+            .iter()
+            .any(|line| line.contains("$functionInterval")));
     }
 
     #[test]

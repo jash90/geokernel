@@ -3,6 +3,8 @@
 //! pixel. The export of an animation uses it, so it needs no GPU and no
 //! window.
 
+pub(crate) mod coverage;
+
 use crate::gif::Frame;
 use eframe::egui::epaint::{ImageData, Mesh, Primitive, Vertex};
 use eframe::egui::{
@@ -34,6 +36,11 @@ impl Textures {
                 }
             }
         }
+    }
+
+    /// The pixels of a texture.
+    pub(crate) fn get(&self, id: TextureId) -> Option<&ColorImage> {
+        self.0.get(&id).map(|(image, _)| image)
     }
 
     /// What a frame frees, after it is drawn.
@@ -95,7 +102,11 @@ impl Canvas {
     ) {
         self.frame.pixels.fill(fill);
         for primitive in primitives {
-            if let Primitive::Mesh(mesh) = &primitive.primitive {
+            if let Primitive::Callback(callback) = &primitive.primitive {
+                if let Some(mask) = callback.callback.downcast_ref::<coverage::Mask>() {
+                    mask.paint(&mut self.frame, primitive.clip_rect, callback.rect, scale);
+                }
+            } else if let Primitive::Mesh(mesh) = &primitive.primitive {
                 if scale == 1.0 {
                     self.mesh(mesh, primitive.clip_rect, textures);
                     continue;

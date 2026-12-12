@@ -14,6 +14,9 @@ use geo_kernel::{Id, Kind};
 /// properties list them.
 pub const EVENTS: [&str; 4] = [CLICK, UPDATE, DRAG_END, CHANGE];
 
+/// The XML name of JavaScript (`ScriptType.JAVASCRIPT`).
+pub const JAVASCRIPT: &str = "javascript";
+
 /// The script of an object for an event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ObjectScript<'a> {
@@ -63,18 +66,35 @@ impl Workbench {
         }
     }
 
-    /// Makes `text` the script of `label` for `event`, as the dialog does
-    /// (`ScriptInputModel.processInput`): a new script may have fixed what
-    /// had blocked the scripts. One undo step; the same text is none.
+    /// Makes `text` the script of `label` for `event` in the language the
+    /// properties show for it. One undo step; the same text is none.
     pub fn edit_script(&mut self, label: &str, event: &str, text: &str) -> Result<(), String> {
-        match self.object_script(label, event) {
-            ObjectScript::Other(_) => return Err("only a GGBScript can be edited".into()),
-            ObjectScript::Ggb(own) if own == text => return Ok(()),
-            ObjectScript::Ggb(_) => {}
+        let javascript = matches!(self.object_script(label, event), ObjectScript::Other(_));
+        self.edit_script_as(label, event, text, javascript)
+    }
+
+    /// Makes `text` the one script of `label` for `event`, in GGBScript or
+    /// JavaScript, as the dialog does (`ScriptInputModel.processInput`): a
+    /// new script may have fixed what had blocked the scripts. One undo
+    /// step; the same script is none.
+    pub fn edit_script_as(
+        &mut self,
+        label: &str,
+        event: &str,
+        text: &str,
+        javascript: bool,
+    ) -> Result<(), String> {
+        let unchanged = match self.object_script(label, event) {
+            ObjectScript::Other(own) => javascript && own == text,
+            ObjectScript::Ggb(own) => own == text && (!javascript || text.is_empty()),
+        };
+        if unchanged {
+            return Ok(());
         }
         self.finish_style_edits();
         self.cancel_tool_use();
-        self.attach_script(label, event, text)?;
+        let language = if javascript { JAVASCRIPT } else { GGBSCRIPT };
+        self.set_script(label, event, text, language, true)?;
         if event != CLICK {
             self.scripting.block_updates = false;
         }

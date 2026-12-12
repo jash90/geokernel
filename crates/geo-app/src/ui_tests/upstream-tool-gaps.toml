@@ -2,92 +2,82 @@
 #
 # [[gap]] entries name a ported scenario of upstream_tools.rs and must keep
 # disagreeing with it: when the scenario starts passing, the entry is stale
-# and the test fails. The [[missing]] entries are the upstream test methods
-# whose tool the window does not have at all (pen, shapes, masks, inline
-# texts); they are an audit list: when one of those tools lands, port its
-# scenario and drop the entry.
+# and the test fails. [[missing]] entries are upstream test methods whose
+# tool the window does not have yet; [[forced]] entries are upstream test
+# methods of tools that only the Notes app has (phase-2 scope), each with
+# its `Forced:` reason.
 
-[[gap]]
-id = "rotateByAngleToolObjectToExistingPoint"
-category = "kernel"
-reason = "the tool rotates the polygon as upstream does and names no image sides, but the sides f, g, h of a polygon with unnamed vertices print their definition as the polygon's (`Polygon((1,-1),(2,-2),(1,-2))`) where upstream prints `Segment((1,-1),(2,-2),t1)`"
-
-[[missing]]
-method = "EuclidianControllerTest.penTool"
-tool = "pen"
-reason = "no pen tool"
-
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.penToolNotes"
 tool = "pen"
-reason = "no pen tool (notes config)"
+reason = "Forced: phase-2 scope (Notes): the scenario runs the pen in the Notes configuration (`setNotesConfig`); the classic pen is ported as `pen_tool_draws_a_stroke_in_the_pen_colour`"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.shapeRectangleTool"
 tool = "shape-rectangle"
-reason = "no shape tools"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.shapeParallelogramTool"
 tool = "shape-parallelogram"
-reason = "no shape tools"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.shapeStadiumTool"
 tool = "shape-stadium"
-reason = "no shape tools"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.shapeCurveTool"
 tool = "shape-curve"
-reason = "no shape tools"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.inlineTextTool"
 tool = "media-text"
-reason = "no inline text"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.inlineTextToolKeepsDraggedSizeWhenZoomed"
 tool = "media-text"
-reason = "no inline text"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.inlineToolsKeepDraggedSizeWhenZoomed"
 tool = "equation"
-reason = "no inline equation/mind-map objects"
+reason = "Forced: phase-2 scope (Notes): `MODE_EQUATION` and mind maps are tools of the Notes toolbar only (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "EuclidianControllerTest.inlineStickyNoteSize"
 tool = "sticky-note"
-reason = "no sticky notes"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "ModeDeleteTest.eraserTest"
 tool = "eraser"
-reason = "no eraser or pen strokes"
+reason = "Forced: phase-2 scope (Notes): `MODE_ERASER` is a tool of the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "ModeDeleteTest.eraseWholeStrokeTest"
 tool = "eraser"
-reason = "no eraser or pen strokes"
+reason = "Forced: phase-2 scope (Notes): `MODE_ERASER` is a tool of the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "ModeDeleteTest.eraseStrokeGrouped"
 tool = "eraser"
-reason = "no eraser or pen strokes"
+reason = "Forced: phase-2 scope (Notes): `MODE_ERASER` is a tool of the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "ModeDeleteTest.eraserTestStraight"
 tool = "eraser"
-reason = "no eraser or pen strokes"
+reason = "Forced: phase-2 scope (Notes): `MODE_ERASER` is a tool of the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "ModeShapeTest.shapeMaskTool"
 tool = "mask"
-reason = "no mask tool"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"
 
-[[missing]]
+[[forced]]
 method = "ModeShapeTest.maskShouldBeInFrontOfObjects"
 tool = "mask"
-reason = "no mask tool"
+reason = "Forced: phase-2 scope (Notes): this tool is in the Notes toolbar only; no desktop toolbar offers it (docs/mode-matrix.csv)"

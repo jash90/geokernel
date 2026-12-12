@@ -38,6 +38,11 @@ cases = [
     )
 ]
 
+# `CreateListToolTest` drags twice at the end before it releases.
+cases.append(case("create_list_rectangle_two_moves", 71, ["A = (0, 0)", "B = (2, 2)", "C = (5, 1)"],
+                  pointer(0, "down", -0.5, 2.49), pointer(150, "move", 2.5, -0.51),
+                  pointer(180, "move", 2.5, -0.51), pointer(220, "up", 2.5, -0.51)))
+
 cases += [
     case("controller_drag_time_gate", 0, ["A = (1, 1)"],
          pointer(0, "down", 1, 0.99),
@@ -170,6 +175,52 @@ cases += [
          event(120, "touch_gesture_move", fingers=[[346, 244], [546, 244]]),
          event(160, "snapshot", name="displaced"),
          event(220, "touch_gesture_move", fingers=[[346, 274], [546, 274]])),
+]
+
+
+def rotation(name, script, path, center=(0, -0.01)):
+    """Move Rotate: a click on the centre, then a drag along `path`."""
+    events = [pointer(0, "down", *center), pointer(60, "up", *center),
+              pointer(300, "down", *path[0])]
+    for i, pos in enumerate(path[1:-1], 1):
+        events.append(pointer(300 + 150 * i, "move", *pos))
+    events.append(pointer(300 + 150 * len(path), "up", *path[-1]))
+    return case(name, 39, script, *events)
+
+
+# Move Rotate turns an object that is independent, unlocked and `Rotatable`
+# by its own definition (`rotateElement`); an equation typed by the user is
+# locked (`setEquationLabelAndVisualStyle`), a function is not `Rotatable`,
+# and a press on a polygon turns its free vertices.
+QUARTER = [[2, 0.99], [1.42, 1.41], [0, 2.01], [-1, 2.01]]
+cases += [
+    rotation("rotate_free_vector", ["A = (0, 0)", "u = (2, 1)"],
+             [[1.6, 0.81], [0.8, 1.61], [-0.8, 1.61]]),
+    rotation("rotate_locked_equation_line", ["A = (0, 0)", "f: y = 1"],
+             [[2, 0.99], [0, 2.25], [-1, 2.01]]),
+    rotation("rotate_unlocked_line", ["A = (0, 0)", "f: y = 1", "SetFixed(f, false)"],
+             [[2, 0.99], [1.42, 1.83], [0, 2.25], [-1, 2.01]]),
+    rotation("rotate_unlocked_explicit_line",
+             ["A = (0, 0)", "g: y = 0.5x + 1", "SetFixed(g, false)"],
+             [[2, 1.99], [0, 2.83], [-2, 2.01]]),
+    rotation("rotate_unlocked_conic",
+             ["A = (0, 0)", "c: x^2 / 4 + y^2 = 1", "SetFixed(c, false)"],
+             [[2, 0.01], [1.42, 1.41], [0, 2.01], [-1, 2.01]]),
+    rotation("rotate_unlocked_circle",
+             ["A = (0, 0)", "k: (x - 3)^2 + y^2 = 1", "SetFixed(k, false)"],
+             [[4, 0.01], [2.83, 2.83], [0, 4.01]]),
+    rotation("rotate_unlocked_implicit",
+             ["A = (0, 0)", "i: x^3 + y^3 = 8", "SetFixed(i, false)"], QUARTER),
+    rotation("rotate_function_refused", ["A = (0, 0)", "f(x) = x^2 / 4 + 1", "SetFixed(f, false)"],
+             [[2, 1.99], [0, 2.83], [-2, 2.01]]),
+    rotation("rotate_pen_stroke_refused", ["A = (0, 0)", "s = PenStroke((1, 1), (3, 1))"],
+             [[2, 0.99], [1, 2.01], [-1, 2.01]]),
+    rotation("rotate_polygon_interior_turns_polygon",
+             ["A = (0, 0)", "B = (1, 1)", "C = (3, 1)", "D = (2, 3)", "p = Polygon(B, C, D)"],
+             [[2, 1.61], [1, 2.01], [-1, 2.01]]),
+    rotation("rotate_polygon_edge_turns_side",
+             ["A = (0, 0)", "B = (1, 1)", "C = (3, 1)", "D = (2, 3)", "p = Polygon(B, C, D)"],
+             [[2, 0.99], [1.42, 1.83], [-1, 2.01]]),
 ]
 
 (directory / "pointer" / "parity-scenarios.json").write_text(

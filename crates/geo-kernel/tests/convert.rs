@@ -103,9 +103,8 @@ fn object_resolves_the_name_at_parse() {
     assert_eq!(c.value(c.id("b").unwrap()), Value::Number(5.0));
     let mut d = Construction::new();
     script::exec(&mut d, "a = 5").unwrap();
-    assert!(script::exec(&mut d, "b = Object(\"c\")")
-        .unwrap_err()
-        .contains("unknown object `c`"));
+    let b = script::exec(&mut d, "b = Object(\"c\")").unwrap().unwrap();
+    assert_eq!(d.value(b), Value::Undefined);
 }
 
 #[test]
@@ -139,4 +138,62 @@ fn slow_plot_accepts_an_inline_function() {
     script::exec(&mut d, "f(x) = x").unwrap();
     let error = script::exec(&mut d, "g(x) = SlowPlot(f, x)").unwrap_err();
     assert!(error.contains("is not a number"), "{error}");
+}
+
+#[test]
+fn name_of_an_anonymous_polygon_keeps_the_argument_expressions() {
+    let c = build(&[
+        "t = Name[Polygon[(1,1),(2,1/2),4]]",
+        "A = (0,0)",
+        "u = Name(Polygon(A,(2,0),(0,1)))",
+    ]);
+    assert_eq!(
+        c.text(c.id("t").unwrap()),
+        Some("Polygon((1, 1), (2, 1 / 2), 4)")
+    );
+    assert_eq!(
+        c.text(c.id("u").unwrap()),
+        Some("Polygon(A, (2, 0), (0, 1))")
+    );
+    assert!(c.id("f").is_none());
+}
+
+#[test]
+fn an_inline_polygon_can_use_an_intersection_as_a_vertex() {
+    let c = build(&["{t1,I,J,K,p,q,r} = IntersectPath[Polygon[(1,-2),(3,-2),(3,0)],Polygon[Intersect[x=1,xAxis],(1,-2),(3,-2),(3,0)]]"]);
+    assert_eq!(point(&c, "I"), (3.0, 0.0));
+    assert_eq!(point(&c, "J"), (1.0, -2.0));
+    assert_eq!(point(&c, "K"), (3.0, -2.0));
+}
+
+#[test]
+fn coordinate_accessors_read_the_first_analysis_point() {
+    let c = build(&[
+        "u = x(Extremum((x+1)^2))",
+        "v = y(Extremum((x+1)^98+1))",
+        "w = x(Root(x^2-4))",
+    ]);
+    assert_eq!(c.value(c.id("u").unwrap()), Value::Number(-1.0));
+    assert_eq!(c.value(c.id("v").unwrap()), Value::Undefined);
+    assert_eq!(c.value(c.id("w").unwrap()), Value::Number(-2.0));
+}
+
+#[test]
+fn a_list_collects_the_four_intersections_of_inline_conics() {
+    let c = build(&["L = {Intersect(x^2+y^2=25, x y=12)}"]);
+    let list = c.elements(c.id("L").unwrap()).unwrap();
+    assert_eq!(list.len(), 4);
+    for (i, (x, y)) in [(-4., -3.), (-3., -4.), (3., 4.), (4., 3.)]
+        .into_iter()
+        .enumerate()
+    {
+        let Some(geo_kernel::expr::Element::Value(_, Value::Point { x: a, y: b })) = list.get(i)
+        else {
+            panic!("expected point at {i}");
+        };
+        assert!(
+            (a - x).abs() < 1e-9 && (b - y).abs() < 1e-9,
+            "{i}: {a}, {b}"
+        );
+    }
 }

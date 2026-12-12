@@ -1,0 +1,33 @@
+# t-pairs gaps with the kernel's `giac` feature (docs/cas-giac.md).
+#
+# `cargo test -p geo-golden --features giac --test tpairs` reads this file on
+# top of t-pairs-gaps.toml: an entry here replaces the entry of the same id
+# or adds one. The default build's list stays as it is.
+
+# The harness records the upstream classes without a CAS backend, so a CAS
+# command answers `?` there; the desktop program answers it with Giac, as
+# this build does (golden odesymbolic-* and cas-plot-* agree with Giac).
+
+[[gap]]
+id = "commands/CommandsTest.java:4238"
+phase = 2
+phase_step = "4"
+category = "dummy-cas-expectation"
+reason = "CommandsTest runs without a CAS and the recording has `?`; with Giac the desktop program solves SolveODE(-x), as this build does (golden odesymbolic-polynomial-002 agrees with Giac)."
+mismatches = ["f"]
+
+[[gap]]
+id = "commands/CommandsTest.java:4239"
+phase = 2
+phase_step = "4"
+category = "dummy-cas-expectation"
+reason = "CommandsTest runs without a CAS and the recording has `?`; with Giac the desktop program solves SolveODE(-x, (1, 1)), as this build does (golden odesymbolic-polynomial-002 agrees with Giac)."
+mismatches = ["g"]
+
+[[gap]]
+id = "commands/CommandsUsingMockedCasTest.java:178"
+phase = 2
+phase_step = "4"
+category = "dummy-cas-expectation"
+reason = "The upstream test expects the mocked CAS value {(-1, 0), (0, 0), (1, 0)}, which the Giac build gives; the harness recording without a CAS has `?`."
+mismatches = ["l1"]

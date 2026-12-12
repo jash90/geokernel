@@ -1,0 +1,26 @@
+{
+  "schema": 2,
+  "id": "saved-inline-path-list-001",
+  "script": [
+    "A = (0, 0)",
+    "B = (4, 0)",
+    "C = (0, 4)",
+    "D = (4, 4)",
+    "s = Segment(A, B)",
+    "t = Segment(C, D)",
+    "P = Point({s, t})",
+    "N = Point({3, 5})",
+    "k = PathParameter(P)"
+  ],
+  "objects": {
+    "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+    "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+    "C": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+    "D": { "type": "point", "defined": true, "x": 4.0, "y": 4.0 },
+    "s": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+    "t": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 4.0, "y2": 4.0 },
+    "P": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+    "N": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+    "k": { "type": "number", "defined": true, "value": 0.75 }
+  }
+}

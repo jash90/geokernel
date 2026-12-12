@@ -35,7 +35,7 @@ pub(crate) fn function_graph_range(c: &Construction, id: Id) -> Option<Value> {
     }
     let [start, end] = interval.flatten().unwrap_or_else(|| {
         let [xmin, xmax, ymin, ymax, ..] = c
-            .locus_view()
+            .live_geometry_view()
             .unwrap_or(crate::kernel::locus::HEADLESS_VIEW);
         if xmin == xmax {
             [-10.0, 10.0]
@@ -367,6 +367,12 @@ fn boundary_segment(c: &Construction, id: Id, closed: bool, t: f64) -> Option<Bo
     None
 }
 
+/// `GeoCurveCartesian.evaluateCurve`: the point of the curve at `t`, with no
+/// regard to its interval.
+pub(crate) fn evaluate(c: &Construction, id: Id, t: f64) -> Option<(f64, f64)> {
+    Some(Cartesian::new(c, id)?.value(t))
+}
+
 /// The longest chain of curve objects a curve is read through.
 const MAX_CURVE_DEPTH: u8 = 12;
 
@@ -552,6 +558,15 @@ impl<'a> Cartesian<'a> {
             };
         }
         Some(cartesian)
+    }
+
+    pub(super) fn list_image(
+        c: &'a Construction,
+        list: crate::expr::List<'a>,
+        index: usize,
+        (start, end): (f64, f64),
+    ) -> Option<Self> {
+        Self::image(c, list.curve_image_at(index)?, start, end, MAX_CURVE_DEPTH)
     }
 
     /// A map of the plane: the coordinates of the image are those of the
@@ -1033,7 +1048,7 @@ impl<'a> Cartesian<'a> {
 
 /// Whether a transformation keeps a function a function: a dilation, a
 /// translation and a mirror in a point act on the function itself.
-fn keeps_function(transform: &ImageTransform) -> bool {
+pub(crate) fn keeps_function(transform: &ImageTransform) -> bool {
     matches!(
         transform,
         ImageTransform::Dilate { .. }
@@ -1203,34 +1218,63 @@ fn function_image(value: f64, transform: &ImageTransform) -> Option<f64> {
 const PLOT_STEPS: u32 = 256;
 
 /// The samples `plot` joins, in order and before clipping, under the same
-/// expression allowance; `visit` can stop early. Nothing for an object that
-/// is no Cartesian curve.
+/// expression allowance; `visit` can stop early.
 pub fn plot_samples(
     c: &Construction,
     id: Id,
-    mut visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
+    visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
 ) {
+    plot_samples_complete(c, id, visit);
+}
+
+/// Whether `visit` was called for the entire parameter interval.
+pub fn plot_samples_complete(
+    c: &Construction,
+    id: Id,
+    visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
+) -> bool {
+    visit_plot_samples(|| Cartesian::new(c, id), visit)
+}
+
+pub(crate) fn plot_image_samples(
+    c: &Construction,
+    image: &Image,
+    start: f64,
+    end: f64,
+    visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
+) -> bool {
+    visit_plot_samples(
+        || Cartesian::image(c, image, start, end, MAX_CURVE_DEPTH),
+        visit,
+    )
+}
+
+fn visit_plot_samples<'a>(
+    curve: impl FnOnce() -> Option<Cartesian<'a>>,
+    mut visit: impl FnMut((f64, f64)) -> std::ops::ControlFlow<()>,
+) -> bool {
     let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
-        let Some(curve) = Cartesian::new(c, id) else {
-            return;
+        let Some(curve) = curve() else {
+            return false;
         };
         let sample = |i: u32| {
             let f = f64::from(i) / f64::from(2 * PLOT_STEPS);
             curve.value(curve.start * (1.0 - f) + curve.end * f)
         };
         if visit(sample(0)).is_break() {
-            return;
+            return false;
         }
         for i in 1..=PLOT_STEPS {
             if crate::expr::work_done() >= deadline || !curve.has_budget() {
-                return;
+                return false;
             }
             if visit(sample(2 * i - 1)).is_break() || visit(sample(2 * i)).is_break() {
-                return;
+                return false;
             }
         }
-    });
+        crate::expr::work_done() < deadline && curve.has_budget()
+    })
 }
 
 /// Samples a Cartesian curve with one shared expression allowance and clips
@@ -1238,28 +1282,65 @@ pub fn plot_samples(
 pub fn plot(c: &Construction, id: Id, frame: &crate::plot::Frame) -> Vec<crate::plot::Path> {
     let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
     crate::expr::with_work_deadline(deadline, || {
-        const STEPS: u32 = PLOT_STEPS;
         let Some(curve) = Cartesian::new(c, id) else {
             return Vec::new();
         };
-        if !frame.resolves() {
-            return Vec::new();
-        }
-        let sample = |i: u32| {
-            let f = f64::from(i) / f64::from(2 * STEPS);
-            curve.value(curve.start * (1.0 - f) + curve.end * f)
-        };
-        let mut cutter = crate::plot::Cutter::new(frame);
-        cutter.move_to(sample(0));
-        for i in 1..=STEPS {
-            if crate::expr::work_done() >= deadline || !curve.has_budget() {
-                break;
-            }
-            cutter.line_to(sample(2 * i - 1));
-            cutter.line_to(sample(2 * i));
-        }
-        cutter.finish()
+        plot_parametric(
+            frame,
+            (curve.start, curve.end),
+            |t| Some(curve.value(t)),
+            || curve.has_budget(),
+        )
     })
+}
+
+/// The same plot with the label of the first drawn point, for the curve cache.
+pub fn draw(c: &Construction, id: Id, frame: &crate::plot::Frame) -> crate::plot::function::Plot {
+    let deadline = crate::expr::work_done().saturating_add(crate::plot::DRAW_DEADLINE);
+    crate::expr::with_work_deadline(deadline, || {
+        let Some(curve) = Cartesian::new(c, id) else {
+            return crate::plot::function::Plot::default();
+        };
+        if !frame.resolves() {
+            return crate::plot::function::Plot::default();
+        }
+        let mut sample = |t| {
+            if crate::expr::work_done() >= deadline || !curve.has_budget() {
+                return [f64::NAN; 2];
+            }
+            let (x, y) = curve.value(t);
+            [x, y]
+        };
+        crate::plot::function::parametric(&mut sample, frame, (curve.start, curve.end))
+    })
+}
+
+/// Samples one parametric curve within the work deadline of the caller
+/// (`with_work_deadline`).
+pub(crate) fn plot_parametric(
+    frame: &crate::plot::Frame,
+    (start, end): (f64, f64),
+    sample: impl Fn(f64) -> Option<(f64, f64)>,
+    available: impl Fn() -> bool,
+) -> Vec<crate::plot::Path> {
+    const STEPS: u32 = PLOT_STEPS;
+    if !frame.resolves() {
+        return Vec::new();
+    }
+    let point = |i: u32| {
+        let f = f64::from(i) / f64::from(2 * STEPS);
+        sample(start * (1.0 - f) + end * f).unwrap_or((f64::NAN, f64::NAN))
+    };
+    let mut cutter = crate::plot::Cutter::new(frame);
+    cutter.move_to(point(0));
+    for i in 1..=STEPS {
+        if crate::expr::work_done() >= crate::expr::work_deadline() || !available() {
+            break;
+        }
+        cutter.line_to(point(2 * i - 1));
+        cutter.line_to(point(2 * i));
+    }
+    cutter.finish()
 }
 
 impl Construction {
@@ -1301,6 +1382,9 @@ impl Construction {
 
     /// Evaluates a Cartesian curve at its parameter, including nonfinite coordinates.
     pub fn curve_sample(&self, id: Id, parameter: f64) -> Option<(f64, f64)> {
+        if let Some((local, output)) = self.tool_source(id) {
+            return local.curve_sample(output, parameter);
+        }
         Some(Cartesian::new(self, id)?.value(parameter))
     }
 }
@@ -1324,74 +1408,8 @@ fn calculus_sample(c: &Construction, id: Id, t: f64) -> (f64, f64) {
     }
 }
 
-/// Brent minimization with a bounded golden-section fallback.
-fn minimum(mut left: f64, mut right: f64, f: impl Fn(f64) -> f64) -> f64 {
-    const GOLDEN: f64 = 0.381_966_011_250_105_1;
-    let mut x = left + GOLDEN * (right - left);
-    let (mut w, mut v) = (x, x);
-    let mut fx = f(x);
-    let (mut fw, mut fv) = (fx, fx);
-    let (mut step, mut span): (f64, f64) = (0.0, 0.0);
-    for _ in 0..128 {
-        let mid = (left + right) / 2.0;
-        let tolerance = f64::EPSILON.sqrt() * x.abs() + crate::tol::MIN_PRECISION / 3.0;
-        if (x - mid).abs() <= 2.0 * tolerance - (right - left) / 2.0 {
-            break;
-        }
-        let mut parabolic = false;
-        if span.abs() > tolerance {
-            let r = (x - w) * (fx - fv);
-            let q = (x - v) * (fx - fw);
-            let mut p = (x - v) * q - (x - w) * r;
-            let mut q = 2.0 * (q - r);
-            if q > 0.0 {
-                p = -p;
-            } else {
-                q = -q;
-            }
-            let old_span = span;
-            span = step;
-            if p.abs() < (0.5 * q * old_span).abs() && p > q * (left - x) && p < q * (right - x) {
-                step = p / q;
-                let u = x + step;
-                if u - left < 2.0 * tolerance || right - u < 2.0 * tolerance {
-                    step = tolerance.copysign(mid - x);
-                }
-                parabolic = true;
-            }
-        }
-        if !parabolic {
-            span = if x >= mid { left - x } else { right - x };
-            step = GOLDEN * span;
-        }
-        let u = x + if step.abs() >= tolerance {
-            step
-        } else {
-            tolerance.copysign(step)
-        };
-        let fu = f(u);
-        if fu <= fx {
-            if u < x {
-                right = x;
-            } else {
-                left = x;
-            }
-            (v, fv) = (w, fw);
-            (w, fw) = (x, fx);
-            (x, fx) = (u, fu);
-        } else {
-            if u < x {
-                left = u;
-            } else {
-                right = u;
-            }
-            if fu <= fw || w == x {
-                (v, fv) = (w, fw);
-                (w, fw) = (u, fu);
-            } else if fu <= fv || v == x || v == w {
-                (v, fv) = (u, fu);
-            }
-        }
-    }
-    x
+/// `ExtremumFinder.findMinimum` with `Kernel.MIN_PRECISION`, NaN when the
+/// search fails.
+fn minimum(left: f64, right: f64, f: impl Fn(f64) -> f64) -> f64 {
+    super::optimize::local_min(left, right, crate::tol::MIN_PRECISION, f).unwrap_or(f64::NAN)
 }

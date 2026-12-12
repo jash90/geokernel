@@ -239,6 +239,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
     }
     let mut cam = app.camera.unwrap_or(Camera::STANDARD);
+    // A view whose bounds are fixed (`isZoomable` is false) does not zoom.
+    let zoomable = app.wb.view_bounds().is_none();
     // A camera that a script set or an undo or redo step restored becomes
     // the view this frame starts from.
     if let Some(restored) = app.take_script_view() {
@@ -261,8 +263,9 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // egui's smoothed delta is no measure of it; the reference app zooms
     // one fixed x1.1 per event whatever its delta. The wheel belongs to a
     // text field that has the keyboard (`isTextfieldHasFocus`). It zooms about the
-    // pointer while that is over the drawing; horizontal scrolling zooms
-    // nothing; Alt strengthens the zoom (`wrapMouseWheelMoved`).
+    // pointer while that is over the drawing; a horizontal scroll zooms
+    // as a wheel event of its own; Alt strengthens the zoom
+    // (`wrapMouseWheelMoved`).
     let typing = ui.ctx().egui_wants_keyboard_input();
     let (notches, events, alt) = if response.hovered() && !typing {
         ui.input(|i| {
@@ -275,15 +278,14 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     ..
                 } = *ev
                 {
-                    let d = camera::wheel_notches(
+                    n += camera::wheel_notches(
                         unit == egui::MouseWheelUnit::Line,
                         delta.y as f64,
                         delta.x as f64,
                     );
-                    n += d;
                     // The signed count of the events that zoom: only their
                     // sign decides in or out for the reference app.
-                    e += d.signum();
+                    e += camera::wheel_events(delta.y as f64, delta.x as f64);
                     alt |= modifiers.alt;
                 }
             }
@@ -292,42 +294,37 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     } else {
         (0.0, 0.0, false)
     };
-    let wheel = if notches != 0.0 || events != 0.0 {
+    let wheel = if zoomable && (notches != 0.0 || events != 0.0) {
         camera::wheel_zoom_factor(app.rules.wheel_zoom_fixed_per_event, notches, events, alt)
     } else {
         1.0
     };
-    // A trackpad's pinch, as the platform reports it (egui's zoom events,
-    // unsmoothed): like the wheel, it zooms about the pointer only when
-    // no text field has focus. Two touch pointers pinch under the fingers.
-    let native = if response.hovered() && !typing {
-        ui.input(|i| {
-            i.events
-                .iter()
-                .filter_map(|e| match *e {
-                    egui::Event::Zoom(f) => Some(f as f64),
-                    _ => None,
-                })
-                .product::<f64>()
-        })
-    } else {
-        1.0
-    };
-    let wheel = wheel * native;
+    // A trackpad's pinch does nothing: the desktop's view has no listener
+    // of the platform's magnification (`EuclidianControllerD` only listens
+    // to the mouse and its wheel). Two touch pointers pinch under the
+    // fingers.
     let mut zoomed = wheel != 1.0;
+    // A zoom by the wheel or the keys marks the document at once, also
+    // while its undo step waits (`EuclidianController.wheelZoom`,
+    // `GlobalKeyDispatcher` call `setUnsaved`).
+    if zoomed || app.key_zoom.is_some() {
+        app.wb.mark_unsaved();
+    }
 
     // The zoom the keyboard asked for (Ctrl + plus / minus, spec D14):
     // about the last pointer position, by the wheel factor.
     if let Some(f) = app.key_zoom.take() {
-        zoomed = true;
-        let at = ui
-            .input(|i| i.pointer.latest_pos())
-            .unwrap_or(rect.center());
-        if rect.contains(at) {
-            let (sx, sy) = to_local(at);
-            cam.zoom_at(f, sx, sy, w, h, app.rules.scale_limits);
-        } else {
-            cam.zoom_at(f, 0.5 * w, 0.5 * h, w, h, app.rules.scale_limits);
+        if zoomable {
+            zoomed = true;
+            let at = ui
+                .input(|i| i.pointer.latest_pos())
+                .unwrap_or(rect.center());
+            if rect.contains(at) {
+                let (sx, sy) = to_local(at);
+                cam.zoom_at(f, sx, sy, w, h, app.rules.scale_limits);
+            } else {
+                cam.zoom_at(f, 0.5 * w, 0.5 * h, w, h, app.rules.scale_limits);
+            }
         }
     }
 
@@ -391,7 +388,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 }
             }
         });
-        if let (Some(target), Some(pair)) = (target, latest) {
+        if let (Some(target), Some(pair)) = (target.as_mut(), latest) {
             if target.moves_geometry() && !app.wb.gesture_open() {
                 app.wb.begin_gesture();
             }
@@ -413,7 +410,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         zoomed = true;
         key.apply(&mut cam, (w, h), app.rules.scale_limits);
     }
-    if !pinching && zoomed {
+    if zoomable && !pinching && zoomed {
         let center = response.hover_pos().unwrap_or(rect.center());
         let (sx, sy) = to_local(center);
         cam.zoom_at(wheel, sx, sy, w, h, app.rules.scale_limits);
@@ -435,7 +432,19 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let show_all = tool == Tool::ShowHide;
     let t = cam.transform(w, h);
     if tool.draws_stroke() {
-        let strokes = ui.input(|i| feed_pen(&mut app.pen_samples, &t, &i.events, owns, to_local));
+        // the freehand tools draw with the secondary button too
+        // (`EuclidianPen.isErasingEvent`: not for freehand)
+        let secondary = tool != Tool::PenStroke;
+        let strokes = ui.input(|i| {
+            feed_pen(
+                &mut app.pen_samples,
+                &t,
+                &i.events,
+                secondary,
+                owns,
+                to_local,
+            )
+        });
         for samples in strokes {
             if tool == Tool::PenStroke {
                 finish_pen_stroke(app, samples);
@@ -544,7 +553,21 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if let Some(pos) = response.hover_pos() {
         app.observe_tool_pointer(to_local(pos));
     }
-    if let (true, Some(pos)) = (press_tool, fed.owned) {
+    // A primary press on the box of a drop-down list opens or closes its
+    // options in every tool and selects the list; the tool does not see the
+    // press (`wrapMousePressed`: `getComboBoxHit`, `clearSelections`,
+    // `onMouseDown`).
+    if fed.owned.is_some() || fed.secondary.is_some() {
+        app.press_drop_down = false;
+    }
+    if let Some(id) = fed.owned.and_then(|pos| crate::drop_down::box_at(app, pos)) {
+        app.press_drop_down = true;
+        app.tool.reset();
+        app.select_only(Some(id));
+        crate::drop_down::toggle(app, id);
+    }
+    let owned = fed.owned.filter(|_| !app.press_drop_down);
+    if let (true, Some(pos)) = (press_tool, owned) {
         let (local, pt) = at_press(app, pos);
         app.tool_press = Some(app.press_tool(&pt, local, &press_reach));
     }
@@ -577,13 +600,18 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // a press on a label takes the label and selects nothing.
     let earlier_rotation = app.press_rotation;
     if tool == Tool::MoveRotate && !modifiers_pan {
-        if let Some(pos) = fed.owned {
+        if let Some(pos) = owned {
             let ((sx, sy), pt) = at_press(app, pos);
             let c = app.wb.construction();
             let hit = hit::pick(c, &pt, (sx, sy), &press_reach, None, |id| {
                 shown(app, id) && (app.rotation_center.is_some() || c.kind(id) == Kind::Point)
             });
-            app.press_rotation = app.rotation_press(hit, pt.screen_to_world(sx, sy));
+            // `rotationLastAngle` reads the press captured to the grid
+            // (`transformCoords`).
+            let at = app
+                .snap(pt.xscale(), pt.yscale())
+                .capture(pt.screen_to_world(sx, sy), (0.0, 0.0));
+            app.press_rotation = app.rotation_press(hit, at);
         }
     }
     let mut fixed_checkbox = None;
@@ -603,13 +631,14 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let earlier_multiple = app.press_multiple;
     if fed.owned.is_some() || fed.secondary.is_some() {
         app.press_secondary = fed.secondary.is_some();
+        app.press_alt = fed.pressed_mods.alt;
+        app.press_shift = shift;
     }
     // a secondary press in the move tool presses as the primary one: its drag
     // moves what it is on, or draws a selection rectangle
     // (`wrapMouseDraggedND`: "allow right mouse button to drag points")
-    if let (true, Some(pos)) = (move_tool, fed.owned.or(fed.secondary)) {
+    if let (true, Some(pos)) = (move_tool, owned.or(fed.secondary)) {
         app.press_multiple = !modifiers_pan && press_on_selection(app, pos);
-        app.press_alt = fed.pressed_mods.alt;
         if !app.press_multiple {
             app.property_selection.clear();
         }
@@ -663,11 +692,22 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let ratio_locked = geo_app_core::options::Plane::of(app.wb.options())
         .ratio
         .is_some();
-    let axis_under = |pt: &ViewTransform, (sx, sy): (f64, f64)| -> Option<bool> {
-        let (ox, oy) = pt.world_to_screen(0.0, 0.0);
+    let axis_under = |app: &App, pt: &ViewTransform, (sx, sy): (f64, f64), rescale: bool| {
+        let options = app.wb.options();
+        let plane = geo_app_core::options::Plane::of(options);
+        let tick_font = grid::tick_font_size(crate::describe::font_size());
+        let ((turn_x, turn_y), (ox, oy)) =
+            grid::axis_pixels(pt, &plane, f64::from(rect.height()), tick_font);
         let reach = press_reach.threshold;
-        let x = (sy - oy).abs() < reach;
-        let y = (sx - ox).abs() < reach;
+        let [show_x, show_y] = plane.shown_axes();
+        let selectable =
+            |shown, option: Opt| !rescale || (app.decor.axes && shown && option.is_on(options));
+        let x = selectable(show_x, Opt::XSelectable)
+            && (sy - oy).abs() < reach
+            && (!plane.axes[0].positive || sx - reach > turn_x);
+        let y = selectable(show_y, Opt::YSelectable)
+            && (sx - ox).abs() < reach
+            && (!plane.axes[1].positive || sy - reach < turn_y);
         match (x, y) {
             (false, false) => None,
             (true, false) => Some(true),
@@ -681,12 +721,62 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     let mut erase = false;
     let mut axis = None;
     let mut rectangle = None;
+    // A drag starts frames after its press: the modifiers are the press's
+    // (`shallMoveView` reads them at the press).
+    let shift = app.press_shift;
+    let modifiers_pan = shift || space;
     let intents = gesture.end_frame(|origin| {
         let ((sx, sy), pt) = at_press(app, origin.egui());
         let c = app.wb.construction();
-        // the secondary button pans in the other tools
-        if app.press_secondary && !move_tool {
-            return Grab::Pan;
+        if app.press_drop_down && !app.press_secondary {
+            return Grab::Nothing;
+        }
+        // The secondary button drags in every tool as in the move tool: the
+        // label or the object it is on, or a selection rectangle from empty
+        // space; an object that cannot move takes no rectangle
+        // (`wrapMouseDraggedND`: `isRightClick`, `setTempMode(MODE_MOVE)`).
+        // Shift neither pans nor scales an axis then: the rectangle zooms
+        // where its tool only selects (`processSelectionRectangle`). The
+        // pen erases (`EuclidianPen.isErasingEvent`) and the freehand tools
+        // draw.
+        if app.press_secondary && (!move_tool || modifiers_pan) {
+            if tool == Tool::PenStroke {
+                erase = true;
+                return Grab::Point;
+            }
+            if tool.draws_stroke() {
+                return Grab::Nothing;
+            }
+            if let Some(id) = app.label_at((sx, sy)) {
+                let old = app.wb.label_offset(id).unwrap_or((0.0, 0.0));
+                grabbed = Some(Drag::label(id, old, (sx, sy)));
+                return Grab::Point;
+            }
+            return match target(app, &pt, (sx, sy)) {
+                Target::Object(id) => {
+                    let press = app
+                        .snap(pt.xscale(), pt.yscale())
+                        .capture(pt.screen_to_world(sx, sy), (0.0, 0.0));
+                    grabbed = grab_object(c, id, &pt, (sx, sy), press, &press_reach);
+                    if grabbed.is_some() {
+                        Grab::Point
+                    } else {
+                        refused = Some(id);
+                        Grab::Nothing
+                    }
+                }
+                // the zoom in tool's rectangle zooms (`processZoomRectangle`)
+                Target::Nothing
+                    if tool == Tool::ZoomIn || (shift && !selects_for_its_tool(app)) =>
+                {
+                    rectangle = Some(Rectangle::zoom((sx, sy)));
+                    Grab::Rect
+                }
+                Target::Nothing => {
+                    rectangle = Some(Rectangle::selection((sx, sy)));
+                    Grab::Rect
+                }
+            };
         }
         if tool.draws_stroke() {
             return Grab::Nothing;
@@ -709,7 +799,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         }
         // A press on an axis with the view-move tool, or with Shift held
         // (`mousePressedTranslatedView`): the drag rescales that axis.
-        if let Some(x_axis) = axis_under(&pt, (sx, sy)).filter(|_| !ratio_locked) {
+        if let Some(x_axis) = axis_under(app, &pt, (sx, sy), true).filter(|_| !ratio_locked) {
             if tool == Tool::MoveView || (modifiers_pan && tool != Tool::Delete) {
                 let (wx, wy) = pt.screen_to_world(sx, sy);
                 axis = Some(camera::AxisDrag {
@@ -772,14 +862,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             };
             grabbed = if multiple {
                 Some(Drag::selection(id, press))
-            } else if c.kind(id) == Kind::Text {
-                Drag::text(c, id, (sx, sy), press)
-            } else if c.kind(id) == Kind::Boolean {
-                Drag::checkbox(c, id, (sx, sy))
-            } else if c.kind(id) == Kind::Number || hit::is_slider(c, id) {
-                Drag::slider(c, id, &pt, (sx, sy), &press_reach)
             } else {
-                Drag::begin(c, id, press)
+                grab_object(c, id, &pt, (sx, sy), press, &press_reach)
             };
             if grabbed.is_some() {
                 return Grab::Point;
@@ -849,7 +933,11 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             if !matches!(drag.hold(), Hold::Slider) || !app.wb.gesture_open() {
                 app.wb.begin_gesture();
             }
-            if !matches!(drag.hold(), Hold::Label { .. } | Hold::Selection { .. }) {
+            // A rotation keeps only its centre selected once it turns.
+            if !matches!(
+                drag.hold(),
+                Hold::Label { .. } | Hold::Selection { .. } | Hold::Rotation { .. }
+            ) {
                 app.select_only(Some(drag.id()));
             }
         }
@@ -873,7 +961,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         let now = cam.transform(w, h);
         match drag.step(&now, &app.snap(now.xscale(), now.yscale()), sx, sy) {
             Step::Point { x, y } => {
-                app.wb.move_point(drag.id(), x, y);
+                app.wb.drag_point(drag.id(), x, y);
             }
             Step::Translate { dx, dy } => {
                 let points = interact::free_input_points(app.wb.construction(), drag.id());
@@ -947,9 +1035,18 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     // also takes a drag of a single move.
     if intents.end_drag {
         let dragged = intents.released.is_some_and(|r| r.beyond_threshold);
+        // A secondary release takes the rectangle when its tool allows one
+        // or when it hits nothing; over an object it is the object's menu
+        // (`processRightReleased`).
+        let taken = |app: &App, to: (f64, f64)| {
+            let c = app.wb.construction();
+            !app.press_secondary
+                || allows_selection_rectangle(app)
+                || hit::pick(c, &t, to, &press_reach, None, |id| shown(app, id)).is_none()
+        };
         if let Some(rectangle) = app.rectangle.take() {
             match rectangle {
-                Rectangle::Zoom { from, to } if dragged => {
+                Rectangle::Zoom { from, to } if zoomable && dragged && taken(app, to) => {
                     let (x0, y0, x1, y1) = camera::zoom_rectangle(from, to, w, h);
                     if x1 - x0 >= camera::ZOOM_RECT_THRESHOLD
                         && y1 - y0 >= camera::ZOOM_RECT_THRESHOLD
@@ -974,13 +1071,18 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 }
                 Rectangle::Selection(selection) if selection.started() => {
                     let t = cam.transform(w, h);
+                    let dragged = dragged && taken(app, selection.to());
                     match tool {
                         Tool::CreateList => {
                             let mut work_left = MAX_LIST_TOOL_WORK;
                             if let Some(hits) =
                                 rectangle_list_hits(app, &selection, &t, &mut work_left)
                             {
-                                create_list(app, hits, work_left);
+                                // the members stay selected
+                                // (`processSelectionRectangle`: `setAppSelectedGeos`)
+                                if let Some(members) = create_list(app, hits, work_left) {
+                                    app.select_objects(&members);
+                                }
                             }
                         }
                         Tool::FitLine if dragged => app.fit_line_rectangle(&t, &selection),
@@ -988,6 +1090,13 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                         Tool::Move if dragged => app.move_rectangle(&t, &selection),
                         _ if dragged && app.tool.takes_selection_rectangle() => {
                             app.transform_rectangle(&t, &selection)
+                        }
+                        // the secondary button's rectangle in the other
+                        // tools selects (`processSelectionRectangle`, its
+                        // default branch, after `clearSelections`)
+                        _ if dragged && app.press_secondary => {
+                            app.tool.reset();
+                            app.move_rectangle(&t, &selection);
                         }
                         _ => {}
                     }
@@ -1011,6 +1120,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     if let Some(pos) = tap.map(ToEgui::egui) {
         let local = to_local(pos);
         match tool {
+            // the press opened or closed a drop-down list
+            _ if app.press_drop_down => {}
             // The zoom tools' clicks are one undo step when the tool is left.
             Tool::ZoomIn => {
                 if intents.end_drag {
@@ -1030,6 +1141,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 if app.tool.control_request().is_none() {
                     app.control_fields = Default::default();
                     app.control_focus = true;
+                    app.text_latex = false;
+                    app.text_detect_latex = true;
                     let c = app.wb.construction();
                     let anchor = hit::pick(c, &t, local, &press_reach, None, |id| {
                         c.kind(id) == Kind::Point && shown(app, id)
@@ -1062,10 +1175,25 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     .collect();
                 create_list(app, hits, MAX_LIST_TOOL_WORK);
             }
+            Tool::Checkbox if app.tool.control_request().is_some() => {
+                // `CheckboxCreationDialog.geoElementSelected`: the object
+                // clicked joins the list of the open dialog
+                let c = app.wb.construction();
+                let picked = hit::pick(c, &t, local, &press_reach, None, |id| {
+                    shown(app, id) && geo_app_core::properties::Field::Condition.supports(c, id)
+                })
+                .map(|id| c.label(id).to_owned());
+                if let Some(label) = picked {
+                    if !app.checkbox_targets.contains(&label) {
+                        app.checkbox_targets.push(label);
+                    }
+                }
+            }
             Tool::Slider | Tool::Checkbox | Tool::InputBox | Tool::Button => {
                 if app.tool.control_request().is_none() {
                     app.control_fields = if tool == Tool::Slider {
-                        ["-5".into(), "5".into(), "0.1".into()]
+                        let [min, max] = app.wb.default_slider_bounds(false);
+                        [min, max, crate::tools::SliderOptions::NUMBER.2].map(|v| v.to_string())
                     } else {
                         Default::default()
                     };
@@ -1073,13 +1201,16 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                     app.slider_angle = false;
                     app.slider_width = "200".into();
                     app.slider_fixed = false;
+                    // the list starts with the selected objects that can be hidden
+                    let c = app.wb.construction();
+                    let targets = app
+                        .selected_ids()
+                        .into_iter()
+                        .filter(|&id| geo_app_core::properties::Field::Condition.supports(c, id))
+                        .map(|id| c.label(id).to_owned())
+                        .collect();
+                    app.checkbox_targets = targets;
                     app.tool.begin_control(local);
-                }
-            }
-            // the box of a drop-down list opens its options
-            _ if move_tool && crate::drop_down::box_at(app, pos).is_some() => {
-                if let Some(id) = crate::drop_down::box_at(app, pos) {
-                    crate::drop_down::toggle(app, id);
                 }
             }
             // Its press picked already (spec E1).
@@ -1112,12 +1243,19 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
                 };
                 match hit {
                     Target::Object(id) => {
+                        let label = app.wb.construction().label(id).to_owned();
                         click(app, &pt, local, Some(id));
-                        if move_tool && response.double_clicked() {
-                            app.edit_point_definition(id);
+                        if response.double_clicked() {
+                            if let Some(id) = app.wb.construction().id(&label) {
+                                app.double_click_object(id);
+                            }
                         }
                         input_box_click = Some(Some(id));
                     }
+                    Target::Nothing
+                        if tool == Tool::ShowHide
+                            && axis_under(app, &pt, local, false)
+                                .is_some_and(|x| app.show_hide_axis(x)) => {}
                     Target::Nothing => {
                         click(app, &pt, local, None);
                         input_box_click = Some(None);
@@ -1182,7 +1320,8 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
         ui.ctx().request_repaint();
     }
     if intents.started.is_some_and(|g| {
-        matches!(g, Grab::Pan | Grab::Axis) || (g == Grab::Rect && tool == Tool::ZoomIn)
+        matches!(g, Grab::Pan | Grab::Axis)
+            || (g == Grab::Rect && matches!(app.rectangle, Some(Rectangle::Zoom { .. })))
     }) {
         if let Some(before) = app.view_gesture.begin(cam0) {
             app.wb.record_view_step(before);
@@ -1251,6 +1390,32 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     app.camera = Some(cam);
     let t = cam.transform(w, h);
+    // A secondary click opens the context menu (`processRightReleased`);
+    // the freehand tools draw with that button.
+    if active && response.secondary_clicked() && !tool.draws_stroke() {
+        if let Some(pos) = response.interact_pointer_pos() {
+            let c = app.wb.construction();
+            let hit = hit::pick(c, &t, to_local(pos), &press_reach, None, |id| {
+                shown(app, id)
+            });
+            app.open_context_menu_at(hit, (pos.x, pos.y));
+        }
+    }
+    // Shift+F10: at the first selected object, else in the corner of the view.
+    if active && std::mem::take(&mut app.context_menu_request) {
+        let c = app.wb.construction();
+        let at_object = app
+            .selected_ids()
+            .first()
+            .and_then(|&id| match c.value(id) {
+                geo_kernel::Value::Point { x, y } if x.is_finite() && y.is_finite() => {
+                    let (sx, sy) = t.world_to_screen(x, y);
+                    Some((rect.min.x + sx as f32, rect.min.y + sy as f32))
+                }
+                _ => None,
+            });
+        app.open_context_menu_by_key((rect.min.x, rect.min.y), at_object);
+    }
     sample_loci(app, ui, t);
     if active {
         animate_sliders(app, ui);
@@ -1298,7 +1463,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             label_offset: &|id| app.wb.label_offset(id),
             label_rects: Some(&app.label_rects),
             text_rects: Some(&app.text_rects),
-            input_box_rects: move_tool.then_some(&input_boxes),
+            input_box_rects: Some(&input_boxes),
         },
         &mut list_items_left,
     );
@@ -1322,6 +1487,7 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
             .collect();
         painter.add(egui::Shape::line(samples, Stroke::new(2.0, theme::TEXT)));
     }
+    paint_inspector(app, &painter, rect, &t);
     preview(app, &painter, rect, &t, response.hover_pos());
     let coordinates = Opt::MouseCoordinates;
     if let Some(p) = response
@@ -1341,25 +1507,26 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
     }
     // The rectangle the drag pulls out (`updateSelectionRectangle`): the
     // zoom in tool's, snapped to the view's ratio when it is near it; a
-    // selection rectangle once the pointer went far enough for it.
-    if let Some(rectangle) = app.rectangle {
-        let drawn = match rectangle {
-            Rectangle::Zoom { from, to } => Some(camera::zoom_rectangle(from, to, w, h)),
-            Rectangle::Selection(selection) => selection.started().then_some(selection.bounds()),
-        };
-        if let Some((x0, y0, x1, y1)) = drawn {
-            let r = Rect::from_min_max(
-                rect.min + vec2(x0 as f32, y0 as f32),
-                rect.min + vec2(x1 as f32, y1 as f32),
-            );
-            painter.rect_filled(r, 2.0, theme::POLYGON.gamma_multiply(0.08));
-            painter.rect_stroke(
-                r,
-                2.0,
-                Stroke::new(1.5, theme::CURVE),
-                egui::StrokeKind::Outside,
-            );
-        }
+    // selection rectangle once the pointer went far enough for it. The move
+    // tool's rectangle stays drawn after the release until something ends it
+    // (`view.setSelectionRectangle` is not cleared by the release).
+    let drawn = match app.rectangle {
+        Some(Rectangle::Zoom { from, to }) => Some(camera::zoom_rectangle(from, to, w, h)),
+        Some(Rectangle::Selection(selection)) => selection.started().then_some(selection.bounds()),
+        None => app.kept_rectangle.map(|(_, selection)| selection.bounds()),
+    };
+    if let Some((x0, y0, x1, y1)) = drawn {
+        let r = Rect::from_min_max(
+            rect.min + vec2(x0 as f32, y0 as f32),
+            rect.min + vec2(x1 as f32, y1 as f32),
+        );
+        painter.rect_filled(r, 2.0, theme::POLYGON.gamma_multiply(0.08));
+        painter.rect_stroke(
+            r,
+            2.0,
+            Stroke::new(1.5, theme::CURVE),
+            egui::StrokeKind::Outside,
+        );
     }
     construction_buttons(app, ui, rect);
     overlay(app, ui, rect, w, h, &mut cam);
@@ -1444,9 +1611,20 @@ pub(crate) fn opening_camera(app: &mut App, size: (f32, f32)) -> Camera {
 /// (`EuclidianController.runScriptsIfNeeded`) once the scripts of the
 /// document are allowed.
 fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
+    struct Button<'a> {
+        id: Id,
+        label: &'a str,
+        caption: egui::RichText,
+        formula: Option<std::sync::Arc<crate::latex::Formula>>,
+        rect: [f32; 4],
+        fill: Option<egui::Color32>,
+        color: egui::Color32,
+    }
+
     app.button_overlays.clear();
     let active = app.tool.tool() == Tool::Move && !app.modal() && app.wb.has_scripts();
-    let mut buttons: Vec<(Id, egui::RichText, [f32; 4], Option<egui::Color32>)> = Vec::new();
+    let mut buttons = Vec::new();
+    let mut formulas = None;
     {
         let c = app.wb.construction();
         let palette = app.wb.palette();
@@ -1458,23 +1636,70 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
             // caption in the object's colour.
             let look = geo_app_core::widget::Look::of(c, palette.imported_style(id), id);
             let rect = look.button_rect(c, id).map(|v| v as f32);
-            let mut caption = egui::RichText::new(c.button_caption(id))
-                .size(look.button_font_size() as f32)
-                .color(palette.color(id).egui());
+            let text = c.button_caption(id);
+            let color = palette.color(id).egui();
+            let font = |size| theme::canvas_font(size, look.serif, look.bold);
+            let source = geo_kernel::kernel::control::latex_caption(text);
+            let mut formula_at = |size| {
+                source.map(|source| {
+                    let painter = ui.painter();
+                    formulas
+                        .get_or_insert_with(|| crate::latex::FormulaCache::new(painter))
+                        .get(
+                            painter,
+                            source,
+                            size,
+                            geo_latex::Style::Display,
+                            look.formula_face(),
+                        )
+                })
+            };
+            let size = look.fitted_button_font_size(|size| {
+                if let Some(formula) = formula_at(size) {
+                    [formula.size.x, formula.size.y]
+                } else {
+                    let width = ui
+                        .painter()
+                        .layout_no_wrap(text.into(), font(size), color)
+                        .size()
+                        .x;
+                    [width, size]
+                }
+            });
+            let formula = formula_at(size);
+            let caption = if formula.is_some() { "" } else { text };
+            let mut caption = egui::RichText::new(caption).font(font(size)).color(color);
             if look.italic {
                 caption = caption.italics();
             }
             let fill = palette
                 .text_background(id)
                 .map(|[r, g, b, a]| egui::Color32::from_rgba_unmultiplied(r, g, b, a));
-            buttons.push((id, caption, rect, fill));
+            buttons.push(Button {
+                id,
+                label: text,
+                caption,
+                formula,
+                rect,
+                fill,
+                color,
+            });
             if buttons.len() == geo_app_core::layout::Overlays::MAX {
                 break;
             }
         }
     }
     let mut clicked = None;
-    for (id, caption, [x, y, width, height], fill) in buttons {
+    for Button {
+        id,
+        label,
+        caption,
+        formula,
+        rect: [x, y, width, height],
+        fill,
+        color,
+    } in buttons
+    {
         let rect = Rect::from_min_size(canvas.min + vec2(x, y), vec2(width, height));
         let rect = rect.intersect(canvas);
         let mut builder = egui::UiBuilder::new()
@@ -1493,6 +1718,13 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect) {
             button = button.fill(fill);
         }
         let response = button_ui.add(button);
+        if let Some(formula) = formula {
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, active, label));
+            let painter = button_ui
+                .painter()
+                .with_clip_rect(response.rect.intersect(canvas));
+            formula.paint(&painter, response.rect.center() - formula.size / 2.0, color);
+        }
         // without its script a button is an object like the others
         if active {
             app.button_overlays
@@ -1592,6 +1824,9 @@ fn initial_camera(
 /// of one use of the tool are one undo step when it is left
 /// (`toggleModeChangedKernel`, `endOfMode`).
 fn zoom_click(app: &mut App, cam: &mut Camera, factor: f64, at: (f64, f64), w: f64, h: f64) {
+    if app.wb.view_bounds().is_some() {
+        return;
+    }
     let tool = app.tool.tool();
     let document = app.wb.document_generation();
     if app
@@ -1651,6 +1886,7 @@ fn sample_loci(app: &mut App, ui: &Ui, t: ViewTransform) {
         sample_second_view(app, ui, t);
         return;
     }
+    app.wb.set_text_layout_font(crate::describe::font_size());
     app.wb.set_view(t);
     let c = app.wb.construction();
     if !c.has_loci() {
@@ -1739,7 +1975,12 @@ fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
         // The reference skips short drags and point releases outside the
         // canvas. The owner keeps one step for any drag that changed an object.
         let short = intents.released.is_some_and(|r| !r.beyond_threshold);
-        let keep_step = !(outside || short) || app.rules.every_drag_is_a_step;
+        // A rotation sets no moved object, so its release stores no step
+        // (`labeledGeoMoved` in `wrapMouseReleasedND`).
+        let rotation = app
+            .drag
+            .is_some_and(|drag| matches!(drag.hold(), Hold::Rotation { .. }));
+        let keep_step = !(outside || short || rotation) || app.rules.every_drag_is_a_step;
         let dragged = app
             .drag
             .filter(|drag| !matches!(drag.hold(), Hold::Label { .. }))
@@ -1756,6 +1997,53 @@ fn end_drag(app: &mut App, intents: &Intents, outside: bool) {
 fn release_tool(app: &mut App, t: &ViewTransform, pos: (f64, f64), reach: &hit::Reach) {
     if let Some(press) = app.tool_press.take() {
         app.release_tool(press, t, pos, reach);
+    }
+}
+
+/// Whether the tool hands a selection rectangle to a branch of its own
+/// (`processSelectionRectangle`), rather than selecting what it encloses.
+fn selects_for_its_tool(app: &App) -> bool {
+    matches!(
+        app.tool.tool(),
+        Tool::CreateList | Tool::FitLine | Tool::Relation | Tool::ZoomIn
+    ) || app.tool.takes_selection_rectangle()
+}
+
+/// `allowSelectionRectangle`: the tools whose rectangle is taken wherever
+/// the secondary button is released.
+fn allows_selection_rectangle(app: &App) -> bool {
+    match app.tool.tool() {
+        Tool::Move => app.press_alt,
+        Tool::MoveRotate => app.rotation_center.is_some(),
+        Tool::ZoomIn
+        | Tool::FitLine
+        | Tool::CreateList
+        | Tool::CopyVisualStyle
+        | Tool::Relation
+        | Tool::Checkbox
+        | Tool::Button
+        | Tool::InputBox => true,
+        _ => app.tool.takes_selection_rectangle(),
+    }
+}
+
+/// What a drag that starts on `id` takes hold of: a text, a checkbox, a
+/// slider, or the object (`handleMousePressedForMoveMode`).
+fn grab_object(
+    c: &geo_kernel::kernel::Construction,
+    id: Id,
+    pt: &ViewTransform,
+    at: (f64, f64),
+    press: (f64, f64),
+    reach: &hit::Reach,
+) -> Option<Drag> {
+    match c.kind(id) {
+        Kind::Text => Drag::text(c, id, at, press),
+        Kind::Boolean => Drag::checkbox(c, id, at),
+        _ if c.kind(id) == Kind::Number || hit::is_slider(c, id) => {
+            Drag::slider(c, id, pt, at, reach)
+        }
+        _ => Drag::begin(c, id, press),
     }
 }
 
@@ -1906,7 +2194,7 @@ fn click(app: &mut App, t: &ViewTransform, pos: (f64, f64), hit: Option<Id>) {
         if let Some(id) = hit.filter(|&id| !app.wb.construction().checkbox_style(id).fixed) {
             toggle_checkbox(app, id);
         }
-        app.style_bar = false;
+        app.set_style_bar(false);
         // A click on an object runs its click script (`runScriptsIfNeeded`);
         // the script of an input box runs when its text is submitted.
         if let Some(label) = label.filter(|label| {
@@ -1977,6 +2265,7 @@ fn closing_pen_frame_limits_repeated_presses_at_one_position() {
         &mut samples,
         &t,
         &events,
+        false,
         |_| true,
         |pos| (f64::from(pos.x), f64::from(pos.y)),
     );
@@ -1989,6 +2278,7 @@ fn feed_pen(
     samples: &mut Vec<(f64, f64)>,
     t: &ViewTransform,
     events: &[egui::Event],
+    secondary: bool,
     owns: impl Fn(egui::Pos2) -> bool,
     local: impl Fn(egui::Pos2) -> (f64, f64),
 ) -> Vec<Vec<(f64, f64)>> {
@@ -1998,10 +2288,10 @@ fn feed_pen(
         match *event {
             egui::Event::PointerButton {
                 pos,
-                button: egui::PointerButton::Primary,
+                button,
                 pressed: true,
                 ..
-            } if owns(pos) => {
+            } if owns(pos) && pen_button(button, secondary) => {
                 samples.clear();
                 add_pen_sample(samples, t, local(pos));
             }
@@ -2010,10 +2300,10 @@ fn feed_pen(
             }
             egui::Event::PointerButton {
                 pos,
-                button: egui::PointerButton::Primary,
+                button,
                 pressed: false,
                 ..
-            } if !samples.is_empty() => {
+            } if !samples.is_empty() && pen_button(button, secondary) => {
                 add_pen_sample(samples, t, local(pos));
                 completed.push(std::mem::take(samples));
                 if completed.len() == STARTS + 1 {
@@ -2025,6 +2315,11 @@ fn feed_pen(
         }
     }
     completed
+}
+
+fn pen_button(button: egui::PointerButton, secondary: bool) -> bool {
+    button == egui::PointerButton::Primary
+        || (secondary && button == egui::PointerButton::Secondary)
 }
 
 fn finish_pen_stroke(app: &mut App, samples: Vec<(f64, f64)>) {
@@ -2046,7 +2341,7 @@ const MAX_LIST_TOOL_MEMBERS: usize = 256;
 const MAX_LIST_TOOL_WORK: usize = 4096;
 
 /// The visible objects the selection rectangle encloses (`HitDetector
-/// .setHits(rect)`), in construction order, leaving the lists out; `None`
+/// .setHits(rect)`), in construction order. `None`
 /// when the work runs out or more than `MAX_LIST_TOOL_MEMBERS` lie inside.
 fn rectangle_list_hits(
     app: &App,
@@ -2060,10 +2355,11 @@ fn rectangle_list_hits(
     let mut hits = Vec::new();
     for id in c.ids() {
         *work_left = work_left.checked_sub(1)?;
-        if c.kind(id) != Kind::List
-            && app.wb.is_drawn(id)
-            && geo_app_core::rectangle::encloses(c, &palette, id, t, bounds, work_left)?
-        {
+        if !app.wb.is_drawn(id) || !app.wb.selection_allowed(id) {
+            continue;
+        }
+        let inside = geo_app_core::rectangle::encloses(c, &palette, id, t, bounds, work_left)?;
+        if inside {
             hits.push(id);
             if hits.len() > MAX_LIST_TOOL_MEMBERS {
                 return None;
@@ -2073,28 +2369,27 @@ fn rectangle_list_hits(
     Some(hits)
 }
 
-fn create_list(app: &mut App, mut ids: Vec<Id>, mut work_left: usize) {
+fn create_list(app: &mut App, mut ids: Vec<Id>, mut work_left: usize) -> Option<Vec<Id>> {
     use geo_kernel::Def;
     if !(2..=MAX_LIST_TOOL_MEMBERS).contains(&ids.len()) {
-        return;
+        return None;
     }
     let c = app.wb.construction();
     use geo_kernel::algo::polygon::PolygonDef;
     let selected: std::collections::BTreeSet<_> = ids.iter().copied().collect();
-    let Some(mut parents) = app.wb.selected_polygon_outputs(&selected, &mut work_left) else {
-        return;
-    };
+    let mut parents = app.wb.selected_polygon_outputs(&selected, &mut work_left)?;
     for &id in &ids {
+        if matches!(c.kind(id), Kind::Arc | Kind::Sector) {
+            parents.extend(c.inputs(id).filter(|&input| c.kind(input) == Kind::Point));
+            continue;
+        }
         match c.def(id) {
             Def::Segment(a, b) | Def::Polygon(PolygonDef::Regular { a, b, .. }) => {
                 parents.extend([a, b]);
             }
             Def::Polygon(PolygonDef::Polygon(list) | PolygonDef::PolyLine(list)) => {
                 let vertices = c.list(list);
-                let Some(left) = work_left.checked_sub(vertices.len()) else {
-                    return;
-                };
-                work_left = left;
+                work_left = work_left.checked_sub(vertices.len())?;
                 parents.extend(vertices.iter().copied().filter(|id| selected.contains(id)));
             }
             _ => {}
@@ -2102,7 +2397,7 @@ fn create_list(app: &mut App, mut ids: Vec<Id>, mut work_left: usize) {
     }
     ids.retain(|id| !parents.contains(id));
     if ids.len() < 2 || ids.iter().map(|&id| c.label(id).len()).sum::<usize>() > 16384 {
-        return;
+        return None;
     }
     ids.sort_unstable_by_key(|&id| c.drawing_order(id));
     let label = geo_app_core::labels::next_label(Kind::List, |label| c.id(label).is_some());
@@ -2114,17 +2409,11 @@ fn create_list(app: &mut App, mut ids: Vec<Id>, mut work_left: usize) {
     app.apply_outcome(crate::tools::Outcome::Run(vec![format!(
         "{label} = {{{members}}}"
     )]));
+    Some(ids)
 }
 
 fn editable_input_box(c: &geo_kernel::Construction, id: Id) -> Option<Id> {
-    let geo_kernel::Def::InputBox(Some(link)) = c.def(id) else {
-        return None;
-    };
-    (matches!(
-        c.def(link),
-        geo_kernel::Def::Number(_) | geo_kernel::Def::Angle(_) | geo_kernel::Def::Boolean(_)
-    ) || c.is_independent_text(link))
-    .then_some(link)
+    c.editable_input_box_link(id)
 }
 
 fn input_box_rect(c: &geo_kernel::Construction, id: Id, canvas: Rect) -> Rect {
@@ -2149,30 +2438,39 @@ fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &st
     else {
         return;
     };
-    if text == c.input_box_value_text(id) {
+    if c.input_box_temporary_text(id).is_none() && text == c.input_box_value_text(id) {
+        wb.clear_input_box_draft(label);
         return;
     }
-    match c.def(link) {
-        geo_kernel::Def::Number(_) => {
-            if let Some(value) = geo_app_core::app::parse_number(text) {
-                wb.set_number(link, value);
+    if c.symbolic_mode(id) {
+        match wb.submit_symbolic_input_box(id, text) {
+            Ok(()) => {
+                let _ = wb.click(label, Some(text));
             }
+            Err(error) => wb.notice = Some(error),
+        }
+        return;
+    }
+    let accepted = match c.def(link) {
+        geo_kernel::Def::Number(_) => {
+            geo_app_core::app::parse_number(text).is_some_and(|value| wb.set_number(link, value))
         }
         geo_kernel::Def::Angle(_) => {
-            if let Some(value) = geo_app_core::app::parse_number(text.trim().trim_end_matches('°'))
-            {
-                wb.set_number(link, value.to_radians());
-            }
+            geo_app_core::app::parse_number(text.trim().trim_end_matches('°'))
+                .is_some_and(|value| wb.set_number(link, value.to_radians()))
         }
-        geo_kernel::Def::Boolean(_) => {
-            if let Ok(value) = text.trim().parse::<bool>() {
-                wb.set_boolean(link, value);
-            }
-        }
+        geo_kernel::Def::Boolean(_) => text
+            .trim()
+            .parse::<bool>()
+            .is_ok_and(|value| wb.set_boolean(link, value)),
         _ => {
             let literal = geo_kernel::script::text::literal(text);
-            let _: Result<(), _> = wb.run_line(&format!("{} = {literal}", c.label(link)));
+            wb.run_line(&format!("{} = {literal}", c.label(link)))
+                .is_ok()
         }
+    };
+    if accepted {
+        wb.clear_input_box_draft(label);
     }
     // The submitted text is `%0` of the click script (`GeoInputBox.textSubmitted`).
     let _ = wb.click(label, Some(text));
@@ -2181,6 +2479,95 @@ fn commit_input_box(wb: &mut crate::workbench::Workbench, label: &str, text: &st
 // Bound the work of editing and laying out a draft. Long stored values
 // keep their preview and may be edited through the algebra panel.
 const MAX_INPUT_BOX_EDIT_CHARS: usize = 16_384;
+
+/// Delimiters in the symbolic editor create a nested field. The submission
+/// still goes through the linked object's normal algebra parser.
+fn edit_math_input(
+    text: &mut String,
+    selection: std::ops::Range<usize>,
+    input: &str,
+) -> Option<usize> {
+    let byte = |index| {
+        text.char_indices()
+            .nth(index)
+            .map_or(text.len(), |(byte, _)| byte)
+    };
+    let start = byte(selection.start);
+    let end = byte(selection.end);
+    if selection.is_empty() && matches!(input, ")" | "]" | "}") && text[end..].starts_with(input) {
+        return Some(selection.end + 1);
+    }
+    let (open, close) = match input {
+        "(" => ("(", ")"),
+        "[" => ("[", "]"),
+        "{" => ("{", "}"),
+        "^" => ("^(", ")"),
+        "/" => ("/(", ")"),
+        "√" => ("sqrt(", ")"),
+        _ => return None,
+    };
+    if text.chars().count() + open.len() + close.len() > MAX_INPUT_BOX_EDIT_CHARS {
+        return Some(selection.end);
+    }
+    text.insert_str(end, close);
+    text.insert_str(start, open);
+    Some(if selection.is_empty() {
+        selection.start + open.len()
+    } else {
+        selection.end + open.len() + close.len()
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn symbolic_input_places_the_caret_inside_a_nested_field() {
+    let mut text = "π".to_owned();
+    assert_eq!(edit_math_input(&mut text, 1..1, "^"), Some(3));
+    assert_eq!(text, "π^()");
+    text.insert(4, '2');
+    assert_eq!(edit_math_input(&mut text, 4..4, ")"), Some(5));
+    assert_eq!(text, "π^(2)");
+    assert_eq!(edit_math_input(&mut text, 0..5, "("), Some(7));
+    assert_eq!(text, "(π^(2))");
+}
+
+fn edit_symbolic_input_event(ui: &Ui, field: egui::Id, edit: &mut InputBoxEdit) {
+    if !ui.memory(|m| m.has_focus(field)) {
+        return;
+    }
+    let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), field) else {
+        return;
+    };
+    let Some(selection) = state.cursor.char_range() else {
+        return;
+    };
+    let cursor = ui.input_mut(|input| {
+        let mut text_events = input.events.iter().enumerate().filter_map(|(i, event)| {
+            if let egui::Event::Text(text) = event {
+                Some((i, text.as_str()))
+            } else {
+                None
+            }
+        });
+        let (index, typed) = text_events.next()?;
+        if text_events.next().is_some() {
+            return None;
+        }
+        let selection = selection.as_sorted_char_range();
+        let cursor = edit_math_input(&mut edit.text, selection.start.0..selection.end.0, typed)?;
+        input.events.remove(index);
+        Some(cursor)
+    });
+    if let Some(cursor) = cursor {
+        edit.changed = true;
+        state
+            .cursor
+            .set_char_range(Some(egui::text::CCursorRange::one(
+                egui::text::CCursor::new(cursor),
+            )));
+        egui::TextEdit::store_state(ui.ctx(), field, state);
+    }
+}
 
 fn input_box_editor(
     app: &mut App,
@@ -2191,6 +2578,19 @@ fn input_box_editor(
     presses: &[Option<egui::Pos2>; STARTS],
 ) {
     let mut draft = app.input_box_edit.take();
+    let script_focus = app.wb.take_script_input_box_focus();
+    if app
+        .wb
+        .take_input_box_reset(draft.as_ref().map(|edit| edit.label.as_str()))
+    {
+        if let Some((edit, id)) = draft.as_mut().and_then(|edit| {
+            let id = app.wb.construction().id(&edit.label)?;
+            Some((edit, id))
+        }) {
+            edit.text = app.wb.construction().input_box_edit_text(id).into_owned();
+            edit.changed = false;
+        }
+    }
     if app.tool.tool() != Tool::Move {
         if let Some(edit) = draft.filter(|edit| edit.changed) {
             app.wb
@@ -2207,6 +2607,12 @@ fn input_box_editor(
     let unpainted = active
         .filter(|id| !painted_input_boxes.iter().any(|(painted, _)| painted == id))
         .map(|id| (id, input_box_rect(c, id, canvas).core()));
+    let script_target = script_focus.and_then(|label| c.id(&label)).filter(|id| {
+        painted_input_boxes
+            .iter()
+            .any(|&(painted, _)| painted == *id)
+    });
+    let clicked = script_target.map(Some).or(clicked);
     let next = clicked
         .flatten()
         .filter(|&id| app.wb.is_drawn(id) && editable_input_box(c, id).is_some());
@@ -2214,6 +2620,7 @@ fn input_box_editor(
     let enter = active.is_some() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     let mut focused = None;
     let mut submitted = None;
+    let mut entered_unchanged = None;
 
     // Register the edit widget in the same position in egui's tab order
     // as its idle widget. Keep the old editor alive for this input frame
@@ -2226,19 +2633,30 @@ fn input_box_editor(
         if Some(id) == active {
             let mut edit = draft.take().unwrap();
             let rect = rect.egui();
+            let look = geo_app_core::widget::Look::of(c, app.wb.palette().imported_style(id), id);
             if edit.request_focus {
                 // The widget ID can be reused by a later editing session.
                 egui::TextEdit::store_state(ui.ctx(), field, Default::default());
+            } else if c.symbolic_mode(id)
+                && c.input_box_link(id)
+                    .is_some_and(|link| c.kind(link) != Kind::Text)
+            {
+                edit_symbolic_input_event(ui, field, &mut edit);
             }
             let put = |ui: &mut Ui, text: &mut String| {
-                ui.put(
-                    rect,
-                    egui::TextEdit::singleline(text)
-                        .id(field)
-                        .char_limit(MAX_INPUT_BOX_EDIT_CHARS)
-                        .desired_width(rect.width())
-                        .min_size(rect.size()),
-                )
+                let mut field = egui::TextEdit::singleline(text)
+                    .id(field)
+                    .char_limit(MAX_INPUT_BOX_EDIT_CHARS)
+                    .desired_width(rect.width())
+                    .min_size(rect.size());
+                if look.serif || look.multiplier != 1.0 {
+                    field = field.font(theme::canvas_font(
+                        look.input_font_size() as f32,
+                        look.serif,
+                        false,
+                    ));
+                }
+                ui.put(rect, field)
             };
             let visible = unpainted.is_none();
             // TextEdit normally handles pointer blur before reading its input
@@ -2290,6 +2708,11 @@ fn input_box_editor(
                 || tab
                 || (widget.has_focus() && enter)
             {
+                // Enter hands the text to the linked object even unchanged
+                // (`InputFieldKeyListener.keyReleased`).
+                if !edit.changed && enter && (widget.has_focus() || widget.lost_focus()) {
+                    entered_unchanged = Some(id);
+                }
                 submitted = edit.changed.then_some(edit);
                 if !tab {
                     widget.surrender_focus();
@@ -2314,10 +2737,27 @@ fn input_box_editor(
         app.wb
             .run_grouped(|wb| commit_input_box(wb, &edit.label, &edit.text));
     }
+    let c = app.wb.construction();
+    if let Some((id, link)) =
+        entered_unchanged.and_then(|id| Some((id, editable_input_box(c, id)?)))
+    {
+        if let Some(text) = c
+            .input_box_rounded_number(id, link)
+            .filter(|text| *text != c.input_box_value_text(id))
+        {
+            let label = c.label(id).to_owned();
+            app.wb.run_grouped(|wb| commit_input_box(wb, &label, &text));
+        } else {
+            app.wb.update_unchanged(link);
+        }
+    }
     if app.input_box_edit.is_none() {
         if let Some(id) = next.or(focused) {
             let c = app.wb.construction();
-            let text = c.input_box_value_text(id);
+            let text = app
+                .wb
+                .file_tag(id, "tempUserInput", "eval")
+                .map_or_else(|| c.input_box_edit_text(id), std::borrow::Cow::Borrowed);
             if text.char_indices().nth(MAX_INPUT_BOX_EDIT_CHARS).is_some() {
                 ui.ctx().memory_mut(|memory| {
                     memory.surrender_focus(ui.scope_id().with(("canvas_input_box", id.index())));
@@ -2357,6 +2797,113 @@ fn rigid_polygon_preview_bounds_ear_clipping() {
     assert!(fills_polygon_preview(Tool::RigidPolygon, 48));
     assert!(!fills_polygon_preview(Tool::RigidPolygon, 49));
     assert!(fills_polygon_preview(Tool::Polygon, 49));
+}
+
+/// The Function Inspector's objects in the view (`updateGeos`): the test
+/// point and what goes with it on the point tab, the graph over the interval,
+/// its integral, its ends and its extremes on the interval tab.
+fn paint_inspector(app: &App, painter: &egui::Painter, rect: Rect, t: &ViewTransform) {
+    use geo_app_core::editor::Mark;
+    let Some(inspector) = &app.inspector else {
+        return;
+    };
+    let overlay = inspector.overlay(&app.wb);
+    let screen = |(x, y): (f64, f64)| {
+        let (sx, sy) = t.world_to_screen(x, y);
+        rect.min + vec2(sx as f32, sy as f32)
+    };
+    let color = theme::INSPECTOR;
+    if overlay.interval.is_some() {
+        let graph = inspector.interval_graph(&app.wb, rect.width() as usize);
+        let axis = screen((0.0, 0.0)).y;
+        // `integralGeo`: the region between the graph and the x-axis
+        let mut mesh = egui::Mesh::default();
+        let shade = color.gamma_multiply(0.25);
+        for pair in graph.windows(2) {
+            let [a, b] = [pair[0], pair[1]].map(screen);
+            if !(a.is_finite() && b.is_finite()) {
+                continue;
+            }
+            let first = mesh.vertices.len() as u32;
+            for at in [a, b, pos2(b.x, axis), pos2(a.x, axis)] {
+                mesh.colored_vertex(at, shade);
+            }
+            mesh.add_triangle(first, first + 1, first + 2);
+            mesh.add_triangle(first, first + 2, first + 3);
+        }
+        painter.add(mesh);
+        let stroke = Stroke::new(draw::CURVE_WIDTH + 5.0, color);
+        for run in graph
+            .split(|p| !(p.0.is_finite() && p.1.is_finite()))
+            .filter(|run| run.len() > 1)
+        {
+            painter.add(egui::Shape::line(
+                run.iter().copied().map(screen).collect(),
+                stroke,
+            ));
+        }
+    }
+    for [a, b] in overlay.dashed {
+        // `LINE_TYPE_DASHED_SHORT`, thickness 3
+        draw::styled_path(
+            painter,
+            vec![screen(a), screen(b)],
+            Stroke::new(3.0, color),
+            10,
+        );
+    }
+    let stroke = Stroke::new(draw::CURVE_WIDTH, color);
+    if let Some([a, b, c]) = overlay.tangent {
+        let norm = a.hypot(b);
+        let (w, h) = (rect.width() as f64, rect.height() as f64);
+        let (cx, cy) = t.screen_to_world(w / 2.0, h / 2.0);
+        let corner = t.screen_to_world(0.0, 0.0);
+        let reach = (corner.0 - cx).hypot(corner.1 - cy);
+        let off = (a * cx + b * cy + c) / (norm * norm);
+        let (px, py) = (cx - off * a, cy - off * b);
+        let (dx, dy) = (-b / norm * reach, a / norm * reach);
+        let ends = [(px - dx, py - dy), (px + dx, py + dy)].map(screen);
+        if ends.iter().all(|p| p.is_finite()) {
+            painter.line_segment(ends, stroke);
+        }
+    }
+    if let Some(((cx, cy), r)) = overlay.circle {
+        const SIDES: usize = 128;
+        let points: Vec<egui::Pos2> = (0..SIDES)
+            .map(|i| {
+                let angle = std::f64::consts::TAU * i as f64 / SIDES as f64;
+                screen((cx + r * angle.cos(), cy + r * angle.sin()))
+            })
+            .collect();
+        if points.iter().all(|p| p.is_finite()) {
+            painter.add(egui::Shape::closed_line(points, stroke));
+        }
+    }
+    for (x, y, mark) in overlay.points {
+        let at = screen((x, y));
+        if !at.is_finite() {
+            continue;
+        }
+        match mark {
+            Mark::Test | Mark::End => draw::point_shape(painter, at, color, 4.0),
+            Mark::Table => draw::point_shape(painter, at, theme::INSPECTOR_TABLE, 3.0),
+            Mark::Extremum => {
+                // `POINT_STYLE_FILLED_DIAMOND`
+                let r = 4.0 * std::f32::consts::SQRT_2;
+                let corners = vec![
+                    at + vec2(0.0, -r),
+                    at + vec2(r, 0.0),
+                    at + vec2(0.0, r),
+                    at + vec2(-r, 0.0),
+                ];
+                painter.add(egui::Shape::convex_polygon(
+                    corners,
+                    theme::INSPECTOR_EXTREMUM,
+                    Stroke::NONE,
+                ));
+            }
+        }
+    }
 }
 
 fn preview(
@@ -2493,11 +3040,11 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
                 }
             }
             // The zoom buttons (`zoomInOut`): x1.5 about the centre, never
-            // an undo step.
-            Icon::ZoomIn => {
+            // an undo step. A fixed-bounds view does not zoom.
+            Icon::ZoomIn if app.wb.view_bounds().is_none() => {
                 cam.zoom_at(ZOOM_BUTTON, 0.5 * w, 0.5 * h, w, h, app.rules.scale_limits)
             }
-            Icon::ZoomOut => cam.zoom_at(
+            Icon::ZoomOut if app.wb.view_bounds().is_none() => cam.zoom_at(
                 1.0 / ZOOM_BUTTON,
                 0.5 * w,
                 0.5 * h,
@@ -2526,9 +3073,14 @@ fn overlay(app: &mut App, ui: &mut Ui, rect: Rect, w: f64, h: f64, cam: &mut Cam
         return;
     }
     let tip = other_tool || !app.metrics.hover;
-    if let Some(notice) = app.wb.notice.clone() {
+    if let Some(notice) = app
+        .wb
+        .notice
+        .as_ref()
+        .filter(|_| app.wb.script_error().is_none())
+    {
         let lift = if tip { 66.0 } else { 0.0 };
-        if floating::snackbar(ui, &mut app.overlays, rect, &notice, lift) {
+        if floating::snackbar(ui, &mut app.overlays, rect, notice, lift) {
             app.wb.notice = None;
         }
     }
@@ -2574,7 +3126,7 @@ fn style_bar(app: &mut App, ui: &mut Ui, rect: Rect, cam: &mut Camera) {
             egui::WidgetInfo::labeled(egui::Role::Button, true, text::label(Label::StyleBar))
         });
         if response.on_hover_text("Pasek stylu").clicked() {
-            app.style_bar = !app.style_bar;
+            app.set_style_bar(!app.style_bar);
         }
         app.style_bar
     } else {

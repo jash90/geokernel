@@ -1,0 +1,162 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityeight-statsangles-001",
+      "group": "kernelparityeight",
+      "script": [
+        "a = 30°",
+        "l = {a, 60°}",
+        "t1 = Text(Sum(l))",
+        "t2 = Text(Product(l))",
+        "t3 = Text(Mean(l))",
+        "t4 = Text(SD(l))",
+        "t5 = Text(Variance(l))",
+        "t6 = Text(SampleSD(l))",
+        "t7 = Text(SampleVariance(l))",
+        "t8 = Text(MAD(l))",
+        "t9 = Text(Mean(l, {1, 2}))",
+        "t10 = Text(Sum(l, 1))",
+        "t11 = Text(Mean({1, 30°}))",
+        "t12 = Text(Sum({200°, 300°}))",
+        "t13 = Text(Product(l, {1, 2}))",
+        "t14 = Text(Mean({30°, 1}))",
+        "t15 = Text(SigmaXX(l, {1, 2}))",
+        "t16 = Text(Median(l))",
+        "t17 = Text(Sum(l, {2, 1}))",
+        "t18 = Text(Sxx(l))",
+        "t19 = Text(SigmaXX(l))",
+        "L = {Mean(l), Sum(l), Median(l), SD(l)}"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 3.0 },
+        { "action": "reload" }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.5235987755982989 },
+              { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "90°" },
+          "t2": { "type": "text", "defined": true, "text": "0.55" },
+          "t3": { "type": "text", "defined": true, "text": "45°" },
+          "t4": { "type": "text", "defined": true, "text": "15°" },
+          "t5": { "type": "text", "defined": true, "text": "3.93°" },
+          "t6": { "type": "text", "defined": true, "text": "21.21°" },
+          "t7": { "type": "text", "defined": true, "text": "7.85°" },
+          "t8": { "type": "text", "defined": true, "text": "15°" },
+          "t9": { "type": "text", "defined": true, "text": "50°" },
+          "t10": { "type": "text", "defined": true, "text": "30°" },
+          "t11": { "type": "text", "defined": true, "text": "0.76" },
+          "t12": { "type": "text", "defined": true, "text": "500°" },
+          "t13": { "type": "text", "defined": true, "text": "32.9°" },
+          "t14": { "type": "text", "defined": true, "text": "43.65°" },
+          "t15": { "type": "text", "defined": true, "text": "141.37°" },
+          "t16": { "type": "text", "defined": true, "text": "0.79" },
+          "t17": { "type": "text", "defined": true, "text": "120°" },
+          "t18": { "type": "text", "defined": true, "text": "7.85°" },
+          "t19": { "type": "text", "defined": true, "text": "78.54°" },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 0.7853981633974484 },
+              { "type": "angle", "defined": true, "value": 1.5707963267948968 },
+              { "type": "number", "defined": true, "value": 0.7853981633974484 },
+              { "type": "angle", "defined": true, "value": 0.2617993877991496 }
+            ]
+          }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 3.0 },
+              { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "231.89°" },
+          "t2": { "type": "text", "defined": true, "text": "3.14" },
+          "t3": { "type": "text", "defined": true, "text": "115.94°" },
+          "t4": { "type": "text", "defined": true, "text": "55.94°" },
+          "t5": { "type": "text", "defined": true, "text": "54.62°" },
+          "t6": { "type": "text", "defined": true, "text": "79.12°" },
+          "t7": { "type": "text", "defined": true, "text": "109.25°" },
+          "t8": { "type": "text", "defined": true, "text": "55.94°" },
+          "t9": { "type": "text", "defined": true, "text": "97.3°" },
+          "t10": { "type": "text", "defined": true, "text": "171.89°" },
+          "t11": { "type": "text", "defined": true, "text": "0.76" },
+          "t12": { "type": "text", "defined": true, "text": "500°" },
+          "t13": { "type": "text", "defined": true, "text": "188.5°" },
+          "t14": { "type": "text", "defined": true, "text": "43.65°" },
+          "t15": { "type": "text", "defined": true, "text": "641.33°" },
+          "t16": { "type": "text", "defined": true, "text": "2.02" },
+          "t17": { "type": "text", "defined": true, "text": "403.77°" },
+          "t18": { "type": "text", "defined": true, "text": "109.25°" },
+          "t19": { "type": "text", "defined": true, "text": "578.49°" },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 2.023598775598299 },
+              { "type": "angle", "defined": true, "value": 4.047197551196598 },
+              { "type": "number", "defined": true, "value": 2.023598775598299 },
+              { "type": "angle", "defined": true, "value": 0.9764012244017006 }
+            ]
+          }
+        },
+        {
+          "a": { "type": "angle", "defined": true, "value": 3.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 3.0 },
+              { "type": "angle", "defined": true, "value": 1.0471975511965979 }
+            ]
+          },
+          "t1": { "type": "text", "defined": true, "text": "231.89°" },
+          "t2": { "type": "text", "defined": true, "text": "3.14" },
+          "t3": { "type": "text", "defined": true, "text": "115.94°" },
+          "t4": { "type": "text", "defined": true, "text": "55.94°" },
+          "t5": { "type": "text", "defined": true, "text": "54.62°" },
+          "t6": { "type": "text", "defined": true, "text": "79.12°" },
+          "t7": { "type": "text", "defined": true, "text": "109.25°" },
+          "t8": { "type": "text", "defined": true, "text": "55.94°" },
+          "t9": { "type": "text", "defined": true, "text": "97.3°" },
+          "t10": { "type": "text", "defined": true, "text": "171.89°" },
+          "t11": { "type": "text", "defined": true, "text": "0.76" },
+          "t12": { "type": "text", "defined": true, "text": "500°" },
+          "t13": { "type": "text", "defined": true, "text": "188.5°" },
+          "t14": { "type": "text", "defined": true, "text": "43.65°" },
+          "t15": { "type": "text", "defined": true, "text": "641.33°" },
+          "t16": { "type": "text", "defined": true, "text": "2.02" },
+          "t17": { "type": "text", "defined": true, "text": "403.77°" },
+          "t18": { "type": "text", "defined": true, "text": "109.25°" },
+          "t19": { "type": "text", "defined": true, "text": "578.49°" },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "angle", "defined": true, "value": 2.023598775598299 },
+              { "type": "angle", "defined": true, "value": 4.047197551196598 },
+              { "type": "number", "defined": true, "value": 2.023598775598299 },
+              { "type": "angle", "defined": true, "value": 0.9764012244017006 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

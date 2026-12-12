@@ -1,0 +1,76 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listselection-template-001",
+      "group": "listselection",
+      "script": [
+        "l = {\"one\", \"two\", 3}",
+        "t = SelectedElement(l)",
+        "i = SelectedIndex(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetValue(l, 2)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(l, 3)", "reported": false, "message": null },
+        { "action": "run", "line": "SetValue(l, 1)", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "one" },
+          "i": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "two" },
+          "i": { "type": "number", "defined": true, "value": 2.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "t": { "type": "text", "defined": false },
+          "i": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "one" },
+              { "type": "text", "defined": true, "text": "two" },
+              { "type": "number", "defined": true, "value": 3.0 }
+            ]
+          },
+          "t": { "type": "text", "defined": true, "text": "one" },
+          "i": { "type": "number", "defined": true, "value": 1.0 }
+        }
+      ]
+    }
+  ]
+}

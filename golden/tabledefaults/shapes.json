@@ -1,0 +1,52 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "tabledefaults-shapes-001",
+      "group": "tabledefaults",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "C = (0, 4)",
+        "p = Polygon(A, B, C)",
+        "l = {1, 2}",
+        "table = TableText({{p, l}})"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 0.0, "y": 4.0 },
+          "p": {
+            "type": "polygon",
+            "defined": true,
+            "vertices": [
+              [0.0, 0.0],
+              [4.0, 0.0],
+              [0.0, 4.0]
+            ],
+            "area": 8.0,
+            "signed_area": 8.0
+          },
+          "c": { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 4.0, "y2": 0.0 },
+          "a": { "type": "segment", "defined": true, "x1": 4.0, "y1": 0.0, "x2": 0.0, "y2": 4.0 },
+          "b": { "type": "segment", "defined": true, "x1": 0.0, "y1": 4.0, "x2": 0.0, "y2": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 2.0 }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{ll}\\textcolor{#993300}{8}&\\textcolor{#006400}{\\left\\{1,\\;2\\right\\}} \\\\ \\end{array}}" }
+        }
+      ]
+    }
+  ]
+}

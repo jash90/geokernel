@@ -1,0 +1,62 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listcurvespline-spline-001",
+      "group": "listcurvespline",
+      "script": [
+        "A = (0, 0)",
+        "B = (1, 2)",
+        "C = (2, 0)",
+        "s = Spline({A, B, C})",
+        "p = Dilate(s, 2, (0, 0))",
+        "L = Translate({s}, Vector((1, 2)))",
+        "q = Element(L, 1)",
+        "textP = Text(p)",
+        "textQ = Text(q)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": 1.0, "y": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "s": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "p": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 }
+            ]
+          },
+          "q": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "textP": { "type": "text", "defined": true, "text": "(2If(t < 0.5, 2t, 2t), 2If(t < 0.5, -8t³ + 6t, 8t³ - 24t² + 18t - 2))" },
+          "textQ": { "type": "text", "defined": true, "text": "(If(t < 0.5, 2t + 1, 2t + 1), If(t < 0.5, -8t³ + 6t + 2, 8t³ - 24t² + 18t))" }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "s": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "p": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 }
+            ]
+          },
+          "q": { "type": "curve", "defined": true, "start": 0.0, "end": 1.0 },
+          "textP": { "type": "text", "defined": true, "text": "(2If(t < 0.5, 2t, 2t), 2If(t < 0.5, -4t³ + 3t, 4t³ - 12t² + 9t - 1))" },
+          "textQ": { "type": "text", "defined": true, "text": "(If(t < 0.5, 2t + 1, 2t + 1), If(t < 0.5, -4t³ + 3t + 2, 4t³ - 12t² + 9t + 1))" }
+        }
+      ]
+    }
+  ]
+}

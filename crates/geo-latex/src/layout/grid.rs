@@ -62,14 +62,17 @@ pub(super) fn table(table: &Grid<'_>, env: Env) -> Layout {
         let gap = if i + 1 == table.rows.len() {
             0.0
         } else {
-            0.18 * em + table.gaps.get(i).map_or(0.0, |gap| gap.points(em)).max(0.0)
+            let standard = if table.compact { 0.1 } else { 0.18 };
+            standard * em + table.gaps.get(i).map_or(0.0, |gap| gap.points(em)).max(0.0)
         };
         rows.push((cells, height + asc, asc, desc, gap));
         height += asc + desc + gap;
     }
 
     let gap = |column: usize| {
-        if table.aligned && column % 2 == 1 {
+        if table.compact {
+            0.0
+        } else if table.aligned && column % 2 == 1 {
             0.09 * em
         } else {
             0.42 * em
@@ -92,7 +95,7 @@ pub(super) fn table(table: &Grid<'_>, env: Env) -> Layout {
     };
     let mut boundaries = Vec::with_capacity(rows.len() + 1);
     boundaries.push(top);
-    for (cells, baseline, asc, desc, skip) in rows {
+    for (row, (cells, baseline, asc, desc, skip)) in rows.into_iter().enumerate() {
         let baseline = top + baseline;
         boundaries.push(baseline + desc + skip * 0.5);
         for (i, cell) in cells.into_iter().enumerate() {
@@ -105,7 +108,11 @@ pub(super) fn table(table: &Grid<'_>, env: Env) -> Layout {
             }
             let alignment = table.columns.get(i).map_or_else(
                 || {
-                    if table.aligned {
+                    if table.multline && row == 0 {
+                        Align::Left
+                    } else if table.multline && row + 1 == table.rows.len() {
+                        Align::Right
+                    } else if table.aligned {
                         if i % 2 == 0 {
                             Align::Right
                         } else {

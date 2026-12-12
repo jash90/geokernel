@@ -7,7 +7,7 @@ use super::Workbench;
 use crate::scriptlog::{Log, Rejected};
 use crate::views::ViewId;
 use geo_import::export::{self, Definition, Presentation, View};
-use geo_kernel::script::boundary_slot_owner;
+use geo_kernel::script::{boundary_slot_owner, growth_owner};
 use geo_kernel::{script, Kind};
 use std::collections::BTreeMap;
 
@@ -22,6 +22,11 @@ const SNAPSHOT_HEADER: &str = "# geokernel snapshot ";
 /// `$objectAppearance` accepts 32 KiB of encoded style; the whole line is
 /// longer than that.
 const APPEARANCE_LIMIT: usize = 32_768;
+
+pub(super) struct PartialSource {
+    original: Vec<u8>,
+    baseline: Option<Vec<u8>>,
+}
 
 /// `$objectAppearance` refuses a style over 32 KiB: drop the opaque tags a
 /// file saved rather than the whole line. False when it still does not fit.
@@ -60,6 +65,7 @@ impl Workbench {
 
     fn load_document(&mut self, bytes: &[u8], name: &str, complete: bool) -> Result<(), String> {
         if geo_import::looks_like_construction(bytes) {
+            let protocol_colors = self.protocol_uses_colors();
             let imported =
                 geo_import::import_for_replay(bytes).map_err(|e| format!("{name}: {e}"))?;
             if complete && (!imported.skipped.is_empty() || !imported.mismatched.is_empty()) {
@@ -107,6 +113,7 @@ impl Workbench {
             self.file_view = imported.view;
             self.file_cas_visible = imported.cas_visible;
             self.file_spreadsheet_view = imported.spreadsheet_view;
+            self.grow_spreadsheet_to_cells();
             self.take_options(std::sync::Arc::new(imported.options));
             let styles = self.file_object_styles.clone();
             self.load_views(
@@ -118,10 +125,11 @@ impl Workbench {
             if let Some(defaults) = imported.defaults {
                 self.defaults = std::sync::Arc::new(defaults);
             }
+            self.restore_imported_auto_colors();
             self.apply_options();
             self.label_offsets = imported.label_offsets;
             self.load_breakpoints();
-            self.load_protocol(imported.protocol);
+            self.load_protocol(imported.protocol, protocol_colors);
             let traces: std::collections::BTreeMap<_, _> = self
                 .file_object_styles
                 .iter()
@@ -136,10 +144,47 @@ impl Workbench {
                 .collect();
             self.log.traces = std::sync::Arc::new(traces);
             self.journal_file_presentation();
+            self.construction.refresh_table_text_colors();
+            self.randomize_on_open();
+            self.refresh_script_bounds();
+            if self.file_import_losses != (0, 0) {
+                self.partial_source = Some(PartialSource {
+                    original: bytes.to_vec(),
+                    baseline: None,
+                });
+                let baseline = self.export_ggb(None).ok();
+                self.partial_source
+                    .as_mut()
+                    .expect("original document")
+                    .baseline = baseline;
+            }
             return Ok(());
         }
         let src = std::str::from_utf8(bytes).map_err(|e| format!("{name}: {e}"))?;
         self.load_script(src).map_err(|e| format!("{name}: {e}"))
+    }
+
+    /// `MyXMLio.doParseXML` ends with `updateConstruction(true)`: a random
+    /// slider of an opened file takes a new value. Loading is no change.
+    fn randomize_on_open(&mut self) {
+        for (id, value) in self.construction.randomize_on_open() {
+            let label = self.construction.label(id);
+            self.log.record_update(
+                &self.construction,
+                label,
+                crate::scriptlog::Setting::Number(value),
+            );
+        }
+        for (id, values) in self.construction.random_roots() {
+            let label = self.construction.label(id);
+            if !values.is_empty() && !label.starts_with('\0') {
+                self.log
+                    .record_saved_property(geo_kernel::script::saved::Property::RandomValues {
+                        label: label.to_owned(),
+                        values,
+                    });
+            }
+        }
     }
 
     /// Journals the saved trace, background of a widget, drawing order,
@@ -147,7 +192,7 @@ impl Workbench {
     /// animation of an object that is no slider, so that a snapshot keeps
     /// them. Loading is no change.
     fn journal_file_presentation(&mut self) {
-        use geo_kernel::kernel::appearance::SavedAnimation;
+        use geo_kernel::kernel::appearance::{FillStyle, SavedAnimation, SavedFill};
         use geo_kernel::script::saved::Property;
         let styles = self.file_object_styles.clone();
         for (label, style) in styles.iter() {
@@ -156,10 +201,15 @@ impl Workbench {
             };
             let ordering = style.ordering.filter(|order| order.is_finite());
             let saved_tags = style.saved_tags();
-            let animation = style
-                .animation
-                .as_deref()
-                .filter(|_| !self.construction.has_slider_bounds(id));
+            let slider_show_algebra = style
+                .slider
+                .as_ref()
+                .and_then(|slider| slider.flags)
+                .map(|flags| flags.show_algebra);
+            let animation = self
+                .file_slider_animation
+                .get(label.as_ref())
+                .or(style.animation.as_deref());
             let widget = matches!(
                 self.construction.kind(id),
                 Kind::InputBox | Kind::Button | Kind::List
@@ -170,23 +220,96 @@ impl Workbench {
             let button_place = (self.construction.kind(id) == Kind::Button)
                 .then(|| self.label_offsets.get(label.as_ref()).copied())
                 .flatten();
+            let input_rounding = matches!(self.construction.kind(id), Kind::InputBox | Kind::List)
+                .then(|| super::properties::saved_number_rounding(style.rounding?))
+                .flatten();
+            let saved_fill = (matches!(
+                self.construction.kind(id),
+                Kind::Circle
+                    | Kind::Conic
+                    | Kind::Curve
+                    | Kind::Sector
+                    | Kind::Function
+                    | Kind::FunctionNVar
+            ) && (style.alpha.is_some() || style.fill.is_some()))
+            .then(|| SavedFill {
+                opacity: style.alpha,
+                style: style.fill.as_ref().map(|fill| FillStyle {
+                    pattern: fill.pattern,
+                    hatch: fill.hatch,
+                    symbol: fill.symbol.clone(),
+                    inverse: fill.inverse,
+                    image: match fill.image.as_ref() {
+                        Some(crate::fill::FillImage::Internal(path)) => Some(path.clone()),
+                        _ => None,
+                    },
+                }),
+            });
+            let kind = self.construction.kind(id);
+            let angle_radius = style.arc_size.filter(|_| kind == Kind::Angle);
+            let right_angle = style
+                .emphasize_right_angle
+                .filter(|_| matches!(kind, Kind::Angle | Kind::List));
             if style.trace.is_none()
+                && style.fixed.is_none()
+                && input_rounding.is_none()
+                && saved_fill.is_none()
                 && background.is_none()
                 && ordering.is_none()
                 && saved_tags.is_none()
+                && slider_show_algebra.is_none()
+                && style.color.is_none()
+                && style.dynamic_color.is_none()
+                && style.dynamic_caption.is_none()
+                && style.show_trimmed.is_none()
                 && style.algebra_label.is_none()
                 && style.fixed_size.is_none()
                 && animation.is_none()
                 && button_place.is_none()
+                && angle_radius.is_none()
+                && right_angle.is_none()
+                && style.dynamic_color.is_none()
             {
                 continue;
             }
             let mut appearance = self.construction.appearance(id).clone();
+            appearance.saved_foreground = style.color;
+            if let Some(color) = style.dynamic_color.as_deref() {
+                appearance.dynamic.channels = [
+                    Some(color.red.clone()),
+                    Some(color.green.clone()),
+                    Some(color.blue.clone()),
+                    color.alpha.clone(),
+                ];
+                appearance.dynamic.space = color.space.clamp(0, 2) as u8;
+            }
+            if let Some(caption) = &style.dynamic_caption {
+                appearance
+                    .file_tags
+                    .entry(crate::style::DYNAMIC_CAPTION.to_owned())
+                    .or_insert_with(|| vec![("val".to_owned(), caption.clone())]);
+            }
+            if let Some(color) = &style.dynamic_color {
+                appearance.dynamic.channels = [
+                    Some(color.red.clone()),
+                    Some(color.green.clone()),
+                    Some(color.blue.clone()),
+                    color.alpha.clone(),
+                ];
+                appearance.dynamic.space = color.space.clamp(0, 2) as u8;
+            }
             appearance.trace = appearance.trace.or(style.trace);
+            appearance.fixed = appearance.fixed.or(style.fixed);
+            appearance.angle_radius = appearance.angle_radius.or(angle_radius);
+            appearance.right_angle = appearance.right_angle.or(right_angle);
+            appearance.input_rounding = appearance.input_rounding.or(input_rounding);
+            appearance.saved_fill = saved_fill;
+            appearance.show_trimmed = appearance.show_trimmed.or(style.show_trimmed);
             appearance.text_background = appearance.text_background.or(background);
             appearance.ordering = ordering;
             appearance.saved_tags = saved_tags;
             appearance.algebra_label = style.algebra_label;
+            appearance.slider_show_algebra = slider_show_algebra;
             appearance.fixed_size = style.fixed_size;
             appearance.saved_animation = animation.map(|a| SavedAnimation {
                 step: a.step.clone(),
@@ -229,6 +352,25 @@ impl Workbench {
         self.file_import_losses
     }
 
+    /// Whether the current native document can be saved over its source file.
+    pub fn can_save_native(&self) -> bool {
+        self.partial_source
+            .as_ref()
+            .is_none_or(|source| source.baseline.is_some())
+    }
+
+    /// Keeps the source file's native data around the changes our editor made.
+    pub fn preserve_native_save(&self, edited: Vec<u8>) -> Result<Vec<u8>, String> {
+        let Some(source) = &self.partial_source else {
+            return Ok(edited);
+        };
+        let baseline = source
+            .baseline
+            .as_deref()
+            .ok_or("the imported construction has no lossless save baseline")?;
+        export::preserve_native_file(&source.original, baseline, &edited).map_err(|e| e.to_string())
+    }
+
     pub fn spreadsheet_view(&self) -> Option<&geo_import::SpreadsheetView> {
         self.file_spreadsheet_view.as_ref()
     }
@@ -240,17 +382,27 @@ impl Workbench {
         )
     }
 
-    /// What the sheet shows in a cell: the value, or the definition of a cell
-    /// that has one when the option says so. A description is a definition
-    /// here, as in the algebra view (`SpreadsheetCellRendererD`).
+    /// What the sheet shows in a cell (`SpreadsheetCellRendererD`).
     pub fn spreadsheet_cell_text(&self, address: geo_kernel::spreadsheet::Address) -> String {
         let c = self.construction();
+        // A cell beyond the construction step is empty, as the views of the
+        // reference only get the objects up to the step (`notifyAddAll`).
+        if c.spreadsheet_cell(address)
+            .is_some_and(|id| !self.at_step(id))
+        {
+            return String::new();
+        }
         if !self.spreadsheet_shows_values() {
             let dependent = c
                 .spreadsheet_cell(address)
                 .filter(|&id| !c.def(id).is_free());
             if let Some(input) = dependent.and_then(|_| c.spreadsheet_input(address)) {
-                return input.strip_prefix('=').unwrap_or(&input).to_owned();
+                let definition = input.strip_prefix('=').unwrap_or(&input);
+                return if crate::options::Opt::SpreadsheetStyle.code(self.options_at()) == 1 {
+                    crate::tooltip::made_by(c, definition)
+                } else {
+                    definition.to_owned()
+                };
             }
         }
         self.spreadsheet_display(address)
@@ -263,17 +415,34 @@ impl Workbench {
     }
 
     pub fn spreadsheet_display(&self, address: geo_kernel::spreadsheet::Address) -> String {
-        self.construction.spreadsheet_display_with_angle_unit(
-            address,
-            self.file_settings.angle_unit.as_deref() == Some("radiant"),
-        )
+        use geo_kernel::spreadsheet::AngleUnit;
+        let unit = match self.file_settings.angle_unit.as_deref() {
+            Some("radiant") => AngleUnit::Radians,
+            Some("degreesMinutesSeconds") => AngleUnit::DegreesMinutesSeconds,
+            _ => AngleUnit::Degrees,
+        };
+        self.construction.spreadsheet_display_in(address, unit)
     }
 
     /// Presentation the document will write to a construction file.
     pub fn export_presentation(&self, view: Option<View>) -> Presentation<'_> {
         let c = self.construction();
         let palette = self.palette();
+        let mut options = (*self.options).clone();
+        let size = c.window_size();
+        if size.into_iter().all(|n| n > 0) {
+            for (key, value) in ["width", "height"].into_iter().zip(size) {
+                options.set(
+                    geo_import::options::Section::Gui,
+                    "window",
+                    None,
+                    key,
+                    Some(value.to_string()),
+                );
+            }
+        }
         let mut presentation = Presentation {
+            stable_raster_paths: self.partial_source.is_some(),
             view: view
                 .filter(|_| self.view_at() == ViewId::First)
                 .or_else(|| self.saved_view(ViewId::First))
@@ -297,7 +466,7 @@ impl Workbench {
                     .map(String::as_str)
                     .collect(),
             ),
-            options: (*self.options).clone(),
+            options,
             defaults: (*self.defaults).clone(),
             cas_rows: self
                 .cas_rows()
@@ -374,6 +543,7 @@ impl Workbench {
             None,
             self.file_cas_visible,
             self.file_spreadsheet_view.clone(),
+            None,
         )
     }
 
@@ -388,6 +558,7 @@ impl Workbench {
             None,
             Some(visible),
             self.file_spreadsheet_view.clone(),
+            None,
         )
     }
 
@@ -397,6 +568,8 @@ impl Workbench {
         cas_visible: bool,
         spreadsheet_visible: bool,
         selected: Option<geo_kernel::spreadsheet::Address>,
+        scroll: [u32; 2],
+        thumbnail: Option<&[u8]>,
     ) -> Result<Vec<u8>, export::ExportError> {
         let mut sheet = self.file_spreadsheet_view.clone();
         if spreadsheet_visible || sheet.is_some() || selected.is_some() {
@@ -405,8 +578,13 @@ impl Workbench {
             if let Some(cell) = selected {
                 sheet.set_selected(cell);
             }
+            // The scroll position of the open grid; a closed one keeps the
+            // file's own.
+            if spreadsheet_visible {
+                sheet.set_scroll(scroll[0], scroll[1]);
+            }
         }
-        self.export_with(view, None, Some(cas_visible), sheet)
+        self.export_with(view, None, Some(cas_visible), sheet, thumbnail)
     }
 
     /// The export with the journal line that made `label` replaced by a form
@@ -423,6 +601,7 @@ impl Workbench {
             Some(label),
             self.file_cas_visible,
             self.file_spreadsheet_view.clone(),
+            None,
         )
     }
 
@@ -432,30 +611,41 @@ impl Workbench {
         unlisted: Option<&str>,
         cas_visible: Option<bool>,
         spreadsheet_view: Option<geo_import::SpreadsheetView>,
+        thumbnail: Option<&[u8]>,
     ) -> Result<Vec<u8>, export::ExportError> {
-        let (skipped, mismatched) = self.file_import_losses;
-        if skipped != 0 || mismatched != 0 {
-            return Err(export::ExportError::incomplete_import(skipped, mismatched));
-        }
+        // The reference reports what a file could not load
+        // (`MyXMLHandler.endDocument`) and saves what it did load.
         let c = self.construction();
+        let rigid_replacements = c.has_rigid_output_removals();
         // GeoGebra saves slots that appeared after an edit on the original
         // curve intersection command, even when some are now undefined.
         let mut grown: BTreeMap<_, _> = self
             .log
             .grown_groups()
             .into_iter()
-            .filter_map(|group| {
-                let owner = c.id(group.labels.first()?)?;
-                let point_rows = matches!(
+            .filter_map(|mut group| {
+                let label = group.labels.first()?.clone();
+                let owner = growth_owner(c, &label)?;
+                if c.is_deleted_point_row_owner(owner) {
+                    group.labels.remove(0);
+                }
+                let keeps_slots = matches!(
                     c.def(owner),
                     geo_kernel::Def::Point(geo_kernel::algo::point::PointDef::Coordinates { .. })
+                        | geo_kernel::Def::Polygon(
+                            geo_kernel::algo::polygon::PolygonDef::VertexAt { .. }
+                                | geo_kernel::algo::polygon::PolygonDef::Regular { .. }
+                        )
                 );
-                (point_rows || c.inputs(owner).any(|id| c.kind(id) == Kind::Curve))
-                    .then_some((c.label(owner), group.labels))
+                (keeps_slots
+                    || matches!(c.def(owner), geo_kernel::Def::Analysis(_))
+                    || matches!(c.def(owner), geo_kernel::Def::IntersectBoundary(def) if def.native_output_slot().is_some())
+                    || c.inputs(owner).any(|id| c.kind(id) == Kind::Curve))
+                .then_some((label, group.labels))
             })
             .collect();
-        // A script can also supply replay slots explicitly. Keep the
-        // exporter's refusal if their indices would change when grouped.
+        // A script can also supply replay slots explicitly. Only writers
+        // that know the original indices can save groups that contain gaps.
         for entry in self.log.entries() {
             let rhs = entry.rhs();
             let Some(owner) = boundary_slot_owner(rhs) else {
@@ -464,6 +654,15 @@ impl Workbench {
             let Some(outputs) = grown.get(owner) else {
                 continue;
             };
+            if growth_owner(c, owner).is_some_and(|id| {
+                c.is_deleted_point_row_owner(id)
+                    || matches!(c.def(id), geo_kernel::Def::IntersectBoundary(def) if def.native_output_slot().is_some())
+                    || matches!(c.def(id), geo_kernel::Def::Polygon(
+                        geo_kernel::algo::polygon::PolygonDef::Regular { .. }
+                    ))
+            }) {
+                continue;
+            }
             let saved_slot = script::split_call(rhs)
                 .and_then(|(_, args)| args.get(1)?.parse::<usize>().ok())
                 .and_then(|slot| slot.checked_sub(1))
@@ -475,9 +674,8 @@ impl Workbench {
         let mut redefined = false;
         let mut assignments = BTreeMap::new();
         for entry in self.log.entries() {
-            if let [label] = entry.labels.as_slice() {
-                let label = label.as_str();
-                redefined |= assignments.insert(label, entry).is_some();
+            for label in &entry.labels {
+                redefined |= assignments.insert(label.as_str(), entry).is_some();
             }
         }
         // The same names before the separator, and a form without a writer.
@@ -523,16 +721,44 @@ impl Workbench {
             .collect();
         let mut filtered_outputs = Vec::new();
         let entries: Vec<_> = self.log.entries().collect();
-        if has_fills {
+        if has_fills || redefined || rigid_replacements {
+            let last_entry: BTreeMap<_, _> = if rigid_replacements {
+                entries
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(index, entry)| {
+                        entry
+                            .labels
+                            .iter()
+                            .map(move |label| (label.as_str(), index))
+                    })
+                    .collect()
+            } else {
+                BTreeMap::new()
+            };
             filtered_outputs = entries
                 .iter()
-                .map(|entry| {
-                    entry
-                        .labels
+                .enumerate()
+                .map(|(index, entry)| {
+                    let outputs = if rigid_replacements {
+                        entry
+                            .labels
+                            .first()
+                            .and_then(|label| grown.get(label.as_str()))
+                            .unwrap_or(&entry.labels)
+                    } else {
+                        &entry.labels
+                    };
+                    outputs
                         .iter()
                         .filter(|label| {
-                            !cell_sources.contains_key(label.as_str())
+                            std::ptr::eq(*entry, assignments[label.as_str()])
+                                && !cell_sources.contains_key(label.as_str())
                                 && c.id(label).is_some_and(|id| !c.is_blank_cell(id))
+                                && (!entry.labels.contains(label)
+                                    || last_entry
+                                        .get(label.as_str())
+                                        .is_none_or(|&last| last == index))
                         })
                         .cloned()
                         .collect::<Vec<_>>()
@@ -543,19 +769,22 @@ impl Workbench {
             .into_iter()
             .enumerate()
             .filter_map(|(index, entry)| {
-                if let [label] = entry.labels.as_slice() {
-                    if !std::ptr::eq(entry, assignments[label.as_str()]) {
-                        return None;
-                    }
-                }
                 if boundary_slot_owner(entry.rhs()).is_some_and(|owner| grown.contains_key(owner)) {
                     return None;
                 }
-                let outputs = entry
+                let grown_outputs = entry
                     .labels
                     .first()
-                    .and_then(|label| grown.get(label.as_str()))
-                    .unwrap_or_else(|| filtered_outputs.get(index).unwrap_or(&entry.labels));
+                    .and_then(|label| grown.get(label.as_str()));
+                let outputs = if rigid_replacements {
+                    &filtered_outputs[index]
+                } else {
+                    grown_outputs
+                        .unwrap_or_else(|| filtered_outputs.get(index).unwrap_or(&entry.labels))
+                };
+                if outputs.is_empty() {
+                    return None;
+                }
                 let line = match &replaced {
                     Some((changed, line)) if std::ptr::eq(*changed, entry) => line.as_str(),
                     _ => entry.line.as_str(),
@@ -568,7 +797,7 @@ impl Workbench {
                 .iter()
                 .map(|(line, outputs)| Definition { line, outputs }),
         );
-        if redefined || has_fills {
+        if redefined || has_fills || rigid_replacements {
             definitions.sort_by_key(|definition| {
                 definition
                     .outputs
@@ -594,6 +823,7 @@ impl Workbench {
             ),
             cas_visible,
             spreadsheet_view,
+            thumbnail,
             ..self.export_presentation(view)
         };
         let (edited_styles, edited_animation) = self.edited_file_styles(&presentation);
@@ -625,6 +855,10 @@ impl Workbench {
         BTreeMap<&str, export::ObjectStyle>,
         BTreeMap<&str, export::SliderAnimation>,
     ) {
+        use geo_kernel::kernel::appearance::{
+            default_control_background, default_fixed, default_hidden_line_type, default_label_mode,
+        };
+
         let c = self.construction();
         let mut styles = BTreeMap::new();
         let mut animations = BTreeMap::new();
@@ -638,7 +872,16 @@ impl Workbench {
                     color: presentation.colors.get(label).copied(),
                     alpha: Some(presentation.opacity.get(label).copied().unwrap_or_default()),
                     layer: Some(drawing.layer),
-                    label_mode: Some(i32::from(c.has_slider_bounds(id))),
+                    label_mode: Some(default_label_mode(c, id)),
+                    background: default_control_background(c.kind(id)),
+                    fixed: default_fixed(c, id).then_some(true),
+                    auxiliary: matches!(c.kind(id), Kind::Button | Kind::InputBox).then_some(true),
+                    point_size: matches!(c.kind(id), Kind::Point | Kind::List)
+                        .then(|| geo_kernel::kernel::appearance::default_point_size(c, id)),
+                    point_style: matches!(c.kind(id), Kind::Point | Kind::List).then_some(0),
+                    arc_size: c
+                        .angle_geometry(id)
+                        .map(|_| geo_kernel::kernel::angle::DEFAULT_ARC_SIZE as i32),
                     line: (!matches!(
                         c.kind(id),
                         Kind::Point
@@ -649,8 +892,9 @@ impl Workbench {
                             | Kind::Button
                     ))
                     .then_some(export::LineStyle {
-                        thickness: Some(i32::from(drawing.line_thickness)),
-                        hidden_kind: Some(1),
+                        thickness: Some(drawing.line_thickness),
+                        hidden_kind: Some(default_hidden_line_type(c.kind(id))),
+                        opacity: crate::style::line_opacity(c, id),
                         ..Default::default()
                     }),
                     ..Default::default()
@@ -662,7 +906,13 @@ impl Workbench {
             }
             style.label_mode = edited.label_mode().or(style.label_mode);
             style.alpha = edited.fill_opacity.or(style.alpha);
-            if let Some(fill) = &edited.fill {
+            if let Some(fill) = edited.fill.as_ref().or_else(|| {
+                if original.is_none() {
+                    edited.saved_fill.as_ref()?.style.as_ref()
+                } else {
+                    None
+                }
+            }) {
                 // A dialog edit holds the whole fill as it is in effect.
                 // The symbol is written with a pattern of symbols only, inverse
                 // filling only when it is on (`appendObjectColorXML`).
@@ -714,7 +964,9 @@ impl Workbench {
             style.arc_size = edited.angle_radius.or(style.arc_size);
             style.emphasize_right_angle = edited.right_angle.or(style.emphasize_right_angle);
             style.point_size = edited.point_size.or(style.point_size);
-            if let Some(rounding) = edited.input_rounding {
+            if edited.default_rounding {
+                style.rounding = None;
+            } else if let Some(rounding) = edited.input_rounding {
                 use geo_kernel::kernel::control::NumberRounding;
                 style.rounding = Some(match rounding {
                     NumberRounding::Decimals(digits) => {
@@ -747,7 +999,7 @@ impl Workbench {
                 let line = style.line.get_or_insert_with(Default::default);
                 line.kind = edited.line_type.unwrap_or(line.kind);
                 line.opacity = edited.line_opacity.or(line.opacity);
-                line.thickness = Some(i32::from(drawing.line_thickness));
+                line.thickness = Some(drawing.line_thickness);
             }
             if edited.edited_layer {
                 style.layer = Some(drawing.layer);
@@ -776,13 +1028,21 @@ impl Workbench {
                         .and_then(|name| export::SegmentEnd::from_xml(name));
                 }
             }
-            if edited.edited_slider {
+            // Native snapshots retain the slider geometry separately from
+            // the appearance and no longer have the imported layout.
+            if edited.edited_slider
+                || (original.is_none()
+                    && edited.slider_show_algebra.is_some()
+                    && c.has_slider_bounds(id))
+            {
                 let (x, y) = c.slider_position(id, slider);
                 let show_algebra = style
                     .slider
                     .as_ref()
                     .and_then(|s| s.flags)
-                    .is_none_or(|f| f.show_algebra);
+                    .map(|f| f.show_algebra)
+                    .or(edited.slider_show_algebra)
+                    .unwrap_or(true);
                 style.slider = Some(Box::new(export::SliderLayout {
                     absolute: slider.absolute,
                     position: Some([x, y]),
@@ -800,13 +1060,18 @@ impl Workbench {
                     animations.insert(
                         label,
                         export::SliderAnimation {
-                            // the step the window gave an object that is
-                            // no slider
-                            step: edited
-                                .saved_animation
-                                .as_ref()
-                                .filter(|_| !c.has_slider_bounds(id))
-                                .and_then(|saved| saved.step.clone())
+                            step: c.slider_animation_options(id)[0]
+                                .or(slider.step_expression.as_deref())
+                                .map(str::to_owned)
+                                .or_else(|| {
+                                    edited
+                                        .saved_animation
+                                        .as_ref()
+                                        .filter(|_| {
+                                            !c.has_slider_bounds(id) || !animation.auto_step
+                                        })
+                                        .and_then(|saved| saved.step.clone())
+                                })
                                 .or_else(|| {
                                     (!animation.auto_step).then(|| animation.step.to_string())
                                 }),
@@ -913,9 +1178,12 @@ impl Workbench {
     /// app). It walks the whole journal, so it is meant for such moments and
     /// never for every change; the desktop window calls neither function.
     pub fn snapshot_text(&self) -> String {
+        let mut log = self.log.clone();
+        let c = self.construction();
+        log.forget_tool_conditions(c.replaced_tool_conditions().map(|id| c.label(id)));
         format!(
             "{SNAPSHOT_HEADER}{SNAPSHOT_VERSION}\n{}",
-            self.log.to_labelled_script()
+            log.to_labelled_script()
         )
     }
 
@@ -985,26 +1253,10 @@ pub fn import_notice(imported: &geo_import::Imported) -> Option<String> {
         .filter(|s| s.reason.starts_with("depends on"))
         .count();
     let direct = imported.skipped.len() - dependents;
+    // The reference recomputes the objects of a file and says nothing when
+    // a value differs from the saved one: `Imported::mismatched` is kept for
+    // the command line and the tests only.
     let mut parts = Vec::new();
-    if !imported.mismatched.is_empty() {
-        let labels = imported
-            .mismatched
-            .iter()
-            .take(QUOTED)
-            .map(|m| geo_import::convert::quote(&m.label))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let more = imported.mismatched.len().saturating_sub(QUOTED);
-        let extra = if more > 0 {
-            format!(" i {more} więcej")
-        } else {
-            String::new()
-        };
-        parts.push(format!(
-            "Wartości różne od zapisanych w pliku: {} ({labels}{extra})",
-            imported.mismatched.len()
-        ));
-    }
     if direct > 0 {
         parts.push(format!(
             "Pominięte obiekty: {direct} (jądro ich nie obsługuje)"
@@ -1192,18 +1444,27 @@ mod tests {
             .as_deref()
             .unwrap_or("")
             .contains("slider `k` bounds: maximum"));
+        // the maximum the kernel cannot evaluate is undefined, as the
+        // reference reads it back
+        let k = id(&wb, "k");
+        assert_eq!(wb.construction().slider_bounds(k), [Some(-3.0), None]);
         assert!(wb.set_number(id(&wb, "k"), -4.0));
         assert_eq!(value(&wb, "k"), Value::Number(-3.0));
         assert!(wb.set_number(id(&wb, "a"), 4.0));
+        // `a = 4` already moved `m` to its minimum
+        assert_eq!(value(&wb, "m"), Value::Number(3.0));
+        assert!(wb.set_number(id(&wb, "m"), 4.0));
         assert!(wb.set_number(id(&wb, "n"), 99.0));
         assert_eq!(value(&wb, "n"), Value::Number(7.0));
         assert!(wb.set_number(id(&wb, "m"), -99.0));
         assert_eq!(value(&wb, "m"), Value::Number(3.0));
         assert_round_trip(&mut wb, "saved slider bounds");
+        // the shown sliders took the default endpoint the file leaves out
+        // (`GeoNumeric.setEuclidianVisible`)
         assert!(wb.set_number(id(&wb, "n"), -50.0));
-        assert_eq!(value(&wb, "n"), Value::Number(-50.0));
+        assert_eq!(value(&wb, "n"), Value::Number(-5.0));
         assert!(wb.set_number(id(&wb, "m"), 50.0));
-        assert_eq!(value(&wb, "m"), Value::Number(50.0));
+        assert_eq!(value(&wb, "m"), Value::Number(5.0));
 
         let mut c = Construction::new();
         let slider = c.add_saved_slider("n", 9.0, 0.0, 5.0).unwrap();
@@ -1403,6 +1664,92 @@ mod tests {
         let b = copy.construction().id("B").unwrap();
         assert!(copy.move_point(b, 1.0, 0.0));
         assert_eq!(copy.construction().image_quad(image, 50.0), Some(quad));
+    }
+
+    #[test]
+    fn grown_polygon_vertices_keep_their_labels_when_saved_while_undefined() {
+        let mut wb = Workbench::default();
+        for line in [
+            "n = 3",
+            "L = Take({(0, 0), (2, 0), (2, 2), (0, 2), (-1, 1)}, 1, n)",
+            "p = Polygon(L)",
+            "v = Vertex(p)",
+            "n = 4",
+        ] {
+            wb.run_line(line).unwrap();
+        }
+        let fourth = |wb: &Workbench| {
+            let c = wb.construction();
+            c.value(c.id("v_{4}").expect("the fourth vertex keeps its label"))
+        };
+        assert_eq!(fourth(&wb), geo_kernel::Value::Point { x: 0.0, y: 2.0 });
+        wb.run_line("n = 3").unwrap();
+        assert_eq!(fourth(&wb), geo_kernel::Value::Undefined);
+
+        let archive = wb.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&archive, "vertices.ggb").unwrap();
+        assert_eq!(fourth(&reopened), geo_kernel::Value::Undefined);
+        reopened.run_line("n = 4").unwrap();
+        assert_eq!(
+            fourth(&reopened),
+            geo_kernel::Value::Point { x: 0.0, y: 2.0 }
+        );
+        reopened.run_line("n = 5").unwrap();
+        let construction = reopened.construction();
+        assert_eq!(
+            construction.value(construction.id("v_{5}").expect("the next vertex can grow")),
+            geo_kernel::Value::Point { x: -1.0, y: 1.0 }
+        );
+    }
+
+    #[test]
+    fn a_regular_polygon_grows_and_reopens_with_its_original_outputs() {
+        let mut wb = Workbench::from_script(
+            "A = (0, 0)\nB = (2, 0)\nn = 3\np = Polygon(A, B, n)\nD = (7, 7)\ni = 0",
+        )
+        .unwrap();
+        let check_square = |wb: &Workbench| {
+            let c = wb.construction();
+            let object = |label| c.id(label).unwrap();
+            let e = object("E");
+            let g = object("h");
+            let last = object("j");
+            assert_eq!(c.side_endpoints(g), Some((object("C"), e)));
+            assert_eq!(c.side_endpoints(last), Some((e, object("A"))));
+            let (x, y) = c.point(e).unwrap();
+            assert!(x.abs() < 1e-12 && (y - 2.).abs() < 1e-12);
+            assert_eq!(c.point(object("D")), Some((7., 7.)));
+        };
+        wb.run_line("n = 4").unwrap();
+        check_square(&wb);
+        assert!(wb.undo());
+        assert!(wb.construction().id("E").is_none());
+        assert!(wb.redo());
+        check_square(&wb);
+        wb.run_line("n = 3").unwrap();
+
+        let archive = wb.export_ggb(None).unwrap();
+        let mut reopened = Workbench::default();
+        reopened.load_bytes(&archive, "regular.ggb").unwrap();
+        for label in ["E", "j"] {
+            let c = reopened.construction();
+            assert_eq!(c.value(c.id(label).unwrap()), geo_kernel::Value::Undefined);
+        }
+        reopened.run_line("n = 4").unwrap();
+        check_square(&reopened);
+        reopened.run_line("n = 5").unwrap();
+        let c = reopened.construction();
+        let f = c.id("F").unwrap();
+        assert_eq!(
+            c.side_endpoints(c.id("j").unwrap()),
+            Some((c.id("E").unwrap(), f))
+        );
+        assert_eq!(
+            c.side_endpoints(c.id("k").unwrap()),
+            Some((f, c.id("A").unwrap()))
+        );
+        assert!(reopened.export_ggb(None).is_ok());
     }
 
     #[test]
@@ -2142,6 +2489,41 @@ mod tests {
     }
 
     #[test]
+    fn a_second_free_element_of_a_label_replaces_the_first() {
+        let xml = "<geogebra><construction>\
+            <element type=\"point\" label=\"A\"><coords x=\"1\" y=\"2\" z=\"1\"/></element>\
+            <element type=\"point\" label=\"A\"><coords x=\"3\" y=\"4\" z=\"1\"/></element>\
+            </construction></geogebra>";
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "twice.ggb").unwrap();
+        let c = wb.construction();
+        assert_eq!(c.len(), 1);
+        assert_eq!(
+            c.value(c.id("A").unwrap()),
+            geo_kernel::Value::Point { x: 3.0, y: 4.0 }
+        );
+    }
+
+    #[test]
+    fn a_saved_file_may_label_an_object_z() {
+        // the reference reads files with `isFileLoading`, so `z` is a label
+        let xml = "<geogebra><construction>\
+            <element type=\"numeric\" label=\"z\"><value val=\"3\"/></element>\
+            <expression label=\"b\" exp=\"z + 1\"/>\
+            <element type=\"numeric\" label=\"b\"><value val=\"4\"/></element>\
+            </construction></geogebra>";
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml.as_bytes(), "z.ggb").unwrap();
+        let c = wb.construction();
+        assert_eq!(c.value(c.id("b").unwrap()), geo_kernel::Value::Number(4.0));
+        assert!(c.id("z").is_some());
+        // a rebuild of the document keeps the label
+        wb.run_line("d = b + 1").unwrap();
+        wb.undo();
+        assert!(wb.construction().id("z").is_some());
+    }
+
+    #[test]
     fn imported_path_coordinates_and_angle_styles_survive_a_workbench_snapshot() {
         let cases = [
             include_bytes!("../../../../golden/ggb/saved/saved-paths-001.xml").as_slice(),
@@ -2261,7 +2643,7 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_value_mismatch_is_named_first_in_the_file_notice() {
+    fn a_saved_value_mismatch_is_recomputed_without_a_notice() {
         let mut wb = Workbench::default();
         // P_{2} is the tangent duplicate of P_{1} at (3, 4); move its saved
         // point away so that the reloaded value differs from it.
@@ -2275,16 +2657,23 @@ mod tests {
             &xml[at + saved.len()..]
         );
         wb.load_bytes(xml.as_bytes(), "construction.xml").unwrap();
-        assert!(wb
-            .notice
-            .as_deref()
-            .unwrap()
-            .starts_with("Wartości różne od zapisanych w pliku: 1 (P_{2})"));
+        assert_eq!(wb.file_import_losses(), (0, 1));
+        assert_eq!(wb.notice, None);
         assert!(wb.construction().id("P_{2}").is_some());
+
+        wb.run_line("Z_{99} = (11, 12)").unwrap();
+        let archive = wb
+            .preserve_native_save(wb.export_ggb(None).unwrap())
+            .unwrap();
+        let saved = geo_import::archive::extract_xml(&archive).unwrap();
+        assert!(saved.contains(r#"<coords x="9" y="9" z="1"/>"#));
+        wb.load_bytes(&archive, "edited.ggb").unwrap();
+        assert_eq!(wb.file_import_losses(), (0, 1));
+        assert!(wb.construction().id("Z_{99}").is_some());
     }
 
     #[test]
-    fn the_notice_counts_skipped_dependents_mismatches_and_notes() {
+    fn the_notice_counts_skipped_dependents_and_notes() {
         use geo_import::{Imported, Mismatch, Skipped};
         let skipped = |label: &str, reason: &str| Skipped {
             label: label.into(),
@@ -2310,8 +2699,8 @@ mod tests {
         };
         assert_eq!(
             import_notice(&imported).unwrap(),
-            "Wartości różne od zapisanych w pliku: 1 (d), Pominięte obiekty: 1 (jądro ich nie obsługuje), \
-             zależne od nich: 2, wczytane linie: 7. Uwagi: continuity"
+            "Pominięte obiekty: 1 (jądro ich nie obsługuje), zależne od nich: 2, wczytane linie: 7. \
+             Uwagi: continuity"
         );
     }
 }
@@ -2324,6 +2713,135 @@ mod presentation_tests {
         geo_import::archive::extract_xml(bytes)
             .unwrap()
             .into_owned()
+    }
+
+    #[test]
+    fn slider_show_algebra_survives_a_snapshot_and_a_layout_edit() {
+        use crate::properties::Field;
+        for kind in ["numeric", "angle"] {
+            for (attribute, expected) in [
+                ("", false),
+                (r#"showAlgebra="false""#, false),
+                (r#"showAlgebra="true""#, true),
+            ] {
+                let file = format!(
+                    r#"<geogebra format="5.0"><construction>
+                    <element type="{kind}" label="a"><value val="1"/>
+                    <slider min="0" max="5" absoluteScreenLocation="true" width="200" x="40" y="40"
+                        fixed="true" horizontal="true" {attribute}/>
+                    <show object="true" label="true"/></element>
+                    </construction></geogebra>"#
+                );
+                let check = |wb: &Workbench| {
+                    let c = wb.construction();
+                    let id = c.id("a").unwrap();
+                    assert!(crate::hit::is_slider(c, id));
+                    assert_eq!(c.slider_style(id).position, Some((40., 40.)));
+                    let bytes = wb.export_ggb(None).unwrap();
+                    let text = xml(&bytes);
+                    assert_eq!(text.matches("<slider ").count(), 1, "{text}");
+                    assert!(
+                        text.contains(&format!(r#"showAlgebra="{expected}""#)),
+                        "{kind} {attribute}: {text}"
+                    );
+                };
+                let mut wb = Workbench::default();
+                wb.load_bytes(file.as_bytes(), "slider.xml").unwrap();
+                check(&wb);
+                let mut back = Workbench::default();
+                assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+                check(&back);
+                back.edit_property(&["a".to_owned()], Field::SliderWidth, "180", None)
+                    .unwrap_or_else(|e| panic!("{kind} {attribute}: {e:?}"));
+                check(&back);
+            }
+        }
+    }
+
+    #[test]
+    fn line_opacity_survives_archive_replay_of_command_created_segments() {
+        use crate::properties::Field::{LineOpacity, LineType, Thickness};
+        use geo_kernel::{expr::Element, Value};
+
+        let check_list = |wb: &Workbench, opacity| {
+            let c = wb.construction();
+            let id = c.id("L").unwrap();
+            let list = c.elements(id).unwrap();
+            assert_eq!(list.len(), 2);
+            for (index, expected) in [(0, [0., 0., 1., 1.]), (1, [1., 0., 2., 2.])] {
+                let Some(Element::Value(Kind::Segment, Value::Segment { x1, y1, x2, y2 })) =
+                    list.get(index)
+                else {
+                    panic!("missing segment {index}");
+                };
+                assert_eq!([x1, y1, x2, y2], expected);
+            }
+            let line = wb.exported_style("L").unwrap().line.unwrap();
+            assert_eq!(
+                (line.thickness, line.kind, line.opacity),
+                (Some(6), 20, Some(opacity))
+            );
+            assert_eq!(wb.property_value(id, LineOpacity), "39");
+        };
+        let reopen = |wb: &Workbench| {
+            let mut restored = Workbench::default();
+            restored
+                .load_for_export(&wb.export_ggb(None).unwrap(), "opacity.ggb")
+                .unwrap();
+            restored
+        };
+
+        // GeoList.getLineStyleXML preserves the exact byte. The dialog
+        // displays both the saved 100 and an edited 99 as 39 percent.
+        let mut saved = Workbench::default();
+        saved
+            .load_for_export(
+                include_bytes!("../../../../golden/ggb/saved/saved-property-window-002.xml"),
+                "saved list",
+            )
+            .unwrap();
+        check_list(&saved, 100);
+        check_list(&reopen(&saved), 100);
+
+        let mut wb = Workbench::from_script(
+            "L = {Segment((0, 0), (1, 1)), Segment((1, 0), (2, 2))}\n\
+             A = (0, 0)\nB = (4, 0)\nC = (0, 4)\npath = PolyLine(A, B, C)\nsector = CircularSector(A, B, C)",
+        ).unwrap();
+        for (field, value) in [(Thickness, "6"), (LineType, "3")] {
+            wb.edit_property(&["L".into()], field, value, None).unwrap();
+        }
+        let labels = ["L".into(), "path".into(), "sector".into()];
+        wb.edit_property(&labels, LineOpacity, "39", None).unwrap();
+        let restored = reopen(&wb);
+        check_list(&restored, 99);
+        for label in &labels {
+            let id = restored.construction().id(label).unwrap();
+            assert_eq!(restored.property_value(id, LineOpacity), "39");
+            assert_eq!(
+                restored
+                    .exported_style(label)
+                    .unwrap()
+                    .line
+                    .unwrap()
+                    .opacity,
+                Some(99)
+            );
+        }
+    }
+
+    #[test]
+    fn a_lists_rounding_survives_a_snapshot() {
+        let mut wb = Workbench::default();
+        wb.load_bytes(
+            include_bytes!("../../../../golden/ggb/saved/saved-element-properties-002.xml"),
+            "list rounding",
+        )
+        .unwrap();
+        let exported = |wb: &Workbench| xml(&wb.export_ggb(None).unwrap());
+        assert!(exported(&wb).contains("<decimals val=\"4\"/>"));
+        let mut back = Workbench::default();
+        assert!(back.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        assert!(exported(&back).contains("<decimals val=\"4\"/>"));
     }
 
     #[test]
@@ -2405,8 +2923,8 @@ mod presentation_tests {
         let typed = "1".repeat(40_000);
         let file = format!(
             r#"<geogebra format="5.0"><construction>
-<expression label="a" exp="1"/>
-<element type="numeric" label="a"><value val="1"/></element>
+<expression label="a" exp="sqrt(-1)"/>
+<element type="numeric" label="a"><value val="NaN"/></element>
 <element type="textfield" label="field">
   <linkedGeo exp="a"/><tempUserInput display="{typed}" eval="{typed}"/>
   <trace val="true"/><ordering val="3.5"/>
@@ -2464,6 +2982,37 @@ mod presentation_tests {
             .collect()
     }
 
+    #[test]
+    fn a_saved_input_box_draft_has_separate_display_and_editor_text() {
+        let file = br#"<geogebra format="5.0"><construction>
+<expression label="a" exp="1"/>
+<element type="numeric" label="a"><value val="1"/></element>
+<element type="textfield" label="field">
+  <linkedGeo exp="a"/><symbolic val="true"/>
+  <tempUserInput eval="x/2" display="\frac{x}{2}"/>
+</element>
+</construction></geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(file, "construction.xml").unwrap();
+        for mut wb in and_reopened(wb) {
+            let id = wb.construction.id("field").unwrap();
+            let draft = |wb: &Workbench| {
+                crate::widget::input_box_draft(&wb.construction, wb.saved_style("field"), id)
+                    .map(|(display, eval)| (display.to_owned(), eval.to_owned()))
+            };
+            let expected = Some((r"\frac{x}{2}".to_owned(), "x/2".to_owned()));
+            assert_eq!(draft(&wb), expected);
+            wb.run_grouped(|wb| {
+                assert!(wb.set_number(wb.construction.id("a").unwrap(), 4.0));
+                wb.clear_input_box_draft("field");
+            });
+            assert_eq!(draft(&wb), None);
+            assert!(field_tags(&wb, "tempUserInput").is_empty());
+            assert!(wb.undo());
+            assert_eq!(draft(&wb), expected);
+        }
+    }
+
     /// The tags of an object at the limit of an appearance record give way
     /// to an edit, as they do when a file is loaded.
     #[test]
@@ -2474,8 +3023,8 @@ mod presentation_tests {
             let typed = "1".repeat(typed);
             let file = format!(
                 r#"<geogebra format="5.0"><construction>
-<expression label="a" exp="1"/>
-<element type="numeric" label="a"><value val="1"/></element>
+<expression label="a" exp="sqrt(-1)"/>
+<element type="numeric" label="a"><value val="NaN"/></element>
 <command name="InputBox"><input a0="a"/><output a0="field"/></command>
 <element type="textfield" label="field">
   <length val="10"/><tempUserInput display="{typed}" eval="{typed}"/><trace val="true"/>
@@ -2600,5 +3149,106 @@ mod presentation_tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_file_without_movable_point_animation_tags_saves_the_reference_defaults() {
+        let xml = br#"<geogebra format="5.0"><construction>
+            <element type="point" label="A"><coords x="1" y="2" z="1"/><fixed val="true"/></element>
+            <element type="point" label="B"><coords x="4" y="5" z="1"/></element>
+            <command name="Line"><input a0="A" a1="B"/><output a0="g"/></command>
+            <element type="line" label="g"/>
+            <command name="Point"><input a0="g"/><output a0="P"/></command>
+            <element type="point" label="P"><coords x="2" y="3" z="1"/></element>
+            <command name="Point"><input a0="g" a1="0.5"/><output a0="Q"/></command>
+            <element type="point" label="Q"/>
+            <command name="Midpoint"><input a0="A" a1="B"/><output a0="M"/></command>
+            <element type="point" label="M"/>
+            </construction></geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml, "points.ggb").unwrap();
+        let bytes = wb.export_ggb(wb.file_view()).unwrap();
+        let restored = geo_import::import(&bytes).unwrap();
+        assert!(restored.skipped.is_empty(), "{:?}", restored.skipped);
+        for label in ["A", "B", "P"] {
+            let animation = restored.object_styles[label].animation.as_ref().unwrap();
+            assert_eq!(animation.step.as_deref(), Some("0.1"), "{label}");
+            assert_eq!(animation.mode, 1, "{label}");
+            assert!(!animation.playing, "{label}");
+        }
+        for label in ["M", "Q"] {
+            assert!(restored.object_styles[label].animation.is_none(), "{label}");
+        }
+    }
+
+    #[test]
+    fn list_expressions_in_saved_styles_follow_edits_after_reopen() {
+        let xml = br#"<geogebra format="5.0"><construction>
+            <element type="numeric" label="n"><value val="3"/></element>
+            <expression label="L" exp="{n, 2}" type="list"/>
+            <element type="list" label="L"/>
+            <element type="numeric" label="a"><value val="1"/>
+              <slider min="0" max="10"/>
+              <animation step="Sum[L] / 10" speed="Sum[L]" type="1" playing="false"/>
+            </element>
+            <element type="point" label="A"><coords x="1" y="1" z="1"/>
+              <objColor r="0" g="0" b="0" dynamicr="Sum[L] / 10" dynamicg="0" dynamicb="0" colorSpace="0"/>
+            </element>
+        </construction></geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_for_export(xml, "styles.ggb").unwrap();
+        let exported = wb.export_ggb(None).unwrap();
+        wb.load_for_export(&exported, "reopened.ggb").unwrap();
+        assert_eq!(wb.file_import_losses(), (0, 0));
+        let id = |wb: &Workbench, label| wb.construction.id(label).unwrap();
+        let slider = id(&wb, "a");
+        let anchor = id(&wb, "A");
+        let input = id(&wb, "n");
+        assert_eq!(wb.construction.animation_speed(slider), Some(5.0));
+        assert_eq!(wb.construction.key_increment(slider), Some(0.5));
+        assert_eq!(
+            wb.construction.dynamic_color(anchor, [0; 3]),
+            Some([127, 0, 0])
+        );
+        assert!(wb.set_number(input, 0.0));
+        assert_eq!(wb.construction.animation_speed(slider), Some(2.0));
+        assert_eq!(wb.construction.key_increment(slider), Some(0.2));
+        assert_eq!(
+            wb.construction.dynamic_color(anchor, [0; 3]),
+            Some([51, 0, 0])
+        );
+    }
+
+    #[test]
+    fn saved_literal_definitions_keep_their_xml_presentation() {
+        let xml = br#"<geogebra format="5.0"><construction>
+            <expression label="A" exp="(1, 2)" type="point"/>
+            <element type="point" label="A">
+                <coords x="1.25" y="2.5" z="1"/><algebra labelVisible="false"/>
+            </element>
+            <expression label="a" exp="2.75"/>
+            <element type="numeric" label="a">
+                <value val="2.75"/><slider min="0" max="10" width="150"/>
+                <show object="true" label="true"/><layer val="3"/><labelMode val="1"/>
+            </element>
+            <element type="numeric" label="b">
+                <value val="2.75"/><slider min="0" max="10" width="150"/>
+                <show object="true" label="true"/><layer val="3"/><labelMode val="1"/>
+            </element>
+            </construction></geogebra>"#;
+        let mut wb = Workbench::default();
+        wb.load_bytes(xml, "literals.ggb").unwrap();
+        let bytes = wb.export_ggb(wb.file_view()).unwrap();
+        let xml = geo_import::archive::extract_xml(&bytes).unwrap();
+        assert!(xml.contains(r#"<expression label="A" exp="(1.25, 2.5)" type="point"/>"#));
+        assert!(xml.contains(r#"<expression label="a" exp="2.75" type="numeric"/>"#));
+        assert!(!xml.contains(r#"<expression label="b""#));
+        let restored = geo_import::import(&bytes).unwrap();
+        assert!(restored.skipped.is_empty(), "{:?}", restored.skipped);
+        assert_eq!(restored.object_styles["A"].algebra_label, Some(false));
+        assert_eq!(restored.object_styles["a"].layer, None);
+        assert_eq!(restored.object_styles["a"].label_mode, None);
+        assert_eq!(restored.object_styles["b"].layer, Some(3));
+        assert_eq!(restored.object_styles["b"].label_mode, Some(1));
     }
 }

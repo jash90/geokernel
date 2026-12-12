@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-pi-001",
+  "script": [
+    "pi = 3"
+  ],
+  "objects": {
+    "eq1": { "type": "line", "defined": false }
+  }
+}

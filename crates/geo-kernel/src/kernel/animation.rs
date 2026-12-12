@@ -108,6 +108,14 @@ pub const MAX_ANIMATION_SPEED: f64 = 100.0;
 const MIN_PRECISION: f64 = 1e-5;
 
 impl Animation {
+    /// Pausing resets the fractional position, but only changing the
+    /// animation type resets the direction after a bounce.
+    pub(super) fn resume_direction_from(&mut self, previous: &Self) {
+        if self.mode == previous.mode {
+            self.direction = previous.direction;
+        }
+    }
+
     /// A playing animation with speed 1 and an automatic increment; `step`
     /// is the increment stored besides it.
     pub fn playing(step: f64, mode: AnimationMode) -> Self {
@@ -172,13 +180,31 @@ impl Animation {
     }
 }
 
-/// `java.util.Random`, the source of the values a random slider jumps to.
-/// Its sequence is fixed by the Java specification, so a seeded construction
-/// draws the numbers the reference draws.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// `java.util.Random`, the source of the values a random slider jumps to
+/// and of the random commands (`RandomNumberGenerator`). Its sequence is
+/// fixed by the Java specification, so a seeded construction draws the
+/// numbers the reference draws. The state is drawn from while a tree is
+/// evaluated, through a shared reference.
+#[derive(Debug)]
 pub struct JavaRandom {
-    seed: u64,
+    seed: std::sync::atomic::AtomicU64,
 }
+
+impl Clone for JavaRandom {
+    fn clone(&self) -> Self {
+        Self {
+            seed: std::sync::atomic::AtomicU64::new(self.state()),
+        }
+    }
+}
+
+impl PartialEq for JavaRandom {
+    fn eq(&self, other: &Self) -> bool {
+        self.state() == other.state()
+    }
+}
+
+impl Eq for JavaRandom {}
 
 impl Default for JavaRandom {
     /// `new Random()`: a new construction draws other numbers than the one
@@ -202,22 +228,47 @@ impl JavaRandom {
     /// `new Random(seed)`.
     pub fn new(seed: i32) -> Self {
         Self {
-            seed: (u64::from(seed as u32) ^ Self::MULTIPLIER) & Self::MASK,
+            seed: std::sync::atomic::AtomicU64::new(
+                (u64::from(seed as u32) ^ Self::MULTIPLIER) & Self::MASK,
+            ),
         }
     }
 
-    fn next(&mut self, bits: u32) -> u64 {
-        self.seed = self
-            .seed
+    fn state(&self) -> u64 {
+        self.seed.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn next(&self, bits: u32) -> u64 {
+        let seed = self
+            .state()
             .wrapping_mul(Self::MULTIPLIER)
             .wrapping_add(Self::ADDEND)
             & Self::MASK;
-        self.seed >> (48 - bits)
+        self.seed.store(seed, std::sync::atomic::Ordering::Relaxed);
+        seed >> (48 - bits)
     }
 
     /// `nextDouble`: a number in `[0, 1)`.
-    pub fn next_double(&mut self) -> f64 {
+    pub fn next_double(&self) -> f64 {
         (((self.next(26) << 27) + self.next(27)) as f64) * 2f64.powi(-53)
+    }
+
+    /// `nextInt(bound)` for a positive `bound`: a number in `[0, bound)`.
+    pub fn next_int(&self, bound: i32) -> i32 {
+        let r = self.next(31) as i32;
+        let m = bound.wrapping_sub(1);
+        if bound & m == 0 {
+            // a power of two
+            return ((i64::from(bound) * i64::from(r)) >> 31) as i32;
+        }
+        let mut u = r;
+        loop {
+            let r = u % bound;
+            if u.wrapping_sub(r).wrapping_add(m) >= 0 {
+                return r;
+            }
+            u = self.next(31) as i32;
+        }
     }
 }
 
@@ -274,7 +325,40 @@ enum Speed {
     Object(Id),
 }
 
+/// The objects without a label that play. The reference keeps such an
+/// object in `animatedGeos` after the command that made it, and its timer
+/// runs until the construction is cleared (`Kernel.clearAnimations`: a new
+/// file, an undo step, a redefinition that rebuilds). It draws nothing and
+/// nothing depends on it, so only how many there are and whether one has a
+/// constant speed (the play button) matter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Unlabelled {
+    count: u32,
+    constant_speed: bool,
+}
+
 impl Construction {
+    /// Keeps an object without a label playing (`setAnimating(true)` of the
+    /// object a command argument made, as `StartAnimation(Point(c))` does)
+    /// and starts the timer. `constant_speed`: its speed is no number
+    /// object, so the play button shows.
+    pub fn start_unlabelled_animation(&mut self, constant_speed: bool) {
+        let u = &mut self.unlabelled_animations;
+        u.count = u.count.saturating_add(1);
+        u.constant_speed |= constant_speed;
+        self.animation_running = true;
+    }
+
+    /// Forgets the playing objects without a label, as the reference's
+    /// `clearConstruction` does; the timer stops with the last playing
+    /// object.
+    pub fn clear_unlabelled_animations(&mut self) {
+        self.unlabelled_animations = Unlabelled::default();
+        if !self.has_animations() {
+            self.animation_running = false;
+        }
+    }
+
     /// The animation of `id`, if it has one.
     pub fn animation(&self, id: Id) -> Option<&Animation> {
         self.animations.get(&id)
@@ -282,7 +366,7 @@ impl Construction {
 
     /// Whether the animation runs: the timer is on and an object plays.
     pub fn is_animating(&self) -> bool {
-        self.animation_running && self.animations.values().any(|a| a.playing)
+        self.animation_running && self.has_animations()
     }
 
     /// Gives `id` a playing animation (`setAnimating(true)`) and starts the
@@ -318,7 +402,10 @@ impl Construction {
     /// that holds the value and the playing flag.
     pub fn carry_animations_from(&mut self, old: &Construction) {
         // the numbers a random slider draws go on as they did
-        self.random = old.random;
+        self.random = old.random.clone();
+        // a rebuild that is no `clearConstruction` of the reference (a
+        // deletion, a paste) keeps them; one that is clears them after
+        self.unlabelled_animations = old.unlabelled_animations;
         let mut carried = std::collections::BTreeSet::new();
         for (&old_id, animation) in &old.animations {
             let Some(id) = self.id(old.label(old_id)) else {
@@ -384,7 +471,7 @@ impl Construction {
     /// Whether an object plays, the timer running or paused (the reference
     /// shows its play button then).
     pub fn has_animations(&self) -> bool {
-        self.animations.values().any(|a| a.playing)
+        self.unlabelled_animations.count > 0 || self.animations.values().any(|a| a.playing)
     }
 
     /// Whether the reference draws its play button
@@ -392,9 +479,11 @@ impl Construction {
     /// with a constant speed plays. One whose speed is a number object or an
     /// expression has no button.
     pub fn needs_animation_button(&self) -> bool {
-        self.animations
-            .values()
-            .any(|a| a.playing && a.speed_object.is_none())
+        self.unlabelled_animations.constant_speed
+            || self
+                .animations
+                .values()
+                .any(|a| a.playing && a.speed_object.is_none())
     }
 
     /// Whether the timer runs, playing or not.
@@ -405,7 +494,7 @@ impl Construction {
     /// Starts or stops the timer (`AnimationManager.startAnimation` and
     /// `stopAnimation`); it starts only with a playing object.
     pub fn set_animation_running(&mut self, running: bool) {
-        self.animation_running = running && self.animations.values().any(|a| a.playing);
+        self.animation_running = running && self.has_animations();
     }
 
     /// Asks the application to hide `id`, as a command that hides an input
@@ -583,6 +672,28 @@ impl Construction {
         Ok(())
     }
 
+    /// The increment and speed arguments of the long slider command.
+    pub(crate) fn set_slider_command_options(
+        &mut self,
+        id: Id,
+        [step, speed]: [&str; 2],
+    ) -> Result<(), String> {
+        if !self.has_slider_bounds(id) {
+            return Err(format!("`{}` is not a slider", self.label(id)));
+        }
+        let value = self
+            .numeric_value(step)
+            .ok_or_else(|| format!("`{step}` is not a number"))?;
+        self.set_animation_speed(id, speed)?;
+        let animation = self.animations.get_mut(&id).expect("animation speed set");
+        animation.auto_step = !value.is_finite();
+        if value.is_finite() {
+            animation.step = value;
+        }
+        self.set_slider_animation_options(id, &[step, speed]);
+        Ok(())
+    }
+
     /// The number object the speed of `id` is read from, if it is one.
     pub fn animation_speed_object(&self, id: Id) -> Option<Id> {
         self.animations.get(&id)?.speed_object
@@ -693,9 +804,8 @@ impl Construction {
             Some(_) => return Err("invalid animation step".into()),
         };
         self.set_slider_increment(id, step);
-        // an increment in degrees is saved as typed, `5°`
-        // (`getAnimationStepObject().getLabel`)
-        if step.is_some() && crate::expr::is_angle_expression(self, source) {
+        // MyXMLHandler keeps the NumberValue of a step expression.
+        if step.is_some() && crate::expr::plain_number(source).is_none() {
             self.slider_animation_options.entry(id).or_default()[0] = Some(source.to_owned());
         }
         // the animation an object gets when it starts follows the increment
@@ -708,6 +818,22 @@ impl Construction {
         }
         self.animations.insert(id, animation);
         Ok(())
+    }
+
+    pub(crate) fn restore_animation_step_source(&mut self, id: Id, source: &str) {
+        use crate::expr::{numeric_style_value, MAX_PRESENTATION_WORK};
+        if !self.has_slider_bounds(id)
+            || numeric_style_value(self, source, MAX_PRESENTATION_WORK).is_none()
+        {
+            return;
+        }
+        let mut style = self.slider_style(id).clone();
+        style.step = None;
+        style.step_expression = Some(source.into());
+        self.set_slider_style(id, style);
+        if let Some(animation) = self.animations.get_mut(&id) {
+            animation.auto_step = false;
+        }
     }
 
     /// Whether the slider `id` jumps to random values while it animates
@@ -752,6 +878,12 @@ impl Construction {
     /// Seeds the numbers a random slider jumps to (`setRandomSeed`).
     pub fn set_random_seed(&mut self, seed: i32) {
         self.random = JavaRandom::new(seed);
+    }
+
+    /// The generator of the random sliders and commands
+    /// (`Kernel.randomNumberGenerator`).
+    pub(crate) fn random_generator(&self) -> &JavaRandom {
+        &self.random
     }
 
     /// Whether a file is being saved (`Kernel.setSaving`): no frame runs
@@ -823,7 +955,7 @@ impl Construction {
             }
         }
         // the timer stops with the last playing object
-        if !self.animations.values().any(|a| a.playing) {
+        if !self.has_animations() {
             self.animation_running = false;
         }
         changed
@@ -843,7 +975,25 @@ impl Construction {
     /// `GeoNumeric.getAnimationStep` while the object animates: the fixed
     /// increment, or for an automatic one the pretty number of the width.
     fn animation_increment(&self, id: Id, animation: &Animation, speed: f64, angle: bool) -> f64 {
+        if let Some(source) = self.slider_style(id).step_expression.as_deref() {
+            return crate::expr::numeric_style_value(
+                self,
+                source,
+                crate::expr::MAX_PRESENTATION_WORK,
+            )
+            .unwrap_or(f64::NAN);
+        }
         if !animation.auto_step {
+            if let Some(step) = self.slider_animation_options(id)[0]
+                .filter(|step| crate::expr::plain_number(step).is_none())
+            {
+                if let Some(value) = self
+                    .numeric_value(step)
+                    .filter(|v| v.is_finite() && *v > 0.0)
+                {
+                    return value;
+                }
+            }
             return animation.step;
         }
         let [min, max] = self.slider_bounds(id);
@@ -1208,7 +1358,7 @@ mod tests {
     #[test]
     fn java_random_draws_the_numbers_of_a_seed() {
         // `new Random(1)`: the first doubles of java.util.Random
-        let mut random = JavaRandom::new(1);
+        let random = JavaRandom::new(1);
         let first: Vec<f64> = (0..3).map(|_| random.next_double()).collect();
         assert_eq!(
             first,

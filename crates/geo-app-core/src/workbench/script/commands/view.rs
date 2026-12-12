@@ -52,10 +52,7 @@ pub(crate) const SHOW_AXES: Command = Command {
     name: "ShowAxes",
     run: |w, args| {
         if let Some((view, axes)) = shown("ShowAxes", w, args)? {
-            w.with_view(view, |w| {
-                let decor = crate::app::Decor { axes, ..w.decor() };
-                w.set_script_decor(decor);
-            });
+            w.with_view(view, |w| w.set_script_axes(axes));
         }
         Ok(())
     },
@@ -121,12 +118,15 @@ fn zoom_in(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         [_, _, _, _] => {
             let read = read_all(w, args)?;
             let bounds = finite(w, args, &read)?;
-            w.show_bounds(Bounds {
-                xmin: bounds[0],
-                ymin: bounds[1],
-                xmax: bounds[2],
-                ymax: bounds[3],
-            });
+            w.show_script_bounds(
+                args.try_into().expect("four bounds"),
+                Bounds {
+                    xmin: bounds[0],
+                    ymin: bounds[1],
+                    xmax: bounds[2],
+                    ymax: bounds[3],
+                },
+            );
             Ok(())
         }
         // The bounds of the 3D view, which has no drawing.

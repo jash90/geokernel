@@ -1,0 +1,64 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityeight-percentilefrequencies-001",
+      "group": "kernelparityeight",
+      "script": [
+        "p = 0.5",
+        "a = Percentile({1, 10}, {1, 2147483647}, p)",
+        "b = Percentile({1, 10}, {2147483647, 1}, p)",
+        "c = Percentile({1, 10}, {2147483648, 0}, p)",
+        "d = Percentile({1, 1, 10}, {2147483647, 1, 0}, p)",
+        "e = Percentile({1, 10}, {2147483647, 2147483647}, p)",
+        "f = Percentile({3, 1, 3, 2}, {1, 2, 3, 0.5}, p)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "p", "value": 0.1 },
+        { "action": "set_number", "label": "p", "value": 0.9 },
+        { "action": "set_number", "label": "p", "value": 1.0 }
+      ],
+      "snapshots": [
+        {
+          "p": { "type": "number", "defined": true, "value": 0.5 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": false },
+          "e": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "p": { "type": "number", "defined": true, "value": 0.1 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": false },
+          "e": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 1.0 }
+        },
+        {
+          "p": { "type": "number", "defined": true, "value": 0.9 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": false },
+          "e": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 }
+        },
+        {
+          "p": { "type": "number", "defined": true, "value": 1.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": false },
+          "e": { "type": "number", "defined": true, "value": 1.0 },
+          "f": { "type": "number", "defined": true, "value": 3.0 }
+        }
+      ]
+    }
+  ]
+}

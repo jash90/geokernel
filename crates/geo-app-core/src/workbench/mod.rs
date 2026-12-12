@@ -6,6 +6,7 @@ use crate::describe;
 use crate::history::History;
 use crate::interact::TextMove;
 use crate::labels::{next_greek, next_label, next_numbered, polygon_label};
+use crate::properties::Field;
 use crate::scriptlog::{exec_definition, normalize, Log, Setting};
 use crate::snap::check_decimal_fraction;
 use crate::style::{ImportedStyles, Palette, Sides};
@@ -91,6 +92,7 @@ struct UndoState {
 
 /// Draws the icon of a tool as a PNG image.
 pub type ToolPicture = fn(crate::toolbar::Item) -> Option<Vec<u8>>;
+type ToolPictureRenderer = fn(crate::toolbar::Item, usize) -> Option<Vec<u8>>;
 
 #[derive(Default)]
 pub struct Workbench {
@@ -105,6 +107,10 @@ pub struct Workbench {
     boundary_outputs: BoundaryOutputs,
     file_settings: geo_import::Settings,
     file_import_losses: (usize, usize),
+    partial_source: Option<file::PartialSource>,
+    /// The straight pieces of earlier freehand strokes that a later one can
+    /// close into a polygon.
+    freehand_edges: crate::tools::freehand::Edges,
     file_object_styles: FileObjectStyles,
     file_slider_animation: BTreeMap<String, geo_import::export::SliderAnimation>,
     file_view: Option<geo_import::export::View>,
@@ -122,6 +128,8 @@ pub struct Workbench {
     preferred_toolbars: Arc<geo_import::toolbar::Toolbars>,
     /// The custom tools a new document starts with: a `.ggt` file.
     preferred_tools: Arc<Vec<u8>>,
+    /// Tool UIDs still used by algorithms of a removed tool.
+    used_by_removed_tools: BTreeSet<u32>,
     /// How the algebra rows write their numbers.
     rows_format: crate::describe::Format,
     /// The rows the algebra view shows, when they are not all of them in
@@ -135,7 +143,15 @@ pub struct Workbench {
     /// The place in the turn of the colours of functions. It outlives the
     /// document and undo.
     auto_color: usize,
+    auto_surface_color: usize,
+    /// The sizes the default styles grow from with the font (Ctrl+1, 2, 3).
+    default_sizes: fonts::DefaultSizes,
+    /// New objects are black and not filled (Ctrl+3).
+    black_white: bool,
     version: u64,
+    /// Counts the changes that store no undo step but leave the document
+    /// unsaved (`App.setUnsaved`).
+    unsaved_marks: u64,
     /// Changes when a new document replaces the current one.
     pub(crate) document_generation: u64,
     /// Counts the times the construction was rebuilt or replaced. Object ids
@@ -144,6 +160,8 @@ pub struct Workbench {
     pub selected: Option<Id>,
     /// Draws the icon of a tool as a PNG image, where there is a window.
     pub tool_pictures: Option<ToolPicture>,
+    tool_picture_renderer: Option<ToolPictureRenderer>,
+    tool_pictures_hidpi: bool,
     /// The pictures of a view scripts asked for (`ExportImage`), for the
     /// window to draw.
     picture_requests: Vec<script::PictureRequest>,
@@ -152,6 +170,14 @@ pub struct Workbench {
     gesture: Option<Gesture>,
     style_before: Option<UndoState>,
     show_hide: Option<show_hide::ShowHideUse>,
+    /// The document before a change that stored no undo point (the
+    /// selection the show/hide tool took over, `initNewMode`): the next
+    /// step starts there, and undo and redo come back to it, as the
+    /// reference's next checkpoint holds that change.
+    unstored_before: Option<UndoState>,
+    /// The newest undo step starts at `unstored_before`: when it is dropped
+    /// again, that state goes back to wait for the next step.
+    unstored_step: bool,
     tool_use: Option<ToolUse>,
     /// The journal before the rows that animation frames traced.
     trace_base: Option<Log>,
@@ -251,13 +277,19 @@ impl Workbench {
         script::typed_line(&normalize(input))
     }
 
+    /// Supplies the desktop toolbar renderer and its display scaling.
+    pub fn set_tool_picture_renderer(&mut self, renderer: ToolPictureRenderer, hidpi: bool) {
+        self.tool_picture_renderer = Some(renderer);
+        self.tool_pictures_hidpi = hidpi;
+    }
+
     pub fn construction(&self) -> &Construction {
         &self.construction
     }
 
     pub fn set_locus_view(&mut self, view: crate::interact::ViewTransform) {
         let v = view.view();
-        self.construction.set_locus_view(
+        let changed = self.construction.set_locus_view(
             v.xmin,
             v.xmax,
             v.ymin,
@@ -265,6 +297,14 @@ impl Workbench {
             view.xscale(),
             view.yscale(),
         );
+        if changed
+            && self
+                .log
+                .grow_after_sampling_view(&mut self.construction, &mut self.boundary_outputs)
+        {
+            self.objects_changed();
+            self.version += 1;
+        }
     }
 
     /// Publishes the current graphics view for the objects that read it
@@ -274,11 +314,24 @@ impl Workbench {
     /// reads them) are formatted anew on the next refresh, both after a
     /// pan or zoom and after a rebuild restored the view.
     pub fn set_view(&mut self, view: crate::interact::ViewTransform) {
+        self.sync_density_plot_views();
         let v = view.view();
         if self
             .construction
             .set_view(v.xmin, v.xmax, v.ymin, v.ymax, view.xscale(), view.yscale())
         {
+            self.version += 1;
+        }
+    }
+
+    pub fn set_text_layout_font(&mut self, font: f32) {
+        if self.construction.set_text_layout_font(font) {
+            self.version += 1;
+        }
+    }
+
+    pub fn set_window_size(&mut self, size: [u32; 2]) {
+        if self.construction.set_window_size(size) {
             self.version += 1;
         }
     }
@@ -387,6 +440,22 @@ impl Workbench {
         self.log.function_head(label)
     }
 
+    /// The left side of the line that created `label`, with its `=` or
+    /// `:` (`f(x) =`, `a:`), to put before a new definition.
+    pub fn redefinition_head(&self, label: &str) -> Option<String> {
+        self.log.head_of(label)
+    }
+
+    /// The definition of `label` as the algebra view and the properties
+    /// show it: [`Self::definition`], except that a side the polygon
+    /// command made prints as `Segment(A, B, poly)`, as the reference's
+    /// `AlgoJoinPointsSegment` does.
+    pub fn shown_definition(&self, label: &str) -> Option<String> {
+        let c = &self.construction;
+        let id = c.id(label)?;
+        rows::shown_definition(&self.log, c, id)
+    }
+
     /// See the field of the same name.
     pub fn rebuilds(&self) -> u64 {
         self.rebuilds
@@ -404,6 +473,7 @@ impl Workbench {
         let (c, log) = Log::load(src)?;
         self.replace(c, log);
         self.settle_kept_views();
+        self.sync_density_plot_views();
         // The scripts of another document need their own consent.
         self.scripting = script::Scripting::default();
         Ok(())
@@ -412,6 +482,7 @@ impl Workbench {
     /// Makes `c` and `log` the whole document.
     fn replace(&mut self, c: Construction, log: Log) {
         self.document_generation += 1;
+        self.used_by_removed_tools.clear();
         self.fresh_in_first_view.clear();
         self.boundary_outputs = log.boundary_outputs(&c);
         self.construction = c;
@@ -421,8 +492,12 @@ impl Workbench {
         self.label_offsets.clear();
         self.file_settings = geo_import::Settings::default();
         self.file_import_losses = (0, 0);
+        self.partial_source = None;
+        self.freehand_edges = Default::default();
         self.style_before = None;
         self.show_hide = None;
+        self.unstored_before = None;
+        self.unstored_step = false;
         self.file_object_styles = Arc::default();
         self.file_slider_animation.clear();
         self.file_view = None;
@@ -430,6 +505,7 @@ impl Workbench {
         self.file_spreadsheet_view = None;
         self.reset_views();
         self.take_preferred_window();
+        self.take_preferred_graphics();
         self.set_toolbars((*self.preferred_toolbars).clone());
         self.take_options(self.preferred.clone());
         self.apply_options();
@@ -474,7 +550,8 @@ impl Workbench {
         conditions: &[(String, String)],
         notice: Option<String>,
     ) -> Result<(), String> {
-        let (mut c, mut log) = Log::load_with_assets(src, assets)?;
+        let c = self.construction.empty_with_same_random();
+        let (mut c, mut log) = Log::load_with_assets(c, src, assets, true)?;
         for label in hidden {
             if c.id(label).is_some() {
                 log.hidden.insert(label.clone());
@@ -492,10 +569,21 @@ impl Workbench {
     /// Runs what the user typed: `f = Line(A, B)`, `f: Line(A, B)`, or just a
     /// definition, which gets the next free label of its kind.
     pub fn run_line(&mut self, input: &str) -> Result<(), String> {
+        if geo_kernel::script::is_construction_step_command(&normalize(input)) {
+            // `SetConstructionStep` stores no undo checkpoint in the
+            // reference: an undo right after it takes back the step before
+            // (the recording `step-command-undo`).
+            return self.without_checkpoint(|w| w.run_typed_line(input));
+        }
+        self.run_typed_line(input)
+    }
+
+    fn run_typed_line(&mut self, input: &str) -> Result<(), String> {
         let line = normalize(input);
         if self.construction.id(&line).is_some() {
-            return Ok(());
+            return self.check_step(&line);
         }
+        let line = self.name_at_step(line);
         if script::attaches_copy(&line) {
             self.outside_tool_use(|w| w.attach_copy(&line))?;
             self.history.push(input.trim());
@@ -507,19 +595,118 @@ impl Workbench {
             self.history.push(input.trim());
             return Ok(());
         }
+        if let Some(result) = self.typed_fill(&line) {
+            result?;
+            self.history.push(input.trim());
+            return Ok(());
+        }
         // The label is chosen once the open tool use is taken back, so that
         // it does not skip the labels of its points.
         let line = self.outside_tool_use(|w| {
+            let before = w.construction.len();
+            if geo_kernel::script::reserve_macro_cell_assignment(&mut w.construction, &line)? {
+                if w.construction.len() != before {
+                    w.log.apply_hidden_requests(&mut w.construction);
+                    w.objects_changed();
+                    w.version += 1;
+                }
+                return Err("a custom tool cannot be assigned to a list of cells".into());
+            }
             let line = w.with_label(line);
+            let replaced = w.replaced_with_dependents(&line);
             match w.exec_lines(std::slice::from_ref(&line), false) {
                 Ok(()) => Ok(line),
-                Err(error) => w.redefine_by_replay(&line, error).map(|()| line),
+                Err(error) => {
+                    w.redefine_by_replay(&line, error)?;
+                    w.after_replace(replaced);
+                    Ok(line)
+                }
             }
         })?;
         if !line.is_empty() {
             self.history.push(input.trim());
         }
         Ok(())
+    }
+
+    /// Runs a line of the input bar, which evaluates symbolically
+    /// (`AlgebraInputD`): a number or a list the line makes from an
+    /// expression shows as a fraction or a surd when it reads as one.
+    pub fn run_input_line(&mut self, input: &str) -> Result<(), String> {
+        let first_new = self.construction.len();
+        self.run_line(input)?;
+        let line = normalize(input);
+        let symbolic =
+            geo_kernel::script::init_symbolic_outputs(&mut self.construction, &line, first_new);
+        for &id in &symbolic {
+            let label = self.construction.label(id).to_owned();
+            self.log
+                .record_style(&label, crate::scriptlog::Setting::Symbolic(true));
+        }
+        if !symbolic.is_empty() {
+            self.version += 1;
+        }
+        Ok(())
+    }
+
+    // The existing object's type is supplied by the redefine dialog and
+    // algebra editor (AlgebraProcessor.changeGeoElementNoExceptionHandling).
+    pub(crate) fn point_redefinition(&self, input: &str) -> Option<String> {
+        let c = &self.construction;
+        let (label, rhs) = input.split_once('=')?;
+        let label = label.trim();
+        let rhs = geo_kernel::script::split_comment(rhs).0.trim();
+        (c.id(label).is_some_and(|id| c.kind(id) == Kind::Point)
+            && geo_kernel::expr::needs_point_context(c, rhs))
+        .then(|| format!("{label} = $point({rhs})"))
+    }
+
+    pub(crate) fn run_relation_input(
+        &mut self,
+        input: &str,
+        args: &[&str],
+    ) -> Result<
+        (
+            Vec<geo_kernel::algo::predicate::RelationReport>,
+            Vec<String>,
+        ),
+        String,
+    > {
+        let report = self.outside_tool_use(|w| w.construction.evaluate_relation(args))?;
+        self.history.push(input.trim());
+        Ok(report)
+    }
+
+    /// The label, freeness and definition of an object with dependents that
+    /// `line` redefines: `Construction.replace` of the reference rebuilds
+    /// the construction then (`buildConstruction`).
+    fn replaced_with_dependents(&self, line: &str) -> Option<(String, Option<Kind>, String)> {
+        let c = &self.construction;
+        let target = geo_kernel::script::assignment_target(c, line)?;
+        c.direct_dependents(target).next()?;
+        let label = c.label(target).to_owned();
+        let definition = self.definition(&label).unwrap_or_default().to_owned();
+        let free = c.def(target).is_free().then(|| c.kind(target));
+        Some((label, free, definition))
+    }
+
+    /// `clearConstruction` of a redefinition that rebuilt the reference's
+    /// construction: not a free object given another free value (set in
+    /// place), nor the same definition again (updated in place). It stops
+    /// the playing objects without a label.
+    fn after_replace(&mut self, replaced: Option<(String, Option<Kind>, String)>) {
+        let Some((label, was_free, definition)) = replaced else {
+            return;
+        };
+        let Some(id) = self.construction.id(&label) else {
+            return;
+        };
+        // `AlgebraProcessor`: both independent and of compatible types
+        let c = &self.construction;
+        let in_place = was_free.is_some_and(|kind| c.def(id).is_free() && c.kind(id) == kind);
+        if !in_place && self.definition(&label) != Some(definition.as_str()) {
+            self.construction.clear_unlabelled_animations();
+        }
     }
 
     /// Adds `label = ` to a bare definition such as `Midpoint(A, B)` or
@@ -705,6 +892,15 @@ impl Workbench {
     }
 
     fn exec_lines(&mut self, lines: &[String], in_tool: bool) -> Result<(), String> {
+        self.exec_lines_for_control(lines, in_tool, None)
+    }
+
+    fn exec_lines_for_control(
+        &mut self,
+        lines: &[String],
+        in_tool: bool,
+        input_box: Option<Id>,
+    ) -> Result<(), String> {
         let snapshot = self.copy(&self.log);
         let file_object_styles = self.file_object_styles.clone();
         let group = (!in_tool).then(|| self.begin_event_group()).flatten();
@@ -718,6 +914,7 @@ impl Workbench {
         let mut targets: Vec<String> = Vec::new();
         for raw in lines {
             let line = normalize(raw);
+            let line = self.plain_fill_line(&line).unwrap_or(line);
             if line.is_empty() {
                 continue;
             }
@@ -729,6 +926,16 @@ impl Workbench {
             }
             if in_tool {
                 if let Some(result) = self.log.apply_tool_placement(&mut self.construction, &line) {
+                    match result {
+                        Ok(()) => updated = true,
+                        Err(error) => {
+                            failure = Some(error);
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                if let Some(result) = self.condition_line_in_tool(&line) {
                     match result {
                         Ok(()) => updated = true,
                         Err(error) => {
@@ -765,6 +972,7 @@ impl Workbench {
             let slider = geo_kernel::script::slider_assignment_target(&self.construction, &line);
             let assigns_slider = slider.is_some();
             let redefinition = self.redefinition(target);
+            let rebuilds = self.replaced_with_dependents(&line);
             let named = |id: Option<Id>| id.map(|id| self.construction.label(id).to_owned());
             let (target_name, slider_name) = (named(target), named(slider));
             self.construction.take_hidden_requests();
@@ -774,7 +982,23 @@ impl Workbench {
             // this moment, in the log and in a saved file.
             let line =
                 geo_kernel::script::frozen_freehand_line(&self.construction, &line).unwrap_or(line);
-            match exec_definition(&mut self.construction, &line) {
+            if fills_cells {
+                geo_kernel::spreadsheet::take_fill_writes();
+            }
+            let result = if let Some(field) = input_box {
+                self.construction
+                    .with_input_box_replacement(field, |c| exec_definition(c, &line))
+            } else {
+                exec_definition(&mut self.construction, &line)
+            };
+            match result {
+                // An unlabelled fill keeps the cells it wrote, one line each.
+                Ok(None) if fills_cells && find_top_level(&line, '=').is_none() => {
+                    self.log
+                        .record_fill_writes(geo_kernel::spreadsheet::take_fill_writes());
+                    self.log.apply_hidden_requests(&mut self.construction);
+                    updated = true;
+                }
                 Ok(first) => {
                     let added = self.construction.len() > before;
                     let mutated = !added
@@ -814,6 +1038,11 @@ impl Workbench {
                             &line,
                         );
                         self.log.apply_hidden_requests(&mut self.construction);
+                        // The slider dialog writes the saved form of its
+                        // angle and shows it (`setEuclidianVisible(true)`).
+                        if added && !line.contains("$saved(") {
+                            self.hide_typed_free_numbers(before);
+                        }
                         if added {
                             self.put_new_objects_in_view(before);
                             self.style_new_objects(before);
@@ -842,6 +1071,9 @@ impl Workbench {
                     }
                     updated |= mutated;
                     redefined |= replaced;
+                    if replaced {
+                        self.after_replace(rebuilds);
+                    }
                 }
                 Err(e) => {
                     updated |= fills_cells;
@@ -953,11 +1185,12 @@ impl Workbench {
             }
             kept.reset_snapshot_records(&mut c);
             kept.reset_inequality_helpers(&mut c);
+            // An undo step loads the construction again (empty cells show).
+            c.forget_blank_cells();
         }
         if let Some(styles) = file_object_styles {
             self.file_object_styles = styles;
         }
-        let step_lines = self.log.protocol.step_lines;
         let carried = protocol::carried_step(&self.construction, &c);
         if !snapshot {
             c.carry_turtles_from(&self.construction, renamed);
@@ -965,7 +1198,7 @@ impl Workbench {
         self.install_replay(c, kept);
         if snapshot {
             self.reset_undrawn_turtles();
-            self.step_after_undo(step_lines);
+            self.step_after_undo();
         } else {
             self.construction.go_to_step(carried);
         }
@@ -1036,19 +1269,54 @@ impl Workbench {
         address: geo_kernel::spreadsheet::Address,
         input: &str,
     ) -> Result<(), String> {
+        let result = self.edit_spreadsheet_cell_at(address, input);
+        if result.is_ok() {
+            if let Some(view) = &mut self.file_spreadsheet_view {
+                view.grow_to(address);
+            }
+        }
+        result
+    }
+
+    fn edit_spreadsheet_cell_at(
+        &mut self,
+        address: geo_kernel::spreadsheet::Address,
+        input: &str,
+    ) -> Result<(), String> {
         if input.is_empty() {
             let Some(id) = self.construction.spreadsheet_cell(address) else {
                 return Ok(());
             };
-            let label = self.construction.label(id);
-            // A fill can own multiple cells in a single journal entry.
-            if self
-                .log
-                .define_entry(label)
-                .is_some_and(|(_, labels)| labels.len() == 1)
-                && self.delete(id)
-            {
+            if self.is_fixed(id) {
                 return Ok(());
+            }
+            return self.change_sheet(&SheetChange {
+                clear: vec![address],
+                ..Default::default()
+            });
+        }
+        let typed = input.trim();
+        if self.spreadsheet_grid().layout.equals_required
+            && !typed.is_empty()
+            && !typed.starts_with('=')
+            && !(typed.starts_with('"') && typed.ends_with('"'))
+            && !spreadsheet_number(typed)
+        {
+            let quoted = geo_kernel::script::text::literal(typed);
+            return self.run_line(&geo_kernel::spreadsheet::edit_line(address, &quoted));
+        }
+        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        // `prepareNewValue`: a cell named in another case (`a1`) is the
+        // object itself, which takes the label of the edited cell.
+        // `Construction.lookupLabel` takes an object with the exact label first.
+        if self.construction.id(&address.label()).is_none() && self.construction.id(body).is_none()
+        {
+            if let Some(named) = geo_kernel::spreadsheet::Address::parse(&body.to_uppercase())
+                .filter(|named| named.label() != body && named.label() != address.label())
+            {
+                if self.construction.id(&named.label()).is_some() {
+                    return self.rename_object(&named.label(), &address.label());
+                }
             }
         }
         self.run_line(&geo_kernel::spreadsheet::edit_line(address, input))
@@ -1076,13 +1344,33 @@ impl Workbench {
     /// the place of the entry that made the object, replayed as one undo
     /// step, as `Construction.replace` builds the construction again. Any
     /// other refusal, or a line that cannot take that place, keeps `error`.
+    /// A tool's line that failed with `error` because the kernel cannot
+    /// redefine in place, run by building the journal again with it in the
+    /// place of the old entry, inside the tool use (one undo step with what
+    /// follows).
+    pub fn redefine_rebuilding(&mut self, line: &str, error: String) -> Result<(), String> {
+        let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
+            return Err(error);
+        };
+        let label = self.construction.label(target).to_owned();
+        self.begin_tool_use();
+        let snapshot = self.copy(&self.log);
+        let Some(next) = snapshot.replaced(&label, line) else {
+            return Err(error);
+        };
+        if self.restore(next).is_err() {
+            let _ = self.restore(snapshot);
+            return Err(error);
+        }
+        self.construction.forget_blank_cells();
+        if let Some(t) = self.tool_use.as_mut() {
+            t.changed = true;
+        }
+        Ok(())
+    }
+
     fn redefine_by_replay(&mut self, line: &str, error: String) -> Result<(), String> {
-        const IN_PLACE: [&str; 3] = [
-            "cannot be replaced in place",
-            "cannot be installed in place",
-            "a tool made other objects with it",
-        ];
-        if !IN_PLACE.iter().any(|refusal| error.contains(refusal)) {
+        if !Self::requires_redefinition_replay(&error) {
             return Err(error);
         }
         let Some(target) = geo_kernel::script::assignment_target(&self.construction, line) else {
@@ -1091,22 +1379,82 @@ impl Workbench {
         let label = self.construction.label(target).to_owned();
         let line = geo_kernel::script::frozen_freehand_line(&self.construction, line)
             .unwrap_or(line.into());
+        let line = self
+            .script_polygon_replacement(target, &line)?
+            .unwrap_or(line);
         let snapshot = self.copy(&self.log);
-        let Some(next) = snapshot.replaced(&label, &line) else {
+        let Some(mut next) = snapshot.replaced(&label, &line) else {
             return Err(error);
         };
+        // A new definition is a new algorithm with a registry of its own: it
+        // makes its own constant and the old one stays a plain number.
+        if let Some(constant) = self.construction.arbitrary_constant_of(target) {
+            next.release_arbitrary_constant(self.construction.label(constant));
+        }
         let group = self.begin_event_group();
         let before = self.state(snapshot);
         if self.restore(next).is_err() {
             self.abandon_group(group);
             return Err(error);
         }
+        // `Construction.replace` builds from the saved form: no cell stays empty.
+        self.construction.forget_blank_cells();
         self.note_change_with(|_| before);
         if self.construction.id(&label).is_some() {
             self.fire_update_labels(&[label]);
         }
         self.end_group(group);
         Ok(())
+    }
+
+    fn requires_redefinition_replay(error: &str) -> bool {
+        [
+            "cannot be replaced in place",
+            "cannot be installed in place",
+            "a tool made other objects with it",
+            "requires the original",
+            "a replacement must have one visible output",
+        ]
+        .iter()
+        .any(|refusal| error.contains(refusal))
+    }
+
+    /// Merges the point `from` into the point `into`: what read `from` reads
+    /// `into` and `from` goes, in one undo step (`Construction.replace`, the
+    /// release of a point dragged onto another by Attach / Detach). Refused
+    /// when `into` depends on `from`.
+    pub fn merge_point(&mut self, from: Id, into: Id) -> bool {
+        let c = &self.construction;
+        if from == into {
+            return false;
+        }
+        let mut ancestors = std::collections::BTreeSet::new();
+        let mut stack = vec![into];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            if id == from {
+                return false;
+            }
+            ancestors.insert(c.label(id).to_owned());
+            stack.extend(c.reads(id));
+        }
+        let (from, into) = (c.label(from).to_owned(), c.label(into).to_owned());
+        let snapshot = self.copy(&self.log);
+        let Some(next) = snapshot.merged(&from, &into, &ancestors) else {
+            return false;
+        };
+        let group = self.begin_event_group();
+        let before = self.state(snapshot);
+        if self.restore(next).is_err() {
+            self.abandon_group(group);
+            return false;
+        }
+        self.note_change_with(|_| before);
+        self.end_group(group);
+        true
     }
 
     fn delete_label(&mut self, label: &str) -> bool {
@@ -1161,9 +1509,18 @@ impl Workbench {
         self.undo.can_redo()
     }
 
-    /// The identity of the present state of the document.
-    pub(crate) fn undo_position(&self) -> u64 {
-        self.undo.position()
+    /// The undo steps stored so far; undo and redo leave the count.
+    pub(crate) fn stored_steps(&self) -> u64 {
+        self.undo.stored()
+    }
+
+    /// `App.setUnsaved` for a change that stores no undo step.
+    pub fn mark_unsaved(&mut self) {
+        self.unsaved_marks += 1;
+    }
+
+    pub(crate) fn unsaved_marks(&self) -> u64 {
+        self.unsaved_marks
     }
 
     /// The undo and redo steps held.
@@ -1180,10 +1537,17 @@ impl Workbench {
         if self.tool_use.is_some() {
             return self.cancel_tool_use();
         }
+        if !self.undo.can_undo() {
+            // a change that stored no checkpoint stays for the next step
+            return false;
+        }
         // the reference undoes by reading the file again: every object has
         // its list of views
         self.fresh_in_first_view.clear();
-        let mut current = self.state(self.copy(&self.log));
+        let mut current = self
+            .unstored_before
+            .take()
+            .unwrap_or_else(|| self.state(self.copy(&self.log)));
         if let Some(base) = self.take_trace_base() {
             current.log = base;
         }
@@ -1215,9 +1579,19 @@ impl Workbench {
         if next.view_only || next.cas_only {
             self.notice = None;
         } else {
-            let log = next.log.with_tools(&self.log.tools);
+            // the reference's undo step is a file: no deleted constant
+            let log = next
+                .log
+                .with_tools(&self.log.tools)
+                .without_deleted_constants();
             self.restore_state(log, true, Some(next.file_object_styles))?;
+            // the reference reads the step's file again: its proofs are
+            // decided in the state the step restores
+            self.construction.decide_proofs_again();
         }
+        // an undo step rebuilds the reference's construction from its XML
+        // (`clearConstruction`), which stops what has no label
+        self.construction.clear_unlabelled_animations();
         self.cas = next.cas;
         self.restore_options(next.options);
         self.restore_views(next.view, (next.camera, next.decor), next.other);
@@ -1233,7 +1607,10 @@ impl Workbench {
         }
         self.cancel_tool_use();
         self.fresh_in_first_view.clear();
-        let mut current = self.state(self.copy(&self.log));
+        let mut current = self
+            .unstored_before
+            .take()
+            .unwrap_or_else(|| self.state(self.copy(&self.log)));
         // As in `undo`: the way back over a view-only step is view-only.
         current.view_only = self.undo.redo_is_view_only(|s| s.view_only);
         current.cas_only = self.undo.redo_is_view_only(|s| s.cas_only);
@@ -1279,7 +1656,7 @@ impl Workbench {
     /// spec F2; `interact::EVERY_DRAG_IS_A_STEP` off).
     pub fn end_gesture_without_step(&mut self) {
         if self.gesture.take().is_some_and(|g| g.committed) {
-            self.undo.discard_last();
+            self.discard_last_step();
         }
         self.release_trace();
     }
@@ -1338,6 +1715,9 @@ impl Workbench {
         state.view_only = true;
         self.stamp_decor(&mut state);
         self.undo.record_view(state, |s| s.view_only);
+        if before.axes != now.axes {
+            self.set_axes_options(now.axes);
+        }
         self.set_decor(now);
         self.step_decor = Some(self.decors_now());
     }
@@ -1359,7 +1739,7 @@ impl Workbench {
         if g.committed {
             // The drag's undo step goes either way: on success the drag is
             // gone, on failure it stays but could not be undone either.
-            self.undo.discard_last();
+            self.discard_last_step();
             if let Err(why) = self.restore_state(g.snapshot, false, Some(g.file_object_styles)) {
                 self.keep_unrevertable(&why);
             }
@@ -1420,9 +1800,47 @@ impl Workbench {
         if id.index() >= self.construction.len() {
             return true;
         }
+        // `GeoSegment.showInEuclidianView` suppresses a zero-width segment
+        // even when its show flag or condition is true.
+        if self.construction.kind(id) == Kind::Segment
+            && self.construction.drawing_style(id).line_thickness == 0
+        {
+            return false;
+        }
         self.construction.available_at_step(id)
             && (self.log.is_visible(&self.construction, id)
                 || self.shown_by_show_hide(self.construction.label(id)))
+    }
+
+    /// `GeoElement.isSetEuclidianVisible`: the show flag of the graphics
+    /// view itself, not whether a condition or the current view lets the
+    /// object show. The Fix checkbox reads this one.
+    pub(crate) fn show_flag(&self, id: Id) -> bool {
+        if id.index() >= self.construction.len() {
+            return false;
+        }
+        let label = self.construction.label(id);
+        self.construction.available_at_step(id)
+            && (!self.log.hidden.contains(label) || self.shown_by_show_hide(label))
+    }
+
+    /// The constructor of `GeoNumeric` hides a number: a free one without
+    /// an interval is no slider until it is shown.
+    fn hide_typed_free_numbers(&mut self, from: usize) {
+        let c = &self.construction;
+        let hidden: Vec<String> = c
+            .ids()
+            .skip(from)
+            .filter(|&id| {
+                c.def(id).free_scalar().is_some()
+                    && c.slider_interval(id).is_none()
+                    && !c.label(id).starts_with('\0')
+            })
+            .map(|id| c.label(id).to_owned())
+            .collect();
+        for label in hidden {
+            self.log.hidden.insert(label);
+        }
     }
 
     /// Shows or hides an object in the drawing, as one undo step.
@@ -1438,12 +1856,61 @@ impl Workbench {
             // An object the open tool use placed went with it.
             if w.construction.id(&label).is_some() {
                 w.record_undo(w.state(w.copy(&w.log)));
-                if !w.log.hidden.remove(&label) {
+                if w.log.hidden.remove(&label) {
+                    w.give_slider_interval(&label);
+                } else {
                     w.log.hidden.insert(label);
                 }
             }
             Ok(())
         });
+    }
+
+    /// `GeoNumeric.setEuclidianVisible`: a free number or angle that is
+    /// shown becomes a slider with the interval of the default number or
+    /// angle, extended around its value.
+    fn give_slider_interval(&mut self, label: &str) {
+        let c = &self.construction;
+        let Some(id) = c.id(label).filter(|&id| c.slider_interval(id).is_none()) else {
+            return;
+        };
+        let Some(value) = c.def(id).free_scalar() else {
+            return;
+        };
+        let angle = c.kind(id) == Kind::Angle;
+        if !value.is_finite() {
+            return;
+        }
+        let [min, max] = geo_import::convert::extend_slider_interval(
+            value,
+            angle,
+            self.default_slider_bounds(angle),
+        );
+        let property = Property::SliderBounds {
+            label: label.to_owned(),
+            bounds: [Some(min.to_string()), Some(max.to_string())],
+        };
+        // part of the step of showing it
+        if property.apply(&mut self.construction).is_ok() {
+            self.log.record_saved_property(property);
+            let styles = self.defaults.clone();
+            let kind = crate::defaults::kind_of(&self.construction, id);
+            if let Some(style) = styles
+                .style(kind)
+                .filter(|_| !angle && !styles.is_factory())
+            {
+                for field in [
+                    Field::Thickness,
+                    Field::LineOpacity,
+                    Field::SliderWidth,
+                    Field::SliderHorizontal,
+                ] {
+                    if let Some(value) = crate::defaults::value(style, field) {
+                        self.style_property(id, field, &value);
+                    }
+                }
+            }
+        }
     }
 
     pub fn toggle_label(&mut self, id: Id) {
@@ -1453,24 +1920,13 @@ impl Workbench {
 
     pub(crate) fn toggle_label_in_mode(&mut self, id: Id) {
         let c = self.construction();
-        if id.index() >= c.len()
-            || matches!(c.kind(id), Kind::Image | Kind::Locus | Kind::PenStroke)
-        {
+        if id.index() >= c.len() || matches!(c.kind(id), Kind::Locus | Kind::PenStroke) {
             return;
         }
         let mut style = c.drawing_style(id);
         style.show_label = !style.show_label;
         style.label_edited = true;
         self.edit_drawing_style(id, style);
-    }
-
-    pub(crate) fn copy_drawing_style(&mut self, source: Id, target: Id) {
-        let mut style = self.construction.drawing_style(source);
-        let color = self.palette().color(source);
-        style.color = Some([color.r, color.g, color.b]);
-        style.label_edited = true;
-        style.sector_outline_only = self.construction.drawing_style(target).sector_outline_only;
-        self.edit_drawing_style(target, style);
     }
 
     fn edit_drawing_style(&mut self, id: Id, style: geo_kernel::kernel::DrawingStyle) {
@@ -1496,9 +1952,42 @@ impl Workbench {
         }
     }
 
-    fn record_undo(&mut self, mut before: UndoState) {
+    /// Runs `change` as the reference runs a change that stores no
+    /// checkpoint: the next step starts before it, and undo takes it back
+    /// with the step before.
+    pub(crate) fn without_checkpoint<T>(&mut self, change: impl FnOnce(&mut Self) -> T) -> T {
         self.show_hide_before_step();
-        self.finish_style_edits();
+        let before = self
+            .unstored_before
+            .take()
+            .or_else(|| self.style_before.take())
+            .unwrap_or_else(|| self.state(self.copy(&self.log)));
+        let depth = self.undo.depth().0;
+        let out = change(self);
+        if self.undo.depth().0 > depth {
+            self.undo.discard_last();
+        }
+        self.unstored_before = Some(before);
+        out
+    }
+
+    /// Drops the newest undo step; the change before it that stored no
+    /// checkpoint waits again for the next step.
+    fn discard_last_step(&mut self) {
+        let last = self.undo.discard_last();
+        if std::mem::take(&mut self.unstored_step) {
+            self.unstored_before = last;
+        }
+    }
+
+    fn record_undo(&mut self, mut before: UndoState) {
+        self.log.record_random_values(&self.construction);
+        self.show_hide_before_step();
+        if let Some(style) = self.style_before.take() {
+            // The reference stores no checkpoint for the clicks of the label
+            // and visual style tools: the next step starts before them.
+            self.unstored_before.get_or_insert(style);
+        }
         if self.in_script_group && self.gesture.as_ref().is_none_or(|g| g.committed) {
             // The group of a script records its one step when it ends, and
             // a drag that has recorded its step covers what scripts change.
@@ -1506,6 +1995,11 @@ impl Workbench {
         }
         if let Some(base) = self.take_trace_base() {
             before.log = base;
+        }
+        self.unstored_step = false;
+        if let Some(unstored) = self.unstored_before.take() {
+            before = unstored;
+            self.unstored_step = true;
         }
         self.stamp_decor(&mut before);
         self.undo.record(before);
@@ -1516,6 +2010,13 @@ impl Workbench {
         self.set_point(id, x, y, false)
     }
 
+    /// A drag step of the point `id` to `(x, y)`. The reference updates the
+    /// cascade at every step (`movePointWithOffset`), so the update scripts
+    /// run also when the point stays where it was.
+    pub fn drag_point(&mut self, id: Id, x: f64, y: f64) -> bool {
+        self.put_point(id, x, y, false, true)
+    }
+
     /// Puts a point that the open tool use placed at `(x, y)` (a point on a
     /// path created where the pointer was), as part of that use.
     pub fn move_pending_point(&mut self, id: Id, x: f64, y: f64) -> bool {
@@ -1524,6 +2025,12 @@ impl Workbench {
     }
 
     fn set_point(&mut self, id: Id, x: f64, y: f64, in_tool: bool) -> bool {
+        self.put_point(id, x, y, in_tool, false)
+    }
+
+    /// Sets a point; with `update_same` a point that stays where it was
+    /// still delivers its update event.
+    fn put_point(&mut self, id: Id, x: f64, y: f64, in_tool: bool, update_same: bool) -> bool {
         if !in_tool && self.tool_use_pending() {
             // A drag is not part of the use: the use does not finish. The
             // point may be one of its own, gone with it.
@@ -1555,6 +2062,9 @@ impl Workbench {
         if same || bits(self.construction.stored_value(id)) == old {
             if recomputed > 0 {
                 self.version += 1;
+            }
+            if update_same && !in_tool {
+                self.update_unchanged(id);
             }
             return false;
         }
@@ -1655,6 +2165,9 @@ impl Workbench {
             return false;
         }
         let c = self.construction();
+        if crate::interact::turns_itself(c, id) {
+            return self.turn(id, center, angle);
+        }
         let Some(points) = crate::interact::rotation_points(c, id) else {
             return false;
         };
@@ -1674,6 +2187,42 @@ impl Workbench {
             })
             .collect();
         self.move_free_points(&positions)
+    }
+
+    /// Turns an independent object by its own definition within the drag
+    /// in progress (`rotateElement`): a free vector takes new coordinates,
+    /// a line or conic given by an equation new coefficients.
+    fn turn(&mut self, id: Id, center: (f64, f64), angle: f64) -> bool {
+        if id.index() >= self.construction.len() {
+            return false;
+        }
+        let Ok(recomputed) = self.construction.turn(id, angle, center) else {
+            return false;
+        };
+        let c = &self.construction;
+        let setting = match c.value(id) {
+            Value::Vector { x, y } => Setting::Point(x, y),
+            Value::Image => match image_corners(c, id) {
+                Some(corners) => Setting::ImageCorners(corners),
+                None => return false,
+            },
+            _ => match Setting::coefficients(c, id) {
+                Some(setting) => setting,
+                None => return false,
+            },
+        };
+        let group = self.begin_event_group();
+        self.note_change();
+        let label = self.construction.label(id).to_owned();
+        self.log.record_update(&self.construction, &label, setting);
+        if recomputed > 0 {
+            self.grow_boundary_outputs(std::iter::once(id));
+        }
+        self.version += 1;
+        self.trace_updates(&[id]);
+        self.fire_update(&[id]);
+        self.end_group(group);
+        true
     }
 
     /// Move the two points of a two-finger line grab as one update.
@@ -1872,7 +2421,9 @@ impl Workbench {
             // number): the use does not finish.
             self.cancel_tool_use();
         }
-        let Ok(recomputed) = self.construction.set_number(id, v) else {
+        // A slider that stays at the end of its interval does not change,
+        // and a replay of the journal records nothing for it either.
+        let Ok(Some(recomputed)) = self.construction.set_number_if_changed(id, v) else {
             return false;
         };
         let group = self.begin_event_group();
@@ -1969,9 +2520,14 @@ mod defaults_tests;
 mod editor;
 mod file;
 #[cfg(test)]
+mod file_tests;
+mod fill_lines;
+#[cfg(test)]
 mod fill_tests;
+mod fonts;
 mod image_placement;
 mod images;
+mod input_box;
 pub mod keys;
 mod options;
 #[cfg(test)]
@@ -1979,13 +2535,18 @@ mod options_tests;
 mod pen_trace;
 mod properties;
 mod protocol;
+mod relation_proof;
+pub use relation_proof::RelationProof;
 mod rows;
+pub use rows::AlgebraGroup;
 mod script;
 mod sheet;
 mod show_hide;
 pub use script::get_time::set_local_offset;
 pub use script::{Consent, ObjectScript, EVENTS as SCRIPT_EVENTS, MAX_SCRIPT_BYTES};
-pub use script::{PictureRequest, PictureTarget};
+pub use script::{PictureFormat, PictureRequest, PictureTarget};
+#[cfg(test)]
+mod random_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -1997,4 +2558,59 @@ mod vector_polygon;
 mod views;
 #[cfg(test)]
 mod views_tests;
+mod visual_style;
+#[cfg(test)]
+mod visual_style_tests;
 mod window;
+
+/// `RelativeCopy.isNumber`: digits with a sign or point, an optional
+/// exponent after `E`, and a trailing degree or percent sign.
+fn spreadsheet_number(text: &str) -> bool {
+    let text = text.trim();
+    let text = text.strip_suffix(['°', '%']).unwrap_or(text);
+    let standard = |part: &str| {
+        let mut chars = part.chars();
+        let Some(first) = chars.next() else {
+            return false;
+        };
+        if !(first.is_ascii_digit() || matches!(first, '.' | '-' | '+' | '\u{2212}')) {
+            return false;
+        }
+        let mut points = usize::from(first == '.');
+        for ch in chars {
+            if ch == '.' {
+                points += 1;
+            } else if !ch.is_ascii_digit() {
+                return false;
+            }
+        }
+        points < 2
+    };
+    // Java's `split` drops trailing empty parts.
+    let mut parts: Vec<&str> = text.split('E').collect();
+    while parts.len() > 1 && parts.last().is_some_and(|part| part.is_empty()) {
+        parts.pop();
+    }
+    match parts.as_slice() {
+        [number] => standard(number),
+        [mantissa, exponent] => standard(mantissa) && standard(exponent),
+        _ => false,
+    }
+}
+
+/// The corners of an image placed by coordinates, as the journal keeps
+/// them after a turn.
+fn image_corners(c: &Construction, id: Id) -> Option<[[f64; 2]; 3]> {
+    use geo_kernel::kernel::image::{ImageCorner, ImagePlacement};
+    let ImagePlacement::World { corners, .. } = c.image(id)?.placement else {
+        return None;
+    };
+    let mut out = [[0.0; 2]; 3];
+    for (slot, corner) in out.iter_mut().zip(corners) {
+        let Some(ImageCorner::Coordinates(xy)) = corner else {
+            return None;
+        };
+        *slot = xy;
+    }
+    Some(out)
+}

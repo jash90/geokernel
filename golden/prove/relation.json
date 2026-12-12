@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -159,6 +159,148 @@
             "defined": true,
             "elements": [
               { "type": "boolean", "defined": true, "value": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-relation-004",
+      "group": "prove",
+      "script": [
+        "A_1 = (0, 0)",
+        "B_{12} = (5, 1)",
+        "C = (2, 4)",
+        "D = Midpoint(A_1, B_{12})",
+        "E = Midpoint(A_1, C)",
+        "f = Line(D, E)",
+        "g = Line(B_{12}, C)",
+        "b = AreParallel(f, g)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A_1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B_{12}": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": 2.5, "y": 0.5 },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "f": { "type": "line", "defined": true, "a": -1.5, "b": -1.5, "c": 4.5 },
+          "g": { "type": "line", "defined": true, "a": -3.0, "b": -3.0, "c": 18.0 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreEqual[A_1,B_{12}]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A<sub><font size=\"-1\">1</font></sub></strong> and <strong>B<sub><font size=\"-1\">12</font></sub></strong> are not equal" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prove-relation-005",
+      "group": "prove",
+      "script": [
+        "A_1 = (0, 0)",
+        "B_{12} = (5, 1)",
+        "C = (2, 4)",
+        "D = Midpoint(B_{12}, C)",
+        "E = Midpoint(A_1, C)",
+        "f = Line(A_1, D)",
+        "g = Line(B_{12}, E)",
+        "G = Intersect(f, g)",
+        "a = Line(B_{12}, C)",
+        "d = Line(A_1, C)",
+        "k = PerpendicularLine(A_1, a)",
+        "l = PerpendicularLine(B_{12}, d)",
+        "H = Intersect(k, l)",
+        "m = PerpendicularBisector(A_1, B_{12})",
+        "n = PerpendicularBisector(B_{12}, C)",
+        "O = Intersect(m, n)",
+        "b = AreCollinear(G, H, O)",
+        "p = Prove(b)",
+        "q = ProveDetails(b)",
+        "r = ProveDetails(b, true)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A_1": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B_{12}": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+          "D": { "type": "point", "defined": true, "x": 3.5, "y": 2.5 },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "f": { "type": "line", "defined": true, "a": -2.5, "b": 3.5, "c": 0.0 },
+          "g": { "type": "line", "defined": true, "a": -1.0, "b": -4.0, "c": 9.0 },
+          "G": { "type": "point", "defined": true, "x": 2.3333333333333335, "y": 1.6666666666666667 },
+          "a": { "type": "line", "defined": true, "a": -3.0, "b": -3.0, "c": 18.0 },
+          "d": { "type": "line", "defined": true, "a": -4.0, "b": 2.0, "c": 0.0 },
+          "k": { "type": "line", "defined": true, "a": 3.0, "b": -3.0, "c": 0.0 },
+          "l": { "type": "line", "defined": true, "a": -2.0, "b": -4.0, "c": 14.0 },
+          "H": { "type": "point", "defined": true, "x": 2.3333333333333335, "y": 2.3333333333333335 },
+          "m": { "type": "line", "defined": true, "a": -5.0, "b": -1.0, "c": 13.0 },
+          "n": { "type": "line", "defined": true, "a": 3.0, "b": -3.0, "c": -3.0 },
+          "O": { "type": "point", "defined": true, "x": 2.3333333333333335, "y": 1.3333333333333333 },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "boolean", "defined": true, "value": true },
+          "q": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "AreCollinear[A_1,B_{12},C]" },
+                  { "type": "text", "defined": true, "text": "AreEqual[A_1,B_{12}]" }
+                ]
+              }
+            ]
+          },
+          "r": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "<strong>A<sub><font size=\"-1\">1</font></sub></strong> and <strong>B<sub><font size=\"-1\">12</font></sub></strong> are not equal" },
+                  { "type": "text", "defined": true, "text": "Triangle <strong>A<sub><font size=\"-1\">1</font></sub></strong><strong>B<sub><font size=\"-1\">12</font></sub></strong><strong>C</strong> is non-degenerate" }
+                ]
+              }
             ]
           }
         }

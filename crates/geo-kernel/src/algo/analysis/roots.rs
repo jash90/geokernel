@@ -14,7 +14,8 @@ use crate::algo::intersect::{
     function_roots::{defined_interval, interval_roots, newton, root_near},
     graph_roots, polynomial_analysis_roots,
 };
-use crate::expr::{brent_minimum, IntersectionWork};
+use crate::algo::optimize::local_min;
+use crate::expr::IntersectionWork;
 use crate::kernel::locus::HEADLESS_VIEW;
 use crate::tol::{MIN_PRECISION, STANDARD_PRECISION};
 use crate::{Construction, Id};
@@ -32,16 +33,19 @@ pub(crate) enum Mode {
 }
 
 pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
-    let RootInput { function, mode } = input;
+    let RootInput { function, mode, .. } = input;
     let work = IntersectionWork::new();
     let f = |x| work.sample(c, function, x);
     let derivative = |x| work.derivative(c, function, x).unwrap_or(f64::NAN);
     let view = c.locus_view().unwrap_or(HEADLESS_VIEW);
+    // AlgoGeoPointsFunction counts pixels in graphics view 1, including
+    // for an interval whose endpoints were supplied explicitly.
+    let scale = c.view()[4];
     let bounds = |pair: Option<(u32, u32)>| {
         pair.map_or((view[0], view[1]), |(a, b)| (number(c, a), number(c, b)))
     };
     let real_points = |roots: Vec<f64>| roots.into_iter().map(|x| (x, 0.0)).collect();
-    let scan_roots = |(a, b)| interval_roots(&f, a, b, view[4], || work.exhausted());
+    let scan_roots = |(a, b)| interval_roots(&f, a, b, scale, || work.exhausted());
     let points = match mode {
         Mode::Seed(seed) => real_points(
             c.number(Id(seed as usize))
@@ -57,7 +61,7 @@ pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
         Mode::Roots(pair) => real_points(scan_roots(bounds(pair))),
         Mode::Extremum(Some(pair)) => {
             let (a, b) = bounds(Some(pair));
-            extrema(&f, a, b, view[4], &work)
+            extrema(&f, a, b, scale, &work)
         }
         Mode::Discontinuity => discontinuities(c, function, &work),
         Mode::Complex => {
@@ -112,7 +116,7 @@ pub(super) fn solve(c: &Construction, input: RootInput) -> Vec<Point> {
             } else {
                 let (a, b) = bounds(None);
                 match mode {
-                    Mode::Extremum(_) => extrema(&f, a, b, view[4], &work),
+                    Mode::Extremum(_) => extrema(&f, a, b, scale, &work),
                     Mode::TurningPoint => Vec::new(),
                     _ => real_points(scan_roots((a, b))),
                 }
@@ -184,13 +188,16 @@ fn extrema(
                 let lo = a + (i - 2) as f64 * step;
                 let hi = lo + 2.0 * step;
                 let signed = |x| if increasing { -f(x) } else { f(x) };
-                if let Some(x) = brent_minimum(lo, hi, 3e-8, signed, |n| !work.charge(n)) {
+                let charged = |x| if work.charge(1) { signed(x) } else { f64::NAN };
+                if let Some(x) = local_min(lo, hi, 3e-8, charged) {
                     if gradient_changes_sign(f, x, lo, hi) {
+                        // `DoubleUtil.checkMax`/`checkMin` through `checkDecimalFraction`.
                         let decimals = x * 1e5;
                         let nearest = (decimals + 0.5).floor();
                         let rounded = nearest / 1e5;
-                        let x = if (decimals - nearest).abs() < 0.1 && signed(rounded) <= signed(x)
-                        {
+                        let close = decimals == nearest
+                            || (decimals - 0.1 < nearest && nearest < decimals + 0.1);
+                        let x = if close && signed(rounded) <= signed(x) {
                             rounded
                         } else {
                             x

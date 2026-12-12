@@ -92,24 +92,22 @@ pub struct CellFormats(BTreeMap<(i32, i32), CellFormat>);
 impl CellFormats {
     pub(super) fn new(map: &str) -> Self {
         let mut formats = BTreeMap::new();
-        for group in map.split(':') {
-            let mut fields = group.split(',');
-            let mut index = |count: u16| {
-                let index = fields.next()?.parse::<i32>().ok()?;
-                (-1..i32::from(count)).contains(&index).then_some(index)
-            };
-            let (Some(column), Some(row)) = (index(MAX_COLUMNS), index(MAX_ROWS)) else {
+        for ((column, row), types) in parse(map) {
+            if !(-1..i32::from(MAX_COLUMNS)).contains(&column)
+                || !(-1..i32::from(MAX_ROWS)).contains(&row)
+            {
                 continue;
-            };
+            }
             if formats.len() == MAX_FORMATS {
                 break;
             }
-            let format: &mut CellFormat = formats.entry((column, row)).or_default();
-            while let (Some(token), Some(value)) = (fields.next(), fields.next()) {
-                if format.set(token, value).is_none() {
+            let mut format = CellFormat::default();
+            for (token, value) in types {
+                if format.set(&token, &value).is_none() {
                     break;
                 }
             }
+            formats.insert((column, row), format);
         }
         Self(formats)
     }
@@ -123,24 +121,101 @@ impl CellFormats {
     }
 }
 
+/// The tokens of one cell, in the order the map has them.
+type Tokens = Vec<(String, String)>;
+
+/// Entries of a map as they are saved: (column, row) to token and value.
+fn parse(map: &str) -> BTreeMap<(i32, i32), Tokens> {
+    let mut formats: BTreeMap<(i32, i32), Tokens> = BTreeMap::new();
+    if map == "null" {
+        return formats;
+    }
+    for group in map.split(':') {
+        let mut fields = group.split(',');
+        let (Some(Ok(column)), Some(Ok(row))) = (
+            fields.next().map(str::parse::<i32>),
+            fields.next().map(str::parse::<i32>),
+        ) else {
+            continue;
+        };
+        let entry = formats.entry((column, row)).or_default();
+        while let (Some(token), Some(value)) = (fields.next(), fields.next()) {
+            entry.push((token.to_owned(), value.to_owned()));
+        }
+    }
+    formats
+}
+
+fn write(formats: &BTreeMap<(i32, i32), Tokens>) -> String {
+    let mut out = String::new();
+    for ((column, row), types) in formats {
+        if types.is_empty() {
+            continue;
+        }
+        if !out.is_empty() {
+            out.push(':');
+        }
+        out.push_str(&format!("{column},{row}"));
+        for (token, value) in types {
+            out.push_str(&format!(",{token},{value}"));
+        }
+    }
+    if out.is_empty() {
+        "null".to_owned()
+    } else {
+        out
+    }
+}
+
+/// `CellFormat.doSetFormat` for a block of cells: one token of one format
+/// type set (or cleared) in every cell of the block.
+pub(super) fn set_format(
+    map: &str,
+    (first_column, first_row, last_column, last_row): (i32, i32, i32, i32),
+    token: &str,
+    value: Option<&str>,
+) -> String {
+    let mut formats = parse(map);
+    for row in first_row..=last_row {
+        for column in first_column..=last_column {
+            let types = formats.entry((column, row)).or_default();
+            match value {
+                Some(value) => match types.iter_mut().find(|(name, _)| name == token) {
+                    Some((_, old)) => *old = value.to_owned(),
+                    None => types.push((token.to_owned(), value.to_owned())),
+                },
+                None => types.retain(|(name, _)| name != token),
+            }
+        }
+    }
+    write(&formats)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SheetLayout {
+    pub formula_bar: bool,
+    pub autocomplete: bool,
     pub column_header: bool,
     pub row_header: bool,
     pub horizontal_bar: bool,
     pub vertical_bar: bool,
     pub special_editor: bool,
     pub tooltips: bool,
+    /// Typed input without an equals sign is a number or a text.
+    pub equals_required: bool,
 }
 
 impl SheetLayout {
     pub const DEFAULT: Self = Self {
+        formula_bar: false,
+        autocomplete: false,
         column_header: true,
         row_header: true,
         horizontal_bar: true,
         vertical_bar: true,
         special_editor: false,
         tooltips: true,
+        equals_required: false,
     };
 
     /// `handleSpreadsheetLayout`: an attribute that is not there is false.
@@ -150,12 +225,15 @@ impl SheetLayout {
         };
         let on = |key| layout.attribute(key) == Some("true");
         Self {
+            formula_bar: on("showFormulaBar"),
+            autocomplete: on("autoComplete"),
             column_header: on("showColumnHeader"),
             row_header: on("showRowHeader"),
             horizontal_bar: on("showHScrollBar"),
             vertical_bar: on("showVScrollBar"),
             special_editor: on("allowSpecialEditor"),
             tooltips: on("allowToolTips"),
+            equals_required: on("equalsRequired"),
         }
     }
 }
@@ -190,5 +268,25 @@ mod tests {
         assert_eq!(formats.get(at("J10")), CellFormat::default());
         assert_eq!(CellFormats::new("null"), CellFormats::default());
         assert_eq!(CellFormats::new(""), CellFormats::default());
+    }
+
+    #[test]
+    fn a_style_bar_format_sets_clears_and_keeps_the_other_tokens() {
+        let map = set_format("null", (0, 0, 1, 1), "f", Some("1"));
+        let formats = CellFormats::new(&map);
+        assert_eq!(formats.get(at("A1")).font, Some((true, false)));
+        assert_eq!(formats.get(at("B2")).font, Some((true, false)));
+        assert_eq!(formats.get(at("C1")), CellFormat::default());
+        // a second token of another type keeps the first
+        let map = set_format(&map, (0, 0, 0, 0), "a", Some("2"));
+        let formats = CellFormats::new(&map);
+        assert_eq!(formats.get(at("A1")).font, Some((true, false)));
+        assert_eq!(formats.get(at("A1")).align, Some(CellAlign::Left));
+        // clearing one token leaves the other
+        let map = set_format(&map, (0, 0, 1, 1), "f", None);
+        let formats = CellFormats::new(&map);
+        assert_eq!(formats.get(at("A1")).font, None);
+        assert_eq!(formats.get(at("A1")).align, Some(CellAlign::Left));
+        assert_eq!(set_format(&map, (0, 0, 0, 0), "a", None), "null");
     }
 }

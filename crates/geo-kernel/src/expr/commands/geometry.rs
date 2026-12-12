@@ -90,7 +90,9 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
         }
         "Dimension" => p.list_command(dimension),
         "Invert" => p.function_command(|p, args, lists| match (args, lists) {
-            (&[a], [false]) if p.uses_function_variable(a) => Ok(Some(Node::Inverse(a))),
+            (&[a], [false]) if p.uses_function_variable(a) => Ok(Some(
+                crate::expr::inverse::symbolic(p, a).unwrap_or(Node::Inverse(a)),
+            )),
             _ => list_form(text, ListOp::Invert, false, args, lists),
         }),
         "Dilate" => p.function_command(|p, args, lists| {
@@ -99,8 +101,15 @@ pub(super) fn parse(p: &mut Parser, text: &str) -> Result<Option<u32>, String> {
                 [src, factor, center] => (src, factor, center),
                 _ => return Ok(None),
             };
-            Ok((lists[0] || p.uses_function_variable(src))
-                .then_some(Node::Dilate(src, factor, center)))
+            let local_geometry =
+                matches!(p.node(src), Node::Local(_, Elem::Object | Elem::Function))
+                    || matches!(p.node(src), Node::Dilate(..))
+                        && p.checked_type(src)
+                            .is_ok_and(|ty| matches!(ty, Ty::Object | Ty::Function));
+            Ok(
+                (lists[0] || p.uses_function_variable(src) || local_geometry)
+                    .then_some(Node::Dilate(src, factor, center)),
+            )
         }),
         "Translate" | "Rotate" | "Mirror" | "Reflect" | "Shear" | "Stretch" => {
             p.list_command(|p, args, lists| transform::parse(p, text, args, lists))
@@ -401,6 +410,8 @@ pub(super) fn list_fn<const M: bool>(
     }
     let (start, len) = ctx.list(l)?;
     if op == ListOp::ApplyMatrix {
+        let attached =
+            matches!(ctx.node(l), Node::Obj(id) if crate::algo::attach::is_matrix(ctx.c, id));
         let (m, numbers) = lists.with_list(ctx.c, start, len, |list| {
             Some((
                 matrix::Matrix::read(list),
@@ -412,7 +423,11 @@ pub(super) fn list_fn<const M: bool>(
             ctx,
             node,
             source,
-            MATRIX_IMAGES,
+            if attached {
+                ATTACHED_MATRIX_IMAGES
+            } else {
+                MATRIX_IMAGES
+            },
             Scalars::Reapply {
                 invalid: Invalid::Number,
                 checks_copy: true,
@@ -424,11 +439,22 @@ pub(super) fn list_fn<const M: bool>(
                     Kind::Curve | Kind::Function | Kind::Polygon | Kind::PolyLine => {
                         Some(matrix_image(ctx.c, slot, numbers))
                     }
+                    Kind::Circle | Kind::Conic if attached => {
+                        let mut record = slot.conic(ctx.c)?;
+                        m?.conic(&mut record);
+                        let value = crate::algo::general_conic::value(slot.kind, &record);
+                        Some(Slot::with_conic(record, slot.kind, value))
+                    }
+                    Kind::Ray if attached => Some(Slot::with_value(
+                        Kind::Ray,
+                        crate::algo::vector::attached_ray(m?, slot.value)?,
+                    )),
                     _ => match m?.apply(slot.value)? {
                         point @ (Value::Point { .. }
                         | Value::HomogeneousPoint { .. }
                         | Value::NormalizedPointAtInfinity { .. }) => Some(Slot::point(point)),
                         Value::Vector { x, y } => Some(Slot::coords(Kind::Vector, x, y)),
+                        line @ Value::Line { .. } if attached => Some(Slot::line(line)),
                         _ => None,
                     },
                 }
@@ -598,6 +624,16 @@ fn matrix_image(c: &Construction, slot: &Slot, numbers: Option<matrix::Matrix>) 
 /// The element kinds `ApplyMatrix` maps besides points and vectors
 /// (`isMatrixTransformable`).
 const MATRIX_IMAGES: &[Kind] = &[Kind::Curve, Kind::Function, Kind::Polygon, Kind::PolyLine];
+const ATTACHED_MATRIX_IMAGES: &[Kind] = &[
+    Kind::Curve,
+    Kind::Function,
+    Kind::Polygon,
+    Kind::PolyLine,
+    Kind::Line,
+    Kind::Ray,
+    Kind::Circle,
+    Kind::Conic,
+];
 
 /// The element kinds `Dilate` maps besides points and vectors.
 const DILATED: &[Kind] = &[

@@ -59,17 +59,31 @@ fn noisy(seed: u64, width: usize, height: usize, colors: u64) -> Frame {
 }
 
 #[test]
-fn frames_with_few_colours_come_back_exactly() {
-    for (w, h) in [(1, 1), (2, 3), (17, 5), (300, 200)] {
-        for colors in [1, 2, 3, 16, 255, 256] {
-            let frames: Vec<Frame> = (1..4).map(|seed| noisy(seed, w, h, colors)).collect();
-            let back = decode(&encode(&frames, 500, true));
-            assert_eq!(back.len(), 3);
-            for (frame, (read, delay)) in frames.iter().zip(back) {
-                assert!(*frame == read, "{w}x{h}, {colors} colours");
-                assert_eq!(delay, (500, 1));
+fn the_reference_quantizes_every_frame_with_its_own_palette() {
+    let source = [
+        include_bytes!("../../tests/fixtures/gif/reference-0.png").as_slice(),
+        include_bytes!("../../tests/fixtures/gif/reference-1.png").as_slice(),
+        include_bytes!("../../tests/fixtures/gif/reference-2.png").as_slice(),
+    ];
+    let frames: Vec<_> = source
+        .iter()
+        .map(|bytes| {
+            let image = image::load_from_memory(bytes).unwrap().to_rgb8();
+            Frame {
+                width: image.width() as usize,
+                height: image.height() as usize,
+                pixels: image.pixels().map(|pixel| pixel.0).collect(),
             }
-        }
+        })
+        .collect();
+    let reference = include_bytes!("../../tests/fixtures/gif/reference.gif");
+    let actual = encode(&frames, 50, true);
+    assert_eq!(&actual[13..781], &reference[13..781]);
+    let expected = decode(reference);
+    let actual = decode(&actual);
+    assert_eq!(actual.len(), 3);
+    for (index, (got, want)) in actual.iter().zip(&expected).enumerate() {
+        assert!(got == want, "frame {index}");
     }
 }
 
@@ -77,15 +91,29 @@ fn frames_with_few_colours_come_back_exactly() {
 /// grows and the dictionary is emptied.
 #[test]
 fn every_length_of_the_stream_is_read_back() {
-    let long = noisy(9, 6000, 1, 256).pixels;
-    for len in (1..1200).chain(4000..4600) {
-        let frame = Frame {
-            width: len,
-            height: 1,
-            pixels: long[..len].to_vec(),
-        };
-        let back = decode(&encode(std::slice::from_ref(&frame), 10, false));
-        assert!(back[0].0 == frame, "length {len}");
+    let long: Vec<_> = noise(9, 6000).map(|value| value as u8).collect();
+    let mut lzw = lzw::Encoder::default();
+    for len in (1u16..1200).chain(4000..4600) {
+        let width = len.to_le_bytes();
+        let mut bytes = b"GIF89a".to_vec();
+        bytes.extend([width[0], width[1], 1, 0, 0xf7, 0, 0]);
+        for level in 0..=255 {
+            bytes.extend([level; 3]);
+        }
+        bytes.extend([0x2c, 0, 0, 0, 0, width[0], width[1], 1, 0, 0]);
+        let indices = &long[..usize::from(len)];
+        lzw.write(indices, &mut bytes).unwrap();
+        bytes.push(0x3b);
+        let back = decode(&bytes);
+        assert!(
+            back[0]
+                .0
+                .pixels
+                .iter()
+                .copied()
+                .eq(indices.iter().map(|i| [*i; 3])),
+            "length {len}"
+        );
     }
 }
 
@@ -102,7 +130,7 @@ fn a_run_of_one_colour_is_small() {
 }
 
 #[test]
-fn many_colours_are_cut_to_near_ones() {
+fn many_colours_are_quantized_to_near_ones() {
     let mut pixels = Vec::new();
     for y in 0..256usize {
         for x in 0..256usize {
@@ -146,6 +174,8 @@ fn the_blocks_are_those_of_the_reference() {
     assert_eq!(plain[after + 8], 0x2c);
     assert_eq!(plain[after + 17], 0);
     assert_eq!(plain.last(), Some(&0x3b));
+    let long_delay = encode(&frames, 655_370, false);
+    assert_eq!(&long_delay[after + 4..after + 6], &[1, 0]);
 }
 
 #[test]

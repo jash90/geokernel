@@ -15,8 +15,10 @@ mod copy_free_object;
 mod delete;
 mod execute;
 pub(crate) mod export_image;
+pub(super) mod if_action;
 mod media;
 mod parse;
+mod relation;
 mod rename;
 mod repeat;
 mod run_script;
@@ -56,6 +58,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     media::START_RECORD,
     parse::PARSE_TO_FUNCTION,
     parse::PARSE_TO_NUMBER,
+    relation::COMMAND,
     rename::COMMAND,
     repeat::COMMAND,
     run_script::RUN_CLICK_SCRIPT,
@@ -132,7 +135,23 @@ pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), Stri
     if let Some(result) = tool_image::construct(w, label, name, &args) {
         return Some(result);
     }
-    copy_free_object::construct(w, line)
+    if let Some(result) = export_image::construct(w, label, name, &args) {
+        return Some(result);
+    }
+    copy_free_object::construct(w, label?, name, &args)
+}
+
+/// Whether a call of a command of the table is an object the kernel
+/// computes, as determined from the call syntax alone.
+pub(crate) fn computed(name: &str, args: &[&str]) -> bool {
+    match args {
+        [_] => {
+            name.eq_ignore_ascii_case("ParseToNumber")
+                || name.eq_ignore_ascii_case("ParseToFunction")
+        }
+        [_, vars] => name.eq_ignore_ascii_case("ParseToFunction") && vars.starts_with('{'),
+        _ => false,
+    }
 }
 
 /// Whether a line typed in the input bar is one of these commands, or a
@@ -146,11 +165,10 @@ pub(crate) fn typed(line: &str) -> bool {
         return false;
     };
     let is = |other: &str| name.eq_ignore_ascii_case(other);
-    // `ParseToNumber` of one text is a number the kernel computes.
-    if is("ParseToNumber") && args.len() == 1 {
+    if computed(name, &args) {
         return false;
     }
-    (label.is_none() && lookup(name).is_some())
+    (label.is_none() && (lookup(name).is_some() || is("If") && if_action::matches(&args, 0)))
         || [
             "CopyFreeObject",
             "Button",
@@ -158,6 +176,7 @@ pub(crate) fn typed(line: &str) -> bool {
             "Textfield",
             "InputBox",
             "ToolImage",
+            "ExportImage",
         ]
         .into_iter()
         .any(is)

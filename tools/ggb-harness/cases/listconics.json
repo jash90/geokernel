@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "listconics-mixed-001", "group": "listconics", "script": ["n = 1", "c = Circle((1, 2), 3)", "e = Ellipse((-2, 0), (2, 0), 3)", "l = {c, e}", "p = l(n)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 2.0}, {"action": "set_number", "label": "n", "value": -2.0}, {"action": "reload"}]},
+    {"id": "listconics-specific-001", "group": "listconics", "script": ["n = 1", "c = Circle((0, 0), 1)", "e: 4x^2 + 9y^2 = 36", "l = {e, c}", "p = l(n)", "A = Center(p)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 2.0}, {"action": "set_number", "label": "n", "value": 3.0}, {"action": "set_number", "label": "n", "value": 1.0}, {"action": "reload"}]},
+    {"id": "listconics-anonymous-001", "group": "listconics", "script": ["l = Sequence(Circle((1, 2), k), k, 1, 3)", "p = l(2)"], "steps": [{"action": "initial"}]}
+  ]
+}

@@ -2,6 +2,7 @@
 // commit 112919f2d450ec7430a5cd3b65dba226fdc43b74:
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/advanced/CmdClosestPoint.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoClosestPoint.java
+//   source/shared/common/src/main/java/org/geogebra/common/geogebra3D/kernel3D/algos/AlgoClosestPointToRegion3D.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/PathParameter.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoPointVector.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoPointsFromList.java
@@ -49,11 +50,17 @@ pub(crate) const CLOSEST_PATH: &[Kind] = &[
     Kind::PolyLine,
     Kind::Function,
     Kind::List,
+    Kind::Curve,
+    Kind::Vector,
+    Kind::Locus,
+    Kind::ImplicitCurve,
 ];
 
 /// Points computed from other objects.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PointDef {
+    /// `RandomPointIn` (see `algo::random_objects`).
+    Random(super::random_objects::RandomPoint),
     /// `Point(P, v)`: move the point by the vector's components.
     Offset {
         point: Id,
@@ -104,6 +111,11 @@ pub enum PointDef {
     /// `ClosestPoint(path, point)` in either order of the arguments.
     Closest {
         path: Id,
+        point: Id,
+    },
+    /// Projects a point into a region using the same placement as `PointIn`.
+    ClosestInRegion {
+        region: Id,
         point: Id,
     },
     /// `ClosestPoint(g, h)` of two lines: `AlgoClosestPointLines`, which is
@@ -208,7 +220,10 @@ fn view_corner(c: &Construction, view: Option<Count>, index: Count) -> Option<Va
         3 => (right, top),
         4 => (left, top),
         5 => (((xmax - xmin) * xs).round(), ((ymax - ymin) * ys).round()),
-        6 => (0.0, 0.0), // There is no application window in the kernel.
+        6 => {
+            let [width, height] = c.window_size();
+            (f64::from(width), f64::from(height))
+        }
         _ => return None,
     };
     Some(Value::Point { x, y })
@@ -545,10 +560,11 @@ fn conic_projection_input(c: &Construction, point: Id) -> Option<(f64, f64)> {
 
 pub(crate) fn closest_coords(c: &Construction, path: Id, p: (f64, f64)) -> Option<(f64, f64)> {
     if c.kind(path) == Kind::Function {
+        if let Some(of_y) = crate::expr::inequality::line_inequality(c, path) {
+            let (x, y) = super::path::boolean_closest(c, path, of_y, p.0, p.1);
+            return (!x.is_nan()).then_some((x, y));
+        }
         return super::curve::closest(c, path, p);
-    }
-    if c.kind(path) == Kind::List {
-        return closest_list(c.elements(path)?, p);
     }
     let Value::Point { x, y } = closest_point_value(c, path, p)? else {
         return None;
@@ -556,29 +572,13 @@ pub(crate) fn closest_coords(c: &Construction, path: Id, p: (f64, f64)) -> Optio
     Some((x, y))
 }
 
-fn closest_list(list: crate::expr::List<'_>, p: (f64, f64)) -> Option<(f64, f64)> {
-    use crate::expr::Element;
-    let mut best = None;
-    let mut distance = f64::INFINITY;
-    for element in list.iter() {
-        let q = match element {
-            Element::Value(Kind::Point, Value::Point { x, y }) => Some((x, y)),
-            Element::List(nested) => closest_list(nested, p),
-            _ => None,
-        };
-        if let Some((x, y)) = q {
-            let d = (x - p.0).hypot(y - p.1);
-            if d < distance {
-                distance = d;
-                best = q;
-            }
-        }
-    }
-    best
+fn closest_point_value(c: &Construction, path: Id, p: (f64, f64)) -> Option<Value> {
+    closest_on_value(c.stored_value(path), p).or_else(|| super::path::project(c, path, p))
 }
 
-fn closest_point_value(c: &Construction, path: Id, p: (f64, f64)) -> Option<Value> {
-    match c.stored_value(path) {
+/// The closest point of a line, segment, ray or circle given by its value.
+fn closest_on_value(value: Value, p: (f64, f64)) -> Option<Value> {
+    match value {
         Value::Line { a, b, c: z } => {
             let (foot, _) = project((a, b, z), (0.0, 0.0), p);
             Some(Value::Point {
@@ -620,7 +620,7 @@ fn closest_point_value(c: &Construction, path: Id, p: (f64, f64)) -> Option<Valu
             })
         }
         Value::Circle { cx, cy, r } => Some(closest_on_circle(cx, cy, r, p)),
-        _ => super::path::project(c, path, p),
+        _ => None,
     }
 }
 
@@ -690,6 +690,7 @@ impl Group for PointDef {
 
     fn parents(&self) -> Parents {
         match *self {
+            PointDef::Random(r) => Parents::of(&r.parents()),
             PointDef::ViewCorner { view, index } => match (view.and_then(Count::id), index.id()) {
                 (Some(view), Some(index)) => Parents::of(&[view, index]),
                 (Some(id), None) | (None, Some(id)) => Parents::of(&[id]),
@@ -723,6 +724,7 @@ impl Group for PointDef {
                 }
             }
             PointDef::Closest { path, point } => Parents::of(&[path, point]),
+            PointDef::ClosestInRegion { region, point } => Parents::of(&[region, point]),
             PointDef::Convert { source, .. } => Parents::of(&[source]),
             PointDef::Dynamic { point, x, y } => Parents::of(&[point, x, y]),
             PointDef::LineIntersection { first, second } => Parents::of(&[first, second]),
@@ -739,6 +741,7 @@ impl Group for PointDef {
 
     fn check(&self, c: &Construction) -> Result<(), Error> {
         match *self {
+            PointDef::Random(r) => r.check(c),
             PointDef::ViewCorner { view, index } => {
                 if let Some(view) = view {
                     view.check(c)?;
@@ -782,6 +785,10 @@ impl Group for PointDef {
                 c.expect(path, CLOSEST_PATH)?;
                 c.expect(point, POINT)
             }
+            PointDef::ClosestInRegion { region, point } => {
+                c.expect(point, POINT)?;
+                super::path::check_region(c, region)
+            }
             PointDef::Convert { source, .. } => c.expect(
                 source,
                 &[Kind::Point, Kind::Number, Kind::Vector, Kind::List],
@@ -823,6 +830,7 @@ impl Group for PointDef {
 
     fn compute(&self, c: &Construction) -> Option<Value> {
         match *self {
+            PointDef::Random(r) => r.compute(c),
             PointDef::ViewCorner { view, index } => view_corner(c, view, index),
             PointDef::ImageVertex { image, index } => c.image_vertex(image, index.value(c) as i32),
             PointDef::DrawableCorner { source, index } => drawable_corner(c, source, index),
@@ -880,6 +888,13 @@ impl Group for PointDef {
                 let (x, y) = closest_coords(c, path, c.point(point)?)?;
                 Some(Value::Point { x, y })
             }
+            PointDef::ClosestInRegion { region, point } => {
+                if !c.value(region).is_defined() {
+                    return None;
+                }
+                let (x, y) = c.point(point)?;
+                super::path::PathState::saved_region(c, region, x, y).value()
+            }
             PointDef::Convert { source, .. } => match c.value(source) {
                 Value::Point { x, y } => Some(Value::Point { x, y }),
                 Value::Vector { x, y } => Some(Value::Point { x, y }),
@@ -923,6 +938,9 @@ impl Group for PointDef {
         }
         let n = args.len();
         match func {
+            "RandomPointIn" => {
+                super::random_objects::RandomPoint::parse(c, args).map(|r| r.map(Self::Random))
+            }
             "Point" if let [p, v] = args => {
                 let (point, vector) = (c.id(p)?, c.id(v)?);
                 (c.kind(point) == Kind::Point && c.kind(vector) == Kind::Vector)
@@ -957,9 +975,6 @@ impl Group for PointDef {
                         point: first,
                     }),
                     // `AlgoClosestPointLines(g, h)` is made with the arguments swapped.
-                    (Kind::Line, Kind::Segment) | (Kind::Segment, Kind::Line) => Err(format!(
-                        "`{func}` of a line and a segment is unsupported"
-                    )),
                     _ if is_line(first) && is_line(second) => Ok(PointDef::LineIntersection {
                         first: second,
                         second: first,
@@ -1015,11 +1030,9 @@ impl Group for PointDef {
             return None;
         };
         let list = c.id(arg).filter(|&id| c.kind(id) == Kind::List)?;
-        let Some(rows) = crate::expr::coordinate_rows(c, list) else {
-            return Some(Err(
-                "`Point` needs a coordinate list or a list of coordinates".into(),
-            ));
-        };
+        // `CmdPoint`: a list that is no coordinate list is a path
+        // (`GeoList.isPath`), for `PathDef`
+        let rows = crate::expr::coordinate_rows(c, list)?;
         // A row of more than two numbers is a 3D point: this 2D kernel's
         // output for it is undefined, as GeoGebra's 2D one is.
         Some(Ok((0..rows.len() as u32)

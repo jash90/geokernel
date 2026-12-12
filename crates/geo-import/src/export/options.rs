@@ -70,6 +70,22 @@ pub(crate) fn options_xml(options: &Options, window: &Window) -> Result<String, 
             window.protocol.write(&mut xml)?;
         }
         xml.close(name);
+        // the second view after the first (`App.getXML`)
+        if section == Section::View && !options.section(Section::SecondView).is_empty() {
+            xml.open("euclidianView", &[])?;
+            xml.tag("viewNumber", &[("viewNo", "2")])?;
+            for tag in options.section(Section::SecondView).iter() {
+                write(&mut xml, tag)?;
+            }
+            xml.close("euclidianView");
+        }
+    }
+    if !options.section(Section::Spreadsheet).is_empty() {
+        xml.open("spreadsheetView", &[])?;
+        for tag in options.section(Section::Spreadsheet).iter() {
+            write(&mut xml, tag)?;
+        }
+        xml.close("spreadsheetView");
     }
     for tag in options.section(Section::Keyboard).iter() {
         write(&mut xml, tag)?;
@@ -162,6 +178,20 @@ impl Writer<'_> {
         self.xml.tag(name, &attributes)
     }
 
+    pub(super) fn view_coord_system(
+        &mut self,
+        section: Section,
+        coordinates: [f64; 4],
+    ) -> Result<(), ExportError> {
+        let keys = ["xZero", "yZero", "scale", "yscale"];
+        if self.presentation.options.view_bounds(section).is_some() {
+            return self.option(section, "coordSystem", None, &[], &keys);
+        }
+        let values = coordinates.map(|number| number.to_string());
+        let attrs = std::array::from_fn::<_, 4, _>(|i| (keys[i], values[i].as_str()));
+        self.xml.tag("coordSystem", &attrs)
+    }
+
     pub(super) fn second_view(&mut self) -> Result<(), ExportError> {
         let view = self.presentation.second_view;
         if !self.has_options(Section::SecondView) && view.is_none() {
@@ -213,16 +243,7 @@ impl Writer<'_> {
         let (width, height) = (width.to_string(), height.to_string());
         self.xml
             .tag("size", &[("width", &width), ("height", &height)])?;
-        let [x, y, sx, sy] = numbers.map(|n| n.to_string());
-        self.xml.tag(
-            "coordSystem",
-            &[
-                ("xZero", &x),
-                ("yZero", &y),
-                ("scale", &sx),
-                ("yscale", &sy),
-            ],
-        )?;
+        self.view_coord_system(Section::SecondView, numbers)?;
         self.option(
             Section::SecondView,
             "evSettings",

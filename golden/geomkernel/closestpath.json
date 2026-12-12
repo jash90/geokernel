@@ -1,0 +1,166 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomkernel-closestpath-001",
+      "group": "geomkernel",
+      "script": [
+        "f(x) = x > 1",
+        "B = (3, 4)",
+        "E = ClosestPoint(f, B)",
+        "e = Distance(B, f)",
+        "F = ClosestPoint(B, f)",
+        "l = {Segment((0, 0), (2, 0)), Segment((2, 0), (2, 3))}",
+        "G = ClosestPoint(l, B)",
+        "g = Distance(B, l)",
+        "H = ClosestPoint(B, l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "B", "x": -1.0, "y": -2.0 },
+        { "action": "move", "label": "B", "x": 1.5, "y": 0.5 },
+        { "action": "move", "label": "B", "x": 0.5, "y": 3.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "E": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 4.0 },
+          "F": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 2.0, "y2": 3.0 }
+            ]
+          },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "g": { "type": "number", "defined": true, "value": 1.4142135623730951 },
+          "H": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "B": { "type": "point", "defined": true, "x": -1.0, "y": -2.0 },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 2.8284271247461903 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 2.0, "y2": 3.0 }
+            ]
+          },
+          "G": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "g": { "type": "number", "defined": true, "value": 2.23606797749979 },
+          "H": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "B": { "type": "point", "defined": true, "x": 1.5, "y": 0.5 },
+          "E": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.5 },
+          "F": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 2.0, "y2": 3.0 }
+            ]
+          },
+          "G": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 },
+          "g": { "type": "number", "defined": true, "value": 0.5 },
+          "H": { "type": "point", "defined": true, "x": 1.5, "y": 0.0 }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 0.0],
+              [-4.0, 0.0],
+              [-2.0, 0.0],
+              [-1.0, 0.0],
+              [-0.5, 0.0],
+              [0.0, 0.0],
+              [0.5, 0.0],
+              [1.0, 0.0],
+              [2.0, 1.0],
+              [4.0, 1.0],
+              [8.0, 1.0]
+            ]
+          },
+          "B": { "type": "point", "defined": true, "x": 0.5, "y": 3.0 },
+          "E": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 3.0413812651491097 },
+          "F": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "l": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "segment", "defined": true, "x1": 0.0, "y1": 0.0, "x2": 2.0, "y2": 0.0 },
+              { "type": "segment", "defined": true, "x1": 2.0, "y1": 0.0, "x2": 2.0, "y2": 3.0 }
+            ]
+          },
+          "G": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "g": { "type": "number", "defined": true, "value": 1.5 },
+          "H": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 }
+        }
+      ]
+    }
+  ]
+}

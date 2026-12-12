@@ -42,17 +42,20 @@ fn cached_sides_give_the_colours_of_the_scan_through_random_sessions() {
 }
 
 #[test]
-fn a_segment_typed_before_or_after_its_polygon_is_a_side() {
+fn a_segment_typed_before_or_after_its_polygon_is_not_a_side() {
+    // Only the sides the polygon command made take its colour
+    // (`GeoPolygon.createSegment`).
     let mut wb =
         Workbench::from_script("A = (0, 0)\nB = (4, 0)\nC = (1, 3)\ns = Segment(A, B)\n").unwrap();
     let s = wb.construction().id("s").unwrap();
     assert_eq!(wb.palette().color(s), palette::CURVE);
     wb.run_line("q = Polygon(A, B, C)").unwrap();
     assert_colours(&wb, "polygon added");
-    assert_eq!(wb.palette().color(s), palette::POLYGON);
+    assert_eq!(wb.palette().color(s), palette::CURVE);
     wb.run_line("t = Segment(B, C)").unwrap();
-    assert_colours(&wb, "side typed after");
+    assert_colours(&wb, "segment typed after");
+    let t = wb.construction().id("t").unwrap();
+    assert_eq!(wb.palette().color(t), palette::CURVE);
     assert!(wb.undo() && wb.undo());
     assert_colours(&wb, "undone");
-    assert_eq!(wb.palette().color(s), palette::CURVE);
 }

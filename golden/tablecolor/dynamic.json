@@ -1,0 +1,158 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "tablecolor-dynamic-001",
+      "group": "tablecolor",
+      "script": [
+        "a = 0.25",
+        "A = (0, 0)",
+        "s = \"color\"",
+        "row = {s}",
+        "cells = {row}",
+        "table = TableText(cells)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "run", "line": "SetDynamicColor(s, a + x(A), 0, 1 - a)", "reported": false, "message": null },
+        { "action": "set_number", "label": "a", "value": 0.5 },
+        { "action": "move", "label": "A", "x": 0.25, "y": 1.0 },
+        { "action": "run", "line": "SetColor(s, \"black\")", "reported": false, "message": null }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 0.25 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "color" },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "color" }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "color" }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{l}\\textcolor{#1C1C1F}{color} \\\\ \\end{array}}" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.25 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "color" },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "color" }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "color" }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{l}\\textcolor{#3F00BF}{color} \\\\ \\end{array}}" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "s": { "type": "text", "defined": true, "text": "color" },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "color" }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "color" }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{l}\\textcolor{#3F00BF}{color} \\\\ \\end{array}}" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "A": { "type": "point", "defined": true, "x": 0.25, "y": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "color" },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "color" }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "color" }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{l}\\textcolor{#3F00BF}{color} \\\\ \\end{array}}" }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 0.5 },
+          "A": { "type": "point", "defined": true, "x": 0.25, "y": 1.0 },
+          "s": { "type": "text", "defined": true, "text": "color" },
+          "row": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "color" }
+            ]
+          },
+          "cells": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "text", "defined": true, "text": "color" }
+                ]
+              }
+            ]
+          },
+          "table": { "type": "text", "defined": true, "text": "{\\begin{array}{l}\\textcolor{#BF007F}{color} \\\\ \\end{array}}" }
+        }
+      ]
+    }
+  ]
+}

@@ -364,15 +364,69 @@ fn write_cell<const M: bool>(
         .object_id()
         .filter(|&id| !ctx.c.label(id).starts_with('\0'))
     {
-        let color = match ctx.c.kind(id) {
-            Kind::Point => "4D4DFF",
-            _ => "1C1C1F",
-        };
-        write!(out, "\\textcolor{{#{color}}}{{{value}}}").unwrap();
-    } else {
-        out.push_str(&value);
+        let base = ctx
+            .c
+            .drawing_style(id)
+            .color
+            .or(ctx.c.appearance(id).saved_foreground)
+            .or_else(|| default_cell_color(ctx, id))?;
+        let [r, g, b] = ctx.c.dynamic_color(id, base).unwrap_or(base);
+        if [r, g, b] != [0; 3] {
+            value = format!("\\textcolor{{#{r:02X}{g:02X}{b:02X}}}{{{value}}}");
+        }
+        if let Some([r, g, b, 1..=255]) = ctx.c.appearance(id).text_background {
+            value = format!("\\cellcolor{{#{r:02X}{g:02X}{b:02X}}}{{{value}}}");
+        }
     }
+    out.push_str(&value);
     (out.len() <= super::MAX_TEXT_BYTES).then_some(())
+}
+
+fn default_cell_color<const M: bool>(ctx: &Ctx<'_, M>, id: crate::Id) -> Option<[u8; 3]> {
+    use crate::{Def, Kind};
+    const NEUTRAL: [u8; 3] = [0x1c, 0x1c, 0x1f];
+    Some(match ctx.c.kind(id) {
+        Kind::Point => match ctx.c.def(id) {
+            Def::FreePoint { .. } => [0x4d, 0x4d, 0xff],
+            Def::Path(_) => [0x7d, 0x7d, 0xff],
+            _ if ctx.c.coordinate_mode(id) == Some(crate::algo::point::CoordMode::Complex) => {
+                [0x4d, 0x4d, 0xff]
+            }
+            _ => [0x6e, 0x6d, 0x73],
+        },
+        Kind::Angle | Kind::List => [0x00, 0x64, 0x00],
+        Kind::Polygon | Kind::Sector => [0x99, 0x33, 0x00],
+        Kind::Function | Kind::FunctionNVar if ctx.c.is_boolean_function(id) => [0, 0, 0xff],
+        Kind::Function if ctx.c.chart(id).is_none() => {
+            const CURVES: [[u8; 3]; 7] = [
+                [0x00, 0x64, 0x00],
+                [0xcc, 0x00, 0x00],
+                [0x00, 0x00, 0xff],
+                [0xc7, 0x50, 0x00],
+                [0x99, 0x33, 0xff],
+                [0x66, 0x66, 0x66],
+                [0x99, 0x33, 0x00],
+            ];
+            if ctx.stop(id.index() as u64) {
+                return None;
+            }
+            let turn = ctx
+                .c
+                .ids()
+                .take_while(|&before| before != id)
+                .filter(|&before| {
+                    ctx.c.kind(before) == Kind::Function
+                        && !ctx.c.is_boolean_function(before)
+                        && ctx.c.chart(before).is_none()
+                        && !ctx.c.label(before).starts_with('\0')
+                })
+                .count();
+            CURVES[turn % CURVES.len()]
+        }
+        Kind::FunctionNVar => [0xcc, 0, 0],
+        Kind::Button => [0xff; 3],
+        _ => NEUTRAL,
+    })
 }
 
 fn pad_decimal(value: &str, phantom: bool, suffix: &str) -> String {
@@ -420,6 +474,16 @@ fn slot_tex<const M: bool>(ctx: &Ctx<'_, M>, slot: &Slot, out: &mut String) -> O
             slot_tex(ctx, &lists.read(ctx.c, start + index), out)?;
         }
         out.push_str("\\right\\}");
+    } else if let Some(text) = slot
+        .object_id()
+        .filter(|&id| matches!(ctx.c.kind(id), Kind::Function | Kind::FunctionNVar))
+        .and_then(|id| ctx.c.function_latex(id))
+    {
+        // `AlgoTableText` prints `toLaTeXString(false)` of each object.
+        if ctx.stop(text.len() as u64) {
+            return None;
+        }
+        out.push_str(&text);
     } else {
         let shown = slot.shown();
         if let (Value::Number(v), Kind::Angle) = (shown, slot.kind) {

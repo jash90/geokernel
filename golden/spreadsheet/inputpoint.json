@@ -1,0 +1,47 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputpoint-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "(1, 2)",
+          "cells": { "A1": "(1, 2)" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "(1,2)+(3,4)",
+          "cells": { "A1": "(1, 2)", "A2": "(4, 6)" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2"
+          ],
+          "cells": { "A1": "(1, 2)", "A2": "(4, 6)" },
+          "outputs": {
+            "A1": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "A2": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

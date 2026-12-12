@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"id": "imagevertex-anchors-001", "group": "imagevertex", "script": ["$imageAsset(_73616d706c652e706e67, _89504e470d0a1a0a0000000d494844520000000c000000080802000000428689a60000001149444154789c63102c9f4910318c2a0200794a6c61e52114330000000049454e44ae426082)", "A = (2, 3)", "B = (5, 3)", "D = (1, 5)", "n = 1", "im = $image(_73616d706c652e706e67, 1, false, true, _, world(false, false, point(_41), point(_42), point(_44)))", "P = Vertex(im, n)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "n", "value": 2.0}, {"action": "move", "label": "B", "x": 2.0, "y": 3.0}, {"action": "set_number", "label": "n", "value": 3.0}, {"action": "move", "label": "B", "x": 5.0, "y": 5.0}, {"action": "set_number", "label": "n", "value": 4.0}]}
+  ]
+}

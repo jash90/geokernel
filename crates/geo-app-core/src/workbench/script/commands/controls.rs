@@ -16,7 +16,7 @@ use crate::workbench::script::args::Arg;
 use crate::workbench::Workbench;
 use geo_kernel::kernel::control::encode_text;
 use geo_kernel::script::saved::Property;
-use geo_kernel::{Def, Id, Kind};
+use geo_kernel::{Id, Kind};
 
 /// `GeoElementND.LABEL_NAME_VALUE`.
 const LABEL_NAME_VALUE: i32 = 1;
@@ -152,7 +152,7 @@ fn input_box(
 
 /// `GeoNumeric.DEFAULT_SLIDER_THICKNESS` and `DEFAULT_SLIDER_LINE_OPACITY`,
 /// which `CmdSlider` gives every slider it makes.
-const SLIDER_THICKNESS: u8 = 10;
+const SLIDER_THICKNESS: i32 = 10;
 const SLIDER_LINE_OPACITY: i32 = 100;
 
 /// The track `CmdSlider` draws.
@@ -204,11 +204,10 @@ fn slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), S
             .ok_or_else(|| argument_error(text))?;
     }
     let [angle, horizontal, animating, random] = flags;
-    let is_angle = |arg: &Arg| match arg {
-        Arg::Object(id) => w.construction.kind(*id) == Kind::Angle,
-        _ => false,
-    };
-    let angle = angle || is_angle(&read[0]) || is_angle(&read[1]);
+    let angle = angle
+        || args[..2]
+            .iter()
+            .any(|arg| geo_kernel::expr::is_angle_expression(&w.construction, arg));
     let kind = if angle { Kind::Angle } else { Kind::Number };
     let label = label_or_next(w, label, kind);
     if angle {
@@ -231,15 +230,20 @@ fn slider(w: &mut Workbench, label: Option<&str>, args: &[&str]) -> Result<(), S
             label: label.clone(),
             bounds: [Some(args[0].to_owned()), Some(args[1].to_owned())],
         })?;
+        w.save_property(Property::SliderOptions {
+            label: label.clone(),
+            options: [args[2].to_owned(), args[3].to_owned()],
+        })?;
     } else {
         w.define(&format!("{label} = Slider({})", args[..4].join(", ")))?;
     }
     let id = w.object(&label)?;
-    // An angle has no drawn slider here, so nothing is as wide as asked.
-    if matches!(w.construction.def(id), Def::Number(_)) {
+    if w.construction.def(id).free_scalar().is_some() {
         let mut style = w.construction.slider_style(id).clone();
         style.width = numbers[4];
-        style.horizontal = horizontal;
+        if args.len() > 6 {
+            style.horizontal = horizontal;
+        }
         w.save_property(Property::SliderStyle {
             label: label.clone(),
             style,

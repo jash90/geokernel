@@ -1,0 +1,83 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputblankkind-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "B2",
+          "input": "=A1+1",
+          "cells": { "B2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "C2",
+          "input": "=A3+1",
+          "cells": { "B2": "?", "C2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "D2",
+          "input": "=A5*2",
+          "cells": { "B2": "?", "C2": "?", "D2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "=2+1",
+          "cells": { "B2": "4", "C2": "?", "D2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "hello",
+          "cells": { "B2": "4", "C2": "?", "D2": "?" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "(1, 2)",
+          "cells": { "A1": "3", "A3": "?", "A5": "(1, 2)", "B2": "4", "C2": "?", "D2": "(2, 4)" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A3",
+            "A5",
+            "B2",
+            "C2",
+            "D2"
+          ],
+          "cells": { "A1": "3", "A3": "?", "A5": "(1, 2)", "B2": "4", "C2": "?", "D2": "(2, 4)" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "A3": { "type": "number", "defined": false },
+            "A5": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B2": { "type": "number", "defined": true, "value": 4.0 },
+            "C2": { "type": "number", "defined": false },
+            "D2": { "type": "point", "defined": true, "x": 2.0, "y": 4.0 }
+          }
+        }
+      ]
+    }
+  ]
+}

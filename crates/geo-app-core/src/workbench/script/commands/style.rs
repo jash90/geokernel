@@ -123,7 +123,7 @@ fn set_line_thickness(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
         }
     }
     w.edit_drawing(id, |style| {
-        style.line_thickness = thickness.clamp(0, 255) as u8;
+        style.line_thickness = thickness.max(0);
     })?;
     w.edit_appearance(id, |style| style.edited_thickness = true)
 }
@@ -214,7 +214,7 @@ fn set_point_style(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 
 fn set_filling(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let (target, value) = target_and_number(w, "SetFilling", args)?;
-    if !(0.0..=1.0).contains(&value) {
+    if !value.is_nan() && !(0.0..=1.0).contains(&value) {
         return Ok(());
     }
     w.edit_target(target, |style| style.fill_opacity = Some(value))
@@ -341,8 +341,30 @@ fn set_fixed(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
     let fixed = fixed_value
         .boolean(&w.construction)
         .ok_or_else(|| argument_error(fixed))?;
-    w.edit_target(target, |style| {
-        style.fixed = Some(fixed);
+    let Some(id) = target else {
+        return Ok(());
+    };
+    let c = &w.construction;
+    let label = c.label(id);
+    let shown = !w.log.hidden.contains(label);
+    let fixable = match c.kind(id) {
+        Kind::Boolean => {
+            c.reads(id).is_empty()
+                && !(shown && c.checkbox_position(id).is_some())
+                && w.log.condition_source(label).is_none()
+        }
+        Kind::Angle => !shown,
+        Kind::Number => match c.def(id) {
+            Def::Chart(chart) => !shown || chart.is_box_plot(),
+            Def::Measure(geo_kernel::algo::measure::MeasureDef::Slope(_)) => !shown,
+            _ => !(shown && c.has_slider_bounds(id)),
+        },
+        _ => true,
+    };
+    w.edit_appearance(id, |style| {
+        if !fixed || fixable {
+            style.fixed = Some(fixed);
+        }
         if selectable.is_some() {
             style.selection_allowed = selectable;
         }
@@ -398,6 +420,17 @@ impl Workbench {
     /// The object a command changes. An argument that is a value of its own
     /// has nothing to keep the change: the command does nothing then.
     pub(crate) fn target(&mut self, text: &str) -> Result<Option<Id>, String> {
+        // `Construction.lookupLabel` makes a missing cell an empty cell
+        // (`GeoElementSpreadsheet.autoCreate`), which the grid leaves empty.
+        let name = text.trim();
+        if geo_kernel::spreadsheet::Address::parse(name).is_some_and(|a| a.label() == name)
+            && self.construction.id(name).is_none()
+        {
+            self.script_line(&format!("{name} = ?"))?;
+            if let Some(id) = self.construction.id(name) {
+                self.construction.set_hidden_cell(id, true);
+            }
+        }
         Ok(match self.read(text)? {
             Arg::Object(id) => Some(id),
             _ => None,
@@ -499,6 +532,7 @@ impl Workbench {
         } else {
             self.log.hidden.insert(label);
         }
+        self.sync_density_plot_view(id);
         self.version += 1;
     }
 

@@ -5,7 +5,7 @@
 use geo_kernel::kernel::{Construction, Id, Kind, Value};
 
 /// The `<startPoint>` of `id` in homogeneous coordinates: the point it
-/// names (`exp`, `label`), else its `x y z`. `Some(None)` names an
+/// names or evaluates (`exp`, `label`), else its `x y z`. `Some(None)` names an
 /// undefined point; `None` is no tag, or a point that is gone
 /// (`removeStartPoint`). It reads the tags the
 /// load journaled and the edits, as the hit test can.
@@ -13,7 +13,11 @@ fn tag(c: &Construction, id: Id) -> Option<Option<[f64; 3]>> {
     let tags = crate::properties::file_tags(c, None, id);
     let attr = |key| tags.attr("startPoint", key);
     if let Some(name) = attr("exp").or_else(|| attr("label")) {
-        return Some(match c.value(c.id(name)?) {
+        let value = match c.id(name) {
+            Some(point) => c.value(point),
+            None => geo_kernel::expr::arithmetic_point_value(c, name)?,
+        };
+        return Some(match value {
             Value::Point { x, y } => Some([x, y, 1.0]),
             _ => None,
         });
@@ -100,5 +104,101 @@ mod tests {
         assert_eq!(drop_down(&c, l), Some((12.0, -3.0)));
         let m = c.id("M").unwrap();
         assert_eq!(drop_down(&c, m), None);
+    }
+    #[test]
+    fn expression_anchors_follow_their_inputs_after_edits_and_reopening() {
+        use crate::properties::Field::StartPoint;
+        use crate::workbench::Workbench;
+
+        let mut wb =
+            Workbench::from_script("A = (1, 2)\nB = (5, 4)\nv = (2, 1)\nL = {1, 2}\na = 4")
+                .unwrap();
+        let initial_count = wb.construction().len();
+        let starts = |wb: &Workbench| {
+            let c = wb.construction();
+            assert_eq!(c.len(), initial_count);
+            (
+                vector(c, c.id("v").unwrap()),
+                drop_down(c, c.id("L").unwrap()),
+            )
+        };
+        let labels = ["v".to_owned(), "L".to_owned()];
+        let depth = wb.undo_depth();
+        for bad in ["missing", "v", "2a", "Execute({})"] {
+            assert!(wb.edit_property(&labels, StartPoint, bad, None).is_err());
+        }
+        assert_eq!(wb.undo_depth(), depth);
+        wb.edit_property(&labels, StartPoint, "Midpoint[A, B]", None)
+            .unwrap();
+        assert_eq!(starts(&wb), (Some(Some((3.0, 3.0))), Some((3.0, 3.0))));
+        assert!(wb.undo());
+        assert_eq!(starts(&wb), (None, None));
+        assert!(wb.redo());
+        wb.edit_property(&labels[1..], StartPoint, "(x(A) + 1.5, sqrt(a))", None)
+            .unwrap();
+        assert_eq!(starts(&wb), (Some(Some((3.0, 3.0))), Some((2.0, 2.0))));
+
+        let mut native = Workbench::default();
+        assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
+        let reload = |doc: &Workbench| {
+            let mut other = Workbench::default();
+            other
+                .load_bytes(&doc.export_ggb(None).unwrap(), "attachments")
+                .unwrap();
+            other
+        };
+        let archive = reload(&wb);
+        let mut from_archive = Workbench::default();
+        assert!(from_archive
+            .restore_text(&archive.snapshot_text())
+            .unwrap()
+            .is_empty());
+        for mut doc in [wb, native, archive, reload(&from_archive)] {
+            let list = doc.construction().id("L").unwrap();
+            assert_eq!(doc.file_tag(list, "startPoint", "absolute"), Some("true"));
+            let point = doc.construction().id("A").unwrap();
+            assert!(doc.move_point(point, 2.0, -1.0));
+            assert_eq!(starts(&doc), (Some(Some((3.5, 1.5))), Some((3.0, 2.0))));
+            let a = doc.construction().id("a").unwrap();
+            assert!(doc.set_number(a, -1.0));
+            assert_eq!(starts(&doc).1, Some((0.0, 0.0)));
+            assert!(doc.set_number(a, 9.0));
+            assert_eq!(starts(&doc).1, Some((3.0, 3.0)));
+        }
+    }
+
+    #[test]
+    fn list_element_anchors_follow_the_index_through_an_archive() {
+        use crate::properties::Field::StartPoint;
+        use crate::workbench::Workbench;
+        let mut wb = Workbench::from_script("L = {(1,2),(4,5)}\nn = 1\nv = (2,1)").unwrap();
+        wb.edit_property(&["v".into()], StartPoint, "Element[L,n]", None)
+            .unwrap();
+        let mut restored = Workbench::default();
+        restored
+            .load_bytes(&wb.export_ggb(None).unwrap(), "anchor.ggb")
+            .unwrap();
+        for mut doc in [wb, restored] {
+            let v = doc.construction().id("v").unwrap();
+            let n = doc.construction().id("n").unwrap();
+            assert_eq!(vector(doc.construction(), v), Some(Some((1.0, 2.0))));
+            assert!(doc.set_number(n, 2.0));
+            assert_eq!(vector(doc.construction(), v), Some(Some((4.0, 5.0))));
+        }
+    }
+
+    #[test]
+    fn a_saved_vector_uses_the_recorded_midpoint_expression() {
+        let mut wb = crate::workbench::Workbench::default();
+        wb.load_bytes(
+            include_bytes!("../../../golden/ggb/saved/saved-export-limits-002.xml"),
+            "saved-export-limits-002",
+        )
+        .unwrap();
+        let v = wb.construction().id("v").unwrap();
+        assert_eq!(vector(wb.construction(), v), Some(Some((3.0, 3.0))));
+        let a = wb.construction().id("A").unwrap();
+        assert!(wb.move_point(a, 3.0, -2.0));
+        assert_eq!(vector(wb.construction(), v), Some(Some((4.0, 1.0))));
     }
 }

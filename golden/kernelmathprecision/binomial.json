@@ -1,0 +1,44 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelmathprecision-binomial-001",
+      "group": "kernelmathprecision",
+      "script": [
+        "n = 2^60",
+        "c = nCr(n, 2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 1.8014398509481992E16 },
+        { "action": "set_number", "label": "n", "value": 7.2057594037927936E16 },
+        { "action": "set_number", "label": "n", "value": 4.6116860184273879E18 },
+        { "action": "set_number", "label": "n", "value": 9.007199254740994E15 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 1.15292150460684698E18 },
+          "c": { "type": "number", "defined": true, "value": 6.646139978924579E35 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 1.8014398509481992E16 },
+          "c": { "type": "number", "defined": true, "value": 1.622592768292135E32 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 7.2057594037927936E16 },
+          "c": { "type": "number", "defined": true, "value": 2.5961484292674138E33 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 4.6116860184273879E18 },
+          "c": { "type": "number", "defined": true, "value": 1.0633823966279327E37 }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 9.007199254740994E15 },
+          "c": { "type": "number", "defined": true, "value": 4.056481920730336E31 }
+        }
+      ]
+    }
+  ]
+}

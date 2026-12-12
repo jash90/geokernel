@@ -1,0 +1,97 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputequalsrequired-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "equals_required",
+          "cells": {},
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "1+2",
+          "cells": { "A1": "1+2" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "=1+2",
+          "cells": { "A1": "1+2", "A2": "3" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "-4",
+          "cells": { "A1": "1+2", "A2": "3", "A3": "-4" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"x\"",
+          "cells": { "A1": "1+2", "A2": "3", "A3": "-4", "A4": "x" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A5",
+          "input": "1E3",
+          "cells": { "A1": "1+2", "A2": "3", "A3": "-4", "A4": "x", "A5": "1000" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A6",
+          "input": "5%",
+          "cells": { "A1": "1+2", "A2": "3", "A3": "-4", "A4": "x", "A5": "1000", "A6": "0.05" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A7",
+          "input": "text",
+          "cells": { "A1": "1+2", "A2": "3", "A3": "-4", "A4": "x", "A5": "1000", "A6": "0.05", "A7": "text" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4",
+            "A5",
+            "A6",
+            "A7"
+          ],
+          "cells": { "A1": "1+2", "A2": "3", "A3": "-4", "A4": "x", "A5": "1000", "A6": "0.05", "A7": "text" },
+          "outputs": {
+            "A1": { "type": "text", "defined": true, "text": "1+2" },
+            "A2": { "type": "number", "defined": true, "value": 3.0 },
+            "A3": { "type": "number", "defined": true, "value": -4.0 },
+            "A4": { "type": "text", "defined": true, "text": "x" },
+            "A5": { "type": "number", "defined": true, "value": 1000.0 },
+            "A6": { "type": "number", "defined": true, "value": 0.05 },
+            "A7": { "type": "text", "defined": true, "text": "text" }
+          }
+        }
+      ]
+    }
+  ]
+}

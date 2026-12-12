@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "locuspathorder-segments-001", "group": "locuspathorder", "script": ["A = (0, 0)", "B = (4, 0)", "C = (4, 3)", "D = (0, 3)", "a = Segment(A, B)", "b = Segment(C, B)", "c = Segment(C, D)", "d = Segment(D, A)", "s = {a, d, b, c}", "P = Point(s)", "Q = P + (1, 1)", "L = Locus(Q, P)", "u = 0.375", "R = Point(s, u)", "v = PathParameter(P)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "u", "value": 0.625}, {"action": "move", "label": "P", "x": 4.0, "y": 1.0}, {"action": "move", "label": "C", "x": 5.0, "y": 3.0}]},
+    {"id": "locuspathorder-arcs-001", "group": "locuspathorder", "script": ["A = (0, 0)", "B = (4, 0)", "a = Segment(A, B)", "b = Semicircle(A, B)", "s = {a, b}", "P = Point(s)", "Q = P + (1, 1)", "L = Locus(Q, P)", "u = 0.625", "R = Point(s, u)", "v = PathParameter(P)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "u", "value": 0.875}, {"action": "move", "label": "B", "x": 3.0, "y": 0.0}]},
+    {"id": "locuspathorder-driver-001", "group": "locuspathorder", "script": ["A = (1, 3)", "B = (4, 3)", "C = (4, -3)", "D = (1, -3)", "a = Segment(A, B)", "b = Segment(C, B)", "c = Segment(C, D)", "d = Segment(D, A)", "s = {a, d, b, c}", "P = Point(s)", "Q = P + (1, 1)", "L = Locus(Q, P)", "v = PathParameter(P)"], "steps": [{"action": "initial"}, {"action": "move", "label": "B", "x": 5.0, "y": 3.0}]}
+  ]
+}

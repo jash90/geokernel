@@ -49,6 +49,20 @@ fn failure(step: usize, label: &str, expected: &str, actual: String) -> Mismatch
 }
 
 pub fn replay(case: &Case) -> CaseOutcome {
+    with_cas_of(case, || replay_case(case))
+}
+
+/// Runs the replay of `case` with the CAS switched off for a `nocas` topic,
+/// which the harness records without the reference's CAS.
+fn with_cas_of(case: &Case, run: impl FnOnce() -> CaseOutcome) -> CaseOutcome {
+    if case.id.contains("-nocas-") {
+        geo_kernel::expr::without_cas(run)
+    } else {
+        run()
+    }
+}
+
+fn replay_case(case: &Case) -> CaseOutcome {
     if case.casview.is_some()
         || case.spreadsheet.is_some()
         || case.steps.iter().any(|step| {
@@ -182,7 +196,7 @@ fn replay_document(case: &Case) -> CaseOutcome {
 /// bar: the harness records `run` through `processAlgebraCommandNoExceptionHandling`,
 /// the entry of the input bar, without the script's lookup.
 pub fn replay_typed(case: &Case) -> CaseOutcome {
-    replay_steps(case, true)
+    with_cas_of(case, || replay_steps(case, true))
 }
 
 fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
@@ -197,7 +211,7 @@ fn replay_steps(case: &Case, typed: bool) -> CaseOutcome {
     document.set_scripts_allowed(true);
     crate::look::open_default_view(&mut document);
     for (i, (step, snapshot)) in case.steps.iter().zip(&case.snapshots).enumerate() {
-        let id = |label: &str| document.construction().id(label);
+        let id = |label: &str| step_target(document.construction(), label);
         let result = match step {
             Step::Initial => Ok(()),
             Step::ReloadGgb => document
@@ -552,10 +566,14 @@ fn replay_spreadsheet(
                     },
                 )
             }
-            SpreadsheetAction::Edit => document.edit_spreadsheet_cell(
-                address(step.cell.as_deref()),
-                step.input.as_deref().unwrap(),
-            ),
+            // The desktop cell editor reports a refused input in a dialog
+            // and leaves the sheet as it was; the recorded cells say what
+            // the sheet holds afterwards.
+            SpreadsheetAction::Edit => {
+                let _ = document
+                    .edit_spreadsheet_cell(address(step.cell.as_deref()), step.input.as_deref().unwrap());
+                Ok(())
+            }
             SpreadsheetAction::Drag => geo_kernel::spreadsheet::drag_line(
                 document.construction(),
                 address(step.cell.as_deref()),
@@ -572,6 +590,10 @@ fn replay_spreadsheet(
                 .export_ggb(None)
                 .map_err(|e| e.to_string())
                 .and_then(|bytes| document.load_bytes(&bytes, "Spreadsheet round trip")),
+            SpreadsheetAction::EqualsRequired => document.load_bytes(
+                br#"<geogebra><spreadsheetView><layout equalsRequired="true"/></spreadsheetView><construction/></geogebra>"#,
+                "Spreadsheet equals required",
+            ),
             SpreadsheetAction::DegreeMode => document.load_bytes(
                 br#"<geogebra><kernel><angleUnit val="degree"/></kernel><construction/></geogebra>"#,
                 "Spreadsheet degree mode",
@@ -943,7 +965,7 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
                 .map_err(|e| format!("move `{label}`: {e}"))
         }
         Step::SetNumber { label, value } => {
-            let id = c.id(label).ok_or(format!("unknown object `{label}`"))?;
+            let id = step_target(c, label).ok_or(format!("unknown object `{label}`"))?;
             c.set_number(id, *value)
                 .map(|recomputed| (recomputed > 0).then_some(id))
                 .map_err(|e| format!("set `{label}`: {e}"))
@@ -1006,6 +1028,20 @@ fn apply(c: &mut Construction, step: &Step) -> Result<Option<geo_kernel::Id>, St
             }
         }
     }
+}
+
+/// The object a step names, as the harness's `Kernel.lookupLabel` finds it:
+/// the label, else its other index form (`c_1` for `c_{1}` and back,
+/// `StringUtil.labelVariants`).
+fn step_target(c: &Construction, label: &str) -> Option<geo_kernel::Id> {
+    c.id(label).or_else(|| {
+        let (base, index) = label.split_once('_')?;
+        let other = match index.strip_prefix('{').and_then(|i| i.strip_suffix('}')) {
+            Some(index) => format!("{base}_{index}"),
+            None => format!("{base}_{{{index}}}"),
+        };
+        c.id(&other)
+    })
 }
 
 #[cfg(test)]

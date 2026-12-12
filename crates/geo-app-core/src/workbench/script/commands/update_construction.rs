@@ -6,8 +6,9 @@
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
 //! `UpdateConstruction`: every object is updated, which delivers the update
-//! event of each. The kernel has no random numbers, so recomputing changes
-//! no value.
+//! event of each. The random sliders are the only random numbers of the
+//! kernel; they take new values. F9 and Ctrl+R do the same from the
+//! keyboard ([`Workbench::recompute_construction`]).
 
 use super::super::{Consent, Event};
 use super::{argument_error, count_error, Command};
@@ -35,6 +36,36 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 }
 
 impl Workbench {
+    /// F9, Ctrl+R and View, Recompute (`Kernel.updateConstruction(true)`):
+    /// the random sliders take new values, and the update scripts of what
+    /// changes run. The reference stores no checkpoint for it: the next
+    /// step starts before it, and undo takes it back with the step before.
+    /// Whether a value changed.
+    pub fn recompute_construction(&mut self) -> bool {
+        if self.gesture.is_some() {
+            return false;
+        }
+        // `app.setUnsaved()` follows every recomputation.
+        self.mark_unsaved();
+        let version = self.version;
+        self.without_checkpoint(|w| {
+            w.run_grouped(|w| {
+                let free: Vec<_> = w
+                    .construction
+                    .ids()
+                    .filter(|&id| w.construction.def(id).is_free())
+                    .collect();
+                for id in free {
+                    if let Some(value) = w.construction.next_random_value(id) {
+                        w.put_number(id, value, true);
+                    }
+                }
+                w.redraw_random_numbers();
+            })
+        });
+        self.version != version
+    }
+
     /// `Construction.updateConstruction`, `rounds` times: the update event
     /// of every independent object, then of every dependent one, in
     /// construction order.
@@ -42,6 +73,8 @@ impl Workbench {
         if self.scripting.consent != Consent::Allowed {
             return Ok(());
         }
+        // `CmdUpdateConstruction` calls `app.setUnsaved()`.
+        self.mark_unsaved();
         for _ in 0..rounds {
             self.charged_line()?;
             // a round only visits the objects
@@ -72,6 +105,8 @@ impl Workbench {
                     self.dispatch(Event::Update, target, None, false);
                 }
             }
+            // the random commands compute again and draw new numbers
+            self.redraw_random_numbers();
             for target in &dependent {
                 self.dispatch(Event::Update, target, None, false);
             }
@@ -80,5 +115,15 @@ impl Workbench {
             }
         }
         Ok(())
+    }
+
+    /// The random commands of the construction draw new numbers
+    /// (`updateConstruction(true)`), which the journal keeps.
+    pub(crate) fn redraw_random_numbers(&mut self) {
+        if self.construction.redraw_random_numbers() {
+            self.note_change();
+            self.log.record_random_values(&self.construction);
+            self.version += 1;
+        }
     }
 }

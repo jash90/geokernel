@@ -4,6 +4,42 @@
 
 use super::*;
 
+#[test]
+fn a_saved_slider_step_expression_follows_its_number_after_reopening() {
+    let xml = r#"<geogebra><kernel><startAnimation val="true"/></kernel><construction>
+        <element type="numeric" label="b"><value val="2"/></element>
+        <element type="numeric" label="a"><value val="0"/>
+          <slider min="0" max="1" width="200" x="40" y="40" horizontal="true"/>
+          <animation step="b / 100" speed="1" type="1" playing="true"/>
+        </element></construction></geogebra>"#;
+    let mut wb = Workbench::default();
+    wb.load_bytes(xml.as_bytes(), "step.ggb").unwrap();
+    let b = wb.construction().id("b").unwrap();
+    assert!(wb.set_number(b, 8.0));
+    let archive = wb.export_ggb(None).unwrap();
+    let xml = geo_import::archive::extract_xml(&archive).unwrap();
+    assert!(xml.contains(r#"step="b / 100""#));
+    let mut reopened = Workbench::default();
+    reopened.load_bytes(&archive, "step.ggb").unwrap();
+    for (index, mut book) in [wb, reopened].into_iter().enumerate() {
+        assert!(book.is_animating());
+        let c = book.construction();
+        let a = c.id("a").unwrap();
+        assert_eq!(c.numeric_value("b / 100"), Some(0.08), "book {index}");
+        assert_eq!(
+            c.slider_animation_options(a)[0],
+            Some("b / 100"),
+            "book {index}"
+        );
+        assert!(!c.animation(a).unwrap().auto_step, "book {index}");
+        for _ in 0..30 {
+            book.animate(30.0);
+        }
+        let c = book.construction();
+        assert_eq!(c.value(a), Value::Number(0.08), "book {index}");
+    }
+}
+
 /// A file GeoGebra writes for a playing point on a path, a slider whose
 /// speed is an expression and a random slider: all three play again on
 /// load, and the export keeps what the file said.

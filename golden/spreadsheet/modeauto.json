@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -506,15 +506,15 @@
         {
           "action": "edit",
           "cell": "A2",
-          "input": "text",
-          "cells": { "A1": "1", "A2": "text" },
+          "input": "word",
+          "cells": { "A1": "1", "A2": "word" },
           "outputs": {}
         },
         {
           "action": "edit",
           "cell": "A3",
           "input": "3",
-          "cells": { "A1": "1", "A2": "text", "A3": "3" },
+          "cells": { "A1": "1", "A2": "word", "A3": "3" },
           "outputs": {}
         },
         {
@@ -525,7 +525,7 @@
           "labels": [],
           "definitions": { "A4": "Length(A1:A3)" },
           "shown": {},
-          "cells": { "A1": "1", "A2": "text", "A3": "3", "A4": "3" },
+          "cells": { "A1": "1", "A2": "word", "A3": "3", "A4": "3" },
           "outputs": {}
         },
         {
@@ -536,7 +536,7 @@
           "labels": [],
           "definitions": {},
           "shown": {},
-          "cells": { "A1": "1", "A2": "text", "A3": "3", "A4": "0" },
+          "cells": { "A1": "1", "A2": "word", "A3": "3", "A4": "0" },
           "outputs": {}
         }
       ]

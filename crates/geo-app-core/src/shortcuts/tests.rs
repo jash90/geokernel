@@ -1,9 +1,16 @@
 use super::*;
+use crate::properties::Field;
 use crate::view::{Camera, ScaleLimits};
 use crate::workbench::Workbench;
 use std::collections::BTreeSet;
 
 const SCRIPT: &str = "A = (1, 2)\nB = (3, 4)\ns = Segment(A, B)\nb = $checkBox(true, _)";
+
+/// A random slider from 0 to 1000 (`GeoNumeric.isRandom`).
+const RANDOM_SLIDER: &str = "<geogebra><construction>\
+    <element type=\"numeric\" label=\"a\"><value val=\"3\" random=\"true\"/>\
+    <slider min=\"0\" max=\"1000\" width=\"200\" x=\"40\" y=\"40\" horizontal=\"true\"/>\
+    <animation step=\"1\"/></element></construction></geogebra>";
 
 fn app() -> App {
     App::new(Workbench::from_script(SCRIPT).unwrap(), None)
@@ -41,7 +48,7 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                 assert_eq!(row.selection, Selection::Some);
                 continue;
             }
-            Missing(why) => {
+            Missing(why) | Nothing(why) => {
                 assert!(!why.is_empty());
                 let mut app = app();
                 if row.selection != Selection::None {
@@ -81,6 +88,11 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
             Properties => {
                 assert!(press(&mut app, row.chord));
                 assert!(app.properties.is_some());
+            }
+            CopyView => {
+                select(&mut app, "s");
+                assert!(press(&mut app, row.chord));
+                assert!(app.copy_view && app.selected_ids().is_empty());
             }
             SelectAll => {
                 assert!(press(&mut app, row.chord));
@@ -132,10 +144,87 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                     assert_eq!(app.wb.option_value(Opt::AlgebraStyle), style);
                 }
             }
+            Recompute => {
+                // a random slider takes a new value, with no step of its own
+                let mut wb = Workbench::default();
+                wb.load_bytes(RANDOM_SLIDER.as_bytes(), "random.ggb")
+                    .unwrap();
+                let mut app = App::new(wb, None);
+                let value = |app: &App| {
+                    let c = app.wb.construction();
+                    c.value(c.id("a").unwrap())
+                };
+                let (before, depth) = (value(&app), app.wb.undo_depth());
+                assert!((0..5).any(|_| press(&mut app, row.chord) && value(&app) != before));
+                assert_eq!(app.wb.undo_depth(), depth);
+            }
+            DefaultSizes | LargerSizes | BlackWhite => {
+                let a = app.wb.construction().id("A").unwrap();
+                let s = app.wb.construction().id("s").unwrap();
+                let value = |app: &App, id, field| app.wb.property_value(id, field);
+                let (point, line) = (
+                    value(&app, a, Field::PointSize),
+                    value(&app, s, Field::Thickness),
+                );
+                let depth = app.wb.undo_depth().0;
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.wb.undo_depth().0, depth + 1, "one undo step");
+                let bold = app.wb.option_value(crate::options::Opt::AxesBold);
+                match action {
+                    DefaultSizes => {
+                        // 16 points to 12 crosses the border of 16: two less
+                        assert_eq!(app.wb.font_size(), 12);
+                        assert_eq!(bold, "false");
+                        let shrunk = |old: &str| (old.parse::<i32>().unwrap() - 2).to_string();
+                        assert_eq!(value(&app, a, Field::PointSize), shrunk(&point));
+                        assert_eq!(value(&app, s, Field::Thickness), shrunk(&line));
+                    }
+                    LargerSizes => {
+                        // 16 to 20 points crosses no border, 20 to 24 that of 22
+                        assert_eq!(app.wb.font_size(), 20);
+                        assert_eq!(bold, "true");
+                        assert_eq!(value(&app, a, Field::PointSize), point);
+                        assert!(press(&mut app, row.chord));
+                        assert_eq!(app.wb.font_size(), 24);
+                        let grown = |old: &str| (old.parse::<i32>().unwrap() + 2).to_string();
+                        assert_eq!(value(&app, a, Field::PointSize), grown(&point));
+                        assert_eq!(value(&app, s, Field::Thickness), grown(&line));
+                    }
+                    _ => {
+                        assert_eq!(bold, "true");
+                        assert_eq!(value(&app, s, Field::Color), "#000000");
+                        app.wb.run_line("C = (5, 5)").unwrap();
+                        let c = app.wb.construction().id("C").unwrap();
+                        assert_eq!(value(&app, c, Field::Color), "#000000");
+                    }
+                }
+            }
             Refresh => {
                 let before = app.trace_erasures;
                 assert!(press(&mut app, row.chord));
                 assert_ne!(app.trace_erasures, before);
+            }
+            FocusNextPanel | FocusPreviousPanel => {
+                // the algebra view and the graphics view: one press goes
+                // to the other, a second one back
+                assert_eq!(app.focused_panel(), crate::dock::GRAPHICS);
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.focused_panel(), crate::dock::ALGEBRA);
+                assert!(app.focus_input);
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.focused_panel(), crate::dock::GRAPHICS);
+                app.toggle_panel(crate::dock::GRAPHICS_2);
+                assert!(press(&mut app, row.chord));
+                let next = if action == FocusNextPanel {
+                    crate::dock::ALGEBRA
+                } else {
+                    crate::dock::GRAPHICS_2
+                };
+                assert_eq!(app.focused_panel(), next);
+            }
+            OpenContextMenu => {
+                assert!(press(&mut app, row.chord));
+                assert!(app.context_menu_request);
             }
             SelectNext | SelectPrevious => {
                 assert!(press(&mut app, row.chord));
@@ -165,11 +254,40 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                     "2+ A "
                 };
                 assert_eq!(app.input, expected);
+                if action == InputValue {
+                    // any object gives its value (`getValueForInputBar`)
+                    app.set_input_draft(String::new());
+                    app.input_cursor = 0;
+                    app.wb.run_line("g = Line(A, B)").unwrap();
+                    select(&mut app, "g");
+                    assert!(press(&mut app, row.chord));
+                    assert!(
+                        app.input.contains('x') && app.input.contains('y'),
+                        "{}",
+                        app.input
+                    );
+                    app.set_input_draft(String::new());
+                    app.input_cursor = 0;
+                    select(&mut app, "s");
+                    assert!(press(&mut app, row.chord));
+                    assert!(app.input.trim().parse::<f64>().is_ok(), "{}", app.input);
+                }
             }
             EditDefinition => {
                 select(&mut app, "A");
                 assert!(press(&mut app, row.chord));
                 assert_eq!(app.input, "A = (1, 2)");
+                // a dependent object opens the redefine dialog
+                // (`AlgebraViewD.startEditItem`)
+                select(&mut app, "s");
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.redefine.as_ref().unwrap().text, "Segment(A, B)");
+                app.redefine = None;
+                // a free number is edited in the input row
+                app.wb.run_line("n = 7").unwrap();
+                select(&mut app, "n");
+                assert!(press(&mut app, row.chord));
+                assert_eq!(app.input, "n = 7");
             }
             StandardView => {
                 assert!(press(&mut app, row.chord));
@@ -209,9 +327,21 @@ fn every_shortcut_of_the_reference_works_or_says_why_not() {
                 assert_eq!(app.files.question(), Some(&wanted), "unsaved changes");
                 app.files.other_windows = 1;
                 assert_eq!(press(&mut app, row.chord), action != NextFile);
+                assert!(app.files.requests.is_empty());
             }
-            // The window runs it (`ui_tests`).
-            Save => assert_eq!(super::action(row.chord, false), Some(Save)),
+            // The window runs them (`ui_tests`).
+            Save | CopyBase64 => {
+                assert_eq!(super::action(row.chord, false), Some(action));
+                assert!(!press(&mut app, row.chord));
+            }
+            ToggleSelectionAllowed => {
+                let s = app.wb.construction().id("s").unwrap();
+                assert!(press(&mut app, row.chord));
+                assert!(!app.wb.selection_allowed(s));
+                assert!(press(&mut app, row.chord));
+                assert!(app.wb.selection_allowed(s));
+                assert!(!app.wb.can_undo());
+            }
             PanView | StretchView => {
                 assert!(press(&mut app, row.chord));
                 assert!(app.key_view.take().is_some());
@@ -234,10 +364,12 @@ fn the_rows_of_the_edit_menu_are_enabled_as_in_the_reference() {
             .filter(|&action| app.action_enabled(action))
             .collect()
     };
-    assert_eq!(enabled(&app), [Properties, SelectAll]);
+    // `EditMenuD.updateItems` leaves Graphics View to Clipboard enabled
+    assert_eq!(enabled(&app), [CopyView, Properties, SelectAll]);
     select(&mut app, "s");
     let selected = [
         Copy,
+        CopyView,
         Properties,
         SelectAll,
         SelectCurrentLayer,
@@ -251,9 +383,12 @@ fn the_rows_of_the_edit_menu_are_enabled_as_in_the_reference() {
     assert_eq!(enabled(&app), selected);
     app.copy_selection();
     app.delete_selection();
-    assert_eq!(enabled(&app), [Undo, Paste, Properties, SelectAll]);
+    assert_eq!(
+        enabled(&app),
+        [Undo, Paste, CopyView, Properties, SelectAll]
+    );
     let empty = App::new(Workbench::default(), None);
-    assert!(enabled(&empty).is_empty());
+    assert_eq!(enabled(&empty), [CopyView]);
     // Every row's keys are a shortcut of the same action.
     for (action, chord) in EDIT_MENU.iter().flatten() {
         assert_eq!(super::action(*chord, true), Some(*action));
@@ -312,4 +447,44 @@ fn chords_are_written_for_the_platform() {
     assert_eq!(Chord::ctrl('J').shift().text(true), "Cmd+Shift+J");
     assert_eq!(Chord::plain(Key::Delete).text(false), "Del");
     assert_eq!(Chord::plain(F(3)).text(false), "F3");
+}
+
+/// Ctrl+Shift+D (`GlobalKeyDispatcher`): the widgets, the free numbers and
+/// the unfixed points stay selectable; the sliders are fixed meanwhile.
+#[test]
+fn selection_allowed_for_every_object_spares_the_widgets_and_free_points() {
+    let mut app = app();
+    for line in ["a = Slider(0, 5)", "C = (5, 5)", "t = Text(\"x\")"] {
+        app.wb.run_line(line).unwrap();
+    }
+    app.wb
+        .edit_property(&["C".to_owned()], Field::Fixed, "true", None)
+        .unwrap();
+    let depth = app.wb.undo_depth();
+    let allowed = |app: &App, label: &str| {
+        let id = app.wb.construction().id(label).unwrap();
+        app.wb.selection_allowed(id)
+    };
+    let slider_fixed = |app: &App| {
+        let id = app.wb.construction().id("a").unwrap();
+        app.wb.property_value(id, Field::SliderFixed)
+    };
+    assert!(press(&mut app, Chord::ctrl('D').shift()));
+    for (label, stays) in [
+        ("A", true),
+        ("b", true),
+        ("a", true),
+        ("s", false),
+        ("C", false),
+        ("t", false),
+    ] {
+        assert_eq!(allowed(&app, label), stays, "{label}");
+    }
+    assert_eq!(slider_fixed(&app), "true");
+    assert!(press(&mut app, Chord::ctrl('D').shift()));
+    for label in ["s", "C", "t"] {
+        assert!(allowed(&app, label), "{label}");
+    }
+    assert_eq!(slider_fixed(&app), "false");
+    assert_eq!(app.wb.undo_depth(), depth, "no undo point");
 }

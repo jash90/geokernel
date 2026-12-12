@@ -1,0 +1,307 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomparity-congruentconics-001",
+      "group": "geomparity",
+      "script": [
+        "F = (0, 1)",
+        "d = Line((0, -1), (1, -1))",
+        "G = (3, 4)",
+        "h = Line((0, 2), (1, 2))",
+        "p1 = Parabola(F, d)",
+        "p2 = Parabola(G, h)",
+        "b = AreCongruent(p1, p2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "G", "x": 3.0, "y": 5.0 },
+        { "action": "move", "label": "G", "x": 1.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 1.0 },
+          "G": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "p1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, -0.0, -0.0, -2.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "p2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 21.0, -0.0, -3.0, -2.0],
+            "vertex": [3.0, 3.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 1.0 },
+          "G": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "p1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, -0.0, -0.0, -2.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "p2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 30.0, -0.0, -3.0, -3.0],
+            "vertex": [3.0, 3.5],
+            "p": 3.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false }
+        },
+        {
+          "F": { "type": "point", "defined": true, "x": 0.0, "y": 1.0 },
+          "d": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": 1.0 },
+          "G": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "h": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "p1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, 0.0, -0.0, -0.0, -2.0],
+            "vertex": [0.0, -0.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [0.0, 1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "p2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "parabola",
+            "matrix": [1.0, 0.0, -3.0, -0.0, -1.0, 2.0],
+            "vertex": [1.0, 1.0],
+            "p": 2.0,
+            "eigenvectors": [
+              [-0.0, -1.0],
+              [-1.0, 0.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "geomparity-congruentconics-002",
+      "group": "geomparity",
+      "script": [
+        "A = (0, 0)",
+        "B = (4, 0)",
+        "C = (2, 3)",
+        "D = (1, 1)",
+        "E = (5, 1)",
+        "F = (3, 4)",
+        "e1 = Ellipse(A, B, C)",
+        "e2 = Ellipse(D, E, F)",
+        "b = AreCongruent(e1, e2)",
+        "h1 = Hyperbola(A, B, (5, 0))",
+        "h2 = Hyperbola(D, E, (6, 1))",
+        "k = AreCongruent(h1, h2)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "F", "x": 3.0, "y": 5.0 },
+        { "action": "move", "label": "F", "x": 3.0, "y": 4.0 }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "e1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [144.0, 207.99999999999997, -1295.9999999999993, 0.0, -287.99999999999994, -0.0],
+            "midpoint": [1.9999999999999996, 0.0],
+            "half_axes": [3.6055512754639887, 2.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [144.0, 207.99999999999997, -367.99999999999955, 0.0, -431.9999999999999, -207.99999999999997],
+            "midpoint": [2.9999999999999996, 1.0],
+            "half_axes": [3.6055512754639887, 2.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "h1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          },
+          "h2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 64.0, 0.0, -0.0, -64.0],
+            "lines": [
+              [-0.0, 1.0, -1.0],
+              [-0.0, 1.0, -1.0]
+            ]
+          },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 3.0, "y": 5.0 },
+          "e1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [144.0, 207.99999999999997, -1295.9999999999993, 0.0, -287.99999999999994, -0.0],
+            "midpoint": [1.9999999999999996, 0.0],
+            "half_axes": [3.6055512754639887, 2.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [256.00000000000006, 320.00000000000006, -2496.000000000002, 0.0, -768.0000000000002, -320.00000000000006],
+            "midpoint": [3.0000000000000004, 1.0],
+            "half_axes": [4.4721359549995805, 4.000000000000001],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": false },
+          "h1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          },
+          "h2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 64.0, 0.0, -0.0, -64.0],
+            "lines": [
+              [-0.0, 1.0, -1.0],
+              [-0.0, 1.0, -1.0]
+            ]
+          },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 0.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+          "D": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+          "E": { "type": "point", "defined": true, "x": 5.0, "y": 1.0 },
+          "F": { "type": "point", "defined": true, "x": 3.0, "y": 4.0 },
+          "e1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [144.0, 207.99999999999997, -1295.9999999999993, 0.0, -287.99999999999994, -0.0],
+            "midpoint": [1.9999999999999996, 0.0],
+            "half_axes": [3.6055512754639887, 2.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "e2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "ellipse",
+            "matrix": [144.0, 207.99999999999997, -367.99999999999955, 0.0, -431.9999999999999, -207.99999999999997],
+            "midpoint": [2.9999999999999996, 1.0],
+            "half_axes": [3.6055512754639887, 2.9999999999999996],
+            "eigenvectors": [
+              [1.0, 0.0],
+              [-0.0, 1.0]
+            ]
+          },
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "h1": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 0.0, 0.0, -0.0, -0.0],
+            "lines": [
+              [-0.0, 1.0, -0.0],
+              [-0.0, 1.0, -0.0]
+            ]
+          },
+          "h2": {
+            "type": "conic",
+            "defined": true,
+            "conic_type": "double_line",
+            "matrix": [0.0, 64.0, 64.0, 0.0, -0.0, -64.0],
+            "lines": [
+              [-0.0, 1.0, -1.0],
+              [-0.0, 1.0, -1.0]
+            ]
+          },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    }
+  ]
+}

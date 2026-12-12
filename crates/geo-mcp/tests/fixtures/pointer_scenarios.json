@@ -20,7 +20,8 @@
     {"t": 0, "type": "mouse_down", "pos": [2, 0.99]},
     {"t": 60, "type": "mouse_up", "pos": [2, 0.99]},
     {"t": 180, "type": "text", "text": "Placed text"},
-    {"t": 220, "type": "key", "key": "Enter"}
+    {"t": 220, "type": "key", "key": "Enter"},
+    {"t": 260, "type": "button", "button": "dialog_ok"}
    ],
    "expected": {"created_labels": ["text1"], "undo_steps_added": 1}
   },

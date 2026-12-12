@@ -1,0 +1,300 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-filllabel-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "r = FillRow(1, {7, 8})",
+          "observe": [
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "7", "B1": "8" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 7.0 },
+            "B1": { "type": "number", "defined": true, "value": 8.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"r\"))",
+          "observe": [
+            "ok",
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "7", "B1": "8" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 7.0 },
+            "B1": { "type": "number", "defined": true, "value": 8.0 },
+            "ok": { "type": "boolean", "defined": true, "value": false }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filllabel-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "r = 5",
+          "observe": [
+            "r"
+          ],
+          "cells": {},
+          "outputs": {
+            "r": { "type": "number", "defined": true, "value": 5.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "r = FillRow(2, {7, 8})",
+          "observe": [
+            "r"
+          ],
+          "cells": {},
+          "outputs": {
+            "r": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 7.0 },
+                { "type": "number", "defined": true, "value": 8.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"A2\"))",
+          "observe": [
+            "r",
+            "ok"
+          ],
+          "cells": {},
+          "outputs": {
+            "ok": { "type": "boolean", "defined": true, "value": false },
+            "r": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": true, "value": 7.0 },
+                { "type": "number", "defined": true, "value": 8.0 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filllabel-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "s = FillColumn(1, {7, 8})",
+          "observe": [
+            "A1",
+            "A2"
+          ],
+          "cells": { "A1": "7", "A2": "8" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 7.0 },
+            "A2": { "type": "number", "defined": true, "value": 8.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"s\"))",
+          "observe": [
+            "ok",
+            "A1",
+            "A2"
+          ],
+          "cells": { "A1": "7", "A2": "8" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 7.0 },
+            "A2": { "type": "number", "defined": true, "value": 8.0 },
+            "ok": { "type": "boolean", "defined": true, "value": false }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filllabel-004",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "s = FillCells(A1:B1, 3)",
+          "observe": [
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "3", "B1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"s\"))",
+          "observe": [
+            "ok",
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "3", "B1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 3.0 },
+            "ok": { "type": "boolean", "defined": true, "value": false }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filllabel-005",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "s = 5",
+          "observe": [
+            "s"
+          ],
+          "cells": {},
+          "outputs": {
+            "s": { "type": "number", "defined": true, "value": 5.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "s = FillCells(A1:B1, 3)",
+          "observe": [
+            "s"
+          ],
+          "cells": {},
+          "outputs": {
+            "s": { "type": "number", "defined": true, "value": 5.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"A1\"))",
+          "observe": [
+            "ok"
+          ],
+          "cells": {},
+          "outputs": {
+            "ok": { "type": "boolean", "defined": true, "value": false },
+            "s": { "type": "number", "defined": true, "value": 5.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-filllabel-006",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "s = 5",
+          "observe": [
+            "s"
+          ],
+          "cells": {},
+          "outputs": {
+            "s": { "type": "number", "defined": true, "value": 5.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "s = FillColumn(1, {A3, 8})",
+          "observe": [
+            "s"
+          ],
+          "cells": {},
+          "outputs": {
+            "s": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": false },
+                { "type": "number", "defined": true, "value": 8.0 }
+              ]
+            }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"A1\"))",
+          "observe": [
+            "ok"
+          ],
+          "cells": {},
+          "outputs": {
+            "ok": { "type": "boolean", "defined": true, "value": false },
+            "s": {
+              "type": "list",
+              "defined": true,
+              "elements": [
+                { "type": "number", "defined": false },
+                { "type": "number", "defined": true, "value": 8.0 }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

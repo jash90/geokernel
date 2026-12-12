@@ -1,0 +1,176 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-fillkind-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A1 = 3",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "B1 = A1 + 1",
+          "observe": [
+            "B1"
+          ],
+          "cells": { "A1": "3", "B1": "4" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1, {\"x\"})",
+          "observe": [
+            "A1",
+            "B1"
+          ],
+          "cells": { "A1": "x", "B1": "x1" },
+          "outputs": {
+            "A1": { "type": "text", "defined": true, "text": "x" },
+            "B1": { "type": "text", "defined": true, "text": "x1" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-fillkind-002",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A1 = 3",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "B1 = A1 + 1",
+          "observe": [
+            "B1"
+          ],
+          "cells": { "A1": "3", "B1": "4" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 4.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "C1 = 2 B1",
+          "observe": [
+            "C1"
+          ],
+          "cells": { "A1": "3", "B1": "4", "C1": "8" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 },
+            "B1": { "type": "number", "defined": true, "value": 4.0 },
+            "C1": { "type": "number", "defined": true, "value": 8.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillRow(1, {(1, 2)})",
+          "observe": [
+            "A1",
+            "B1",
+            "C1"
+          ],
+          "cells": { "A1": "(1, 2)", "B1": "(2, 3)", "C1": "(4, 6)" },
+          "outputs": {
+            "A1": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+            "B1": { "type": "point", "defined": true, "x": 2.0, "y": 3.0 },
+            "C1": { "type": "point", "defined": true, "x": 4.0, "y": 6.0 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-fillkind-003",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "command",
+          "input": "A1 = 3",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "3" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "B1 = A1 + 1",
+          "observe": [],
+          "cells": { "A1": "3", "B1": "4" },
+          "outputs": {
+            "A1": { "type": "number", "defined": true, "value": 3.0 }
+          }
+        },
+        {
+          "action": "command",
+          "input": "FillCells(A1:A1, \"x\")",
+          "observe": [
+            "A1"
+          ],
+          "cells": { "A1": "x" },
+          "outputs": {
+            "A1": { "type": "text", "defined": true, "text": "x" }
+          }
+        },
+        {
+          "action": "command",
+          "input": "ok = IsDefined(Object(\"B1\"))",
+          "observe": [
+            "ok"
+          ],
+          "cells": { "A1": "x" },
+          "outputs": {
+            "A1": { "type": "text", "defined": true, "text": "x" },
+            "ok": { "type": "boolean", "defined": true, "value": false }
+          }
+        }
+      ]
+    }
+  ]
+}

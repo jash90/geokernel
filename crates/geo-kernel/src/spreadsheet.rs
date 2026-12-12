@@ -186,15 +186,23 @@ impl Range {
     }
 }
 
+/// The unit used to display angles in the spreadsheet.
+#[derive(Clone, Copy)]
+pub enum AngleUnit {
+    Degrees,
+    Radians,
+    DegreesMinutesSeconds,
+}
+
 impl Construction {
     pub fn spreadsheet_cells(&self) -> impl Iterator<Item = (Address, Id)> + '_ {
         self.spreadsheet_slots()
-            .filter(|&(_, id)| !self.is_blank_cell(id))
+            .filter(|&(_, id)| self.is_shown_cell(id))
     }
 
     pub fn spreadsheet_cell(&self, address: Address) -> Option<Id> {
         self.spreadsheet_slot(address)
-            .filter(|&id| !self.is_blank_cell(id))
+            .filter(|&id| self.is_shown_cell(id))
     }
 
     pub fn spreadsheet_display(&self, address: Address) -> String {
@@ -202,30 +210,37 @@ impl Construction {
     }
 
     pub fn spreadsheet_display_with_angle_unit(&self, address: Address, radians: bool) -> String {
-        self.spreadsheet_cell(address)
-            .map_or_else(String::new, |id| self.spreadsheet_value(id, radians))
+        let unit = if radians {
+            AngleUnit::Radians
+        } else {
+            AngleUnit::Degrees
+        };
+        self.spreadsheet_display_in(address, unit)
     }
 
-    fn spreadsheet_value(&self, id: Id, radians: bool) -> String {
+    pub fn spreadsheet_display_in(&self, address: Address, unit: AngleUnit) -> String {
+        self.spreadsheet_cell(address)
+            .map_or_else(String::new, |id| self.spreadsheet_value(id, unit))
+    }
+
+    fn spreadsheet_value(&self, id: Id, unit: AngleUnit) -> String {
         if let Some(list) = self.elements(id) {
             let mut budget = MAX_SOURCE_BYTES;
-            let format = if radians {
-                Format::Radians
-            } else {
-                Format::Degrees
-            };
-            return list_source(self, list, &mut budget, format).unwrap_or_else(|_| "?".into());
+            return list_source(self, list, &mut budget, Format::Display(unit))
+                .unwrap_or_else(|_| "?".into());
         }
         if let Some(text) = self.text(id) {
             return text.into();
         }
-        match self.value(id) {
+        let value = self.value(id);
+        if matches!(value, Value::Point { .. } | Value::Vector { .. }) {
+            if let Some(text) = self.coordinate_value(id) {
+                return text;
+            }
+        }
+        match value {
             Value::Number(value) if self.kind(id) == Kind::Angle => {
-                if radians {
-                    self.format_display_number(value)
-                } else {
-                    format!("{}°", self.format_display_number(value.to_degrees()))
-                }
+                angle_text(self, value, unit, false)
             }
             Value::Segment { x1, y1, x2, y2 } => {
                 self.format_display_number(crate::algo::measure::segment_length(x1, y1, x2, y2))
@@ -242,41 +257,27 @@ impl Construction {
         }
     }
 
-    /// Apply one grid edit. A leading equals sign introduces a formula.
+    /// Apply one grid edit as the desktop cell editor does
+    /// (`RelativeCopy.prepareAddingValueToTableNoStoringUndoInfo` with
+    /// `equalsRequired` off): the input, without a leading equals sign, is
+    /// evaluated, and becomes a text when it cannot be.
     pub fn edit_spreadsheet_cell(&mut self, address: Address, input: &str) -> Result<(), String> {
         Address::new(address.column, address.row).ok_or("invalid spreadsheet address")?;
         if input.len() > MAX_SOURCE_BYTES {
             return Err(LIMIT.into());
         }
         let label = address.label();
-        if input.is_empty() {
+        let typed = input.trim();
+        if typed.is_empty() {
             return self.clear_spreadsheet_cell(&label);
         }
-        let source = if let Some(formula) = input.strip_prefix('=') {
-            Cow::Borrowed(formula.trim())
-        } else if (!input.contains('E') && expr::plain_number(input.trim()).is_some())
-            || (input.starts_with('"') && input.ends_with('"'))
-        {
-            Cow::Borrowed(input)
-        } else {
-            Cow::Owned(quoted(input))
-        };
-        if script::split_call(&source).is_some_and(|(name, _)| name == "$cell" || is_fill(name)) {
+        let body = typed.strip_prefix('=').unwrap_or(typed).trim();
+        if script::split_call(body).is_some_and(|(name, _)| name == "$cell" || is_fill(name)) {
             return Err("a cell formula must return a value".into());
         }
-        if let Err(error) = script::exec(self, &format!("{label} = {source}")) {
-            if !input.starts_with('=')
-                || !(error.starts_with("unexpected ")
-                    || error.ends_with(": a replacement cannot read itself")
-                    || error.ends_with(": a replacement cannot introduce a dependency cycle")
-                    || matches!(
-                        error.as_str(),
-                        "empty expression" | "expected `)`" | "expected `}`" | "expected `|`"
-                    ))
-            {
-                return Err(error);
-            }
-            script::exec(self, &format!("{label} = ?"))?;
+        match self.id(&label) {
+            None => self.new_cell(&label, body)?,
+            Some(id) => self.retyped_cell(id, &label, body, typed)?,
         }
         let id = self.id(&label).ok_or("the edit did not create a cell")?;
         self.remember_cell_input(id, input);
@@ -284,11 +285,85 @@ impl Construction {
         Ok(())
     }
 
+    /// `RelativeCopy.prepareNewValue`.
+    fn new_cell(&mut self, label: &str, body: &str) -> Result<(), String> {
+        if body == label || reads_name(body, label) {
+            return Err(CIRCULAR.into());
+        }
+        match script::exec(self, &format!("{label} = {body}")) {
+            Ok(_) => Ok(()),
+            Err(error) if is_refusal(&error) => Err(error),
+            Err(_) => {
+                let text = failed_text(body);
+                script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| ())
+            }
+        }
+    }
+
+    /// `RelativeCopy.updateOldValue`: the cell is defined again; an input
+    /// that cannot be read keeps the cell, or makes it a text.
+    fn retyped_cell(&mut self, id: Id, label: &str, body: &str, typed: &str) -> Result<(), String> {
+        let hidden =
+            self.is_hidden_cell(id) || (self.is_named_blank_cell(id) && !self.is_shown_cell(id));
+        let kind = self.kind(id);
+        let free = self.def(id).is_free();
+        // `AlgebraProcessor.updateTypePreservingFlags`: a point stays a point.
+        let number = (free && kind == Kind::Point)
+            .then(|| self.numeric_value(body))
+            .flatten();
+        let result = if let Some(x) = number {
+            script::exec(self, &format!("{label} = ({}, 0)", literal(x)))
+        } else {
+            script::exec(self, &format!("{label} = {body}"))
+        };
+        let error = match result {
+            Ok(_) => {
+                // A value set in place keeps the empty-cell flag
+                // (`GeoElement.isEmptySpreadsheetCell`).
+                let kept = hidden && self.kind(id) == kind && !reads_objects(self, body);
+                self.set_hidden_cell(id, kept);
+                return Ok(());
+            }
+            Err(error) => error,
+        };
+        if is_refusal(&error) {
+            return Err(error);
+        }
+        let circular = reads_name(body, label);
+        if circular || is_cycle(&error) {
+            // `a = a + 1`, or `A1 = B1` with `B1 = A1 + 1`: a free number
+            // takes the new value (recorded in `spreadsheet-pastekind`).
+            if free && kind == Kind::Number && (circular || !self.is_blank_cell(id)) {
+                if let Some(value) = self.numeric_value(body) {
+                    return script::exec(self, &format!("{label} = {}", literal(value)))
+                        .map(|_| ());
+                }
+            }
+            return Err(if circular { CIRCULAR.into() } else { error });
+        }
+        if kind == Kind::Text {
+            return script::exec(self, &format!("{label} = {}", quoted(typed))).map(|_| ());
+        }
+        // A `Cell` lookup reads the cell by its address only.
+        if self
+            .children(id)
+            .any(|child| !self.is_flexible_cell_dependency(child, id))
+        {
+            return Err(error);
+        }
+        let text = if typed.contains('"') {
+            failed_text(&format!("\"{typed}\""))
+        } else {
+            typed.to_owned()
+        };
+        script::exec(self, &format!("{label} = {}", quoted(&text))).map(|_| ())
+    }
+
     /// Input shown when the user selects a cell to edit.
     pub fn spreadsheet_input(&self, address: Address) -> Option<Cow<'_, str>> {
         let id = self.spreadsheet_cell(address)?;
         if let Some(input) = self.spreadsheet_editor_input(id) {
-            return Some(Cow::Borrowed(input));
+            return Some(self.with_function_operands(input));
         }
         if self.is_independent_text(id) {
             return self.text(id).map(Cow::Borrowed);
@@ -300,12 +375,50 @@ impl Construction {
         Some(
             source
                 .map(Cow::Borrowed)
-                .unwrap_or_else(|| Cow::Owned(self.spreadsheet_value(id, false))),
+                .unwrap_or_else(|| Cow::Owned(self.spreadsheet_value(id, AngleUnit::Degrees))),
         )
     }
 }
 
 impl Construction {
+    /// A formula in which an operand that names a function shows its
+    /// variables, as the definition of the reference prints it once the
+    /// cell it reads became a function (`A1(t) + 1`).
+    fn with_function_operands<'a>(&self, input: &'a str) -> Cow<'a, str> {
+        if !input.starts_with('=') {
+            return Cow::Borrowed(input);
+        }
+        let Ok(tokens) = expr::lex::tokens(input) else {
+            return Cow::Borrowed(input);
+        };
+        let mut out = String::new();
+        let mut end = 0;
+        for token in &tokens {
+            let expr::lex::Tok::Name { text, call: false } = &token.tok else {
+                continue;
+            };
+            let Some(id) = self
+                .id(text)
+                .filter(|&id| matches!(self.kind(id), Kind::Function | Kind::FunctionNVar))
+            else {
+                continue;
+            };
+            let Some(variables) = expr::function_object_entry(self, id).map(|e| e.variable(self))
+            else {
+                continue;
+            };
+            let at = token.end;
+            out.push_str(&input[end..at]);
+            out.push_str(&format!("({variables})"));
+            end = at;
+        }
+        if end == 0 {
+            return Cow::Borrowed(input);
+        }
+        out.push_str(&input[end..]);
+        Cow::Owned(out)
+    }
+
     /// A literal that has the present value of a cell, exactly, or with the
     /// digits the sheet shows. `None` for kinds that have no literal.
     pub fn spreadsheet_literal(&self, address: Address, rounded: bool) -> Option<String> {
@@ -317,7 +430,7 @@ impl Construction {
         let mut budget = MAX_SOURCE_BYTES;
         if let Some(list) = self.elements(id) {
             let format = if rounded {
-                Format::Degrees
+                Format::Display(AngleUnit::Degrees)
             } else {
                 Format::Source
             };
@@ -514,6 +627,11 @@ pub fn edit_line(address: Address, input: &str) -> String {
     format!("{} = $cell({})", address.label(), quoted(input))
 }
 
+/// A cell input that gives the cell `text` as a text, whatever it says.
+pub fn text_input(text: &str) -> String {
+    quoted(text)
+}
+
 pub(crate) fn stored_edit(
     c: &mut Construction,
     name: &str,
@@ -567,6 +685,88 @@ enum Write {
     Definition,
 }
 
+/// One destination of a fill, as a line of its own: the definition of the
+/// cell, or the value given to a slider (`GeoElementSpreadsheet
+/// .setSpreadsheetCell`, which the saved file keeps cell by cell).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FillWrite {
+    pub label: String,
+    pub line: String,
+    /// Labels created by this command, in output order.
+    pub outputs: Vec<String>,
+    /// The line sets the value of a slider and defines nothing.
+    pub slider: bool,
+}
+
+/// Existing labels removed by a fill, followed by its planned writes.
+pub type FillPreview = (Vec<String>, Vec<FillWrite>);
+
+thread_local! {
+    static FILL_WRITES: std::cell::RefCell<Vec<FillWrite>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The destinations the fills since the last call wrote, in the order of
+/// writing.
+pub fn take_fill_writes() -> Vec<FillWrite> {
+    FILL_WRITES.with(|w| std::mem::take(&mut *w.borrow_mut()))
+}
+
+/// The cells of `line`, a fill command, that `FillCells` removes with
+/// their dependents before it writes (`CmdFillCells.removePossibleGeo` for
+/// a range, `arg[0].remove()` for the first cell of a list), and the
+/// destinations of the fill as lines in plan order. `None` for other lines.
+pub fn fill_preview(c: &mut Construction, line: &str) -> Option<Result<FillPreview, String>> {
+    let (command, args) = script::split_call(line.trim())?;
+    if !is_fill(command) {
+        return None;
+    }
+    let [target, source] = args[..] else {
+        return Some(Err(format!("{command} takes two arguments")));
+    };
+    let mut visited = BTreeSet::new();
+    let checkpoint = c.checkpoint();
+    let plan = plan_fill(c, command, target, source, &mut visited);
+    c.discard_since(checkpoint);
+    Some(plan.map(|plan| {
+        let removed = if command != "FillCells" {
+            Vec::new()
+        } else if let Some(first) = Address::parse(target.trim()) {
+            vec![first.label()]
+        } else {
+            plan.iter().map(|(address, _)| address.label()).collect()
+        };
+        let removed = removed
+            .into_iter()
+            .filter(|label| c.id(label).is_some())
+            .collect();
+        let writes = plan
+            .iter()
+            .map(|(address, formula)| {
+                let label = address.label();
+                let slider = matches!(command, "FillRow" | "FillColumn" | "$spreadsheetDrag")
+                    .then(|| script::slider_assignment_value(c, &label, formula))
+                    .flatten()
+                    .filter(|&(id, _)| matches!(c.def(id), Def::Number(_)));
+                match slider {
+                    Some((_, value)) => FillWrite {
+                        line: format!("{label} = {}", literal(value)),
+                        outputs: Vec::new(),
+                        label,
+                        slider: true,
+                    },
+                    None => FillWrite {
+                        line: format!("{label} = {formula}"),
+                        outputs: vec![label.clone()],
+                        label,
+                        slider: false,
+                    },
+                }
+            })
+            .collect();
+        (removed, writes)
+    }))
+}
+
 pub(crate) fn fill(
     c: &mut Construction,
     command: &str,
@@ -585,6 +785,13 @@ pub(crate) fn fill(
     c.discard_since(checkpoint);
     let plan = plan?;
     visit_cells(&mut visited, plan.iter().map(|&(address, _)| address))?;
+    if c.tool_depth() > 0
+        && plan
+            .iter()
+            .any(|(address, _)| c.id(&address.label()).is_some_and(|id| c.outside_tool(id)))
+    {
+        return Err("a fill cannot change a custom tool input".into());
+    }
     if let Some(label) = output {
         if c.id(label).is_some() || Address::parse(label).is_some() {
             return Err("a fill result needs a fresh non-cell label".into());
@@ -655,6 +862,12 @@ pub(crate) fn fill(
     for index in order {
         let (address, formula) = &plan[index];
         let label = address.label();
+        let line = match writes[index] {
+            Write::SliderValue(value) => format!("{label} = {}", literal(value)),
+            Write::Definition => format!("{label} = {formula}"),
+        };
+        let slider = matches!(writes[index], Write::SliderValue(_));
+        let before = c.len();
         reserved -= formula.len();
         c.release_definition_sources(formula.len());
         let written = match writes[index] {
@@ -669,9 +882,28 @@ pub(crate) fn fill(
         if written.is_err() {
             c.release_definition_sources(reserved);
         }
+        let mut outputs = Vec::new();
         if let Some(id) = written? {
             c.request_hidden(id);
+            if id.index() < before {
+                outputs.push(c.label(id).to_owned());
+            }
+            outputs.extend(
+                c.ids_from(before)
+                    .filter(|&output| {
+                        !c.label(output).starts_with('\0') && !c.is_blank_cell(output)
+                    })
+                    .map(|output| c.label(output).to_owned()),
+            );
         }
+        FILL_WRITES.with(|w| {
+            w.borrow_mut().push(FillWrite {
+                label,
+                line,
+                outputs,
+                slider,
+            });
+        });
     }
     match result {
         Some((label, list)) => define_fill_result(c, label, &list).map(Some),
@@ -962,6 +1194,12 @@ fn plan_fill(
                 };
                 plan.push((address, formula));
             }
+        } else if let (Kind::Polygon, Value::Polygon { area }) = (c.kind(value), c.value(value)) {
+            // A copy of a polygon is the number of its area
+            // (`spreadsheet-inputfillpolygon`).
+            for address in range.row_major() {
+                plan.push((address, literal_number(area)));
+            }
         } else {
             let formula = if c.id(source).is_some() {
                 // A named input is copied from its definition. An unlabelled
@@ -1051,8 +1289,20 @@ fn shifted_fill(range: Range, formula: &str) -> Result<Vec<(Address, String)>, S
 #[derive(Clone, Copy)]
 enum Format {
     Source,
-    Degrees,
-    Radians,
+    Display(AngleUnit),
+}
+
+fn angle_text(c: &Construction, value: f64, unit: AngleUnit, in_list: bool) -> String {
+    let number = |n| c.format_display_number(n);
+    match unit {
+        AngleUnit::Degrees => format!("{}°", number(value.to_degrees())),
+        AngleUnit::Radians if in_list => format!("{} rad", number(value)),
+        AngleUnit::Radians => number(value),
+        AngleUnit::DegreesMinutesSeconds if value.is_finite() => {
+            crate::kernel::angle::degrees_minutes_seconds(value, number)
+        }
+        AngleUnit::DegreesMinutesSeconds => number(value),
+    }
 }
 
 fn list_source(
@@ -1088,8 +1338,7 @@ fn element_source(
         expr::Element::Value(kind, value) => {
             let source = match value {
                 Value::Number(n) if kind == Kind::Angle && n.is_finite() => match format {
-                    Format::Radians => format!("{} rad", c.format_display_number(n)),
-                    Format::Degrees => format!("{}°", c.format_display_number(n.to_degrees())),
+                    Format::Display(unit) => angle_text(c, n, unit, true),
                     Format::Source => format!("{}°", literal_number(n.to_degrees())),
                 },
                 _ => scalar_source(c, value, !matches!(format, Format::Source))?,
@@ -1137,6 +1386,89 @@ fn scalar_source(c: &Construction, value: Value, display: bool) -> Result<String
     })
 }
 
+const CIRCULAR: &str = "circular definition";
+
+/// Whether a cell input names `label` (also as `$A$1`).
+fn reads_name(body: &str, label: &str) -> bool {
+    expr::lex::tokens(body).is_ok_and(|tokens| {
+        tokens.iter().any(|token| {
+            matches!(&token.tok, expr::lex::Tok::Name { text, call: false }
+                if text.replace('$', "") == label)
+        })
+    })
+}
+
+/// Whether a definition names a cell outside a range (`A1:B2` does not
+/// make the cells of the range).
+pub(crate) fn names_cell(source: &str, label: &str) -> bool {
+    use expr::lex::Tok;
+    let Ok(tokens) = expr::lex::tokens(source) else {
+        return false;
+    };
+    let ranged = |at: Option<&expr::lex::Token>| {
+        at.is_some_and(|token| matches!(token.tok, Tok::Colon | Tok::Range))
+    };
+    // The calls the tokens are in; `CellRange` reads its cells by name.
+    let mut calls: Vec<bool> = Vec::new();
+    let mut call = false;
+    for (at, token) in tokens.iter().enumerate() {
+        match &token.tok {
+            Tok::Name { text, call: true } => call = text == "CellRange",
+            Tok::LParen => calls.push(std::mem::take(&mut call)),
+            Tok::RParen => {
+                calls.pop();
+            }
+            Tok::Name { text, call: false }
+                if text.replace('$', "") == label
+                    && !calls.last().copied().unwrap_or(false)
+                    && !ranged(at.checked_sub(1).and_then(|before| tokens.get(before)))
+                    && !ranged(tokens.get(at + 1)) =>
+            {
+                return true;
+            }
+            _ => call = false,
+        }
+    }
+    false
+}
+
+/// Whether a cell input names an object, so that its value depends on it.
+fn reads_objects(c: &Construction, body: &str) -> bool {
+    expr::lex::tokens(body).map_or(true, |tokens| {
+        tokens.iter().any(|token| {
+            matches!(&token.tok, expr::lex::Tok::Name { text, call: false }
+                if c.id(&text.replace('$', "")).is_some())
+        })
+    })
+}
+
+/// A refusal the edit must not turn into a text: a bound, or a definition
+/// the kernel cannot install in the place of the cell.
+fn is_refusal(error: &str) -> bool {
+    error == LIMIT
+        || error.contains("cannot be replaced in place")
+        || error.contains("requires the original")
+        || error.contains("a tool made other objects with it")
+        || error.contains("a replacement must have one visible output")
+}
+
+fn is_cycle(error: &str) -> bool {
+    error.ends_with("cannot read itself") || error.ends_with("dependency cycle")
+}
+
+/// The text a cell keeps of an input that cannot be evaluated
+/// (`prepareNewValue`): a leading quote goes with the last two characters.
+fn failed_text(body: &str) -> String {
+    if body.starts_with('"') {
+        let chars: Vec<char> = body.chars().collect();
+        if chars.len() < 3 {
+            return String::new();
+        }
+        return chars[1..chars.len() - 2].iter().collect();
+    }
+    body.to_owned()
+}
+
 fn quoted(text: &str) -> String {
     format!(
         "\"{}\"",
@@ -1176,7 +1508,6 @@ fn prepare_cells(
     inputs: &mut BTreeSet<Address>,
 ) -> Result<(), String> {
     use expr::lex::{tokens, Tok, Token};
-    let grid_edit = target.and_then(Address::parse).is_some();
     if !needs_preparation(target.unwrap_or_default(), source) {
         return Ok(());
     }
@@ -1186,8 +1517,15 @@ fn prepare_cells(
     let Ok(tokens) = tokens(source) else {
         return Ok(());
     };
+    let parameters: BTreeSet<_> = target
+        .and_then(script::split_call)
+        .map(|(_, parameters)| parameters.into_iter().collect())
+        .unwrap_or_default();
     let name = |token: &Token| match &token.tok {
-        Tok::Name { text, call: false } => Address::parse(text),
+        // A function parameter can have the spelling of a cell (`f(A1)`).
+        Tok::Name { text, call: false } if !parameters.contains(text.as_str()) => {
+            Address::parse(text)
+        }
         _ => None,
     };
     let mut addresses = BTreeSet::new();
@@ -1202,9 +1540,7 @@ fn prepare_cells(
         };
     for (i, token) in tokens.iter().enumerate() {
         if let Tok::Name { text, call: false } = &token.tok {
-            if grid_edit || text.contains('$') {
-                addresses.extend(name(token));
-            }
+            addresses.extend(name(token));
             if let Some(
                 [Token {
                     tok: Tok::Colon, ..
@@ -1345,6 +1681,21 @@ pub(crate) fn needs_preparation(target: &str, source: &str) -> bool {
     use expr::lex::{tokens, Tok, Token};
 
     if Address::parse(target).is_some() {
+        return true;
+    }
+    // `Construction.lookupLabel` with `autoCreate`: a cell that an
+    // expression reads becomes an empty cell when it does not exist.
+    let reads_address = || {
+        tokens(source).is_ok_and(|tokens| {
+            tokens.iter().any(|token| {
+                matches!(&token.tok, Tok::Name { text, call: false } if Address::parse(text).is_some())
+            })
+        })
+    };
+    if !source.contains([':', '$']) && !source.contains(|ch: char| ch.is_ascii_uppercase()) {
+        return false;
+    }
+    if reads_address() {
         return true;
     }
     if !source.contains([':', '$'])

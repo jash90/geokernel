@@ -88,23 +88,41 @@ pub(crate) fn keys_taken(app: &App, ctx: &egui::Context) -> bool {
 /// takes text has the focus.
 pub fn run(app: &mut App, ctx: &egui::Context) {
     let taken = keys_taken(app, ctx);
+    let table = !egui::Popup::is_any_open(ctx)
+        && (in_spreadsheet(app)
+            || ctx.memory(|memory| memory.has_focus(crate::protocol::table_id())));
     let mut chords = Vec::new();
     let mut clipboard = Vec::new();
-    let mut image = None;
     let selected = app.has_selection();
     let spreadsheet = in_spreadsheet(app);
+    let seen_id = egui::Id::unique("paste_event_seen");
+    let mut paste_seen = ctx.data(|d| d.get_temp::<bool>(seen_id).unwrap_or(false));
     ctx.input_mut(|input| {
         let shift = input.modifiers.shift;
         input.events.retain(|event| {
             // The platform reports the clipboard keys as events of their own.
+            // Ctrl+V pastes the copied objects whatever the system clipboard
+            // holds (`pasteFromXML`); with nothing there the platform sends
+            // no paste, only the release of the key.
             let action = match event {
                 Event::Copy if !shift => Some(Action::Copy),
                 Event::Cut => Some(Action::Cut),
-                Event::Paste(_) => Some(Action::Paste),
-                // A copy of objects leaves a text: the image is newer.
-                Event::PasteImage(pasted) if !spreadsheet => {
-                    image = Some(pasted.clone());
-                    return false;
+                Event::Paste(_) => {
+                    paste_seen = true;
+                    Some(Action::Paste)
+                }
+                Event::PasteImage(_) if !spreadsheet => {
+                    paste_seen = true;
+                    Some(Action::Paste)
+                }
+                Event::Key {
+                    key: egui::Key::V,
+                    pressed: false,
+                    modifiers,
+                    ..
+                } if modifiers.command && !modifiers.alt && !shift => {
+                    let missed = !std::mem::replace(&mut paste_seen, false);
+                    (missed && !taken).then_some(Action::Paste)
                 }
                 _ => None,
             };
@@ -129,26 +147,39 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
             // The row that is about to take the focus takes the key with it.
             let entering =
                 action == Action::FocusInput && (app.focus_input || app.focus_point_definition);
-            if clipboard || entering || (bare && taken) {
+            // In a table the function keys of the objects and of the
+            // construction stay general (`handleSelectedGeosKeys` runs F3,
+            // F4 and F5 before it leaves the keys to a `JTable`;
+            // `handleGeneralKeys` runs F9 and Shift+F10).
+            let general = table
+                && matches!(
+                    action,
+                    Action::InputDefinition
+                        | Action::InputValue
+                        | Action::InputLabel
+                        | Action::Recompute
+                        | Action::OpenContextMenu
+                );
+            if clipboard || entering || (bare && taken && !general) {
                 return true;
             }
             chords.push((chord, action));
             false
         });
     });
-    if let Some(image) = image {
-        crate::files::paste_image(app, &image);
-    }
+    ctx.data_mut(|d| d.insert_temp(seen_id, paste_seen));
     for action in clipboard {
         run_action(app, ctx, action);
     }
     for (chord, action) in chords {
-        let done = match action {
-            Action::Save => run_action(app, ctx, action),
+        match action {
+            Action::Save | Action::CopyBase64 => run_action(app, ctx, action),
             _ => app.press_shortcut(chord),
         };
-        // Past the last object Tab goes on to the buttons of the window.
-        if done && chord.key == Key::Tab {
+        // The views take Tab whether an object follows or not
+        // (`handleTabDesktop` consumes it): past the last object nothing is
+        // selected and the next Tab starts again.
+        if chord.key == Key::Tab {
             ctx.memory_mut(|memory| memory.move_focus(egui::FocusDirection::None));
         }
     }
@@ -160,12 +191,18 @@ fn run_action(app: &mut App, ctx: &egui::Context, action: Action) -> bool {
         crate::files::save(app);
         return true;
     }
+    if action == Action::CopyBase64 {
+        // `getGgbApi().getBase64()`: the .ggb file the window would save
+        let Ok(bytes) = crate::app::file_bytes(app) else {
+            return false;
+        };
+        ctx.copy_text(geo_kernel::base64::encode(&bytes));
+        return true;
+    }
     let done = app.run_action(action);
-    if done && matches!(action, Action::Copy | Action::Cut | Action::Duplicate) {
-        // The platform reports a paste only when its clipboard has a text.
-        if let Some(copied) = &app.clipboard {
-            ctx.copy_text(copied.text().to_owned());
-        }
+    #[cfg(windows)]
+    if action == Action::Paste {
+        return crate::office_equations::paste(&mut app.wb) || done;
     }
     done
 }

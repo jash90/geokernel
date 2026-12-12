@@ -1,0 +1,34 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-pen-001",
+      "group": "commandformsclosure",
+      "script": [
+        "s = PenStroke((0, 0), (1, 0))"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "s": {
+            "type": "stroke",
+            "defined": true,
+            "points": [
+              [0.0, 0.0, 1],
+              [1.0, 0.0, 0],
+              [
+                null,
+                null,
+                0
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

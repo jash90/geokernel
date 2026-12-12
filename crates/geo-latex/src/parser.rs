@@ -4,6 +4,7 @@ use std::collections::HashMap;
 mod colors;
 mod commands;
 mod environments;
+pub(crate) mod macros;
 mod symbols;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -26,6 +27,51 @@ pub(crate) enum Variant {
     Bold,
     Mono,
     SmallCaps,
+    Alphabet(Alphabet),
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Alphabet {
+    DoubleStruck,
+    Fraktur,
+    Script,
+}
+
+impl Alphabet {
+    pub(crate) fn glyph(self, ch: char) -> char {
+        let n = u32::from(ch);
+        let ordinal = |base: char| n - u32::from(base);
+        let code = match (self, ch) {
+            (Self::DoubleStruck, 'C') => 0x2102,
+            (Self::DoubleStruck, 'H') => 0x210d,
+            (Self::DoubleStruck, 'N') => 0x2115,
+            (Self::DoubleStruck, 'P') => 0x2119,
+            (Self::DoubleStruck, 'Q') => 0x211a,
+            (Self::DoubleStruck, 'R') => 0x211d,
+            (Self::DoubleStruck, 'Z') => 0x2124,
+            (Self::DoubleStruck, 'A'..='Z') => 0x1d538 + ordinal('A'),
+            (Self::Fraktur, 'C') => 0x212d,
+            (Self::Fraktur, 'H') => 0x210c,
+            (Self::Fraktur, 'I') => 0x2111,
+            (Self::Fraktur, 'R') => 0x211c,
+            (Self::Fraktur, 'Z') => 0x2128,
+            (Self::Fraktur, 'A'..='Z') => 0x1d504 + ordinal('A'),
+            (Self::Fraktur, 'a'..='z') => 0x1d51e + ordinal('a'),
+            (Self::Script, 'B') => 0x212c,
+            (Self::Script, 'E') => 0x2130,
+            (Self::Script, 'F') => 0x2131,
+            (Self::Script, 'H') => 0x210b,
+            (Self::Script, 'I') => 0x2110,
+            (Self::Script, 'L') => 0x2112,
+            (Self::Script, 'M') => 0x2133,
+            (Self::Script, 'R') => 0x211b,
+            (Self::Script, 'A'..='Z') => 0x1d49c + ordinal('A'),
+            _ => return ch,
+        };
+        char::from_u32(code)
+            .filter(|&mapped| crate::font::has_symbol(mapped))
+            .unwrap_or(ch)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -71,6 +117,8 @@ pub(crate) struct Grid<'a> {
     pub horizontal: Vec<usize>,
     pub gaps: Vec<Length>,
     pub aligned: bool,
+    pub multline: bool,
+    pub compact: bool,
     pub text: bool,
 }
 

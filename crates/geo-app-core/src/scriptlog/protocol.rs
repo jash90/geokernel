@@ -17,8 +17,6 @@ pub(crate) struct Protocol {
     /// The labels that open the elements, in protocol order; `None` while a
     /// replay of the journal makes the elements in their order.
     order: Option<Arc<[Box<str>]>>,
-    /// How many `SetConstructionStep` lines the journal holds.
-    pub step_lines: u32,
 }
 
 impl Protocol {
@@ -73,11 +71,7 @@ impl Protocol {
             .order
             .as_ref()
             .map(|order| order.iter().map(|label| Box::from(name(label))).collect());
-        Self {
-            breakpoints,
-            order,
-            step_lines: self.step_lines,
-        }
+        Self { breakpoints, order }
     }
 
     pub fn write(&self, out: &mut String) {

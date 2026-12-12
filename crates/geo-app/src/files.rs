@@ -2,15 +2,13 @@
 //! writing the files (`geo_app_core::files` decides what happens).
 
 use crate::app::App;
+use crate::chooser::{choose, Chooser, Chosen};
 use eframe::egui;
 use geo_app_core::files::{Answer, Next, Opening, Request, Saving};
 use geo_app_core::shortcuts::{Action, Chord, Key};
 use geo_app_core::text::{self, Label};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-
-/// How many frames the answer of the clipboard may take.
-const CLIPBOARD_FRAMES: u8 = 3;
 
 /// A bigger text is no list of paths.
 const MAX_PATHS_CHARS: usize = 64 * 1024;
@@ -76,50 +74,53 @@ pub fn menu(app: &mut App, ui: &mut egui::Ui) {
 
 /// The rows "Insert Image from" of the Edit menu.
 pub fn image_rows(app: &mut App, ui: &mut egui::Ui) {
-    ui.menu_button("Wstaw Obrazek z", |ui| {
+    // `EditMenuD.menuSelected`: the clipboard row is enabled while the
+    // system clipboard holds an image, checked when the submenu opens.
+    let checked = egui::Id::unique("clipboard_image_checked");
+    let open = ui.menu_button("Wstaw Obrazek z", |ui| {
         if ui.button(text::label(Label::File)).clicked() {
             app.files.image_path = Some(String::new());
             ui.close();
         }
-        if ui.button("Schowek").clicked() {
-            app.files.clipboard_image = Some(CLIPBOARD_FRAMES);
-            ui.ctx()
-                .send_viewport_cmd(egui::ViewportCommand::RequestPaste);
-            ui.ctx().request_repaint();
+        let has_image = ui
+            .data_mut(|d| *d.get_temp_mut_or_insert_with(checked, || clipboard_image().is_some()));
+        if ui
+            .add_enabled(has_image, egui::Button::new("Schowek"))
+            .clicked()
+        {
+            match clipboard_image() {
+                Some(image) => paste_image(app, &image),
+                None => app.load_error = Some("W schowku nie ma obrazu.".into()),
+            }
             ui.close();
         }
     });
+    if open.inner.is_none() {
+        ui.data_mut(|d| d.remove::<bool>(checked));
+    }
 }
 
-/// The system clipboard answers a request with an event of a next frame.
-fn take_clipboard_image(app: &mut App, ctx: &egui::Context) {
-    let Some(frames) = app.files.clipboard_image else {
-        return;
-    };
-    let mut answer = None;
-    ctx.input_mut(|input| {
-        input.events.retain(|event| match event {
-            egui::Event::PasteImage(image) => {
-                answer = Some(Some(image.clone()));
-                false
-            }
-            egui::Event::Paste(_) => {
-                answer.get_or_insert(None);
-                false
-            }
-            _ => true,
-        });
-    });
-    match answer {
-        Some(Some(image)) => paste_image(app, &image),
-        None if frames > 0 => {
-            app.files.clipboard_image = Some(frames - 1);
-            ctx.request_repaint();
-            return;
-        }
-        Some(None) | None => app.load_error = Some("W schowku nie ma obrazu.".into()),
+/// The image on the system clipboard, also when a text comes with it
+/// (`GuiManagerD.getImageFromTransferable`).
+fn clipboard_image() -> Option<egui::ColorImage> {
+    #[cfg(test)]
+    return test_clipboard::image();
+    #[cfg(all(
+        not(test),
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
+    ))]
+    {
+        let image = arboard::Clipboard::new().ok()?.get_image().ok()?;
+        Some(egui::ColorImage::from_rgba_unmultiplied(
+            [image.width, image.height],
+            &image.bytes,
+        ))
     }
-    app.files.clipboard_image = None;
+    #[cfg(all(
+        not(test),
+        not(any(target_os = "linux", target_os = "macos", target_os = "windows"))
+    ))]
+    None
 }
 
 /// Places an image of the system clipboard.
@@ -192,7 +193,6 @@ pub fn take_dropped(app: &mut App, ctx: &egui::Context) {
 
 /// Does what no question holds back any more.
 pub fn run(app: &mut App, ctx: &egui::Context) {
-    take_clipboard_image(app, ctx);
     if !app.files.images.is_empty() && app.view_borders().is_some() {
         let images = std::mem::take(&mut app.files.images);
         insert_image_files(app, &images);
@@ -222,7 +222,10 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
 
 /// An empty document in this window (`fileNew`).
 fn new_document(app: &mut App, ctx: &egui::Context) {
-    if let Err(error) = app.wb.load_script("") {
+    if let Some(store) = &app.preferences {
+        app.wb.set_preferences(store.load());
+    }
+    if let Err(error) = app.wb.new_document() {
         app.load_error = Some(error);
         return;
     }
@@ -237,7 +240,9 @@ fn new_document(app: &mut App, ctx: &egui::Context) {
 fn open_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
     for opening in app.openings(files) {
         match opening {
-            Opening::Here(file) | Opening::Into(file) => crate::app::open(app, ctx, &file),
+            Opening::Here(file) | Opening::Into(file) | Opening::Page(file) => {
+                crate::app::open(app, ctx, &file);
+            }
             Opening::Elsewhere(file) => {
                 app.files.requests.push(Request::OpenInNewWindow(file));
             }
@@ -263,12 +268,18 @@ pub fn save_as(app: &mut App, path: PathBuf) {
         app.files.overwrite = Some(path);
         return;
     }
+    save_confirmed(app, path);
+}
+
+/// Saves to a path the system chooser confirmed, which asked before it
+/// chose a file that is there.
+pub fn save_confirmed(app: &mut App, path: PathBuf) {
     let result = crate::app::save_to(app, &path);
     saved(app, &path, result);
 }
 
 fn replace(app: &mut App, path: &Path) {
-    let result = crate::app::file_bytes(app)
+    let result = crate::app::saved_file_bytes(app)
         .and_then(|bytes| replace_file(path, &bytes).map_err(|error| error.to_string()));
     saved(app, path, result);
 }
@@ -320,6 +331,7 @@ pub fn dialogs(app: &mut App, ctx: &egui::Context) {
     overwrite_question(app, ctx);
     open_dialog(app, ctx);
     image_dialog(app, ctx);
+    data_dialog(app, ctx);
     if app.files.due.is_some() {
         ctx.request_repaint();
     }
@@ -358,8 +370,21 @@ fn overwrite_question(app: &mut App, ctx: &egui::Context) {
     let Some(path) = app.files.overwrite.clone() else {
         return;
     };
+    if let Some(replace_file) = confirm_overwrite(ctx, &path, "overwrite-question") {
+        app.files.overwrite = None;
+        if replace_file {
+            replace(app, &path);
+        }
+    }
+}
+
+pub(crate) fn confirm_overwrite(
+    ctx: &egui::Context,
+    path: &Path,
+    modal_id: &'static str,
+) -> Option<bool> {
     let mut answer = None;
-    let modal = egui::Modal::new(egui::Id::unique("overwrite-question")).show(ctx, |ui| {
+    let modal = egui::Modal::new(egui::Id::unique(modal_id)).show(ctx, |ui| {
         ui.heading("Pytanie");
         ui.label("Czy chcesz nadpisać ten plik?");
         let name = path.file_name().unwrap_or(path.as_os_str());
@@ -375,19 +400,23 @@ fn overwrite_question(app: &mut App, ctx: &egui::Context) {
             }
         });
     });
-    match answer {
-        Some(true) => {
-            app.files.overwrite = None;
-            replace(app, &path);
-        }
-        // The Save As dialog is there again.
-        Some(false) => app.files.overwrite = None,
-        None if modal.should_close() => app.files.overwrite = None,
-        None => {}
-    }
+    answer.or_else(|| modal.should_close().then_some(false))
 }
 
 fn open_dialog(app: &mut App, ctx: &egui::Context) {
+    if app.files.open_paths.is_some() {
+        match choose(Chooser::Open(
+            app.files.folder(),
+            app.source_path.as_deref(),
+        )) {
+            Chosen::NotAsked => {}
+            Chosen::Cancelled => app.files.open_paths = None,
+            Chosen::Files(files) => {
+                app.files.open_paths = None;
+                app.files.due = Some(Next::Open(files));
+            }
+        }
+    }
     let Some(paths) = &mut app.files.open_paths else {
         return;
     };
@@ -424,6 +453,16 @@ fn open_dialog(app: &mut App, ctx: &egui::Context) {
 }
 
 fn image_dialog(app: &mut App, ctx: &egui::Context) {
+    if app.files.image_path.is_some() {
+        match choose(Chooser::Image(None)) {
+            Chosen::NotAsked => {}
+            Chosen::Cancelled => app.files.image_path = None,
+            Chosen::Files(files) => {
+                app.files.image_path = None;
+                insert_image_files(app, &files);
+            }
+        }
+    }
     let Some(path) = &mut app.files.image_path else {
         return;
     };
@@ -452,5 +491,70 @@ fn image_dialog(app: &mut App, ctx: &egui::Context) {
         insert_image_files(app, &[file]);
     } else if cancel || modal.should_close() {
         app.files.image_path = None;
+    }
+}
+
+/// The dialog that asks for a table of the spreadsheet (`getDataFile`,
+/// `SpreadsheetContextMenuD.cmdImportDataFile`).
+fn data_dialog(app: &mut App, ctx: &egui::Context) {
+    if app.files.data_path.is_some() {
+        match choose(Chooser::Data(app.files.folder())) {
+            Chosen::NotAsked => {}
+            Chosen::Cancelled => app.files.data_path = None,
+            Chosen::Files(files) => {
+                app.files.data_path = None;
+                if let Some(file) = files.first() {
+                    app.import_spreadsheet_file(file);
+                }
+            }
+        }
+    }
+    let Some(path) = &mut app.files.data_path else {
+        return;
+    };
+    let modal = egui::Modal::new(egui::Id::unique("import-data")).show(ctx, |ui| {
+        ui.heading("Importuj plik danych");
+        let caption = ui.label("Ścieżka do pliku TXT, CSV lub DAT");
+        let field = ui
+            .add(egui::TextEdit::singleline(path).desired_width(320.0))
+            .labelled_by(caption.id);
+        let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if !enter && !ui.memory(|memory| memory.focused().is_some()) {
+            field.request_focus();
+        }
+        ui.horizontal(|ui| {
+            let ready = !path.trim().is_empty();
+            let open = ui.add_enabled(ready, egui::Button::new("Otwórz")).clicked();
+            let cancel = ui.button(text::label(Label::Cancel)).clicked();
+            (ready && (open || enter), cancel)
+        })
+        .inner
+    });
+    let (open, cancel) = modal.inner;
+    if open {
+        let file = PathBuf::from(path.trim());
+        app.files.data_path = None;
+        app.import_spreadsheet_file(&file);
+    } else if cancel || modal.should_close() {
+        app.files.data_path = None;
+    }
+}
+
+/// The system clipboard of the tests.
+#[cfg(test)]
+pub(crate) mod test_clipboard {
+    use eframe::egui::ColorImage;
+    use std::cell::RefCell;
+
+    thread_local! {
+        static IMAGE: RefCell<Option<ColorImage>> = const { RefCell::new(None) };
+    }
+
+    pub(crate) fn set(image: Option<ColorImage>) {
+        IMAGE.with(|i| *i.borrow_mut() = image);
+    }
+
+    pub(super) fn image() -> Option<ColorImage> {
+        IMAGE.with(|i| i.borrow().clone())
     }
 }

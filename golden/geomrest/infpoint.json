@@ -1,0 +1,350 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "geomrest-infpoint-001",
+      "group": "geomrest",
+      "script": [
+        "f(x) = ln(x)",
+        "A = Point(f)",
+        "a = x(A)",
+        "b = y(A)",
+        "d = IsDefined(A)",
+        "p = PathParameter(A)",
+        "e = Distance(A, (1, 1))",
+        "B = A + (1, 1)",
+        "c = y(B)",
+        "t = Text(A)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 2.0, "y": 5.0 },
+        { "action": "move", "label": "A", "x": 0.0, "y": 3.0 },
+        { "action": "move", "label": "A", "x": -1.0, "y": 2.0 },
+        { "action": "move", "label": "A", "x": 3.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.6931471805599453],
+              [1.0, 0.0],
+              [2.0, 0.6931471805599453],
+              [4.0, 1.3862943611198906],
+              [8.0, 2.0794415416798357]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "infinity": -1 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "number", "defined": true, "value": 0.26875 },
+          "e": { "type": "number", "defined": true, "infinity": 1 },
+          "B": { "type": "point", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "t": { "type": "text", "defined": true, "text": "(0, -∞)" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.6931471805599453],
+              [1.0, 0.0],
+              [2.0, 0.6931471805599453],
+              [4.0, 1.3862943611198906],
+              [8.0, 2.0794415416798357]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 2.0, "y": 0.6931471805599453 },
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "b": { "type": "number", "defined": true, "value": 0.6931471805599453 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "number", "defined": true, "value": 0.39375 },
+          "e": { "type": "number", "defined": true, "value": 1.0460203883282155 },
+          "B": { "type": "point", "defined": true, "x": 3.0, "y": 1.6931471805599454 },
+          "c": { "type": "number", "defined": true, "value": 1.6931471805599454 },
+          "t": { "type": "text", "defined": true, "text": "(2, 0.69)" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.6931471805599453],
+              [1.0, 0.0],
+              [2.0, 0.6931471805599453],
+              [4.0, 1.3862943611198906],
+              [8.0, 2.0794415416798357]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "infinity": -1 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "number", "defined": true, "value": 0.26875 },
+          "e": { "type": "number", "defined": true, "infinity": 1 },
+          "B": { "type": "point", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "t": { "type": "text", "defined": true, "text": "(0, -∞)" }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.6931471805599453],
+              [1.0, 0.0],
+              [2.0, 0.6931471805599453],
+              [4.0, 1.3862943611198906],
+              [8.0, 2.0794415416798357]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "p": { "type": "number", "defined": false },
+          "e": { "type": "number", "defined": false },
+          "B": { "type": "point", "defined": false },
+          "c": { "type": "number", "defined": false },
+          "t": { "type": "text", "defined": false }
+        },
+        {
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, null],
+              [-4.0, null],
+              [-2.0, null],
+              [-1.0, null],
+              [-0.5, null],
+              [0.0, { "infinity": -1 }],
+              [0.5, -0.6931471805599453],
+              [1.0, 0.0],
+              [2.0, 0.6931471805599453],
+              [4.0, 1.3862943611198906],
+              [8.0, 2.0794415416798357]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 3.0, "y": 1.0986122886681098 },
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0986122886681098 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "p": { "type": "number", "defined": true, "value": 0.45625 },
+          "e": { "type": "number", "defined": true, "value": 2.002429620105626 },
+          "B": { "type": "point", "defined": true, "x": 4.0, "y": 2.09861228866811 },
+          "c": { "type": "number", "defined": true, "value": 2.09861228866811 },
+          "t": { "type": "text", "defined": true, "text": "(3, 1.1)" }
+        }
+      ]
+    },
+    {
+      "id": "geomrest-infpoint-002",
+      "group": "geomrest",
+      "script": [
+        "g(x) = -1 / x^2",
+        "A = Point(g)",
+        "a = x(A)",
+        "b = y(A)",
+        "d = IsDefined(A)",
+        "M = Midpoint(A, (1, 1))",
+        "m = y(M)",
+        "s = Segment(A, (1, 1))",
+        "l = Line(A, (1, 1))",
+        "k = IsDefined(l)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "A", "x": 1.0, "y": 1.0 },
+        { "action": "move", "label": "A", "x": 0.0, "y": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.015625],
+              [-4.0, -0.0625],
+              [-2.0, -0.25],
+              [-1.0, -1.0],
+              [-0.5, -4.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -4.0],
+              [1.0, -1.0],
+              [2.0, -0.25],
+              [4.0, -0.0625],
+              [8.0, -0.015625]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "infinity": -1 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "M": { "type": "point", "defined": false },
+          "m": { "type": "number", "defined": true, "infinity": -1 },
+          "s": { "type": "segment", "defined": false },
+          "l": {
+            "type": "line",
+            "defined": true,
+            "a": { "infinity": -1 },
+            "b": 1.0,
+            "c": { "infinity": 1 }
+          },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.015625],
+              [-4.0, -0.0625],
+              [-2.0, -0.25],
+              [-1.0, -1.0],
+              [-0.5, -4.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -4.0],
+              [1.0, -1.0],
+              [2.0, -0.25],
+              [4.0, -0.0625],
+              [8.0, -0.015625]
+            ]
+          },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": -1.0 },
+          "a": { "type": "number", "defined": true, "value": 1.0 },
+          "b": { "type": "number", "defined": true, "value": -1.0 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "M": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "m": { "type": "number", "defined": true, "value": 0.0 },
+          "s": { "type": "segment", "defined": true, "x1": 1.0, "y1": -1.0, "x2": 1.0, "y2": 1.0 },
+          "l": { "type": "line", "defined": true, "a": -2.0, "b": 0.0, "c": 2.0 },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, -0.015625],
+              [-4.0, -0.0625],
+              [-2.0, -0.25],
+              [-1.0, -1.0],
+              [-0.5, -4.0],
+              [0.0, { "infinity": -1 }],
+              [0.5, -4.0],
+              [1.0, -1.0],
+              [2.0, -0.25],
+              [4.0, -0.0625],
+              [8.0, -0.015625]
+            ]
+          },
+          "A": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "infinity": -1 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "M": { "type": "point", "defined": false },
+          "m": { "type": "number", "defined": true, "infinity": -1 },
+          "s": { "type": "segment", "defined": false },
+          "l": {
+            "type": "line",
+            "defined": true,
+            "a": { "infinity": -1 },
+            "b": 1.0,
+            "c": { "infinity": 1 }
+          },
+          "k": { "type": "boolean", "defined": true, "value": true }
+        }
+      ]
+    },
+    {
+      "id": "geomrest-infpoint-003",
+      "group": "geomrest",
+      "script": [
+        "u = 0",
+        "A = (u, ln(u))",
+        "B = (1 / u, 2)",
+        "a = y(A)",
+        "b = x(B)",
+        "d = IsDefined(A)",
+        "e = IsDefined(B)",
+        "C = A + B",
+        "c = IsDefined(C)",
+        "t = Text(B)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "u", "value": 1.0 },
+        { "action": "set_number", "label": "u", "value": 0.0 }
+      ],
+      "snapshots": [
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "A": { "type": "point", "defined": false },
+          "B": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "e": { "type": "boolean", "defined": true, "value": false },
+          "C": { "type": "point", "defined": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": false }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "A": { "type": "point", "defined": true, "x": 1.0, "y": 0.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "a": { "type": "number", "defined": true, "value": 0.0 },
+          "b": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "boolean", "defined": true, "value": true },
+          "e": { "type": "boolean", "defined": true, "value": true },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 2.0 },
+          "c": { "type": "boolean", "defined": true, "value": true },
+          "t": { "type": "text", "defined": true, "text": "(1, 2)" }
+        },
+        {
+          "u": { "type": "number", "defined": true, "value": 0.0 },
+          "A": { "type": "point", "defined": false },
+          "B": { "type": "point", "defined": false },
+          "a": { "type": "number", "defined": false },
+          "b": { "type": "number", "defined": false },
+          "d": { "type": "boolean", "defined": true, "value": false },
+          "e": { "type": "boolean", "defined": true, "value": false },
+          "C": { "type": "point", "defined": false },
+          "c": { "type": "boolean", "defined": true, "value": false },
+          "t": { "type": "text", "defined": false }
+        }
+      ]
+    }
+  ]
+}

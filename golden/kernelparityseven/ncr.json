@@ -1,0 +1,79 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityseven-ncr-001",
+      "group": "kernelparityseven",
+      "script": [
+        "a = nCr(200, 100)",
+        "b = nCr(1000, 3)",
+        "c = nPr(300, 150)",
+        "d = nCr(130, 65)",
+        "e = nPr(60, 30)",
+        "n = 140",
+        "f = nCr(n, 70)",
+        "g = nPr(n, 40)",
+        "h = nCr(1030, 500)",
+        "j = nPr(170, 170)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 300.0 },
+        { "action": "set_number", "label": "n", "value": 1029.0 },
+        { "action": "set_number", "label": "n", "value": 2000.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 9.054851465610328E58 },
+          "b": { "type": "number", "defined": true, "value": 1.66167E8 },
+          "c": { "type": "number", "defined": true, "infinity": 1 },
+          "d": { "type": "number", "defined": true, "value": 9.50676258279607E37 },
+          "e": { "type": "number", "defined": true, "value": 3.1370018474571624E49 },
+          "n": { "type": "number", "defined": true, "value": 140.0 },
+          "f": { "type": "number", "defined": true, "value": 9.382096969784004E40 },
+          "g": { "type": "number", "defined": true, "value": 1.4424684866604716E83 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "j": { "type": "number", "defined": true, "value": 7.257415615307999E306 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 9.054851465610328E58 },
+          "b": { "type": "number", "defined": true, "value": 1.66167E8 },
+          "c": { "type": "number", "defined": true, "infinity": 1 },
+          "d": { "type": "number", "defined": true, "value": 9.50676258279607E37 },
+          "e": { "type": "number", "defined": true, "value": 3.1370018474571624E49 },
+          "n": { "type": "number", "defined": true, "value": 300.0 },
+          "f": { "type": "number", "defined": true, "value": 3.2931791463587123E69 },
+          "g": { "type": "number", "defined": true, "value": 7.990649129614621E97 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "j": { "type": "number", "defined": true, "value": 7.257415615307999E306 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 9.054851465610328E58 },
+          "b": { "type": "number", "defined": true, "value": 1.66167E8 },
+          "c": { "type": "number", "defined": true, "infinity": 1 },
+          "d": { "type": "number", "defined": true, "value": 9.50676258279607E37 },
+          "e": { "type": "number", "defined": true, "value": 3.1370018474571624E49 },
+          "n": { "type": "number", "defined": true, "value": 1029.0 },
+          "f": { "type": "number", "defined": true, "value": 5.593110525656368E109 },
+          "g": { "type": "number", "defined": true, "value": 1.4558515188677078E120 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "j": { "type": "number", "defined": true, "value": 7.257415615307999E306 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 9.054851465610328E58 },
+          "b": { "type": "number", "defined": true, "value": 1.66167E8 },
+          "c": { "type": "number", "defined": true, "infinity": 1 },
+          "d": { "type": "number", "defined": true, "value": 9.50676258279607E37 },
+          "e": { "type": "number", "defined": true, "value": 3.1370018474571624E49 },
+          "n": { "type": "number", "defined": true, "value": 2000.0 },
+          "f": { "type": "number", "defined": true, "value": 2.9047038547501163E130 },
+          "g": { "type": "number", "defined": true, "value": 7.425039801309158E131 },
+          "h": { "type": "number", "defined": true, "infinity": 1 },
+          "j": { "type": "number", "defined": true, "value": 7.257415615307999E306 }
+        }
+      ]
+    }
+  ]
+}

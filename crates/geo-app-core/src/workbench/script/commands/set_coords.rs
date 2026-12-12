@@ -14,7 +14,7 @@ use geo_kernel::kernel::control::InputBoxStyle;
 use geo_kernel::kernel::text::TextPosition;
 use geo_kernel::kernel::turtle::TurtleCommand;
 use geo_kernel::script::saved::Property;
-use geo_kernel::{Id, Kind};
+use geo_kernel::{Def, Id, Kind};
 
 pub(crate) const COMMAND: Command = Command {
     name: "SetCoords",
@@ -22,13 +22,16 @@ pub(crate) const COMMAND: Command = Command {
 };
 
 fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
-    let (target, x, y) = match args {
-        // A fourth coordinate is the weight of a movable line or a 3D point.
-        [target, x, y] | [target, x, y, _] => (*target, *x, *y),
+    let (target, x, y, z) = match args {
+        [target, x, y] => (*target, *x, *y, None),
+        [target, x, y, z] => (*target, *x, *y, Some(*z)),
         _ => return Err(count_error("SetCoords", "3 or 4")),
     };
     let x = w.number(x)?;
     let y = w.number(y)?;
+    if let Some(z) = z {
+        w.number(z)?;
+    }
     let id = w
         .object(target)
         .map_err(|_| format!("undefined variable `{target}`"))?;
@@ -45,6 +48,38 @@ impl Workbench {
         if c.turtle(id).is_some() {
             return self.command_turtle(id, TurtleCommand::Coords(x, y));
         }
+        let finite = x.is_finite() && y.is_finite();
+        if !finite && c.is_movable(id) && matches!(c.def(id), Def::Path(_)) {
+            self.save_property(Property::PathPoint { label, x, y })?;
+            self.fire_update(&[id]);
+            return Ok(());
+        }
+        let expression = matches!(c.def(id), Def::Expr(_)) && c.reads(id).is_empty();
+        if matches!(kind, Kind::Point | Kind::Vector)
+            && (expression || (!finite && c.def(id).is_free()))
+        {
+            let coordinate = |value: f64| {
+                if value.is_nan() {
+                    "?".to_owned()
+                } else if value == f64::INFINITY {
+                    "Infinity".to_owned()
+                } else if value == f64::NEG_INFINITY {
+                    "-Infinity".to_owned()
+                } else {
+                    value.to_string()
+                }
+            };
+            let form = if kind == Kind::Point {
+                "$point"
+            } else {
+                "$vector"
+            };
+            return self.define(&format!(
+                "{label} = {form}({}, {})",
+                coordinate(x),
+                coordinate(y)
+            ));
+        }
         if c.is_movable(id) && matches!(kind, Kind::Point | Kind::Vector) {
             self.changed(&[id], |w| w.move_point(id, x, y));
             return Ok(());
@@ -52,27 +87,20 @@ impl Workbench {
         // `AbsoluteScreenLocateable.setAbsoluteScreenLoc`: Java's `(int)`.
         let [ix, iy] = [x as i32, y as i32];
         let moved = match kind {
-            Kind::Number if c.slider_interval(id).is_some() => {
+            Kind::Image => return self.set_image_coords(id, x, y),
+            Kind::Number | Kind::Angle if c.def(id).free_scalar().is_some() => {
                 // `setAbsoluteScreenLoc` truncates; a world position keeps its coordinates.
                 let mut style = c.slider_style(id).clone();
-                if style.fixed {
-                    false
+                style.position = Some(if style.absolute {
+                    (f64::from(ix).max(0.0), f64::from(iy).max(0.0))
                 } else {
-                    style.position = Some(if style.absolute {
-                        (f64::from(ix).max(0.0), f64::from(iy).max(0.0))
-                    } else {
-                        (x, y)
-                    });
-                    let property = Property::SliderStyle {
-                        label: label.clone(),
-                        style,
-                    };
-                    self.note_change();
-                    property.apply(&mut self.construction)?;
-                    self.log.record_saved_property(property);
-                    self.version += 1;
-                    true
-                }
+                    (x, y)
+                });
+                self.save_property(Property::SliderStyle {
+                    label: label.clone(),
+                    style,
+                })?;
+                true
             }
             Kind::Boolean if c.checkbox_position(id).is_some() => {
                 self.move_checkbox(id, [ix, iy]);

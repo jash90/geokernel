@@ -1,0 +1,166 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-clipboard-001",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = \"abc\" + (UnicodeToLetter(34)) + \"def\""
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "text", "defined": true, "text": "abc\"def" }
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": { "A1": "\"abc\" + (UnicodeToLetter(34)) + \"def\"" },
+          "shown": {},
+          "clipboard": "abc\"def",
+          "cells": { "A1": "abc\"def" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": { "A1": "\"abc\" + (UnicodeToLetter(34)) + \"def\"", "B1": "\"abc\" + (UnicodeToLetter(34)) + \"def\"" },
+          "shown": {},
+          "cells": { "A1": "abc\"def", "B1": "abc\"def" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-clipboard-002",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = 1E20"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "number", "defined": true, "value": 1.0E20 }
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "1.00000000000000E2",
+          "cells": { "A1": "1 ⋅ 10²⁰" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "1 ⋅ 10²⁰", "B1": "1 ⋅ 10²⁰" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-clipboard-003",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = {\"a0\", \"b0\"}"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A1": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "text", "defined": true, "text": "a0" },
+              { "type": "text", "defined": true, "text": "b0" }
+            ]
+          }
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "{\"a0\", \"b0\"}",
+          "cells": { "A1": "{\"a0\", \"b0\"}" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "{\"a0\", \"b0\"}", "B1": "{\"a0\", \"b0\"}" },
+          "outputs": {}
+        }
+      ]
+    },
+    {
+      "id": "spreadsheet-clipboard-004",
+      "group": "spreadsheet",
+      "script": [
+        "A1 = \"version 1.20\""
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A1": { "type": "text", "defined": true, "text": "version 1.20" }
+        }
+      ],
+      "spreadsheet": [
+        {
+          "action": "copy",
+          "cell": "A1",
+          "target": "A1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "clipboard": "version 1.2",
+          "cells": { "A1": "version 1.20" },
+          "outputs": {}
+        },
+        {
+          "action": "paste",
+          "cell": "B1",
+          "target": "B1",
+          "labels": [],
+          "definitions": {},
+          "shown": {},
+          "cells": { "A1": "version 1.20", "B1": "version 1.20" },
+          "outputs": {}
+        }
+      ]
+    }
+  ]
+}

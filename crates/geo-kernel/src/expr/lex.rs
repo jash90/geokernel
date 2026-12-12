@@ -39,6 +39,9 @@ pub(crate) enum Tok {
     Bang,
     Bar,
     Degree,
+    Gradian,
+    AngleMinute,
+    AngleSecond,
     Sqrt,
     /// `ί` (U+03AF), the imaginary unit (`IMAGINARY`).
     Imaginary,
@@ -73,6 +76,8 @@ pub(crate) enum Tok {
     Assign,
     /// `!=`, `≠`, `<>`.
     NotEqual,
+    /// U+2064, the invisible plus of a mixed number (`2⁤3/4`).
+    InvisiblePlus,
     Less,
     Greater,
     /// `<=`, `≤`.
@@ -154,12 +159,35 @@ pub(super) fn tokens_with_square_calls(
             continue;
         } else if ch.is_ascii_digit() || ch == '.' {
             let end = number_end(src, start)?;
+            let (v, end) = match recurring_end(src, end) {
+                Some(recurring) => (
+                    {
+                        let (num, den) = recurring_parts(&src[start..end], &src[end..recurring])?;
+                        f64::from(num) / f64::from(den)
+                    },
+                    recurring,
+                ),
+                None => (literal_value(&src[start..end])?, end),
+            };
             while chars.peek().is_some_and(|&(i, _)| i < end) {
                 chars.next();
             }
-            let v = literal_value(&src[start..end])?;
             out.push(Token {
                 tok: Tok::Num(v),
+                start,
+                end,
+            });
+            continue;
+        } else if let Some(name) = crate::script::frozen_command(&src[start..]) {
+            let end = start + name.len();
+            while chars.peek().is_some_and(|&(i, _)| i < end) {
+                chars.next();
+            }
+            out.push(Token {
+                tok: Tok::Name {
+                    text: name.to_owned(),
+                    call: true,
+                },
                 start,
                 end,
             });
@@ -231,6 +259,15 @@ pub(super) fn tokens_with_square_calls(
                 end,
             });
             continue;
+        } else if src[start..].starts_with("′′") {
+            chars.next();
+            let (last, prime) = chars.next().unwrap();
+            out.push(Token {
+                tok: Tok::AngleSecond,
+                start,
+                end: last + prime.len_utf8(),
+            });
+            continue;
         } else if let Some(tok) = two_char_operator(&src[start..]) {
             // JavaCC takes the longest token: `a!=b` is `a != b`, never a
             // factorial, and `<=` is one token
@@ -266,6 +303,9 @@ pub(super) fn tokens_with_square_calls(
                 '!' => Tok::Bang,
                 '|' => Tok::Bar,
                 '\u{b0}' | '\u{2da}' | '\u{ba}' => Tok::Degree,
+                'ᵍ' => Tok::Gradian,
+                '\'' | '′' => Tok::AngleMinute,
+                '″' => Tok::AngleSecond,
                 '\u{221a}' => Tok::Sqrt,
                 '\u{221e}' => Tok::Infinity,
                 '?' => Tok::Undefined,
@@ -287,6 +327,7 @@ pub(super) fn tokens_with_square_calls(
                 '\u{22a5}' | '\u{27c2}' => Tok::Perpendicular,
                 '\u{2297}' => Tok::VectorProduct,
                 '=' => Tok::Assign,
+                '\u{2064}' => Tok::InvisiblePlus,
                 '\u{2260}' => Tok::NotEqual,
                 '<' => Tok::Less,
                 '>' => Tok::Greater,
@@ -308,6 +349,7 @@ pub(super) fn tokens_with_square_calls(
 /// The operators spelled with two ASCII characters.
 fn two_char_operator(rest: &str) -> Option<Tok> {
     Some(match rest.get(..2)? {
+        "''" => Tok::AngleSecond,
         "**" => Tok::Caret,
         "||" => Tok::Or,
         "&&" => Tok::And,
@@ -412,7 +454,9 @@ fn number_end(src: &str, start: usize) -> Result<usize, String> {
 /// on some keyboards), the modifier circumflex `ˆ` (a power) and the
 /// superscript digits are letters or digits to Unicode but operators here.
 pub(crate) fn is_name_char(c: char) -> bool {
-    c.is_alphanumeric() && !matches!(c, '\u{ba}' | '\u{2c6}') && superscript_digit(c).is_none()
+    c.is_alphanumeric()
+        && !matches!(c, '\u{ba}' | '\u{2c6}' | 'ᵍ')
+        && superscript_digit(c).is_none()
 }
 
 /// The value of a literal that [`number_end`] delimited. GeoGebra's lexer
@@ -430,6 +474,78 @@ fn absolute_cell_end(src: &str, start: usize) -> Option<usize> {
     let candidate = &tail[..end];
     (candidate.contains('$') && crate::spreadsheet::Address::parse(candidate).is_some())
         .then_some(start + end)
+}
+
+/// The end of the `<RECURRING_DIGITS>` after a number that ends at `end`:
+/// U+0305, then digits each followed by U+0305 (`1.23̅4̅`).
+fn recurring_end(src: &str, end: usize) -> Option<usize> {
+    const OVERLINE: char = '\u{305}';
+    let rest = src[end..].strip_prefix(OVERLINE)?;
+    let mut i = end + OVERLINE.len_utf8();
+    let mut chars = rest.chars();
+    while let (Some(digit), Some(OVERLINE)) = (chars.next(), chars.next()) {
+        if !digit.is_ascii_digit() {
+            break;
+        }
+        i += 1 + OVERLINE.len_utf8();
+    }
+    Some(i)
+}
+
+/// `RecurringDecimal.parse` of a number and its recurring digits: the
+/// last digit of the number and the overlined ones repeat
+/// (`RecurringDecimalModel`, with its `int` arithmetic).
+fn recurring_parts(number: &str, overlined: &str) -> Result<(i32, i32), String> {
+    let invalid = || format!("`{number}{overlined}` is not a number");
+    if !number.as_bytes().last().is_some_and(u8::is_ascii_digit) {
+        return Err(invalid());
+    }
+    let preperiod = &number[..number.len() - 1];
+    let recurring: String = number[number.len() - 1..]
+        .chars()
+        .chain(overlined.chars().filter(|&c| c != '\u{305}'))
+        .collect();
+    if !recurring.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(invalid());
+    }
+    let point = preperiod.find('.').ok_or_else(invalid)?;
+    let integer_part = if point == 0 {
+        0
+    } else {
+        preperiod[..point].parse::<f64>().map_err(|_| invalid())? as i32
+    };
+    // `DecimalPart`: `Integer.parseInt` of the digits and their count
+    let part = |digits: &str| -> Result<(i32, i32), String> {
+        if digits.is_empty() {
+            return Ok((0, 0));
+        }
+        let value = digits.parse::<i32>().map_err(|_| invalid())?;
+        Ok((value, digits.len() as i32))
+    };
+    let (non_recurring, non_recurring_length) = part(&preperiod[point + 1..])?;
+    let (recurring, recurring_length) = part(&recurring)?;
+    let ia = (f64::from(non_recurring) + f64::from(integer_part) * 10f64.powi(non_recurring_length))
+        as i32;
+    let iap = (f64::from(recurring) + f64::from(ia) * 10f64.powi(recurring_length)) as i32;
+    let numerator = iap.wrapping_sub(ia);
+    let nines = if recurring_length == 0 {
+        1
+    } else {
+        (10f64.powi(recurring_length) - 1.0) as i32
+    };
+    let tens = if non_recurring_length == 0 {
+        1
+    } else {
+        10f64.powi(non_recurring_length) as i32
+    };
+    Ok((numerator, nines.wrapping_mul(tens)))
+}
+
+/// The exact parts of a lexed recurring decimal as stored in its spelling.
+pub(super) fn recurring_fraction(spelling: &str) -> Option<(f64, f64)> {
+    let mark = spelling.find('\u{305}')?;
+    let (num, den) = recurring_parts(&spelling[..mark], &spelling[mark..]).ok()?;
+    Some((f64::from(num), f64::from(den)))
 }
 
 fn literal_value(text: &str) -> Result<f64, String> {

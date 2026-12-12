@@ -7,12 +7,14 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdRectangleSum.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdTrapezoidalSum.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/CmdIntegral.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/AlgoIntegral.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/AlgoIntegralDefinite.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/geos/Bounds.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/AlgoIntegralFunctions.java
-//   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/CmdDerivative.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdDerivative.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/cas/AlgoDerivative.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/Function.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/FunctionNVar.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/PolyFunction.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/SymbolicPolyFunction.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/ExpressionNode.java
@@ -40,7 +42,7 @@ use super::{Group, Parents, POINT};
 use crate::expr::derivative::decimal_to_fraction;
 use crate::expr::equation::Builder;
 use crate::expr::fraction::Coefficient;
-use crate::expr::{self, Bin, Element, Entry, IfMode, Node, Parsed, Raw, Un, NONE};
+use crate::expr::{self, Bin, Dec, Element, Entry, IfMode, Lit, Node, Parsed, Raw, Un, NONE};
 use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
 
@@ -82,6 +84,16 @@ pub enum Sum {
     Left,
     Rectangle,
     Trapezoid,
+}
+
+/// The arbitrary constant a general solution reads: the free number the
+/// command made, or the value that number had when it was deleted. The
+/// reference keeps the deleted number inside the solution's expression
+/// (`AlgoDependentArbitraryConstant` is only a listener of it).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OdeConstant {
+    Object(u32),
+    Value(f64),
 }
 
 /// One command of the calculus group. The objects a command reads are
@@ -138,6 +150,15 @@ pub enum CalculusDef {
         order: Option<u32>,
         numeric: bool,
     },
+    /// The no-CAS integral with respect to one declared parameter.
+    PartialIntegral { function: u32, parameter: u32 },
+    /// A named parameter of a function of several variables.
+    PartialDerivative {
+        function: u32,
+        variable: u32,
+        order: Option<u32>,
+        numeric: bool,
+    },
     /// `Derivative(curve[, order])` and `NDerivative` of a curve
     /// (`GeoCurveCartesianND.setDerivative`): both coordinate functions
     /// differentiated on the fast no-CAS path, with the parent's parameter
@@ -156,11 +177,18 @@ pub enum CalculusDef {
     /// (`AlgoPolynomialFromCoordinates`).
     PolynomialPoints { points: u32 },
     /// `SolveODE(f[, P])` and `SolveODE(curve[, P])` (`AlgoSolveODECas`):
-    /// the solution of `y' = f(x)` as a function. The kernel solves a
-    /// polynomial right-hand side in `x` (its antiderivative, through `P`
-    /// when there is one); everything else needs the CAS and is undefined,
-    /// and a curve is undefined in the reference too.
-    SymbolicOde { source: u32, point: Option<u32> },
+    /// the solution of `y' = f` as a function, which the CAS computes. With
+    /// the Giac backend Giac answers; without it the solution is undefined,
+    /// as in the reference without a CAS. A curve is undefined in both.
+    /// `constant` is the free number the command made for the arbitrary
+    /// constant of the answer (`ArbitraryConstantRegistry`): an input whose
+    /// value the solution reads, or the last value of that number once it
+    /// was deleted.
+    SymbolicOde {
+        source: u32,
+        point: Option<u32>,
+        constant: Option<OdeConstant>,
+    },
     /// `Function(list)` (`AlgoFunctionFreehand`): the freehand function of
     /// the list `{min, max, y1, y2, ...}`, the values `y` at equal steps
     /// over `[min, max]`, linear between them and undefined outside.
@@ -176,6 +204,15 @@ pub enum CalculusDef {
     /// `Last(f)` (`AlgoLastFunction`): the last value of a data function
     /// (`DataFunction`, `LineGraph`), undefined for every other function.
     LastData { function: u32 },
+    /// `ParseToFunction(text)` (`AlgoParseToNumberOrFunction`): the text
+    /// parsed again at every update (see `algo::parse_function`).
+    ParseToFunction { text: u32 },
+    /// `ParseToFunction(text, list)`: a function of the variables the
+    /// texts of the list name (`GeoFunctionNVar`).
+    ParseToFunctionNVar { text: u32, vars: u32 },
+    /// `RandomPolynomial(degree, min, max)` (`AlgoRandomPolynomial`): new
+    /// coefficients at every update (see `algo::random_objects`).
+    RandomPolynomial { degree: u32, min: u32, max: u32 },
 }
 
 /// The object index `x` as an `Id` again.
@@ -189,8 +226,11 @@ impl CalculusDef {
     pub(crate) fn has_record(&self) -> bool {
         matches!(
             self,
-            CalculusDef::IndefiniteIntegral { .. }
+            CalculusDef::Sum { .. }
+                | CalculusDef::IndefiniteIntegral { .. }
                 | CalculusDef::Derivative { .. }
+                | CalculusDef::PartialIntegral { .. }
+                | CalculusDef::PartialDerivative { .. }
                 | CalculusDef::CurveDerivative { .. }
                 | CalculusDef::NumericInterval { .. }
                 | CalculusDef::PolynomialPoints { .. }
@@ -198,6 +238,9 @@ impl CalculusDef {
                 | CalculusDef::Freehand { .. }
                 | CalculusDef::EmptyData
                 | CalculusDef::Data { .. }
+                | CalculusDef::ParseToFunction { .. }
+                | CalculusDef::ParseToFunctionNVar { .. }
+                | CalculusDef::RandomPolynomial { .. }
         )
     }
 
@@ -209,6 +252,8 @@ impl CalculusDef {
         matches!(
             self,
             CalculusDef::Derivative { numeric: true, .. }
+                | CalculusDef::PartialIntegral { .. }
+                | CalculusDef::PartialDerivative { numeric: true, .. }
                 | CalculusDef::IndefiniteIntegral { numeric: true, .. }
                 | CalculusDef::NumericInterval { .. }
         )
@@ -240,7 +285,10 @@ impl CalculusDef {
         self.has_record()
             && !matches!(
                 self,
-                CalculusDef::Freehand { .. } | CalculusDef::EmptyData | CalculusDef::Data { .. }
+                CalculusDef::Sum { .. }
+                    | CalculusDef::Freehand { .. }
+                    | CalculusDef::EmptyData
+                    | CalculusDef::Data { .. }
             )
     }
 
@@ -255,6 +303,16 @@ impl CalculusDef {
     ) -> Option<f64> {
         let _ = owner;
         match *self {
+            CalculusDef::NumericInterval { .. } if !record.samples.is_empty() => {
+                let samples = &record.samples;
+                Some(interpolate_data(
+                    samples.len(),
+                    |i| samples[i].0,
+                    |i| samples[i].1,
+                    true,
+                    x,
+                ))
+            }
             // these keep no tree: their values come from the lists
             CalculusDef::Freehand { list } => Some(freehand_value(c, gid(list), x)),
             CalculusDef::EmptyData => Some(f64::NAN),
@@ -280,24 +338,107 @@ pub(crate) fn empty_record() -> CalcRecord {
     CalcRecord {
         tree: None,
         tree2: None,
+        samples: Vec::new(),
         ascending: false,
+        sum: None,
     }
 }
 
 pub(crate) struct CalcRecord {
+    /// Operation.DATA samples for the numeric interval fallback.
+    pub(crate) samples: Vec<(f64, f64)>,
     pub(crate) tree: Option<Entry>,
     /// The second coordinate tree of a curve derivative (`None` for every
     /// other record-backed object).
     pub(crate) tree2: Option<Entry>,
     /// Whether the keys of a data function ascend.
     pub(crate) ascending: bool,
+    sum: Option<SumArea>,
+}
+
+/// The interval and stored heights that DrawUpperLowerSum reads.
+pub struct SumArea {
+    pub bounds: [f64; 2],
+    pub heights: Vec<f64>,
+    pub trapezoids: bool,
+}
+
+impl SumArea {
+    pub fn intervals(&self) -> usize {
+        self.heights.len() - usize::from(self.trapezoids)
+    }
+
+    pub fn border(&self, index: usize) -> f64 {
+        let [a, b] = self.bounds;
+        if index == self.intervals() {
+            b
+        } else {
+            a + index as f64 * ((b - a) / self.intervals() as f64)
+        }
+    }
+}
+
+impl Construction {
+    /// A number whose drawable is a region between functions or Riemann bars.
+    pub fn is_function_area(&self, id: Id) -> bool {
+        matches!(
+            self.def(id),
+            Def::Calculus(
+                CalculusDef::Sum { .. }
+                    | CalculusDef::DefiniteIntegral { .. }
+                    | CalculusDef::IntegralFunctions { .. }
+            )
+        )
+    }
+
+    /// The current geometry of a defined function sum.
+    pub fn sum_area(&self, id: Id) -> Option<&SumArea> {
+        self.calculus_record(id)?.sum.as_ref()
+    }
+
+    /// Functions and endpoints of a drawable integral, including shade-only integrals.
+    pub fn integral_area(&self, id: Id) -> Option<([f64; 2], Id, Option<Id>)> {
+        let (a, b, f, g, evaluate) = match self.def(id) {
+            Def::Calculus(CalculusDef::DefiniteIntegral {
+                a,
+                b,
+                function,
+                evaluate,
+                ..
+            }) => (a, b, function, None, evaluate),
+            Def::Calculus(CalculusDef::IntegralFunctions {
+                a,
+                b,
+                f,
+                g,
+                evaluate,
+            }) => (a, b, f, Some(gid(g)), evaluate),
+            _ => return None,
+        };
+        if !self.value(id).is_defined()
+            && !evaluate.is_some_and(|evaluate| boolean(self, gid(evaluate)) == Some(false))
+        {
+            return None;
+        }
+        let a = self.number(gid(a))?;
+        let b = self.number(gid(b))?;
+        let f = gid(f);
+        (self.value(f).is_defined() && g.is_none_or(|g| self.value(g).is_defined())).then_some((
+            [a.min(b), a.max(b)],
+            f,
+            g,
+        ))
+    }
 }
 
 impl CalcRecord {
     /// The nodes of its trees, which the construction keeps.
     pub(crate) fn size(&self) -> usize {
         let tree = |e: &Entry| e.nodes.len();
-        self.tree.as_ref().map_or(0, tree) + self.tree2.as_ref().map_or(0, tree)
+        self.samples.len() * 2
+            + self.tree.as_ref().map_or(0, tree)
+            + self.tree2.as_ref().map_or(0, tree)
+            + self.sum.as_ref().map_or(0, |sum| sum.heights.len())
     }
 }
 
@@ -310,7 +451,46 @@ pub(crate) fn initialize(c: &Construction, d: &CalculusDef) -> (Value, CalcRecor
 /// Recomputes the record of a record-backed calculus object and its
 /// value.
 pub(crate) fn refresh(c: &Construction, d: &CalculusDef) -> (Value, CalcRecord) {
+    if let CalculusDef::Sum { sum, a, b, .. } = *d {
+        let mut heights = Vec::new();
+        let value = sum_value(c, d, |height| heights.push(height));
+        let mut record = empty_record();
+        if value.is_some() {
+            record.sum = Some(SumArea {
+                bounds: [number(c, gid(a)), number(c, gid(b))],
+                heights,
+                trapezoids: sum == Sum::Trapezoid,
+            });
+        }
+        return (value.unwrap_or(Value::Undefined), record);
+    }
     let (tree, tree2) = build_record(c, d);
+    if tree.is_none() {
+        if let CalculusDef::NumericInterval {
+            function,
+            a,
+            b,
+            c: end,
+        } = *d
+        {
+            let mut record = empty_record();
+            let deadline = expr::deadline_from(expr::work_done());
+            let samples = expr::with_work_deadline(deadline, || {
+                integral_samples(
+                    c,
+                    gid(function),
+                    number(c, gid(a)),
+                    number(c, gid(b)),
+                    number(c, gid(end)),
+                )
+            });
+            if let Some(samples) = samples {
+                record.samples = samples;
+                return (Value::Function, record);
+            }
+            return (Value::Undefined, record);
+        }
+    }
     let defined = |entry: &Option<Entry>| {
         entry
             .as_ref()
@@ -327,6 +507,13 @@ pub(crate) fn refresh(c: &Construction, d: &CalculusDef) -> (Value, CalcRecord) 
         },
         CalculusDef::Freehand { list } if freehand_defined(c, gid(list)) => Value::Function,
         CalculusDef::EmptyData | CalculusDef::Data { .. } => Value::Function,
+        CalculusDef::ParseToFunctionNVar { .. }
+        | CalculusDef::PartialIntegral { .. }
+        | CalculusDef::PartialDerivative { .. }
+            if defined(&tree) =>
+        {
+            Value::FunctionNVar
+        }
         _ if defined(&tree) => Value::Function,
         _ => Value::Undefined,
     };
@@ -338,6 +525,8 @@ pub(crate) fn refresh(c: &Construction, d: &CalculusDef) -> (Value, CalcRecord) 
         tree,
         tree2,
         ascending,
+        samples: Vec::new(),
+        sum: None,
     };
     (value, record)
 }
@@ -356,7 +545,12 @@ impl Group for CalculusDef {
             | CalculusDef::SymbolicOde { .. }
             | CalculusDef::Freehand { .. }
             | CalculusDef::EmptyData
-            | CalculusDef::Data { .. } => Kind::Function,
+            | CalculusDef::Data { .. }
+            | CalculusDef::ParseToFunction { .. }
+            | CalculusDef::RandomPolynomial { .. } => Kind::Function,
+            CalculusDef::ParseToFunctionNVar { .. }
+            | CalculusDef::PartialIntegral { .. }
+            | CalculusDef::PartialDerivative { .. } => Kind::FunctionNVar,
             CalculusDef::CurveDerivative { .. } => Kind::Curve,
         }
     }
@@ -394,7 +588,8 @@ impl Group for CalculusDef {
                 Some(e) => Parents::of(&[gid(f), gid(g), gid(a), gid(b), gid(e)]),
                 None => Parents::of(&[gid(f), gid(g), gid(a), gid(b)]),
             },
-            CalculusDef::IndefiniteIntegral { function, .. } => Parents::of(&[gid(function)]),
+            CalculusDef::IndefiniteIntegral { function, .. }
+            | CalculusDef::PartialIntegral { function, .. } => Parents::of(&[gid(function)]),
             CalculusDef::Derivative {
                 function, order, ..
             } => match order {
@@ -405,18 +600,39 @@ impl Group for CalculusDef {
                 Some(order) => Parents::of(&[gid(curve), gid(order)]),
                 None => Parents::of(&[gid(curve)]),
             },
+            CalculusDef::PartialDerivative {
+                function,
+                variable,
+                order,
+                ..
+            } => match order {
+                Some(order) => Parents::of(&[gid(function), gid(variable), gid(order)]),
+                None => Parents::of(&[gid(function), gid(variable)]),
+            },
             CalculusDef::NumericInterval {
                 function, a, b, c, ..
             } => Parents::of(&[gid(function), gid(a), gid(b), gid(c)]),
             CalculusDef::PolynomialPoints { points } => Parents::of(&[gid(points)]),
-            CalculusDef::SymbolicOde { source, point } => match point {
-                Some(point) => Parents::of(&[gid(source), gid(point)]),
-                None => Parents::of(&[gid(source)]),
+            CalculusDef::SymbolicOde {
+                source,
+                point,
+                constant,
+            } => match (point, constant) {
+                (Some(point), _) => Parents::of(&[gid(source), gid(point)]),
+                (None, Some(OdeConstant::Object(constant))) => {
+                    Parents::of(&[gid(source), gid(constant)])
+                }
+                (None, _) => Parents::of(&[gid(source)]),
             },
             CalculusDef::Freehand { list } => Parents::of(&[gid(list)]),
             CalculusDef::EmptyData => Parents::none(),
             CalculusDef::Data { xs, ys } => Parents::of(&[gid(xs), gid(ys)]),
             CalculusDef::LastData { function } => Parents::of(&[gid(function)]),
+            CalculusDef::ParseToFunction { text } => Parents::of(&[gid(text)]),
+            CalculusDef::ParseToFunctionNVar { text, vars } => Parents::of(&[gid(text), gid(vars)]),
+            CalculusDef::RandomPolynomial { degree, min, max } => {
+                Parents::of(&[gid(degree), gid(min), gid(max)])
+            }
         }
     }
 
@@ -472,9 +688,26 @@ impl Group for CalculusDef {
                     boolean(gid(e))?;
                 }
             }
-            CalculusDef::IndefiniteIntegral { function, .. }
-            | CalculusDef::Derivative { function, .. } => {
+            CalculusDef::IndefiniteIntegral { function, .. } => {
                 c.expect(gid(function), &[Kind::Function])?;
+            }
+            CalculusDef::PartialIntegral { function, .. } => {
+                c.expect(gid(function), &[Kind::FunctionNVar])?;
+            }
+            CalculusDef::Derivative { function, .. } => {
+                c.expect(gid(function), &[Kind::Function, Kind::Conic])?;
+            }
+            CalculusDef::PartialDerivative {
+                function,
+                variable,
+                order,
+                ..
+            } => {
+                c.expect(gid(function), &[Kind::FunctionNVar])?;
+                c.expect(gid(variable), &[Kind::Text])?;
+                if let Some(order) = order {
+                    number(gid(order))?;
+                }
             }
             CalculusDef::CurveDerivative { curve, order } => {
                 c.expect(gid(curve), &[Kind::Curve])?;
@@ -497,13 +730,20 @@ impl Group for CalculusDef {
             CalculusDef::PolynomialPoints { points } => {
                 c.expect(gid(points), &[Kind::List])?;
             }
-            CalculusDef::SymbolicOde { source, point } => {
+            CalculusDef::SymbolicOde {
+                source,
+                point,
+                constant,
+            } => {
                 c.expect(
                     gid(source),
                     &[Kind::Function, Kind::FunctionNVar, Kind::Curve],
                 )?;
                 if let Some(point) = point {
                     c.expect(gid(point), POINT)?;
+                }
+                if let Some(OdeConstant::Object(constant)) = constant {
+                    c.expect(gid(constant), &[Kind::Number])?;
                 }
             }
             CalculusDef::Freehand { list } => {
@@ -517,6 +757,18 @@ impl Group for CalculusDef {
             CalculusDef::LastData { function } => {
                 c.expect(gid(function), &[Kind::Function])?;
             }
+            CalculusDef::ParseToFunction { text } => {
+                c.expect(gid(text), &[Kind::Text])?;
+            }
+            CalculusDef::ParseToFunctionNVar { text, vars } => {
+                c.expect(gid(text), &[Kind::Text])?;
+                c.expect(gid(vars), &[Kind::List])?;
+            }
+            CalculusDef::RandomPolynomial { degree, min, max } => {
+                number(gid(degree))?;
+                number(gid(min))?;
+                number(gid(max))?;
+            }
         }
         Ok(())
     }
@@ -527,20 +779,28 @@ impl Group for CalculusDef {
                 Some(refresh(c, self).0).filter(Value::is_defined)
             }
             CalculusDef::LastData { function } => last_data_value(c, gid(function)),
-            CalculusDef::Sum { .. } => sum_value(c, self),
+            CalculusDef::Sum { .. } => sum_value(c, self, |_| {}),
             CalculusDef::DefiniteIntegral { .. } => definite_integral(c, self),
             CalculusDef::IntegralFunctions { .. } => integral_functions(c, self),
             // the record-backed functions answer through their record;
             // this path only decides whether they are defined
             CalculusDef::IndefiniteIntegral { .. }
             | CalculusDef::Derivative { .. }
+            | CalculusDef::PartialIntegral { .. }
+            | CalculusDef::PartialDerivative { .. }
             | CalculusDef::CurveDerivative { .. }
             | CalculusDef::NumericInterval { .. }
             | CalculusDef::PolynomialPoints { .. }
-            | CalculusDef::SymbolicOde { .. } => {
+            | CalculusDef::SymbolicOde { .. }
+            | CalculusDef::ParseToFunction { .. }
+            | CalculusDef::ParseToFunctionNVar { .. }
+            | CalculusDef::RandomPolynomial { .. } => {
                 // the record-backed objects answer through their record;
                 // this path only decides whether they are defined
                 let (value, record) = refresh(c, self);
+                if !record.samples.is_empty() {
+                    return Some(value);
+                }
                 match (&value, &record.tree) {
                     // an undefined tree: the rules failed, or the command
                     // needs the CAS
@@ -587,7 +847,7 @@ fn last_data_value(c: &Construction, function: Id) -> Option<Value> {
 
 /// The value of a Riemann sum: `AlgoFunctionAreaSums.compute`, with the
 /// drawing arrays left out, so the loop allocates nothing.
-fn sum_value(c: &Construction, d: &CalculusDef) -> Option<Value> {
+fn sum_value(c: &Construction, d: &CalculusDef, mut height: impl FnMut(f64)) -> Option<Value> {
     let CalculusDef::Sum {
         sum,
         function,
@@ -651,7 +911,7 @@ fn sum_value(c: &Construction, d: &CalculusDef) -> Option<Value> {
                 // the first bracket starts at a NaN (0 * STEP).
                 f(f64::NAN) * n as f64
             } else {
-                lower_upper_area(c, &mut budget, &fmin, negated, (ad, bd, n, step))
+                lower_upper_area(c, &mut budget, &fmin, negated, (ad, bd, n, step), height)
             }
         }
         Sum::Left | Sum::Rectangle | Sum::Trapezoid => {
@@ -672,6 +932,7 @@ fn sum_value(c: &Construction, d: &CalculusDef) -> Option<Value> {
                 } else {
                     f(left)
                 };
+                height(value);
                 if i == 0 {
                     first = value;
                 }
@@ -722,6 +983,7 @@ fn lower_upper_area(
     fmin: &impl Fn(f64) -> f64,
     negated: bool,
     (ad, bd, n, step): (f64, f64, usize, f64),
+    mut height: impl FnMut(f64),
 ) -> f64 {
     // `kernel.getViewsXMin` of a construction without views: the bounds of
     // the one graphics view, and `App.countPixels` at its scale.
@@ -771,9 +1033,10 @@ fn lower_upper_area(
             right = java_min(right, min_sample + sub_step);
         }
         let x = if left.is_finite() && right.is_finite() {
-            let Some(x) =
-                expr::brent_minimum(left, right, SUM_TOLERANCE, fmin, |n| !budget.step(c, n))
-            else {
+            // `ExtremumFinder.findMinimum`; an exhausted budget reads as an
+            // undefined sample, which ends the search without a result.
+            let metered = |x| if budget.step(c, 1) { fmin(x) } else { f64::NAN };
+            let Some(x) = super::optimize::local_min(left, right, SUM_TOLERANCE, metered) else {
                 return f64::NAN;
             };
             x
@@ -790,7 +1053,9 @@ fn lower_upper_area(
             y = min;
         }
         // store min/max: the upper sum flips its negated function back
-        total += if negated { -y } else { y };
+        let y = if negated { -y } else { y };
+        height(y);
+        total += y;
     }
     if budget.over() {
         return f64::NAN;
@@ -1160,7 +1425,16 @@ fn data_value(c: &Construction, keys: Id, values: Id, ascending: bool, x: f64) -
     };
     let key = |k: usize| keys.numeric_cell(k).unwrap_or(f64::NAN);
     let value = |k: usize| values.numeric_cell(k).unwrap_or(f64::NAN);
-    let len = keys.len();
+    interpolate_data(keys.len(), key, value, ascending, x)
+}
+
+fn interpolate_data(
+    len: usize,
+    key: impl Fn(usize) -> f64,
+    value: impl Fn(usize) -> f64,
+    ascending: bool,
+    x: f64,
+) -> f64 {
     if len == 0 || x.is_nan() {
         return f64::NAN;
     }
@@ -1418,7 +1692,7 @@ fn gauss_integral(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
 /// taken on, with the sharpness of its ends, plus the residual conditions
 /// the interval alone does not capture (`condition != null` upstream).
 #[derive(Clone)]
-struct Bounds {
+struct Bounds<'a> {
     lower: Option<f64>,
     upper: Option<f64>,
     lower_sharp: bool,
@@ -1426,10 +1700,10 @@ struct Bounds {
     /// The residual conditions that must hold too: subtrees of the
     /// function's tree and whether they are negated (upstream the
     /// `ExpressionNode` conjunction `condition`).
-    condition: Vec<(u32, bool)>,
+    condition: Vec<(&'a Entry, u32, bool)>,
 }
 
-impl Bounds {
+impl<'a> Bounds<'a> {
     fn new() -> Self {
         Bounds {
             lower: None,
@@ -1465,7 +1739,46 @@ impl Bounds {
     /// also what a chain such as `1 < x < 3` is); a comparison of the
     /// variable against a number tightens the interval; everything else
     /// becomes a residual condition.
-    fn add_restriction(&self, c: &Construction, e: &Entry, i: u32, negated: bool) -> Bounds {
+    fn add_restriction(
+        &self,
+        c: &'a Construction,
+        mut e: &'a Entry,
+        mut i: u32,
+        negated: bool,
+    ) -> Self {
+        // Bounds.unfunction replaces the callee's variable with the call's
+        // argument. A comparison can bound x only when that argument is x.
+        for _ in 0..MAX_CURVE_SOURCES {
+            let Node::Apply(function, argument) = e.nodes[i as usize] else {
+                break;
+            };
+            if e.nodes[argument as usize] != Node::Var {
+                break;
+            }
+            let Some(source) = source_entry(c, function) else {
+                break;
+            };
+            e = source;
+            i = source.root;
+        }
+        if let &[(residual, root, false)] = self.condition.as_slice() {
+            if let Node::Bin(Bin::Or, l, r) = residual.nodes[root as usize] {
+                let mut interval = self.clone();
+                interval.condition.clear();
+                let simple = interval.add_restriction(c, e, i, negated);
+                // Only a new interval restriction can discard one side.
+                if simple.is_interval() {
+                    let left = simple.add_restriction(c, residual, l, false);
+                    let right = simple.add_restriction(c, residual, r, false);
+                    if !left.is_valid() {
+                        return right;
+                    }
+                    if !right.is_valid() {
+                        return left;
+                    }
+                }
+            }
+        }
         let node = e.nodes[i as usize];
         if !negated {
             if let Node::Bin(Bin::And, l, r) = node {
@@ -1489,20 +1802,20 @@ impl Bounds {
                         } else if variable_number(e, r, l) {
                             tighten(reverse(op), number_constant(c, e, l), &mut b);
                         } else {
-                            b.condition.push((i, negated));
+                            b.condition.push((e, i, negated));
                         }
                     }
-                    None => b.condition.push((i, negated)),
+                    None => b.condition.push((e, i, negated)),
                 }
             }
-            _ => b.condition.push((i, negated)),
+            _ => b.condition.push((e, i, negated)),
         }
         // an interval of zero width every residual condition holds on
         // needs no condition (`If[x==1,2,If[x==2,3,4]]`)
         if let (Some(lo), Some(hi)) = (b.lower, b.upper) {
             if !b.condition.is_empty() && is_equal(hi, lo, STANDARD_PRECISION) {
-                let holds = b.condition.iter().all(|&(cond, negated)| {
-                    expr::subtree_bool(c, e, cond, hi).is_some_and(|(v, _)| v != negated)
+                let holds = b.condition.iter().all(|&(source, cond, negated)| {
+                    expr::subtree_bool(c, source, cond, hi).is_some_and(|(v, _)| v != negated)
                 });
                 if holds {
                     b.condition.clear();
@@ -1510,8 +1823,8 @@ impl Bounds {
             }
         }
         // `x != d` with `d` outside the interval always holds
-        if b.condition.len() == 1 && !b.condition[0].1 {
-            if let Node::Bin(Bin::NotEqual, l, r) = e.nodes[b.condition[0].0 as usize] {
+        if let &[(e, root, false)] = b.condition.as_slice() {
+            if let Node::Bin(Bin::NotEqual, l, r) = e.nodes[root as usize] {
                 let d = if variable_number(e, l, r) {
                     Some(number_constant(c, e, r))
                 } else if variable_number(e, r, l) {
@@ -1567,7 +1880,7 @@ fn reverse(op: Bin) -> Bin {
 /// One bound step of `addRestriction` with the variable on the left:
 /// `x > d` and `x >= d` tighten the lower bound, `x < d` and `x <= d` the
 /// upper one, and an existing tighter bound stays. `x == d` is both.
-fn tighten(op: Bin, d: f64, b: &mut Bounds) {
+fn tighten(op: Bin, d: f64, b: &mut Bounds<'_>) {
     match op {
         Bin::Greater if b.lower.is_none_or(|l| l <= d) => {
             b.lower = Some(d);
@@ -1631,17 +1944,17 @@ fn is_conditional(e: &Entry, i: u32) -> bool {
 
 /// `Bounds.collectCases`: the branch subtrees of a conditional function
 /// and the interval each is taken on, and whether the conditions cover
-/// the whole line (`complete`). A chain of `IfMode::List` nodes is the
+/// the whole line (`complete`). The `IfMode::ListNext` nodes continue the
 /// pair list of one `If` call (`IF_LIST`); an `IfMode::Else` node is one
 /// `IF_ELSE`. The branch after the last condition is the last case; its
 /// own bounds are never read.
-fn collect_cases(
-    c: &Construction,
-    e: &Entry,
+fn collect_cases<'a>(
+    c: &'a Construction,
+    e: &'a Entry,
     i: u32,
     cases: &mut Vec<u32>,
-    bounds: &mut Vec<Bounds>,
-    parent: &Bounds,
+    bounds: &mut Vec<Bounds<'a>>,
+    parent: &Bounds<'a>,
 ) -> bool {
     let Node::If(mode, cond, then, rest) = e.nodes[i as usize] else {
         // a branch the caller did not split: one case of its own
@@ -1650,18 +1963,19 @@ fn collect_cases(
         return false;
     };
     match mode {
-        IfMode::List => {
+        IfMode::List | IfMode::ListNext => {
             // the pairs of one `If` call; the trailing else, if there is
             // one, is the last rest and is taken over whatever the pairs
             // leave (`IF_LIST` pushes it with the parent's bounds)
             let mut current = parent.clone();
             let mut node = i;
             let mut complete = false;
-            while let Node::If(IfMode::List, ci, ti, ri) = e.nodes[node as usize] {
+            while let Node::If(IfMode::List | IfMode::ListNext, ci, ti, ri) = e.nodes[node as usize]
+            {
                 bounds.push(current.add_restriction(c, e, ci, false));
                 cases.push(ti);
                 current = current.add_restriction(c, e, ci, true);
-                if ri == NONE || !matches!(e.nodes[ri as usize], Node::If(IfMode::List, ..)) {
+                if ri == NONE || !matches!(e.nodes[ri as usize], Node::If(IfMode::ListNext, ..)) {
                     if ri != NONE {
                         cases.push(ri);
                         bounds.push(parent.clone());
@@ -1714,6 +2028,20 @@ fn collect_cases(
 /// branch after the last condition covers what the others leave at the
 /// ends of the integration interval.
 fn conditional_integral(c: &Construction, e: &Entry, lower: f64, upper: f64) -> f64 {
+    // Bounds.unfunction substitutes the argument in the Boolean body.
+    // Expand calls such as b(g(x)) before recognizing simple bounds in
+    // them. Bare b(x) needs no copy and is resolved by add_restriction.
+    let expanded = if e.nodes.iter().any(|node| {
+        matches!(*node, Node::Apply(f, arg)
+            if c.is_boolean_function(f) && e.nodes[arg as usize] != Node::Var)
+    }) {
+        expr::expand_function_calls(c, e)
+            .filter(|entry| expr::reserve_work(entry.nodes.len() as u64))
+    } else {
+        None
+    };
+    let original = e;
+    let e = expanded.as_ref().unwrap_or(e);
     let (mut lo, mut hi, mut sign) = (lower, upper, 1.0);
     if upper < lower {
         lo = upper;
@@ -1730,7 +2058,7 @@ fn conditional_integral(c: &Construction, e: &Entry, lower: f64, upper: f64) -> 
     };
     let integrate =
         |node: u32, a: f64, b: f64| gauss_integral(&|x| expr::sample_subtree(c, e, node, x), a, b);
-    let whole = |x| expr::sample_subtree(c, e, e.root, x);
+    let whole = |x| expr::sample_subtree(c, original, original.root, x);
     let mut sum = 0.0;
     let mut covered_min = f64::NAN;
     let mut covered_max = f64::NAN;
@@ -1900,53 +2228,6 @@ fn polynomial_antiderivative(c: &Construction, entry: &Entry) -> Option<Parsed> 
     poly_function_tree(c, &mut b, &shifted, None)
 }
 
-/// The solution of `y' = p(x)` for a polynomial source `p`: the
-/// antiderivative with the constant zero (the initial value of the
-/// arbitrary constant the CAS answer carries), or with the constant that
-/// puts the graph through the point `through`. `None` for a source that
-/// is no polynomial in `x` or has a coefficient that is not finite.
-fn polynomial_ode_solution(
-    c: &Construction,
-    entry: &Entry,
-    through: Option<(f64, f64)>,
-) -> Option<Parsed> {
-    let mut b = Builder::function(entry);
-    b.keep_fractions();
-    let poly = b.expand(c, entry.root).ok()?;
-    let roots = poly.coefficient_roots(&mut b);
-    let mut shifted: Vec<Option<u32>> = vec![None];
-    for (k, root) in roots.into_iter().enumerate() {
-        shifted.push(root.map(|root| {
-            let divisor = b.push(Node::Num((k + 1) as f64));
-            b.quotient(root, divisor)
-        }));
-    }
-    // the coefficients of the antiderivative, the constant term left out
-    let mut values = Vec::with_capacity(shifted.len());
-    let mut evaluated = b
-        .number_values(c, shifted.iter().copied().flatten())
-        .into_iter();
-    for root in &shifted {
-        let value = match root {
-            Some(_) => evaluated.next().flatten()?,
-            None => 0.0,
-        };
-        if !value.is_finite() {
-            return None;
-        }
-        values.push(value);
-    }
-    if let Some((x, y)) = through {
-        let at_x = values.iter().rev().fold(0.0, |sum, &v| sum * x + v);
-        let constant = y - at_x;
-        if !constant.is_finite() {
-            return None;
-        }
-        shifted[0] = Some(b.push(Node::Num(constant)));
-    }
-    poly_function_tree(c, &mut b, &shifted, None)
-}
-
 /// The n-th derivative tree of a polynomial source (`getDerivative` of a
 /// `PolyFunction`, n times): each differentiation multiplies every
 /// coefficient by its power and drops the constant.
@@ -2061,7 +2342,15 @@ fn poly_function_tree(
         }
     };
     let nodes: Vec<u32> = (0..roots.len())
-        .map(|k| coefficient_node(b, forms[k], values[k]))
+        .map(|k| {
+            if forms[k] == Coefficient::Number
+                && roots[k].is_some_and(|root| scaled_euler_coefficient(b, root))
+            {
+                b.push_lit(Node::Num(values[k]), Lit::NondigitNumber)
+            } else {
+                coefficient_node(b, forms[k], values[k])
+            }
+        })
         .collect();
     let mut root = match roots[degree] {
         // the leading coefficient: the zero polynomial is the constant 0
@@ -2082,6 +2371,23 @@ fn poly_function_tree(
         root = b.push(Node::Bin(Bin::Add, root, nodes[0]));
     }
     b.finish(c, root).ok()
+}
+
+/// A numeric product keeps the nondigit spelling of its Euler constant
+/// when the derivative copies it into the coefficient.
+fn scaled_euler_coefficient(b: &Builder, mut root: u32) -> bool {
+    for _ in 0..MAX_FRACTION_DEPTH {
+        match b.node(root) {
+            Node::Num(value) => return value == std::f64::consts::E,
+            Node::Bin(Bin::Mul, a, z) => match (b.node(a), b.node(z)) {
+                (Node::Num(value), _) if value != std::f64::consts::E => root = z,
+                (_, Node::Num(value)) if value != std::f64::consts::E => root = a,
+                _ => return false,
+            },
+            _ => return false,
+        }
+    }
+    false
 }
 
 /// The coefficient of a term as GeoGebra's `getCoeff` hands it to
@@ -2122,6 +2428,56 @@ fn rule_integral(c: &Construction, entry: &Entry) -> Option<Parsed> {
     let mut b = Builder::function(entry);
     let root = integrate_node(c, &mut b, entry.root, 0);
     b.finish(c, root).ok()
+}
+
+/// FunctionNVar.getIntegralNoCAS keeps all the ordered parameters. Only
+/// the chosen one plays the role of x in the ordinary integration rules.
+fn partial_integral(c: &Construction, id: Id, parameter: u32) -> Option<Entry> {
+    if c.value(id) != Value::FunctionNVar {
+        return None;
+    }
+    let source = expr::function_object_entry(c, id)?;
+    let Node::SystemFunction(arity, body) = source.nodes[source.root as usize] else {
+        return None;
+    };
+    if parameter >= u32::from(arity) {
+        return None;
+    }
+    let mut budget = Budget::new();
+    if !budget.step(c, 2 * source.nodes.len() as u64) {
+        return None;
+    }
+    let mut b = Builder::function(source);
+    b.abort_at = budget.end;
+    let selected = Node::Local(parameter, expr::Elem::Num);
+    for node in &mut b.nodes {
+        if *node == selected {
+            *node = Node::Var;
+        } else if matches!(node, Node::Var | Node::VarY) {
+            // Do not capture a free variable of a nested expression.
+            return None;
+        }
+    }
+    let integral = integrate_node(c, &mut b, body, 0);
+    for node in &mut b.nodes {
+        if *node == Node::Var {
+            *node = selected;
+        }
+    }
+    let root = b.push(Node::SystemFunction(arity, integral));
+    if b.exhausted || budget.over() {
+        return None;
+    }
+    let mut tree = expr::function_entry(c, b.finish(c, root).ok()?);
+    tree.take_variable(c, source);
+    Some(tree)
+}
+
+/// An unselected parameter is a number independent of the variable of
+/// integration, even though its value is unknown until a function call.
+fn integral_constant(c: &Construction, b: &Builder, i: u32) -> bool {
+    matches!(b.node(i), Node::Local(_, expr::Elem::Num))
+        || (!b.contains_var(i) && b.number_value(c, i).is_some())
 }
 
 /// One step of the integrator for the subtree at `i`, producing a node in
@@ -2355,10 +2711,10 @@ fn integrate_binary(
         }
         Bin::Mul => {
             // a constant factor comes out, on the right of the product
-            if !b.contains_var(d) && b.number_value(c, d).is_some() {
+            if integral_constant(c, b, d) {
                 let left = integrate_node(c, b, a, depth + 1);
                 b.push(Node::Bin(Bin::Mul, left, d))
-            } else if !b.contains_var(a) && b.number_value(c, a).is_some() {
+            } else if integral_constant(c, b, a) {
                 let right = integrate_node(c, b, d, depth + 1);
                 b.push(Node::Bin(Bin::Mul, right, a))
             } else {
@@ -2366,14 +2722,29 @@ fn integrate_binary(
             }
         }
         Bin::Div => {
-            if !b.contains_var(d) && b.number_value(c, d).is_some() {
+            if integral_constant(c, b, d) {
                 let left = integrate_node(c, b, a, depth + 1);
                 b.push(Node::Bin(Bin::Div, left, d))
-            } else if !b.contains_var(a) && b.number_value(c, a).is_some() && b.node(d) == Node::Var
-            {
+            } else if integral_constant(c, b, a) && b.node(d) == Node::Var {
                 // 4/x integrates to ln(x) times the constant
                 let ln = b.push(Node::Un(Un::Ln, d));
                 b.push(Node::Bin(Bin::Mul, ln, a))
+            } else if b.node(a) == Node::Var {
+                // x / x^n is x^(1 - n), integrated as a power
+                let exponent = match b.node(d) {
+                    Node::Bin(Bin::Pow, base, exponent) if b.node(base) == Node::Var => {
+                        b.number_value(c, exponent)
+                    }
+                    _ => None,
+                };
+                match exponent {
+                    Some(n) => {
+                        let e = b.push(Node::Num(1.0 - n));
+                        let power = b.push(Node::Bin(Bin::Pow, a, e));
+                        integrate_node(c, b, power, depth + 1)
+                    }
+                    None => nan(b),
+                }
             } else {
                 nan(b)
             }
@@ -2483,10 +2854,10 @@ fn linear_coefficient(c: &Construction, b: &Builder, i: u32) -> Option<f64> {
     let mut factor = 1.0;
     // strip a "+ 1" (or "- 1") constant off a sum
     if let Node::Bin(op @ (Bin::Add | Bin::Sub), l, r) = b.node(i) {
-        if !b.contains_var(l) && b.number_value(c, l).is_some() {
+        if integral_constant(c, b, l) {
             ev = r;
             factor = if matches!(op, Bin::Sub) { -1.0 } else { 1.0 };
-        } else if !b.contains_var(r) && b.number_value(c, r).is_some() {
+        } else if integral_constant(c, b, r) {
             ev = l;
         }
     }
@@ -2515,10 +2886,10 @@ fn linear_coefficient_div(c: &Construction, b: &Builder, i: u32) -> Option<f64> 
     let mut ev = i;
     let mut factor = 1.0;
     if let Node::Bin(op @ (Bin::Add | Bin::Sub), l, r) = b.node(i) {
-        if !b.contains_var(l) && b.number_value(c, l).is_some() {
+        if integral_constant(c, b, l) {
             ev = r;
             factor = if matches!(op, Bin::Add) { 1.0 } else { -1.0 };
-        } else if !b.contains_var(r) && b.number_value(c, r).is_some() {
+        } else if integral_constant(c, b, r) {
             ev = l;
         }
     }
@@ -2537,6 +2908,15 @@ fn linear_coefficient_div(c: &Construction, b: &Builder, i: u32) -> Option<f64> 
 /// `Function.getDerivativeNoCAS`: the derivative tree that the rules of
 /// `Derivative.get` build, one `ExpressionNode.derivative` pass per order.
 fn rule_derivative(c: &Construction, entry: &Entry, order: u32) -> Option<Parsed> {
+    rule_derivative_for(c, entry, order, None)
+}
+
+fn rule_derivative_for(
+    c: &Construction,
+    entry: &Entry,
+    order: u32,
+    parameter: Option<u32>,
+) -> Option<Parsed> {
     let budget = Budget::new();
     let mut parsed: Option<Parsed> = None;
     for _ in 0..order {
@@ -2557,6 +2937,7 @@ fn rule_derivative(c: &Construction, entry: &Entry, order: u32) -> Option<Parsed
             return None;
         }
         let mut b = Builder::function(source);
+        b.derivative_parameter = parameter;
         // one pass stops at the budget while it builds, not only before:
         // a product rule roughly triples the tree per pass, and the last
         // pass would otherwise build millions of nodes first
@@ -2580,29 +2961,46 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
     match b.node(i) {
         // FunctionVariable.derivative: the variable itself derives to 1,
         // every other leaf (MyDouble, an object) to 0
-        Node::Var => b.push(Node::Num(1.0)),
-        Node::If(IfMode::List, ..) => {
+        Node::Var => b.push(Node::Num(f64::from(u8::from(
+            b.derivative_parameter.unwrap_or(0) == 0,
+        )))),
+        Node::VarY => b.push(Node::Num(f64::from(u8::from(
+            b.derivative_parameter == Some(1),
+        )))),
+        Node::Local(index, _) => b.push(Node::Num(f64::from(u8::from(
+            b.derivative_parameter == Some(index),
+        )))),
+        Node::SystemFunction(arity, body) => {
+            let body = differentiate_node(c, b, body, depth + 1);
+            b.push(Node::SystemFunction(arity, body))
+        }
+        Node::If(IfMode::List | IfMode::ListNext, ..) => {
             // An `IF_LIST` is one node holding its lists of conditions and
             // payloads, so its pieces are siblings, not a nesting: walk the
             // chain at one depth and charge each piece.
             let mut pieces = Vec::new();
             let mut node = i;
-            while let Node::If(IfMode::List, cond, then, rest) = b.node(node) {
+            while let Node::If(mode @ (IfMode::List | IfMode::ListNext), cond, then, rest) =
+                b.node(node)
+            {
                 expr::charge(1);
-                pieces.push((cond, differentiate_node(c, b, then, depth + 1)));
+                pieces.push((mode, cond, differentiate_node(c, b, then, depth + 1)));
                 if b.exhausted || rest == u32::MAX {
                     node = u32::MAX;
                     break;
                 }
                 node = rest;
+                if !matches!(b.node(node), Node::If(IfMode::ListNext, ..)) {
+                    break;
+                }
             }
             let mut root = if node == u32::MAX {
                 u32::MAX
             } else {
                 differentiate_node(c, b, node, depth + 1)
             };
-            for (cond, then) in pieces.into_iter().rev() {
-                root = b.push(Node::If(IfMode::List, cond, then, root));
+            for (mode, cond, then) in pieces.into_iter().rev() {
+                root = b.push(Node::If(mode, cond, then, root));
             }
             root
         }
@@ -2646,6 +3044,12 @@ fn differentiate_node(c: &Construction, b: &mut Builder, i: u32, depth: u32) -> 
             let d = differentiate_node(c, b, arg, depth + 1);
             b.push(Node::Bin(Bin::Mul, cloned, d))
         }
+        // a distribution function of `x` derives through the tree its
+        // `Algo*DF` builds
+        Node::Probability(..) => match expr::derivative::distribution_tree(c, b, i) {
+            Some(root) => differentiate_node(c, b, root, depth + 1),
+            None => b.push(Node::Num(0.0)),
+        },
         // MyDouble.derivative and every object leaf: the constant 0
         _ => b.push(Node::Num(0.0)),
     }
@@ -3189,6 +3593,12 @@ fn derivative_constant_power(
     if is_equal(exponent, 2.0, STANDARD_PRECISION) {
         // `wrap(left).multiply(u').multiply(v)`: u' u v
         let d = differentiate_node(c, b, u, depth + 1);
+        let u = match b.node(u) {
+            variable @ (Node::Var | Node::VarY | Node::Local(..)) => {
+                b.push_lit(variable, Lit::WrappedVariable)
+            }
+            _ => u,
+        };
         let product = rule_multiply(b, d, u);
         let scaled = rule_multiply(b, v, product);
         return Some(scaled);
@@ -3279,11 +3689,64 @@ fn clone_with_subst(
 
 // ------------------------------------------------- the numeric interval form
 
-/// `AlgoIntegralNumericInterval.compute`: the antiderivative the rules
-/// build, shifted through `(a, b)` and cut to `[a, c]` with an `If`. A
-/// function the rules cannot integrate anywhere falls back to GeoGebra's
-/// sampled data table, which the kernel has no equivalent of: that answer
-/// is undefined here (a known gap).
+/// AlgoIntegralNumericInterval.numericIntegral samples the cumulative integral.
+/// The final step may extend past the requested endpoint. Refuse intervals
+/// that cannot advance or cannot fit the shared evaluation and storage limits.
+fn integral_samples(
+    c: &Construction,
+    f: Id,
+    mut x: f64,
+    mut y: f64,
+    end: f64,
+) -> Option<Vec<(f64, f64)>> {
+    if c.value(f) != Value::Function
+        || !x.is_finite()
+        || !end.is_finite()
+        || end - x > 0.1 * expr::MAX_ELEMENTS as f64
+    {
+        return None;
+    }
+    let sample = |t| {
+        expr::charge(1);
+        if expr::work_done() > expr::work_deadline() {
+            return f64::NAN;
+        }
+        expr::function_value(c, f, t).unwrap_or(f64::NAN)
+    };
+    let mut points = vec![(x, y)];
+    while x < end {
+        if points.len() >= expr::MAX_ELEMENTS as usize {
+            return None;
+        }
+        let mut step = 0.1;
+        for _ in 0..5 {
+            if x + step <= x {
+                return None;
+            }
+            let increment = super::elliptic::simple_gauss(&sample, x, x + step);
+            if expr::work_done() > expr::work_deadline() {
+                return None;
+            }
+            if !increment.is_nan() || sample(x).is_nan() {
+                y += increment;
+                points.push((x + step, y));
+                break;
+            }
+            step *= 0.5;
+            if y.is_nan() {
+                break;
+            }
+        }
+        if x + step <= x || expr::work_done() > expr::work_deadline() {
+            return None;
+        }
+        x += step;
+    }
+    Some(points)
+}
+
+/// The symbolic branch shifts the antiderivative through (a, b) and
+/// restricts it to [a, c]. Failed rules select the sampled branch.
 fn numeric_interval_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
     let CalculusDef::NumericInterval {
         function,
@@ -3343,16 +3806,22 @@ fn parsed_has_nan(parsed: &Parsed) -> bool {
 // ------------------------------------------------------------- the polynomial
 
 /// `AlgoPolynomialFromCoordinates.setFromPoints`: the polynomial through
-/// the points of the list, as one expression tree. The arithmetic of
-/// GeoGebra's `polcoeBig` is exact BigDecimal; this port runs the same
-/// recurrence in `f64`, which is exact for the small coordinates the
-/// tests use and stays within the golden tolerance otherwise.
+/// the points of the list, as one expression tree.
 fn polynomial_points_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
+    let deadline = expr::deadline_from(expr::work_done());
+    expr::with_work_deadline(deadline, || interpolate_points(c, d))
+}
+
+fn interpolate_points(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
     let CalculusDef::PolynomialPoints { points } = *d else {
         unreachable!("the caller matched PolynomialPoints")
     };
     let points = gid(points);
     let list = c.elements(points)?;
+    let len = list.len() as u64;
+    if len < 2 || !expr::reserve_work(len * len) {
+        return None;
+    }
     let mut x = Vec::with_capacity(list.len());
     let mut y = Vec::with_capacity(list.len());
     for item in list.iter() {
@@ -3369,9 +3838,6 @@ fn polynomial_points_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
         y.push(coords.1);
     }
     let total = x.len();
-    if total < 2 {
-        return None;
-    }
     // equal points collapse; the same x with two y values is undefined
     let mut remove = vec![false; total];
     for i in 0..total - 1 {
@@ -3401,41 +3867,56 @@ fn polynomial_points_tree(c: &Construction, d: &CalculusDef) -> Option<Parsed> {
     if n == 0 {
         return None;
     }
-    let mut cof = vec![0.0; n];
-    polcoe(&x[..n], &y[..n], &mut cof)?;
+    let cof = polcoe(&x[..n], &y[..n])?;
     let mut b = Builder::empty();
     poly_from_coefficients(c, &mut b, &cof)
 }
 
-/// `polcoeBig` without the BigDecimals: the same recurrence over the
-/// first `cof.len()` points.
-fn polcoe(x: &[f64], y: &[f64], cof: &mut [f64]) -> Option<()> {
+/// `polcoeBig`: only the quotient of each ordinate and the derivative
+/// of the nodal polynomial at that point is rounded during interpolation.
+fn polcoe(x: &[f64], y: &[f64]) -> Option<Vec<f64>> {
+    let in_budget = || expr::work_done() <= expr::work_deadline();
+    let x = x
+        .iter()
+        .map(|&v| Dec::from_f64(v).filter(|_| in_budget()))
+        .collect::<Option<Vec<_>>>()?;
     let n = x.len();
-    let mut s = vec![0.0; n];
-    s[n - 1] = -x[0];
-    for (i, &xi) in x.iter().enumerate().skip(1) {
+    let zero = Dec::from_f64(0.0)?;
+    let one = Dec::from_f64(1.0)?;
+    let mut cof = vec![zero.clone(); n];
+    let mut s = vec![zero; n];
+    s[n - 1] = x[0].negated();
+    for (i, xi) in x.iter().enumerate().skip(1) {
         for j in n - 1 - i..n - 1 {
-            s[j] -= xi * s[j + 1];
+            s[j] = s[j].sub(&xi.mul(&s[j + 1])?)?;
+            if !in_budget() {
+                return None;
+            }
         }
-        s[n - 1] -= xi;
+        s[n - 1] = s[n - 1].sub(xi)?;
     }
-    for (j, &xj) in x.iter().enumerate() {
-        let mut phi = n as f64;
+    for (xj, &yj) in x.iter().zip(y) {
+        let mut phi = Dec::from_f64(n as f64)?;
         for k in (1..n).rev() {
-            phi = k as f64 * s[k] + xj * phi;
+            phi = Dec::from_f64(k as f64)?.mul(&s[k])?.add(&xj.mul(&phi)?)?;
+            if !in_budget() {
+                return None;
+            }
         }
-        // BigDecimal throws on a zero divisor
-        if phi == 0.0 {
-            return None;
-        }
-        let ff = y[j] / phi;
-        let mut b = 1.0;
+        let ff = Dec::from_f64(yj)?.div_scale_half_up(&phi, 50)?;
+        let mut b = one.clone();
         for k in (0..n).rev() {
-            cof[k] += b * ff;
-            b = s[k] + xj * b;
+            cof[k] = cof[k].add(&b.mul(&ff)?)?;
+            b = s[k].add(&xj.mul(&b)?)?;
+            if !in_budget() {
+                return None;
+            }
         }
     }
-    cof.iter().all(|v| v.is_finite()).then_some(())
+    cof.iter()
+        .map(Dec::to_f64)
+        .map(|v| (v.is_finite() && in_budget()).then_some(v))
+        .collect()
 }
 
 /// `buildPolyFunctionExpression`: the expanded polynomial as one tree,
@@ -3488,7 +3969,13 @@ fn poly_terms(b: &mut Builder, cof: &[f64]) -> Option<u32> {
             } else {
                 coeff
             };
-            let cn = b.push(Node::Num(shown));
+            // a coefficient of exactly -1 is a `MinusOne`, which prints as
+            // a sign; only the first term keeps it
+            let cn = if coeff == -1.0 && !existing {
+                b.push(Node::MinusOne)
+            } else {
+                b.push(Node::Num(shown))
+            };
             match power {
                 None => cn,
                 Some(p) => b.push(Node::Bin(Bin::Mul, cn, p)),
@@ -3509,12 +3996,50 @@ fn poly_terms(b: &mut Builder, cof: &[f64]) -> Option<u32> {
 /// the command has no answer without the CAS.
 fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Entry>) {
     let mut tree = match *d {
+        CalculusDef::PartialIntegral {
+            function,
+            parameter,
+        } => partial_integral(c, gid(function), parameter),
+        CalculusDef::PartialDerivative {
+            function,
+            variable,
+            order,
+            ..
+        } => {
+            let build = || {
+                let id = gid(function);
+                if c.value(id) != Value::FunctionNVar {
+                    return None;
+                }
+                let source = expr::function_object_entry(c, id)?;
+                let variable = c.text(gid(variable))?;
+                let parameter = c
+                    .function_variable(id)?
+                    .split(", ")
+                    .position(|name| name == variable)? as u32;
+                let order = derivative_order(c, order)?;
+                let parsed = if order == 0 {
+                    expr::parsed_of(source)
+                } else {
+                    rule_derivative_for(c, source, order, Some(parameter))?
+                };
+                let mut tree = expr::function_entry(c, parsed);
+                tree.take_variable(c, source);
+                Some(tree)
+            };
+            build()
+        }
         CalculusDef::Derivative {
             function,
             order,
             numeric,
         } => {
-            let Some(entry) = source_entry(c, gid(function)) else {
+            let id = gid(function);
+            let Some(entry) = source_entry(c, id).or_else(|| {
+                (c.kind(id) == Kind::Conic && c.value(id).is_defined())
+                    .then(|| expr::equation::conic_function_entry(c, id))
+                    .flatten()
+            }) else {
                 return (None, None);
             };
             // the order rounds like Math.round; a negative order is
@@ -3573,20 +4098,25 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
         CalculusDef::PolynomialPoints { .. } => {
             polynomial_points_tree(c, d).map(|p| expr::function_entry(c, p))
         }
-        CalculusDef::SymbolicOde { source, point } => {
-            // a curve, a function of two variables and a function made by
-            // a command have no entry here: they stay undefined
-            let Some(entry) = source_entry(c, gid(source)) else {
-                return (None, None);
-            };
-            let through = match point {
-                Some(point) => match c.value(gid(point)) {
-                    Value::Point { x, y } if x.is_finite() && y.is_finite() => Some((x, y)),
-                    _ => return (None, None),
-                },
-                None => None,
-            };
-            polynomial_ode_solution(c, entry, through).map(|p| expr::function_entry(c, p))
+        CalculusDef::SymbolicOde {
+            source,
+            point,
+            constant,
+        } => {
+            // the CAS answers (`AlgoSolveODECas`); without it the solution
+            // is undefined, as in the reference without a CAS
+            symbolic_ode(c, gid(source), point.map(gid), constant)
+                .map(|p| expr::function_entry(c, p))
+        }
+        CalculusDef::ParseToFunction { text } => {
+            super::parse_function::tree(c, gid(text)).map(|p| expr::function_entry(c, p))
+        }
+        CalculusDef::ParseToFunctionNVar { text, vars } => {
+            super::parse_function::nvar_tree(c, gid(text), gid(vars))
+        }
+        CalculusDef::RandomPolynomial { degree, min, max } => {
+            super::random_objects::polynomial(c, [gid(degree), gid(min), gid(max)])
+                .map(|p| expr::function_entry(c, p))
         }
         _ => None,
     };
@@ -3603,6 +4133,58 @@ fn build_record(c: &Construction, d: &CalculusDef) -> (Option<Entry>, Option<Ent
     (tree, None)
 }
 
+/// `SolveODE(f[, P])` (`AlgoSolveODECas`) with the Giac backend: the slope
+/// of a defined function of `x` or of `x` and `y`. A curve has no slope the
+/// CAS reads, and an undefined point gives no solution.
+#[cfg(feature = "giac")]
+fn symbolic_ode(
+    c: &Construction,
+    source: Id,
+    point: Option<Id>,
+    constant: Option<OdeConstant>,
+) -> Option<Parsed> {
+    let (entry, of_two) = ode_slope(c, source)?;
+    let through = match point {
+        Some(point) => match c.value(point) {
+            Value::Point { x, y } if x.is_finite() && y.is_finite() => Some((x, y)),
+            _ => return None,
+        },
+        None => None,
+    };
+    expr::solve_ode(c, entry, of_two, through, constant)
+}
+
+/// The slope `SolveODE` prints for the CAS, and whether it is a function
+/// of `x` and `y`.
+#[cfg(feature = "giac")]
+fn ode_slope(c: &Construction, source: Id) -> Option<(&Entry, bool)> {
+    let of_two = match c.value(source) {
+        Value::Function => false,
+        Value::FunctionNVar => true,
+        _ => return None,
+    };
+    Some((expr::function_object_entry(c, source)?, of_two))
+}
+
+/// The start value of the arbitrary constant `SolveODE(f)` makes, `None`
+/// when its answer has none (`ArbconstReplacer`: 1 for a factor of a
+/// product, else 0).
+#[cfg(feature = "giac")]
+pub(crate) fn symbolic_ode_constant(c: &Construction, source: Id) -> Option<f64> {
+    let (entry, of_two) = ode_slope(c, source)?;
+    expr::ode_constant_start(c, entry, of_two)
+}
+
+#[cfg(not(feature = "giac"))]
+pub(crate) fn symbolic_ode_constant(_: &Construction, _: Id) -> Option<f64> {
+    None
+}
+
+#[cfg(not(feature = "giac"))]
+fn symbolic_ode(_: &Construction, _: Id, _: Option<Id>, _: Option<OdeConstant>) -> Option<Parsed> {
+    None
+}
+
 /// Round to a signed long, then keep the low 32 bits as a signed order.
 fn derivative_order(c: &Construction, order: Option<u32>) -> Option<u32> {
     let order = order.map_or(1, |id| {
@@ -3615,7 +4197,12 @@ fn derivative_order(c: &Construction, order: Option<u32>) -> Option<u32> {
 /// check, and the rule tree where the polynomial path does not answer.
 /// `cas_gated` marks the forms that need the CAS for a non-polynomial (the
 /// derivative of a function; a curve is always fast).
-fn derivative_tree(c: &Construction, entry: &Entry, order: u32, cas_gated: bool) -> Option<Parsed> {
+pub(super) fn derivative_tree(
+    c: &Construction,
+    entry: &Entry,
+    order: u32,
+    cas_gated: bool,
+) -> Option<Parsed> {
     if let Some(p) = polynomial_derivative(c, entry, order) {
         if has_high_power(c, entry) {
             rule_derivative(c, entry, order)
@@ -3631,6 +4218,12 @@ fn derivative_tree(c: &Construction, entry: &Entry, order: u32, cas_gated: bool)
 }
 
 const MAX_CURVE_SOURCES: u8 = 12;
+
+/// The current coordinate trees of a parametric derivative, for value text.
+pub(crate) fn parametric_derivative_coordinates(c: &Construction, id: Id) -> Option<[Entry; 2]> {
+    let Coordinates { x, y, .. } = curve_coordinates(c, id, MAX_CURVE_SOURCES, &mut Budget::new())?;
+    Some([x, y])
+}
 
 /// The two coordinate functions of a defined Cartesian curve, and whether
 /// each expression is a leaf constant of zero, which `matrixTransform`
@@ -3700,8 +4293,18 @@ fn curve_coordinates(
         }
         Def::Analysis(AnalysisDef::ParametricDerivative(source)) => {
             let Coordinates { x, y, .. } = curve_coordinates(c, source, depth, budget)?;
-            let dx = expr::function_entry(c, derivative_tree(c, &x, 1, false)?);
-            let dy = expr::function_entry(c, derivative_tree(c, &y, 1, false)?);
+            let derivative = |source| {
+                let mut tree = derivative_tree(c, source, 1, false)?;
+                // getDerivativeQuotient omits a unit chain-rule factor.
+                if let Node::Bin(Bin::Mul, a, b) = tree.nodes[tree.root as usize] {
+                    if tree.nodes[b as usize] == Node::Num(1.0) {
+                        tree.root = a;
+                    }
+                }
+                Some(expr::function_entry(c, tree))
+            };
+            let dx = derivative(&x)?;
+            let dy = derivative(&y)?;
             let nodes = dx.nodes.len() + dy.nodes.len();
             if nodes >= MAX_RULE_NODES || !budget.step(c, nodes as u64) {
                 return None;
@@ -3860,7 +4463,12 @@ pub(crate) fn spline_coordinates(
             let limit = b.push(Node::Num(right));
             let var = b.push(Node::Var);
             let cond = b.push(Node::Bin(Bin::Less, var, limit));
-            root = b.push(Node::If(IfMode::List, cond, payloads[i], root));
+            let mode = if i == 0 {
+                IfMode::List
+            } else {
+                IfMode::ListNext
+            };
+            root = b.push(Node::If(mode, cond, payloads[i], root));
         }
         b.finish(c, root).ok().map(|p| expr::function_entry(c, p))
     };
@@ -3943,14 +4551,11 @@ pub(crate) fn exec(
             )
         }
         ("Integral", [f, x]) | ("NIntegral", [f, x]) | ("IntegralBetween", [f, x]) => {
-            // the variable form `Integral(f, x)`
             let function = function_argument(c, f)?;
-            // `x` is the name of the variable here even where the function
-            // has another one
-            if *x != "x" {
-                if let Err(e) = variable(x, function_variable(c, function)) {
-                    return Some(Err(e));
-                }
+            // AlgoIntegral of a one-variable function integrates its own
+            // variable after the command has resolved the local argument.
+            if !local_variable_name(c, x) {
+                return Some(Err(format!("`{x}` is not a variable name")));
             }
             add(
                 c,
@@ -4054,6 +4659,17 @@ pub(crate) fn exec(
             )
         }
         ("Derivative", [f, order]) | ("NDerivative", [f, order]) => {
+            if let Some(function) = c.id(f).filter(|&id| c.kind(id) == Kind::FunctionNVar) {
+                if !c
+                    .function_variable(function)?
+                    .split(", ")
+                    .any(|name| name == *order)
+                {
+                    return Some(Err(format!("`{order}` is not a variable name")));
+                }
+                let def = partial_derivative(c, function, order, None, func == "NDerivative")?;
+                return Some(add(c, def));
+            }
             if let Some(curve) = curve_argument(c, f) {
                 if let Some(order) = number_argument(c, order) {
                     return Some(add(
@@ -4100,12 +4716,14 @@ pub(crate) fn exec(
         // function variable) and ignores it: a number literal or an
         // expression in that place is an error
         ("Derivative", [f, x, order]) | ("NDerivative", [f, x, order]) => {
-            if !(c.id(x).is_some()
-                || crate::script::is_identifier(x) && !matches!(*x, "pi" | "Pi" | "\u{3c0}"))
-            {
+            if !local_variable_name(c, x) {
                 return Some(Err(format!("`{x}` is not a variable name")));
             }
             let order = number_argument(c, order)?;
+            if let Some(function) = c.id(f).filter(|&id| c.kind(id) == Kind::FunctionNVar) {
+                let def = partial_derivative(c, function, x, Some(order), func == "NDerivative")?;
+                return Some(add(c, def));
+            }
             if let Some(curve) = curve_argument(c, f) {
                 return Some(add(
                     c,
@@ -4141,13 +4759,35 @@ pub(crate) fn exec(
                 },
             )
         }
+        ("ParseToFunction", [text]) => {
+            let text = super::parse_function::text_argument(c, text)?;
+            add(c, CalculusDef::ParseToFunction { text })
+        }
+        ("ParseToFunction", [text, vars]) => {
+            // the script form `ParseToFunction(f, text)` is no such call
+            let (text, vars) = super::parse_function::nvar_arguments(c, text, vars)?;
+            add(c, CalculusDef::ParseToFunctionNVar { text, vars })
+        }
+        ("RandomPolynomial", [degree, min, max]) => {
+            // `CmdRandomPolynomial`: three numbers
+            let numbers = [degree, min, max].map(|arg| number_argument(c, arg));
+            let [Some(degree), Some(min), Some(max)] = numbers else {
+                return Some(Err("`RandomPolynomial` takes three numbers".into()));
+            };
+            add(c, CalculusDef::RandomPolynomial { degree, min, max })
+        }
         ("Polynomial", points) if points.len() >= 2 => {
             let mut ids = Vec::with_capacity(points.len());
             for p in points {
-                ids.push(crate::script::object(c, p).ok()?);
-            }
-            if !ids.iter().all(|&id| c.kind(id) == Kind::Point) {
-                return None;
+                let id = if let Ok(id) = crate::script::object(c, p) {
+                    c.expect(id, POINT).ok()?;
+                    id
+                } else {
+                    let label = format!("\0arg{}", c.len());
+                    expr::argument_object(c, p, &label, Kind::Point).then_some(())?;
+                    c.id(&label)?
+                };
+                ids.push(id);
             }
             let list = point_list(c, &ids)?;
             add(
@@ -4162,6 +4802,23 @@ pub(crate) fn exec(
     Some(result)
 }
 
+fn partial_derivative(
+    c: &mut Construction,
+    function: Id,
+    parameter: &str,
+    order: Option<u32>,
+    numeric: bool,
+) -> Option<CalculusDef> {
+    let variable = format!("\0arg{}", c.len());
+    expr::argument_object(c, &format!("\"{parameter}\""), &variable, Kind::Text).then_some(())?;
+    Some(CalculusDef::PartialDerivative {
+        function: function.index() as u32,
+        variable: c.id(&variable)?.index() as u32,
+        order,
+        numeric,
+    })
+}
+
 /// The curve argument of a calculus command: the label of a curve object.
 fn curve_argument(c: &Construction, arg: &str) -> Option<u32> {
     crate::script::object(c, arg)
@@ -4172,7 +4829,7 @@ fn curve_argument(c: &Construction, arg: &str) -> Option<u32> {
 
 /// The parameter name of a Cartesian curve (`getFunctionVariables` of a
 /// curve reads its first coordinate function).
-fn curve_parameter(c: &Construction, mut id: Id) -> Option<&str> {
+pub(crate) fn curve_parameter(c: &Construction, mut id: Id) -> Option<&str> {
     for _ in 0..MAX_CURVE_SOURCES {
         id = c.conditional_source(id)?;
         match c.def(id) {
@@ -4217,6 +4874,10 @@ fn variable(arg: &str, expect: Option<&str>) -> Result<(), String> {
     (arg == expect.unwrap_or("x"))
         .then_some(())
         .ok_or_else(|| format!("`{arg}` is not a variable name"))
+}
+
+fn local_variable_name(c: &Construction, arg: &str) -> bool {
+    c.id(arg).is_some() || crate::script::is_identifier(arg) && !matches!(arg, "pi" | "Pi" | "π")
 }
 
 /// The function argument of a calculus command: the label of a function
@@ -4370,8 +5031,13 @@ fn derivative_walks_a_long_condition_list_at_one_depth() {
     let x = b.push(Node::Var);
     let condition = b.push(Node::Bool(false));
     let mut root = x;
-    for _ in 0..600 {
-        root = b.push(Node::If(IfMode::List, condition, x, root));
+    for i in (0..600).rev() {
+        let mode = if i == 0 {
+            IfMode::List
+        } else {
+            IfMode::ListNext
+        };
+        root = b.push(Node::If(mode, condition, x, root));
     }
     let entry = expr::function_entry(&c, b.finish(&c, root).unwrap());
     assert!(rule_derivative(&c, &entry, 1).is_some());

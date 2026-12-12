@@ -1,5 +1,5 @@
 use crate::font;
-use crate::parser::{Accent, Class, Node, Variant};
+use crate::parser::{Accent, Alphabet, Class, Node, Variant};
 use crate::{Color, Face, Ink, Layout, Point, Shape, Style, Transform, FALLBACK_COLOR};
 
 mod decorations;
@@ -13,6 +13,7 @@ struct Env {
     face: Face,
     upright: bool,
     small_caps: bool,
+    alphabet: Option<Alphabet>,
     color: Option<Color>,
 }
 
@@ -69,6 +70,11 @@ impl Env {
                 env.upright = true;
                 env.face.bold = true;
             }
+            Variant::Alphabet(alphabet) => {
+                env.alphabet = Some(alphabet);
+                env.upright = true;
+                env.face.italic = false;
+            }
             Variant::Mono => {
                 env.upright = true;
                 env.face.monospace = true;
@@ -97,6 +103,7 @@ pub(super) fn layout(node: &Node<'_>, size: f32, style: Style, face: Face) -> La
             face,
             upright: false,
             small_caps: false,
+            alphabet: None,
             color: None,
         },
     );
@@ -204,6 +211,11 @@ impl Layout {
 
 fn glyphs(text: String, face: Face, env: Env) -> Layout {
     let size = env.em();
+    let text = if let Some(alphabet) = env.alphabet {
+        text.chars().map(|ch| alphabet.glyph(ch)).collect()
+    } else {
+        text
+    };
     let (width, height, depth) = font::measure(&text, size, face);
     let mut result = Layout {
         width,

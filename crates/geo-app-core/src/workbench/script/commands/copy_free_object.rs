@@ -8,7 +8,6 @@
 
 use super::{count_error, Command};
 use crate::workbench::Workbench;
-use geo_kernel::script::split_call;
 
 pub(crate) const COMMAND: Command = Command {
     name: "CopyFreeObject",
@@ -25,14 +24,17 @@ fn run(w: &mut Workbench, args: &[&str]) -> Result<(), String> {
 
 /// The construction line `label = CopyFreeObject(source)`. `None` for any
 /// other line.
-pub(crate) fn construct(w: &mut Workbench, line: &str) -> Option<Result<(), String>> {
-    let (label, rhs) = line.split_once('=')?;
-    let (name, args) = split_call(rhs.trim())?;
-    if !name.eq_ignore_ascii_case("CopyFreeObject") {
+pub(crate) fn construct(
+    w: &mut Workbench,
+    label: &str,
+    name: &str,
+    args: &[&str],
+) -> Option<Result<(), String>> {
+    if !name.eq_ignore_ascii_case(COMMAND.name) {
         return None;
     }
-    Some(match args.as_slice() {
+    Some(match args {
         [source] => w.copy_free_object(Some(label), source),
-        _ => Err(count_error("CopyFreeObject", "1")),
+        _ => Err(count_error(COMMAND.name, "1")),
     })
 }

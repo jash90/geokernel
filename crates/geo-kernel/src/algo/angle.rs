@@ -14,6 +14,34 @@ use crate::kernel::{Construction, Def, Error, Id, Kind, Value};
 use crate::tol::STANDARD_PRECISION;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, TAU};
 
+/// Formats a finite angle as degrees, minutes and seconds
+/// (`MyDoubleDegreesMinutesSeconds.Value`).
+pub fn degrees_minutes_seconds(radians: f64, number: impl Fn(f64) -> String) -> String {
+    let sign = if radians < -1e-12 { "-" } else { "" };
+    let value = (radians * 180.0 / PI).abs();
+    let mut degrees = value.trunc();
+    let rest = (value - degrees) * 60.0;
+    let mut minutes = rest.trunc();
+    let mut seconds = (rest - minutes) * 60.0;
+    if (seconds - seconds.round()).abs() < STANDARD_PRECISION {
+        seconds = seconds.round();
+    }
+    if seconds == 60.0 {
+        seconds = 0.0;
+        minutes += 1.0;
+    }
+    if minutes >= 60.0 {
+        minutes -= 60.0;
+        degrees += 1.0;
+    }
+    format!(
+        "{sign}{}°{}'{}″",
+        number(degrees),
+        number(minutes),
+        number(seconds)
+    )
+}
+
 /// The interval applied to an angle's raw counter-clockwise sweep.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AngleStyle {
@@ -604,6 +632,15 @@ impl AngleGeometry {
         };
         let shortest_squared = (a.0 * a.0 + a.1 * a.1).min(b.0 * b.0 + b.1 * b.1);
         (0.5 * shortest_squared.sqrt() * scale).floor().min(max)
+    }
+
+    /// Applies a list's angle interval to an anticlockwise member.
+    pub fn with_style(mut self, style: AngleStyle) -> Self {
+        if style.reverses(self.sweep) {
+            self.sweep = TAU - self.sweep;
+            self.start -= self.sweep;
+        }
+        self
     }
 
     pub fn is_right(self) -> bool {

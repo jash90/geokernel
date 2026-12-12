@@ -130,6 +130,13 @@ fn every_option_of_a_file_is_written_back() {
         let after = options(&entry(&exported(&name, &bytes), "geogebra.xml"));
         assert!(before.len() > 30, "{name}: {}", before.len());
         for (option, value) in &before {
+            // MyXMLHandler ignores this attribute. A fresh desktop view
+            // writes its default even when the file had another value.
+            let value = if option == "gui.consProtocol.useColors" {
+                "true"
+            } else {
+                value.as_str()
+            };
             // numbers may be spelled otherwise
             let same = after.get(option).is_some_and(|after| {
                 after == value
@@ -322,9 +329,11 @@ fn other_value(option: Opt) -> &'static str {
         XCross | YCross => "1.5",
         GridAngle => "45",
         Continuity | AxesBold | LabelSerif | LabelBold | LabelItalic | XPositive | XStick
-        | YPositive | YStick | GridBold | Auxiliary | MouseCoordinates | LocalizedDigits => "true",
+        | YPositive | YStick | GridBold | Auxiliary | MouseCoordinates | LocalizedDigits
+        | SheetFormulaBar | SheetAutocomplete | SheetSpecialEditor | SheetEquals => "true",
         PathParameters | XShow | XNumbers | XSelectable | YShow | YNumbers | YSelectable
-        | LocalizedLabels | TitleBar | StyleBar => "false",
+        | LocalizedLabels | TitleBar | StyleBar | SheetGrid | SheetColumns | SheetRows
+        | SheetVerticalBar | SheetHorizontalBar | SheetTooltips => "false",
         IgnoreDocument | KeyboardShow => "true",
         KeyboardLanguage => "3",
         KeyboardWidth | KeyboardHeight => "321",
@@ -356,6 +365,18 @@ fn geogebra_reads_the_options_the_application_sets() {
     files.push(("default".to_owned(), wb.export_ggb(None).unwrap()));
     let snapshots = reference_options("set-options", &files);
     let text = |i: usize, key: &str| snapshots[i][key].as_str().unwrap().to_owned();
+    for (hidden, visible) in [
+        (Opt::SheetVerticalBar, Opt::SheetHorizontalBar),
+        (Opt::SheetHorizontalBar, Opt::SheetVerticalBar),
+    ] {
+        let name = format!("{hidden:?}");
+        let i = files.iter().position(|(file, _)| file == &name).unwrap();
+        let mut read = Workbench::default();
+        read.load_bytes(text(i, "document").as_bytes(), "reference.ggb")
+            .unwrap();
+        assert_eq!(read.option_value(hidden), "false");
+        assert_eq!(read.option_value(visible), "true");
+    }
     let program = options(&entry(&files[0].1, "geogebra.xml"));
     let factory = options(&text(0, "document"));
     let mut lost = Vec::new();

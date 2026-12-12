@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "saved-labels-x-001",
+  "script": [
+    "x = 5"
+  ],
+  "objects": {
+    "eq1": { "type": "line", "defined": true, "a": 1.0, "b": 0.0, "c": -5.0 }
+  }
+}

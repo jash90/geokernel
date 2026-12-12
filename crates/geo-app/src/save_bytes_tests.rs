@@ -34,7 +34,7 @@ fn opened_documents_have_no_changes_and_save_the_same_bytes() {
             output.textures_delta.clear();
             assert!(app.is_saved(), "{}", path.display());
         }
-        let digest = match crate::app::save_to(&app, &target) {
+        let digest = match crate::app::save_to(&mut app, &target) {
             Ok(()) => {
                 let bytes = std::fs::read(&target).unwrap();
                 std::fs::write(&target, "old").unwrap();

@@ -68,7 +68,7 @@ impl PairDef {
     pub(crate) fn oriented(self, c: &Construction) -> Self {
         // The first output set the operand order of this shared solver.
         // A selector can move in dependency order without changing that order.
-        for id in c.children(self.first) {
+        for id in c.construction_children(self.first) {
             let (first, second) = match c.def(id) {
                 Def::IntersectConics(d) => (d.first, d.second),
                 Def::IntersectCircles { c1, c2, .. } => (c1, c2),
@@ -88,7 +88,7 @@ impl PairDef {
     }
 
     pub(crate) fn previous(self, c: &Construction) -> Option<Id> {
-        c.children(self.first)
+        c.construction_children(self.first)
             .rev()
             .find(|&id| matches!(c.def(id), Def::IntersectConics(d) if self.matches(d)))
     }

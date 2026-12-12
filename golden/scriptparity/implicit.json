@@ -1,0 +1,117 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "scriptparity-implicit-001",
+      "group": "scriptparity",
+      "script": [
+        "a = 2",
+        "c: x^4 + y^4 = 2",
+        "d: (x - a)^4 + y^4 = 2",
+        "P = Intersect(c, d)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 2.125 },
+        { "action": "set_number", "label": "a", "value": 1.75 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 2.0 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + y^(4) = 2",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [14.0, 0.0, 0.0, 0.0, 1.0],
+              [-32.0, 0.0, 0.0, 0.0, 0.0],
+              [24.0, 0.0, 0.0, 0.0, 0.0],
+              [-8.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(x - a)^(4) + y^(4) = 2",
+            "input_form": true
+          },
+          "P_{1}": { "type": "point", "defined": true, "x": 1.0, "y": -1.0 },
+          "P_{2}": { "type": "point", "defined": true, "x": 1.0, "y": 1.0 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 2.125 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + y^(4) = 2",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [18.390869140625, 0.0, 0.0, 0.0, 1.0],
+              [-38.3828125, 0.0, 0.0, 0.0, 0.0],
+              [27.09375, 0.0, 0.0, 0.0, 0.0],
+              [-8.5, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(x - a)^(4) + y^(4) = 2",
+            "input_form": true
+          },
+          "P_{1}": { "type": "point", "defined": true, "x": 1.062500000000031, "y": -0.9229324820671233 },
+          "P_{2}": { "type": "point", "defined": true, "x": 1.062500000000031, "y": 0.9229324820671234 }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 1.75 },
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-2.0, 0.0, 0.0, 0.0, 1.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + y^(4) = 2",
+            "input_form": true
+          },
+          "d": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [7.37890625, 0.0, 0.0, 0.0, 1.0],
+              [-21.4375, 0.0, 0.0, 0.0, 0.0],
+              [18.375, 0.0, 0.0, 0.0, 0.0],
+              [-7.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "(x - a)^(4) + y^(4) = 2",
+            "input_form": true
+          },
+          "P_{1}": { "type": "point", "defined": true, "x": 0.8750000000000042, "y": -1.0904315388874057 },
+          "P_{2}": { "type": "point", "defined": true, "x": 0.8749999999989345, "y": 1.090431538886853 }
+        }
+      ]
+    }
+  ]
+}

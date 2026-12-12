@@ -1,0 +1,170 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "implicitparameters-quartic-001",
+      "group": "implicitparameters",
+      "script": [
+        "c: x^4 + 2x^2 y^2 - 4x^2 + 3.6x + y^4 - 4y^2 = 0.81",
+        "P = Point(c)",
+        "p = PathParameter(P)",
+        "u = 0.3",
+        "Q = Point(c, u)",
+        "q = PathParameter(Q)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "move", "label": "P", "x": 0.5, "y": 0.3 },
+        { "action": "move", "label": "P", "x": -1.5, "y": 1.2 },
+        { "action": "move", "label": "P", "x": 0.6, "y": -0.4 },
+        { "action": "move", "label": "P", "x": -2.0, "y": -2.0 },
+        { "action": "set_number", "label": "u", "value": 0.8 },
+        { "action": "set_number", "label": "u", "value": 0.05 }
+      ],
+      "snapshots": [
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": 0.37840487214764595, "y": 0.0 },
+          "p": { "type": "number", "defined": true, "value": 0.034210526315789476 },
+          "u": { "type": "number", "defined": true, "value": 0.3 },
+          "Q": { "type": "point", "defined": true, "x": -0.7500688765021509, "y": 2.043986262365064 },
+          "q": { "type": "number", "defined": true, "value": 0.3 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": 0.5021932195007197, "y": 0.12306005530862514 },
+          "p": { "type": "number", "defined": true, "value": 0.050125237563059 },
+          "u": { "type": "number", "defined": true, "value": 0.3 },
+          "Q": { "type": "point", "defined": true, "x": -0.7500688765021509, "y": 2.043986262365064 },
+          "q": { "type": "number", "defined": true, "value": 0.3 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": -1.7806785841835078, "y": 1.4761018717620369 },
+          "p": { "type": "number", "defined": true, "value": 0.20620068222841764 },
+          "u": { "type": "number", "defined": true, "value": 0.3 },
+          "Q": { "type": "point", "defined": true, "x": -0.7500688765021509, "y": 2.043986262365064 },
+          "q": { "type": "number", "defined": true, "value": 0.3 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": 0.5501319697376404, "y": -0.12343275379584177 },
+          "p": { "type": "number", "defined": true, "value": 0.5236842105263158 },
+          "u": { "type": "number", "defined": true, "value": 0.3 },
+          "Q": { "type": "point", "defined": true, "x": -0.7500688765021509, "y": 2.043986262365064 },
+          "q": { "type": "number", "defined": true, "value": 0.3 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": -1.6501294909586026, "y": -1.5987066692227951 },
+          "p": { "type": "number", "defined": true, "value": 0.7026315789473684 },
+          "u": { "type": "number", "defined": true, "value": 0.3 },
+          "Q": { "type": "point", "defined": true, "x": -0.7500688765021509, "y": 2.043986262365064 },
+          "q": { "type": "number", "defined": true, "value": 0.3 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": -1.6501294909586026, "y": -1.5987066692227951 },
+          "p": { "type": "number", "defined": true, "value": 0.7026315789473684 },
+          "u": { "type": "number", "defined": true, "value": 0.8 },
+          "Q": { "type": "point", "defined": true, "x": -0.2999868734099016, "y": -2.0825297984852837 },
+          "q": { "type": "number", "defined": true, "value": 0.8 }
+        },
+        {
+          "c": {
+            "type": "implicit",
+            "defined": true,
+            "coefficients": [
+              [-0.81, 0.0, -4.0, 0.0, 1.0],
+              [3.6, 0.0, 0.0, 0.0, 0.0],
+              [-4.0, 0.0, 2.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0, 0.0, 0.0],
+              [1.0, 0.0, 0.0, 0.0, 0.0]
+            ],
+            "equation": "x^(4) + ((2 * x^(2)) * y^(2)) - (4 * x^(2)) + (3.6 * x) + y^(4) - (4 * y^(2)) = 0.81",
+            "input_form": true
+          },
+          "P": { "type": "point", "defined": true, "x": -1.6501294909586026, "y": -1.5987066692227951 },
+          "p": { "type": "number", "defined": true, "value": 0.7026315789473684 },
+          "u": { "type": "number", "defined": true, "value": 0.05 },
+          "Q": { "type": "point", "defined": true, "x": 0.4998435260746924, "y": 0.122714934329735 },
+          "q": { "type": "number", "defined": true, "value": 0.05 }
+        }
+      ]
+    }
+  ]
+}

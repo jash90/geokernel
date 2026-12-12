@@ -1,0 +1,318 @@
+//! Files of the reference application read as `MyXMLHandler` reads them.
+
+use geo_import::{import, Imported};
+
+fn file(body: &str) -> String {
+    format!("<geogebra format=\"4.2\"><construction>{body}</construction></geogebra>")
+}
+
+fn ok(body: &str) -> Imported {
+    import(file(body).as_bytes()).unwrap()
+}
+
+#[test]
+fn a_numeric_definition_survives_an_undefined_cached_value() {
+    let imported = ok(r#"
+        <expression label="a" exp="3"/>
+        <element type="numeric" label="a"><value val="NaN"/><symbolic val="true"/></element>
+        <element type="numeric" label="b"><value val="NaN"/></element>
+        <command name="SurdText"><input a0="a"/><output a0="result"/></command>
+        <element type="text" label="result"><isLaTeX val="true"/></element>
+    "#);
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    assert_eq!(c.value(c.id("a").unwrap()), geo_kernel::Value::Number(3.0));
+    assert!(!c.value(c.id("b").unwrap()).is_defined());
+    assert_eq!(c.text(c.id("result").unwrap()), Some("3"));
+}
+
+#[test]
+fn a_coordinate_reads_the_intersection_of_an_inline_line_and_polyline() {
+    let imported = ok(r#"
+        <element type="numeric" label="a"><value val="1"/></element>
+        <expression label="L" exp="{(0,0), (2,2), (4,6)}"/>
+        <element type="list" label="L"/>
+        <command name="PolyLine"><input a0="L"/><output a0="p"/></command>
+        <element type="polyline" label="p"/>
+        <expression label="n" exp="y(Intersect[OrthogonalLine[(a,0), xAxis], p])"/>
+        <element type="numeric" label="n"><value val="1"/></element>
+    "#);
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let mut c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    let n = c.id("n").unwrap();
+    assert_eq!(c.value(n), geo_kernel::Value::Number(1.0));
+    c.set_number(c.id("a").unwrap(), 3.0).unwrap();
+    assert_eq!(c.value(n), geo_kernel::Value::Number(4.0));
+}
+
+#[test]
+fn a_line_saved_as_coefficients_remains_available_to_later_commands() {
+    let imported = ok(r#"
+        <element type="line" label="g">
+            <coords x="2" y="0" z="-6"/><eqnStyle style="implicit"/>
+        </element>
+        <element type="line" label="h">
+            <coords x="0" y="-0.5" z="2"/><eqnStyle style="explicit"/>
+        </element>
+        <command name="Intersect"><input a0="g" a1="h"/><output a0="P"/></command>
+        <element type="point" label="P"><coords x="3" y="4" z="1"/></element>
+    "#);
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    let g = c.id("g").unwrap();
+    let h = c.id("h").unwrap();
+    assert_eq!(
+        c.value(g),
+        geo_kernel::Value::Line {
+            a: 2.0,
+            b: 0.0,
+            c: -6.0
+        }
+    );
+    assert_eq!(
+        c.value(h),
+        geo_kernel::Value::Line {
+            a: 0.0,
+            b: -0.5,
+            c: 2.0
+        }
+    );
+    assert_eq!(
+        c.equation_form(g),
+        Some(&geo_kernel::kernel::EquationForm::Implicit)
+    );
+    assert_eq!(
+        c.equation_form(h),
+        Some(&geo_kernel::kernel::EquationForm::Explicit)
+    );
+    assert_eq!(
+        c.value(c.id("P").unwrap()),
+        geo_kernel::Value::Point { x: 3.0, y: 4.0 }
+    );
+}
+
+#[test]
+fn conditional_functions_read_the_variables_of_the_saved_command() {
+    let imported = ok(r#"
+        <element type="numeric" label="a"><value val="2"/></element>
+        <command name="If" var="t">
+            <input a0="t ≥ 0" a1="a * t"/><output a0="f"/>
+        </command>
+        <element type="function" label="f"/>
+        <expression label="n" exp="f(3)"/><element type="numeric" label="n"/>
+    "#);
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let mut c = geo_kernel::script::load(&imported.script.join("\n")).unwrap();
+    let n = c.id("n").unwrap();
+    assert_eq!(c.value(n), geo_kernel::Value::Number(6.0));
+    c.set_number(c.id("a").unwrap(), 4.0).unwrap();
+    assert_eq!(c.value(n), geo_kernel::Value::Number(12.0));
+}
+
+#[test]
+fn legacy_multivariate_functions_drive_saved_point_expressions() {
+    let r = ok(r#"
+        <element type="point" label="A"><coords x="5" y="2" z="1"/></element>
+        <expression label="f" exp="f(x, y) = x + y"/>
+        <element type="functionNVar" label="f"/>
+        <expression label="B" exp="(Mod[f(A), 4], f(0, y(A)))" type="point"/>
+        <element type="point" label="B"><coords x="3" y="2" z="1"/></element>
+        <expression label="C" exp="(f(B), 0)" type="point"/>
+        <element type="point" label="C"><coords x="5" y="0" z="1"/></element>
+    "#);
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let mut c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let a = c.id("A").unwrap();
+    let b = c.id("B").unwrap();
+    let dependent = c.id("C").unwrap();
+    assert_eq!(c.value(b), geo_kernel::Value::Point { x: 3.0, y: 2.0 });
+    c.move_point(a, 2.0, 3.0).unwrap();
+    assert_eq!(c.value(b), geo_kernel::Value::Point { x: 1.0, y: 3.0 });
+    assert_eq!(
+        c.value(dependent),
+        geo_kernel::Value::Point { x: 4.0, y: 0.0 }
+    );
+}
+
+#[test]
+fn saved_text_juxtaposition_and_equality_drive_a_show_condition() {
+    let r = ok(r#"
+        <element type="numeric" label="a"><value val="7"/></element>
+        <expression label="message" exp="&quot;N=&quot; a"/>
+        <element type="text" label="message"/>
+        <expression label="same" exp="message ≟ &quot;N=7&quot;"/>
+        <element type="boolean" label="same"><value val="true"/></element>
+        <expression label="different" exp="message ≠ &quot;N=7&quot;"/>
+        <element type="boolean" label="different"><value val="false"/></element>
+        <element type="point" label="A">
+            <coords x="1" y="2" z="1"/><condition showObject="same"/>
+        </element>
+    "#);
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert_eq!(r.conditions, [("A".into(), "same".into())]);
+    let mut c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let source = c.id("a").unwrap();
+    let text = c.id("message").unwrap();
+    let same = c.id("same").unwrap();
+    let different = c.id("different").unwrap();
+    for (number, expected_text, equal) in [(7.0, "N=7", true), (8.0, "N=8", false)] {
+        c.set_number(source, number).unwrap();
+        assert_eq!(c.text(text), Some(expected_text));
+        assert_eq!(c.value(same), geo_kernel::Value::Bool(equal));
+        assert_eq!(c.value(different), geo_kernel::Value::Bool(!equal));
+    }
+}
+
+#[test]
+fn saved_circles_copied_as_conics_follow_their_source() {
+    let r = ok(r#"
+        <element type="point" label="A"><coords x="1" y="2" z="1"/></element>
+        <command name="Circle"><input a0="A" a1="3"/><output a0="c"/></command>
+        <element type="conic" label="c"/>
+        <expression label="d" exp="c" type="conic"/>
+        <element type="conic" label="d"/>
+    "#);
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let mut c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let center = c.id("A").unwrap();
+    let copy = c.id("d").unwrap();
+    for (x, y) in [(1.0, 2.0), (4.0, 5.0)] {
+        c.move_point(center, x, y).unwrap();
+        assert_eq!(
+            c.value(copy),
+            geo_kernel::Value::Circle {
+                cx: x,
+                cy: y,
+                r: 3.0
+            }
+        );
+    }
+}
+
+#[test]
+fn saved_if_text_keeps_its_literal_latex_backslashes() {
+    let r = ok(r#"
+        <element type="numeric" label="a"><value val="1"/></element>
+        <command name="If">
+            <input a0="a &gt; 0" a1="&quot;\text{on}&quot;" a2="&quot;\text{off}&quot;"/>
+            <output a0="message"/>
+        </command>
+        <element type="text" label="message"><isLaTeX val="true"/></element>
+    "#);
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let mut c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let a = c.id("a").unwrap();
+    let text = c.id("message").unwrap();
+    assert_eq!(c.text(text), Some(r"\text{on}"));
+    c.set_number(a, -1.0).unwrap();
+    assert_eq!(c.text(text), Some(r"\text{off}"));
+}
+
+#[test]
+fn legacy_commands_without_labelled_outputs_are_quietly_ignored() {
+    let r = ok(
+        r#"<command name="Intersect"><input a0="f" a1="g"/><output a0="" a1=""/></command>
+           <element type="point" label="A"><coords x="3" y="2" z="1"/></element>"#,
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    assert_eq!(c.len(), 1);
+    assert_eq!(
+        c.value(c.id("A").unwrap()),
+        geo_kernel::Value::Point { x: 3.0, y: 2.0 }
+    );
+}
+
+#[test]
+fn a_saved_point_with_a_view_expression_keeps_its_dependency() {
+    let r = ok(
+        r#"<expression label="Q" exp="(x(Corner[1]), 3)" type="point"/>
+           <element type="point" label="Q"><coords x="2" y="3" z="1"/></element>"#,
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let mut c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let point = c.id("Q").unwrap();
+    for (xmin, expected) in [(0.0, -0.05), (2.0, 1.95)] {
+        assert!(c.set_view(xmin, 10.0, -5.0, 5.0, 20.0, 20.0));
+        let geo_kernel::Value::Point { x, y } = c.value(point) else {
+            panic!("saved view point is undefined");
+        };
+        assert!((x - expected).abs() < 1e-9);
+        assert_eq!(y, 3.0);
+    }
+}
+
+/// `processLinkedGeoList` links each older input box once the construction
+/// is read, to an object before or after it; the box keeps its place.
+#[test]
+fn older_input_boxes_are_linked_after_the_construction() {
+    let r = ok(
+        "<element type=\"numeric\" label=\"a\"><value val=\"2\"/></element>\
+         <element type=\"textfield\" label=\"early\"><linkedGeo exp=\"a\"/></element>\
+         <element type=\"textfield\" label=\"late\"><linkedGeo exp=\"b\"/></element>\
+         <element type=\"textfield\" label=\"none\"><linkedGeo exp=\"nothing\"/></element>\
+         <element type=\"numeric\" label=\"b\"><value val=\"5\"/></element>",
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    let position = |prefix: &str| r.script.iter().position(|line| line.starts_with(prefix));
+    let (early, late, b) = (position("early = "), position("late = "), position("b = "));
+    assert!(early.is_some() && late < b, "{:?}", r.script);
+    let links: Vec<_> = r
+        .script
+        .iter()
+        .filter(|line| line.starts_with("$linkInputBox("))
+        .collect();
+    assert_eq!(links.len(), 2, "{:?}", r.script);
+    assert!(position("$linkInputBox(") > b);
+    let c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let link = |label: &str| {
+        c.input_box_link(c.id(label).unwrap())
+            .map(|id| c.label(id).to_owned())
+    };
+    assert_eq!(link("early").as_deref(), Some("a"));
+    assert_eq!(link("late").as_deref(), Some("b"));
+    assert_eq!(link("none"), None);
+    // the boxes stay free, as `GeoInputBox` without `AlgoInputBox` is
+    for label in ["early", "late", "none"] {
+        assert!(c.def(c.id(label).unwrap()).is_free());
+    }
+    assert_eq!(c.input_box_value_text(c.id("late").unwrap()), "5");
+}
+
+/// `CmdDataFunction.simplify`: a data function beside other terms of a
+/// saved function (`ExpressionSerializer` writes `DataFunction[xs, ys, x]`).
+#[test]
+fn data_functions_beside_other_terms_load() {
+    let r = ok(
+        "<expression label=\"f\" exp=\"f(x) = DataFunction[{1, 2, 3}, {4, 5, 6}, x] + 1\"/>\
+         <element type=\"function\" label=\"f\"><show object=\"true\"/></element>\
+         <expression label=\"g\" exp=\"g(t) = 2DataFunction[{0, 10}, {0, 5}, x^2] - DataFunction[{0, 4}, {4, 0}]\"/>\
+         <element type=\"function\" label=\"g\"><show object=\"true\"/></element>\
+         <command name=\"Text\"><input a0=\"f\"/><output a0=\"text\"/></command>\
+         <element type=\"text\" label=\"text\"><show object=\"true\"/></element>",
+    );
+    assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+    assert!(r.script.iter().any(|line| line == "text = Text(f)"));
+    let mut c = geo_kernel::script::load(&r.script.join("\n")).unwrap();
+    let value = |c: &mut geo_kernel::Construction, text: &str| {
+        let id = geo_kernel::script::exec(c, text).unwrap().unwrap();
+        c.value(id)
+    };
+    assert_eq!(value(&mut c, "a = f(2.5)"), geo_kernel::Value::Number(6.5));
+    // 2 (t² / 2) - (4 - t) at t = 2
+    assert_eq!(value(&mut c, "b = g(2)"), geo_kernel::Value::Number(2.0));
+    assert!(!value(&mut c, "d = f(4)").is_defined());
+}
+
+#[test]
+fn rejected_data_functions_discard_anonymous_arguments() {
+    let mut c = geo_kernel::Construction::new();
+    for line in [
+        "f(x) = DataFunction[{1, 2}, 3]",
+        "f(x) = DataFunction[{1, 2}, {3, 4}, x] + missingObject",
+    ] {
+        assert!(geo_kernel::script::exec(&mut c, line).is_err());
+        assert!(c.is_empty(), "{line} left anonymous objects");
+    }
+}

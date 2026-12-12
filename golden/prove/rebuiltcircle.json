@@ -48,7 +48,7 @@
           "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
           "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
           "n": { "type": "number", "defined": true, "value": -1.0 },
-          "c": { "type": "circle", "defined": false },
+          "c": { "type": "conic", "defined": false },
           "Q": { "type": "point", "defined": false },
           "b": { "type": "boolean", "defined": true, "value": false },
           "p": { "type": "boolean", "defined": true, "value": false }
@@ -58,7 +58,7 @@
           "A": { "type": "point", "defined": true, "x": -3.0, "y": 0.0 },
           "B": { "type": "point", "defined": true, "x": 3.0, "y": 0.0 },
           "n": { "type": "number", "defined": true, "value": -1.0 },
-          "c": { "type": "circle", "defined": false },
+          "c": { "type": "conic", "defined": false },
           "Q": { "type": "point", "defined": false },
           "b": { "type": "boolean", "defined": true, "value": false },
           "p": { "type": "boolean", "defined": true, "value": false },

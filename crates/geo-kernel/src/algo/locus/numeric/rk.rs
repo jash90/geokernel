@@ -54,7 +54,18 @@ pub(super) fn classical<const N: usize>(
             state[i] += h * (k1[i] / 6.0 + k2[i] / 3.0 + k3[i] / 3.0 + k4[i] / 6.0);
         }
         t = next;
-        points.push(point(t, state, true));
+        // AlgoSolveODE and AlgoSolveODE2 sample the interpolator at the
+        // end of the step. The corrections to the advanced state have zero
+        // weight there, so a nonfinite slope gives NaN in that coordinate
+        // alone. Do not feed the displayed sample into the next step.
+        let sample = std::array::from_fn(|i| {
+            if k1[i].is_finite() && (k2[i] + k3[i]).is_finite() && k4[i].is_finite() {
+                state[i]
+            } else {
+                f64::NAN
+            }
+        });
+        points.push(point(t, sample, true));
     }
     Some(points)
 }

@@ -1,12 +1,25 @@
 //! Canvas geometry for the kernel's chart objects.
 
+// The fills of the pie slices are translated from GeoGebra
+// (https://github.com/geogebra/geogebra), commit
+// 112919f2d450ec7430a5cd3b65dba226fdc43b74:
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/ChartFilling.java
+//   source/shared/common/src/main/java/org/geogebra/common/euclidian/draw/DrawPieChart.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/ChartStyle.java
+// Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
+// Licensed by GeoGebra GmbH under the EUPL 1.2.
+
 use crate::interact::ViewTransform;
 use eframe::egui::emath::TSTransform;
-use eframe::egui::epaint::{RectShape, TessellationOptions, Tessellator};
+use eframe::egui::epaint::{RectShape, TessellationOptions, Tessellator, Vertex};
 use eframe::egui::{
-    vec2, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, TextureHandle, Vec2,
+    pos2, vec2, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, TextureHandle,
+    TextureId, Vec2,
 };
+use geo_app_core::fill::Fill;
+use geo_app_core::hatching::Pattern;
 use geo_kernel::algo::charts::{ChartData, ChartMark, Pie};
+use geo_kernel::kernel::appearance::{SavedTag, SavedTags};
 use geo_kernel::kernel::{Construction, DrawingStyle, Id, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -24,21 +37,175 @@ struct Key {
     revision: u64,
     scale: [f64; 2],
     color: Color32,
-    thickness: u8,
+    thickness: i32,
     /// The alpha of the slices of a pie (`ChartFilling.fill`).
     fill: u8,
     /// The line type of the rays and the rim of a pie.
     line_type: i32,
+    /// The saved fill of each slice of a pie (`ChartStyle`), in slice
+    /// order; empty draws the palette colours at `fill`.
+    slices: Vec<Slice>,
+    // TexturePaint tiles start at the view origin, even when panning.
+    pattern_origin: (f64, f64),
     pixels_per_point: f32,
     options: TessellationOptions,
 }
 
 /// The saved presentation a chart is drawn with besides its colour.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Style {
     /// The fill opacity, from 0 to 1.
     pub opacity: f64,
     pub line_type: i32,
+    /// The fill of each slice of a pie, in slice order (`ChartStyle`).
+    pub slices: Vec<Slice>,
+}
+
+type Tile = (TextureId, [f64; 2]);
+
+/// The fill of one slice of a pie (`ChartFilling.fill`).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Slice {
+    /// `ChartStyle.getBarColor`: the colour of the slice's marks.
+    pub color: Color32,
+    /// What covers the slice on its own: the slice colour at its alpha,
+    /// or the background under a pattern at the pattern's alpha.
+    pub plain: Color32,
+    /// The pattern's texture and its tile in points.
+    pub pattern: Option<Tile>,
+}
+
+/// What a file saved for one bar of a chart (`ChartStyle`).
+#[derive(Default)]
+struct Bar {
+    color: Option<Color32>,
+    alpha: Option<f64>,
+    fill: Option<u8>,
+    distance: Option<i32>,
+    angle: Option<i32>,
+    symbol: Option<String>,
+}
+
+/// The fill of every slice of `pie`: the saved style of its bars
+/// (`ChartStyle`) over the hatching of the object itself, as
+/// `ChartFilling.fill` paints them. `object` is the paper and pattern of
+/// the object's hatch, and `background` the colour under a bar's hatch.
+pub(super) fn slice_fills(
+    pie: &Pie,
+    opacity: f64,
+    tags: Option<&SavedTags>,
+    object: Option<(Color32, Option<Tile>)>,
+    background: Color32,
+    mut tile: impl FnMut(&Fill) -> Option<Tile>,
+) -> Vec<Slice> {
+    let bars = bars(tags);
+    pie.slices()
+        .map(|(index, _, _)| {
+            let bar = bars.get(&(index + 1));
+            let [r, g, b] = Pie::slice_color(index);
+            let color = bar
+                .and_then(|bar| bar.color)
+                .unwrap_or(Color32::from_rgb(r, g, b));
+            let alpha = bar.and_then(|bar| bar.alpha);
+            let hatch = bar
+                .and_then(|bar| bar.fill)
+                .and_then(Pattern::from_code)
+                .filter(|pattern| pattern.is_hatch());
+            let (plain, pattern) = if let Some(pattern) = hatch {
+                let fill = Fill {
+                    pattern,
+                    // the reference clamps the angle and distance of a tile
+                    angle: bar.and_then(|bar| bar.angle).unwrap_or(-1),
+                    distance: bar.and_then(|bar| bar.distance).unwrap_or(-1),
+                    symbol: bar.and_then(|bar| bar.symbol.clone()),
+                    inverse: false,
+                    image: None,
+                    image_name: None,
+                };
+                // `HatchingHandler.createImage`: the background at the
+                // saved alpha, and none when the file set no alpha.
+                let paper = match alpha {
+                    Some(alpha) if alpha > 0.0 => super::fill::faded(background, alpha),
+                    _ => Color32::TRANSPARENT,
+                };
+                (paper, tile(&fill))
+            } else if let Some((paper, pattern)) = object {
+                (paper, pattern)
+            } else {
+                // `setColorFromBarOrGeo`: the bar's alpha, else the object's.
+                let alpha = alpha.filter(|&alpha| alpha >= 0.0).unwrap_or(opacity);
+                let plain = if opacity > 0.0 {
+                    super::fill::faded(color, alpha)
+                } else {
+                    Color32::TRANSPARENT
+                };
+                (plain, None)
+            };
+            Slice {
+                color,
+                plain,
+                pattern,
+            }
+        })
+        .collect()
+}
+
+/// The tags of each bar of a chart, by `barNumber` (from 1), later tags
+/// over earlier ones as the reader applies them.
+fn bars(tags: Option<&SavedTags>) -> HashMap<usize, Bar> {
+    fn walk(tag: &SavedTag, bars: &mut HashMap<usize, Bar>) {
+        if tag.name == "tag" {
+            let attr = |name: &str| {
+                tag.attributes
+                    .iter()
+                    .find(|[key, _]| key == name)
+                    .map(|[_, value]| value.as_str())
+            };
+            if let (Some(key), Some(value)) = (attr("key"), attr("value")) {
+                if let Some(number) = attr("barNumber")
+                    .and_then(|number| number.parse::<usize>().ok())
+                    .filter(|&number| number > 0)
+                {
+                    let bar = bars.entry(number).or_default();
+                    match key {
+                        "barColor" => bar.color = slice_color(value),
+                        "barAlpha" => {
+                            bar.alpha = value
+                                .parse::<f32>()
+                                .ok()
+                                .filter(|a| a.is_finite())
+                                .map(f64::from)
+                        }
+                        "barFillType" => bar.fill = value.parse().ok(),
+                        "barHatchDistance" => bar.distance = value.parse().ok(),
+                        "barHatchAngle" => bar.angle = value.parse().ok(),
+                        "barSymbol" => bar.symbol = Some(value.to_owned()),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        for child in &tag.children {
+            walk(child, bars);
+        }
+    }
+    let mut bars = HashMap::new();
+    let Some(tags) = tags else {
+        return bars;
+    };
+    for tag in &tags.tags {
+        walk(tag, &mut bars);
+    }
+    bars
+}
+
+/// The colour of a `barColor` tag, `rgba(r, g, b, a)`: the reader keeps the
+/// three channels.
+fn slice_color(text: &str) -> Option<Color32> {
+    let fields = text.strip_prefix("rgba(")?.strip_suffix(')')?;
+    let mut fields = fields.split(',');
+    let mut next = || fields.next()?.trim().parse::<u8>().ok();
+    Some(Color32::from_rgb(next()?, next()?, next()?))
 }
 
 struct Entry {
@@ -50,7 +217,9 @@ struct Entry {
 }
 
 enum Drawing {
-    Mesh(Arc<Mesh>),
+    /// The meshes of a chart, each in its own texture (`Vec` because a
+    /// hatched pie slice has the pattern's texture beside the slices').
+    Meshes(Vec<Arc<Mesh>>),
     Raster(TextureHandle),
 }
 
@@ -129,13 +298,24 @@ impl<'a> Frame<'a> {
             show_label,
             ..
         } = c.drawing_style(id);
+        let pattern_origin = if style.slices.iter().any(|slice| slice.pattern.is_some()) {
+            let pie = chart.pie.as_ref()?;
+            let (x, y) = self.view.world_to_screen(pie.center.0, pie.center.1);
+            let density = f64::from(self.pixels_per_point.max(1e-6));
+            let shift = |v: f32| (f64::from(v) * density).fract() / density;
+            (x + shift(self.rect.min.x), y + shift(self.rect.min.y))
+        } else {
+            (0.0, 0.0)
+        };
         let key = Key {
+            pattern_origin,
             revision: chart.revision(),
             scale: [self.view.xscale(), self.view.yscale()],
             color,
             thickness: line_thickness,
             fill: (255.0 * style.opacity.clamp(0.0, 1.0)) as u8,
             line_type: style.line_type,
+            slices: style.slices,
             pixels_per_point: self.pixels_per_point,
             options: self.options,
         };
@@ -152,16 +332,18 @@ impl<'a> Frame<'a> {
         let bounds = drawing.bounds.translate(offset);
         if self.rect.intersects(bounds) {
             match &drawing.drawing {
-                Drawing::Mesh(mesh) if !mesh.is_empty() => {
-                    let idx = self.painter.add(Shape::Mesh(mesh.clone()));
-                    self.painter.ctx().graphics_mut(|layers| {
-                        layers
-                            .entry(self.painter.layer_id())
-                            .mutate_shape(idx, |shape| {
-                                shape.transform_after_tessellation =
-                                    TSTransform::from_translation(offset);
-                            });
-                    });
+                Drawing::Meshes(meshes) => {
+                    for mesh in meshes.iter().filter(|mesh| !mesh.is_empty()) {
+                        let idx = self.painter.add(Shape::Mesh(mesh.clone()));
+                        self.painter.ctx().graphics_mut(|layers| {
+                            layers
+                                .entry(self.painter.layer_id())
+                                .mutate_shape(idx, |shape| {
+                                    shape.transform_after_tessellation =
+                                        TSTransform::from_translation(offset);
+                                });
+                        });
+                    }
                 }
                 Drawing::Raster(texture) => {
                     self.painter.image(
@@ -171,7 +353,6 @@ impl<'a> Frame<'a> {
                         Color32::WHITE,
                     );
                 }
-                Drawing::Mesh(_) => {}
             }
         }
         // the outline goes over the slices (`DrawPieChart.draw` strokes
@@ -184,7 +365,7 @@ impl<'a> Frame<'a> {
                     (pie.radius * self.view.xscale()) as f32,
                     (pie.radius * self.view.yscale()) as f32,
                 );
-                let stroke = Stroke::new(f32::from(line_thickness) * 0.5, color);
+                let stroke = Stroke::new(line_thickness as f32 * 0.5, color);
                 pie_outline(center, radius, pie, |points, closed| {
                     super::dash::path(self.painter, points, closed, stroke, style.line_type);
                 });
@@ -223,7 +404,7 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
     let origin = (world[0].midpoint(world[2]), world[1].midpoint(world[3]));
     let screen =
         |(x, y): (f64, f64)| Pos2::new(((x - origin.0) * sx) as f32, ((origin.1 - y) * sy) as f32);
-    let stroke = Stroke::new(f32::from(key.thickness) * 0.5, key.color);
+    let stroke = Stroke::new(key.thickness as f32 * 0.5, key.color);
     let mut options = key.options;
     options.round_line_segments_to_pixels = false;
     options.round_rects_to_pixels = false;
@@ -231,25 +412,35 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
     let mut mesh = Mesh::default();
     if let Some(pie) = &chart.pie {
         let radius = vec2((pie.radius * sx) as f32, (pie.radius * sy) as f32);
-        let label = pie_mesh(
+        let mut meshes = Vec::new();
+        let label = pie_meshes(
             &key,
             &mut tess,
-            &mut mesh,
+            &mut meshes,
             screen(pie.center),
             radius,
             pie,
             stroke,
         );
+        let meshes: Vec<Arc<Mesh>> = meshes.into_iter().map(Arc::new).collect();
+        let bounds = meshes
+            .iter()
+            .map(|mesh| mesh.calc_bounds())
+            .reduce(Rect::union)
+            .unwrap_or(Rect::NOTHING);
         return Entry {
             key,
             origin,
-            bounds: mesh.calc_bounds(),
-            drawing: Drawing::Mesh(Arc::new(mesh)),
+            bounds,
+            drawing: Drawing::Meshes(meshes),
             label,
         };
     }
 
-    let radius: f32 = if chart.dot_stack.is_some() { 5.0 } else { 4.0 };
+    let radius = chart
+        .dot_stack
+        .as_ref()
+        .map_or(4.0, |stack| stack.radius() as f32);
     let extent = Rect::from_two_pos(screen((world[0], world[1])), screen((world[2], world[3])))
         .expand(radius.max(4.0) + stroke.width + 2.0);
     let mut raster = (marks.len() >= 256)
@@ -331,7 +522,7 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
         (Drawing::Raster(texture), bounds)
     } else {
         let bounds = mesh.calc_bounds();
-        (Drawing::Mesh(Arc::new(mesh)), bounds)
+        (Drawing::Meshes(vec![Arc::new(mesh)]), bounds)
     };
     Entry {
         key,
@@ -342,10 +533,18 @@ fn build(key: Key, chart: &ChartData, painter: &Painter) -> Entry {
     }
 }
 
-fn pie_mesh(
+/// The fill of a slice drawn without a saved style: the palette colour at the
+/// chart's alpha (`ChartFilling.fill` before the per-bar styles).
+fn default_slice_color(key: &Key, index: usize) -> Color32 {
+    let [r, g, b] = Pie::slice_color(index);
+    let alpha = f32::from(key.fill) / 255.0 * f32::from(key.color.a()) / 255.0;
+    Color32::from_rgb(r, g, b).gamma_multiply(alpha)
+}
+
+fn pie_meshes(
     key: &Key,
     tess: &mut Tessellator,
-    mesh: &mut Mesh,
+    meshes: &mut Vec<Mesh>,
     center: Pos2,
     radius: Vec2,
     pie: &Pie,
@@ -358,35 +557,81 @@ fn pie_mesh(
         let (sin, cos) = (std::f64::consts::TAU * turn).sin_cos();
         center + vec2(cos as f32 * radius.x, sin as f32 * radius.y)
     };
-    // `ChartFilling.fill`: the colour of the bar at the alpha of the chart
-    let alpha = f32::from(key.fill) / 255.0 * f32::from(key.color.a()) / 255.0;
+    // The slices' colours at their alphas, in one untextured mesh.
+    let mut plain = Mesh::default();
+    // The patterns over them, one mesh per texture.
+    let mut patterns = Vec::new();
+    let mut slots = HashMap::new();
     for (index, turn, fraction) in pie.slices().filter(|&(_, _, fraction)| fraction > 0.0) {
-        let [r, g, b] = Pie::slice_color(index);
-        let color = Color32::from_rgb(r, g, b).gamma_multiply(alpha);
-        let first = mesh.vertices.len() as u32;
         let steps = (fraction * f64::from(radius.max_elem()).sqrt() * 5.0)
             .ceil()
             .clamp(1.0, 256.0) as u32;
-        mesh.colored_vertex(center, color);
-        for step in 0..=steps {
-            mesh.colored_vertex(
-                at(turn + fraction * f64::from(step) / f64::from(steps)),
-                color,
-            );
-            if step != 0 {
-                mesh.add_triangle(first, first + step, first + step + 1);
+        let points: Vec<Pos2> = (0..=steps)
+            .map(|step| at(turn + fraction * f64::from(step) / f64::from(steps)))
+            .collect();
+        let look = key.slices.get(index);
+        let (plain_color, pattern, tint) = match look {
+            Some(slice) => (slice.plain, slice.pattern, slice.color),
+            None => (default_slice_color(key, index), None, Color32::BLACK),
+        };
+        if plain_color.a() > 0 {
+            let first = plain.vertices.len() as u32;
+            plain.colored_vertex(center, plain_color);
+            for &point in &points {
+                plain.colored_vertex(point, plain_color);
+            }
+            for step in 1..=steps {
+                plain.add_triangle(first, first + step, first + step + 1);
             }
         }
+        let Some((texture, size)) = pattern else {
+            continue;
+        };
+        let slot = *slots.entry(texture).or_insert_with(|| {
+            patterns.push(Mesh::with_texture(texture));
+            patterns.len() - 1
+        });
+        let mesh = &mut patterns[slot];
+        let uv = |p: Pos2| {
+            pos2(
+                ((f64::from(p.x - center.x) + key.pattern_origin.0) / size[0]) as f32,
+                ((f64::from(p.y - center.y) + key.pattern_origin.1) / size[1]) as f32,
+            )
+        };
+        let first = mesh.vertices.len() as u32;
+        mesh.vertices.push(Vertex {
+            pos: center,
+            uv: uv(center),
+            color: tint,
+        });
+        for &point in &points {
+            mesh.vertices.push(Vertex {
+                pos: point,
+                uv: uv(point),
+                color: tint,
+            });
+        }
+        for step in 1..=steps {
+            mesh.add_triangle(first, first + step, first + step + 1);
+        }
     }
+    if !plain.is_empty() {
+        meshes.push(plain);
+    }
+    meshes.extend(patterns);
     // a dashed outline is drawn on every frame (`Frame::draw`)
+    let mut outline = Mesh::default();
     if stroke.width > 0.0 && !super::dash::is_dashed(key.line_type) {
         for (_, turn, fraction) in pie.slices() {
             let end = turn + fraction;
             if end.is_finite() {
-                tess.tessellate_shape(Shape::line_segment([center, at(end)], stroke), mesh);
+                tess.tessellate_shape(Shape::line_segment([center, at(end)], stroke), &mut outline);
             }
         }
-        tess.tessellate_shape(Shape::ellipse_stroke(center, radius, stroke), mesh);
+        tess.tessellate_shape(Shape::ellipse_stroke(center, radius, stroke), &mut outline);
+    }
+    if !outline.is_empty() {
+        meshes.push(outline);
     }
     Some(center + radius * std::f32::consts::FRAC_1_SQRT_2)
 }
@@ -419,25 +664,42 @@ mod tests {
     use crate::{headless, view::Camera};
     use eframe::egui;
 
-    #[test]
-    fn pie_uses_both_screen_radii_and_draws_its_rim_and_rays() {
-        let c = geo_kernel::script::load("p = PieChart({1, 1, 1, 1})").unwrap();
-        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
-        let center = Pos2::new(200.0, 150.0);
-        let radius = vec2(90.0, 30.0);
-        let key = Key {
+    fn key(fill: u8, slices: Vec<Slice>) -> Key {
+        Key {
+            pattern_origin: (0.0, 0.0),
             revision: 0,
             scale: [50.0; 2],
             color: Color32::BLACK,
             thickness: 3,
-            fill: 255,
+            fill,
             line_type: 0,
+            slices,
             pixels_per_point: 1.0,
             options: TessellationOptions::default(),
+        }
+    }
+
+    fn chart_construction(script: &str) -> Construction {
+        geo_kernel::script::load(script).unwrap()
+    }
+
+    #[test]
+    fn pie_uses_both_screen_radii_and_draws_its_rim_and_rays() {
+        let c = chart_construction("p = PieChart({1, 1, 1, 1})");
+        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let center = Pos2::new(200.0, 150.0);
+        let radius = vec2(90.0, 30.0);
+        let key = key(255, Vec::new());
+        let bounds = |meshes: &[Mesh]| {
+            meshes
+                .iter()
+                .map(Mesh::calc_bounds)
+                .reduce(Rect::union)
+                .unwrap()
         };
         let mut tess = Tessellator::new(1.0, key.options, [1, 1], Vec::new());
-        let mut fill = Mesh::default();
-        let label = pie_mesh(
+        let mut fill = Vec::new();
+        let label = pie_meshes(
             &key,
             &mut tess,
             &mut fill,
@@ -446,13 +708,13 @@ mod tests {
             pie,
             Stroke::NONE,
         );
-        assert_eq!(fill.calc_bounds().size(), radius * 2.0);
+        assert_eq!(bounds(&fill).size(), radius * 2.0);
         assert_eq!(
             label,
             Some(center + radius * std::f32::consts::FRAC_1_SQRT_2)
         );
-        let mut outlined = Mesh::default();
-        pie_mesh(
+        let mut outlined = Vec::new();
+        pie_meshes(
             &key,
             &mut tess,
             &mut outlined,
@@ -461,8 +723,9 @@ mod tests {
             pie,
             Stroke::new(1.5, Color32::BLACK),
         );
-        assert!(outlined.indices.len() > fill.indices.len());
-        assert!(outlined.calc_bounds().contains_rect(fill.calc_bounds()));
+        let indices = |meshes: &[Mesh]| meshes.iter().map(|mesh| mesh.indices.len()).sum::<usize>();
+        assert!(indices(&outlined) > indices(&fill));
+        assert!(bounds(&outlined).contains_rect(bounds(&fill)));
     }
 
     #[test]
@@ -483,6 +746,7 @@ mod tests {
             let style = Style {
                 opacity: 1.0,
                 line_type: 15,
+                slices: Vec::new(),
             };
             frame.draw(&c, id, c.chart(id).unwrap(), Color32::BLUE, style);
         });
@@ -520,6 +784,7 @@ mod tests {
                     Style {
                         opacity: 1.0,
                         line_type: 0,
+                        slices: Vec::new(),
                     },
                 );
             });
@@ -553,6 +818,255 @@ mod tests {
         for (before, after) in before.into_iter().zip(after) {
             assert_eq!(before.width(), after.width());
             assert!(before.height() < after.height());
+        }
+    }
+
+    fn tag(bar: &str, key: &str, value: &str) -> SavedTag {
+        SavedTag {
+            name: "tag".to_owned(),
+            attributes: vec![
+                ["key".to_owned(), key.to_owned()],
+                ["barNumber".to_owned(), bar.to_owned()],
+                ["value".to_owned(), value.to_owned()],
+            ],
+            children: Vec::new(),
+        }
+    }
+
+    fn tags(children: Vec<SavedTag>) -> SavedTags {
+        SavedTags {
+            class: "piechart".to_owned(),
+            tags: vec![SavedTag {
+                name: "tags".to_owned(),
+                attributes: Vec::new(),
+                children,
+            }],
+        }
+    }
+
+    #[test]
+    fn pie_slices_take_their_saved_color_alpha_and_hatch() {
+        let c = chart_construction("p = PieChart({1, 2, 3})");
+        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let saved = tags(vec![
+            tag("2", "barColor", "rgba(255,0,0,1.0)"),
+            tag("2", "barAlpha", "0.5"),
+            tag("2", "barFillType", "1"),
+            tag("2", "barHatchDistance", "12"),
+            tag("2", "barHatchAngle", "30"),
+        ]);
+        let texture = TextureId::User(7);
+        let mut asked = Vec::new();
+        let slices = slice_fills(pie, 1.0, Some(&saved), None, Color32::WHITE, |fill| {
+            asked.push((fill.pattern, fill.angle, fill.distance));
+            Some((texture, [12.0, 10.0]))
+        });
+        assert_eq!(slices.len(), 3);
+        // The first slice has the palette colour at the object's opacity.
+        let [r, g, b] = Pie::slice_color(0);
+        assert_eq!(slices[0].color, Color32::from_rgb(r, g, b));
+        assert_eq!(slices[0].plain, Color32::from_rgb(r, g, b));
+        assert_eq!(slices[0].pattern, None);
+        // The second takes its saved colour, alpha and hatch.
+        assert_eq!(slices[1].color, Color32::from_rgb(255, 0, 0));
+        assert_eq!(
+            slices[1].plain,
+            crate::draw::fill::faded(Color32::WHITE, 0.5)
+        );
+        assert_eq!(slices[1].pattern, Some((texture, [12.0, 10.0])));
+        assert_eq!(asked, [(Pattern::Hatch, 30, 12)]);
+        // The third has no saved style.
+        let [r, g, b] = Pie::slice_color(2);
+        assert_eq!(slices[2].plain, Color32::from_rgb(r, g, b));
+    }
+
+    #[test]
+    fn a_pie_takes_the_hatching_of_its_object_under_a_saved_bar() {
+        let c = chart_construction("p = PieChart({1, 1})");
+        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let object = TextureId::User(9);
+        let bar = TextureId::User(10);
+        let paper = crate::draw::fill::faded(Color32::WHITE, 0.25);
+        let saved = tags(vec![tag("1", "barFillType", "2")]);
+        let mut asked = Vec::new();
+        let slices = slice_fills(
+            pie,
+            0.25,
+            Some(&saved),
+            Some((paper, Some((object, [8.0, 8.0])))),
+            Color32::WHITE,
+            |fill| {
+                asked.push(fill.pattern);
+                Some((bar, [4.0, 4.0]))
+            },
+        );
+        // The first slice has a saved fill of its own: it wins.
+        assert_eq!(asked, [Pattern::Crosshatched]);
+        assert_eq!(slices[0].pattern, Some((bar, [4.0, 4.0])));
+        // The other takes the object's hatching at its opacity.
+        assert_eq!(slices[1].plain, paper);
+        assert_eq!(slices[1].pattern, Some((object, [8.0, 8.0])));
+    }
+
+    #[test]
+    fn a_hatched_slice_draws_its_pattern_over_the_slices() {
+        let c = chart_construction("p = PieChart({1, 1})");
+        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let texture = TextureId::User(3);
+        let mut key = key(
+            255,
+            vec![
+                Slice {
+                    color: Color32::RED,
+                    plain: Color32::RED,
+                    pattern: None,
+                },
+                Slice {
+                    color: Color32::GREEN,
+                    plain: Color32::TRANSPARENT,
+                    pattern: Some((texture, [10.0, 10.0])),
+                },
+            ],
+        );
+        key.pattern_origin = (103.0, 107.5);
+        let mut tess = Tessellator::new(1.0, key.options, [1, 1], Vec::new());
+        let mut meshes = Vec::new();
+        pie_meshes(
+            &key,
+            &mut tess,
+            &mut meshes,
+            Pos2::new(100.0, 100.0),
+            vec2(50.0, 50.0),
+            pie,
+            Stroke::NONE,
+        );
+        assert_eq!(meshes.len(), 2);
+        assert_eq!(meshes[0].texture_id, TextureId::default());
+        assert!(meshes[0].vertices.iter().any(|v| v.color == Color32::RED));
+        assert_eq!(meshes[1].texture_id, texture);
+        assert!(meshes[1].vertices.iter().all(|v| v.color == Color32::GREEN));
+        assert_eq!(meshes[1].vertices[0].uv, pos2(10.3, 10.75));
+        // The tile wraps over a slice wider than it.
+        assert!(meshes[1]
+            .vertices
+            .iter()
+            .any(|v| v.uv.x > 1.0 || v.uv.y > 1.0));
+    }
+
+    #[test]
+    fn pie_fill_opacity_fades_the_slices() {
+        let c = chart_construction("p = PieChart({1, 1})");
+        let pie = c.chart(c.id("p").unwrap()).unwrap().pie.as_ref().unwrap();
+        let [r, g, b] = Pie::slice_color(0);
+        let faded = slice_fills(pie, 0.4, None, None, Color32::WHITE, |_| None);
+        assert_eq!(
+            faded[0].plain,
+            crate::draw::fill::faded(Color32::from_rgb(r, g, b), 0.4)
+        );
+        assert!(faded[0].plain.a() < 255);
+        // At no opacity nothing is painted.
+        let clear = slice_fills(pie, 0.0, None, None, Color32::WHITE, |_| None);
+        assert_eq!(clear[0].plain, Color32::TRANSPARENT);
+    }
+
+    /// The shapes one frame of the window paints on an 800 by 600 canvas.
+    fn painted(wb: &crate::workbench::Workbench) -> Vec<Shape> {
+        let c = wb.construction();
+        let view = Camera::STANDARD.transform(800.0, 600.0);
+        let ctx = egui::Context::default();
+        ctx.set_fonts(crate::theme::fonts());
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let rect = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
+            let scene = crate::draw::Scene {
+                visible: &|id| wb.is_drawn(id),
+                ghost: &|_| false,
+                selected: None,
+                also_selected: &[],
+                hovered: None,
+                palette: wb.palette(),
+                cull: true,
+                generation: wb.rebuilds(),
+                label_offset: &|id| wb.label_offset(id),
+                label_rects: None,
+                text_rects: None,
+                input_box_rects: None,
+            };
+            crate::draw::paint(ui.painter(), rect, c, &view, &scene);
+        });
+        out.textures_delta.clear();
+        out.shapes.into_iter().map(|shape| shape.shape).collect()
+    }
+
+    #[test]
+    fn edited_pie_symbols_cover_both_slices_after_reopening() {
+        use crate::workbench::Workbench;
+        use geo_app_core::properties::Field::*;
+        let mut wb = Workbench::from_script("p = PieChart({1, 2})").unwrap();
+        for (field, value) in [(FillType, "8"), (HatchDistance, "15"), (FillSymbol, "#")] {
+            wb.edit_property(&["p".into()], field, value, None).unwrap();
+        }
+        let mut reopened = Workbench::default();
+        reopened
+            .load_bytes(&wb.export_ggb(None).unwrap(), "symbols.ggb")
+            .unwrap();
+        for chart in [&wb, &reopened] {
+            let shapes = painted(chart);
+            for index in 0..2 {
+                let [r, g, b] = Pie::slice_color(index);
+                let tint = Color32::from_rgb(r, g, b);
+                assert!(
+                    shapes.iter().any(|shape| matches!(shape, Shape::Mesh(mesh)
+                    if mesh.texture_id != TextureId::default()
+                        && mesh.vertices.iter().any(|v| v.color == tint))),
+                    "slice {index}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_saved_hatched_pie_slice_paints_its_pattern_in_its_bar_color() {
+        let mut wb = crate::workbench::Workbench::default();
+        wb.load_bytes(
+            include_bytes!("../../../../golden/ggb/saved/saved-property-review-001.xml"),
+            "saved",
+        )
+        .unwrap();
+        let shapes = painted(&wb);
+        let meshes: Vec<&Mesh> = shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                Shape::Mesh(mesh) => Some(&**mesh),
+                _ => None,
+            })
+            .collect();
+        let hatched: Vec<&&Mesh> = meshes
+            .iter()
+            .filter(|mesh| mesh.texture_id != TextureId::default())
+            .collect();
+        assert!(!hatched.is_empty(), "no hatching");
+        let yellow = Color32::from_rgb(224, 191, 0);
+        assert!(
+            hatched
+                .iter()
+                .any(|mesh| mesh.vertices.iter().all(|v| v.color == yellow)),
+            "{:?}",
+            hatched
+                .iter()
+                .map(|mesh| mesh.vertices.first().map(|v| v.color))
+                .collect::<Vec<_>>()
+        );
+        // The other slices keep their saved colours.
+        for color in [
+            Color32::from_rgb(101, 87, 210),
+            Color32::from_rgb(59, 180, 166),
+        ] {
+            assert!(
+                meshes
+                    .iter()
+                    .any(|mesh| mesh.vertices.iter().any(|v| v.color == color)),
+                "{color:?}"
+            );
         }
     }
 }

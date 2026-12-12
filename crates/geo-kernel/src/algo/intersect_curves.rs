@@ -47,6 +47,9 @@ impl CurveIntersection {
         };
         let (first, second) = (c.id(first)?, c.id(second)?);
         let (curve, other, method) = match (c.kind(first), c.kind(second)) {
+            // `AlgoIntersectCurveCurve` asks the CAS's Solve: without a CAS
+            // the reference refuses the command
+            (Kind::Curve, Kind::Curve) if !crate::expr::has_cas() => return None,
             (Kind::Curve, Kind::Curve) => (first, second, Method::Pair(0)),
             (Kind::Curve, kind) if CARRIERS.contains(&kind) => (first, second, Method::Line(0)),
             (kind, Kind::Curve) if CARRIERS.contains(&kind) => (second, first, Method::Line(0)),
@@ -102,6 +105,13 @@ impl CurveIntersection {
 
     pub(super) fn keeps_all_slots(self) -> bool {
         matches!(self.method, Method::Line(_) | Method::Pair(_))
+    }
+
+    pub(super) fn line_slot(self) -> Option<([Id; 2], usize)> {
+        let Method::Line(slot) = self.method else {
+            return None;
+        };
+        Some(([self.other, self.curve], slot))
     }
 
     pub(crate) fn seed_pair(c: &Construction, args: &[&str]) -> Option<[Id; 2]> {
@@ -291,6 +301,10 @@ fn line_roots(c: &Construction, curve: Id, line: Id) -> CurveRoots {
 }
 
 fn pair_roots(c: &Construction, first: Id, second: Id) -> Option<CurveRoots> {
+    #[cfg(feature = "giac")]
+    if let Some(roots) = giac_pair_roots(c, first, second) {
+        return roots;
+    }
     let left = Cartesian::new(c, first)?;
     let right = Cartesian::new(c, second)?;
     let work = IntersectionWork::new();
@@ -329,6 +343,51 @@ fn pair_roots(c: &Construction, first: Id, second: Id) -> Option<CurveRoots> {
         })
         .collect();
     (!work.exhausted() && left.has_budget() && right.has_budget()).then_some(points)
+}
+
+/// `AlgoIntersectCurveCurve.compute` with the CAS: `CmdIntersect` passes
+/// the second argument as the algorithm's first curve. Each pair Giac
+/// answers is a slot, in its order; a pair outside either interval is
+/// undefined (`checkPointInRange`), and the point is the first curve's at
+/// its parameter. `None` when a curve has no translation.
+#[cfg(feature = "giac")]
+fn giac_pair_roots(c: &Construction, first: Id, second: Id) -> Option<Option<CurveRoots>> {
+    use crate::algo::measure::MeasureDef;
+    let coordinates = |id: Id| {
+        let Def::Measure(MeasureDef::CartesianCurve {
+            coordinates: [x, y],
+            ..
+        }) = c.def(id)
+        else {
+            return None;
+        };
+        let entry = |k: u32| crate::expr::function_object_entry(c, Id(k as usize));
+        let (x, y) = (entry(x)?, entry(y)?);
+        Some(crate::expr::CurveCoordinates {
+            x,
+            y,
+            parameter: crate::expr::curve_parameter(x)?,
+        })
+    };
+    let (curve, curve2) = (second, first);
+    let pairs = match crate::expr::solve_curve_pair(c, &coordinates(curve)?, &coordinates(curve2)?)?
+    {
+        Some(pairs) => pairs,
+        None => return Some(Some(Vec::new())),
+    };
+    let (Some(left), Some(right)) = (Cartesian::new(c, curve), Cartesian::new(c, curve2)) else {
+        return Some(Some(vec![None; pairs.len()]));
+    };
+    // `DoubleUtil.isGreaterEqual` of the parameter and the interval ends
+    let within = |cartesian: &Cartesian<'_>, t: f64| {
+        let (start, end) = cartesian.parameter_bounds();
+        t >= start - STANDARD_PRECISION && end >= t - STANDARD_PRECISION
+    };
+    let roots = pairs
+        .into_iter()
+        .map(|(p1, p2)| (within(&left, p1) && within(&right, p2)).then(|| left.value(p1)))
+        .collect();
+    Some(Some(roots))
 }
 
 fn seeded(c: &Construction, first: Id, second: Id, seeds: [u32; 2]) -> Option<Point> {

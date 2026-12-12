@@ -1,0 +1,32 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-prove-001",
+      "group": "commandformsclosure",
+      "script": [
+        "b = true",
+        "a = Prove(b)",
+        "d = ProveDetails(b)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "b": { "type": "boolean", "defined": true, "value": true },
+          "a": { "type": "boolean", "defined": true, "value": true },
+          "d": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "boolean", "defined": true, "value": true }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

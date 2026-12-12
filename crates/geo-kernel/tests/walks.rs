@@ -104,12 +104,40 @@ fn walks_are_bounded_and_kinds_without_copies_are_refused() {
     let c = script::load("A = (1, 2)\nl = Sequence(Circle(A, k / 1000), k, 1, 900000)").unwrap();
     assert!(geo_kernel::expr::work_done() - before <= 2 * geo_kernel::expr::MAX_EVALUATION_WORK);
     assert!(c.id("l").is_some());
-    // a polygon has no copy a list element can hold yet
-    assert!(script::load("A = (1, 2)\nl = Sequence(Polygon(A, (k, 0), (0, k)), k, 1, 2)").is_err());
 }
 
 #[test]
-fn elements_of_lists_of_geometric_objects_are_copies() {
+fn walks_of_polygons_polylines_and_sectors_hold_copies() {
+    let mut c = script::load(
+        "A = (0, 0)\nn = 2\nl = Sequence(Polygon(A, (k, 0), (0, k)), k, 1, n)\n\
+         a = Area(Element(l, 2))\np = Sequence(PolyLine(A, (k, 0), (k, k)), k, 1, n)\n\
+         s = Sequence(CircularSector(A, (k, 0), (0, k)), k, 1, n)\nb = Area(Element(s, 2))",
+    )
+    .unwrap();
+    let number = |c: &Construction, label: &str| match c.value(c.id(label).unwrap()) {
+        Value::Number(v) => v,
+        other => panic!("{label}: {other:?}"),
+    };
+    assert_eq!(number(&c, "a"), 2.0);
+    assert!((number(&c, "b") - std::f64::consts::PI).abs() < 1e-12);
+    let kinds = |c: &Construction, label: &str| -> Vec<Kind> {
+        elements(c, label)
+            .into_iter()
+            .map(|(kind, _)| kind)
+            .collect()
+    };
+    assert_eq!(kinds(&c, "l"), [Kind::Polygon, Kind::Polygon]);
+    assert_eq!(kinds(&c, "p"), [Kind::PolyLine, Kind::PolyLine]);
+    assert_eq!(kinds(&c, "s"), [Kind::Sector, Kind::Sector]);
+    // The copies follow the moved vertex.
+    c.move_point(c.id("A").unwrap(), 1.0, 1.0).unwrap();
+    assert_eq!(number(&c, "a"), 0.0);
+    c.set_number(c.id("n").unwrap(), 3.0).unwrap();
+    assert_eq!(kinds(&c, "l").len(), 3);
+}
+
+#[test]
+fn selected_list_elements_follow_their_geometric_sources() {
     let mut c = script::load(
         "A = (1, 2)\nc = Circle(A, 1)\nd = Circle(A, 2)\nl = {c, d}\ne = Element(l, 2)\nr = l(1)\n\
          m = {Segment(A, (4, 0)), Line(A, (0, 0))}\nf = Element(m, 1)\ng = m(2)\n\
@@ -125,14 +153,12 @@ fn elements_of_lists_of_geometric_objects_are_copies() {
             r: 2.0
         }
     );
-    assert_eq!(
-        value(&c, "r"),
-        Value::Circle {
-            cx: 1.0,
-            cy: 2.0,
-            r: 1.0
-        }
-    );
+    let indexed = c.id("r").unwrap();
+    assert_eq!(c.kind(indexed), Kind::Conic);
+    let record = c.conic(indexed).unwrap();
+    assert_eq!(record.ty, geo_kernel::ConicType::Circle);
+    assert_eq!(record.midpoint, [1.0, 2.0]);
+    assert_eq!(record.half_axes, [1.0, 1.0]);
     assert_eq!(
         value(&c, "f"),
         Value::Segment {
@@ -152,6 +178,7 @@ fn elements_of_lists_of_geometric_objects_are_copies() {
         }
     );
     c.move_point(c.id("A").unwrap(), -1.0, 0.0).unwrap();
+    assert_eq!(c.conic(indexed).unwrap().midpoint, [-1.0, 0.0]);
     assert_eq!(
         value(&c, "e"),
         Value::Circle {
@@ -180,4 +207,47 @@ fn elements_of_lists_of_geometric_objects_are_copies() {
             r: 2.0
         }
     );
+}
+
+#[test]
+fn a_walk_of_texts_made_by_a_command_keeps_each_text() {
+    let mut c = script::load(
+        "n = 3\nl = Sequence(Text(k^2), k, 1, n)\nt = Element(l, 3)\nw = Zip(Text(a + 1), a, {1, 2})\nu = Element(w, 2)",
+    )
+    .unwrap();
+    assert_eq!(c.text(c.id("t").unwrap()), Some("9"));
+    assert_eq!(c.text(c.id("u").unwrap()), Some("3"));
+    c.set_number(c.id("n").unwrap(), 4.0).unwrap();
+    script::exec(&mut c, "v = Element(l, 4)").unwrap();
+    assert_eq!(c.text(c.id("v").unwrap()), Some("16"));
+}
+
+#[test]
+fn walks_of_functions_made_by_a_command_hold_copies() {
+    let mut c = script::load(
+        "n = 3\nl = Sequence(Derivative(x^k), k, 1, n)\n\
+         q = Zip(Integral(a x), a, {2, 4})\nm = Sequence(Polynomial((0, k), (1, 2k)), k, 1, 2)",
+    )
+    .unwrap();
+    let sample = |c: &Construction, label: &str, k: usize, x: f64| {
+        c.elements(c.id(label).unwrap())
+            .unwrap()
+            .function_sample_at(c, k, x)
+    };
+    let kinds: Vec<Kind> = elements(&c, "l")
+        .into_iter()
+        .map(|(kind, _)| kind)
+        .collect();
+    assert_eq!(kinds, [Kind::Function; 3]);
+    // 1, 2x, 3x²
+    assert_eq!(sample(&c, "l", 0, 5.0), Some(1.0));
+    assert_eq!(sample(&c, "l", 1, 5.0), Some(10.0));
+    assert_eq!(sample(&c, "l", 2, 2.0), Some(12.0));
+    // a x² / 2 for each a
+    assert_eq!(sample(&c, "q", 0, 3.0), Some(9.0));
+    assert_eq!(sample(&c, "q", 1, 3.0), Some(18.0));
+    // the line through (0, k) and (1, 2k)
+    assert_eq!(sample(&c, "m", 1, 1.0), Some(4.0));
+    c.set_number(c.id("n").unwrap(), 4.0).unwrap();
+    assert_eq!(sample(&c, "l", 3, 2.0), Some(32.0));
 }

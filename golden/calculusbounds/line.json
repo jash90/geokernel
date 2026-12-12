@@ -1,0 +1,90 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "calculusbounds-line-001",
+      "group": "calculusbounds",
+      "script": [
+        "A = (0, 2)",
+        "B = (1, 2)",
+        "C = (2, 0)",
+        "l = Line(A, B)",
+        "m = Line(A, C)",
+        "f(x) = l(x)",
+        "g(x) = m(2x)",
+        "u(x) = l(x) + x^2",
+        "p = Text(f)",
+        "q = Text(g)",
+        "r = Text(u)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "A": { "type": "point", "defined": true, "x": 0.0, "y": 2.0 },
+          "B": { "type": "point", "defined": true, "x": 1.0, "y": 2.0 },
+          "C": { "type": "point", "defined": true, "x": 2.0, "y": 0.0 },
+          "l": { "type": "line", "defined": true, "a": 0.0, "b": 1.0, "c": -2.0 },
+          "m": { "type": "line", "defined": true, "a": 2.0, "b": 2.0, "c": -4.0 },
+          "f": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 2.0],
+              [-4.0, 2.0],
+              [-2.0, 2.0],
+              [-1.0, 2.0],
+              [-0.5, 2.0],
+              [0.0, 2.0],
+              [0.5, 2.0],
+              [1.0, 2.0],
+              [2.0, 2.0],
+              [4.0, 2.0],
+              [8.0, 2.0]
+            ]
+          },
+          "g": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 18.0],
+              [-4.0, 10.0],
+              [-2.0, 6.0],
+              [-1.0, 4.0],
+              [-0.5, 3.0],
+              [0.0, 2.0],
+              [0.5, 1.0],
+              [1.0, 0.0],
+              [2.0, -2.0],
+              [4.0, -6.0],
+              [8.0, -14.0]
+            ]
+          },
+          "u": {
+            "type": "function",
+            "defined": true,
+            "samples": [
+              [-8.0, 66.0],
+              [-4.0, 18.0],
+              [-2.0, 6.0],
+              [-1.0, 3.0],
+              [-0.5, 2.25],
+              [0.0, 2.0],
+              [0.5, 2.25],
+              [1.0, 3.0],
+              [2.0, 6.0],
+              [4.0, 18.0],
+              [8.0, 66.0]
+            ]
+          },
+          "p": { "type": "text", "defined": true, "text": "2" },
+          "q": { "type": "text", "defined": true, "text": "-2x + 2" },
+          "r": { "type": "text", "defined": true, "text": "0x + 2 + x²" }
+        }
+      ]
+    }
+  ]
+}

@@ -76,12 +76,19 @@ pub struct Element {
     pub layer: u8,
     pub label_shown: Option<bool>,
     pub label_offset: Option<[i32; 2]>,
+    /// `<linkedGeo exp=>` of an input box that no command made: the label
+    /// of the object it edits (`ConsElementXMLHandler.handleLinkedGeo`).
+    pub linked_geo: Option<String>,
     pub input_box_length: Option<i32>,
-    pub thickness: Option<u8>,
+    pub thickness: Option<i32>,
+    /// The reference marks the tag as processed before parsing its attributes.
+    pub line_style_seen: bool,
     /// `<coords>` as written: `x`, `y`, `z`.
     pub coords: Option<[String; 3]>,
     /// Interior parameters saved by this application for a point on a polygon.
     pub(crate) polygon_region: Option<(usize, usize, f64, f64)>,
+    pub(crate) frozen_copy: Option<String>,
+    pub(crate) export_helper: bool,
     /// `<value val=>` as written.
     pub value: Option<String>,
     /// `<value random="true">`: the number jumps to random values while it
@@ -97,6 +104,9 @@ pub struct Element {
     /// `<matrix A0= ... A5=>` of a conic as written.
     pub matrix: Option<[String; 6]>,
     pub implicit_coefficients: Option<String>,
+    /// `<userinput value=>` of an implicit curve the file marks valid, which
+    /// the reader takes as its definition (`handleUserInput`).
+    pub implicit_user_input: Option<String>,
     /// `<strokeBezierCoords val=>` of a pen stroke as written.
     pub stroke_coords: Option<String>,
     /// The first `<strokeCoords val=>`: the vertices of an older pen stroke,
@@ -159,6 +169,8 @@ pub enum Item {
     },
     Command {
         name: String,
+        /// Function variables in scope while the reader parses the arguments.
+        variables: Option<String>,
         inputs: Vec<String>,
         /// One slot per output of the command; empty for an output that has
         /// no label.
@@ -244,8 +256,14 @@ impl SavedView {
                     .map(|(w, h)| [w, h]);
             }
             "coordSystem" => {
-                self.x = number("xZero")?;
-                self.y = number("yZero")?;
+                let origin = |key| -> Result<Option<f64>, ImportError> {
+                    Ok(value(key)?.and_then(|text| match text.as_str() {
+                        "NaN" | "undefined" | "null" => Some(0.0),
+                        _ => text.parse().ok(),
+                    }))
+                };
+                self.x = origin("xZero")?;
+                self.y = origin("yZero")?;
                 self.sx = number("scale")?;
                 self.sy = number("yscale")?;
             }
@@ -593,7 +611,7 @@ fn read_slider_layout(e: &BytesStart) -> Result<SliderLayout, ImportError> {
 /// whose colour was accepted, in the order of the reference reader: dynamic
 /// colour, hatch angle, inversion, hatch distance, pattern, symbol, opacity.
 /// It reads the numbers of the fill outside any guard: `false` tells that it
-/// gives up the file at this tag, and what it had not yet set is not kept.
+/// gives up the file at this tag, and the import refuses the file.
 fn read_fill(
     style: &mut ObjectStyle,
     e: &BytesStart,
@@ -778,10 +796,11 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
         ..Document::default()
     };
     let mut in_construction = false;
-    // The point style of a file before format 3.3 (`docPointStyle`).
-    let mut legacy_point_style: Option<i32> = None;
+    let mut legacy_points = false;
+    // The reader starts with dots and updates the choice at `evSettings`.
+    let mut document_point_style = 0;
     let mut seen_construction = false;
-    let mut command: Option<(String, Vec<String>, Vec<String>)> = None;
+    let mut command: Option<Item> = None;
     let mut element: Option<Element> = None;
     let mut element_depth = None;
     let mut chart_tags_depth = None;
@@ -897,6 +916,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                         let tag =
                             crate::properties::read(&el.kind, &name, e)?.expect("chart property");
                         charge(&mut doc, 1)?;
+                        if tag.chart_tag_stops_reader() {
+                            el.reader_stops.push("tag");
+                        }
                         el.object_style
                             .preserved
                             .as_mut()
@@ -927,17 +949,15 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     continue;
                 }
             }
-            // `updatePointStyle`: a file before format 3.3 gives its points
-            // the point style of its view.
-            if name == "evSettings" && !in_construction && legacy_point_style.is_some() {
-                // a style that is not a number leaves the one before
-                match attr(e, "pointStyle")? {
-                    None => legacy_point_style = Some(0),
-                    Some(style) => {
-                        if let Some(style) = java_int(&style) {
-                            legacy_point_style = Some(style);
-                        }
+            if name == "evSettings" && !in_construction {
+                if legacy_points {
+                    // A style that is not a number leaves the earlier value.
+                    if let Some(style) = java_int(attr(e, "pointStyle")?.as_deref().unwrap_or("0"))
+                    {
+                        document_point_style = style;
                     }
+                } else {
+                    document_point_style = -1;
                 }
             }
             match name.as_str() {
@@ -955,7 +975,7 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     doc.legacy_list_alpha = format.is_some_and(|format| format <= 3.19);
                     // Before 3.3 the points take the style of the document,
                     // `POINT_STYLE_DOT` unless the view names one.
-                    legacy_point_style = format.filter(|format| *format < 3.3).map(|_| 0);
+                    legacy_points = format.is_some_and(|format| format < 3.3);
                 }
                 "construction" if !in_construction => {
                     in_construction = !empty;
@@ -1064,33 +1084,47 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     }
                 }
                 "command" if in_construction && command.is_none() && element.is_none() => {
-                    let cmd = attr(e, "name")?.unwrap_or_default();
+                    let item = Item::Command {
+                        name: attr(e, "name")?.unwrap_or_default(),
+                        variables: attr(e, "var")?,
+                        inputs: Vec::new(),
+                        outputs: Vec::new(),
+                    };
                     if empty {
-                        push(
-                            &mut doc,
-                            Item::Command {
-                                name: cmd,
-                                inputs: vec![],
-                                outputs: vec![],
-                            },
-                        )?;
+                        push(&mut doc, item)?;
                     } else {
-                        command = Some((cmd, vec![], vec![]));
+                        command = Some(item);
                     }
                 }
                 "input" | "output" if command.is_some() => {
-                    let c = command.as_mut().expect("checked above");
-                    let list = numbered(e, &c.0)?;
-                    if name == "input" {
-                        c.1 = list;
-                    } else {
-                        c.2 = list;
+                    if let Some(Item::Command {
+                        name: cmd,
+                        inputs,
+                        outputs,
+                        ..
+                    }) = &mut command
+                    {
+                        let list = numbered(e, cmd)?;
+                        if name == "input" {
+                            *inputs = list;
+                        } else {
+                            *outputs = list;
+                        }
                     }
                 }
                 "element" if in_construction && command.is_none() && element.is_none() => {
+                    let mut kind = attr(e, "type")?.unwrap_or_default();
+                    // Older files use this spelling for a function already
+                    // created by the preceding expression.
+                    if kind == "functionNVar" {
+                        kind = "functionnvar".into();
+                    }
                     let el = Element {
-                        kind: attr(e, "type")?.unwrap_or_default(),
+                        kind,
                         label: attr(e, "label")?.unwrap_or_default(),
+                        frozen_copy: attr(e, "geokernelFrozen")?,
+                        export_helper: attr(e, "geokernelExportHelper")?.as_deref() == Some("true")
+                            || attr(e, "geokernelFrozenHelper")?.as_deref() == Some("true"),
                         ..Element::default()
                     };
                     if empty {
@@ -1124,8 +1158,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                 }
                 "lineStyle" if element.is_some() => {
                     let el = element.as_mut().expect("checked above");
+                    el.line_style_seen = true;
                     if let Some(line) = read_line_style(e)? {
-                        el.thickness = line.thickness.map(|v| v.clamp(0, 255) as u8);
+                        el.thickness = line.thickness;
                         el.object_style.line = Some(line);
                     }
                 }
@@ -1386,6 +1421,9 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                         }
                     }
                 }
+                "linkedGeo" if element.as_ref().is_some_and(|el| el.kind == "textfield") => {
+                    element.as_mut().expect("checked above").linked_geo = attr(e, "exp")?;
+                }
                 "length" if element.as_ref().is_some_and(|el| el.kind == "textfield") => {
                     element.as_mut().expect("checked above").input_box_length =
                         attr(e, "val")?.and_then(|n| n.parse().ok());
@@ -1448,8 +1486,12 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     }
                 }
                 "userinput" if element.as_ref().is_some_and(|el| el.kind == "implicitpoly") => {
-                    let input = attr(e, "show")?.as_deref() == Some("true");
-                    element.as_mut().expect("checked above").equation_form = Some(if input {
+                    let valid = attr(e, "valid")?.as_deref() != Some("false");
+                    let input = valid && attr(e, "show")?.as_deref() == Some("true");
+                    let value = attr(e, "value")?.filter(|_| valid);
+                    let el = element.as_mut().expect("checked above");
+                    el.implicit_user_input = value;
+                    el.equation_form = Some(if input {
                         EquationForm::User
                     } else {
                         EquationForm::Implicit
@@ -1507,25 +1549,19 @@ pub(crate) fn parse_with_weight(text: &str, weight: usize) -> Result<Document, I
                     }
                 }
                 "command" => {
-                    if let Some((name, inputs, outputs)) = command.take() {
-                        push(
-                            &mut doc,
-                            Item::Command {
-                                name,
-                                inputs,
-                                outputs,
-                            },
-                        )?;
+                    if let Some(item) = command.take() {
+                        push(&mut doc, item)?;
                     }
                 }
                 "element" => {
                     if let Some(mut el) = element.take() {
                         element_depth = None;
-                        if let (Some(style), "point") = (legacy_point_style, el.kind.as_str()) {
-                            let saved = &mut el.object_style.point_style;
-                            if matches!(*saved, None | Some(-1)) {
-                                *saved = Some(style);
-                            }
+                        let point_style = &mut el.object_style.point_style;
+                        if matches!(el.kind.as_str(), "point" | "list")
+                            && (*point_style == Some(-1)
+                                || (legacy_points && el.kind == "point" && point_style.is_none()))
+                        {
+                            *point_style = Some(document_point_style);
                         }
                         if let Some(properties) = &mut el.object_style.preserved {
                             properties.finish(&mut el.angle_value_position);

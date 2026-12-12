@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "generator": "ggb-harness",
   "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
   "cases": [
@@ -32,7 +32,7 @@
           "action": "edit",
           "cell": "A1",
           "input": "=(1+2",
-          "cells": { "A1": "?", "B1": "?" },
+          "cells": { "A1": "2", "B1": "3" },
           "outputs": {}
         }
       ]

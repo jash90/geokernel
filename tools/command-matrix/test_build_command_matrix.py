@@ -55,7 +55,8 @@ class BuildMatrixTest(unittest.TestCase):
         self.assertEqual(self.by_name["Line"][1:5], ["", "geometry", "P0", "todo"])
 
     def test_multiline_entry_group(self):
-        self.assertEqual(self.by_name["CellRange"][1:5], ["", "spreadsheet", "", "out_of_scope"])
+        # the spreadsheet view is in scope since 2026-11-24
+        self.assertEqual(self.by_name["CellRange"][1:5], ["", "spreadsheet", "P2", "todo"])
 
     def test_alias_inherits_from_target(self):
         row = self.by_name["PerpendicularLine"]
@@ -71,12 +72,14 @@ class BuildMatrixTest(unittest.TestCase):
 
     def test_listed_command_is_out_of_scope(self):
         self.assertEqual(self.by_name["Stadium"][1:7], ["", "english", "", "out_of_scope", "", ""])
+        self.assertTrue(self.by_name["Stadium"][7].startswith("Phase 2 (step 9):"))
 
     def test_forms_columns_and_done_status(self):
         forms = {"Line": ("geometry", ["point,point", "point,line"]),
                  "OrthogonalLine": ("geometry", ["point,line"]),
                  "Segment": ("geometry", ["point,point"]),
-                 "Mystery": ("english", ["number"])}
+                 "Mystery": ("english", ["number"]),
+                 "CellRange": ("spreadsheet", ["any,any"])}
         rows, _, _ = m.build_rows(COMMANDS, CONSTANTS, forms,
                                   {"Line": 1, "OrthogonalLine": 1, "Mystery": 1})
         by = {r[0]: r for r in rows}
@@ -88,7 +91,7 @@ class BuildMatrixTest(unittest.TestCase):
         self.assertEqual(by["Segment"][4:7], ["todo", "1", "0"])
         # an alias copies the status, not the counts
         self.assertEqual(by["PerpendicularLine"][4:7], ["done", "", ""])
-        self.assertEqual(by["CellRange"][4:7], ["out_of_scope", "", ""])
+        self.assertEqual(by["CellRange"][4:7], ["todo", "1", "0"])
         self.assertEqual(m.check_scope(rows, forms), [])
         self.assertTrue(m.check_scope(rows, {"Line": ("geometry", [])}))
 

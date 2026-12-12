@@ -193,12 +193,10 @@ impl App {
 
 /// Whether the file's panel of `view` shows its style bar.
 fn file_style_bar(app: &App, view: ViewId) -> bool {
-    !app.wb.ignores_layout()
-        && app
-            .wb
-            .layout()
-            .and_then(|layout| layout.panel(view.panel()))
-            .is_some_and(|panel| panel.style_bar)
+    app.wb
+        .layout()
+        .and_then(|layout| layout.panel(view.panel()))
+        .is_some_and(|panel| panel.style_bar)
 }
 
 impl App {

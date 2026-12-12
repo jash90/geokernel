@@ -39,6 +39,53 @@ const COMMANDS: &[&str] = &[
     "Stretch",
 ];
 
+/// Whether `rhs` is a transformation of one function or curve that
+/// [`define`] maps (the image of a polygon or a polyline under an inversion
+/// is handled by [`define`] too).
+pub(super) fn names_image(c: &Construction, rhs: &str) -> bool {
+    let Some((command, args)) = split_call(rhs) else {
+        return false;
+    };
+    if !COMMANDS.contains(&command) {
+        return false;
+    }
+    let Some(&source) = args.first() else {
+        return false;
+    };
+    let Some(kind) = c.id(source.trim()).map(|id| c.kind(id)) else {
+        return false;
+    };
+    let inverts = matches!(command, "Mirror" | "Reflect")
+        && matches!(args.get(1..), Some([mirror])
+            if c.id(mirror.trim()).is_some_and(|m| matches!(c.kind(m), Kind::Circle | Kind::Conic)));
+    match kind {
+        Kind::Function | Kind::Curve => true,
+        Kind::Polygon | Kind::PolyLine => inverts,
+        _ => false,
+    }
+}
+
+/// A labelled function can also be the result of a command that keeps its
+/// source a function, as in `g(x) = Translate(f, u)`.
+pub(super) fn define_function(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+) -> Option<Result<Option<Id>, String>> {
+    let (command, args) = split_call(rhs)?;
+    let [source, target] = args.as_slice() else {
+        return None;
+    };
+    if c.kind(c.id(source.trim())?) != Kind::Function {
+        return None;
+    }
+    match command {
+        "Translate" => define(c, name, rhs),
+        "Mirror" | "Reflect" if c.kind(c.id(target.trim())?) == Kind::Point => define(c, name, rhs),
+        _ => None,
+    }
+}
+
 /// Defines `name = rhs` when `rhs` transforms one object this module maps;
 /// `None` leaves the line to the other readers.
 pub(super) fn define(
@@ -54,7 +101,7 @@ pub(super) fn define(
     let source = source.trim();
     let kind = c.kind(c.id(source)?);
     let inverts = matches!(command, "Mirror" | "Reflect")
-        && matches!(rest, [mirror] if c.id(mirror.trim()).is_some_and(|m| c.kind(m) == Kind::Circle));
+        && matches!(rest, [mirror] if c.id(mirror.trim()).is_some_and(|m| matches!(c.kind(m), Kind::Circle | Kind::Conic)));
     let maps = match kind {
         Kind::Function | Kind::Curve => true,
         Kind::Polygon | Kind::PolyLine => inverts,

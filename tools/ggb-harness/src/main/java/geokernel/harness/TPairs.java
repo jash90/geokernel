@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.geogebra.common.AppCommonFactory;
@@ -31,8 +32,10 @@ import org.geogebra.common.geogebra3D.kernel3D.geos.GeoVector3D;
 import org.geogebra.common.kernel.kernelND.GeoElementND;
 import org.geogebra.common.kernel.matrix.Coords;
 import org.geogebra.common.main.App;
+import org.geogebra.common.util.ImageManagerCommon;
 import org.geogebra.common.main.PreviewFeature;
 import org.geogebra.common.main.error.ErrorHandler;
+import org.geogebra.common.restrictions.FeatureRestriction;
 import org.geogebra.common.util.AsyncOperation;
 
 import com.himamis.retex.renderer.share.platform.FactoryProvider;
@@ -50,8 +53,9 @@ import com.himamis.retex.renderer.share.platform.FactoryProvider;
  * it up (see {@link Profile}); its `t`, `tRound` and `add` steps run in
  * source order through {@code processAlgebraCommandNoExceptionHandling},
  * the call the upstream helper makes, and `seed` and `cas` steps change
- * the random seed and the CAS switch. Statements the extractor could not
- * replay (`other`) are skipped and recorded as an incomplete context.
+ * the random seed and the CAS switch. For unextracted statements (`other`),
+ * replay recognized setup without emitting extra test steps. Keep the
+ * extractor's incomplete-context flag, since other statements may be absent.
  * Every output is recorded with its label, class, the string of the
  * template the upstream helper compares, and the golden-format object of
  * {@code golden/SCHEMA.md} (null with a reason when the schema has no type
@@ -108,6 +112,10 @@ public final class TPairs {
         PROFILES.put("commands/TranslateTest.java", Profile.BASE_2D);
         PROFILES.put("geos/GeoFunctionTest.java", Profile.BASE_2D);
         PROFILES.put("implicit/GeoImplicitCurveTest.java", Profile.BASE_2D);
+        // Supplementary pairs of our own (cases/make_xmlnumbers.py), set up as
+        // CommandsTest is; no upstream file has this name.
+        PROFILES.put("geokernel/XmlNumbersTest.java", Profile.COMMANDS);
+        PROFILES.put("geokernel/SymbolicNumbersTest.java", Profile.SYMBOLIC);
     }
 
     /** Files whose expected strings come from a mocked CAS, not from GeoGebra. */
@@ -128,11 +136,12 @@ public final class TPairs {
         String type = args.length == 4 ? args[3] : null;
         Map<Object, String> previous = type == null ? Map.of() : previousRecords(output, commit);
         UtilFactory.setPrototypeIfNull(new UtilFactoryCommon());
+        Session.recordInfinity = true;
         List<String> out = new ArrayList<>();
         Map<String, Object> header = new LinkedHashMap<>();
         header.put("generator", "ggb-harness");
         header.put("upstream_commit", commit);
-        header.put("source", "golden/t-pairs/scripts.jsonl");
+        header.put("source", "golden/t-pairs/" + Path.of(args[0]).getFileName());
         out.add(Json.writeLine(header));
         int steps = 0;
         int differ = 0;
@@ -195,6 +204,9 @@ public final class TPairs {
         }
         PreviewFeature.setPreviewFeaturesEnabled(PREVIEW.equals(rel));
         AppCommon app = createApp(profile);
+        if ("geokernel/SymbolicNumbersTest.java".equals(rel)) {
+            app.removeRestrictions(Set.of(FeatureRestriction.RATIONALIZATION));
+        }
         AlgebraProcessor processor = app.getKernel().getAlgebraProcessor();
         StringTemplate template = template(profile);
         boolean complete = Boolean.TRUE.equals(method.get("complete"));
@@ -205,6 +217,7 @@ public final class TPairs {
             String call = (String) step.get("call");
             switch (call) {
                 case "other":
+                    replaySetup(app, processor, profile, step.get("source"));
                     contextComplete = false;
                     continue;
                 case "seed":
@@ -212,6 +225,9 @@ public final class TPairs {
                     continue;
                 case "cas":
                     app.getSettings().getCasSettings().setEnabled((Boolean) step.get("value"));
+                    continue;
+                case "image_manager":
+                    app.setImageManager(new ImageManagerCommon());
                     continue;
                 case "t":
                 case "tRound":
@@ -267,6 +283,30 @@ public final class TPairs {
         }
         PreviewFeature.setPreviewFeaturesEnabled(false);
         return records;
+    }
+
+    // CommandsTest.cmdPerimeter needs the bounds of all existing views
+    // before sampling a locus. GeoInputBoxLinkedGeoTest.setupInput adds
+    // the linked object first, then its input box. Neither is a t() step.
+    private static void replaySetup(AppCommon app, AlgebraProcessor processor, Profile profile,
+            Object source) {
+        if (profile == Profile.COMMANDS
+                && "app.getEuclidianView3D().updateBounds(true, false);".equals(source)) {
+            app.getEuclidianView3D().updateBounds(true, false);
+        } else if (profile == Profile.INPUT_BOX
+                && "setupInput(\"z1\", \"3 + i\");".equals(source)) {
+            addSetupObject(processor, profile, "z1:3 + i", "z1");
+            addSetupObject(processor, profile, "ib=InputBox(z1)", "ib");
+        }
+    }
+
+    private static void addSetupObject(AlgebraProcessor processor, Profile profile, String input,
+            String label) {
+        GeoElementND[] result = run(processor, input, profile);
+        if (result == null || result.length != 1
+                || !label.equals(result[0].toGeoElement().getLabelSimple())) {
+            throw new IllegalStateException("failed to set up " + input);
+        }
     }
 
     private static AppCommon createApp(Profile profile) {
@@ -360,6 +400,7 @@ public final class TPairs {
         try {
             Map<String, Object> planar = planar(geo);
             o.put("object", planar != null ? planar : Session.describe(geo, recordedType(geo)));
+            o.put("schema", 4L);
         } catch (RuntimeException e) {
             o.put("object", null);
             o.put("unsupported", e.getMessage());

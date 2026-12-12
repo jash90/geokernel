@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {"id": "commandformsclosure-mod-001", "group": "commandformsclosure", "script": ["a = 17", "r = Mod(a, 5)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": -17.0}]},
+    {"id": "commandformsclosure-degree-001", "group": "commandformsclosure", "script": ["a = 2", "f(x) = a x^4 + x^2", "n = Degree(f)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 0.0}]},
+    {"id": "commandformsclosure-spline-001", "group": "commandformsclosure", "script": ["A = (0, 0)", "B = (1, 2)", "C = (2, 0)", "L = {A, B, C}", "s = Spline(L)", "d = Derivative(s)", "t = Spline(L, 3)"], "steps": [{"action": "initial"}, {"action": "move", "label": "B", "x": 1.0, "y": 3.0}], "sample_curves": true},
+    {"id": "commandformsclosure-locus-001", "group": "commandformsclosure", "script": ["a = Slider(0, 3)", "P = (a, a^2)", "g = Locus(P, a)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 2.0}]},
+    {"id": "commandformsclosure-pen-001", "group": "commandformsclosure", "script": ["s = PenStroke((0, 0), (1, 0))"], "steps": [{"action": "initial"}]},
+    {"id": "commandformsclosure-prove-001", "group": "commandformsclosure", "script": ["b = true", "a = Prove(b)", "d = ProveDetails(b)"], "steps": [{"action": "initial"}]},
+    {"id": "commandformsclosure-sequence-001", "group": "commandformsclosure", "script": ["a = 3", "k = 7", "L = Sequence((k, k^2), k, 1, a)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 5.0}]},
+    {"id": "commandformsclosure-sum-001", "group": "commandformsclosure", "script": ["a = 3", "L = {a, 4, 5}", "s = Sum(L)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": -2.0}]},
+    {"id": "commandformsclosure-delaunay-001", "group": "commandformsclosure", "script": ["A = (0, 0)", "B = (3, 0)", "C = (0, 2)", "L = {A, B, C}", "g = DelaunayTriangulation(L)"], "steps": [{"action": "initial"}]},
+    {"id": "commandformsclosure-tree-001", "group": "commandformsclosure", "script": ["A = (0, 0)", "B = (3, 0)", "L = {A, B}", "g = MinimumSpanningTree(L)", "h = MinimumSpanningTree(A, B)"], "steps": [{"action": "initial"}]},
+    {"id": "commandformsclosure-distance-001", "group": "commandformsclosure", "script": ["A = (0, 0)", "B = (3, 0)", "s = Segment(A, B)", "L = {s}", "b = true", "g = ShortestDistance(L, A, B, b)"], "steps": [{"action": "initial"}]},
+    {"id": "commandformsclosure-implicit-001", "group": "commandformsclosure", "script": ["c: x^3 + y^2 = 1", "d: x^3 - y^2 = -1", "P = Intersect(c, d)"], "steps": [{"action": "initial"}]}
+  ]
+}

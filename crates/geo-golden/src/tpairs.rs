@@ -25,8 +25,11 @@
 //! creating anything, an input both refuse, and a step of a method whose
 //! replay context is incomplete. The compared-value count is the headline.
 
-use crate::compare::{compare_arc, compare_conic, compare_extra, compare_list, compare_sampled};
+use crate::compare::{
+    compare_arc, compare_conic, compare_extra, compare_list, compare_locus, compare_sampled,
+};
 use crate::model::Expected;
+use geo_app_core::views::ViewId;
 use geo_app_core::workbench::Workbench;
 use geo_kernel::algo::lines::LineDef;
 use geo_kernel::algo::measure::segment_length;
@@ -89,6 +92,9 @@ pub struct Output {
     /// for the class (or the object left the plane z = 0).
     #[serde(default)]
     pub object: Option<serde_json::Value>,
+    /// Omitted by the original schema 2 recordings.
+    #[serde(default)]
+    pub schema: Option<u32>,
     /// Why `object` is `None`, when the harness recorded a reason.
     #[serde(default)]
     #[allow(dead_code)]
@@ -161,7 +167,36 @@ fn ggb_double(value: f64) -> String {
     format!("{mantissa}{point}E{exponent}")
 }
 
-fn display_number(value: f64, template: &str) -> String {
+/// The decimal places a number prints with: five in the edit template,
+/// else the construction's print decimals (two unless a profile sets them).
+fn print_places(c: &Construction, template: &str) -> usize {
+    match (template, c.number_rounding()) {
+        ("edit", _) => 5,
+        (_, geo_kernel::kernel::control::NumberRounding::Decimals(places)) => {
+            places.min(15) as usize
+        }
+        _ => 2,
+    }
+}
+
+/// The print decimals a recorded file's profile sets (`TPairs.Profile`):
+/// `SYMBOLIC_10` for `FractionTest`.
+fn profile_print_decimals(file: &str) -> Option<u32> {
+    (file == "arithmetic/FractionTest.java").then_some(10)
+}
+
+/// Whether a recorded file's profile evaluates symbolically
+/// (`TPairs.Profile.SYMBOLIC` and `SYMBOLIC_10`).
+fn profile_symbolic(file: &str) -> bool {
+    matches!(
+        file,
+        "arithmetic/FractionTest.java"
+            | "arithmetic/SurdTest.java"
+            | "geokernel/SymbolicNumbersTest.java"
+    )
+}
+
+fn display_number(value: f64, template: &str, places: usize) -> String {
     if template == "xml" {
         return ggb_double(value);
     }
@@ -190,8 +225,7 @@ fn display_number(value: f64, template: &str) -> String {
         let mantissa = mantissa.trim_end_matches('0').trim_end_matches('.');
         return format!("{mantissa} \u{22c5} 10{exponent}");
     }
-    let decimals = if template == "edit" { 5 } else { 2 };
-    let fixed = format!("{value:.decimals$}");
+    let fixed = format!("{value:.places$}");
     let rounded = fixed.trim_end_matches('0').trim_end_matches('.');
     if rounded == "-0" { "0" } else { rounded }.into()
 }
@@ -213,7 +247,7 @@ fn object_template(c: &Construction, id: Id, template: &str) -> Option<String> {
     if matches!(c.def(id), geo_kernel::Def::Analysis(_)) && c.kind(id) == Kind::Circle {
         return Some(geo_kernel::equation::conic_equation(
             &c.conic(id)?,
-            &|value| display_number(value, template),
+            &|value| display_number(value, template, print_places(c, template)),
         ));
     }
     if let Some([keys, values]) = c.data_function_points(id) {
@@ -261,7 +295,7 @@ fn object_template(c: &Construction, id: Id, template: &str) -> Option<String> {
     None
 }
 
-fn display_angle(value: f64, template: &str) -> Option<String> {
+fn display_angle(value: f64, template: &str, places: usize) -> Option<String> {
     let degrees = value.to_degrees();
     let nearest = (degrees * 1e8).round() / 1e8;
     let degrees = if (nearest - degrees).abs() < 1e-12 {
@@ -270,13 +304,17 @@ fn display_angle(value: f64, template: &str) -> Option<String> {
         degrees
     };
     let unit = if template == "xml" { "*°" } else { "°" };
-    Some(format!("{}{unit}", display_number(degrees, template)))
+    Some(format!(
+        "{}{unit}",
+        display_number(degrees, template, places)
+    ))
 }
 
 /// Renders a supported value in the template used to record the pair.
 pub fn value_string(c: &Construction, id: Id, template: &str) -> Option<String> {
     let value = c.value(id);
-    let number = |v| display_number(v, template);
+    let places = print_places(c, template);
+    let number = |v| display_number(v, template, places);
     let text = |x: f64, y: f64| {
         let (x, y) = (number(x), number(y));
         Some(format!("({x}, {y})"))
@@ -291,8 +329,15 @@ pub fn value_string(c: &Construction, id: Id, template: &str) -> Option<String> 
             return styled_point(*x, *y, mode);
         }
     }
-    if c.kind(id) == Kind::PenStroke {
-        return Some(stroke_string(c.stroke(id)));
+    match c.kind(id) {
+        Kind::PenStroke => return Some(stroke_string(c.stroke(id))),
+        Kind::Button => return Some(String::new()),
+        Kind::InputBox => return Some(c.input_box_value_text(id).into_owned()),
+        Kind::Locus if template == "xml" => {
+            return c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml);
+        }
+        Kind::PieChart => return Some("PieChart".into()),
+        _ => {}
     }
     match (&value, c.kind(id)) {
         (Value::Undefined, kind) => match kind {
@@ -301,11 +346,34 @@ pub fn value_string(c: &Construction, id: Id, template: &str) -> Option<String> 
             Kind::Point | Kind::Vector if template == "edit" => Some("(?, ?)".into()),
             Kind::Point | Kind::Vector => Some("(NaN, NaN)".into()),
             // an undefined function or line prints the undefined sign too
-            Kind::Boolean | Kind::List | Kind::Function | Kind::Line => Some("?".into()),
+            Kind::Boolean
+            | Kind::List
+            | Kind::Function
+            | Kind::Line
+            | Kind::Circle
+            | Kind::Conic => Some("?".into()),
+            // `GeoFunctionNVar.toValueString` prints its tree while it has one
+            Kind::FunctionNVar if template == "xml" => {
+                c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml)
+            }
+            Kind::FunctionNVar => Some("?".into()),
+            // an undefined implicit curve prints its typed equation, `?`
+            // without one (`GeoImplicitCurve.toOutputValueString`)
+            Kind::ImplicitCurve if template == "xml" => {
+                c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml)
+            }
             Kind::Text => Some(String::new()),
             _ => None,
         },
-        (Value::Number(n), Kind::Angle) => display_angle(*n, template),
+        (Value::Number(n), Kind::Angle) => display_angle(*n, template, places),
+        (Value::Number(n), Kind::Number) if template == "xml" => Some(
+            c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml)
+                .unwrap_or_else(|| number(*n)),
+        ),
+        (Value::Number(n), Kind::Number) if template == "algebra" => Some(
+            c.symbolic_value_string(id, geo_kernel::kernel::text::ValueTemplate::Algebra)
+                .unwrap_or_else(|| number(*n)),
+        ),
         (Value::Number(n), _) => Some(number(*n)),
         (Value::Point { x, y }, _) => text(*x, *y),
         (Value::Vector { x, y }, _) => text(*x, *y),
@@ -314,6 +382,13 @@ pub fn value_string(c: &Construction, id: Id, template: &str) -> Option<String> 
         (Value::Segment { x1, y1, x2, y2 }, _) => Some(number(segment_length(*x1, *y1, *x2, *y2))),
         (Value::Polygon { area }, _) | (Value::Sector { area }, _) => Some(number(area.abs())),
         (Value::PolyLine { length }, _) | (Value::Arc { length }, _) => Some(number(*length)),
+        (Value::Line { .. }, Kind::Line)
+            if template == "xml"
+                && c.is_parametric_line(id)
+                && c.equation_form(id) == Some(&EquationForm::User) =>
+        {
+            c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml)
+        }
         (Value::Line { a, b, c: offset }, Kind::Line)
             if template == "xml"
                 && matches!(c.def(id), Def::Lines(LineDef::Fit { .. }))
@@ -321,8 +396,33 @@ pub fn value_string(c: &Construction, id: Id, template: &str) -> Option<String> 
         {
             xml_fit_equation(*a, *b, *offset)
         }
-        (_, Kind::List) => list_string(c, c.elements(id)?, template, &mut 16_384),
-        _ => object_template(c, id, template),
+        (_, Kind::List) => {
+            let list = c.elements(id)?;
+            // Anonymous line copies have no source object to format. Use
+            // the kernel's XML list printer for their stored coefficients.
+            if template == "xml"
+                && list.len() <= 16_384
+                && list.iter().enumerate().any(|(i, item)| {
+                    matches!(
+                        item,
+                        geo_kernel::expr::Element::Value(Kind::Line, Value::Line { .. })
+                    ) && list.object_at(i).is_none()
+                })
+            {
+                return c.template_value_string(id, geo_kernel::kernel::text::ValueTemplate::Xml);
+            }
+            list_string(c, list, template, &mut 16_384)
+        }
+        _ => object_template(c, id, template).or_else(|| {
+            use geo_kernel::kernel::text::ValueTemplate;
+            let template = match template {
+                "xml" => ValueTemplate::Xml,
+                "test" => ValueTemplate::Test,
+                "algebra" => ValueTemplate::Algebra,
+                _ => return None,
+            };
+            c.template_value_string(id, template)
+        }),
     }
 }
 
@@ -397,6 +497,13 @@ fn list_string(
                 parts.push(ggb_double(segment_length(x1, y1, x2, y2)));
             }
             Element::Value(Kind::Number, Value::Undefined) => parts.push("NaN".into()),
+            // a polygon in a numeric list shows its area (`toOutputValueString`)
+            Element::Value(Kind::Polygon, Value::Polygon { area }) => {
+                parts.push(ggb_double(area.abs()));
+            }
+            Element::Value(Kind::PolyLine, Value::PolyLine { length }) => {
+                parts.push(ggb_double(length));
+            }
             Element::Value(Kind::Point | Kind::Vector, Value::Undefined) => {
                 parts.push("(NaN, NaN)".into())
             }
@@ -409,6 +516,12 @@ fn list_string(
             Element::List(inner) => parts.push(list_string(c, inner, template, remaining)?),
             Element::Value(Kind::Function, _) if template == "xml" => {
                 parts.push(value_string(c, list.function_at(index)?, template)?);
+            }
+            Element::Value(
+                Kind::FunctionNVar | Kind::Curve | Kind::Line | Kind::Conic | Kind::ImplicitCurve,
+                _,
+            ) if template == "xml" => {
+                parts.push(value_string(c, list.object_at(index)?, template)?);
             }
             Element::Text(s) => parts.push(format!("\"{s}\"")),
             _ => return None,
@@ -667,6 +780,9 @@ impl Exec {
 pub enum Doc {
     Bare(Box<Construction>),
     App(Box<Workbench>),
+    /// A bare construction whose inputs run with
+    /// `EvalInfo.withSymbolic(true)` (`TPairs.Profile.SYMBOLIC`).
+    Symbolic(Box<Construction>),
 }
 
 impl Doc {
@@ -676,23 +792,51 @@ impl Doc {
         if method
             .steps
             .iter()
-            .any(|pair| Workbench::is_app_line(&normalize_syntax(&pair.input)))
+            .any(|pair| is_app_line(&normalize_syntax(&pair.input)))
         {
             let mut w = Workbench::default();
             // The upstream tests run with scripting allowed.
             w.set_scripts_allowed(true);
+            w.set_random_seed(RANDOM_SEED);
             // The icon `ToolImage` places: the window draws it, the test
             // only needs one.
             w.tool_pictures = Some(|_| geo_kernel::kernel::image::encode_png(1, 1, &[1, 2, 3]));
+            // GeoInputBoxLinkedGeoTest.setupInput uses add() in a helper
+            // outside the recorded method body. Restore its two real inputs
+            // before running the unmodified SetValue step. The recording
+            // stays context-incomplete and has no comparable output.
+            if method.file == "geos/GeoInputBoxLinkedGeoTest.java"
+                && matches!(
+                    method.test.as_deref(),
+                    Some(
+                        "shouldBeEmptyAfterSettingComplexUndefined"
+                            | "symbolicShouldBeEmptyAfterSettingComplexUndefined"
+                    )
+                )
+            {
+                w.run_line("z1:3 + i").expect("linked complex number");
+                w.run_line("ib=InputBox(z1)").expect("linked input box");
+            }
             Doc::App(Box::new(w))
         } else {
-            Doc::Bare(Box::new(Construction::new()))
+            let mut c = Construction::new();
+            c.set_random_seed(RANDOM_SEED);
+            if let Some(places) = profile_print_decimals(&method.file) {
+                c.set_number_rounding(geo_kernel::kernel::control::NumberRounding::Decimals(
+                    places,
+                ));
+            }
+            if profile_symbolic(&method.file) {
+                Doc::Symbolic(Box::new(c))
+            } else {
+                Doc::Bare(Box::new(c))
+            }
         }
     }
 
     pub fn construction(&self) -> &Construction {
         match self {
-            Doc::Bare(c) => c,
+            Doc::Bare(c) | Doc::Symbolic(c) => c,
             Doc::App(w) => w.construction(),
         }
     }
@@ -702,12 +846,28 @@ impl Doc {
     fn exec(&mut self, line: &str) -> Result<Option<Id>, String> {
         match self {
             Doc::Bare(c) => script::exec(c, line),
+            Doc::Symbolic(c) => script::exec_symbolic(c, line).map(|(id, _)| id),
             Doc::App(w) => {
                 // A scripting command gives GeoGebra's helper no result,
                 // also when it makes a labelled object (`ToolImage`).
-                let app_command = Workbench::is_app_line(line);
-                w.run_line(line)?;
+                let app_command = is_app_line(line);
+                let result = w.run_line(line);
+                // The canvas publishes updated view bounds between input
+                // submissions. AxisStep and Corner read those bounds.
+                if let Some(camera) = w.take_restored_view() {
+                    let (width, height) = w.view_size();
+                    let view = camera.transform(width, height);
+                    match w.active_view() {
+                        ViewId::First => w.set_view(view),
+                        ViewId::Second => w.publish_views(Some(view)),
+                    }
+                }
+                result?;
                 if app_command {
+                    if let Some(camera) = w.take_restored_view() {
+                        let (width, height) = w.view_size();
+                        w.set_view(camera.transform(width, height));
+                    }
                     return Ok(None);
                 }
                 let c = w.construction();
@@ -726,6 +886,16 @@ impl Doc {
     }
 }
 
+/// GeoGebra runs an unlabelled `SlowPlot` as a script action. The workbench
+/// creates the same objects through its construction command.
+fn is_app_line(line: &str) -> bool {
+    Workbench::is_app_line(line)
+        || line
+            .trim_start()
+            .strip_prefix("SlowPlot")
+            .is_some_and(|tail| tail.trim_start().starts_with('('))
+}
+
 /// Runs one input the way the upstream helper does. GeoGebra's helper
 /// evaluates the input and labels the results itself, so an input without
 /// an assignment is rewritten with the labels GeoGebra gave its outputs;
@@ -739,16 +909,22 @@ fn exec_step(doc: &mut Doc, pair: &Pair) -> Exec {
     }
     // An equation without a label (`x^3 + y^3 = 1`) takes the label
     // GeoGebra gave it, with a colon; any other `=` assigns.
+    let equals = top_level_equals(&input);
+    // A coordinate on the left of a plane equation is a variable,
+    // even when its spelling alone would be a valid assignment label.
+    let coordinate_equation = equals.is_some_and(|at| {
+        matches!(input[..at].trim(), "x" | "y") && !is_equation(&input[at + 1..])
+    });
     let unlabelled_equation = is_equation(&input)
-        && script::assignment_label(&input).is_none()
+        && (coordinate_equation || script::assignment_label(&input).is_none())
         && !input.trim_start().starts_with('{');
-    if top_level_equals(&input).is_some() && !unlabelled_equation {
+    if equals.is_some() && !unlabelled_equation {
         return Exec::Script(doc.exec(&input));
     }
     // An application command runs as written: its results are the objects
     // it was given (`return arg`), which keep their labels, and the input
     // bar drops the ones written in the argument.
-    if matches!(doc, Doc::App(_)) && Workbench::is_app_line(&input) {
+    if matches!(doc, Doc::App(_)) && is_app_line(&input) {
         return Exec::AppCommand(doc.exec(&input));
     }
     // CommandsTest.java:4052 and :4056 submit bare point labels to the
@@ -782,7 +958,13 @@ fn exec_step(doc: &mut Doc, pair: &Pair) -> Exec {
             }
         }
     }
-    let rewritten = if labels.len() == 1 {
+    // A polygon clip can index even one explicitly named segment. Carry
+    // the labels returned by the unassigned call as explicit slots.
+    let segment_slots = matches!(
+        command_of(&input).as_str(),
+        "IntersectPath" | "IntersectionPaths" | "IntersectRegion"
+    ) && pair.outputs.iter().all(|out| out.class == "GeoSegment");
+    let rewritten = if labels.len() == 1 && !segment_slots {
         let sign = if unlabelled_equation { ':' } else { '=' };
         format!("{} {sign} {}", labels[0], input)
     } else {
@@ -899,6 +1081,8 @@ pub enum PassKind {
     /// The outputs were compared by value through the golden rules and the
     /// step exercised the kernel beyond reading a literal.
     ComparedValue,
+    /// The reference captured a locus definition without its samples.
+    ComparedDefinition,
     /// A literal assignment (`A = (1, 2)`, `r = 5`, `t = {1, 2}`): agreeing
     /// says the parser read the literal, nothing more.
     ParseOnly,
@@ -918,6 +1102,7 @@ impl PassKind {
     pub fn as_str(self) -> &'static str {
         match self {
             PassKind::ComparedValue => "compared-value",
+            PassKind::ComparedDefinition => "compared-definition",
             PassKind::ParseOnly => "parse-only",
             PassKind::NoOutput => "no-output",
             PassKind::ErrorClass => "error-class",
@@ -999,6 +1184,17 @@ fn compare_probed(
     }
 }
 
+/// A legacy multivariate recording uses `null` for every nonfinite sample.
+fn compare_legacy_nvar(c: &Construction, id: Id, expected: &Expected) -> Result<(), String> {
+    let Some(crate::model::ExpectedData::FunctionNVar(samples)) = &expected.data else {
+        return compare_extra(c, id, expected).map(|_| ());
+    };
+    if expected.kind != Kind::FunctionNVar || !c.value(id).is_defined() {
+        return compare_extra(c, id, expected).map(|_| ());
+    }
+    crate::compare::compare_nvar_samples(samples, |x, y| c.function_value_xy(id, x, y)).map(|_| ())
+}
+
 fn legacy_implicit(c: &Construction, id: Id, equation: &str) -> Option<Result<(), String>> {
     if c.equation_form(id) != Some(&geo_kernel::kernel::EquationForm::Implicit) {
         return None;
@@ -1045,6 +1241,17 @@ fn compare_at(
                 return bad;
             }
         }
+        if out.class == "GeoLocus" && c.kind(id) == Kind::Locus {
+            if let Some(text) = value_string(c, id, &pair.template) {
+                if text != out.string {
+                    bad.push(Disagreement {
+                        label: label.into(),
+                        why: format!("definition `{text}` does not match `{}`", out.string),
+                    });
+                }
+                return bad;
+            }
+        }
         // The schema has no type for this class; only a 3D object that left
         // the plane (or a 3D-only class) keeps `object` empty, every other
         // class is simply not supported by the schema.
@@ -1062,11 +1269,23 @@ fn compare_at(
         });
         return bad;
     };
-    let expected: Expected = crate::model::expected_from_json(raw)
+    let schema = out.schema.unwrap_or(2);
+    let expected: Expected = crate::model::expected_from_json_in(raw, schema)
         .unwrap_or_else(|e| panic!("verified pair output of `{label}` does not parse: {e}"));
     // The value, through the golden comparison rules.
     let actual = c.value(id);
     let kind = c.kind(id);
+    // The point snapshot loses nonfinite coordinates. Its string still
+    // records both coordinates, including the direction of infinity.
+    if expected.kind == Kind::Point
+        && expected.data.is_none()
+        && out.string.starts_with('(')
+        && out.string.contains("Infinity")
+        && kind == Kind::Point
+        && value_string(c, id, &pair.template).as_deref() == Some(out.string.as_str())
+    {
+        return bad;
+    }
     // ±Infinity is recorded as an undefined number (the schema has no
     // infinity), which drops the sign; the string keeps it. It is a value,
     // not an undefined one: the kernel must hold the very same infinity.
@@ -1091,16 +1310,37 @@ fn compare_at(
                 .err()
         } else if kind == Kind::PenStroke {
             crate::compare::compare_stroke(&expected, kind, &actual, c.stroke(id)).err()
+        } else if kind == Kind::Locus {
+            compare_locus(&expected, kind, &actual, c.locus(id)).err()
         } else if kind == Kind::List {
             compare_list(c, &expected, kind, c.elements(id)).err()
+        } else if kind == Kind::FunctionNVar {
+            if schema < 4 {
+                compare_legacy_nvar(c, id, &expected).err()
+            } else {
+                compare_extra(c, id, &expected).err()
+            }
+        } else if kind == Kind::PieChart && expected.kind == kind {
+            crate::compare::compare_pie(&expected, c.chart(id).and_then(|data| data.pie.as_ref()))
+                .err()
         } else if matches!(
             kind,
-            Kind::Text | Kind::FunctionNVar | Kind::Curve | Kind::ImplicitCurve
+            Kind::Text | Kind::InputBox | Kind::Curve | Kind::ImplicitCurve
         ) {
             compare_extra(c, id, &expected).err()
         } else {
             let vertices: Vec<_> = c.vertices(id).collect();
-            let sample = |x| c.function_value(id, x);
+            // Schema 2 writes every nonfinite sample as `null`, so an
+            // infinity there is indistinguishable from NaN.
+            let sample = |x| {
+                c.function_value(id, x).map(|v| {
+                    if schema < 4 && v.is_infinite() {
+                        f64::NAN
+                    } else {
+                        v
+                    }
+                })
+            };
             compare_sampled(&expected, kind, &actual, &vertices, Some(&sample)).err()
         };
         if let Some(why) = value_error {
@@ -1206,6 +1446,12 @@ fn pass_kind(pair: &Pair) -> PassKind {
         PassKind::ContextIncomplete
     } else if assigns_literal(&pair.input) {
         PassKind::ParseOnly
+    } else if pair
+        .outputs
+        .iter()
+        .any(|out| out.class == "GeoLocus" && out.object.is_none())
+    {
+        PassKind::ComparedDefinition
     } else {
         PassKind::ComparedValue
     }
@@ -1395,10 +1641,19 @@ fn classify(
     if bad.iter().any(|d| d.why.contains("(unsupported-type)")) {
         return Category::UnsupportedType;
     }
-    let mocked_cas = pair
-        .note
-        .as_deref()
-        .is_some_and(|note| note.contains("mocked CAS"));
+    // The harness records the upstream classes without a CAS: with the
+    // Giac backend a CAS command answers where that recording has `?`.
+    let no_cas_recording = geo_kernel::giac_backend_active()
+        && CAS_COMMANDS.contains(&command.as_str())
+        && !bad.is_empty()
+        && bad
+            .iter()
+            .all(|d| d.why.contains("expected undefined, kernel has a value"));
+    let mocked_cas = no_cas_recording
+        || pair
+            .note
+            .as_deref()
+            .is_some_and(|note| note.contains("mocked CAS"));
     if bad
         .iter()
         .any(|d| d.why.contains("the kernel has no object with this label"))
@@ -1420,6 +1675,10 @@ fn classify(
 
 /// Replays a method and attributes missing objects to the failed steps
 /// that were supposed to create their labels.
+/// The seed `TPairs.createApp` gives every app: the upstream classes leave
+/// it unset or set 42.
+const RANDOM_SEED: i32 = 42;
+
 pub fn replay_method(method: &Method) -> impl Iterator<Item = StepOutcome> + '_ {
     let mut doc = Doc::for_method(method);
     let mut missing = BTreeMap::new();
@@ -1643,12 +1902,24 @@ fn error_class(error: &str) -> &str {
 }
 
 /// One gap entry of `t-pairs-gaps.toml`.
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 struct GapEntry {
     id: String,
     category: Category,
     reason: String,
     mismatches: Vec<String>,
+    phase: Option<u8>,
+    phase_step: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct GapFile {
+    #[serde(default)]
+    gap: Vec<GapEntry>,
+}
+
+fn read_gap_file(text: &str) -> Result<GapFile, String> {
+    toml::from_str(text).map_err(|e| format!("t-pairs-gaps.toml: {e}"))
 }
 
 /// The loaded gap list: step id to (category, reason, mismatch labels).
@@ -1656,12 +1927,7 @@ pub type Gaps = BTreeMap<String, (Category, String, BTreeMap<String, ()>)>;
 
 /// Parses `t-pairs-gaps.toml`.
 pub fn parse_gaps(text: &str) -> Result<Gaps, String> {
-    #[derive(Deserialize)]
-    struct File {
-        #[serde(default)]
-        gap: Vec<GapEntry>,
-    }
-    let file: File = toml::from_str(text).map_err(|e| format!("t-pairs-gaps.toml: {e}"))?;
+    let file = read_gap_file(text)?;
     let mut gaps = Gaps::new();
     for g in file.gap {
         if g.reason.trim().is_empty() {
@@ -1698,8 +1964,13 @@ fn toml_escape(s: &str) -> String {
     out
 }
 
-/// Serialises the gap list back to `t-pairs-gaps.toml` form, sorted by id.
-pub fn write_gaps(gaps: &BTreeMap<String, (Category, String, BTreeMap<String, ()>)>) -> String {
+/// Serialises the gap list by id, preserving phase metadata for unchanged gaps.
+pub fn write_gaps(gaps: &Gaps, previous: &str) -> Result<String, String> {
+    let previous: BTreeMap<_, _> = read_gap_file(previous)?
+        .gap
+        .into_iter()
+        .map(|gap| (gap.id.clone(), gap))
+        .collect();
     let mut out = String::from(
         "# Verified t-pairs the kernel cannot pass yet.\n\
          #\n\
@@ -1718,10 +1989,28 @@ pub fn write_gaps(gaps: &BTreeMap<String, (Category, String, BTreeMap<String, ()
          # new difference nor go stale.\n\n",
     );
     for (id, (category, reason, labels)) in gaps {
+        let _ = writeln!(out, "[[gap]]\nid = \"{}\"", toml_escape(id));
+        let unchanged = previous.get(id).filter(|old| {
+            old.category == *category
+                && old.reason == *reason
+                && old.mismatches.len() == labels.len()
+                && old
+                    .mismatches
+                    .iter()
+                    .all(|label| labels.contains_key(label))
+        });
+        if let Some((phase, step)) =
+            unchanged.and_then(|old| old.phase.zip(old.phase_step.as_deref()))
+        {
+            let _ = writeln!(
+                out,
+                "phase = {phase}\nphase_step = \"{}\"",
+                toml_escape(step)
+            );
+        }
         let _ = writeln!(
             out,
-            "[[gap]]\nid = \"{}\"\ncategory = \"{}\"\nreason = \"{}\"\nmismatches = [{}]\n",
-            toml_escape(id),
+            "category = \"{}\"\nreason = \"{}\"\nmismatches = [{}]\n",
             category.as_str(),
             toml_escape(reason),
             labels
@@ -1731,7 +2020,7 @@ pub fn write_gaps(gaps: &BTreeMap<String, (Category, String, BTreeMap<String, ()
                 .join(", ")
         );
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -1915,7 +2204,7 @@ mod tests {
     fn applications_of_functions_with_failed_producers_are_cascades() {
         let methods = load(include_str!("../../../golden/t-pairs/verified.jsonl")).unwrap();
         let mut mismatches = Vec::new();
-        for (file, producer, consumer) in [("TranslateTest", 29, 30), ("CommandsTest", 2951, 2952)]
+        for (file, producer, consumer) in [("CommandsTest", 592, 594), ("CommandsTest", 4955, 4956)]
         {
             let producer = format!("commands/{file}.java:{producer}");
             let consumer = format!("commands/{file}.java:{consumer}");
@@ -2021,8 +2310,12 @@ mod tests {
                     reason = \"r\"\nmismatches = [\"A\"]\n";
         let gaps = parse_gaps(toml).unwrap();
         assert_eq!(gaps.len(), 1);
-        let written = write_gaps(&gaps);
+        let written = write_gaps(&gaps, toml).unwrap();
         let again = parse_gaps(&written).unwrap();
         assert_eq!(format!("{gaps:?}"), format!("{again:?}"));
+
+        let marked = toml.replace("category", "phase = 2\nphase_step = \"4\"\ncategory");
+        let written = write_gaps(&gaps, &marked).unwrap();
+        assert!(written.ends_with(&format!("{marked}\n")));
     }
 }

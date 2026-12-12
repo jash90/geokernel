@@ -7,6 +7,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/arithmetic/MySpecialDouble.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdIf.java
 //   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CmdSequence.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/commands/CommandProcessor.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/algos/AlgoObject.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -29,7 +31,7 @@ use super::lex::{split_bars, tokens_with_square_calls, Tok, Token};
 use super::math::{self, PI_180};
 use super::names::{binary_builtin, builtin_name, ternary, unary_builtin};
 use super::types::check;
-use super::{Bin, Elem, ListOp, Lit, Node, Ty, Un, NONE};
+use super::{Bin, CallOp, Elem, ListOp, Lit, Node, Ty, Un, NONE};
 use crate::algo::{intersect, predicate, vector};
 use crate::kernel::{Construction, Id, Kind};
 use std::collections::HashMap;
@@ -204,12 +206,33 @@ pub(super) fn parse_spreadsheet_coordinate(
     }
 }
 
+/// The internal answer of a parse whose function operands, read at the
+/// variables, joined a text: it is parsed again with the functions as
+/// objects, which a text shows by their definition (`"" + f`).
+const TEXT_WITH_FUNCTION: &str = "\0text with a function operand";
+
 fn parse_in_with_work(
     c: &Construction,
     src: &str,
     mode: Mode<'_>,
     work: &mut Option<usize>,
     share_cell_work: bool,
+) -> Result<Parsed, String> {
+    match parse_once(c, src, mode, work, share_cell_work, true) {
+        Err(error) if error == TEXT_WITH_FUNCTION => {
+            parse_once(c, src, mode, work, share_cell_work, false)
+        }
+        result => result,
+    }
+}
+
+fn parse_once(
+    c: &Construction,
+    src: &str,
+    mode: Mode<'_>,
+    work: &mut Option<usize>,
+    share_cell_work: bool,
+    function_operands: bool,
 ) -> Result<Parsed, String> {
     let equation = matches!(
         mode,
@@ -246,15 +269,25 @@ fn parse_in_with_work(
         uses_var: false,
         uses_y: false,
         equation,
-        inline_argument: mode == Mode::Argument || point_increment,
         line_operand: 0,
         point_increment,
         split_names: equation && !whole_name,
+        inline_argument: mode == Mode::Argument || point_increment,
         only_parameter: match mode {
             Mode::Variable(_) => true,
             Mode::System(names) => !names.contains(&"x"),
             _ => false,
         },
+        system_parameters: match mode {
+            Mode::System(names) => names.len() as u8,
+            _ => 0,
+        },
+        function_body: false,
+        function_operands,
+        expanded_function: false,
+        expanded_nvar: false,
+        literal_y: false,
+        coordinate_products: Vec::new(),
         parameter: if let Mode::Parameter(name) | Mode::Variable(name) = mode {
             Some(name)
         } else {
@@ -278,7 +311,30 @@ fn parse_in_with_work(
     if p.toks.is_empty() {
         return Err("empty expression".into());
     }
+    // a lone function in the argument of a command that binds a variable
+    // stays the function (`Curve(f, t, t, 0, 1)` is refused)
+    p.function_body =
+        p.toks.len() == 1 && matches!(mode, Mode::Function | Mode::Variable(_) | Mode::System(_));
     let root = p.expression();
+    // `value, condition[, condition...]` is `Operation.IF_SHORT`: the value
+    // where every condition holds, otherwise undefined
+    let root = match root {
+        Ok(value)
+            if matches!(
+                mode,
+                Mode::Expression | Mode::Function | Mode::Variable(_) | Mode::Parameter(_)
+            ) && matches!(
+                p.toks.get(p.pos),
+                Some(Token {
+                    tok: Tok::Comma,
+                    ..
+                })
+            ) =>
+        {
+            p.short_if(value)
+        }
+        root => root,
+    };
     *work = p.cell_work.visits;
     // Speculative command parsing may fall back after an error. A work
     // budget that was exhausted still rejects the whole operation.
@@ -294,6 +350,11 @@ fn parse_in_with_work(
     if let Some(t) = p.toks.get(p.pos) {
         return Err(format!("unexpected `{}`", &src[t.start..t.end]));
     }
+    // `f + y` with `f` a function of `x` is refused; `a + y` with `a` a
+    // function of `x` and `y` is a function of both
+    if p.expanded_function && p.literal_y && !p.expanded_nvar {
+        return Err("a function of x cannot be used with y".into());
+    }
     let expand_line_calls = p.uses_var
         || equation
         || matches!(
@@ -303,6 +364,9 @@ fn parse_in_with_work(
     let (tys, depth, cost, vars) =
         super::types::check_line_calls(c, &p.nodes, root, expand_line_calls)?;
     let r = root as usize;
+    if (p.expanded_function || p.expanded_nvar) && tys[r] == Ty::Text {
+        return Err(TEXT_WITH_FUNCTION.into());
+    }
     if depth[r] > MAX_DEPTH {
         return Err("the expression is nested too deeply".into());
     }
@@ -348,16 +412,33 @@ pub(super) struct Parser<'a> {
     /// Whether `y` reads as the second variable of an equation, not as the
     /// coordinate function (see [`parse_equation`]).
     pub(super) equation: bool,
-    inline_argument: bool,
     /// How many operands after `∥` or `⟂` are being parsed: a line made
     /// by a command is accepted there.
     line_operand: u32,
     point_increment: bool,
+    inline_argument: bool,
     parameter: Option<&'a str>,
     /// Whether `x` is free beside the parameter: not in the body of a
     /// function of another variable, but in the arguments of a command
     /// that binds it.
     pub(super) only_parameter: bool,
+    /// How many parameters the function of several variables being parsed
+    /// has; its first locals are they.
+    system_parameters: u8,
+    /// Whether the whole input is the body of a function (`g(x) = f`).
+    function_body: bool,
+    /// Whether a function written as an arithmetic operand is read at the
+    /// variables; off on the second parse of a text (see
+    /// [`TEXT_WITH_FUNCTION`]).
+    function_operands: bool,
+    /// Whether a function of one variable, or one of two, was written as
+    /// an operand and read at the variables (`FunctionExpander`).
+    expanded_function: bool,
+    expanded_nvar: bool,
+    /// Whether `y` itself was written.
+    literal_y: bool,
+    /// The products `x·a` read from `x(a)` (`replaceXYZnodes`).
+    coordinate_products: Vec<u32>,
     /// Whether a name that resolves as nothing may read as a product of
     /// single-letter variables (see [`parse_in`]).
     split_names: bool,
@@ -726,6 +807,7 @@ impl Parser<'_> {
                     | Tok::Name { .. }
                     | Tok::LParen
                     | Tok::Degree
+                    | Tok::Gradian
                     | Tok::Sqrt
                     | Tok::Imaginary
                     | Tok::Infinity
@@ -736,12 +818,44 @@ impl Parser<'_> {
         )
     }
 
-    /// `divterm`: signed powers joined by `/`.
+    /// `divterm`: mixed numbers joined by `/`.
     fn quotient(&mut self) -> Result<u32, String> {
-        let mut left = self.unary()?;
+        let mut left = self.mixed_number()?;
         while self.eat(&Tok::Slash) {
-            let right = self.unary()?;
+            let right = self.mixed_number()?;
             left = self.push(Node::Bin(Bin::Div, left, right));
+        }
+        Ok(left)
+    }
+
+    /// `mixednumberterm`: a signed power, then `⁤` and a fraction
+    /// (`2⁤3/4`). `handleInvisiblePlus` adds a whole number and a proper
+    /// fraction of whole numbers that is not negative; anything else is an
+    /// illegal addition. Both are literals here, so the mixed number is
+    /// one.
+    fn mixed_number(&mut self) -> Result<u32, String> {
+        let mut left = self.unary()?;
+        while self.eat(&Tok::InvisiblePlus) {
+            let numerator = self.unary()?;
+            let denominator = if self.eat(&Tok::Slash) {
+                Some(self.unary()?)
+            } else {
+                None
+            };
+            let literal = |p: &Self, i: u32| match p.node(i) {
+                Node::Num(v) if matches!(p.lits[i as usize], Lit::Special(..)) => Some(v),
+                _ => None,
+            };
+            let whole = literal(self, left).filter(|v| v % 1.0 == 0.0);
+            let fraction = denominator.and_then(|d| {
+                let (n, d) = (literal(self, numerator)?, literal(self, d)?);
+                let integer = |v: f64| v.is_finite() && (v - v.round()).abs() < 1e-8;
+                (integer(n) && integer(d) && n.abs() < d.abs() && n / d >= 0.0).then_some(n / d)
+            });
+            let (Some(whole), Some(fraction)) = (whole, fraction) else {
+                return Err("illegal addition".into());
+            };
+            left = self.push_special(whole + fraction, None, None);
         }
         Ok(left)
     }
@@ -872,6 +986,7 @@ impl Parser<'_> {
             Node::Num(v) => v,
             Node::MinusOne => -1.0,
             Node::Degree => PI_180,
+            Node::AngleLiteral(v) => v,
             Node::Un(op, a) => eval::scalar(op, value(a)?, false),
             Node::Bin(op, a, b) => {
                 let (x, y) = (value(a)?, value(b)?);
@@ -931,6 +1046,15 @@ impl Parser<'_> {
     /// `(-x)°`, anything else is multiplied by -1.
     fn unary_minus(&mut self, e: u32, depth: u32) -> u32 {
         match self.node(e) {
+            Node::AngleLiteral(v) if self.bare[e as usize] => {
+                let Lit::Angle(text) = &self.lits[e as usize] else {
+                    unreachable!("an angle literal");
+                };
+                let text = text
+                    .strip_prefix('-')
+                    .map_or_else(|| format!("-{text}"), str::to_owned);
+                self.angle_literal(-v, text.into())
+            }
             // GeoGebra preserves the multiplication in `-(?)`.
             Node::Num(v) if !(v.is_nan() && self.brackets[e as usize]) => {
                 let lit = &self.lits[e as usize];
@@ -938,6 +1062,10 @@ impl Parser<'_> {
                     let Lit::Special(decimal, spelling) = &self.lits[e as usize] else {
                         unreachable!("a special literal")
                     };
+                    // `unaryMinus` of a recurring decimal yields a plain number.
+                    if spelling.as_deref().is_some_and(|s| s.contains('\u{305}')) {
+                        return self.push(Node::Num(-v));
+                    }
                     let dec = decimal.as_ref().map(Dec::negated);
                     let n = self.push_special(-v, dec, spelling.clone());
                     self.bare[n as usize] = true;
@@ -1006,7 +1134,22 @@ impl Parser<'_> {
         while let Some(previous) = exponents.pop() {
             exponent = self.push(Node::Bin(Bin::Pow, previous, exponent));
         }
+        // `fixPowerFactorial`: `x(x+1)^2` is `x (x+1)^2`
+        if let Some((var, argument)) = self.coordinate_product(base) {
+            let power = self.push(Node::Bin(Bin::Pow, argument, exponent));
+            return Ok(self.push(Node::Bin(Bin::Mul, var, power)));
+        }
         Ok(self.push(Node::Bin(Bin::Pow, base, exponent)))
+    }
+
+    /// The variable and the argument of `x(a)` read as the product `x·a`.
+    fn coordinate_product(&self, i: u32) -> Option<(u32, u32)> {
+        match self.node(i) {
+            Node::Bin(Bin::Mul, var, argument) if self.coordinate_products.contains(&i) => {
+                Some((var, argument))
+            }
+            _ => None,
+        }
     }
 
     /// `enfactorial`: one optional `!`.
@@ -1018,7 +1161,13 @@ impl Parser<'_> {
             self.negation()?
         };
         Ok(if self.eat(&Tok::Bang) {
-            self.push(Node::Un(Un::Factorial, e))
+            // `fixPowerFactorial`: `x(x+1)!` is `x (x+1)!`
+            if let Some((var, argument)) = self.coordinate_product(e) {
+                let factorial = self.push(Node::Un(Un::Factorial, argument));
+                self.push(Node::Bin(Bin::Mul, var, factorial))
+            } else {
+                self.push(Node::Un(Un::Factorial, e))
+            }
         } else {
             e
         })
@@ -1057,6 +1206,13 @@ impl Parser<'_> {
                 Ok(id)
             }
             Tok::Num(v) => {
+                let degree = self.peek() == Some(&Tok::Degree);
+                if let Some((minutes, seconds)) = self.angle_subdivisions(v, degree) {
+                    let degrees = if degree { v } else { 0.0 };
+                    let radians = (degrees + (minutes + seconds / 60.0) / 60.0) * PI / 180.0;
+                    let end = self.toks[self.pos - 1].end;
+                    return Ok(self.angle_literal(radians, self.src[token.start..end].into()));
+                }
                 // `MySpecialDouble.toDecimal`: the literal as written
                 let text = &self.src[token.start..token.end];
                 let dec = Dec::parse(text);
@@ -1078,13 +1234,14 @@ impl Parser<'_> {
                 Ok(n)
             }
             Tok::Degree => Ok(self.push(Node::Degree)),
+            Tok::Gradian => Ok(self.angle_literal(PI / 200.0, "ᵍ".into())),
             // `<IMAGINARY>`: the keyboard's imaginary unit
             Tok::Imaginary => Ok(self.push(Node::Imaginary)),
             Tok::Infinity => Ok(self.push(Node::Num(f64::INFINITY))),
             Tok::Undefined => Ok(self.push(Node::Num(f64::NAN))),
             Tok::LParen => {
                 let first = self.expression()?;
-                let node = if self.eat(&Tok::Comma) {
+                let node = if self.eat(&Tok::Comma) || self.eat(&Tok::Bar) {
                     let second = self.expression()?;
                     Some(Node::Tuple(first, second))
                 } else if self.eat(&Tok::Semicolon) {
@@ -1109,42 +1266,68 @@ impl Parser<'_> {
                 self.expect(&Tok::Bar, "|")?;
                 Ok(self.push(Node::Un(Un::Abs, e)))
             }
-            Tok::LBrace => {
-                // `{a, b, ...}`: the items go one after the other
-                let mut elements = Vec::new();
-                if !self.eat(&Tok::RBrace) {
-                    elements.push(self.expression()?);
-                    while self.eat(&Tok::Comma) {
-                        elements.push(self.expression()?);
-                    }
-                    self.expect(&Tok::RBrace, "}")?;
-                }
-                let first = self.nodes.len() as u32;
-                for &e in &elements {
-                    let item = match self.node(e) {
-                        Node::Obj(id) if super::list::object_kind(self.c.kind(id)) => {
-                            for p in super::list::object_parents(self.c, id) {
-                                self.read(p, false);
-                            }
-                            Node::ItemObject(id)
-                        }
-                        _ => Node::Item(e),
-                    };
-                    self.push(item);
-                }
-                Ok(self.push(Node::List(first, elements.len() as u32)))
-            }
+            Tok::LBrace => self.list_items(Self::expression),
             Tok::Name { text, call: false } if self.eat(&Tok::Colon) => {
                 let end = self.cell_address()?;
                 self.cell_range(&text, &end, Elem::Empty)
             }
-            Tok::Name { text, call: true } => self.call(&text),
-            Tok::Name { text, call } => self.name(&text, call),
+            Tok::Name { text, call } => {
+                // `f'` that names no object is the hidden derivative of `f`
+                // that [`super::derivative_helpers`] made
+                let derivative = (text.ends_with('\'') && self.c.id(&text).is_none())
+                    .then(|| super::derivative_label(&text))
+                    .filter(|label| self.c.id(label).is_some());
+                let text = derivative.as_deref().unwrap_or(&text);
+                if call {
+                    self.call(text)
+                } else {
+                    self.name(text, call)
+                }
+            }
             _ => Err(format!(
                 "unexpected `{}`",
                 &self.src[token.start..token.end]
             )),
         }
+    }
+
+    fn angle_literal(&mut self, radians: f64, text: Arc<str>) -> u32 {
+        let node = self.push(Node::AngleLiteral(radians));
+        self.lits[node as usize] = Lit::Angle(text);
+        self.bare[node as usize] = true;
+        node
+    }
+
+    /// Read the optional minutes and seconds of `Parser.myDouble`.
+    fn angle_subdivisions(&mut self, leading: f64, degree: bool) -> Option<(f64, f64)> {
+        let leading_pos = self.pos;
+        let component = if degree {
+            let Tok::Num(value) = self.toks.get(self.pos + 1)?.tok else {
+                return None;
+            };
+            self.pos += 2;
+            value
+        } else {
+            leading
+        };
+        if self.eat(&Tok::AngleSecond) {
+            return Some((0.0, component));
+        }
+        if self.eat(&Tok::AngleMinute) {
+            if let Some(Tok::Num(seconds)) = self.peek().cloned() {
+                if self
+                    .toks
+                    .get(self.pos + 1)
+                    .is_some_and(|t| t.tok == Tok::AngleSecond)
+                {
+                    self.pos += 2;
+                    return Some((component, seconds));
+                }
+            }
+            return Some((component, 0.0));
+        }
+        self.pos = leading_pos;
+        None
     }
 
     fn cell_address(&mut self) -> Result<String, String> {
@@ -1232,7 +1415,14 @@ impl Parser<'_> {
                     .cell_coordinate(column)?
                     .zip(self.cell_coordinate(row)?)
                     .and_then(|(column, row)| Address::from_numbers(column, row));
-                let selected = address.and_then(|a| self.c.spreadsheet_cell(a));
+                let tool_cells = self.c.tool_cells();
+                let selected = address.and_then(|a| match &tool_cells {
+                    Some(slots) => slots
+                        .iter()
+                        .find(|&&(address, _)| address == a)
+                        .map(|&(_, id)| id),
+                    None => self.c.spreadsheet_cell(a),
+                });
                 let kind = selected.map_or(Kind::Number, |id| self.c.kind(id));
                 if self.constant_value(column, 0).is_some() && self.constant_value(row, 0).is_some()
                 {
@@ -1243,7 +1433,13 @@ impl Parser<'_> {
                     }
                 } else if !self.watching_cells {
                     self.watching_cells = true;
-                    for (address, id) in self.c.spreadsheet_slots() {
+                    let scoped = tool_cells.is_some();
+                    let slots = tool_cells.into_iter().flatten().chain(
+                        self.c
+                            .spreadsheet_slots()
+                            .take(if scoped { 0 } else { usize::MAX }),
+                    );
+                    for (address, id) in slots {
                         self.cell_work.charge(1)?;
                         if self.c.id(&address.label()) == Some(id) {
                             self.read(id, true);
@@ -1388,6 +1584,74 @@ impl Parser<'_> {
         false
     }
 
+    /// Whether the function named by the token before `pos` is an operand
+    /// of an arithmetic operator or the whole body of a function: the
+    /// reference reads it at the variables there (`FunctionExpander`,
+    /// `GeoFunction.operationSymb`). Elsewhere, as the argument of a
+    /// command, it stays the function object.
+    fn function_operand(&self) -> bool {
+        let operator = |tok: Option<&Tok>| {
+            matches!(
+                tok,
+                Some(
+                    Tok::Plus
+                        | Tok::Minus
+                        | Tok::Star
+                        | Tok::Slash
+                        | Tok::Caret
+                        | Tok::Power(_)
+                        | Tok::Less
+                        | Tok::Greater
+                        | Tok::LessEqual
+                        | Tok::GreaterEqual
+                )
+            )
+        };
+        let next = self.toks.get(self.pos).map(|t| &t.tok);
+        let previous = self
+            .pos
+            .checked_sub(2)
+            .and_then(|i| self.toks.get(i))
+            .map(|t| &t.tok);
+        self.function_operands && (self.function_body || operator(next) || operator(previous))
+    }
+
+    /// The node of the first `count` variables of the function being
+    /// parsed, in order: the parameters of a function of several
+    /// variables, `x` and `y` otherwise.
+    fn variable_nodes(&mut self, count: usize) -> Vec<u32> {
+        (0..count)
+            .map(|k| {
+                if k < usize::from(self.system_parameters) {
+                    let elem = self.locals[k].1;
+                    self.push(Node::Local(k as u32, elem))
+                } else if k == 0 {
+                    self.uses_var = true;
+                    self.push(Node::Var)
+                } else {
+                    self.uses_y = true;
+                    self.push(Node::VarY)
+                }
+            })
+            .collect()
+    }
+
+    /// The function `id` of one variable read at the variable.
+    fn function_at_variable(&mut self, id: Id) -> u32 {
+        self.expanded_function = true;
+        let x = self.variable_nodes(1)[0];
+        self.push(Node::Apply(id, x))
+    }
+
+    /// The function `id` of two variables read at the variables.
+    fn nvar_at_variables(&mut self, id: Id) -> u32 {
+        self.expanded_nvar = true;
+        let [x, y] = self.variable_nodes(2)[..] else {
+            unreachable!("two variables")
+        };
+        self.push(Node::Apply2(id, x, y))
+    }
+
     /// A name: a constant, the variable `x`, an object, a built-in function
     /// or a command (`Parser.functionOrCommand`, `FunctionParser`).
     fn name(&mut self, text: &str, call: bool) -> Result<u32, String> {
@@ -1415,12 +1679,26 @@ impl Parser<'_> {
             if !call {
                 return Ok(local);
             }
-            let arg = self.element()?;
-            if matches!(text, "x" | "y") && self.is_point_or_vector(arg) {
-                let coordinate = if text == "x" { Un::X } else { Un::Y };
-                return Ok(self.push(Node::Un(coordinate, arg)));
+            if self.locals[depth].1 != Elem::List || matches!(text, "x" | "y") {
+                // `x(A)` and `y(A)`: the coordinate of a point or a line,
+                // and the product with anything else (`replaceXYZnodes`)
+                let arg = self.element()?;
+                if matches!(text, "x" | "y") && self.is_coordinate_operand(arg) {
+                    let coordinate = if text == "x" { Un::X } else { Un::Y };
+                    return Ok(self.push(Node::Un(coordinate, arg)));
+                }
+                return Ok(self.push(Node::Bin(Bin::Mul, local, arg)));
             }
-            return Ok(self.push(Node::Bin(Bin::Mul, local, arg)));
+            let args = self.arguments()?;
+            // `f(a)`: the function the variable holds when it is one, the
+            // product with the arguments otherwise (`MULTIPLY_OR_FUNCTION`)
+            let first = self.nodes.len() as u32;
+            self.push(Node::Item(local));
+            for arg in args {
+                self.push(Node::Item(arg));
+            }
+            let len = self.nodes.len() as u32 - first;
+            return Ok(self.push(Node::Call(CallOp::LocalApply, first, len)));
         }
         if self.parameter == Some(text) {
             self.uses_var = true;
@@ -1429,7 +1707,7 @@ impl Parser<'_> {
                 return Ok(variable);
             }
             let arg = self.element()?;
-            if matches!(text, "x" | "y") && self.is_point_or_vector(arg) {
+            if matches!(text, "x" | "y") && self.is_coordinate_operand(arg) {
                 let coordinate = if text == "x" { Un::X } else { Un::Y };
                 return Ok(self.push(Node::Un(coordinate, arg)));
             }
@@ -1464,6 +1742,7 @@ impl Parser<'_> {
             }
             "y" if self.equation && !call && free("y") => {
                 self.uses_y = true;
+                self.literal_y = true;
                 Some(Node::VarY)
             }
             _ => None,
@@ -1471,9 +1750,13 @@ impl Parser<'_> {
         if let Some(node) = constant {
             return Ok(self.push(node));
         }
+        if text == "rad" && free("rad") {
+            return Ok(self.angle_literal(1.0, "rad".into()));
+        }
         let coordinate = match text {
-            "x" => Some(Un::X),
-            "y" => Some(Un::Y),
+            "x" | "xcoord" => Some(Un::X),
+            "y" | "ycoord" => Some(Un::Y),
+            "z" | "zcoord" if call => Some(Un::Z),
             _ => None,
         };
         if let (Some(op), true) = (coordinate, call) {
@@ -1484,8 +1767,12 @@ impl Parser<'_> {
                     // something that is not a point or a vector is the
                     // product `x·y`, so `y = x(x+1)` is the parabola
                     // y = x² + x and `x(y) = 1` the hyperbola xy = 1
-                    let multiplies =
-                        self.equation && !self.is_point_or_vector(a) && (op == Un::X || free("y"));
+                    // `FunctionNVar.fixStructure` does the same for `x(x+1)`
+                    // in a function of `x`
+                    let multiplies = op != Un::Z
+                        && !self.is_coordinate_operand(a)
+                        && (self.equation && (op == Un::X || free("y"))
+                            || op == Un::X && self.uses_var && !self.only_parameter);
                     if multiplies {
                         let var = match op {
                             Un::Y => {
@@ -1497,7 +1784,9 @@ impl Parser<'_> {
                                 self.push(Node::Var)
                             }
                         };
-                        Ok(self.push(Node::Bin(Bin::Mul, var, a)))
+                        let product = self.push(Node::Bin(Bin::Mul, var, a));
+                        self.coordinate_products.push(product);
+                        Ok(product)
                     } else {
                         // `x(A)`: never an object, `x` and `y` are not labels
                         Ok(self.push(Node::Un(op, a)))
@@ -1528,14 +1817,27 @@ impl Parser<'_> {
             self.read(id, true);
             if self.c.kind(id) == Kind::FunctionNVar {
                 if !call {
+                    if self.function_operand() {
+                        return Ok(self.nvar_at_variables(id));
+                    }
                     return Ok(self.push(Node::FunctionObject(id)));
                 }
                 return match self.arguments()?[..] {
                     [a, b] => Ok(self.push(Node::Apply2(id, a, b))),
+                    // `f(A)`: the function at the coordinates of a point
+                    // (`FunctionNVar.evaluate` of a `VectorValue`)
+                    [a] if self.is_point_or_vector(a) => {
+                        let x = self.push(Node::Un(Un::X, a));
+                        let y = self.push(Node::Un(Un::Y, a));
+                        Ok(self.push(Node::Apply2(id, x, y)))
+                    }
                     _ => Err(format!("the function `{text}` takes two arguments")),
                 };
             }
             if !call && self.c.kind(id) == Kind::Function {
+                if self.function_operand() {
+                    return Ok(self.function_at_variable(id));
+                }
                 return Ok(self.push(Node::FunctionObject(id)));
             }
             // `FunctionParser.makeFunctionNode`: a function of one variable
@@ -1545,6 +1847,13 @@ impl Parser<'_> {
                 return match self.arguments()?[..] {
                     [a, ..] => Ok(self.push(Node::Apply(id, a))),
                     [] => Err(format!("the function `{text}` takes one argument")),
+                };
+            }
+            // `c(t)` of a curve (`VEC_FUNCTION`): `evaluateCurve` of a number
+            if call && !self.equation && self.c.kind(id) == Kind::Curve {
+                return match self.arguments()?[..] {
+                    [a] => Ok(self.push(Node::Apply(id, a))),
+                    _ => Err(format!("the curve `{text}` takes one parameter")),
                 };
             }
             let obj = self.push(Node::Obj(id));
@@ -1564,10 +1873,13 @@ impl Parser<'_> {
                 let objects = self.c.elements(id).and_then(|l| l.get(0)).is_some_and(|e| {
                     matches!(e, super::Element::Value(kind, _)
                         if matches!(kind, Kind::Circle | Kind::Conic | Kind::Segment
-                            | Kind::Line | Kind::Ray))
+                            | Kind::Line | Kind::Ray | Kind::Function))
                 });
                 if let ([index], true) = (indexes.as_slice(), objects) {
-                    return self.element_command(obj as usize, obj, *index);
+                    return self.element_command(obj as usize, obj, *index, true);
+                }
+                if let Some(node) = super::element_of::parse(self, obj, &indexes) {
+                    return Ok(node);
                 }
                 let mut node = obj;
                 for n in indexes {
@@ -1624,27 +1936,13 @@ impl Parser<'_> {
             };
             return Ok(self.push(node));
         }
-        if self.inline_argument && !call {
-            // The fast parser (`VariableReplacerAlgorithm`) reads a name
-            // that resolves as nothing by its longest known prefix, and a
-            // prefix that names a constant keeps the rest as its own
-            // token, so `e5` is `e*5` and `pi15` is `pi*15`.
-            let prefix = ["e", "pi", "Pi", "\u{3c0}", "\u{212f}"]
-                .iter()
-                .copied()
-                .filter(|p| *p != "e" || free("e"))
-                .find(|p| text.starts_with(*p) && text.len() > p.len());
-            if let Some(prefix) = prefix {
-                let rest = &text[prefix.len()..];
-                if rest.bytes().all(|b| b.is_ascii_digit()) {
-                    let constant = self.name(prefix, false)?;
-                    let number = self.push(Node::Num(rest.parse().unwrap_or(f64::NAN)));
-                    return Ok(self.implicit_product(constant, number));
-                }
-            }
-        }
         if call {
             return self.command();
+        }
+        if text.len() <= 64 && text.chars().all(char::is_alphanumeric) {
+            if let Some(node) = self.compact_name(text)? {
+                return Ok(node);
+            }
         }
         // `t2` in a function of `t` is `t * 2` (`VariableReplacerAlgorithm`)
         if let Some(digits) = self.parameter.and_then(|name| text.strip_prefix(name)) {
@@ -1709,6 +2007,51 @@ impl Parser<'_> {
             }
         }
         Err(format!("unknown object `{text}`"))
+    }
+
+    /// `VariableReplacerAlgorithm` reads unary functions and constants at
+    /// the start of unresolved names, as in `sinθ` and `pi2a`.
+    fn compact_name(&mut self, text: &str) -> Result<Option<u32>, String> {
+        let unary = text
+            .char_indices()
+            .rev()
+            .filter(|(end, _)| *end != 0)
+            .find_map(|(end, _)| Some((unary_builtin(&text[..end])?, &text[end..])));
+        if let Some((op, rest)) = unary {
+            let arg = self.name(rest, false)?;
+            return Ok(Some(self.push(Node::Un(op, arg))));
+        }
+        let Some((prefix, rest)) = ["pi", "Pi", "PI", "π", "ℯ", "e"]
+            .into_iter()
+            .find_map(|prefix| Some((prefix, text.strip_prefix(prefix)?)))
+        else {
+            return Ok(None);
+        };
+        if rest.is_empty()
+            || prefix == "e"
+                && !(self.inline_argument
+                    && self.lookup(prefix).is_none()
+                    && rest.bytes().all(|b| b.is_ascii_digit()))
+        {
+            return Ok(None);
+        }
+        let prefix = if prefix == "PI" { "pi" } else { prefix };
+        let mut product = self.name(prefix, false)?;
+        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 {
+            let literal = &rest[..digits];
+            let number = self.push_special(
+                literal.parse().unwrap_or(f64::NAN),
+                Dec::parse(literal),
+                None,
+            );
+            product = self.implicit_product(product, number);
+        }
+        if digits < rest.len() {
+            let right = self.name(&rest[digits..], false)?;
+            product = self.implicit_product(product, right);
+        }
+        Ok(Some(product))
     }
 
     /// Top-level comma positions in the upcoming call.
@@ -1920,16 +2263,61 @@ impl Parser<'_> {
             || check(self.c, &self.nodes, i).is_ok_and(|(_, _, _, vars)| vars[i as usize] != 0)
     }
 
+    /// Whether the subtree at `i` reads the function variable, by walking it
+    /// (no type check): `Sum` and `Product` ask this of every argument.
+    pub(super) fn reads_function_variable(&self, i: u32) -> bool {
+        // A tree shares its subtrees, so every node is walked once.
+        let mut seen = vec![false; self.nodes.len()];
+        let mut stack = vec![i];
+        while let Some(n) = stack.pop() {
+            if std::mem::replace(&mut seen[n as usize], true) {
+                continue;
+            }
+            match self.nodes[n as usize] {
+                Node::Var | Node::VarY => return true,
+                mut node => {
+                    let children = std::cell::RefCell::new(Vec::new());
+                    super::map_children(&mut node, |child| {
+                        children.borrow_mut().push(child);
+                        child
+                    });
+                    stack.append(&mut children.into_inner());
+                }
+            }
+        }
+        false
+    }
+
     pub(super) fn is_number(&self, i: u32) -> bool {
         matches!(check(self.c, &self.nodes, i), Ok((tys, ..)) if matches!(tys[i as usize], Ty::Num(_)))
     }
 
     /// Some list algorithms dispatch on the first element at creation.
     pub(super) fn first_list_kind(&mut self, start: usize, i: u32) -> Result<Option<Kind>, String> {
+        Ok(match self.list_head(start, i)? {
+            ListHead::First(kind) => Some(kind),
+            ListHead::Empty | ListHead::Unknown => None,
+        })
+    }
+
+    /// The first element of the list at `i`, whose nodes start at `start`,
+    /// as the command is made.
+    pub(super) fn list_head(&mut self, start: usize, i: u32) -> Result<ListHead, String> {
+        self.list_head_with_locals(start, i, false)
+    }
+
+    pub(super) fn list_head_with_locals(
+        &mut self,
+        start: usize,
+        i: u32,
+        defer_locals: bool,
+    ) -> Result<ListHead, String> {
         if let Node::Obj(id) = self.node(i) {
-            return Ok(super::list_slots(self.c, id)
-                .and_then(|slots| slots.first())
-                .map(|slot| slot.kind));
+            return Ok(match super::list_slots(self.c, id) {
+                Some([first, ..]) => ListHead::First(first.kind),
+                Some([]) => ListHead::Empty,
+                None => ListHead::Unknown,
+            });
         }
         let end = i as usize + 1;
         let count = end - start;
@@ -1950,6 +2338,12 @@ impl Parser<'_> {
         for node in &mut nodes {
             super::map_children(node, |child| child - start as u32);
         }
+        if defer_locals
+            && !self.locals.is_empty()
+            && eval::reads_outer_local(&nodes, (count - 1) as u32)
+        {
+            return Ok(ListHead::Unknown);
+        }
         let Some(parsed) = super::reparse(
             self.c,
             Kind::List,
@@ -1957,7 +2351,7 @@ impl Parser<'_> {
             &self.lits[start..end],
             (count - 1) as u32,
         ) else {
-            return Ok(None);
+            return Ok(ListHead::Unknown);
         };
         let entry = super::Entry::new(self.c, parsed, false);
         let before = eval::work_done();
@@ -1987,8 +2381,16 @@ impl Parser<'_> {
         start: usize,
         list: u32,
         index: u32,
+        from_end: bool,
     ) -> Result<u32, String> {
-        let root = self.push(Node::ListOp(ListOp::Element(None), list, index));
+        let op = |kind| {
+            if from_end {
+                ListOp::ObjectIndex(kind)
+            } else {
+                ListOp::Element(kind)
+            }
+        };
+        let root = self.push(Node::ListOp(op(None), list, index));
         let end = self.nodes.len();
         let count = end - start;
         if self.share_cell_work {
@@ -2023,9 +2425,13 @@ impl Parser<'_> {
             // A list of points, of functions, a mixed list, or a list of
             // geometric objects (`AlgoListElement` copies the element of
             // any class).
+            let list = (list - start as u32) as usize;
             if !matches!(
-                parsed.tys[(list - start as u32) as usize],
-                Ty::List(Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function)
+                (parsed.tys[list], parsed.nodes[list]),
+                (Ty::List(Elem::Vec | Elem::Complex | Elem::Any | Elem::Object | Elem::Function), _)
+                    // A stored numeric list can hold angles. Reading its
+                    // existing slots does not evaluate an inline sequence.
+                    | (Ty::List(Elem::Num), Node::Obj(_))
             ) {
                 return Ok(None);
             }
@@ -2041,7 +2447,14 @@ impl Parser<'_> {
                 .charge_visits((eval::work_done() - before) as usize)?;
         }
         let kind = result.map_err(|()| "Element classification exceeds the evaluation budget")?;
-        self.nodes[root as usize] = Node::ListOp(ListOp::Element(kind), list, index);
+        self.nodes[root as usize] = Node::ListOp(op(kind), list, index);
+        // An Element used in a function body reads its declared arguments,
+        // just like a named function occurring as an arithmetic operand.
+        if self.system_parameters == 2 && kind == Some(Kind::FunctionNVar) {
+            let vars = self.variable_nodes(2);
+            let first = self.call_run(&[root, vars[0], vars[1]]);
+            return Ok(self.push(Node::Call(CallOp::ElementOf, first, 3)));
+        }
         Ok(root)
     }
 
@@ -2083,6 +2496,10 @@ impl Parser<'_> {
         matches!(check(self.c, &self.nodes, i), Ok((tys, ..)) if matches!(tys[i as usize], Ty::Vec | Ty::Complex))
     }
 
+    fn is_coordinate_operand(&self, i: u32) -> bool {
+        super::types::is_line(self.c, &self.nodes, i) || self.is_point_or_vector(i)
+    }
+
     pub(super) fn coordinate_kind(&self, i: u32) -> Option<Kind> {
         let (types, ..) = check(self.c, &self.nodes, i).ok()?;
         matches!(types[i as usize], Ty::Vec | Ty::Complex)
@@ -2099,9 +2516,205 @@ impl Parser<'_> {
         Ok(types[i as usize])
     }
 
+    fn list_items(&mut self, item: fn(&mut Self) -> Result<u32, String>) -> Result<u32, String> {
+        let mut elements = Vec::new();
+        if !self.eat(&Tok::RBrace) {
+            elements.push(item(self)?);
+            while self.eat(&Tok::Comma) {
+                elements.push(item(self)?);
+            }
+            self.expect(&Tok::RBrace, "}")?;
+        }
+        let first = self.nodes.len() as u32;
+        for &e in &elements {
+            let item = match self.node(e) {
+                Node::Obj(id) if super::list::object_kind(self.c.kind(id)) => {
+                    for p in super::list::object_parents(self.c, id) {
+                        self.read(p, false);
+                    }
+                    Node::ItemObject(id)
+                }
+                _ => Node::Item(e),
+            };
+            self.push(item);
+        }
+        Ok(self.push(Node::List(first, elements.len() as u32)))
+    }
+
+    /// For `Zip(Object(k), k, {"a", ...})` the names are fixed. Resolve
+    /// them like separate `Object` calls and keep live graph dependencies.
+    /// `CommandProcessor.updateObject` seeds the template with the last
+    /// successful lookup. `AlgoObject.compute` rejects other classes.
+    pub(super) fn zip_object_names(&mut self, variable: &str) -> Option<u32> {
+        if self.lookup("Object").is_some()
+            || self.locals.iter().any(|(name, _)| name == "Object")
+            || self.parameter == Some("Object")
+            || self.cas_variables.iter().any(|name| name == "Object")
+            || variable == "Object"
+        {
+            return None;
+        }
+        // zip_variables has already checked the comma-separated binding.
+        // Leave the parser untouched for computed labels and other bodies.
+        let token = |i: usize| self.toks.get(self.pos + i).map(|t| &t.tok);
+        if !matches!(token(1), Some(Tok::Name { text, call: true }) if text == "Object")
+            || !matches!(token(3), Some(Tok::Name { text, call: false }) if text == variable)
+            || token(4) != Some(&Tok::RParen)
+            || token(5) != Some(&Tok::Comma)
+            || token(8) != Some(&Tok::LBrace)
+        {
+            return None;
+        }
+        let mut i = 9;
+        let mut objects = Vec::new();
+        loop {
+            let Tok::Text(label) = token(i)? else {
+                return None;
+            };
+            objects.push(self.lookup(label));
+            match token(i + 1)? {
+                Tok::Comma => i += 2,
+                Tok::RBrace if token(i + 2) == Some(&Tok::RParen) => break,
+                _ => return None,
+            }
+        }
+        let template = objects
+            .iter()
+            .rev()
+            .flatten()
+            .next()
+            .map_or(Kind::Number, |&id| self.kind(id));
+        self.pos += i + 3;
+        let elements: Vec<_> = objects
+            .into_iter()
+            .map(|object| match object {
+                Some(id) if self.kind(id) == template => self.object_reference(id),
+                _ => self.push(Node::Num(f64::NAN)),
+            })
+            .collect();
+        let first = self.call_run(&elements);
+        Some(self.push(Node::Call(
+            CallOp::ZipObjects(template),
+            first,
+            elements.len() as u32,
+        )))
+    }
+
+    /// A list argument of a `Zip`: a list literal whose items read the
+    /// function variable is a list of functions, as GeoGebra makes a
+    /// `GeoFunction` of every item of `{x, x+1}` (`GeoList` of
+    /// `createTemplateElement`).
+    pub(super) fn zip_list_argument(&mut self) -> Result<u32, String> {
+        if !self.zip_list_is_argument() {
+            return self.expression();
+        }
+        self.expect(&Tok::LBrace, "{")?;
+        let equation = std::mem::replace(&mut self.equation, true);
+        let result = self.list_items(Self::function_list_item);
+        self.equation = equation;
+        result
+    }
+
+    /// Whether the list argument at the next token is a whole `{...}`
+    /// literal, the only shape whose items can be read as functions.
+    fn zip_list_is_argument(&self) -> bool {
+        if self.toks.get(self.pos).map(|t| &t.tok) != Some(&Tok::LBrace) {
+            return false;
+        }
+        let mut depth = 0usize;
+        for (j, t) in self.toks.iter().enumerate().skip(self.pos) {
+            match t.tok {
+                Tok::LBrace => depth += 1,
+                Tok::RBrace => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return matches!(
+                            self.toks.get(j + 1).map(|t| &t.tok),
+                            Some(Tok::Comma | Tok::RParen)
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
+    /// One item of a `Sequence` or `Zip` list: an expression in the function
+    /// variable is a function of it, which the list holds.
+    pub(super) fn function_list_item(&mut self) -> Result<u32, String> {
+        let saved = (
+            self.uses_var,
+            self.uses_y,
+            self.literal_y,
+            self.expanded_function,
+            self.expanded_nvar,
+        );
+        let start = self.nodes.len();
+        let item = self.expression()?;
+        let function = self.nodes[start..]
+            .iter()
+            .any(|n| matches!(n, Node::Var | Node::VarY));
+        if !function {
+            return Ok(item);
+        }
+        // the variable is the function's own, not one the list reads
+        (
+            self.uses_var,
+            self.uses_y,
+            self.literal_y,
+            self.expanded_function,
+            self.expanded_nvar,
+        ) = saved;
+        let first = self.nodes.len() as u32;
+        self.push(Node::Item(item));
+        Ok(self.push(Node::Call(CallOp::Lambda, first, 1)))
+    }
+
     /// `( expression, expression, ... )` after a function name.
     pub(super) fn arguments(&mut self) -> Result<Vec<u32>, String> {
         self.parse_arguments(false)
+    }
+
+    /// The items of a `{a, b, ...}` literal that is the whole argument list,
+    /// folded with `bin`: `Sum` and `Product` read their arguments this way
+    /// when they are expressions (`CmdSum` wraps them in a list and folds
+    /// it). `None`, and nothing read, for any other shape.
+    pub(super) fn folded_arguments(&mut self, bin: Bin, empty: f64) -> Result<Option<u32>, String> {
+        let saved = self.saved();
+        if !self.eat(&Tok::LParen) {
+            return Ok(None);
+        }
+        if !self.eat(&Tok::LBrace) {
+            self.reset(saved);
+            return Ok(None);
+        }
+        let mut items = Vec::new();
+        if !self.eat(&Tok::RBrace) {
+            items.push(self.expression()?);
+            while self.eat(&Tok::Comma) {
+                items.push(self.expression()?);
+            }
+            self.expect(&Tok::RBrace, "}")?;
+        }
+        if !self.eat(&Tok::RParen) {
+            self.reset(saved);
+            return Ok(None);
+        }
+        // Only several expressions of the function variable need the fold;
+        // a list of values keeps its list command.
+        if items.len() < 2 || !items.iter().any(|&item| self.reads_function_variable(item)) {
+            self.reset(saved);
+            return Ok(None);
+        }
+        let mut folded = match items.first() {
+            Some(&first) => first,
+            None => self.push(Node::Num(empty)),
+        };
+        for item in items.into_iter().skip(1) {
+            folded = self.push(Node::Bin(bin, folded, item));
+        }
+        Ok(Some(folded))
     }
 
     pub(super) fn parse_arguments(&mut self, takes_function: bool) -> Result<Vec<u32>, String> {
@@ -2184,6 +2797,10 @@ impl Parser<'_> {
             match t.tok {
                 Tok::LParen => depth += 1,
                 Tok::RParen => {
+                    // a closing bracket of an enclosing call
+                    if depth == 0 {
+                        break;
+                    }
                     depth -= 1;
                     if depth == 0 {
                         end = Some(j);
@@ -2270,6 +2887,15 @@ pub(super) fn list_form(
 }
 
 /// The error of a list command with `n` arguments of the wrong kind.
+/// What a list holds first as a command is made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ListHead {
+    First(Kind),
+    Empty,
+    /// A list of local variables, or one the probe could not read.
+    Unknown,
+}
+
 pub(super) fn list_arity(text: &str, n: usize) -> String {
     format!("`{text}` of a list does not take {n} arguments")
 }

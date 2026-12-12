@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "commandformsclosure-sequence-001",
+      "group": "commandformsclosure",
+      "script": [
+        "a = 3",
+        "k = 7",
+        "L = Sequence((k, k^2), k, 1, a)"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "a", "value": 5.0 }
+      ],
+      "snapshots": [
+        {
+          "a": { "type": "number", "defined": true, "value": 3.0 },
+          "k": { "type": "number", "defined": true, "value": 7.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 9.0 }
+            ]
+          }
+        },
+        {
+          "a": { "type": "number", "defined": true, "value": 5.0 },
+          "k": { "type": "number", "defined": true, "value": 7.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "point", "defined": true, "x": 1.0, "y": 1.0 },
+              { "type": "point", "defined": true, "x": 2.0, "y": 4.0 },
+              { "type": "point", "defined": true, "x": 3.0, "y": 9.0 },
+              { "type": "point", "defined": true, "x": 4.0, "y": 16.0 },
+              { "type": "point", "defined": true, "x": 5.0, "y": 25.0 }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

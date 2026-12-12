@@ -39,7 +39,8 @@ impl<'a> Parser<'a> {
             "rcases" => ('.', '}'),
             "matrix" | "smallmatrix" | "array" | "tabular" | "align" | "align*" | "aligned"
             | "alignedat" | "alignat" | "alignat*" | "gather" | "gather*" | "gathered"
-            | "split" | "eqnarray" | "eqnarray*" => ('.', '.'),
+            | "split" | "eqnarray" | "eqnarray*" | "subarray" | "multline" | "multline*"
+            | "flalign" | "flalign*" => ('.', '.'),
             _ => return Ok(None),
         };
         let mut grid = Grid {
@@ -48,10 +49,14 @@ impl<'a> Parser<'a> {
             vertical: Vec::new(),
             horizontal: Vec::new(),
             gaps: Vec::new(),
-            aligned: env.starts_with("align") || matches!(env, "split" | "eqnarray" | "eqnarray*"),
+            aligned: env.starts_with("align")
+                || env.starts_with("flalign")
+                || matches!(env, "split" | "eqnarray" | "eqnarray*"),
+            multline: env.starts_with("multline"),
+            compact: env == "subarray",
             text: env == "tabular",
         };
-        if matches!(env, "array" | "tabular") {
+        if matches!(env, "array" | "tabular" | "subarray") {
             let spec = self.raw_group()?;
             let mut columns = Parser {
                 rest: spec,
@@ -131,7 +136,7 @@ impl<'a> Parser<'a> {
         }
         self.text = old;
         let grid = Node::Grid(grid);
-        let body = if env == "smallmatrix" {
+        let body = if matches!(env, "smallmatrix" | "subarray") {
             Node::Styled(Style::Script, Some(Box::new(grid)))
         } else {
             grid

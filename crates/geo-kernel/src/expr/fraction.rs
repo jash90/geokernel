@@ -138,11 +138,9 @@ fn split_fraction_once(
     definitions: &mut Option<Definitions<'_>>,
     mut memo: Option<&mut FractionMemo>,
 ) -> (Option<u32>, Option<u32>) {
-    // `getFraction`: a decimal literal on its own becomes its fraction
-    if expand {
-        if let Some((num, den)) = literal_fraction(b, i) {
-            return (Some(num), Some(den));
-        }
+    // `getFraction` always splits recurring decimals and optionally ordinary ones.
+    if let Some((num, den)) = literal_fraction(b, i, expand) {
+        return (Some(num), Some(den));
     }
     let side = |b: &mut Builder,
                 i: u32,
@@ -153,7 +151,7 @@ fn split_fraction_once(
         // into the definition of a number object, splits a decimal literal
         // and leaves any other node itself
         match b.node(i) {
-            Node::Num(_) if expand => match literal_fraction(b, i) {
+            Node::Num(_) => match literal_fraction(b, i, expand) {
                 Some((num, den)) => (num, Some(den)),
                 None => (i, None),
             },
@@ -171,10 +169,10 @@ fn split_fraction_once(
                 Some(Definition::Parts(num, den)) => (num, den),
                 None => (i, None),
             },
-            Node::Num(_)
-            | Node::Var
+            Node::Var
             | Node::MinusOne
             | Node::Degree
+            | Node::AngleLiteral(_)
             | Node::Bool(_)
             | Node::VarY
             | Node::Local(..) => (i, None),
@@ -191,6 +189,33 @@ fn split_fraction_once(
             (Some(a), Some(d)) => Some(b.push(Node::Bin(Bin::Mul, a, d))),
         }
     };
+    // `FUNCTION`: a function applied to a number splits as its body with
+    // the variable replaced by the argument's fraction
+    // (followed as deep as the definitions of number objects)
+    if let (Node::Apply(f, arg), true, Some((c, depth))) = (
+        b.node(i),
+        expand,
+        definitions.as_ref().map(|d| (d.c, d.depth)),
+    ) {
+        let (num_r, den_r) = side(b, arg, definitions, memo.as_deref_mut());
+        let at = match den_r {
+            None => num_r,
+            Some(den_r) => b.push(Node::Bin(Bin::Div, num_r, den_r)),
+        };
+        if depth < MAX_DEFINITION_DEPTH && b.number_value(c, at).is_some() {
+            if let Ok(body) = b.inline_function(c, f, at) {
+                if let Some(definitions) = definitions.as_mut() {
+                    definitions.depth += 1;
+                }
+                let parts = split_fraction_memo(b, body, expand, definitions, None);
+                if let Some(definitions) = definitions.as_mut() {
+                    definitions.depth -= 1;
+                }
+                return parts;
+            }
+        }
+        return (Some(i), None);
+    }
     let Node::Bin(op, left, right) = b.node(i) else {
         return (Some(i), None);
     };
@@ -284,7 +309,7 @@ pub(crate) fn coefficient_fractions(
             (None, None)
         } else if *leaf == Some(k) {
             // `getFraction` of a leaf: only a decimal literal splits
-            literal_fraction(b, root)
+            literal_fraction(b, root, true)
                 .map_or((Some(root), None), |(num, den)| (Some(num), Some(den)))
         } else {
             split_fraction_memo(b, root, true, &mut definitions, Some(&mut memo))
@@ -421,9 +446,112 @@ pub(crate) struct FreeFraction {
     num: f64,
     den: Option<f64>,
     decimal: bool,
+    /// What the symbolic mode reads of the definition's root.
+    pub(crate) shape: Shape,
+}
+
+/// The root of a number's definition as the symbolic mode reads it
+/// (`GeoNumeric.initSymbolicMode` and `toValueString`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Shape {
+    /// `ExpressionNode.isLeaf`; `wrapped` for a decimal literal that
+    /// `MySpecialDouble.isFraction` converts (`isWrappedFraction`).
+    Leaf { wrapped: bool },
+    /// `ExpressionNode.isSimpleFraction`: a quotient of two whole literals,
+    /// negated or not.
+    SimpleFraction,
+    /// `sqrt` of a number (`Surds.getResolution`), with the argument's value.
+    Sqrt(f64),
+    #[default]
+    Other,
+}
+
+/// What `Fractions.getResolution` resolves a definition to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Resolution {
+    /// `num / den` in lowest terms with `den > 0`, `num π / den` with
+    /// `pi`; a denominator of 1 leaves the numerator alone
+    /// (`ExpressionNode.divide(double)`).
+    Fraction { num: f64, den: f64, pi: bool },
+    /// No fraction: a number.
+    Number(f64),
+}
+
+impl Resolution {
+    /// `resolve.isOperation(DIVIDE)`.
+    pub(crate) fn is_quotient(self) -> bool {
+        matches!(self, Self::Fraction { den, .. } if den != 1.0)
+    }
 }
 
 impl FreeFraction {
+    /// A definition that is a decimal literal `MySpecialDouble.isFraction`
+    /// cannot convert.
+    pub(crate) fn decimal_leaf(value: f64) -> Self {
+        Self {
+            num: value,
+            den: None,
+            decimal: true,
+            shape: Shape::Leaf { wrapped: false },
+        }
+    }
+
+    /// `Fractions.getResolution` with sums and decimals expanded; `value`
+    /// is what the definition evaluates to.
+    pub(crate) fn resolve(self, allow_pi: bool, value: f64) -> Resolution {
+        if self.decimal {
+            return Resolution::Number(value);
+        }
+        let exact = |v: f64| v == super::math::java_round(v) as f64;
+        let mut lt = self.num;
+        let mut pi = false;
+        let quotient = lt / std::f64::consts::PI;
+        let left_integer = if allow_pi
+            && super::math::is_integer(quotient)
+            && !super::math::is_zero(quotient)
+            && quotient.abs() < 1000.0
+        {
+            // we just divided by π, some tolerance needed
+            lt = quotient;
+            pi = true;
+            super::math::is_integer(lt)
+        } else {
+            // without π every step must have been whole
+            exact(lt)
+        };
+        let rt = match self.den {
+            Some(rt) => rt,
+            // keeps the angle dimension: the numerator itself
+            None if !pi => return Resolution::Number(self.num),
+            None => 1.0,
+        };
+        if exact(rt)
+            && left_integer
+            && !super::math::is_zero(rt)
+            && lt.abs() < 1e15
+            && rt.abs() < 1e15
+        {
+            let g = (java_gcd(super::math::java_round(lt), super::math::java_round(rt))
+                .unsigned_abs() as f64)
+                * rt.signum();
+            return Resolution::Fraction {
+                num: lt / g,
+                den: rt / g,
+                pi,
+            };
+        }
+        // `numericResolve`
+        let ratio = lt / rt;
+        if !ratio.is_finite() {
+            return Resolution::Number(value);
+        }
+        Resolution::Number(if pi {
+            std::f64::consts::PI * ratio
+        } else {
+            ratio
+        })
+    }
+
     /// `ExpressionNode.isFraction`: whether the resolution, allowing
     /// multiples of π, is a quotient.
     fn is_quotient(self) -> bool {
@@ -492,15 +620,21 @@ fn literal_denominator(spelling: &str) -> Option<f64> {
 
 /// `MySpecialDouble.asFraction`: the numerator and denominator of a
 /// literal that `literal_denominator` turns whole.
-fn literal_fraction(b: &mut Builder, i: u32) -> Option<(u32, u32)> {
+fn literal_fraction(b: &mut Builder, i: u32, expand: bool) -> Option<(u32, u32)> {
     let Node::Num(value) = b.node(i) else {
         return None;
     };
     let Lit::Special(_, Some(spelling)) = b.lit(i) else {
         return None;
     };
-    let den = literal_denominator(spelling)?;
-    let num = super::math::java_round(den * value) as f64;
+    let (num, den) = match super::lex::recurring_fraction(spelling) {
+        Some(parts) => parts,
+        None if expand => {
+            let den = literal_denominator(spelling)?;
+            (super::math::java_round(den * value) as f64, den)
+        }
+        None => return None,
+    };
     Some((b.push(Node::Num(num)), b.push(Node::Num(den))))
 }
 
@@ -513,6 +647,7 @@ pub(crate) fn literal_fraction_of(text: &str, value: f64) -> Option<FreeFraction
         num: super::math::java_round(den * value) as f64,
         den: Some(den),
         decimal: false,
+        shape: Shape::Leaf { wrapped: true },
     })
 }
 
@@ -520,7 +655,8 @@ pub(crate) fn literal_fraction_of(text: &str, value: f64) -> Option<FreeFraction
 /// `MySpecialDouble.isFraction` cannot convert.
 fn is_decimal(lit: &Lit) -> bool {
     matches!(lit, Lit::Special(_, Some(spelling))
-        if spelling.contains('.') && literal_denominator(spelling).is_none())
+        if spelling.contains('.') && !spelling.contains('\u{305}')
+            && literal_denominator(spelling).is_none())
 }
 
 /// `StringTemplate.isSinglePowerArg` in value form fails for a number
@@ -542,7 +678,7 @@ pub(super) fn definition_is_fraction(c: &Construction, e: &Entry, i: u32) -> boo
 
 /// `Fractions.getResolution` up to the resolution: the tree at `i` split
 /// with sums and decimals expanded, and its parts evaluated.
-pub(super) fn tree_fraction(c: &Construction, e: &Entry, i: u32) -> Option<FreeFraction> {
+pub(crate) fn tree_fraction(c: &Construction, e: &Entry, i: u32) -> Option<FreeFraction> {
     let mut seen = vec![false; e.nodes.len()];
     let mut stack = vec![i];
     let mut decimal = false;
@@ -568,7 +704,49 @@ pub(super) fn tree_fraction(c: &Construction, e: &Entry, i: u32) -> Option<FreeF
         num: value(num?),
         den: den.map(value),
         decimal,
+        shape: shape(c, e, i),
     })
+}
+
+/// The [`Shape`] of the definition rooted at `i`.
+pub(super) fn shape(c: &Construction, e: &Entry, i: u32) -> Shape {
+    let unsigned = |i: u32| match e.nodes[i as usize] {
+        Node::Bin(Bin::Mul, m, x)
+            if matches!(e.nodes[m as usize], Node::MinusOne)
+                || e.nodes[m as usize] == Node::Num(-1.0) =>
+        {
+            x
+        }
+        _ => i,
+    };
+    match e.nodes[i as usize] {
+        Node::Num(_) | Node::Obj(_) | Node::MinusOne => Shape::Leaf {
+            wrapped: matches!(&e.lits[i as usize], Lit::Special(_, Some(spelling))
+                if spelling.contains('\u{305}') || literal_denominator(spelling).is_some()),
+        },
+        Node::Un(super::Un::Sqrt, a) => match super::eval::subtree(c, e, a, 0.0) {
+            Val::N(v) => Shape::Sqrt(v),
+            _ => Shape::Other,
+        },
+        _ => match e.nodes[unsigned(i) as usize] {
+            Node::Bin(Bin::Div, l, r) => match (e.nodes[unsigned(l) as usize], e.nodes[r as usize])
+            {
+                (Node::Num(_), Node::Num(_)) => {
+                    let value = |j: u32| match super::eval::subtree(c, e, j, 0.0) {
+                        Val::N(v) => v,
+                        _ => f64::NAN,
+                    };
+                    if super::math::is_integer(value(l)) && super::math::is_integer(value(r)) {
+                        Shape::SimpleFraction
+                    } else {
+                        Shape::Other
+                    }
+                }
+                _ => Shape::Other,
+            },
+            _ => Shape::Other,
+        },
+    }
 }
 
 /// `Kernel.gcd`.
@@ -678,7 +856,9 @@ impl<'a> FunctionFraction<'a> {
             run: None,
             vector: false,
             text: None,
+            object: None,
             up: None,
+            position: 0,
         };
         let second = Local {
             depth: 1,
@@ -686,7 +866,9 @@ impl<'a> FunctionFraction<'a> {
             run: None,
             vector: false,
             text: None,
+            object: None,
             up: Some(&first),
+            position: 0,
         };
         let ctx = Ctx::<true> {
             meter: Some(&self.budget),
@@ -747,6 +929,7 @@ fn literal(tree: &Entry, i: u32) -> Option<f64> {
         Node::Num(v) => Some(v),
         Node::MinusOne => Some(-1.0),
         Node::Degree => Some(super::math::PI_180),
+        Node::AngleLiteral(v) => Some(v),
         _ => None,
     }
 }
@@ -837,6 +1020,7 @@ mod tests {
             num,
             den,
             decimal: false,
+            shape: super::Shape::Other,
         };
         assert!(fraction(10.0, Some(4.0)).is_quotient());
         assert!(fraction(6.0, Some(-4.0)).is_quotient());
@@ -849,7 +1033,8 @@ mod tests {
         assert!(!FreeFraction {
             num: 25.0,
             den: Some(10.0),
-            decimal: true
+            decimal: true,
+            shape: super::Shape::Other,
         }
         .is_quotient());
     }

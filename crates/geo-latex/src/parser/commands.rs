@@ -1,6 +1,6 @@
 use super::colors::{color, named_color};
 use super::symbols::symbol;
-use super::{class, Accent, Class, Length, Node, Parser, Result, Stop, Variant};
+use super::{class, Accent, Alphabet, Class, Length, Node, Parser, Result, Stop, Variant};
 use crate::{Color, Style};
 
 impl<'a> Parser<'a> {
@@ -73,6 +73,9 @@ impl<'a> Parser<'a> {
             "textsc" => self.variant(Variant::SmallCaps, true),
             "texttt" => self.variant(Variant::Mono, true),
             "mathrm" | "mathsf" => self.variant(Variant::Upright, false),
+            "mathbb" | "mathds" => self.variant(Variant::Alphabet(Alphabet::DoubleStruck), false),
+            "mathfrak" => self.variant(Variant::Alphabet(Alphabet::Fraktur), false),
+            "mathcal" | "mathscr" => self.variant(Variant::Alphabet(Alphabet::Script), false),
             "mathit" => self.variant(Variant::Italic, false),
             "mathbf" | "boldsymbol" | "bm" => self.variant(Variant::Bold, false),
             "mathtt" => self.variant(Variant::Mono, false),

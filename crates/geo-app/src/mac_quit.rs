@@ -33,7 +33,7 @@ unsafe extern "C-unwind" fn should_terminate(
     match TARGET.get() {
         Some(target) => {
             target.asked.store(true, Ordering::Relaxed);
-            target.ctx.request_repaint();
+            target.ctx.request_repaint_of(egui::ViewportId::ROOT);
             TERMINATE_CANCEL
         }
         None => TERMINATE_NOW,

@@ -1,0 +1,72 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "listcurvetext-projective-001",
+      "group": "listcurvetext",
+      "script": [
+        "m = {{2, 0, 1}, {0, 3, 2}, {1, 0, 1}}",
+        "c = Curve(t, t^2, t, 0, 3)",
+        "p = ApplyMatrix(m, c)",
+        "L = ApplyMatrix(m, {c})",
+        "q = Element(L, 1)",
+        "textP = Text(p)",
+        "textQ = Text(q)"
+      ],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {
+          "m": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 2.0 },
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 3.0 },
+                  { "type": "number", "defined": true, "value": 2.0 }
+                ]
+              },
+              {
+                "type": "list",
+                "defined": true,
+                "elements": [
+                  { "type": "number", "defined": true, "value": 1.0 },
+                  { "type": "number", "defined": true, "value": 0.0 },
+                  { "type": "number", "defined": true, "value": 1.0 }
+                ]
+              }
+            ]
+          },
+          "c": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "p": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "L": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 }
+            ]
+          },
+          "q": { "type": "curve", "defined": true, "start": 0.0, "end": 3.0 },
+          "textP": { "type": "text", "defined": true, "text": "((2t + 1) / (t + 1), (3t² + 2) / (t + 1))" },
+          "textQ": { "type": "text", "defined": true, "text": "((2t + 1) / (t + 1), (3t² + 2) / (t + 1))" }
+        }
+      ]
+    }
+  ]
+}

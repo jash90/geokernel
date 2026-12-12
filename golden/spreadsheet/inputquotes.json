@@ -1,0 +1,65 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "spreadsheet-inputquotes-001",
+      "group": "spreadsheet",
+      "script": [],
+      "steps": [
+        { "action": "initial" }
+      ],
+      "snapshots": [
+        {}
+      ],
+      "spreadsheet": [
+        {
+          "action": "edit",
+          "cell": "A1",
+          "input": "\"abc\"",
+          "cells": { "A1": "abc" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A2",
+          "input": "\"abc",
+          "cells": { "A1": "abc", "A2": "a" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A3",
+          "input": "a\"b",
+          "cells": { "A1": "abc", "A2": "a", "A3": "a\"b" },
+          "outputs": {}
+        },
+        {
+          "action": "edit",
+          "cell": "A4",
+          "input": "\"a\"b\"",
+          "cells": { "A1": "abc", "A2": "a", "A3": "a\"b", "A4": "a\"" },
+          "outputs": {}
+        },
+        {
+          "action": "command",
+          "input": "zz = 0",
+          "observe": [
+            "A1",
+            "A2",
+            "A3",
+            "A4"
+          ],
+          "cells": { "A1": "abc", "A2": "a", "A3": "a\"b", "A4": "a\"" },
+          "outputs": {
+            "A1": { "type": "text", "defined": true, "text": "abc" },
+            "A2": { "type": "text", "defined": true, "text": "a" },
+            "A3": { "type": "text", "defined": true, "text": "a\"b" },
+            "A4": { "type": "text", "defined": true, "text": "a\"" }
+          }
+        }
+      ]
+    }
+  ]
+}

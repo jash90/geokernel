@@ -623,9 +623,8 @@ fn scenario_labels(st: &Value) -> Vec<String> {
 }
 
 /// A side of a polygon, `Segment(P, Q, poly)` in the reference (`d`):
-/// ours is an output of the polygon's line and has that line's definition.
-/// What differs when the side `o` does not run from `P` to `Q` with that
-/// definition.
+/// what differs when the side `o` does not run from `P` to `Q` or is not
+/// shown with that definition.
 fn side_differs(d: &str, o: &Value, st: &Value) -> Option<String> {
     let args = d.strip_prefix("Segment(").and_then(|a| a.strip_suffix(')'));
     let parts: Vec<&str> = args.map_or(Vec::new(), |a| a.split(", ").collect());
@@ -639,8 +638,8 @@ fn side_differs(d: &str, o: &Value, st: &Value) -> Option<String> {
         Some([num(&c["x1"]), num(&c["y1"])]),
         Some([num(&c["x2"]), num(&c["y2"])]),
     ];
-    let polygon = object(st, poly).map(|o| &o["definition"]);
-    (ends != [at(p), at(q)] || Some(&o["definition"]) != polygon)
+    let named = object(st, poly).is_some() && o["definition"] == d;
+    (ends != [at(p), at(q)] || !named)
         .then(|| format!("a side {c} defined as {} instead of {d}", o["definition"]))
 }
 
@@ -698,7 +697,7 @@ fn replay(s: &Value, idle: bool, rules: &str) -> Result<Outcome, String> {
         .iter()
         .filter_map(Value::as_str)
         // Every label is shown here: the command that shows one is moot.
-        .filter(|l| !l.starts_with("ShowLabel("))
+        .filter(|l| !l.starts_with("ShowLabel(") && !l.starts_with("SetFixed("))
         .map(|line| {
             if s["interaction"].is_array() {
                 line.to_owned()
@@ -714,6 +713,36 @@ fn replay(s: &Value, idle: bool, rules: &str) -> Result<Outcome, String> {
         .any(|e| e["type"].as_str().is_some_and(|t| t.starts_with("touch")));
     let profile = if touch { "touch" } else { "desktop" };
     let mut w = Window::open(&(script.join("\n") + "\n"), profile, rules)?;
+    // The editor-tool probe records with point capturing off.
+    if s["source"]
+        .as_str()
+        .is_some_and(|source| source.contains("editor-tools probe"))
+    {
+        w.server
+            .session
+            .headless_mut()
+            .app
+            .wb
+            .set_option(geo_app_core::options::Opt::PointCapturing, "0")
+            .map_err(|error| format!("{error:?}"))?;
+    }
+    // A script command that is no definition runs from the input bar.
+    for line in s["initial_script"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+    {
+        if line.starts_with("SetFixed(") {
+            call(&mut w.server, "type_line", json!({ "text": line }))?;
+            // The recorder runs it without the input bar: leave the bar.
+            call(
+                &mut w.server,
+                "input",
+                json!({"frames": [{"events": [{"type": "key", "key": "Escape"}]}], "settle": true}),
+            )?;
+        }
+    }
     let capture = s["frames"].is_array();
     let before = if capture {
         w.capture_state()
@@ -1426,6 +1455,38 @@ fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mu
                 ));
             }
         }
+        // A conic or implicit curve is its coefficients up to a factor.
+        let scaled = |values: Vec<f64>| {
+            let norm = values.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+            let sign = values
+                .iter()
+                .find(|v| v.abs() > 1e-9 * norm)
+                .map_or(1.0, |v| v.signum());
+            values
+                .into_iter()
+                .map(|v| v / norm * sign)
+                .collect::<Vec<_>>()
+        };
+        let compared = match kind {
+            "conic" => Some(("matrix", &actual["coords"]["matrix"], &geo["matrix"])),
+            "implicit" => Some((
+                "coefficients",
+                &actual["coords"]["coefficients"],
+                &geo["coefficients"],
+            )),
+            _ => None,
+        };
+        if let Some((field, got, want)) = compared {
+            let got = scaled(numbers_of(got));
+            let want = scaled(numbers_of(want));
+            let close =
+                got.len() == want.len() && got.iter().zip(&want).all(|(a, b)| (a - b).abs() < 1e-6);
+            if !close {
+                diffs.push(format!(
+                    "{when}: {name} has {field} {got:?}, reference {want:?}"
+                ));
+            }
+        }
         let fields: &[&str] = match kind {
             "point" | "vector" => &["x", "y"],
             "circle" => &["cx", "cy", "r"],
@@ -1450,6 +1511,14 @@ fn compare_tool_objects(reference: &Value, state: &Value, when: &str, diffs: &mu
                 ));
             }
         }
+    }
+}
+
+/// The numbers of a nested JSON array, in order.
+fn numbers_of(v: &Value) -> Vec<f64> {
+    match v.as_array() {
+        Some(items) => items.iter().flat_map(numbers_of).collect(),
+        None => vec![num(v)],
     }
 }
 
@@ -1530,11 +1599,8 @@ fn compare_parity_capture(capture: &Value, out: &Outcome) -> Vec<String> {
         );
     }
     let last = capture["interaction"].as_array().unwrap().last().unwrap();
-    let selection = out.after["selected"]
-        .as_str()
-        .into_iter()
-        .collect::<Vec<_>>();
-    if json!(selection) != last["selection"] {
+    let selection = &out.after["selection"];
+    if *selection != last["selection"] {
         diffs.push(format!(
             "selection {selection:?}, reference {}",
             last["selection"]
@@ -1603,7 +1669,7 @@ fn radius_escape_is_marked_as_a_platform_boundary() {
 }
 
 #[test]
-fn the_area_anchor_collision_leaves_the_text_label_available() {
+fn the_area_anchor_takes_its_label_from_the_point_holding_it() {
     let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
     let case = capture["scenarios"]
         .as_array()
@@ -1615,9 +1681,13 @@ fn the_area_anchor_collision_leaves_the_text_label_available() {
     assert_eq!(case["settled"]["Pointp_{1}"]["x"], 0.0);
     for idle in [false, true] {
         let out = replay(case, idle, "ours").unwrap();
-        assert_eq!(object(&out.after, "Pointp").unwrap()["coords"]["x"], 0.0);
+        // the point that held the label moves to `Pointp_{1}`
+        assert_eq!(
+            object(&out.after, "Pointp_{1}").unwrap()["coords"]["x"],
+            0.0
+        );
         let text = object(&out.after, "Textp").unwrap();
-        assert_eq!(text["anchor"], "Pointp_{1}");
+        assert_eq!(text["anchor"], "Pointp");
         assert_eq!(
             text["measure_subject"],
             case["settled"]["Textp"]["measure_subject"]
@@ -1660,6 +1730,7 @@ fn replay_fresh_controller_gestures() {
                 | "two_fingers_move_line"
                 | "drag_release_outside_canvas"
                 | "rapid_second_press_on_point"
+                | "create_list_rectangle_two_moves"
         ) {
             continue;
         }
@@ -1681,12 +1752,10 @@ fn replay_fresh_controller_gestures() {
                 let request = &case["dialogs"][0];
                 assert_eq!(request["kind"], "redefine");
                 let label = request["object"].as_str().unwrap();
-                if !out.after["input"]["text"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with(&format!("{label} = "))
+                if out.after["redefine"]["object"] != label
+                    || out.after["redefine"]["text"] != "(1, 1)"
                 {
-                    diffs.push(format!("definition of {label} was not opened"));
+                    diffs.push(format!("the redefine dialog of {label} was not opened"));
                 }
             } else {
                 diffs.extend(compare_parity_capture(case, &out));
@@ -1714,9 +1783,10 @@ fn accepting_a_point_redefine_keeps_the_drag() {
     for idle in [false, true] {
         let out = replay(case, idle, "ours").unwrap();
         let (_, opened) = &out.tool_frames[2];
-        assert_eq!(opened["input"]["text"], "A = (3, 2)");
+        assert_eq!(opened["redefine"]["object"], "A");
+        assert_eq!(opened["redefine"]["text"], "(3, 2)");
         assert_eq!(opened["keyboard_open"], false);
-        assert_eq!(out.after["input"]["text"], "");
+        assert_eq!(out.after["redefine"], Value::Null);
         let mut diffs = Vec::new();
         compare_tool_objects(&case["settled"], &out.after, "after Enter", &mut diffs);
         assert!(diffs.is_empty(), "{}", diffs.join("\n"));
@@ -1747,7 +1817,7 @@ fn releasing_a_point_outside_stores_no_step_for_its_drag() {
 }
 
 #[test]
-fn returning_both_fingers_restores_the_original_line() {
+fn returning_both_fingers_leaves_the_line_where_the_reference_does() {
     let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
     let case = capture["scenarios"]
         .as_array()
@@ -1757,10 +1827,13 @@ fn returning_both_fingers_restores_the_original_line() {
         .unwrap();
     assert!(!same(num(&case["metadata"]["displaced"]["A"]["y"]), 2.0));
     assert!(same(num(&case["settled"]["A"]["y"]), 1.39));
+    // `moveLine` projects the points on the line through the touches and
+    // moves them with the fingers, so returning both fingers does not
+    // bring the line back.
     for idle in [false, true] {
         let out = replay(case, idle, "ours").unwrap();
         let mut diffs = Vec::new();
-        compare_tool_objects(&case["initial"], &out.after, "fingers returned", &mut diffs);
+        compare_tool_objects(&case["settled"], &out.after, "fingers returned", &mut diffs);
         assert!(diffs.is_empty(), "{}", diffs.join("\n"));
     }
 }
@@ -1888,7 +1961,7 @@ fn the_observed_pointer_scenarios_replay() {
         ));
         captured_passes += usize::from(!scenarios().any(|scenario| scenario["name"] == name));
     }
-    assert_eq!((captured_passes, recaptured, bounded), (74, 5, 4));
+    assert_eq!((captured_passes, recaptured, bounded), (75, 5, 4));
     for s in scenarios() {
         let name = s["name"].as_str().unwrap();
         assert!(
@@ -1990,7 +2063,7 @@ fn the_observed_pointer_scenarios_replay() {
     assert_eq!((replayed, ours), (111, 0), "scenarios replayed");
     let unique_replayed = replayed + ours + captured_passes;
     let unique_scenarios = names.len() + captures.len() - recaptured;
-    assert_eq!((unique_replayed, unique_scenarios), (185, 189));
+    assert_eq!((unique_replayed, unique_scenarios), (186, 190));
     println!(
         "{replayed} reference cases, {ours} application expectations, 0 skipped; \
          {unique_replayed} unique replays, {bounded} over the shape cap"
@@ -2335,4 +2408,59 @@ fn replay_spreadsheet_window(scenario: &str, case: &Value, sheet_width: Option<f
             assert!(analysis.is_none(), "{scenario}: unexpected analysis");
         }
     }
+}
+
+#[test]
+fn move_rotate_turns_independent_objects_as_recorded() {
+    let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
+    let mut mismatches = Vec::new();
+    let mut turned = 0;
+    for case in capture["scenarios"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        if !name.starts_with("rotate_") {
+            continue;
+        }
+        for idle in [false, true] {
+            let out = replay(case, idle, "ours").unwrap_or_else(|error| panic!("{name}: {error}"));
+            if name == "rotate_unlocked_implicit" {
+                // The reference substitutes each drag sample's turn into
+                // the typed equation, one nesting level per sample; the
+                // expression bounds keep the curve where it is
+                // (DIFFERENCES.md, Construction tools).
+                let mut diffs = Vec::new();
+                compare_tool_objects(&case["initial"], &out.after, "kept", &mut diffs);
+                assert!(diffs.is_empty(), "{}", diffs.join("\n"));
+                assert_eq!(out.undo_added, 0);
+                continue;
+            }
+            let diffs = compare_parity_capture(case, &out);
+            mismatches.extend(diffs.into_iter().map(|diff| format!("{name}: {diff}")));
+        }
+        turned += 1;
+    }
+    assert_eq!(turned, 11);
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}
+
+#[test]
+fn freehand_strokes_close_earlier_sides_and_order_the_foci_as_recorded() {
+    let editor: Value = serde_json::from_str(EDITOR_FIXTURE).unwrap();
+    let mut mismatches = Vec::new();
+    for name in [
+        "tool_freehand_rectangle_two_strokes",
+        "tool_freehand_ellipse_foci",
+    ] {
+        let case = editor["regressions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["name"] == name)
+            .unwrap();
+        for idle in [false, true] {
+            let out = replay(case, idle, "ours").unwrap_or_else(|error| panic!("{name}: {error}"));
+            let diffs = compare(&case["expected"], &out, true);
+            mismatches.extend(diffs.into_iter().map(|diff| format!("{name}: {diff}")));
+        }
+    }
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }

@@ -21,15 +21,23 @@ pub use blocks::{
     MAX_IMPORT_CELLS,
 };
 pub use edit::{block_error, free_boolean, Move};
-pub use geo_import::{CellAlign, CellFormat, SpreadsheetTrace};
+pub use geo_import::{CellAlign, CellBorders, CellFormat, SheetLayout, SpreadsheetTrace};
 pub use import::is_table_file;
-pub use modes::{can_create, AutoFunction, CreateKind, CreateOptions, ModeError, MAX_MODE_CELLS};
+pub use modes::{
+    can_create, can_create_from_ranges, AutoFunction, CreateKind, CreateOptions, ModeError,
+    MAX_MODE_CELLS,
+};
 pub use trace::{trace_mode, TraceMode, TraceOption, MAX_TRACE_LIMIT};
+
+const MAX_SELECTED_RANGES: usize = 256;
 
 #[derive(Debug)]
 pub struct Editor {
     pub selected: Address,
     pub selection: Selection,
+    /// Earlier ranges from Ctrl-selection. Copy, paste and Delete use the
+    /// newest range, as in MyTableD.
+    earlier_ranges: Vec<Selection>,
     pub range_extension_armed: bool,
     pub draft: String,
     pub focus: bool,
@@ -49,6 +57,12 @@ pub struct Editor {
     pub clip: Option<Clip>,
     tab_return: Option<u16>,
     original: String,
+}
+
+impl Editor {
+    pub fn ranges(&self) -> impl Iterator<Item = Selection> + '_ {
+        std::iter::once(self.selection).chain(self.earlier_ranges.iter().copied())
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -75,16 +89,22 @@ pub struct AutoTarget {
 
 impl App {
     pub fn select_spreadsheet_cell(&mut self, selected: Address) {
+        self.wb.grow_spreadsheet_to(selected);
         self.clear_spreadsheet_analysis_error();
-        let input = self
-            .wb
-            .construction()
+        let c = self.wb.construction();
+        // A cell beyond the construction step is empty, in its editor too.
+        let input = c
             .spreadsheet_input(selected)
+            .filter(|_| {
+                c.spreadsheet_cell(selected)
+                    .is_none_or(|id| self.wb.at_step(id))
+            })
             .map_or_else(String::new, std::borrow::Cow::into_owned);
         let clip = self.spreadsheet_editor.take().and_then(|old| old.clip);
         self.spreadsheet_editor = Some(Editor {
             selected,
             selection: Selection::cells(selected, selected),
+            earlier_ranges: Vec::new(),
             range_extension_armed: false,
             draft: input.clone(),
             original: input,
@@ -119,6 +139,25 @@ impl App {
         }
     }
 
+    /// Adds the latest range, or updates a Ctrl-drag with the same anchor.
+    pub fn add_spreadsheet_range(&mut self, selection: Selection) {
+        if !self.commit_spreadsheet_input() {
+            return;
+        }
+        let Some(old) = &mut self.spreadsheet_editor else {
+            self.select_spreadsheet_range(selection);
+            return;
+        };
+        let mut earlier = std::mem::take(&mut old.earlier_ranges);
+        if (old.selection.anchor, old.selection.kind) != (selection.anchor, selection.kind) {
+            // Bound the selection work needed for each visible cell.
+            earlier.truncate(MAX_SELECTED_RANGES - 2);
+            earlier.insert(0, old.selection);
+        }
+        self.select_spreadsheet_range(selection);
+        self.spreadsheet_editor.as_mut().unwrap().earlier_ranges = earlier;
+    }
+
     /// The selection the modes of the toolbar work on.
     pub fn spreadsheet_selection(&self) -> Option<Selection> {
         self.spreadsheet_editor
@@ -137,7 +176,8 @@ impl App {
         };
         editor.auto_target = None;
         let options = CreateOptions::default();
-        match modes::new_label(self.wb.construction(), editor.selection, kind, options) {
+        let ranges = editor.ranges().collect::<Vec<_>>();
+        match modes::new_label(self.wb.construction(), &ranges, kind, options) {
             Ok(name) => {
                 editor.create = Some(CreateDialog {
                     kind,
@@ -155,13 +195,14 @@ impl App {
         let Some(editor) = &mut self.spreadsheet_editor else {
             return;
         };
+        let ranges = editor.ranges().collect::<Vec<_>>();
         let Some(dialog) = &mut editor.create else {
             return;
         };
         let name = dialog.name.trim().to_owned();
         match self
             .wb
-            .create_from_cells(editor.selection, dialog.kind, dialog.options, &name)
+            .create_from_ranges(&ranges, dialog.kind, dialog.options, &name)
         {
             Ok(()) => editor.create = None,
             Err(error) => dialog.error = Some(mode_error(&error)),
@@ -175,9 +216,13 @@ impl App {
         if !self.commit_spreadsheet_input() {
             return;
         }
-        let Some(selection) = self.spreadsheet_selection() else {
+        let Some(editor) = &self.spreadsheet_editor else {
             return;
         };
+        if !editor.earlier_ranges.is_empty() {
+            return;
+        }
+        let selection = editor.selection;
         let (first, last) = selection.bounds();
         if selection.kind == SelectionKind::Cells && first == last {
             let protected = modes::is_protected(&self.wb, first);
@@ -221,6 +266,7 @@ impl App {
 
     pub fn extend_spreadsheet_selection(&mut self, end: Address) {
         self.cancel_spreadsheet_range_extension();
+        self.wb.grow_spreadsheet_to(end);
         if self.commit_spreadsheet_input() {
             if let Some(editor) = &mut self.spreadsheet_editor {
                 editor.selection.end = end;
@@ -325,10 +371,14 @@ impl App {
     }
 
     pub(crate) fn reload_spreadsheet_selection(&mut self) {
-        if let Some(editor) = &self.spreadsheet_editor {
+        if let Some(editor) = &mut self.spreadsheet_editor {
+            let selected = editor.selected;
             let selection = editor.selection;
-            self.select_spreadsheet_cell(editor.selected);
-            self.spreadsheet_editor.as_mut().unwrap().selection = selection;
+            let earlier = std::mem::take(&mut editor.earlier_ranges);
+            self.select_spreadsheet_cell(selected);
+            let editor = self.spreadsheet_editor.as_mut().unwrap();
+            editor.selection = selection;
+            editor.earlier_ranges = earlier;
         }
     }
 
@@ -440,6 +490,64 @@ impl Selection {
 mod tests {
     use super::*;
     use crate::workbench::Workbench;
+
+    fn edit(app: &mut App, label: &str, input: &str) {
+        app.select_spreadsheet_cell(Address::parse(label).unwrap());
+        app.spreadsheet_editor.as_mut().unwrap().draft = input.into();
+        assert!(app.commit_spreadsheet_input(), "{label}: {input}");
+    }
+
+    fn reopen(app: &App) -> App {
+        let mut wb = Workbench::default();
+        wb.load_bytes(&app.wb.export_ggb(None).unwrap(), "sheet.ggb")
+            .unwrap();
+        assert_eq!(wb.file_import_losses(), (0, 0));
+        App::new(wb, None)
+    }
+
+    #[test]
+    fn a_cell_lookup_follows_an_address_first_written_after_the_index_moves() {
+        let wb = Workbench::from_script("n = 1\nA1 = 2\nv = Cell(n, 1)\nw = v + 1").unwrap();
+        let mut app = App::new(wb, None);
+        let n = app.wb.construction().id("n").unwrap();
+        app.wb.set_number(n, 5.0);
+        edit(&mut app, "E1", "9");
+        for mut app in [reopen(&app), app] {
+            let value = |app: &App, label| {
+                let c = app.wb.construction();
+                c.value(c.id(label).unwrap())
+            };
+            use geo_kernel::Value::{Number, Undefined};
+            assert_eq!(value(&app, "w"), Number(10.0));
+            edit(&mut app, "E1", "12");
+            assert_eq!(value(&app, "w"), Number(13.0));
+            edit(&mut app, "E1", "");
+            assert_eq!(value(&app, "w"), Undefined);
+            edit(&mut app, "E1", "14");
+            assert_eq!(value(&app, "w"), Number(15.0));
+        }
+    }
+
+    #[test]
+    fn replacing_and_clearing_intersection_cells_removes_the_other_outputs() {
+        let wb = Workbench::from_script("g: y = 0\nc = Circle((0, 0), 2)").unwrap();
+        let mut app = App::new(wb, None);
+        edit(&mut app, "C1", "=(2, 1)");
+        edit(&mut app, "C1", "=Intersect(g, c)");
+        app.wb.run_line("q = x(D1)").unwrap();
+        let assert_gone = |app: &App, labels: &[&str]| {
+            for label in labels {
+                assert!(app.wb.construction().id(label).is_none(), "{label}");
+            }
+        };
+        edit(&mut app, "C1", "=(3, 1)");
+        assert_gone(&app, &["D1", "q"]);
+        assert_gone(&reopen(&app), &["D1", "q"]);
+        assert!(app.wb.undo());
+        edit(&mut app, "D1", "");
+        assert_gone(&app, &["C1", "D1", "q"]);
+        assert_gone(&reopen(&app), &["C1", "D1", "q"]);
+    }
 
     #[test]
     fn fill_command_refreshes_the_editor_when_extending_selection() {

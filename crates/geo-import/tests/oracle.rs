@@ -203,18 +203,27 @@ fn compare_case(
     }
     // What the kernel gives for the golden script itself.
     let direct = geo_kernel::script::load(&case.script.join("\n")).ok();
-    // The command names of the outputs the file left without a label.
-    let mut unlabelled_kinds: Vec<String> = Vec::new();
+    let text = geo_import::archive::extract_xml(bytes).unwrap();
+    let saved = geo_import::xml::parse(&text).unwrap();
+    // The reference ignores commands with no labelled outputs.
+    let mut unlabelled_kinds: Vec<_> = saved
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            geo_import::xml::Item::Command { name, outputs, .. }
+                if outputs.iter().all(String::is_empty) =>
+            {
+                Some(name.as_str())
+            }
+            _ => None,
+        })
+        .collect();
+    totals.unlabelled += unlabelled_kinds.len();
     for s in &imported.skipped {
         if !s.label.is_empty() {
             totals
                 .skipped_labels
                 .insert(format!("{}:{}", case.id, s.label));
-        }
-        if s.label.is_empty() {
-            unlabelled_kinds.push(s.kind.clone());
-            totals.unlabelled += 1;
-            continue;
         }
         let key = format!("{}: {}", s.kind, reason_key(&s.reason));
         totals.example.entry(key.clone()).or_insert_with(|| {
@@ -225,12 +234,6 @@ fn compare_case(
         });
         *totals.skipped_by_reason.entry(key).or_default() += 1;
     }
-    // The importer accepts either order's value in the cache. The oracle
-    // separately pins the original value GeoGebra wrote before reloading.
-    let saved = reload.map(|_| {
-        let text = geo_import::archive::extract_xml(bytes).unwrap();
-        geo_import::xml::parse(&text).unwrap()
-    });
     let gap = gaps.get(&case.id);
     for (label, expected) in &case.snapshots[0] {
         let reload_expected = reload.and_then(|values| values.get(label)).map(|&value| {
@@ -242,9 +245,9 @@ fn compare_case(
                 !numbers_agree(original, value),
                 "{}: {label} no longer changes on reference reload", case.id
             );
+            // The importer accepts either order's value in the cache. The
+            // oracle pins the value GeoGebra wrote before reloading.
             let cache = saved
-                .as_ref()
-                .unwrap()
                 .items
                 .iter()
                 .find_map(|item| match item {
@@ -283,7 +286,7 @@ fn compare_case(
                 let lhs = lhs.trim();
                 (lhs == label || lhs == prefix).then(|| rhs.split('(').next().unwrap_or("").trim())
             });
-            let slot = command.and_then(|name| unlabelled_kinds.iter().position(|k| k == name));
+            let slot = command.and_then(|name| unlabelled_kinds.iter().position(|&k| k == name));
             if let (true, Some(slot)) = (expected.data.is_none(), slot) {
                 unlabelled_kinds.remove(slot);
                 totals.unlabelled_objects += 1;

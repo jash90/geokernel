@@ -185,6 +185,12 @@ fn saved_image_corner_order_and_screen_coordinates() {
         "unusable",
         r#"<startPoint exp="missingPoint"/><file name="unused.png"/>"#,
     );
+    xml += &element("forward", r#"<startPoint number="0" exp="P"/>"#);
+    xml += r#"<command name="Vertex"><input a0="forward" a1="1"/><output a0="Q"/></command>
+      <element type="point" label="Q"><coords x="4" y="6" z="1"/></element>
+      <command name="Midpoint"><input a0="Q" a1="(0,0)"/><output a0="M"/></command>
+      <element type="point" label="M"><coords x="2" y="3" z="1"/></element>
+      <element type="point" label="P"><coords x="4" y="6" z="1"/></element>"#;
     xml += "</construction></geogebra>";
 
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -201,6 +207,7 @@ fn saved_image_corner_order_and_screen_coordinates() {
     let archive = writer.finish().unwrap().into_inner();
     let imported = import(&archive).unwrap();
     assert_eq!(imported.skipped.len(), 1, "{:?}", imported.skipped);
+    assert!(imported.mismatched.is_empty(), "{:?}", imported.mismatched);
     assert_eq!(
         imported
             .script
@@ -221,6 +228,13 @@ fn saved_image_corner_order_and_screen_coordinates() {
     assert_eq!(center(&c), [4.0, 5.0]);
     c.set_number(c.id("a").unwrap(), 5.0).unwrap();
     assert_eq!(center(&c), [6.0, 5.0]);
+    let q = c.id("Q").unwrap();
+    let m = c.id("M").unwrap();
+    assert_eq!(c.point(q), Some((4.0, 6.0)));
+    assert_eq!(c.point(m), Some((2.0, 3.0)));
+    c.move_point(c.id("P").unwrap(), 2.0, 3.0).unwrap();
+    assert_eq!(c.point(q), Some((2.0, 3.0)));
+    assert_eq!(c.point(m), Some((1.0, 1.5)));
 }
 
 #[test]
@@ -249,4 +263,128 @@ fn replay_shares_decoded_assets_and_svg_embeds_each_source_once() {
         svg.find("data-label=\"backImage\"").unwrap()
             < svg.find("data-label=\"fixedImage\"").unwrap()
     );
+}
+
+/// An archive picture may be an SVG document (`MyImageD(String)`); texts
+/// and files it names are not drawn.
+#[test]
+fn an_svg_picture_of_an_archive_opens() {
+    use std::io::{Cursor, Write};
+
+    let svg =
+        br##"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+        <rect width="20" height="10" fill="#0000ff"/><image href="other.png" width="5" height="5"/>
+        <text x="2" y="8">label</text></svg>"##;
+    let xml = r#"<geogebra format="5.0"><construction>
+      <element type="image" label="drawing"><file name="4f/drawing.svg"/>
+        <startPoint number="0" x="1" y="2" z="1"/></element>
+    </construction></geogebra>"#;
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, data) in [
+        ("geogebra.xml", xml.as_bytes()),
+        ("4f/drawing.svg", svg.as_slice()),
+    ] {
+        writer
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(data).unwrap();
+    }
+    let c = load(&writer.finish().unwrap().into_inner());
+    let image = c.image(c.id("drawing").unwrap()).unwrap();
+    assert!(image.asset.is_svg());
+    assert_eq!(image.asset.size(), [20, 10]);
+    assert_eq!(&image.asset.rgba()[..4], &[0, 0, 255, 255]);
+    assert_eq!(image.asset.bytes(), svg);
+    assert_eq!(&*image.name, "4f/drawing.svg");
+    let drawn = geo_kernel::svg::render(&c, geo_kernel::svg::View::fit(&c), 400, 300);
+    assert_eq!(
+        drawn.matches("href=\"data:image/svg+xml;base64,").count(),
+        1
+    );
+}
+
+#[test]
+fn legacy_rasters_save_and_reopen_with_the_same_pixels() {
+    use geo_import::export::{ggb, Definition, Presentation};
+    use std::io::{Cursor, Write};
+
+    // One red pixel, with a BITMAPINFOHEADER and a padded BGR row.
+    let bmp = [
+        b'B', b'M', 58, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 40, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1,
+        0, 24, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        255, 0,
+    ];
+    // Two padded nine-pixel rows, each with a white pixel at a different end.
+    let wbmp = [0, 0, 9, 2, 0x80, 0, 0, 0x80];
+    let mut tiff = b"II\x2a\0\x08\0\0\0".to_vec();
+    let entries: [(u16, u32); 9] = [
+        (256, 1),   // ImageWidth
+        (257, 1),   // ImageLength
+        (258, 8),   // BitsPerSample
+        (259, 1),   // Compression (none)
+        (262, 1),   // PhotometricInterpretation (black is zero)
+        (273, 122), // StripOffsets (immediately after the directory)
+        (277, 1),   // SamplesPerPixel
+        (278, 1),   // RowsPerStrip
+        (279, 1),   // StripByteCounts
+    ];
+    tiff.extend((entries.len() as u16).to_le_bytes());
+    for (tag, value) in entries {
+        tiff.extend(tag.to_le_bytes());
+        tiff.extend(3u16.to_le_bytes()); // SHORT
+        tiff.extend(1u32.to_le_bytes()); // one value
+        tiff.extend(value.to_le_bytes());
+    }
+    tiff.extend(0u32.to_le_bytes()); // no subsequent image
+    tiff.push(42);
+    let xml = r#"<geogebra format="5.0"><construction>
+      <element type="image" label="bmp"><file name="image.bmp"/></element>
+      <element type="image" label="wbmp"><file name="image.wbmp"/></element>
+      <element type="image" label="tiff"><file name="image.tiff"/></element>
+    </construction></geogebra>"#;
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, data) in [
+        ("geogebra.xml", xml.as_bytes()),
+        ("image.bmp", bmp.as_slice()),
+        ("image.wbmp", wbmp.as_slice()),
+        ("image.tiff", tiff.as_slice()),
+    ] {
+        writer
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(data).unwrap();
+    }
+    let archive = writer.finish().unwrap().into_inner();
+    let c = load(&archive);
+    let labels = ["bmp", "wbmp", "tiff"].map(|label| [label.to_owned()]);
+    let imported = import(&archive).unwrap();
+    let definitions = labels.iter().map(|outputs| Definition {
+        line: imported
+            .script
+            .iter()
+            .find(|line| {
+                line.split_once(" = ")
+                    .is_some_and(|(label, _)| label == outputs[0])
+            })
+            .unwrap(),
+        outputs,
+    });
+    let reopened = load(&ggb(&c, definitions, &Presentation::default()).unwrap());
+    for (label, size, bytes, color) in [
+        ("bmp", [1, 1], bmp.as_slice(), [255, 0, 0, 255]),
+        ("wbmp", [9, 2], wbmp.as_slice(), [255, 255, 255, 255]),
+        ("tiff", [1, 1], tiff.as_slice(), [42, 42, 42, 255]),
+    ] {
+        for construction in [&c, &reopened] {
+            let image = construction.image(construction.id(label).unwrap()).unwrap();
+            assert_eq!(image.asset.extension(), label);
+            assert_eq!(image.asset.size(), size);
+            assert_eq!(image.asset.bytes(), bytes);
+            assert_eq!(&image.asset.rgba()[..4], &color);
+            if label == "wbmp" {
+                assert_eq!(&image.asset.rgba()[4..8], &[0, 0, 0, 255]);
+                assert_eq!(&image.asset.rgba()[68..72], &color);
+            }
+        }
+    }
 }

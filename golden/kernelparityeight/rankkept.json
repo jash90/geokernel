@@ -1,0 +1,212 @@
+{
+  "schema": 5,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "kernelparityeight-rankkept-001",
+      "group": "kernelparityeight",
+      "script": [
+        "m = 4",
+        "f = Sequence(1, k, 1, m)",
+        "a = Q1({1, 2, 3, 4}, f)",
+        "b = Q3({1, 2, 3, 4}, f)",
+        "u = 1",
+        "v = 1",
+        "c = Median({0, 1, 2}, {u, v})",
+        "d = Q1({1, 2, 3}, {1, 1})",
+        "e = Median({0, 1, 2}, {0.5, 0.5})"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "m", "value": 2.0 },
+        { "action": "set_number", "label": "m", "value": 3.0 },
+        { "action": "set_number", "label": "m", "value": 4.0 },
+        { "action": "set_number", "label": "u", "value": 0.5 },
+        { "action": "set_number", "label": "v", "value": 0.5 },
+        { "action": "set_number", "label": "u", "value": 3.0 },
+        { "action": "set_number", "label": "v", "value": 0.2 },
+        { "action": "reload" }
+      ],
+      "snapshots": [
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 2.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 3.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 1.0 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 1.0 },
+          "c": { "type": "number", "defined": true, "value": 1.75 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 0.5 },
+          "v": { "type": "number", "defined": true, "value": 0.5 },
+          "c": { "type": "number", "defined": true, "value": 1.75 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 0.5 },
+          "c": { "type": "number", "defined": true, "value": 0.5833333333333334 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 0.2 },
+          "c": { "type": "number", "defined": true, "value": 0.5333333333333333 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        },
+        {
+          "m": { "type": "number", "defined": true, "value": 4.0 },
+          "f": {
+            "type": "list",
+            "defined": true,
+            "elements": [
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 },
+              { "type": "number", "defined": true, "value": 1.0 }
+            ]
+          },
+          "a": { "type": "number", "defined": true, "value": 1.5 },
+          "b": { "type": "number", "defined": true, "value": 3.5 },
+          "u": { "type": "number", "defined": true, "value": 3.0 },
+          "v": { "type": "number", "defined": true, "value": 0.2 },
+          "c": { "type": "number", "defined": true, "value": 0.5333333333333333 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": true, "value": 0.0 }
+        }
+      ]
+    }
+  ]
+}

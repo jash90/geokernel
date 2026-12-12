@@ -89,7 +89,7 @@ pub mod protocol;
 mod spreadsheet;
 mod trace;
 pub use spreadsheet::{CellAlign, CellBorders, CellFormat, CellFormats};
-pub use spreadsheet::{SheetLayout, SpreadsheetGrid, SpreadsheetView};
+pub use spreadsheet::{SheetLayout, ShiftDirection, SpreadsheetGrid, SpreadsheetView};
 pub use trace::SpreadsheetTrace;
 
 /// The result of importing a file.
@@ -193,6 +193,9 @@ pub struct Settings {
     pub scripting_blocked: bool,
     /// `<scripting disabled>`: no script runs (`App.setScriptingDisabled`).
     pub scripting_disabled: bool,
+    /// The JavaScript library of the archive (`geogebra_javascript.js`),
+    /// which is saved again; `None` for the one the reference starts with.
+    pub library_javascript: Option<String>,
 }
 
 /// Why a file could not be read at all.
@@ -321,6 +324,17 @@ pub fn import_for_replay(bytes: &[u8]) -> Result<Imported, ImportError> {
         }
     }
     let mut library = tools::Library::default();
+    // The sheet shows its cells, including the ones of the archive.
+    if let Some(sheet) = &mut doc.spreadsheet_view {
+        if let Some((row, column)) = doc
+            .spreadsheet_cells
+            .keys()
+            .map(|address| (address.row, address.column))
+            .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
+        {
+            sheet.grow_to(geo_kernel::spreadsheet::Address { column, row });
+        }
+    }
     if let Some(archive) = &archive {
         match archive.tools().and_then(|bytes| {
             let text = std::str::from_utf8(&bytes).map_err(xml::bad)?;
@@ -345,7 +359,14 @@ pub fn import_for_replay(bytes: &[u8]) -> Result<Imported, ImportError> {
     }
     if let Some(archive) = archive {
         match archive.javascript() {
-            Ok(script) => imported.javascript = script,
+            Ok(script) => {
+                // the library the reference starts with needs no copy
+                if !script.is_empty() && script != export::DEFAULT_LIBRARY_JAVASCRIPT.as_bytes() {
+                    imported.settings.library_javascript =
+                        Some(String::from_utf8_lossy(&script).into_owned());
+                }
+                imported.javascript = script;
+            }
             Err(error) => imported.notes.push(format!("JavaScript library: {error}")),
         }
         match defaults::Defaults::from_archive(&archive) {

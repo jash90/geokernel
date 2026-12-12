@@ -61,7 +61,7 @@ CASES = {
     "fill-series-lists": edits(A1="={1,2}", A2="={3,5}") + [fill("A1", "A2", "A3", "A5"), *edits(A2="={4,5}"), UNDO],
     "fill-series-vectors": edits(A1="=Vector((1,2))", A2="=Vector((2,5))") + [fill("A1", "A2", "A3", "A4")],
     "fill-series-matrices": edits(A1="={{1,2},{3,4}}", A2="={{2,2},{5,4}}") + [fill("A1", "A2", "A3", "A4")],
-    "fill-series-text": edits(A1="1", A2="t") + [fill("A1", "A2", "A3", "A4")],
+    "fill-series-text": edits(A1="1", A2="word") + [fill("A1", "A2", "A3", "A4")],
     "fill-series-gap": edits(A1="1", A2="2", B1="3") + [fill("A1", "B2", "A3", "B4")],
     "fill-series-fixed": edits(A1="1", A2="2", A4="50") + [fix("A4"), fill("A1", "A2", "A3", "A6")],
     "fill-fixed": edits(A1="1", A3="50") + [fix("A3"), fill("A1", "A1", "A2", "A5")],

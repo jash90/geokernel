@@ -5,6 +5,10 @@ mod functional;
 mod giac;
 pub(super) mod graph;
 #[cfg(feature = "giac")]
+pub(crate) use giac::curves::{solve as solve_curve_pair, Coordinates as CurveCoordinates};
+#[cfg(feature = "giac")]
+pub(crate) use giac::ode::{constant_start as ode_constant_start, solve as solve_ode};
+#[cfg(feature = "giac")]
 pub(super) use giac::rewrite::Scalar as GiacScalar;
 #[cfg(feature = "giac")]
 pub(crate) use giac::rewrite::{geometry as rewrite_geometry, implicit as rewrite_implicit};

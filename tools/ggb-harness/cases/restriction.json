@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "restriction-numeric-001", "group": "restriction", "script": ["f(x) = x^2", "g = Function(f, 2, 0, 3)", "m = g(2)", "n = g(4)", "s = Text(g)"], "steps": [{"action": "initial"}]},
+    {"id": "restriction-expression-001", "group": "restriction", "script": ["f(x) = x^2", "a = 1", "g = Function(f, a + 1, 0, 3)", "m = g(2)", "s = Text(g)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 9.0}]},
+    {"id": "restriction-spelling-001", "group": "restriction", "script": ["f(x) = x^2", "a = 1", "g = Function(f, (a+1), 0, 3)", "h = Function(f, 2.0, 0, 3)", "j = Function(f, a* (a + 2), 0, 3)", "s = Text(g)", "u = Text(h)", "v = Text(j)"], "steps": [{"action": "initial"}, {"action": "set_number", "label": "a", "value": 9.0}]}
+  ]
+}

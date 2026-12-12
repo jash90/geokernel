@@ -213,7 +213,11 @@ for file in sorted([*sources.glob("*.json"), *(sources / "reference").glob("*.js
     if file.name != "infinity.json":
         legacy.update((entry["id"], entry) for entry in json.loads(file.read_text())["cases"])
 for pair in legacy_pairs:
-    original, recording = pair.split()
+    original, recording, *omitted = pair.split()
+    if omitted:
+        # A companion from the outputs group already records the same inputs
+        # without the final Degree command.
+        continue
     entry = legacy.get(original)
     if entry is None:
         group, topic, _ = original.split("-")

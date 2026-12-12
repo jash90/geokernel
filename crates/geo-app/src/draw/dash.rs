@@ -28,6 +28,31 @@ pub(super) fn is_dashed(style: i32) -> bool {
     pattern(style, 0.0).is_some()
 }
 
+/// A clipped straight border needs only fixed-size segments for its dashes.
+pub(super) fn inequality_border(
+    painter: &Painter,
+    points: [Pos2; 2],
+    stroke: Stroke,
+    strict: bool,
+) {
+    if !strict {
+        painter.line_segment(points, stroke);
+        return;
+    }
+    let length = points[0].distance(points[1]);
+    if stroke.is_empty() || !length.is_finite() {
+        return;
+    }
+    let [dash, gap, ..] = pattern(10, stroke.width).expect("short dashes");
+    let scale = (length / ((dash + gap) * MAX_DASHES)).max(1.0);
+    painter.extend(Shape::dashed_line(
+        &points,
+        stroke,
+        dash * scale,
+        gap * scale,
+    ));
+}
+
 /// Strokes the polyline `points`, closed or not, with the line type `style`.
 pub(super) fn path(painter: &Painter, points: Vec<Pos2>, closed: bool, stroke: Stroke, style: i32) {
     let Some(pattern) = pattern(style, stroke.width) else {
@@ -148,8 +173,13 @@ fn clipped(a: Pos2, b: Pos2, clip: Rect) -> Option<(f32, f32)> {
 /// The outline of an ellipse as a closed polyline, a quarter of a pixel off
 /// at most.
 pub(super) fn ellipse(center: Pos2, rx: f32, ry: f32) -> Vec<Pos2> {
+    ellipse_with_error(center, rx, ry, 0.25)
+}
+
+/// A path accurate enough to use for both the stroke and its antialiased fill.
+pub(super) fn ellipse_with_error(center: Pos2, rx: f32, ry: f32, error: f32) -> Vec<Pos2> {
     let r = rx.max(ry).max(0.5);
-    let step = 2.0 * (1.0 - 0.25 / r).clamp(-1.0, 1.0).acos();
+    let step = 2.0 * (1.0 - error / r).clamp(-1.0, 1.0).acos();
     let n = (std::f32::consts::TAU / step).ceil().clamp(12.0, 2048.0) as usize;
     (0..n)
         .map(|i| {

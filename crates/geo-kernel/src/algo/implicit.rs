@@ -7,6 +7,7 @@ pub(super) mod intersection;
 mod large;
 pub(crate) mod locus_equation;
 mod polynomial;
+pub(crate) mod quadtree;
 pub(crate) mod tangent;
 
 const MAX_OUTPUTS: usize = 64;

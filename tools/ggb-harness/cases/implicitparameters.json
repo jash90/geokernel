@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "implicitparameters-quartic-001", "group": "implicitparameters", "script": ["c: x^4 + 2x^2 y^2 - 4x^2 + 3.6x + y^4 - 4y^2 = 0.81", "P = Point(c)", "p = PathParameter(P)", "u = 0.3", "Q = Point(c, u)", "q = PathParameter(Q)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": 0.5, "y": 0.3}, {"action": "move", "label": "P", "x": -1.5, "y": 1.2}, {"action": "move", "label": "P", "x": 0.6, "y": -0.4}, {"action": "move", "label": "P", "x": -2.0, "y": -2.0}, {"action": "set_number", "label": "u", "value": 0.8}, {"action": "set_number", "label": "u", "value": 0.05}]},
+    {"id": "implicitparameters-cubic-001", "group": "implicitparameters", "script": ["c: y^2 = x^3 - x + 1", "P = Point(c)", "p = PathParameter(P)"], "steps": [{"action": "initial"}, {"action": "move", "label": "P", "x": 1.0, "y": 2.0}, {"action": "move", "label": "P", "x": -1.0, "y": 0.5}, {"action": "move", "label": "P", "x": 3.0, "y": -5.0}]}
+  ]
+}

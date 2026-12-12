@@ -1,0 +1,62 @@
+{
+  "schema": 4,
+  "generator": "ggb-harness",
+  "upstream_commit": "112919f2d450ec7430a5cd3b65dba226fdc43b74",
+  "cases": [
+    {
+      "id": "randomobjects-distributions-001",
+      "group": "randomobjects",
+      "script": [
+        "n = 4",
+        "a = RandomNormal(n, 0)",
+        "b = RandomNormal(1, -1)",
+        "c = RandomBinomial(n, 1)",
+        "d = RandomBinomial(n, 0)",
+        "e = RandomBinomial(5, -1)",
+        "p = RandomPoisson(0)",
+        "q = RandomPoisson(n) >= 0",
+        "r = RandomBinomial(n, 0.5) <= n"
+      ],
+      "steps": [
+        { "action": "initial" },
+        { "action": "set_number", "label": "n", "value": 7.0 },
+        { "action": "set_number", "label": "n", "value": -2.0 }
+      ],
+      "snapshots": [
+        {
+          "n": { "type": "number", "defined": true, "value": 4.0 },
+          "a": { "type": "number", "defined": true, "value": 4.0 },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 4.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": 7.0 },
+          "a": { "type": "number", "defined": true, "value": 7.0 },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 7.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": { "type": "boolean", "defined": true, "value": true },
+          "r": { "type": "boolean", "defined": true, "value": true }
+        },
+        {
+          "n": { "type": "number", "defined": true, "value": -2.0 },
+          "a": { "type": "number", "defined": true, "value": -2.0 },
+          "b": { "type": "number", "defined": false },
+          "c": { "type": "number", "defined": true, "value": 0.0 },
+          "d": { "type": "number", "defined": true, "value": 0.0 },
+          "e": { "type": "number", "defined": false },
+          "p": { "type": "number", "defined": false },
+          "q": { "type": "boolean", "defined": true, "value": false },
+          "r": { "type": "boolean", "defined": true, "value": false }
+        }
+      ]
+    }
+  ]
+}

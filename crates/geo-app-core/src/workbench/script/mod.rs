@@ -3,6 +3,8 @@
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/script/GgbScript.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/GeoScriptRunner.java
 //   source/shared/common/src/main/java/org/geogebra/common/plugin/script/ScriptErrorHandler.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/Construction.java
+//   source/shared/common/src/main/java/org/geogebra/common/kernel/Transform.java
 // Copyright (c) GeoGebra GmbH, Altenbergerstr. 69, 4040 Linz, Austria.
 // Licensed by GeoGebra GmbH under the EUPL 1.2.
 
@@ -54,13 +56,14 @@ mod unlabelled_tests;
 pub(crate) mod view;
 
 pub(crate) use commands::attach_view::attaches_copy;
-pub use commands::export_image::{PictureRequest, PictureTarget};
+pub use commands::export_image::{PictureFormat, PictureRequest, PictureTarget};
 pub(crate) use commands::typed as typed_line;
 pub use edit::{ObjectScript, EVENTS};
 
 use super::{UndoState, Workbench};
 use args::Arg;
 use geo_kernel::kernel::control::{CHANGE, CLICK, DRAG_END, GGBSCRIPT, UPDATE};
+use geo_kernel::kernel::text::ValueTemplate;
 use geo_kernel::script::saved::Property;
 use geo_kernel::script::split_comment;
 use geo_kernel::{Id, Kind, Value};
@@ -77,8 +80,6 @@ pub const MAX_DEPTH: usize = 32;
 /// The evaluation work of one event, in the units of
 /// `geo_kernel::expr::work_done`.
 pub const MAX_WORK: u64 = geo_kernel::expr::MAX_EVALUATION_WORK;
-/// The errors one event reports; the rest is counted.
-const MAX_REPORTED: usize = 4;
 /// The dependencies a change may follow to find the objects to update.
 const MAX_DEPENDENTS: usize = 1 << 20;
 
@@ -135,9 +136,14 @@ struct Run {
     lines_left: usize,
     deadline: u64,
     errors: Vec<String>,
-    more: usize,
     /// A bound was crossed: nothing more runs in this event.
     stop: bool,
+}
+
+struct Checkpoint {
+    before: UndoState,
+    /// Function copies already represent the final state if nothing followed.
+    copied_at: Option<(u64, u64)>,
 }
 
 /// The scripting state of a document.
@@ -149,6 +155,12 @@ pub(crate) struct Scripting {
     /// `App.scriptingDisabled`, from the file: no script runs.
     disabled: bool,
     run: Option<Run>,
+    /// ScriptErrorHandler reports each failing line separately. Keep the
+    /// active message mirrored in the public notice for headless clients.
+    dialogs: std::collections::VecDeque<String>,
+    zoom_started: bool,
+    checkpoints: Vec<Checkpoint>,
+    input_box_resets: BTreeSet<String>,
     /// The events of a window frame that holds object ids: they run when
     /// the frame is done ([`Workbench::run_deferred_scripts`]).
     deferred: Option<Vec<Deferred>>,
@@ -162,6 +174,9 @@ pub(crate) struct Scripting {
 enum Deferred {
     /// These objects changed.
     Update(Vec<String>),
+    /// These objects were set again to the values they have: no step holds
+    /// what their scripts change yet.
+    Again(Vec<String>),
     /// A click with the argument of its script.
     Click(String, Option<String>),
     /// A drag of this object ended; whether the drag recorded its step.
@@ -176,6 +191,12 @@ const MAX_DEFERRED: usize = 1024;
 impl Workbench {
     pub fn script_consent(&self) -> Consent {
         self.scripting.consent
+    }
+
+    /// Seeds the random sliders, the random commands and `random()`
+    /// (`setRandomSeed`).
+    pub fn set_random_seed(&mut self, seed: i32) {
+        self.construction.set_random_seed(seed);
     }
 
     /// Records the user's decision about the scripts of this document. A
@@ -265,6 +286,19 @@ impl Workbench {
     /// (`click`, `update`, `dragEnd` or `change`), replacing its script for that event; an
     /// empty text removes it. One undo step.
     pub fn attach_script(&mut self, label: &str, event: &str, text: &str) -> Result<(), String> {
+        self.set_script(label, event, text, GGBSCRIPT, false)
+    }
+
+    /// Puts `text` in `language` as the script of `label` for `event`; with
+    /// `only`, it replaces the scripts of the event in every language.
+    pub(super) fn set_script(
+        &mut self,
+        label: &str,
+        event: &str,
+        text: &str,
+        language: &str,
+        only: bool,
+    ) -> Result<(), String> {
         if !matches!(event, CLICK | UPDATE | DRAG_END | CHANGE) {
             return Err(format!("unknown script event `{event}`"));
         }
@@ -282,10 +316,10 @@ impl Workbench {
             return Err("the script is too long".into());
         }
         let mut scripts = self.construction.object_scripts(label).to_vec();
-        scripts.retain(|script| !(script.language == GGBSCRIPT && script.event == event));
+        scripts.retain(|script| !((only || script.language == language) && script.event == event));
         if !text.is_empty() {
             scripts.push(geo_kernel::kernel::control::ControlScript {
-                language: GGBSCRIPT.into(),
+                language: language.into(),
                 event: event.into(),
                 text: text.into(),
             });
@@ -318,6 +352,7 @@ impl Workbench {
         }
         self.finish_style_edits();
         self.in_script_group = true;
+        self.scripting.zoom_started = false;
         Some(Group {
             before: self.state(self.copy(&self.log)),
             version: self.version,
@@ -338,12 +373,21 @@ impl Workbench {
     /// document changed and no drag is open (the step of the drag covers
     /// it then).
     pub(crate) fn end_group(&mut self, group: Option<Group>) {
+        let replaced = self.construction.take_replaced_tool_conditions();
+        self.log
+            .forget_tool_conditions(replaced.map(|id| self.construction.label(id)));
         let Some(group) = group else {
             return;
         };
         self.in_script_group = false;
+        let checkpoints = std::mem::take(&mut self.scripting.checkpoints);
         let changed = self.version != group.version || self.rebuilds != group.rebuilds;
         if self.gesture.is_some() {
+            // Scripts of a drag step that moved nothing change the document
+            // first: the step of the drag starts with them.
+            if changed && self.gesture.as_ref().is_some_and(|g| !g.committed) {
+                self.note_change();
+            }
             self.keep_view_in_last_step();
         } else if changed || self.script_view.touched() || self.other_view_touched() {
             let mut before = group.before;
@@ -353,6 +397,11 @@ impl Workbench {
                     before.log = base;
                 }
                 self.show_hide_before_step();
+                self.unstored_step = false;
+                if let Some(unstored) = self.unstored_before.take() {
+                    before = unstored;
+                    self.unstored_step = true;
+                }
                 self.stamp_decor(&mut before);
                 self.undo.record(before);
             } else {
@@ -360,7 +409,28 @@ impl Workbench {
                 self.stamp_decor(&mut before);
                 self.undo.record_view(before, |s| s.view_only);
             }
+            self.record_script_checkpoints(checkpoints, changed);
             self.step_decor = Some(self.decors_now());
+        }
+    }
+
+    fn record_script_checkpoints(&mut self, checkpoints: Vec<Checkpoint>, changed: bool) {
+        let final_copy = (!self.script_view.touched() && !self.other_view_touched())
+            .then_some((self.version, self.rebuilds));
+        for Checkpoint {
+            mut before,
+            copied_at,
+        } in checkpoints
+        {
+            if copied_at.is_some() && copied_at == final_copy {
+                continue;
+            }
+            if changed {
+                self.undo.record(before);
+            } else {
+                before.view_only = true;
+                self.undo.record_view(before, |s| s.view_only);
+            }
         }
     }
 
@@ -368,8 +438,50 @@ impl Workbench {
     pub(crate) fn abandon_group(&mut self, group: Option<Group>) {
         if group.is_some() {
             self.in_script_group = false;
+            self.scripting.checkpoints.clear();
             self.keep_view_in_last_step();
         }
+    }
+
+    fn keep_zoom_checkpoint(&mut self, before: crate::view::Camera) {
+        if self.in_script_group
+            && self.gesture.is_none()
+            && before != self.current_view()
+            && std::mem::replace(&mut self.scripting.zoom_started, true)
+        {
+            let mut step = self.state(self.copy(&self.log));
+            step.camera = Some(before);
+            self.stamp_decor(&mut step);
+            self.scripting.checkpoints.push(Checkpoint {
+                before: step,
+                copied_at: None,
+            });
+        }
+    }
+
+    fn keep_function_copy_checkpoint(&mut self) {
+        if self.in_script_group && self.gesture.is_none() {
+            let mut before = self.state(self.copy(&self.log));
+            self.stamp_decor(&mut before);
+            self.scripting.checkpoints.push(Checkpoint {
+                before,
+                copied_at: Some((self.version, self.rebuilds)),
+            });
+        }
+    }
+
+    /// The frame consumes the reset requested by SetValue for the linked object.
+    pub fn take_input_box_reset(&mut self, box_label: Option<&str>) -> bool {
+        let reset = box_label
+            .and_then(|label| self.construction.id(label))
+            .and_then(|id| self.construction.input_box_link(id))
+            .is_some_and(|id| {
+                self.scripting
+                    .input_box_resets
+                    .contains(self.construction.label(id))
+            });
+        self.scripting.input_box_resets.clear();
+        reset
     }
 
     /// The update events of the objects the last line set or defined again.
@@ -388,6 +500,7 @@ impl Workbench {
     /// (`GeoElement.updateCascade`): the script of each changed object,
     /// then those of the objects that depend on them, in creation order.
     pub(crate) fn fire_update(&mut self, roots: &[Id]) {
+        self.refresh_script_bounds();
         if self.scripting.consent != Consent::Allowed
             || !self.construction.has_ggbscripts()
             || self.tool_use.is_some()
@@ -429,6 +542,26 @@ impl Workbench {
                 }
             }
         }
+    }
+
+    /// The update event of the free object `id` set again to the value it
+    /// has (`updateRepaint` after an input box takes the same text, or a
+    /// drag step that keeps a point): its update scripts and those of what
+    /// reads it run, and what they change is one undo step.
+    pub fn update_unchanged(&mut self, id: Id) {
+        if id.index() >= self.construction.len() || !self.scripts_run() || self.tool_use_pending() {
+            return;
+        }
+        if let Some(deferred) = &mut self.scripting.deferred {
+            if deferred.len() < MAX_DEFERRED {
+                let label = self.construction.label(id).to_owned();
+                deferred.push(Deferred::Again(vec![label]));
+            }
+            return;
+        }
+        let group = self.begin_event_group();
+        self.fire_update(&[id]);
+        self.end_group(group);
     }
 
     /// The flags of `<scripting>` a file brought (`startScriptingElement`).
@@ -484,9 +617,12 @@ impl Workbench {
             return;
         }
         self.in_script_group = true;
+        let before = (self.version, self.rebuilds);
         events(self);
         self.in_script_group = false;
         self.keep_view_in_last_step();
+        let checkpoints = std::mem::take(&mut self.scripting.checkpoints);
+        self.record_script_checkpoints(checkpoints, before != (self.version, self.rebuilds));
     }
 
     /// One animation frame of a document whose scripts run.
@@ -576,9 +712,12 @@ impl Workbench {
                 self.begin_group()
             };
             let top = self.start();
+            let before = (self.version, self.rebuilds);
             for event in events {
                 match event {
-                    Deferred::Update(labels) | Deferred::Frame(labels) => {
+                    Deferred::Update(labels)
+                    | Deferred::Again(labels)
+                    | Deferred::Frame(labels) => {
                         self.fire_update_labels(&labels);
                     }
                     Deferred::Click(label, argument) => {
@@ -590,8 +729,13 @@ impl Workbench {
                 }
             }
             self.finish(top);
-            if group.is_none() {
+            if stepped {
                 self.keep_view_in_last_step();
+                let checkpoints = std::mem::take(&mut self.scripting.checkpoints);
+                self.record_script_checkpoints(
+                    checkpoints,
+                    before != (self.version, self.rebuilds),
+                );
             }
             self.in_script_group = false;
             self.end_group(group);
@@ -692,7 +836,6 @@ impl Workbench {
                 lines_left: MAX_LINES,
                 deadline: geo_kernel::expr::work_done().saturating_add(MAX_WORK),
                 errors: Vec::new(),
-                more: 0,
                 stop: false,
             });
         }
@@ -743,11 +886,31 @@ impl Workbench {
             return;
         };
         if !run.errors.is_empty() {
-            let mut text = run.errors.join("\n");
-            if run.more > 0 {
-                text.push_str(&format!("\n… i {} kolejnych błędów", run.more));
+            // Headless clients can consume a notice directly between events.
+            if self.notice.is_none() {
+                self.scripting.dialogs.clear();
             }
-            self.notice = Some(text);
+            // One line can report an error plus the event's stopping error.
+            // Repeated animation events must not grow the backlog forever.
+            let room = (MAX_LINES + MAX_DEPTH + 1).saturating_sub(self.scripting.dialogs.len());
+            self.scripting
+                .dialogs
+                .extend(run.errors.into_iter().take(room));
+            self.notice = self.scripting.dialogs.front().cloned();
+        }
+    }
+
+    /// The next script failure to acknowledge, in execution order.
+    pub fn script_error(&self) -> Option<&str> {
+        self.scripting.dialogs.front().map(String::as_str)
+    }
+
+    /// Advance by one dialog without clearing an unrelated notice.
+    pub fn dismiss_script_error(&mut self) {
+        if let Some(message) = self.scripting.dialogs.pop_front() {
+            if self.notice.as_ref() == Some(&message) {
+                self.notice = self.scripting.dialogs.front().cloned();
+            }
         }
     }
 
@@ -861,11 +1024,15 @@ impl Workbench {
         let Some(run) = self.scripting.run.as_mut() else {
             return;
         };
-        if run.errors.len() < MAX_REPORTED {
-            run.errors.push(message);
-        } else {
-            run.more += 1;
+        // A repeated failure may include the whole source line. Retain
+        // the line and target prefix without copying 64 KiB per iteration.
+        let mut message = message;
+        if message.len() > 4096 {
+            message.truncate(message.floor_char_boundary(4096));
+            message.push('…');
+            message.shrink_to_fit();
         }
+        run.errors.push(message);
     }
 
     /// One script line (`processAlgebraCommandNoExceptionHandling` with the
@@ -879,8 +1046,13 @@ impl Workbench {
             return Ok(());
         }
         if let Some((name, arguments)) = call(line) {
+            if name.eq_ignore_ascii_case("If") && commands::if_action::matches(&arguments, 0) {
+                return commands::if_action::run(self, &arguments);
+            }
             if let Some(command) = commands::lookup(name) {
-                return (command.run)(self, &arguments);
+                if !commands::computed(name, &arguments) {
+                    return (command.run)(self, &arguments);
+                }
             }
         }
         self.define(line)
@@ -902,8 +1074,135 @@ impl Workbench {
 
     /// A construction line that the kernel makes.
     fn run_definition(&mut self, line: String) -> Result<(), String> {
+        if let Some((name, rhs)) = line
+            .split_once('=')
+            .filter(|(_, rhs)| !rhs.starts_with('='))
+        {
+            let name = name.trim();
+            let rhs = rhs.trim();
+            let c = &self.construction;
+            if let Some(id) = c.resolve_label(name).filter(|&id| {
+                matches!(
+                    c.kind(id),
+                    geo_kernel::Kind::Number | geo_kernel::Kind::Angle | geo_kernel::Kind::Boolean
+                ) && (c.def(id).is_free() || c.reads(id).is_empty())
+                    && !matches!(geo_kernel::script::split_call(rhs), Some(("Slider", _)))
+            }) {
+                if geo_kernel::expr::expression_names(rhs)
+                    .into_iter()
+                    .any(|dependency| c.resolve_label(dependency) == Some(id))
+                {
+                    // `Construction.replace` assigns the computed value to an
+                    // independent number or Boolean the new definition reads.
+                    let label = c.label(id).to_owned();
+                    return self.set_value(&label, rhs);
+                }
+            }
+        }
         let line = self.with_label(line);
-        self.exec_lines(std::slice::from_ref(&line), false)
+        self.run_labeled_definition(line)
+    }
+
+    fn run_labeled_definition(&mut self, line: String) -> Result<(), String> {
+        // GgbScript submits each definition through the algebra processor.
+        // As in the input bar, a change of algorithm can require rebuilding
+        // the journal. Keep the rebuild inside the click's undo group.
+        if let Err(error) = self.exec_lines(std::slice::from_ref(&line), false) {
+            if !Self::requires_redefinition_replay(&error) {
+                return Err(error);
+            }
+            self.charge_items(self.construction.len())?;
+            let replaced = self.replaced_with_dependents(&line);
+            self.redefine_by_replay(&line, error)?;
+            self.after_replace(replaced);
+        }
+        Ok(())
+    }
+
+    /// `Construction.replace` releases the old sides before assigning the
+    /// new algorithm's outputs. Reserve names against the entire live
+    /// document, including objects after this entry in construction order.
+    pub(super) fn script_polygon_replacement(
+        &self,
+        target: Id,
+        line: &str,
+    ) -> Result<Option<String>, String> {
+        use geo_kernel::algo::polygon::PolygonDef;
+        use geo_kernel::Def;
+        let c = &self.construction;
+        if !self.in_script_group || self.scripting.run.is_none() || c.kind(target) != Kind::Polygon
+        {
+            return Ok(None);
+        }
+        let label = c.label(target);
+        let Some((_, outputs)) = self.log.define_entry(label) else {
+            return Ok(None);
+        };
+        if outputs.first().map(String::as_str) != Some(label)
+            || outputs.len() < 2
+            || outputs[1..]
+                .iter()
+                .any(|name| c.id(name).is_none_or(|id| c.kind(id) != Kind::Segment))
+        {
+            return Ok(None);
+        }
+        let Some((command, args)) = line.split_once('=').and_then(|(_, rhs)| call(rhs.trim()))
+        else {
+            return Ok(None);
+        };
+        let mut polygon = String::new();
+        let count = match command {
+            "Polygon"
+                if args.len() >= 3
+                    && args
+                        .iter()
+                        .all(|arg| c.id(arg).is_some_and(|id| c.kind(id) == Kind::Point)) =>
+            {
+                polygon = args.join(", ");
+                args.len()
+            }
+            "Rotate" if matches!(args.len(), 2 | 3) => {
+                // Transform.transformPoly builds the polygon from the
+                // images of these vertices. Changing the source polygon's
+                // vertex count later does not change this list of images.
+                let Some(Def::Polygon(PolygonDef::Polygon(vertices))) =
+                    c.id(args[0]).map(|id| c.def(id))
+                else {
+                    return Ok(None);
+                };
+                let vertices = c.list(vertices);
+                let rest = args[1..].join(", ");
+                for &vertex in vertices {
+                    let name = c.label(vertex);
+                    if name.starts_with('\0') {
+                        return Ok(None);
+                    }
+                    if !polygon.is_empty() {
+                        polygon.push_str(", ");
+                    }
+                    polygon.push_str(&format!("$arg(Rotate({name}, {rest}))"));
+                    if polygon.len() > MAX_SCRIPT_BYTES {
+                        return Err("the script is too long to run".into());
+                    }
+                }
+                vertices.len()
+            }
+            _ => return Ok(None),
+        };
+        let released: BTreeSet<_> = outputs[1..].iter().map(String::as_str).collect();
+        let sides = crate::labels::free_segment_labels(|name| {
+            !released.contains(name) && c.id(name).is_some()
+        });
+        let mut names = label.to_owned();
+        for side in sides.take(count) {
+            names.push_str(", ");
+            names.push_str(&side);
+        }
+        let definition = format!("{{{names}}} = Polygon({polygon})");
+        if definition.len() > MAX_SCRIPT_BYTES {
+            return Err("the script is too long to run".into());
+        }
+        Ok(Some(definition))
     }
 
     /// `CmdRename`: the object gets the label the text names. The journal
@@ -932,48 +1231,82 @@ impl Workbench {
         self.construction.take_hidden_requests();
         accepted?;
         self.charge_items(self.construction.len())?;
-        let log = self.log.renamed(label, new)?;
+        self.rename_all(&[(label.to_owned(), new.to_owned())], Some((label, new)))
+    }
+
+    /// Gives every object of `pairs` its new label at once, as `rename`
+    /// does, with one replay. The new labels are free. When the replay
+    /// fails, nothing changes.
+    pub(crate) fn rename_all(
+        &mut self,
+        pairs: &[(String, String)],
+        turtle: Option<(&str, &str)>,
+    ) -> Result<(), String> {
+        let mut log = self.copy(&self.log);
+        for (label, new) in pairs {
+            log = log.renamed(label, new)?;
+        }
         // What the document keeps by label follows the object.
         let selected = self
             .selected
-            .is_some_and(|id| self.construction.label(id) == label);
-        if let Some(offset) = self.label_offsets.remove(label) {
-            self.label_offsets.insert(new.to_owned(), offset);
-        }
-        if let Some(animation) = self.file_slider_animation.remove(label) {
-            self.file_slider_animation.insert(new.to_owned(), animation);
-        }
-        if self.fresh_in_first_view.remove(label) {
-            self.fresh_in_first_view.insert(new.to_owned());
-        }
-        let styles = std::sync::Arc::make_mut(&mut self.file_object_styles);
-        if let Some(style) = styles.remove(label) {
-            styles.insert(std::sync::Arc::from(new), style);
-        }
-        // a start point the file saved names the object by its new label
-        for style in styles.values_mut() {
-            if style
-                .preserved
-                .as_ref()
-                .is_some_and(|tags| tags.names_start_point(label))
-            {
-                if let Some(tags) = &mut std::sync::Arc::make_mut(style).preserved {
-                    tags.rename_start_points(|text| {
-                        Some(crate::scriptlog::rename_words(text, label, new))
-                    });
+            .filter(|id| id.index() < self.construction.len())
+            .map(|id| self.construction.label(id).to_owned());
+        let kept = (
+            self.label_offsets.clone(),
+            self.file_slider_animation.clone(),
+            self.fresh_in_first_view.clone(),
+        );
+        let mut styles = self.file_object_styles.clone();
+        for (label, new) in pairs {
+            let (label, new) = (label.as_str(), new.as_str());
+            if let Some(offset) = self.label_offsets.remove(label) {
+                self.label_offsets.insert(new.to_owned(), offset);
+            }
+            if let Some(animation) = self.file_slider_animation.remove(label) {
+                self.file_slider_animation.insert(new.to_owned(), animation);
+            }
+            if self.fresh_in_first_view.remove(label) {
+                self.fresh_in_first_view.insert(new.to_owned());
+            }
+            let styles = std::sync::Arc::make_mut(&mut styles);
+            if let Some(style) = styles.remove(label) {
+                styles.insert(std::sync::Arc::from(new), style);
+            }
+            // a start point the file saved names the object by its new label
+            for style in styles.values_mut() {
+                if style
+                    .preserved
+                    .as_ref()
+                    .is_some_and(|tags| tags.names_start_point(label))
+                {
+                    if let Some(tags) = &mut std::sync::Arc::make_mut(style).preserved {
+                        tags.rename_start_points(|text| {
+                            Some(crate::scriptlog::rename_words(text, label, new))
+                        });
+                    }
                 }
             }
         }
-        let styles = self.file_object_styles.clone();
         // a rename inside a drag keeps it: the drag is one undo step
         let gesture = self.gesture.take();
         let step = self.construction.step();
-        let restored = self.restore_renamed(log, false, Some(styles), Some((label, new)));
+        let restored = self.restore_renamed(log, false, Some(styles), turtle);
         self.gesture = gesture;
-        restored?;
+        if let Err(error) = restored {
+            (
+                self.label_offsets,
+                self.file_slider_animation,
+                self.fresh_in_first_view,
+            ) = kept;
+            return Err(error);
+        }
         self.construction.go_to_step(step);
-        if selected {
-            self.selected = self.construction.id(new);
+        if let Some(selected) = selected {
+            let name = pairs
+                .iter()
+                .find(|(label, _)| *label == selected)
+                .map_or(selected.as_str(), |(_, new)| new.as_str());
+            self.selected = self.construction.id(name);
         }
         Ok(())
     }
@@ -985,7 +1318,54 @@ impl Workbench {
         label: Option<&str>,
         source: &str,
     ) -> Result<(), String> {
-        let id = self.object(source)?;
+        // `deepCopyGeo` of a polygon, also one given inline, is the number
+        // of its area at the time of the copy (`spreadsheet-inputcopypolygon`).
+        let area = match self.object(source) {
+            Ok(id) if self.construction.kind(id) == Kind::Polygon => {
+                Ok(polygon_area(&self.construction, id, 0))
+            }
+            Ok(id) => Err(id),
+            Err(_) => {
+                let (line, function) = self.with_temporary(source, |c, id, _| {
+                    let kind = if c.kind(id) == Kind::Polygon {
+                        Kind::Number
+                    } else {
+                        c.kind(id)
+                    };
+                    let label = label
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| crate::labels::next_label(kind, |l| c.id(l).is_some()));
+                    if matches!(kind, Kind::Function | Kind::FunctionNVar) {
+                        let variables = c.function_variable(id).unwrap_or("x");
+                        let body = c
+                            .template_value_string(id, ValueTemplate::Xml)
+                            .ok_or("the function cannot be copied")?;
+                        Ok((format!("{label}({variables}) = {body}"), true))
+                    } else {
+                        frozen_geometry(c, id)
+                            .map(|(sign, value)| (format!("{label} {sign} {value}"), false))
+                    }
+                })??;
+                self.run_labeled_definition(line)?;
+                if function {
+                    self.keep_function_copy_checkpoint();
+                }
+                return Ok(());
+            }
+        };
+        let id = match area {
+            Err(id) => id,
+            Ok(area) => {
+                let area = area.ok_or("the polygon cannot be copied")?;
+                let label = match label {
+                    Some(label) => label.trim().to_owned(),
+                    None => crate::labels::next_label(Kind::Number, |l| {
+                        self.construction.id(l).is_some()
+                    }),
+                };
+                return self.run_labeled_definition(format!("{label} = {}", copy_number(area)));
+            }
+        };
         let source_label = self.construction.label(id).to_owned();
         let kind = self.construction.kind(id);
         let is_turtle = self.construction.turtle(id).is_some();
@@ -1001,8 +1381,8 @@ impl Workbench {
             (Kind::Point, value) => {
                 let (x, y) = value
                     .coordinates(&self.construction)
-                    .filter(|&(x, y)| x.is_finite() && y.is_finite())
-                    .ok_or("an undefined object cannot be copied")?;
+                    .unwrap_or((f64::NAN, f64::NAN));
+                let [x, y] = [x, y].map(copy_number);
                 if point_label {
                     format!("{label} = $point({x}, {y})")
                 } else {
@@ -1012,16 +1392,17 @@ impl Workbench {
             (Kind::Vector, value) => {
                 let (x, y) = value
                     .coordinates(&self.construction)
-                    .filter(|&(x, y)| x.is_finite() && y.is_finite())
-                    .ok_or("an undefined object cannot be copied")?;
+                    .unwrap_or((f64::NAN, f64::NAN));
+                let [x, y] = [x, y].map(copy_number);
                 format!("{label} = $vector({x}, {y})")
             }
-            (Kind::Number, value) => {
-                let v = value
-                    .number(&self.construction)
-                    .filter(|v| v.is_finite())
-                    .ok_or("an undefined object cannot be copied")?;
-                format!("{label} = {v}")
+            (Kind::Number | Kind::Angle, value) => {
+                let v = copy_number(value.number(&self.construction).unwrap_or(f64::NAN));
+                if kind == Kind::Angle {
+                    format!("{label} = ({v}) rad")
+                } else {
+                    format!("{label} = {v}")
+                }
             }
             (Kind::Boolean, value) => format!(
                 "{label} = {}",
@@ -1037,54 +1418,300 @@ impl Workbench {
                 let items = value
                     .list(&self.construction)
                     .ok_or("the list cannot be copied")?;
+                let c = &self.construction;
                 let parts: Vec<String> = items
                     .iter()
-                    .map(|item| item.definition_text(&self.construction))
+                    .map(|item| match item {
+                        // a function is copied free, as the tree of its value
+                        // (`GeoList.copy` of a `GeoFunction`, `GeoFunctionNVar`)
+                        Arg::Object(id)
+                            if matches!(c.kind(*id), Kind::Function | Kind::FunctionNVar) =>
+                        {
+                            let text = c
+                                .template_value_string(*id, ValueTemplate::Xml)
+                                .filter(|text| reads_variables(text, c.kind(*id)));
+                            // a value text without its variables (a constant
+                            // function) is frozen through `ParseToFunction`
+                            text.map_or_else(|| copy_free_list_item(c, item), Ok)
+                        }
+                        _ => frozen_list_item(c, item, 0),
+                    })
                     .collect::<Result<_, _>>()?;
                 format!("{label} = {{{}}}", parts.join(", "))
             }
-            (Kind::Function, Arg::Object(source)) => {
-                // The function is entered again as its own definition.
-                let name = self.construction.label(*source).to_owned();
-                let variable = self.construction.function_variable(*source).unwrap_or("x");
-                match self.definition(&name) {
-                    Some(rhs) if !rhs.starts_with('$') && !rhs.contains('(') => {
-                        format!("{label}({variable}) = {rhs}")
-                    }
-                    _ => return Err(format!("`{name}` cannot be entered again as a function")),
-                }
+            (Kind::Function | Kind::FunctionNVar, _) => {
+                let c = &self.construction;
+                let variables = c.function_variable(id).unwrap_or("x");
+                let rhs = c
+                    .template_value_string(id, ValueTemplate::Xml)
+                    .ok_or("the function cannot be copied")?;
+                format!("{label}({variables}) = {rhs}")
             }
-            (Kind::Segment | Kind::Ray, Arg::Object(source)) => {
-                // Copied with free endpoints (`copyFreeSegment`): a new free
-                // point for each endpoint, then the segment or ray between them.
-                let endpoints = self
-                    .construction
-                    .segment_endpoints(*source)
-                    .ok_or("the segment cannot be copied")?;
-                let mut lines = Vec::with_capacity(3);
-                let mut names = [String::new(), String::new()];
-                for (slot, endpoint) in [endpoints.0, endpoints.1].into_iter().enumerate() {
-                    let Value::Point { x, y } = self.construction.value(endpoint) else {
-                        return Err("an undefined object cannot be copied".into());
-                    };
-                    let name = crate::labels::next_label(Kind::Point, |l| {
-                        self.construction.id(l).is_some()
-                    });
-                    lines.push(format!("{name} = ({x}, {y})"));
-                    names[slot] = name;
-                }
-                let command = if kind == Kind::Segment {
-                    "Segment"
-                } else {
-                    "Ray"
-                };
-                lines.push(format!("{label} = {command}({}, {})", names[0], names[1]));
-                return self.exec_lines(&lines, false);
+            _ => {
+                let (sign, value) = frozen_geometry(&self.construction, id)?;
+                format!("{label} {sign} {value}")
             }
-            _ => return Err(format!("a {kind} cannot be copied as a free object")),
         };
-        self.exec_lines(&[line], false)
+        let drawing = self.construction.drawing_style(id);
+        let source = self.exported_style(&source_label).unwrap_or_default();
+        let appearance = self.construction.appearance(id).clone();
+        self.run_labeled_definition(line)?;
+        let target = self.construction.id(&label).ok_or("the copy is missing")?;
+        self.edit_drawing(target, |style| {
+            style.color = drawing.color.or(source.color);
+            style.layer = drawing.layer;
+            style.line_thickness = drawing.line_thickness;
+            style.show_label = drawing.show_label;
+            style.label_edited = true;
+        })?;
+        self.edit_appearance(target, |style| {
+            style.label_mode = source.label_mode;
+            style.fill_opacity = source.alpha;
+            style.fill = appearance.fill;
+            style.tooltip = appearance.tooltip;
+            style.line_type = source.line.map(|line| line.kind);
+            style.line_opacity = source.line.and_then(|line| line.opacity);
+            style.decoration = appearance.decoration;
+            style.point_style = source.point_style;
+            style.point_size = source.point_size;
+            style.text_background = source.background;
+            style.fixed = appearance.fixed;
+            style.auxiliary = appearance.auxiliary;
+            style.selection_allowed = appearance.selection_allowed;
+            if matches!(kind, Kind::Button | Kind::InputBox) {
+                style.label_offset = appearance.label_offset;
+            }
+        })?;
+        if matches!(kind, Kind::Function | Kind::FunctionNVar) {
+            self.keep_function_copy_checkpoint();
+        }
+        Ok(())
     }
+}
+
+fn copy_number(value: f64) -> String {
+    if value.is_nan() {
+        "?".into()
+    } else if value.is_infinite() {
+        if value.is_sign_positive() {
+            "Infinity"
+        } else {
+            "-Infinity"
+        }
+        .into()
+    } else {
+        value.to_string()
+    }
+}
+
+fn frozen_geometry(c: &geo_kernel::Construction, id: Id) -> Result<(&'static str, String), String> {
+    let kind = c.kind(id);
+    let out = match c.value(id) {
+        Value::Point { x, y } => format!("$point({x}, {y})"),
+        Value::Vector { x, y } => format!("$vector({x}, {y})"),
+        Value::Number(value) | Value::Polygon { area: value } => copy_number(value),
+        Value::Bool(value) => value.to_string(),
+        Value::Segment { x1, y1, x2, y2 } => format!("Segment(({x1}, {y1}), ({x2}, {y2}))"),
+        Value::Ray { x, y, a, b, .. } => format!("Ray(({x}, {y}), Vector(({b}, {})))", -a),
+        Value::Line { a, b, c } => return Ok((":", format!("({a}) x + ({b}) y = {}", -c))),
+        Value::Circle { cx, cy, r } => format!("Circle(({cx}, {cy}), {r})"),
+        Value::Button => "$button(_)".into(),
+        Value::InputBox => "$inputBox(, _)".into(),
+        Value::PolyLine { .. } => {
+            let points = c
+                .vertices(id)
+                .map(|point| point.map_or_else(|| "(?, ?)".into(), |(x, y)| format!("({x}, {y})")))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("PolyLine({{{points}}})")
+        }
+        Value::Conic { .. } => {
+            let [a, b, d, h, u, v] = c.conic(id).ok_or("the conic cannot be copied")?.matrix;
+            format!(
+                "Conic({{{a}, {b}, {d}, {}, {}, {}}})",
+                2.0 * h,
+                2.0 * u,
+                2.0 * v
+            )
+        }
+        Value::Curve { start, end } => {
+            let text = c
+                .template_value_string(id, ValueTemplate::Xml)
+                .ok_or("the curve cannot be copied")?;
+            let call = format!("Curve{text}");
+            let (_, coords) =
+                geo_kernel::script::split_call(&call).ok_or("the curve has no coordinates")?;
+            let [x, y] = coords.as_slice() else {
+                return Err("the curve has no coordinates".into());
+            };
+            let variable = c.curve_parameter(id).unwrap_or("t");
+            format!("Curve({x}, {y}, {variable}, {start}, {end})")
+        }
+        Value::Undefined if kind == Kind::Point => "$point(?, ?)".into(),
+        Value::Undefined if kind == Kind::Vector => "$vector(?, ?)".into(),
+        Value::Undefined if matches!(kind, Kind::Number | Kind::Polygon) => "?".into(),
+        Value::Undefined if kind == Kind::Circle => "Circle((0, 0), ?)".into(),
+        Value::Undefined if kind == Kind::Segment => "Segment((?, ?), (?, ?))".into(),
+        Value::Undefined if kind == Kind::List => "If(false, {})".into(),
+        _ if matches!(kind, Kind::Arc | Kind::Sector) => c
+            .arc(id)
+            .map(|part| part.frozen_definition())
+            .ok_or("the conic part cannot be copied")?,
+        _ if kind == Kind::Locus => c
+            .locus(id)
+            .map(geo_kernel::LocusData::frozen_definition)
+            .ok_or("the locus cannot be copied")?,
+        _ if kind == Kind::PieChart => geo_kernel::algo::charts::pie_copy_definition(c, id)
+            .unwrap_or_else(|| "PieChart({})".to_owned()),
+        _ if kind == Kind::PenStroke => c
+            .stroke(id)
+            .map(geo_kernel::algo::stroke::saved_definition)
+            .ok_or("the stroke cannot be copied")?,
+        _ if kind == Kind::ImplicitCurve => {
+            let equation = c
+                .template_value_string(id, ValueTemplate::Xml)
+                .ok_or("the implicit curve cannot be copied")?;
+            return Ok((":", equation));
+        }
+        _ if kind == Kind::Image => {
+            use geo_kernel::kernel::image::{ImageCorner, ImagePlacement};
+            let image = c.image(id).ok_or("the image cannot be copied")?;
+            let placement = match image.placement {
+                ImagePlacement::Screen(xy) => ImagePlacement::Screen(xy),
+                ImagePlacement::World {
+                    corners,
+                    centered,
+                    screen_coords,
+                } => {
+                    let mut frozen = [None; 3];
+                    for (to, from) in frozen.iter_mut().zip(corners) {
+                        *to = match from {
+                            Some(ImageCorner::Point(point)) => match c.value(point) {
+                                Value::Point { x, y } => Some(ImageCorner::Coordinates([x, y])),
+                                _ => return Err("the image anchor is undefined".into()),
+                            },
+                            Some(ImageCorner::Coordinates(xy)) => {
+                                Some(ImageCorner::Coordinates(xy))
+                            }
+                            None => None,
+                        };
+                    }
+                    ImagePlacement::World {
+                        corners: frozen,
+                        centered,
+                        screen_coords,
+                    }
+                }
+            };
+            geo_kernel::script::image::definition(&image.name, placement, image.style)
+        }
+        _ if kind == Kind::List => {
+            let items = Arg::Object(id).list(c).ok_or("the list cannot be copied")?;
+            frozen_list(c, &items, 0)?
+        }
+        _ if kind == Kind::Text => {
+            geo_kernel::script::text::literal(c.text(id).unwrap_or_default())
+        }
+        _ => return Err(format!("a {kind} cannot be copied as a free object")),
+    };
+    Ok(("=", out))
+}
+
+fn frozen_list(
+    c: &geo_kernel::Construction,
+    items: &[Arg],
+    depth: usize,
+) -> Result<String, String> {
+    let parts = items
+        .iter()
+        .map(|item| frozen_list_item(c, item, depth + 1))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(format!("{{{}}}", parts.join(", ")))
+}
+
+fn frozen_list_item(
+    c: &geo_kernel::Construction,
+    item: &Arg,
+    depth: usize,
+) -> Result<String, String> {
+    if depth >= MAX_DEPTH {
+        return Err("the list to copy is too deeply nested".into());
+    }
+    if let Some(items) = item.list(c) {
+        return frozen_list(c, &items, depth);
+    }
+    if let Arg::Object(id) = *item {
+        match c.value(id) {
+            Value::Point { x, y } => return Ok(format!("({x}, {y})")),
+            Value::Vector { x, y } => return Ok(format!("Vector(({x}, {y}))")),
+            Value::Line { a, b, c } => {
+                let (x, y) = if a.abs() > b.abs() {
+                    (-c / a, 0.0)
+                } else {
+                    (0.0, -c / b)
+                };
+                return Ok(format!("Line(({x}, {y}), Vector(({b}, {})))", -a));
+            }
+            _ => {}
+        }
+        if matches!(c.kind(id), Kind::Function | Kind::FunctionNVar) {
+            let body = c
+                .template_value_string(id, ValueTemplate::Xml)
+                .ok_or("the function cannot be copied")?;
+            let body = geo_kernel::script::text::literal(&body);
+            return if let Some(vars) = c.function_variable(id).filter(|vars| *vars != "x") {
+                let vars = vars
+                    .split(',')
+                    .map(|var| geo_kernel::script::text::literal(var.trim()))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                Ok(format!("ParseToFunction({body}, {{{vars}}})"))
+            } else {
+                Ok(format!("ParseToFunction({body})"))
+            };
+        }
+        return frozen_geometry(c, id).map(|(_, value)| value);
+    }
+    item.definition_text(c)
+}
+
+/// `GeoList.deepCopyGeo` copies the value expression of a function element
+/// with its dependencies substituted, including a constant function.
+fn copy_free_list_item(c: &geo_kernel::Construction, item: &Arg) -> Result<String, String> {
+    use geo_kernel::kernel::text::ValueTemplate;
+    let Arg::Object(id) = *item else {
+        return item.definition_text(c);
+    };
+    match (c.kind(id), c.function_variable(id)) {
+        (Kind::Function, Some("x")) => {
+            let body = c
+                .template_value_string(id, ValueTemplate::Xml)
+                .ok_or("the function cannot be copied")?;
+            Ok(format!(
+                "ParseToFunction({})",
+                geo_kernel::script::text::literal(&body)
+            ))
+        }
+        _ => item.definition_text(c),
+    }
+}
+
+/// The area of a polygon; `None` for any other object.
+fn polygon_area(c: &geo_kernel::Construction, id: Id, _: usize) -> Option<f64> {
+    match c.value(id) {
+        Value::Polygon { area } if c.kind(id) == Kind::Polygon => Some(area),
+        _ => None,
+    }
+}
+
+/// Whether the value text of a copied function names its variables, so that
+/// it reads again as a function: `x`, or `x` and `y`.
+fn reads_variables(text: &str, kind: Kind) -> bool {
+    let names = |name: &str| {
+        text.split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+            .any(|word| word == name)
+    };
+    names("x") && (kind == Kind::Function || names("y"))
 }
 
 /// `text` with every `mark` replaced by `argument`; `None` past
@@ -1105,7 +1732,7 @@ fn call(line: &str) -> Option<(&str, Vec<&str>)> {
         return None;
     }
     let open = line.find(['(', '['])?;
-    let inner = &line[open + 1..line.len().checked_sub(1)?];
+    let inner = line.get(open + 1..line.len().checked_sub(1)?)?;
     let closed = match line.as_bytes()[open] {
         b'(' => line.ends_with(')'),
         _ => line.ends_with(']'),

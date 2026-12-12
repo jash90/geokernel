@@ -48,4 +48,11 @@ cases.case("coincident", [
     "d = Curve(0.7s + 0.2, 0.07s + 0.32, s, -5, 5)", "P = Intersect(c, d)",
 ], [])
 
+# Without the CAS the unseeded pair, which asks the CAS's Solve, is refused;
+# the seeded pair runs Newton's method.
+cases.case("nocas", [
+    "c = Curve(t, t^2, t, -3, 3)", "d = Curve(s, 1, s, -3, 3)",
+], [{"action": "reject", "line": "P = Intersect(c, d)"},
+    {"action": "add", "line": "Q = Intersect(c, d, 1, 1)"}])
+
 cases.write()
