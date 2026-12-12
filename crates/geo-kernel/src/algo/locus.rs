@@ -2012,6 +2012,30 @@ struct Branches {
 }
 
 impl Branches {
+    // Literal circle indices have no persistent solver. Seed them before
+    // moving the copy, since the first sample may reverse the center line.
+    fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
+        let mut branches = Self::default();
+        if c.continuous() {
+            for &i in chain {
+                if let Def::IntersectCircles {
+                    c1,
+                    c2,
+                    which,
+                    special: Some(false),
+                } = c.defs[i]
+                {
+                    if !crate::expr::reserve_work(1) {
+                        return None;
+                    }
+                    let d = super::PairDef::indexed(c1, c2, which);
+                    branches.pairs.insert(i, d.create(c, None, true));
+                }
+            }
+        }
+        Some(branches)
+    }
+
     fn step(&mut self, c: &mut Construction, i: usize) {
         if !c.continuous() {
             return recompute(c, i);
@@ -2039,10 +2063,7 @@ impl Branches {
         {
             let swap = c.intersection_swaps.contains(&(c1, c2));
             let d = super::PairDef::indexed(c1, c2, which ^ u8::from(swap));
-            let state = self
-                .pairs
-                .entry(i)
-                .or_insert_with(|| d.create(c, None, true));
+            let state = self.pairs.get_mut(&i).expect("seeded circle pair");
             state.refresh(d, c, true);
             state.value(d, c)
         } else if let Some(d) = super::TangentDef::of(def) {
@@ -2249,13 +2270,16 @@ fn sample<M: Moving>(
         view
     };
     let views = view.count();
+    let Some(branches) = Branches::start(c, chain) else {
+        return LocusData::default();
+    };
     let mut run = Run {
         q,
         chain,
         exhausted: false,
         view,
         mover,
-        branches: Branches::default(),
+        branches,
         cache: Cache {
             params: [f64::NAN; 3],
             points: [None; 3],

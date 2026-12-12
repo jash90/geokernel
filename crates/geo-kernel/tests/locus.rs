@@ -507,3 +507,30 @@ fn slider_intersection_keeps_history_across_repeated_parameters() {
     assert_eq!(continuous.len(), 1351);
     assert_eq!(continuous.last(), Some(&(0., 0., true)));
 }
+
+#[test]
+fn literal_and_live_circle_indices_start_on_the_same_side_before_the_first_sample() {
+    for continuous in [false, true] {
+        for outputs in [
+            "A=Intersect(m,n,1);a=1;B=Intersect(m,n,a)",
+            "a=1;B=Intersect(m,n,a);A=Intersect(m,n,1)",
+        ] {
+            let mut c = Construction::new();
+            c.set_conic_intersections_continuous(continuous);
+            script::exec(&mut c, "P=Slider(-1,1,0.1)").unwrap();
+            c.set_number(id(&c, "P"), 1.0).unwrap();
+            for line in format!("O=(0,0);C=(P,0);m=Circle(O,2);n=Circle(C,2);{outputs};Q=(P,y(A)-y(B));l=Locus(Q,P);R=(P,y(A));r=Locus(R,P)").split(';') {
+                script::exec(&mut c, line).unwrap();
+            }
+            let diff = points(&c, "l");
+            assert!(diff.iter().all(|p| p.1.abs() < 1e-9));
+            assert_eq!(diff.len(), 159);
+            assert_eq!(diff.iter().filter(|p| !p.2).count(), 2);
+            let trace = points(&c, "r");
+            assert_eq!(trace.len(), if continuous { 150 } else { 159 });
+            let expected = 15_f64.sqrt() / 2.0;
+            assert!((trace[0].1 - if continuous { expected } else { -expected }).abs() < 1e-9);
+            assert_eq!(c.value(id(&c, "P")), geo_kernel::Value::Number(1.0));
+        }
+    }
+}
