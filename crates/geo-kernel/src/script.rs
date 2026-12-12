@@ -652,6 +652,9 @@ fn define_assignment_after_derivatives(
             if let Some(id) = analysis::data_function_expression(c, f, rhs, variable)? {
                 return Ok(Some(id));
             }
+            if let Some(result) = parametric::range_curves(c, f, rhs.trim(), variable) {
+                return result.map(Some);
+            }
             if let Some(result) = parametric::coordinate_function(c, f, rhs.trim()) {
                 return result.map(Some);
             }

@@ -7,6 +7,17 @@ use crate::expr;
 use crate::expr::lex::{tokens, Tok};
 use crate::{Construction, Def, Id, Kind};
 
+pub(super) fn range_curves(
+    c: &mut Construction,
+    name: &str,
+    rhs: &str,
+    parameter: &str,
+) -> Option<Result<Id, String>> {
+    let args = split_arguments(rhs.strip_prefix('(')?.strip_suffix(')')?)?;
+    let [x, y] = args.as_slice() else { return None };
+    expr::range_functions::curves(c, name, parameter, x, y)
+}
+
 /// A point expression in the free parameter becomes a Cartesian curve
 /// when neither a straight line nor a conic describes it.
 pub(super) fn free_curve(c: &mut Construction, name: &str, rhs: &str) -> Option<Id> {
@@ -24,6 +35,9 @@ pub(super) fn free_curve(c: &mut Construction, name: &str, rhs: &str) -> Option<
     };
     if !has_t(x) && !has_t(y) {
         return None;
+    }
+    if let Some(result) = expr::range_functions::curves(c, name, "t", x, y) {
+        return result.ok();
     }
     let periodic = tokens(x).ok()?.into_iter().any(|token| {
         matches!(token.tok, Tok::Name { text, call: true }

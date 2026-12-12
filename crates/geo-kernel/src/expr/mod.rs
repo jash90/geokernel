@@ -142,6 +142,7 @@ mod exact_count;
 pub(crate) mod fraction;
 pub(crate) mod inequality;
 mod inverse;
+pub(crate) mod range_functions;
 mod sequence_product;
 #[cfg(test)]
 pub(crate) use eval::with_work_limit;
@@ -4445,7 +4446,10 @@ fn define_object(
             Ok(parsed)
                 if parsed.uses_var
                     && parsed.uses_y
-                    && matches!(parsed.tys[parsed.root as usize], Ty::Num(_)) =>
+                    && matches!(
+                        parsed.tys[parsed.root as usize],
+                        Ty::Num(_) | Ty::List(Elem::Num)
+                    ) =>
             {
                 parsed
             }
@@ -4461,6 +4465,9 @@ fn define_object(
             .map_err(|error| error.to_string());
     }
     if parsed.uses_var {
+        if parsed.tys[parsed.root as usize] == Ty::List(Elem::Num) {
+            return range_functions::functions(c, name, &parsed);
+        }
         if parsed.uses_y && matches!(parsed.nodes[parsed.root as usize], Node::Cas(..)) {
             return add(c, name, parsed, Kind::FunctionNVar);
         }
@@ -4952,10 +4959,9 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
     }
     let start = c.checkpoint();
     let result = (|| {
-        let len = items.len();
-        let mut nodes = Vec::with_capacity(2 * len + 1);
+        let mut ids = Vec::with_capacity(items.len());
         for item in items {
-            nodes.push(Node::FunctionObject(match item {
+            ids.push(match item {
                 Item::Object(id) => id,
                 Item::Expression(parsed) => {
                     let label = format!("\0function{}", c.len());
@@ -4965,22 +4971,28 @@ fn function_list(c: &mut Construction, name: &str, rhs: &str) -> Option<Result<I
                     let label = format!("\0function{}", c.len());
                     two_variable_function(c, &label, parsed)?
                 }
-            }));
+            });
         }
-        for k in 0..len {
-            nodes.push(Node::Item(k as u32));
-        }
-        nodes.push(Node::List(len as u32, len as u32));
-        let lits = vec![Lit::default(); nodes.len()];
-        let root = nodes.len() as u32 - 1;
-        let parsed =
-            reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
-        add(c, name, parsed, Kind::List)
+        list_of_functions(c, name, ids)
     })();
     if result.is_err() {
         c.discard_since(start);
     }
     Some(result)
+}
+
+fn list_of_functions(c: &mut Construction, name: &str, ids: Vec<Id>) -> Result<Id, String> {
+    let len = ids.len();
+    let mut nodes = Vec::with_capacity(2 * len + 1);
+    nodes.extend(ids.into_iter().map(Node::FunctionObject));
+    for k in 0..len {
+        nodes.push(Node::Item(k as u32));
+    }
+    nodes.push(Node::List(len as u32, len as u32));
+    let lits = vec![Lit::default(); nodes.len()];
+    let root = nodes.len() as u32 - 1;
+    let parsed = reparse(c, Kind::List, &nodes, &lits, root).ok_or("cannot list the functions")?;
+    add(c, name, parsed, Kind::List)
 }
 
 /// `Element({x, 2x}, n)`: give the literal a hidden list of functions, so the
