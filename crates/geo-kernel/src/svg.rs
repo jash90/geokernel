@@ -495,20 +495,20 @@ fn render_geometry(
                 let open = c.appearance(id).vector_arrow.unwrap_or(false);
                 let thickness = f64::from(c.drawing_style(id).line_thickness);
                 let width = thickness * 0.5;
-                let Some([(lx, ly), _, (rx, ry)]) =
-                    crate::algo::vector::vector_head((px, py), (qx, qy), thickness, open)
-                else {
-                    continue;
-                };
-                let (end_x, end_y) = if open {
-                    (qx, qy)
-                } else {
-                    (lx.midpoint(rx), ly.midpoint(ry))
+                // As on the canvas, a zero vector still has a shaft at
+                // its anchor, but no direction from which to build a head.
+                let head = crate::algo::vector::vector_head((px, py), (qx, qy), thickness, open);
+                let (end_x, end_y) = match head {
+                    Some([(lx, ly), _, (rx, ry)]) if !open => (lx.midpoint(rx), ly.midpoint(ry)),
+                    _ => (qx, qy),
                 };
                 let _ = writeln!(
                     segments,
                     r#"<line x1="{px:.2}" y1="{py:.2}" x2="{end_x:.2}" y2="{end_y:.2}" stroke-width="{width:.2}"/>"#,
                 );
+                let Some([(lx, ly), _, (rx, ry)]) = head else {
+                    continue;
+                };
                 if open {
                     let _ = writeln!(
                         segments,
@@ -1455,4 +1455,26 @@ fn vector_svg_limits_the_filled_head_to_the_shaft_and_scales_with_thickness() {
     assert!(svg.contains(r#"<polygon points="20.00,50.00 10.00,52.50 10.00,47.50""#));
     assert!(svg.contains(r#"x2="36.00" y2="50.00" stroke-width="4.00""#));
     assert!(svg.contains(r#"<polygon points="60.00,50.00 36.00,56.00 36.00,44.00""#));
+}
+
+#[cfg(test)]
+#[test]
+fn vector_svg_keeps_the_zero_shaft_at_its_anchor_without_a_head() {
+    let c = crate::script::load("A = (2,3)\nv = Vector(A,A)").unwrap();
+    let svg = render(
+        &c,
+        View {
+            xmin: 0.,
+            xmax: 10.,
+            ymin: 0.,
+            ymax: 10.,
+        },
+        100,
+        100,
+    );
+    assert!(
+        svg.contains(r#"<line x1="20.00" y1="70.00" x2="20.00" y2="70.00" stroke-width="#),
+        "{svg}"
+    );
+    assert!(!svg.contains("<polygon") && !svg.contains("<polyline"));
 }
