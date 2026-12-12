@@ -773,6 +773,45 @@ fn a_script_plays_an_angle_slider_by_its_increment() {
 }
 
 #[test]
+fn file_and_script_zoom_follow_the_window_scale_limits() {
+    use crate::app::{App, OwnerRules};
+    use crate::view::ScaleLimits;
+
+    for scale in [1e-10, 1e12] {
+        let mut wb = Workbench::default();
+        allowed(&mut wb, "B = (0, 0)");
+        let bytes = wb
+            .export_ggb(Some(FileView {
+                scale: [scale; 2],
+                origin: [400.0, 300.0],
+                ..Default::default()
+            }))
+            .unwrap();
+        let mut wb = Workbench::default();
+        wb.load_bytes(&bytes, "zoom.ggb").unwrap();
+        wb.set_scripts_allowed(true);
+        assert_eq!(wb.current_view().xscale, scale);
+        wb.attach_script("B", "click", "ZoomIn(2)").unwrap();
+        wb.click("B", None).unwrap();
+        assert_eq!(wb.current_view().xscale, 2.0 * scale);
+        assert_eq!(wb.current_view().yscale, 2.0 * scale);
+    }
+
+    let mut wb = Workbench::default();
+    allowed(&mut wb, "B = (0, 0)");
+    wb.attach_script("B", "click", "ZoomIn(2)").unwrap();
+    let mut app = App::new(wb, None);
+    let mut rules = OwnerRules::OURS;
+    rules.scale_limits = ScaleLimits {
+        min: 1.0,
+        max: 50.0,
+    };
+    app.set_rules(rules);
+    app.wb.click("B", None).unwrap();
+    assert_eq!(app.wb.current_view().xscale, 50.0);
+}
+
+#[test]
 fn view_commands_are_one_step_with_the_objects_they_change() {
     use crate::app::Decor;
     use crate::view::Camera;

@@ -685,17 +685,18 @@ impl App {
     /// axis lock while the rules ask for it.
     pub fn set_rules(&mut self, rules: OwnerRules) {
         self.rules = rules;
+        self.wb.scale_limits = rules.scale_limits;
         self.gesture.set_pan_lock(rules.pan_axis_lock);
     }
 
-    /// Shows or hides the axes or the grid as one undo step, as the style
-    /// bar and the menu of the reference do (`processAxes`, `showAxesCmd`).
     /// The metrics with the toolbar grown for the size of the interface's
     /// texts ([`Metrics::for_gui_font`]).
     pub fn tool_metrics(&self) -> Metrics {
         self.metrics.for_gui_font(self.gui_font)
     }
 
+    /// Shows or hides the axes or the grid as one undo step, as the style
+    /// bar and the menu of the reference do (`processAxes`, `showAxesCmd`).
     pub fn set_decor_as_step(&mut self, decor: Decor) {
         let before = std::mem::replace(&mut self.decor, decor);
         self.wb.record_decor_step(before, decor);

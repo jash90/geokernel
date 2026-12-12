@@ -11,7 +11,7 @@
 
 use super::{UndoState, Workbench};
 use crate::app::Decor;
-use crate::view::{Bounds, Camera, ScaleLimits};
+use crate::view::{Bounds, Camera};
 
 /// The size a view has before a window reports one (`EuclidianSettings`).
 const DEFAULT_SIZE: (f64, f64) = (800.0, 600.0);
@@ -158,7 +158,7 @@ impl Workbench {
             .or(self.camera)
             .or_else(|| {
                 let file = self.file_view?;
-                Camera::from_file(file, ScaleLimits::OURS)
+                Camera::from_file(file, self.scale_limits)
             })
             .unwrap_or(Camera::STANDARD)
     }
@@ -263,7 +263,7 @@ impl Workbench {
 
     /// `EuclidianView.setCoordSystem`: a scale out of bounds is refused.
     fn set_coord_system(&mut self, view: CoordSystem) {
-        let limits = ScaleLimits::OURS;
+        let limits = self.scale_limits;
         let allowed = |scale: f64| scale >= limits.min && scale <= limits.max;
         if !allowed(view.xscale) || !allowed(view.yscale) {
             return;

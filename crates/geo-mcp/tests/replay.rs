@@ -34,8 +34,6 @@ const SCALE: f64 = 50.0;
 
 /// The landed scenarios, by group.
 const LANDED: &[(u8, &[&str])] = &[
-    // The view follows the reference: the wheel stores no undo step of its
-    // own and the pinch has its dead bands.
     // The view and the drags follow the reference: the wheel stores no undo
     // step of its own, the pinch has its dead bands, and a drag of one
     // move stays within the click threshold (`wrapMouseDraggedND` checks it

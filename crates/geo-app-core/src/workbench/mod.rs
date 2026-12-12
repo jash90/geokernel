@@ -108,6 +108,7 @@ pub struct Workbench {
     file_object_styles: FileObjectStyles,
     file_slider_animation: BTreeMap<String, geo_import::export::SliderAnimation>,
     file_view: Option<geo_import::export::View>,
+    pub(crate) scale_limits: crate::view::ScaleLimits,
     file_cas_visible: Option<bool>,
     file_spreadsheet_view: Option<geo_import::SpreadsheetView>,
     protocol_settings: geo_import::protocol::ProtocolSettings,
