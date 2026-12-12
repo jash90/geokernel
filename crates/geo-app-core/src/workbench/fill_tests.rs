@@ -679,3 +679,58 @@ fn inverse_fill_distinguishes_an_implicit_border_from_a_compound_region() {
             .inequality_contains(id(doc, "q"), 0.3, 0.1));
     }
 }
+
+#[test]
+fn picture_fill_embeds_one_asset_for_the_selection_and_undo_restores_both_styles() {
+    const PNG: &[u8] =
+        include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    let mut w = script();
+    let targets = ["q".to_string(), "k".to_string()];
+    edit(&mut w, "q", FillInverse, "true").unwrap();
+    edit(&mut w, "k", FillOpacity, "30").unwrap();
+    let before = w.snapshot_text();
+    let depth = w.undo_depth().0;
+    let count = w.construction().len();
+    assert!(w.set_fill_image(&targets, vec![1, 2, 3]).is_err());
+    assert!(w
+        .set_fill_image(&["q".into(), "s".into()], PNG.to_vec())
+        .is_err());
+    assert_eq!(w.snapshot_text(), before);
+    assert_eq!(w.construction().image_asset_count(), 0);
+    w.set_fill_image(&targets, PNG.to_vec()).unwrap();
+    assert_eq!(w.construction().len(), count);
+    assert_eq!(w.construction().image_asset_count(), 1);
+    assert_eq!(w.undo_depth().0, depth + 1);
+    assert!(w.undo());
+    assert_eq!(value(&w, "q", FillInverse), "true");
+    assert_eq!(value(&w, "k", FillOpacity), "30");
+    assert_eq!(w.construction().image_asset_count(), 0);
+    for label in &targets {
+        assert_eq!(value(&w, label, FillType), "0");
+    }
+    assert!(w.redo());
+    let mut native = Workbench::default();
+    assert!(native.restore_text(&w.snapshot_text()).unwrap().is_empty());
+    let mut archive = Workbench::default();
+    archive
+        .load_bytes(&native.export_ggb(None).unwrap(), "fill")
+        .unwrap();
+    let mut snapshot = Workbench::default();
+    assert!(snapshot
+        .restore_text(&archive.snapshot_text())
+        .unwrap()
+        .is_empty());
+    for doc in [&w, &native, &archive, &snapshot] {
+        assert_eq!(value(doc, "q", FillInverse), "true");
+        for label in &targets {
+            assert_eq!(value(doc, label, FillType), "9");
+            assert_eq!(value(doc, label, FillOpacity), "100");
+            let picture =
+                crate::fill::image(doc.construction(), doc.saved_style(label), id(doc, label));
+            let Some(crate::fill::FillImage::Raster(asset)) = picture else {
+                panic!("missing image for {label}")
+            };
+            assert_eq!(asset.bytes(), PNG);
+        }
+    }
+}

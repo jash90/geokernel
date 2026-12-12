@@ -768,6 +768,74 @@ enum Change<'a> {
 }
 
 impl Workbench {
+    /// FillingModel.applyImage sets the same picture and full opacity on
+    /// the selection. Journal the asset before its users in one undo step.
+    pub fn set_fill_image(&mut self, labels: &[String], bytes: Vec<u8>) -> Result<(), EditError> {
+        use EditError::*;
+        if labels.len() > MAX_EDIT_TARGETS {
+            return Err(SelectionTooLarge);
+        }
+        if labels.is_empty() {
+            return Err(InvalidValue);
+        }
+        if self.tool_use.is_some() {
+            self.cancel_tool_use();
+        }
+        let c = self.construction();
+        if c.image_asset_count() >= geo_import::export::MAX_INSERTED_IMAGE_ASSETS {
+            return Err(SelectionTooLarge);
+        }
+        let name = crate::labels::next_numbered("fill", |key| {
+            c.has_image_asset(key) || c.id(key).is_some()
+        });
+        let mut changes = Vec::with_capacity(labels.len());
+        for label in labels {
+            let id = c.id(label).ok_or(MissingTarget)?;
+            let saved = self.saved_style(label);
+            if !Field::FillType.supports_with(c, saved, id) || !self.offers_to(Field::FillType, id)
+            {
+                return Err(InvalidValue);
+            }
+            let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
+            fill.pattern = crate::hatching::Pattern::Image;
+            fill.image_name = Some(name.clone());
+            let mut style = Box::new(c.appearance(id).clone());
+            style.fill = Some(fill_record(&fill));
+            style.fill_opacity = Some(1.0);
+            changes.push((
+                id,
+                Property::Appearance {
+                    label: label.clone(),
+                    style,
+                },
+            ));
+        }
+        let before = self.state(self.copy(&self.log));
+        let name: std::sync::Arc<str> = name.into();
+        self.construction
+            .reserve_image_input(bytes.len() as u64)
+            .map_err(|_| SelectionTooLarge)?;
+        let asset = self
+            .construction
+            .decode_image_asset(name.clone(), bytes)
+            .map_err(|_| InvalidValue)?
+            .ok_or(InvalidValue)?;
+        self.log
+            .record_saved_property(Property::ImageAsset { name, asset });
+        for ((id, property), label) in changes.into_iter().zip(labels) {
+            if self
+                .apply_property(id, label, Field::FillType, Change::Saved(property))
+                .is_err()
+            {
+                let _ = self.restore(before.log);
+                return Err(InvalidValue);
+            }
+        }
+        self.version += 1;
+        self.record_undo(before);
+        Ok(())
+    }
+
     /// Validates every target before changing the document. Edits that can
     /// propagate through the construction are charged against both its size
     /// and the number of edited objects.
@@ -1568,7 +1636,7 @@ impl Workbench {
                 let mut fill = crate::fill::fill(c, self.saved_style(label), id).ok_or(invalid)?;
                 fill.pattern =
                     crate::hatching::Pattern::from_code(integral as u8).ok_or(invalid)?;
-                // The dialog does not choose a picture: it shows one there is.
+                // A new picture is installed atomically by set_fill_image.
                 if fill.pattern == crate::hatching::Pattern::Image && fill.image.is_none() {
                     return Err(invalid);
                 }
