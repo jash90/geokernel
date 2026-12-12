@@ -102,3 +102,19 @@ fn a_named_ellipse_intersects_an_inline_line_after_edits() {
         Some(Value::Point { x: 4., y: 0. })
     );
 }
+
+#[test]
+fn shared_points_determine_the_intersection_order_for_nested_lines_and_circles() {
+    let mut c = script::load(
+        "O=(0,0)\nA=(5,0)\nk=Circle(O,A)\ng=Line(O,A)\nP=Intersect(g,k,1)\nQ=Intersect(g,k,2)",
+    )
+    .unwrap();
+    for (x, y) in [(5., 0.), (0., 5.), (-5., 0.)] {
+        c.move_point(c.id("A").unwrap(), x, y).unwrap();
+        for (index, label) in [(1, "P"), (2, "Q")] {
+            for pair in ["Line(O,A),k", "g,Circle(O,A)", "Line(O,A),Circle(O,A)"] {
+                expect_same(&c, &format!("Intersect({pair},{index})"), label);
+            }
+        }
+    }
+}
