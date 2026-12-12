@@ -2,7 +2,7 @@
 //! properties window or the file gave them (`Locateable.getStartPoint`).
 //! No drawing calls.
 
-use geo_kernel::kernel::{Construction, Id, Kind};
+use geo_kernel::kernel::{Construction, Id};
 
 /// The `<startPoint>` of `id` in homogeneous coordinates: the point it
 /// names or evaluates (`exp`, `label`), else its `x y z`. `Some(None)` names an
@@ -20,13 +20,7 @@ pub(crate) fn tag(c: &Construction, id: Id) -> Option<Option<[f64; 3]>> {
 /// infinity, and nothing for an undefined one. `None` leaves the start to
 /// the kernel (`vector::start`).
 pub fn vector(c: &Construction, id: Id) -> Option<Option<(f64, f64)>> {
-    if c.kind(id) != Kind::Vector {
-        return None;
-    }
-    Some(tag(c, id)?.and_then(|[x, y, z]| {
-        let start = if z == 0.0 { (0.0, 0.0) } else { (x / z, y / z) };
-        (start.0.is_finite() && start.1.is_finite()).then_some(start)
-    }))
+    c.vector_anchor(id)
 }
 
 /// The place of the drop-down list `id` in canvas pixels when it has a
@@ -141,6 +135,14 @@ mod tests {
             let point = doc.construction().id("A").unwrap();
             assert!(doc.move_point(point, 2.0, -1.0));
             assert_eq!(starts(&doc), (Some(Some((3.5, 1.5))), Some((3.0, 2.0))));
+            let view = geo_kernel::svg::View {
+                xmin: 0.,
+                xmax: 10.,
+                ymin: 0.,
+                ymax: 10.,
+            };
+            let svg = geo_kernel::svg::render(doc.construction(), view, 500, 500);
+            assert!(svg.contains(r#"<line x1="175.00" y1="425.00" x2="275.00" y2="375.00"/>"#));
             let a = doc.construction().id("a").unwrap();
             assert!(doc.set_number(a, -1.0));
             assert_eq!(starts(&doc).1, Some((0.0, 0.0)));

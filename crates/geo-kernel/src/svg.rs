@@ -1,7 +1,7 @@
 //! Draws a construction as an SVG image.
 
 use crate::algo::conic_nd::ConicType;
-use crate::algo::vector::start;
+use crate::algo::vector;
 use crate::kernel::text::TextPosition;
 use crate::kernel::{Construction, Id, Kind, Value};
 use std::collections::HashMap;
@@ -25,6 +25,10 @@ pub struct View {
     pub ymin: f64,
     pub xmax: f64,
     pub ymax: f64,
+}
+
+fn vector_start(c: &Construction, id: Id) -> Option<(f64, f64)> {
+    c.vector_anchor(id).unwrap_or_else(|| vector::start(c, id))
 }
 
 impl View {
@@ -140,7 +144,7 @@ impl View {
                     }
                 }
                 Value::Vector { x, y } => {
-                    if let Some((x0, y0)) = start(c, id) {
+                    if let Some((x0, y0)) = vector_start(c, id) {
                         grow(x0, y0);
                         grow(x0 + x, y0 + y);
                     }
@@ -472,11 +476,14 @@ fn render_geometry(
                 );
             }
             Value::Vector { x: vx, y: vy } if vx.is_finite() && vy.is_finite() => {
-                let Some((x0, y0)) = start(c, id) else {
+                let Some((x0, y0)) = vector_start(c, id) else {
                     continue;
                 };
                 let (px, py) = (sx(x0), sy(y0));
                 let (qx, qy) = (sx(x0 + vx), sy(y0 + vy));
+                if ![px, py, qx, qy].into_iter().all(f64::is_finite) {
+                    continue;
+                }
                 let _ = writeln!(
                     segments,
                     r##"<line x1="{px:.2}" y1="{py:.2}" x2="{qx:.2}" y2="{qy:.2}"/>"##,
@@ -1357,4 +1364,47 @@ fn canvas_svg_shares_region_and_list_limits_across_layers() {
     let svg = render(&c, View::fit(&c), 800, 600);
     assert_eq!(svg.matches("class=\"inequality\"").count(), 8);
     assert_eq!(svg.matches("<circle ").count(), 4096);
+}
+
+#[cfg(test)]
+#[test]
+fn vector_svg_projects_the_live_anchor_and_fits_both_ends() {
+    let mut c = crate::script::load("A = (2,3)\nv = (3,1)").unwrap();
+    let v = c.id("v").unwrap();
+    let set = |c: &mut Construction, attrs: &[(&str, &str)]| {
+        let mut style = c.appearance(v).clone();
+        style.file_tags.insert(
+            "startPoint".into(),
+            attrs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        );
+        c.set_appearance(v, style).unwrap();
+    };
+    let draw = |c: &Construction| {
+        render(
+            c,
+            View {
+                xmin: 0.,
+                xmax: 10.,
+                ymin: 0.,
+                ymax: 10.,
+            },
+            500,
+            500,
+        )
+    };
+    set(&mut c, &[("exp", "A")]);
+    assert!(draw(&c).contains(r#"<line x1="100.00" y1="350.00" x2="250.00" y2="300.00"/>"#));
+    set(&mut c, &[("x", "40"), ("y", "16"), ("z", "2")]);
+    let view = View::fit(&c);
+    assert!(
+        view.xmin > 0. && view.xmax > 23. && view.ymax > 9.,
+        "{view:?}"
+    );
+    set(&mut c, &[("x", "1"), ("y", "1"), ("z", "0")]);
+    assert!(draw(&c).contains(r#"<line x1="0.00" y1="500.00" x2="150.00" y2="450.00"/>"#));
+    set(&mut c, &[("exp", "(0/0, 1)")]);
+    assert!(!draw(&c).contains("<polygon points="));
 }
