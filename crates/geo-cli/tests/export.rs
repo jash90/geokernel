@@ -112,7 +112,12 @@ fn svg_reads_a_saved_vector_start_before_fitting_the_view() {
     fs::write(
         &input,
         r#"<geogebra format="5.0"><construction>
-        <element type="point" label="A"><coords x="0" y="0" z="1"/></element>
+        <element type="point" label="A"><show object="true" label="false"/><coords x="0" y="0" z="1"/></element>
+        <element type="vector" label="u">
+            <show object="false" label="false"/>
+            <coords x="2" y="0" z="0"/>
+            <startPoint x="1000000" y="0" z="1"/>
+        </element>
         <element type="vector" label="v">
             <show object="true" label="false"/>
             <coords x="2" y="0" z="0"/>
@@ -136,7 +141,7 @@ fn svg_reads_a_saved_vector_start_before_fitting_the_view() {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    // The span [0,10] gets an eight percent margin on each side.
+    // The hidden vector must not affect fitting. The visible span [0,10] gets an eight percent margin on each side.
     let svg = svg.unwrap();
     assert!(
         svg.contains(r#"<line x1="606.90" y1="300.00" x2="744.83" y2="300.00""#),
