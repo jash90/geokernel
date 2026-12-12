@@ -160,6 +160,14 @@ pub(super) fn first_point(c: &mut Construction, source: &str) -> Option<String> 
 /// current output slots, including undefined slots of a restricted polynomial.
 pub(super) fn list_points(c: &mut Construction, source: &str) -> Option<String> {
     let (command, args) = split_call(source)?;
+    // AlgoDependentList collects the homogeneous outputs of an anonymous
+    // vertex command. Keep live point definitions as for a named command.
+    if matches!(command, "Vertex" | "Corner") {
+        let region = super::PointDef::inequality_source(c, command, &args)
+            .or_else(|| super::PointDef::inline_inequality_source(c, command, &args))?;
+        let defs = super::inequality_vertex_outputs(c, region).ok()?;
+        return hidden_points(c, defs);
+    }
     let defs = resolve_outputs(c, command, &args)?.ok()?;
     hidden_points(c, defs)
 }

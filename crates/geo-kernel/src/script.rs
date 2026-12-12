@@ -2286,6 +2286,17 @@ fn define_resolved(c: &mut Construction, name: &str, rhs: &str) -> Result<Option
     define_expression_or_command(c, name, rhs).map(Some)
 }
 
+/// `AlgoVertexIneq` keeps a first undefined output when there are no vertices.
+fn inequality_vertex_outputs(c: &Construction, source: Id) -> Result<Vec<Def>, String> {
+    if crate::expr::inequality::fails(c, source) {
+        return Err(INEQUALITY_FAILURE.into());
+    }
+    let count = crate::expr::inequality::preview_vertices(c, source)
+        .len()
+        .max(1);
+    Ok(PointDef::inequality_slots(c, source, count))
+}
+
 /// `Vertex` and `Corner` of the objects that are neither polygons nor conics.
 fn define_vertex_corner(
     c: &mut Construction,
@@ -2300,14 +2311,11 @@ fn define_vertex_corner(
         return None;
     };
     if let Some(source) = PointDef::inequality_source(c, func, &args) {
-        if crate::expr::inequality::fails(c, source) {
-            return Some(Err(INEQUALITY_FAILURE.into()));
-        }
-        let count = crate::expr::inequality::preview_vertices(c, source)
-            .len()
-            .max(1);
-        let defs = PointDef::inequality_slots(c, source, count);
-        return Some(add_outputs(c, name, defs).map(Some));
+        return Some(
+            inequality_vertex_outputs(c, source)
+                .and_then(|defs| add_outputs(c, name, defs))
+                .map(Some),
+        );
     }
     // A boolean expression becomes an unlabeled helper, which has
     // no checkbox drawable.
