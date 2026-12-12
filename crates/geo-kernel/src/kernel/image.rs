@@ -728,6 +728,20 @@ impl Construction {
         Ok(())
     }
 
+    /// Reuse the earliest registered name when several aliases share a source.
+    pub fn image_asset_name_for_bytes(&self, bytes: &[u8]) -> Option<&str> {
+        if bytes.len() as u64 > MAX_ASSET_BYTES || self.images.assets.is_empty() {
+            return None;
+        }
+        let key = digest(bytes);
+        self.images
+            .assets
+            .iter()
+            .filter(|(_, (_, asset))| asset.digest == key && asset.bytes() == bytes)
+            .min_by_key(|(_, (index, _))| *index)
+            .map(|(name, _)| name.as_ref())
+    }
+
     /// The asset registered under `name`.
     pub fn image_asset(&self, name: &str) -> Option<&Arc<RasterAsset>> {
         self.images.assets.get(name).map(|(_, asset)| asset)

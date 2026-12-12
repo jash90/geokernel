@@ -87,14 +87,14 @@ struct Bar {
 }
 
 /// The fill of every slice of `pie`: the saved style of its bars
-/// (`ChartStyle`) over the hatching of the object itself, as
-/// `ChartFilling.fill` paints them. `object` is the paper and pattern of
-/// the object's hatch, and `background` the colour under a bar's hatch.
+/// (`ChartStyle`) over the fill of the object itself, as
+/// `ChartFilling.fill` paints them. Pictures keep their own colours,
+/// while an object hatch takes the colour of the individual slice.
 pub(super) fn slice_fills(
     pie: &Pie,
     opacity: f64,
     tags: Option<&SavedTags>,
-    object: Option<(Color32, Option<Tile>)>,
+    object: Option<(Pattern, super::fill::Look)>,
     background: Color32,
     mut tile: impl FnMut(&Fill) -> Option<Tile>,
 ) -> Vec<Slice> {
@@ -103,7 +103,7 @@ pub(super) fn slice_fills(
         .map(|(index, _, _)| {
             let bar = bars.get(&(index + 1));
             let [r, g, b] = Pie::slice_color(index);
-            let color = bar
+            let mut color = bar
                 .and_then(|bar| bar.color)
                 .unwrap_or(Color32::from_rgb(r, g, b));
             let alpha = bar.and_then(|bar| bar.alpha);
@@ -129,8 +129,11 @@ pub(super) fn slice_fills(
                     _ => Color32::TRANSPARENT,
                 };
                 (paper, tile(&fill))
-            } else if let Some((paper, pattern)) = object {
-                (paper, pattern)
+            } else if let Some((kind, look)) = object {
+                if kind == Pattern::Image {
+                    color = look.tint;
+                }
+                (look.plain, look.pattern)
             } else {
                 // `setColorFromBarOrGeo`: the bar's alpha, else the object's.
                 let alpha = alpha.filter(|&alpha| alpha >= 0.0).unwrap_or(opacity);
@@ -893,7 +896,14 @@ mod tests {
             pie,
             0.25,
             Some(&saved),
-            Some((paper, Some((object, [8.0, 8.0])))),
+            Some((
+                Pattern::Hatch,
+                crate::draw::fill::Look {
+                    plain: paper,
+                    tint: Color32::WHITE,
+                    pattern: Some((object, [8.0, 8.0])),
+                },
+            )),
             Color32::WHITE,
             |fill| {
                 asked.push(fill.pattern);
@@ -995,6 +1005,37 @@ mod tests {
         });
         out.textures_delta.clear();
         out.shapes.into_iter().map(|shape| shape.shape).collect()
+    }
+
+    #[test]
+    fn picture_fill_reopens_with_untinted_pixels_and_the_edited_opacity() {
+        use crate::workbench::Workbench;
+        use geo_app_core::properties::Field;
+        for src in ["p = PieChart({1, 2})", "p = Circle((0,0),2)"] {
+            let mut wb = Workbench::from_script(src).unwrap();
+            let labels = ["p".to_string()];
+            let png =
+                include_bytes!("../../../../tools/ggb-harness/cases/editor_tools/fixture.png");
+            wb.set_fill_image(&labels, png.to_vec()).unwrap();
+            wb.edit_property(&labels, Field::FillOpacity, "40", None)
+                .unwrap();
+            let mut reopened = Workbench::default();
+            reopened
+                .load_bytes(&wb.export_ggb(None).unwrap(), "picture.ggb")
+                .unwrap();
+            let tint = crate::draw::fill::faded(Color32::WHITE, 0.4);
+            for doc in [&wb, &reopened] {
+                assert!(
+                    painted(doc)
+                        .iter()
+                        .any(|shape| matches!(shape, Shape::Mesh(mesh)
+                    if mesh.texture_id != TextureId::default()
+                        && !mesh.vertices.is_empty()
+                        && mesh.vertices.iter().all(|v| v.color == tint))),
+                    "{src}"
+                );
+            }
+        }
     }
 
     #[test]

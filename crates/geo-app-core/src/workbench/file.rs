@@ -195,6 +195,16 @@ impl Workbench {
         use geo_kernel::kernel::appearance::{FillStyle, SavedAnimation, SavedFill};
         use geo_kernel::script::saved::Property;
         let styles = self.file_object_styles.clone();
+        // A fill can be the only user of a picture. The archive's style
+        // table disappears on native restore, so journal its bytes once
+        // and refer to them from every object sharing the texture.
+        let mut pictures = BTreeMap::new();
+        let mut keys = (1_u64..).map(|i| format!("fill{i}"));
+        for id in self.construction.ids() {
+            if let Some(image) = self.construction.image(id) {
+                pictures.insert(image.asset.id(), image.name.to_string());
+            }
+        }
         for (label, style) in styles.iter() {
             let Some(id) = self.construction.id(label) else {
                 continue;
@@ -223,6 +233,31 @@ impl Workbench {
             let input_rounding = matches!(self.construction.kind(id), Kind::InputBox | Kind::List)
                 .then(|| super::properties::saved_number_rounding(style.rounding?))
                 .flatten();
+            let picture_fill = style.fill.as_deref().and_then(|fill| {
+                let export::FillImage::Raster(asset) = fill.image.as_ref()? else {
+                    return None;
+                };
+                let name = if let Some(key) = pictures.get(&asset.id()) {
+                    key.clone()
+                } else {
+                    let key = keys.find(|key| !self.construction.has_image_asset(key))?;
+                    let property = Property::ImageAsset {
+                        name: key.clone().into(),
+                        asset: asset.clone(),
+                    };
+                    property.apply(&mut self.construction).ok()?;
+                    self.log.record_saved_property(property);
+                    pictures.insert(asset.id(), key.clone());
+                    key
+                };
+                Some(FillStyle {
+                    pattern: fill.pattern,
+                    hatch: fill.hatch,
+                    symbol: fill.symbol.clone(),
+                    inverse: fill.inverse,
+                    image: Some(name),
+                })
+            });
             let saved_fill = (matches!(
                 self.construction.kind(id),
                 Kind::Circle
@@ -258,6 +293,7 @@ impl Workbench {
                 && style.fixed.is_none()
                 && input_rounding.is_none()
                 && saved_fill.is_none()
+                && picture_fill.is_none()
                 && background.is_none()
                 && ordering.is_none()
                 && vector_arrow.is_none()
@@ -308,7 +344,12 @@ impl Workbench {
             appearance.angle_radius = appearance.angle_radius.or(angle_radius);
             appearance.right_angle = appearance.right_angle.or(right_angle);
             appearance.input_rounding = appearance.input_rounding.or(input_rounding);
-            appearance.saved_fill = saved_fill;
+            if let Some(fill) = picture_fill {
+                appearance.fill = Some(fill);
+                appearance.fill_opacity = style.alpha;
+            } else {
+                appearance.saved_fill = saved_fill;
+            }
             appearance.show_trimmed = appearance.show_trimmed.or(style.show_trimmed);
             appearance.text_background = appearance.text_background.or(background);
             appearance.ordering = ordering;
@@ -935,7 +976,14 @@ impl Workbench {
                 if let Some(export::FillImage::Raster(asset)) =
                     style.fill.as_ref().and_then(|fill| fill.image.clone())
                 {
-                    if holds_icon && fill.image.is_some() {
+                    // An imported objColor image may have no separate file
+                    // tag. Journaling that image for snapshots is not a
+                    // picture edit and must preserve the original icon.
+                    let unchanged = matches!(
+                        original.and_then(|s| s.fill.as_ref()?.image.as_ref()),
+                        Some(export::FillImage::Raster(saved)) if saved.id() == asset.id()
+                    );
+                    if holds_icon && fill.image.is_some() && !unchanged {
                         style.widget_icon = Some((c.kind(id), asset));
                     }
                 }
