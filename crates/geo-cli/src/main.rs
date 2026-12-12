@@ -167,12 +167,13 @@ fn run(path: &str, out: Option<&str>) -> Result<(), String> {
                 c.set_appearance(id, appearance)?;
             }
         }
+        let visible = |id| !hidden.contains(&id);
         let rendered = svg::render_visible_with_label_offsets(
             &c,
-            View::fit(&c),
+            View::fit_visible(&c, visible),
             800,
             600,
-            |id| !hidden.contains(&id),
+            visible,
             |id| label_offsets.get(c.label(id)).copied(),
         );
         std::fs::write(out, rendered).map_err(|e| format!("{out}: {e}"))?;
