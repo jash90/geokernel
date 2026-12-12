@@ -19,7 +19,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | --- | ---: | ---: |
 | DIFFERENCES.md (prose) | 91 | 76 |
 | DIFFERENCES.md (Golden corpus gap families) | 12 | 27 |
-| DIFFERENCES.md (Verified t-pairs gap families) | 10 | 156 |
+| DIFFERENCES.md (Verified t-pairs gap families) | 5 | 156 |
 | docs/command-matrix.csv | 0 | 101 |
 | docs/script-commands.csv | 0 | 27 |
 | docs/mode-matrix.csv | 0 | 67 |
@@ -28,7 +28,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/animation-matrix.csv | 0 | 0 |
 | docs/kinds.csv | 8 | 0 |
 | crates/geo-golden/known-gaps.toml | 12 | 535 |
-| crates/geo-golden/t-pairs-gaps.toml | 11 | 255 |
+| crates/geo-golden/t-pairs-gaps.toml | 5 | 255 |
 | DIFFERENCES.md (Import gap families) | 0 | 0 |
 | crates/geo-import/known-import-gaps.toml | 0 | 0 |
 | crates/geo-golden/known-gaps-giac.toml | 0 | 1 |
@@ -38,13 +38,13 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 
 | Ledger | Entry |
 | --- | --- |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2294](../DIFFERENCES.md?plain=1#L661) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2299 (+12)](../DIFFERENCES.md?plain=1#L662) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2346](../DIFFERENCES.md?plain=1#L663) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2366](../DIFFERENCES.md?plain=1#L664) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2371](../DIFFERENCES.md?plain=1#L665) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2386](../DIFFERENCES.md?plain=1#L666) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:793 (+1)](../DIFFERENCES.md?plain=1#L706) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2294](../DIFFERENCES.md?plain=1#L659) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2299 (+12)](../DIFFERENCES.md?plain=1#L660) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2346](../DIFFERENCES.md?plain=1#L661) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2366](../DIFFERENCES.md?plain=1#L662) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2371](../DIFFERENCES.md?plain=1#L663) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2386](../DIFFERENCES.md?plain=1#L664) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:793 (+1)](../DIFFERENCES.md?plain=1#L704) |
 | docs/command-matrix.csv | [BinomialDist](command-matrix.csv#L295) |
 | docs/command-matrix.csv | [Bernoulli](command-matrix.csv#L296) |
 | docs/command-matrix.csv | [InverseBinomial](command-matrix.csv#L297) |
@@ -61,26 +61,26 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/command-matrix.csv | [InverseZipf](command-matrix.csv#L322) |
 | docs/command-matrix.csv | [Triangular](command-matrix.csv#L323) |
 | docs/command-matrix.csv | [Uniform](command-matrix.csv#L324) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2294](../crates/geo-golden/t-pairs-gaps.toml#L573) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2299](../crates/geo-golden/t-pairs-gaps.toml#L581) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2300](../crates/geo-golden/t-pairs-gaps.toml#L589) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2301](../crates/geo-golden/t-pairs-gaps.toml#L597) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2302](../crates/geo-golden/t-pairs-gaps.toml#L605) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2303](../crates/geo-golden/t-pairs-gaps.toml#L613) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2304](../crates/geo-golden/t-pairs-gaps.toml#L621) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2305](../crates/geo-golden/t-pairs-gaps.toml#L629) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2306](../crates/geo-golden/t-pairs-gaps.toml#L637) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2307](../crates/geo-golden/t-pairs-gaps.toml#L645) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2308](../crates/geo-golden/t-pairs-gaps.toml#L653) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2309](../crates/geo-golden/t-pairs-gaps.toml#L661) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2310](../crates/geo-golden/t-pairs-gaps.toml#L669) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2311](../crates/geo-golden/t-pairs-gaps.toml#L677) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2346](../crates/geo-golden/t-pairs-gaps.toml#L685) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2366](../crates/geo-golden/t-pairs-gaps.toml#L693) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2371](../crates/geo-golden/t-pairs-gaps.toml#L701) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2386](../crates/geo-golden/t-pairs-gaps.toml#L709) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:793](../crates/geo-golden/t-pairs-gaps.toml#L1821) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:794](../crates/geo-golden/t-pairs-gaps.toml#L1829) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2294](../crates/geo-golden/t-pairs-gaps.toml#L567) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2299](../crates/geo-golden/t-pairs-gaps.toml#L575) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2300](../crates/geo-golden/t-pairs-gaps.toml#L583) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2301](../crates/geo-golden/t-pairs-gaps.toml#L591) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2302](../crates/geo-golden/t-pairs-gaps.toml#L599) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2303](../crates/geo-golden/t-pairs-gaps.toml#L607) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2304](../crates/geo-golden/t-pairs-gaps.toml#L615) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2305](../crates/geo-golden/t-pairs-gaps.toml#L623) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2306](../crates/geo-golden/t-pairs-gaps.toml#L631) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2307](../crates/geo-golden/t-pairs-gaps.toml#L639) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2308](../crates/geo-golden/t-pairs-gaps.toml#L647) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2309](../crates/geo-golden/t-pairs-gaps.toml#L655) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2310](../crates/geo-golden/t-pairs-gaps.toml#L663) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2311](../crates/geo-golden/t-pairs-gaps.toml#L671) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2346](../crates/geo-golden/t-pairs-gaps.toml#L679) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2366](../crates/geo-golden/t-pairs-gaps.toml#L687) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2371](../crates/geo-golden/t-pairs-gaps.toml#L695) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2386](../crates/geo-golden/t-pairs-gaps.toml#L703) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:793](../crates/geo-golden/t-pairs-gaps.toml#L1797) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:794](../crates/geo-golden/t-pairs-gaps.toml#L1805) |
 
 ## Step 2. Further statistics, charts and spreadsheet analysis
 
@@ -90,38 +90,38 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | DIFFERENCES.md (prose) | [Data analysis preferences](../DIFFERENCES.md?plain=1#L442) |
 | DIFFERENCES.md (prose) | [Unknown statistics tools](../DIFFERENCES.md?plain=1#L475) |
 | DIFFERENCES.md (prose) | [Data analysis toolbar](../DIFFERENCES.md?plain=1#L478) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1711](../DIFFERENCES.md?plain=1#L595) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1775 (+4)](../DIFFERENCES.md?plain=1#L633) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1716](../DIFFERENCES.md?plain=1#L654) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1723](../DIFFERENCES.md?plain=1#L655) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1753](../DIFFERENCES.md?plain=1#L656) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1789 (+1)](../DIFFERENCES.md?plain=1#L657) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1834 (+6)](../DIFFERENCES.md?plain=1#L658) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2729](../DIFFERENCES.md?plain=1#L667) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2734](../DIFFERENCES.md?plain=1#L668) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3781](../DIFFERENCES.md?plain=1#L680) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3810](../DIFFERENCES.md?plain=1#L681) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3815](../DIFFERENCES.md?plain=1#L682) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3838](../DIFFERENCES.md?plain=1#L683) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3843](../DIFFERENCES.md?plain=1#L684) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4301 (+1)](../DIFFERENCES.md?plain=1#L685) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4364](../DIFFERENCES.md?plain=1#L687) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4543 (+1)](../DIFFERENCES.md?plain=1#L689) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4549 (+1)](../DIFFERENCES.md?plain=1#L690) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4642 (+1)](../DIFFERENCES.md?plain=1#L692) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4648](../DIFFERENCES.md?plain=1#L693) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4653 (+1)](../DIFFERENCES.md?plain=1#L694) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4911](../DIFFERENCES.md?plain=1#L696) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4916 (+1)](../DIFFERENCES.md?plain=1#L697) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4922 (+1)](../DIFFERENCES.md?plain=1#L698) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4928](../DIFFERENCES.md?plain=1#L699) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4933](../DIFFERENCES.md?plain=1#L700) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4938](../DIFFERENCES.md?plain=1#L701) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4943 (+1)](../DIFFERENCES.md?plain=1#L702) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4949 (+1)](../DIFFERENCES.md?plain=1#L703) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:669](../DIFFERENCES.md?plain=1#L705) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1184](../DIFFERENCES.md?plain=1#L715) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1784](../DIFFERENCES.md?plain=1#L717) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1711](../DIFFERENCES.md?plain=1#L594) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1775 (+4)](../DIFFERENCES.md?plain=1#L631) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1716](../DIFFERENCES.md?plain=1#L652) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1723](../DIFFERENCES.md?plain=1#L653) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1753](../DIFFERENCES.md?plain=1#L654) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1789 (+1)](../DIFFERENCES.md?plain=1#L655) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1834 (+6)](../DIFFERENCES.md?plain=1#L656) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2729](../DIFFERENCES.md?plain=1#L665) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2734](../DIFFERENCES.md?plain=1#L666) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3781](../DIFFERENCES.md?plain=1#L678) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3810](../DIFFERENCES.md?plain=1#L679) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3815](../DIFFERENCES.md?plain=1#L680) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3838](../DIFFERENCES.md?plain=1#L681) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3843](../DIFFERENCES.md?plain=1#L682) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4301 (+1)](../DIFFERENCES.md?plain=1#L683) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4364](../DIFFERENCES.md?plain=1#L685) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4543 (+1)](../DIFFERENCES.md?plain=1#L687) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4549 (+1)](../DIFFERENCES.md?plain=1#L688) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4642 (+1)](../DIFFERENCES.md?plain=1#L690) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4648](../DIFFERENCES.md?plain=1#L691) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4653 (+1)](../DIFFERENCES.md?plain=1#L692) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4911](../DIFFERENCES.md?plain=1#L694) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4916 (+1)](../DIFFERENCES.md?plain=1#L695) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4922 (+1)](../DIFFERENCES.md?plain=1#L696) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4928](../DIFFERENCES.md?plain=1#L697) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4933](../DIFFERENCES.md?plain=1#L698) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4938](../DIFFERENCES.md?plain=1#L699) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4943 (+1)](../DIFFERENCES.md?plain=1#L700) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4949 (+1)](../DIFFERENCES.md?plain=1#L701) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:669](../DIFFERENCES.md?plain=1#L703) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1184](../DIFFERENCES.md?plain=1#L713) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1784](../DIFFERENCES.md?plain=1#L715) |
 | docs/command-matrix.csv | [StemPlot](command-matrix.csv#L208) |
 | docs/command-matrix.csv | [FrequencyTable](command-matrix.csv#L212) |
 | docs/command-matrix.csv | [ContingencyTable](command-matrix.csv#L217) |
@@ -160,58 +160,58 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/command-matrix.csv | [var](command-matrix.csv#L468) |
 | docs/command-matrix.csv | [cov](command-matrix.csv#L469) |
 | docs/options-matrix.csv | [Data analysis view settings](options-matrix.csv#L134) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1184](../crates/geo-golden/t-pairs-gaps.toml#L151) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1711](../crates/geo-golden/t-pairs-gaps.toml#L261) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1716](../crates/geo-golden/t-pairs-gaps.toml#L269) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1723](../crates/geo-golden/t-pairs-gaps.toml#L285) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1753](../crates/geo-golden/t-pairs-gaps.toml#L301) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1775](../crates/geo-golden/t-pairs-gaps.toml#L325) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1777](../crates/geo-golden/t-pairs-gaps.toml#L333) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1778](../crates/geo-golden/t-pairs-gaps.toml#L341) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1779](../crates/geo-golden/t-pairs-gaps.toml#L349) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1782](../crates/geo-golden/t-pairs-gaps.toml#L365) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1784](../crates/geo-golden/t-pairs-gaps.toml#L373) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1789](../crates/geo-golden/t-pairs-gaps.toml#L381) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1790](../crates/geo-golden/t-pairs-gaps.toml#L389) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1834](../crates/geo-golden/t-pairs-gaps.toml#L405) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1839](../crates/geo-golden/t-pairs-gaps.toml#L413) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1844](../crates/geo-golden/t-pairs-gaps.toml#L429) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1848](../crates/geo-golden/t-pairs-gaps.toml#L437) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1853](../crates/geo-golden/t-pairs-gaps.toml#L445) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1858](../crates/geo-golden/t-pairs-gaps.toml#L453) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1862](../crates/geo-golden/t-pairs-gaps.toml#L461) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2729](../crates/geo-golden/t-pairs-gaps.toml#L813) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2734](../crates/geo-golden/t-pairs-gaps.toml#L821) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3781](../crates/geo-golden/t-pairs-gaps.toml#L1155) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3810](../crates/geo-golden/t-pairs-gaps.toml#L1163) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3815](../crates/geo-golden/t-pairs-gaps.toml#L1171) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3838](../crates/geo-golden/t-pairs-gaps.toml#L1179) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3843](../crates/geo-golden/t-pairs-gaps.toml#L1187) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4301](../crates/geo-golden/t-pairs-gaps.toml#L1419) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4306](../crates/geo-golden/t-pairs-gaps.toml#L1427) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4364](../crates/geo-golden/t-pairs-gaps.toml#L1443) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4543](../crates/geo-golden/t-pairs-gaps.toml#L1491) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4544](../crates/geo-golden/t-pairs-gaps.toml#L1499) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4549](../crates/geo-golden/t-pairs-gaps.toml#L1507) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4550](../crates/geo-golden/t-pairs-gaps.toml#L1515) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4642](../crates/geo-golden/t-pairs-gaps.toml#L1531) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4643](../crates/geo-golden/t-pairs-gaps.toml#L1539) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4648](../crates/geo-golden/t-pairs-gaps.toml#L1547) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4653](../crates/geo-golden/t-pairs-gaps.toml#L1555) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4654](../crates/geo-golden/t-pairs-gaps.toml#L1563) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4911](../crates/geo-golden/t-pairs-gaps.toml#L1633) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4916](../crates/geo-golden/t-pairs-gaps.toml#L1641) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4917](../crates/geo-golden/t-pairs-gaps.toml#L1649) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4922](../crates/geo-golden/t-pairs-gaps.toml#L1657) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4923](../crates/geo-golden/t-pairs-gaps.toml#L1665) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4928](../crates/geo-golden/t-pairs-gaps.toml#L1673) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4933](../crates/geo-golden/t-pairs-gaps.toml#L1681) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4938](../crates/geo-golden/t-pairs-gaps.toml#L1689) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4943](../crates/geo-golden/t-pairs-gaps.toml#L1697) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4944](../crates/geo-golden/t-pairs-gaps.toml#L1705) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4949](../crates/geo-golden/t-pairs-gaps.toml#L1713) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4950](../crates/geo-golden/t-pairs-gaps.toml#L1721) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:669](../crates/geo-golden/t-pairs-gaps.toml#L1781) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1184](../crates/geo-golden/t-pairs-gaps.toml#L145) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1711](../crates/geo-golden/t-pairs-gaps.toml#L255) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1716](../crates/geo-golden/t-pairs-gaps.toml#L263) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1723](../crates/geo-golden/t-pairs-gaps.toml#L279) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1753](../crates/geo-golden/t-pairs-gaps.toml#L295) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1775](../crates/geo-golden/t-pairs-gaps.toml#L319) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1777](../crates/geo-golden/t-pairs-gaps.toml#L327) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1778](../crates/geo-golden/t-pairs-gaps.toml#L335) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1779](../crates/geo-golden/t-pairs-gaps.toml#L343) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1782](../crates/geo-golden/t-pairs-gaps.toml#L359) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1784](../crates/geo-golden/t-pairs-gaps.toml#L367) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1789](../crates/geo-golden/t-pairs-gaps.toml#L375) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1790](../crates/geo-golden/t-pairs-gaps.toml#L383) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1834](../crates/geo-golden/t-pairs-gaps.toml#L399) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1839](../crates/geo-golden/t-pairs-gaps.toml#L407) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1844](../crates/geo-golden/t-pairs-gaps.toml#L423) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1848](../crates/geo-golden/t-pairs-gaps.toml#L431) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1853](../crates/geo-golden/t-pairs-gaps.toml#L439) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1858](../crates/geo-golden/t-pairs-gaps.toml#L447) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1862](../crates/geo-golden/t-pairs-gaps.toml#L455) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2729](../crates/geo-golden/t-pairs-gaps.toml#L807) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2734](../crates/geo-golden/t-pairs-gaps.toml#L815) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3781](../crates/geo-golden/t-pairs-gaps.toml#L1149) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3810](../crates/geo-golden/t-pairs-gaps.toml#L1157) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3815](../crates/geo-golden/t-pairs-gaps.toml#L1165) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3838](../crates/geo-golden/t-pairs-gaps.toml#L1173) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3843](../crates/geo-golden/t-pairs-gaps.toml#L1181) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4301](../crates/geo-golden/t-pairs-gaps.toml#L1413) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4306](../crates/geo-golden/t-pairs-gaps.toml#L1421) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4364](../crates/geo-golden/t-pairs-gaps.toml#L1437) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4543](../crates/geo-golden/t-pairs-gaps.toml#L1485) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4544](../crates/geo-golden/t-pairs-gaps.toml#L1493) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4549](../crates/geo-golden/t-pairs-gaps.toml#L1501) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4550](../crates/geo-golden/t-pairs-gaps.toml#L1509) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4642](../crates/geo-golden/t-pairs-gaps.toml#L1525) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4643](../crates/geo-golden/t-pairs-gaps.toml#L1533) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4648](../crates/geo-golden/t-pairs-gaps.toml#L1541) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4653](../crates/geo-golden/t-pairs-gaps.toml#L1549) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4654](../crates/geo-golden/t-pairs-gaps.toml#L1557) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4911](../crates/geo-golden/t-pairs-gaps.toml#L1621) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4916](../crates/geo-golden/t-pairs-gaps.toml#L1629) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4917](../crates/geo-golden/t-pairs-gaps.toml#L1637) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4922](../crates/geo-golden/t-pairs-gaps.toml#L1645) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4923](../crates/geo-golden/t-pairs-gaps.toml#L1653) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4928](../crates/geo-golden/t-pairs-gaps.toml#L1661) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4933](../crates/geo-golden/t-pairs-gaps.toml#L1669) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4938](../crates/geo-golden/t-pairs-gaps.toml#L1677) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4943](../crates/geo-golden/t-pairs-gaps.toml#L1685) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4944](../crates/geo-golden/t-pairs-gaps.toml#L1693) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4949](../crates/geo-golden/t-pairs-gaps.toml#L1701) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4950](../crates/geo-golden/t-pairs-gaps.toml#L1709) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:669](../crates/geo-golden/t-pairs-gaps.toml#L1757) |
 
 ## Step 3. Probability calculator
 
@@ -299,33 +299,33 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | DIFFERENCES.md (Golden corpus gap families) | [casview-closing-009](../DIFFERENCES.md?plain=1#L571) |
 | DIFFERENCES.md (Golden corpus gap families) | [curvepairs-bounded-001 (+12)](../DIFFERENCES.md?plain=1#L572) |
 | DIFFERENCES.md (Golden corpus gap families) | [odesymbolic-cas-001 (+26)](../DIFFERENCES.md?plain=1#L582) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:105](../DIFFERENCES.md?plain=1#L602) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:117](../DIFFERENCES.md?plain=1#L603) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:142](../DIFFERENCES.md?plain=1#L604) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:148](../DIFFERENCES.md?plain=1#L605) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:194](../DIFFERENCES.md?plain=1#L606) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:99](../DIFFERENCES.md?plain=1#L607) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1643](../DIFFERENCES.md?plain=1#L608) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:154 (+3)](../DIFFERENCES.md?plain=1#L622) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:211](../DIFFERENCES.md?plain=1#L623) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:216](../DIFFERENCES.md?plain=1#L624) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:63](../DIFFERENCES.md?plain=1#L625) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:69](../DIFFERENCES.md?plain=1#L626) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:111](../DIFFERENCES.md?plain=1#L634) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:130](../DIFFERENCES.md?plain=1#L635) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:187 (+1)](../DIFFERENCES.md?plain=1#L636) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:200 (+1)](../DIFFERENCES.md?plain=1#L637) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:75](../DIFFERENCES.md?plain=1#L638) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1281](../DIFFERENCES.md?plain=1#L641) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1649](../DIFFERENCES.md?plain=1#L642) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:136](../DIFFERENCES.md?plain=1#L708) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:178](../DIFFERENCES.md?plain=1#L709) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:206](../DIFFERENCES.md?plain=1#L710) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:230](../DIFFERENCES.md?plain=1#L740) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2059](../DIFFERENCES.md?plain=1#L744) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:223](../DIFFERENCES.md?plain=1#L747) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:222](../DIFFERENCES.md?plain=1#L748) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:224](../DIFFERENCES.md?plain=1#L749) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:105](../DIFFERENCES.md?plain=1#L601) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:117](../DIFFERENCES.md?plain=1#L602) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:142](../DIFFERENCES.md?plain=1#L603) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:148](../DIFFERENCES.md?plain=1#L604) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:194](../DIFFERENCES.md?plain=1#L605) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:99](../DIFFERENCES.md?plain=1#L606) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1643](../DIFFERENCES.md?plain=1#L607) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:154 (+3)](../DIFFERENCES.md?plain=1#L620) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:211](../DIFFERENCES.md?plain=1#L621) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:216](../DIFFERENCES.md?plain=1#L622) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:63](../DIFFERENCES.md?plain=1#L623) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:69](../DIFFERENCES.md?plain=1#L624) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:111](../DIFFERENCES.md?plain=1#L632) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:130](../DIFFERENCES.md?plain=1#L633) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:187 (+1)](../DIFFERENCES.md?plain=1#L634) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:200 (+1)](../DIFFERENCES.md?plain=1#L635) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:75](../DIFFERENCES.md?plain=1#L636) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1281](../DIFFERENCES.md?plain=1#L639) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1649](../DIFFERENCES.md?plain=1#L640) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:136](../DIFFERENCES.md?plain=1#L706) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:178](../DIFFERENCES.md?plain=1#L707) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:206](../DIFFERENCES.md?plain=1#L708) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:230](../DIFFERENCES.md?plain=1#L737) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2059](../DIFFERENCES.md?plain=1#L741) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:223](../DIFFERENCES.md?plain=1#L744) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:222](../DIFFERENCES.md?plain=1#L745) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsUsingMockedCasTest.java:224](../DIFFERENCES.md?plain=1#L746) |
 | docs/command-matrix.csv | [TaylorSeries](command-matrix.csv#L125) |
 | docs/command-matrix.csv | [Limit](command-matrix.csv#L128) |
 | docs/command-matrix.csv | [LimitBelow](command-matrix.csv#L129) |
@@ -886,38 +886,38 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | crates/geo-golden/known-gaps.toml | [cascell-lastround-006](../crates/geo-golden/known-gaps.toml#L4153) |
 | crates/geo-golden/known-gaps.toml | [cascell-lastcommands-001](../crates/geo-golden/known-gaps.toml#L4160) |
 | crates/geo-golden/known-gaps.toml | [setops-cas-001](../crates/geo-golden/known-gaps.toml#L4174) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1281](../crates/geo-golden/t-pairs-gaps.toml#L165) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1643](../crates/geo-golden/t-pairs-gaps.toml#L237) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1649](../crates/geo-golden/t-pairs-gaps.toml#L245) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2059](../crates/geo-golden/t-pairs-gaps.toml#L517) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:105](../crates/geo-golden/t-pairs-gaps.toml#L1861) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:111](../crates/geo-golden/t-pairs-gaps.toml#L1869) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:117](../crates/geo-golden/t-pairs-gaps.toml#L1877) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:130](../crates/geo-golden/t-pairs-gaps.toml#L1885) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:136](../crates/geo-golden/t-pairs-gaps.toml#L1893) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:142](../crates/geo-golden/t-pairs-gaps.toml#L1901) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:148](../crates/geo-golden/t-pairs-gaps.toml#L1909) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:154](../crates/geo-golden/t-pairs-gaps.toml#L1917) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:160](../crates/geo-golden/t-pairs-gaps.toml#L1925) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:166](../crates/geo-golden/t-pairs-gaps.toml#L1933) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:172](../crates/geo-golden/t-pairs-gaps.toml#L1941) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:178](../crates/geo-golden/t-pairs-gaps.toml#L1949) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:187](../crates/geo-golden/t-pairs-gaps.toml#L1957) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:188](../crates/geo-golden/t-pairs-gaps.toml#L1965) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:194](../crates/geo-golden/t-pairs-gaps.toml#L1973) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:200](../crates/geo-golden/t-pairs-gaps.toml#L1981) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:201](../crates/geo-golden/t-pairs-gaps.toml#L1989) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:206](../crates/geo-golden/t-pairs-gaps.toml#L1997) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:211](../crates/geo-golden/t-pairs-gaps.toml#L2005) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:216](../crates/geo-golden/t-pairs-gaps.toml#L2013) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:222](../crates/geo-golden/t-pairs-gaps.toml#L2021) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:223](../crates/geo-golden/t-pairs-gaps.toml#L2029) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:224](../crates/geo-golden/t-pairs-gaps.toml#L2037) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:230](../crates/geo-golden/t-pairs-gaps.toml#L2045) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:63](../crates/geo-golden/t-pairs-gaps.toml#L2053) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:69](../crates/geo-golden/t-pairs-gaps.toml#L2061) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:75](../crates/geo-golden/t-pairs-gaps.toml#L2069) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:99](../crates/geo-golden/t-pairs-gaps.toml#L2077) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1281](../crates/geo-golden/t-pairs-gaps.toml#L159) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1643](../crates/geo-golden/t-pairs-gaps.toml#L231) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1649](../crates/geo-golden/t-pairs-gaps.toml#L239) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2059](../crates/geo-golden/t-pairs-gaps.toml#L511) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:105](../crates/geo-golden/t-pairs-gaps.toml#L1837) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:111](../crates/geo-golden/t-pairs-gaps.toml#L1845) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:117](../crates/geo-golden/t-pairs-gaps.toml#L1853) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:130](../crates/geo-golden/t-pairs-gaps.toml#L1861) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:136](../crates/geo-golden/t-pairs-gaps.toml#L1869) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:142](../crates/geo-golden/t-pairs-gaps.toml#L1877) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:148](../crates/geo-golden/t-pairs-gaps.toml#L1885) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:154](../crates/geo-golden/t-pairs-gaps.toml#L1893) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:160](../crates/geo-golden/t-pairs-gaps.toml#L1901) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:166](../crates/geo-golden/t-pairs-gaps.toml#L1909) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:172](../crates/geo-golden/t-pairs-gaps.toml#L1917) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:178](../crates/geo-golden/t-pairs-gaps.toml#L1925) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:187](../crates/geo-golden/t-pairs-gaps.toml#L1933) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:188](../crates/geo-golden/t-pairs-gaps.toml#L1941) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:194](../crates/geo-golden/t-pairs-gaps.toml#L1949) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:200](../crates/geo-golden/t-pairs-gaps.toml#L1957) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:201](../crates/geo-golden/t-pairs-gaps.toml#L1965) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:206](../crates/geo-golden/t-pairs-gaps.toml#L1973) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:211](../crates/geo-golden/t-pairs-gaps.toml#L1981) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:216](../crates/geo-golden/t-pairs-gaps.toml#L1989) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:222](../crates/geo-golden/t-pairs-gaps.toml#L1997) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:223](../crates/geo-golden/t-pairs-gaps.toml#L2005) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:224](../crates/geo-golden/t-pairs-gaps.toml#L2013) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:230](../crates/geo-golden/t-pairs-gaps.toml#L2021) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:63](../crates/geo-golden/t-pairs-gaps.toml#L2029) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:69](../crates/geo-golden/t-pairs-gaps.toml#L2037) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:75](../crates/geo-golden/t-pairs-gaps.toml#L2045) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsUsingMockedCasTest.java:99](../crates/geo-golden/t-pairs-gaps.toml#L2053) |
 | crates/geo-golden/known-gaps-giac.toml | [cascell-stackclose-007](../crates/geo-golden/known-gaps-giac.toml#L1969) |
 | crates/geo-golden/t-pairs-gaps-giac.toml | [commands/CommandsTest.java:4238](../crates/geo-golden/t-pairs-gaps-giac.toml#L11) |
 | crates/geo-golden/t-pairs-gaps-giac.toml | [commands/CommandsTest.java:4239](../crates/geo-golden/t-pairs-gaps-giac.toml#L19) |
@@ -937,95 +937,95 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | DIFFERENCES.md (prose) | [Unknown 3D tools](../DIFFERENCES.md?plain=1#L474) |
 | DIFFERENCES.md (prose) | [Ctrl+Shift+3](../DIFFERENCES.md?plain=1#L501) |
 | DIFFERENCES.md (prose) | [Open `.off`](../DIFFERENCES.md?plain=1#L513) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2834](../DIFFERENCES.md?plain=1#L596) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4030 (+1)](../DIFFERENCES.md?plain=1#L597) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3892](../DIFFERENCES.md?plain=1#L598) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4093 (+1)](../DIFFERENCES.md?plain=1#L599) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3986](../DIFFERENCES.md?plain=1#L600) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3912 (+2)](../DIFFERENCES.md?plain=1#L601) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:178](../DIFFERENCES.md?plain=1#L609) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4046](../DIFFERENCES.md?plain=1#L610) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4048](../DIFFERENCES.md?plain=1#L611) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:187](../DIFFERENCES.md?plain=1#L613) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:175](../DIFFERENCES.md?plain=1#L614) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4045 (+1)](../DIFFERENCES.md?plain=1#L615) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:538](../DIFFERENCES.md?plain=1#L616) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:548](../DIFFERENCES.md?plain=1#L618) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4025 (+3)](../DIFFERENCES.md?plain=1#L619) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4072 (+1)](../DIFFERENCES.md?plain=1#L620) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:184](../DIFFERENCES.md?plain=1#L627) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:190](../DIFFERENCES.md?plain=1#L628) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3147](../DIFFERENCES.md?plain=1#L629) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:183](../DIFFERENCES.md?plain=1#L630) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:188 (+1)](../DIFFERENCES.md?plain=1#L631) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:739 (+4)](../DIFFERENCES.md?plain=1#L632) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:339](../DIFFERENCES.md?plain=1#L643) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1029 (+2)](../DIFFERENCES.md?plain=1#L644) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3363](../DIFFERENCES.md?plain=1#L645) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1183](../DIFFERENCES.md?plain=1#L646) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CmdImplicitSurfaceTest.java:38](../DIFFERENCES.md?plain=1#L647) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsIn2DAppTest.java:45](../DIFFERENCES.md?plain=1#L648) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1038 (+2)](../DIFFERENCES.md?plain=1#L649) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1378 (+1)](../DIFFERENCES.md?plain=1#L650) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1380](../DIFFERENCES.md?plain=1#L651) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1531 (+1)](../DIFFERENCES.md?plain=1#L652) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1580](../DIFFERENCES.md?plain=1#L653) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1928 (+1)](../DIFFERENCES.md?plain=1#L659) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2214 (+1)](../DIFFERENCES.md?plain=1#L660) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2814](../DIFFERENCES.md?plain=1#L669) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2822](../DIFFERENCES.md?plain=1#L670) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2795](../DIFFERENCES.md?plain=1#L671) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2881 (+1)](../DIFFERENCES.md?plain=1#L672) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3118 (+1)](../DIFFERENCES.md?plain=1#L673) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3119](../DIFFERENCES.md?plain=1#L674) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3122 (+2)](../DIFFERENCES.md?plain=1#L675) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3137 (+1)](../DIFFERENCES.md?plain=1#L676) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3213 (+6)](../DIFFERENCES.md?plain=1#L677) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3224 (+1)](../DIFFERENCES.md?plain=1#L678) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3282 (+1)](../DIFFERENCES.md?plain=1#L679) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4352](../DIFFERENCES.md?plain=1#L686) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4369 (+4)](../DIFFERENCES.md?plain=1#L688) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4555](../DIFFERENCES.md?plain=1#L691) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4752](../DIFFERENCES.md?plain=1#L695) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:815](../DIFFERENCES.md?plain=1#L707) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:337](../DIFFERENCES.md?plain=1#L711) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:338](../DIFFERENCES.md?plain=1#L712) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:489](../DIFFERENCES.md?plain=1#L713) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:779](../DIFFERENCES.md?plain=1#L714) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1376](../DIFFERENCES.md?plain=1#L716) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2583](../DIFFERENCES.md?plain=1#L718) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2810](../DIFFERENCES.md?plain=1#L719) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2816](../DIFFERENCES.md?plain=1#L720) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2818](../DIFFERENCES.md?plain=1#L721) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2836](../DIFFERENCES.md?plain=1#L722) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3132](../DIFFERENCES.md?plain=1#L723) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3662](../DIFFERENCES.md?plain=1#L724) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4024 (+1)](../DIFFERENCES.md?plain=1#L725) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4042](../DIFFERENCES.md?plain=1#L726) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:417](../DIFFERENCES.md?plain=1#L727) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2828 (+4)](../DIFFERENCES.md?plain=1#L728) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:907 (+1)](../DIFFERENCES.md?plain=1#L729) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:226](../DIFFERENCES.md?plain=1#L730) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2228](../DIFFERENCES.md?plain=1#L731) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2832](../DIFFERENCES.md?plain=1#L732) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2267](../DIFFERENCES.md?plain=1#L733) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2827 (+4)](../DIFFERENCES.md?plain=1#L735) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4742](../DIFFERENCES.md?plain=1#L736) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4751](../DIFFERENCES.md?plain=1#L737) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4753](../DIFFERENCES.md?plain=1#L738) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4665](../DIFFERENCES.md?plain=1#L739) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:684](../DIFFERENCES.md?plain=1#L741) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1548](../DIFFERENCES.md?plain=1#L742) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2603 (+5)](../DIFFERENCES.md?plain=1#L743) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2483 (+4)](../DIFFERENCES.md?plain=1#L745) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4872](../DIFFERENCES.md?plain=1#L746) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4769](../DIFFERENCES.md?plain=1#L750) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:681](../DIFFERENCES.md?plain=1#L751) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [kernelND/GeoSurfaceCartesian3DTest.java:55](../DIFFERENCES.md?plain=1#L752) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2223](../DIFFERENCES.md?plain=1#L753) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2224](../DIFFERENCES.md?plain=1#L754) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:419 (+3)](../DIFFERENCES.md?plain=1#L756) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:418](../DIFFERENCES.md?plain=1#L757) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2834](../DIFFERENCES.md?plain=1#L595) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4030 (+1)](../DIFFERENCES.md?plain=1#L596) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3892](../DIFFERENCES.md?plain=1#L597) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4093 (+1)](../DIFFERENCES.md?plain=1#L598) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3986](../DIFFERENCES.md?plain=1#L599) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3912 (+2)](../DIFFERENCES.md?plain=1#L600) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:178](../DIFFERENCES.md?plain=1#L608) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4046](../DIFFERENCES.md?plain=1#L609) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4048](../DIFFERENCES.md?plain=1#L610) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:187](../DIFFERENCES.md?plain=1#L612) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:175](../DIFFERENCES.md?plain=1#L613) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4045 (+1)](../DIFFERENCES.md?plain=1#L614) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:538](../DIFFERENCES.md?plain=1#L615) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:548](../DIFFERENCES.md?plain=1#L616) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4025 (+3)](../DIFFERENCES.md?plain=1#L617) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4072 (+1)](../DIFFERENCES.md?plain=1#L618) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:184](../DIFFERENCES.md?plain=1#L625) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:190](../DIFFERENCES.md?plain=1#L626) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3147](../DIFFERENCES.md?plain=1#L627) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:183](../DIFFERENCES.md?plain=1#L628) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:188 (+1)](../DIFFERENCES.md?plain=1#L629) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:739 (+4)](../DIFFERENCES.md?plain=1#L630) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:339](../DIFFERENCES.md?plain=1#L641) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1029 (+2)](../DIFFERENCES.md?plain=1#L642) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3363](../DIFFERENCES.md?plain=1#L643) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1183](../DIFFERENCES.md?plain=1#L644) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CmdImplicitSurfaceTest.java:38](../DIFFERENCES.md?plain=1#L645) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsIn2DAppTest.java:45](../DIFFERENCES.md?plain=1#L646) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1038 (+2)](../DIFFERENCES.md?plain=1#L647) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1378 (+1)](../DIFFERENCES.md?plain=1#L648) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1380](../DIFFERENCES.md?plain=1#L649) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1531 (+1)](../DIFFERENCES.md?plain=1#L650) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1580](../DIFFERENCES.md?plain=1#L651) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1928 (+1)](../DIFFERENCES.md?plain=1#L657) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2214 (+1)](../DIFFERENCES.md?plain=1#L658) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2814](../DIFFERENCES.md?plain=1#L667) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2822](../DIFFERENCES.md?plain=1#L668) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2795](../DIFFERENCES.md?plain=1#L669) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2881 (+1)](../DIFFERENCES.md?plain=1#L670) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3118 (+1)](../DIFFERENCES.md?plain=1#L671) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3119](../DIFFERENCES.md?plain=1#L672) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3122 (+2)](../DIFFERENCES.md?plain=1#L673) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3137 (+1)](../DIFFERENCES.md?plain=1#L674) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3213 (+6)](../DIFFERENCES.md?plain=1#L675) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3224 (+1)](../DIFFERENCES.md?plain=1#L676) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3282 (+1)](../DIFFERENCES.md?plain=1#L677) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4352](../DIFFERENCES.md?plain=1#L684) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4369 (+4)](../DIFFERENCES.md?plain=1#L686) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4555](../DIFFERENCES.md?plain=1#L689) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4752](../DIFFERENCES.md?plain=1#L693) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:815](../DIFFERENCES.md?plain=1#L705) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:337](../DIFFERENCES.md?plain=1#L709) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:338](../DIFFERENCES.md?plain=1#L710) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:489](../DIFFERENCES.md?plain=1#L711) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:779](../DIFFERENCES.md?plain=1#L712) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1376](../DIFFERENCES.md?plain=1#L714) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2583](../DIFFERENCES.md?plain=1#L716) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2810](../DIFFERENCES.md?plain=1#L717) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2816](../DIFFERENCES.md?plain=1#L718) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2818](../DIFFERENCES.md?plain=1#L719) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2836](../DIFFERENCES.md?plain=1#L720) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3132](../DIFFERENCES.md?plain=1#L721) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:3662](../DIFFERENCES.md?plain=1#L722) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4024 (+1)](../DIFFERENCES.md?plain=1#L723) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4042](../DIFFERENCES.md?plain=1#L724) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:417](../DIFFERENCES.md?plain=1#L725) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2828 (+4)](../DIFFERENCES.md?plain=1#L726) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:907 (+1)](../DIFFERENCES.md?plain=1#L727) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [arithmetic/ArithmeticTest.java:226](../DIFFERENCES.md?plain=1#L728) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2228](../DIFFERENCES.md?plain=1#L729) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2832](../DIFFERENCES.md?plain=1#L730) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2267](../DIFFERENCES.md?plain=1#L731) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2827 (+4)](../DIFFERENCES.md?plain=1#L732) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4742](../DIFFERENCES.md?plain=1#L733) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4751](../DIFFERENCES.md?plain=1#L734) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4753](../DIFFERENCES.md?plain=1#L735) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4665](../DIFFERENCES.md?plain=1#L736) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:684](../DIFFERENCES.md?plain=1#L738) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:1548](../DIFFERENCES.md?plain=1#L739) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2603 (+5)](../DIFFERENCES.md?plain=1#L740) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2483 (+4)](../DIFFERENCES.md?plain=1#L742) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4872](../DIFFERENCES.md?plain=1#L743) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4769](../DIFFERENCES.md?plain=1#L747) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:681](../DIFFERENCES.md?plain=1#L748) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [kernelND/GeoSurfaceCartesian3DTest.java:55](../DIFFERENCES.md?plain=1#L749) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2223](../DIFFERENCES.md?plain=1#L750) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:2224](../DIFFERENCES.md?plain=1#L751) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:419 (+3)](../DIFFERENCES.md?plain=1#L752) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:418](../DIFFERENCES.md?plain=1#L753) |
 | docs/command-matrix.csv | [Volume](command-matrix.csv#L84) |
 | docs/command-matrix.csv | [ImplicitSurface](command-matrix.csv#L153) |
 | docs/command-matrix.csv | [Side](command-matrix.csv#L465) |
@@ -1107,151 +1107,151 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:338](../crates/geo-golden/t-pairs-gaps.toml#L33) |
 | crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:339](../crates/geo-golden/t-pairs-gaps.toml#L41) |
 | crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:489](../crates/geo-golden/t-pairs-gaps.toml#L49) |
-| crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:739](../crates/geo-golden/t-pairs-gaps.toml#L63) |
-| crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:779](../crates/geo-golden/t-pairs-gaps.toml#L71) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CmdImplicitSurfaceTest.java:38](../crates/geo-golden/t-pairs-gaps.toml#L79) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsIn2DAppTest.java:45](../crates/geo-golden/t-pairs-gaps.toml#L87) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1029](../crates/geo-golden/t-pairs-gaps.toml#L95) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1030](../crates/geo-golden/t-pairs-gaps.toml#L103) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1031](../crates/geo-golden/t-pairs-gaps.toml#L111) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1038](../crates/geo-golden/t-pairs-gaps.toml#L119) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1064](../crates/geo-golden/t-pairs-gaps.toml#L127) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1090](../crates/geo-golden/t-pairs-gaps.toml#L135) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1183](../crates/geo-golden/t-pairs-gaps.toml#L143) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1376](../crates/geo-golden/t-pairs-gaps.toml#L173) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1378](../crates/geo-golden/t-pairs-gaps.toml#L181) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1379](../crates/geo-golden/t-pairs-gaps.toml#L189) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1380](../crates/geo-golden/t-pairs-gaps.toml#L197) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1531](../crates/geo-golden/t-pairs-gaps.toml#L205) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1532](../crates/geo-golden/t-pairs-gaps.toml#L213) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1548](../crates/geo-golden/t-pairs-gaps.toml#L221) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1580](../crates/geo-golden/t-pairs-gaps.toml#L229) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:171](../crates/geo-golden/t-pairs-gaps.toml#L253) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:172](../crates/geo-golden/t-pairs-gaps.toml#L277) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:175](../crates/geo-golden/t-pairs-gaps.toml#L293) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:176](../crates/geo-golden/t-pairs-gaps.toml#L309) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:177](../crates/geo-golden/t-pairs-gaps.toml#L317) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:178](../crates/geo-golden/t-pairs-gaps.toml#L357) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:183](../crates/geo-golden/t-pairs-gaps.toml#L397) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:184](../crates/geo-golden/t-pairs-gaps.toml#L421) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:187](../crates/geo-golden/t-pairs-gaps.toml#L469) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:188](../crates/geo-golden/t-pairs-gaps.toml#L477) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:189](../crates/geo-golden/t-pairs-gaps.toml#L485) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:190](../crates/geo-golden/t-pairs-gaps.toml#L493) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1928](../crates/geo-golden/t-pairs-gaps.toml#L501) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1929](../crates/geo-golden/t-pairs-gaps.toml#L509) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2214](../crates/geo-golden/t-pairs-gaps.toml#L525) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2217](../crates/geo-golden/t-pairs-gaps.toml#L533) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2223](../crates/geo-golden/t-pairs-gaps.toml#L541) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2224](../crates/geo-golden/t-pairs-gaps.toml#L549) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2228](../crates/geo-golden/t-pairs-gaps.toml#L557) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2267](../crates/geo-golden/t-pairs-gaps.toml#L565) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2483](../crates/geo-golden/t-pairs-gaps.toml#L717) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2484](../crates/geo-golden/t-pairs-gaps.toml#L725) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2485](../crates/geo-golden/t-pairs-gaps.toml#L733) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2486](../crates/geo-golden/t-pairs-gaps.toml#L741) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2488](../crates/geo-golden/t-pairs-gaps.toml#L749) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2583](../crates/geo-golden/t-pairs-gaps.toml#L757) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2603](../crates/geo-golden/t-pairs-gaps.toml#L765) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2604](../crates/geo-golden/t-pairs-gaps.toml#L773) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2605](../crates/geo-golden/t-pairs-gaps.toml#L781) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2606](../crates/geo-golden/t-pairs-gaps.toml#L789) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2607](../crates/geo-golden/t-pairs-gaps.toml#L797) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2608](../crates/geo-golden/t-pairs-gaps.toml#L805) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2795](../crates/geo-golden/t-pairs-gaps.toml#L835) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2810](../crates/geo-golden/t-pairs-gaps.toml#L843) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2814](../crates/geo-golden/t-pairs-gaps.toml#L851) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2816](../crates/geo-golden/t-pairs-gaps.toml#L859) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2818](../crates/geo-golden/t-pairs-gaps.toml#L867) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2822](../crates/geo-golden/t-pairs-gaps.toml#L875) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2827](../crates/geo-golden/t-pairs-gaps.toml#L883) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2828](../crates/geo-golden/t-pairs-gaps.toml#L891) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2831](../crates/geo-golden/t-pairs-gaps.toml#L899) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2832](../crates/geo-golden/t-pairs-gaps.toml#L907) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2833](../crates/geo-golden/t-pairs-gaps.toml#L915) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2834](../crates/geo-golden/t-pairs-gaps.toml#L923) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2835](../crates/geo-golden/t-pairs-gaps.toml#L931) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2836](../crates/geo-golden/t-pairs-gaps.toml#L939) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2838](../crates/geo-golden/t-pairs-gaps.toml#L947) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2881](../crates/geo-golden/t-pairs-gaps.toml#L955) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2923](../crates/geo-golden/t-pairs-gaps.toml#L963) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3118](../crates/geo-golden/t-pairs-gaps.toml#L971) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3119](../crates/geo-golden/t-pairs-gaps.toml#L979) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3122](../crates/geo-golden/t-pairs-gaps.toml#L987) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3125](../crates/geo-golden/t-pairs-gaps.toml#L995) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3126](../crates/geo-golden/t-pairs-gaps.toml#L1003) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3129](../crates/geo-golden/t-pairs-gaps.toml#L1011) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3132](../crates/geo-golden/t-pairs-gaps.toml#L1019) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3137](../crates/geo-golden/t-pairs-gaps.toml#L1027) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3138](../crates/geo-golden/t-pairs-gaps.toml#L1035) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3147](../crates/geo-golden/t-pairs-gaps.toml#L1043) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3213](../crates/geo-golden/t-pairs-gaps.toml#L1051) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3214](../crates/geo-golden/t-pairs-gaps.toml#L1059) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3215](../crates/geo-golden/t-pairs-gaps.toml#L1067) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3216](../crates/geo-golden/t-pairs-gaps.toml#L1075) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3217](../crates/geo-golden/t-pairs-gaps.toml#L1083) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3218](../crates/geo-golden/t-pairs-gaps.toml#L1091) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3219](../crates/geo-golden/t-pairs-gaps.toml#L1099) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3224](../crates/geo-golden/t-pairs-gaps.toml#L1107) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3225](../crates/geo-golden/t-pairs-gaps.toml#L1115) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3282](../crates/geo-golden/t-pairs-gaps.toml#L1123) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3283](../crates/geo-golden/t-pairs-gaps.toml#L1131) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3363](../crates/geo-golden/t-pairs-gaps.toml#L1139) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3662](../crates/geo-golden/t-pairs-gaps.toml#L1147) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3892](../crates/geo-golden/t-pairs-gaps.toml#L1195) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3912](../crates/geo-golden/t-pairs-gaps.toml#L1203) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3913](../crates/geo-golden/t-pairs-gaps.toml#L1211) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3914](../crates/geo-golden/t-pairs-gaps.toml#L1219) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3986](../crates/geo-golden/t-pairs-gaps.toml#L1227) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4024](../crates/geo-golden/t-pairs-gaps.toml#L1235) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4025](../crates/geo-golden/t-pairs-gaps.toml#L1243) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4028](../crates/geo-golden/t-pairs-gaps.toml#L1251) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4030](../crates/geo-golden/t-pairs-gaps.toml#L1259) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4031](../crates/geo-golden/t-pairs-gaps.toml#L1267) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4033](../crates/geo-golden/t-pairs-gaps.toml#L1275) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4042](../crates/geo-golden/t-pairs-gaps.toml#L1283) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4045](../crates/geo-golden/t-pairs-gaps.toml#L1291) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4046](../crates/geo-golden/t-pairs-gaps.toml#L1299) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4047](../crates/geo-golden/t-pairs-gaps.toml#L1307) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4048](../crates/geo-golden/t-pairs-gaps.toml#L1315) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4062](../crates/geo-golden/t-pairs-gaps.toml#L1323) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4069](../crates/geo-golden/t-pairs-gaps.toml#L1331) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4072](../crates/geo-golden/t-pairs-gaps.toml#L1339) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4081](../crates/geo-golden/t-pairs-gaps.toml#L1347) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4093](../crates/geo-golden/t-pairs-gaps.toml#L1355) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4096](../crates/geo-golden/t-pairs-gaps.toml#L1363) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:417](../crates/geo-golden/t-pairs-gaps.toml#L1371) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:418](../crates/geo-golden/t-pairs-gaps.toml#L1379) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:419](../crates/geo-golden/t-pairs-gaps.toml#L1387) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:420](../crates/geo-golden/t-pairs-gaps.toml#L1395) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:423](../crates/geo-golden/t-pairs-gaps.toml#L1403) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:424](../crates/geo-golden/t-pairs-gaps.toml#L1411) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4352](../crates/geo-golden/t-pairs-gaps.toml#L1435) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4369](../crates/geo-golden/t-pairs-gaps.toml#L1451) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4370](../crates/geo-golden/t-pairs-gaps.toml#L1459) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4371](../crates/geo-golden/t-pairs-gaps.toml#L1467) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4373](../crates/geo-golden/t-pairs-gaps.toml#L1475) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4378](../crates/geo-golden/t-pairs-gaps.toml#L1483) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4555](../crates/geo-golden/t-pairs-gaps.toml#L1523) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4665](../crates/geo-golden/t-pairs-gaps.toml#L1571) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4742](../crates/geo-golden/t-pairs-gaps.toml#L1579) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4751](../crates/geo-golden/t-pairs-gaps.toml#L1587) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4752](../crates/geo-golden/t-pairs-gaps.toml#L1595) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4753](../crates/geo-golden/t-pairs-gaps.toml#L1603) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4769](../crates/geo-golden/t-pairs-gaps.toml#L1611) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4872](../crates/geo-golden/t-pairs-gaps.toml#L1625) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:536](../crates/geo-golden/t-pairs-gaps.toml#L1749) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:538](../crates/geo-golden/t-pairs-gaps.toml#L1757) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:546](../crates/geo-golden/t-pairs-gaps.toml#L1765) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:548](../crates/geo-golden/t-pairs-gaps.toml#L1773) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:681](../crates/geo-golden/t-pairs-gaps.toml#L1789) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:684](../crates/geo-golden/t-pairs-gaps.toml#L1797) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:69](../crates/geo-golden/t-pairs-gaps.toml#L1805) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:70](../crates/geo-golden/t-pairs-gaps.toml#L1813) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:815](../crates/geo-golden/t-pairs-gaps.toml#L1837) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:907](../crates/geo-golden/t-pairs-gaps.toml#L1845) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:910](../crates/geo-golden/t-pairs-gaps.toml#L1853) |
-| crates/geo-golden/t-pairs-gaps.toml | [kernelND/GeoSurfaceCartesian3DTest.java:55](../crates/geo-golden/t-pairs-gaps.toml#L2115) |
+| crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:739](../crates/geo-golden/t-pairs-gaps.toml#L57) |
+| crates/geo-golden/t-pairs-gaps.toml | [arithmetic/ArithmeticTest.java:779](../crates/geo-golden/t-pairs-gaps.toml#L65) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CmdImplicitSurfaceTest.java:38](../crates/geo-golden/t-pairs-gaps.toml#L73) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsIn2DAppTest.java:45](../crates/geo-golden/t-pairs-gaps.toml#L81) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1029](../crates/geo-golden/t-pairs-gaps.toml#L89) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1030](../crates/geo-golden/t-pairs-gaps.toml#L97) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1031](../crates/geo-golden/t-pairs-gaps.toml#L105) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1038](../crates/geo-golden/t-pairs-gaps.toml#L113) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1064](../crates/geo-golden/t-pairs-gaps.toml#L121) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1090](../crates/geo-golden/t-pairs-gaps.toml#L129) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1183](../crates/geo-golden/t-pairs-gaps.toml#L137) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1376](../crates/geo-golden/t-pairs-gaps.toml#L167) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1378](../crates/geo-golden/t-pairs-gaps.toml#L175) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1379](../crates/geo-golden/t-pairs-gaps.toml#L183) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1380](../crates/geo-golden/t-pairs-gaps.toml#L191) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1531](../crates/geo-golden/t-pairs-gaps.toml#L199) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1532](../crates/geo-golden/t-pairs-gaps.toml#L207) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1548](../crates/geo-golden/t-pairs-gaps.toml#L215) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1580](../crates/geo-golden/t-pairs-gaps.toml#L223) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:171](../crates/geo-golden/t-pairs-gaps.toml#L247) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:172](../crates/geo-golden/t-pairs-gaps.toml#L271) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:175](../crates/geo-golden/t-pairs-gaps.toml#L287) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:176](../crates/geo-golden/t-pairs-gaps.toml#L303) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:177](../crates/geo-golden/t-pairs-gaps.toml#L311) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:178](../crates/geo-golden/t-pairs-gaps.toml#L351) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:183](../crates/geo-golden/t-pairs-gaps.toml#L391) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:184](../crates/geo-golden/t-pairs-gaps.toml#L415) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:187](../crates/geo-golden/t-pairs-gaps.toml#L463) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:188](../crates/geo-golden/t-pairs-gaps.toml#L471) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:189](../crates/geo-golden/t-pairs-gaps.toml#L479) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:190](../crates/geo-golden/t-pairs-gaps.toml#L487) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1928](../crates/geo-golden/t-pairs-gaps.toml#L495) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:1929](../crates/geo-golden/t-pairs-gaps.toml#L503) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2214](../crates/geo-golden/t-pairs-gaps.toml#L519) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2217](../crates/geo-golden/t-pairs-gaps.toml#L527) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2223](../crates/geo-golden/t-pairs-gaps.toml#L535) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2224](../crates/geo-golden/t-pairs-gaps.toml#L543) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2228](../crates/geo-golden/t-pairs-gaps.toml#L551) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2267](../crates/geo-golden/t-pairs-gaps.toml#L559) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2483](../crates/geo-golden/t-pairs-gaps.toml#L711) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2484](../crates/geo-golden/t-pairs-gaps.toml#L719) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2485](../crates/geo-golden/t-pairs-gaps.toml#L727) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2486](../crates/geo-golden/t-pairs-gaps.toml#L735) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2488](../crates/geo-golden/t-pairs-gaps.toml#L743) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2583](../crates/geo-golden/t-pairs-gaps.toml#L751) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2603](../crates/geo-golden/t-pairs-gaps.toml#L759) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2604](../crates/geo-golden/t-pairs-gaps.toml#L767) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2605](../crates/geo-golden/t-pairs-gaps.toml#L775) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2606](../crates/geo-golden/t-pairs-gaps.toml#L783) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2607](../crates/geo-golden/t-pairs-gaps.toml#L791) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2608](../crates/geo-golden/t-pairs-gaps.toml#L799) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2795](../crates/geo-golden/t-pairs-gaps.toml#L829) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2810](../crates/geo-golden/t-pairs-gaps.toml#L837) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2814](../crates/geo-golden/t-pairs-gaps.toml#L845) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2816](../crates/geo-golden/t-pairs-gaps.toml#L853) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2818](../crates/geo-golden/t-pairs-gaps.toml#L861) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2822](../crates/geo-golden/t-pairs-gaps.toml#L869) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2827](../crates/geo-golden/t-pairs-gaps.toml#L877) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2828](../crates/geo-golden/t-pairs-gaps.toml#L885) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2831](../crates/geo-golden/t-pairs-gaps.toml#L893) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2832](../crates/geo-golden/t-pairs-gaps.toml#L901) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2833](../crates/geo-golden/t-pairs-gaps.toml#L909) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2834](../crates/geo-golden/t-pairs-gaps.toml#L917) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2835](../crates/geo-golden/t-pairs-gaps.toml#L925) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2836](../crates/geo-golden/t-pairs-gaps.toml#L933) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2838](../crates/geo-golden/t-pairs-gaps.toml#L941) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2881](../crates/geo-golden/t-pairs-gaps.toml#L949) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:2923](../crates/geo-golden/t-pairs-gaps.toml#L957) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3118](../crates/geo-golden/t-pairs-gaps.toml#L965) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3119](../crates/geo-golden/t-pairs-gaps.toml#L973) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3122](../crates/geo-golden/t-pairs-gaps.toml#L981) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3125](../crates/geo-golden/t-pairs-gaps.toml#L989) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3126](../crates/geo-golden/t-pairs-gaps.toml#L997) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3129](../crates/geo-golden/t-pairs-gaps.toml#L1005) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3132](../crates/geo-golden/t-pairs-gaps.toml#L1013) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3137](../crates/geo-golden/t-pairs-gaps.toml#L1021) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3138](../crates/geo-golden/t-pairs-gaps.toml#L1029) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3147](../crates/geo-golden/t-pairs-gaps.toml#L1037) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3213](../crates/geo-golden/t-pairs-gaps.toml#L1045) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3214](../crates/geo-golden/t-pairs-gaps.toml#L1053) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3215](../crates/geo-golden/t-pairs-gaps.toml#L1061) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3216](../crates/geo-golden/t-pairs-gaps.toml#L1069) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3217](../crates/geo-golden/t-pairs-gaps.toml#L1077) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3218](../crates/geo-golden/t-pairs-gaps.toml#L1085) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3219](../crates/geo-golden/t-pairs-gaps.toml#L1093) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3224](../crates/geo-golden/t-pairs-gaps.toml#L1101) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3225](../crates/geo-golden/t-pairs-gaps.toml#L1109) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3282](../crates/geo-golden/t-pairs-gaps.toml#L1117) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3283](../crates/geo-golden/t-pairs-gaps.toml#L1125) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3363](../crates/geo-golden/t-pairs-gaps.toml#L1133) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3662](../crates/geo-golden/t-pairs-gaps.toml#L1141) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3892](../crates/geo-golden/t-pairs-gaps.toml#L1189) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3912](../crates/geo-golden/t-pairs-gaps.toml#L1197) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3913](../crates/geo-golden/t-pairs-gaps.toml#L1205) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3914](../crates/geo-golden/t-pairs-gaps.toml#L1213) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:3986](../crates/geo-golden/t-pairs-gaps.toml#L1221) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4024](../crates/geo-golden/t-pairs-gaps.toml#L1229) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4025](../crates/geo-golden/t-pairs-gaps.toml#L1237) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4028](../crates/geo-golden/t-pairs-gaps.toml#L1245) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4030](../crates/geo-golden/t-pairs-gaps.toml#L1253) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4031](../crates/geo-golden/t-pairs-gaps.toml#L1261) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4033](../crates/geo-golden/t-pairs-gaps.toml#L1269) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4042](../crates/geo-golden/t-pairs-gaps.toml#L1277) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4045](../crates/geo-golden/t-pairs-gaps.toml#L1285) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4046](../crates/geo-golden/t-pairs-gaps.toml#L1293) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4047](../crates/geo-golden/t-pairs-gaps.toml#L1301) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4048](../crates/geo-golden/t-pairs-gaps.toml#L1309) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4062](../crates/geo-golden/t-pairs-gaps.toml#L1317) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4069](../crates/geo-golden/t-pairs-gaps.toml#L1325) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4072](../crates/geo-golden/t-pairs-gaps.toml#L1333) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4081](../crates/geo-golden/t-pairs-gaps.toml#L1341) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4093](../crates/geo-golden/t-pairs-gaps.toml#L1349) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4096](../crates/geo-golden/t-pairs-gaps.toml#L1357) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:417](../crates/geo-golden/t-pairs-gaps.toml#L1365) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:418](../crates/geo-golden/t-pairs-gaps.toml#L1373) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:419](../crates/geo-golden/t-pairs-gaps.toml#L1381) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:420](../crates/geo-golden/t-pairs-gaps.toml#L1389) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:423](../crates/geo-golden/t-pairs-gaps.toml#L1397) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:424](../crates/geo-golden/t-pairs-gaps.toml#L1405) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4352](../crates/geo-golden/t-pairs-gaps.toml#L1429) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4369](../crates/geo-golden/t-pairs-gaps.toml#L1445) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4370](../crates/geo-golden/t-pairs-gaps.toml#L1453) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4371](../crates/geo-golden/t-pairs-gaps.toml#L1461) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4373](../crates/geo-golden/t-pairs-gaps.toml#L1469) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4378](../crates/geo-golden/t-pairs-gaps.toml#L1477) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4555](../crates/geo-golden/t-pairs-gaps.toml#L1517) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4665](../crates/geo-golden/t-pairs-gaps.toml#L1565) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4742](../crates/geo-golden/t-pairs-gaps.toml#L1573) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4751](../crates/geo-golden/t-pairs-gaps.toml#L1581) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4752](../crates/geo-golden/t-pairs-gaps.toml#L1589) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4753](../crates/geo-golden/t-pairs-gaps.toml#L1597) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4769](../crates/geo-golden/t-pairs-gaps.toml#L1605) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4872](../crates/geo-golden/t-pairs-gaps.toml#L1613) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:536](../crates/geo-golden/t-pairs-gaps.toml#L1725) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:538](../crates/geo-golden/t-pairs-gaps.toml#L1733) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:546](../crates/geo-golden/t-pairs-gaps.toml#L1741) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:548](../crates/geo-golden/t-pairs-gaps.toml#L1749) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:681](../crates/geo-golden/t-pairs-gaps.toml#L1765) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:684](../crates/geo-golden/t-pairs-gaps.toml#L1773) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:69](../crates/geo-golden/t-pairs-gaps.toml#L1781) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:70](../crates/geo-golden/t-pairs-gaps.toml#L1789) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:815](../crates/geo-golden/t-pairs-gaps.toml#L1813) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:907](../crates/geo-golden/t-pairs-gaps.toml#L1821) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:910](../crates/geo-golden/t-pairs-gaps.toml#L1829) |
+| crates/geo-golden/t-pairs-gaps.toml | [kernelND/GeoSurfaceCartesian3DTest.java:55](../crates/geo-golden/t-pairs-gaps.toml#L2079) |
 
 ## Step 6. Exports other than GIF and printing
 
@@ -1301,7 +1301,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | DIFFERENCES.md (prose) | [Object kinds](../DIFFERENCES.md?plain=1#L356) |
 | DIFFERENCES.md (prose) | [Inline text, mind maps and media](../DIFFERENCES.md?plain=1#L363) |
 | DIFFERENCES.md (prose) | [Open an online material’s HTML file](../DIFFERENCES.md?plain=1#L514) |
-| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4980](../DIFFERENCES.md?plain=1#L704) |
+| DIFFERENCES.md (Verified t-pairs gap families) | [commands/CommandsTest.java:4980](../DIFFERENCES.md?plain=1#L702) |
 | docs/command-matrix.csv | [TableToChart](command-matrix.csv#L555) |
 | docs/command-matrix.csv | [Stadium](command-matrix.csv#L562) |
 | docs/script-commands.csv | [SetPerspective / 4 (undocumented)](script-commands.csv#L99) |
@@ -1340,7 +1340,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/options-matrix.csv | [Notes (whiteboard tools)](options-matrix.csv#L132) |
 | docs/property-matrix.csv | [inline_text_frame / all](property-matrix.csv#L164) |
 | docs/property-matrix.csv | [media_embedded / all](property-matrix.csv#L165) |
-| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4980](../crates/geo-golden/t-pairs-gaps.toml#L1729) |
+| crates/geo-golden/t-pairs-gaps.toml | [commands/CommandsTest.java:4980](../crates/geo-golden/t-pairs-gaps.toml#L1717) |
 
 ## Sound
 
