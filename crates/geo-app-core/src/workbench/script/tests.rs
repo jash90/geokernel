@@ -1867,6 +1867,26 @@ fn frozen_script_copies_survive_native_and_ggb_reopening() {
 }
 
 #[test]
+fn renaming_a_marker_word_keeps_the_equation_value_after_replay() {
+    for label in ["value", "equation"] {
+        let mut wb = Workbench::from_script(&format!(
+            "{label} = 2\ng: y = {label} x\nh: y = x + 1\ns = Slope(h)"
+        ))
+        .unwrap();
+        wb.run_line("SetValue(h, g)").unwrap();
+        wb.rename(label, "v2").unwrap();
+        wb.run_line("v2 = 4").unwrap();
+        assert!(wb.undo());
+        assert!(wb.redo());
+        let snapshot = wb.snapshot_text();
+        assert!(snapshot.contains("# equation value"), "{snapshot}");
+        let mut reopened = Workbench::default();
+        assert!(reopened.restore_text(&snapshot).unwrap().is_empty());
+        assert_eq!(number(&reopened, "s"), 2.0);
+    }
+}
+
+#[test]
 fn setting_a_free_equation_survives_native_and_ggb_reopening() {
     let mut wb = Workbench::from_script("n = 2\ng: y = n x\nh: y = x + 1\ns = Slope(h)").unwrap();
     wb.run_line("SetValue(h, g)").unwrap();

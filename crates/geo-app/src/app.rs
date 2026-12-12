@@ -853,6 +853,7 @@ fn relation_dialog(app: &mut App, ctx: &egui::Context) {
 /// "Redefine", with the name description above the field, the properties
 /// button on the left and OK, Cancel and Apply on the right.
 fn redefine_dialog(app: &mut App, ctx: &egui::Context) {
+    app.dismiss_stale_redefine();
     let Some(dialog) = app.redefine.as_mut() else {
         return;
     };
@@ -916,20 +917,12 @@ fn redefine_dialog(app: &mut App, ctx: &egui::Context) {
         Some(Answer::Apply) => app.apply_redefine(),
         Some(Answer::Cancel) => app.redefine = None,
         Some(Answer::Properties) => {
-            let object = dialog_object(app);
+            let object = dialog.object;
             app.redefine = None;
-            if let Some(id) = object {
-                app.open_properties(id);
-            }
+            app.open_properties(object);
         }
         None => {}
     }
-}
-
-fn dialog_object(app: &App) -> Option<geo_kernel::Id> {
-    let dialog = app.redefine.as_ref()?;
-    let c = app.wb.construction();
-    (dialog.object.index() < c.len()).then_some(dialog.object)
 }
 
 /// The dialog of a tool that needs a number.

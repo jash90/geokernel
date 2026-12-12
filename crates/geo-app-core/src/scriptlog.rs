@@ -611,11 +611,12 @@ fn rename_line(line: &str, from: &str, to: &str) -> String {
 }
 
 /// `text` with every whole word `from` replaced by `to`, outside the quoted
-/// strings (`Kernel.renameLabelInScripts` for the lines of the journal).
+/// strings and journal comments such as `# equation value`.
 pub(crate) fn rename_words(text: &str, from: &str, to: &str) -> String {
     if from == to || !text.contains(from) {
         return text.to_owned();
     }
+    let (text, comment) = split_comment(text);
     let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '\'');
     let bound = Bound::new(text);
     let mut out = String::with_capacity(text.len());
@@ -644,6 +645,9 @@ pub(crate) fn rename_words(text: &str, from: &str, to: &str) -> String {
         }
         out.push(ch);
         at += ch.len_utf8();
+    }
+    if let Some(comment) = comment {
+        out.push_str(comment);
     }
     out
 }

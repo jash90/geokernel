@@ -789,20 +789,26 @@ impl App {
         });
     }
 
+    /// A rebuild can reuse the dialog's object slot for an unrelated object.
+    pub fn dismiss_stale_redefine(&mut self) {
+        if self.redefine.as_ref().is_some_and(|dialog| {
+            dialog.rebuilds != self.wb.rebuilds()
+                || dialog.object.index() >= self.wb.construction().len()
+        }) {
+            self.redefine = None;
+        }
+    }
+
     /// OK of the redefine dialog (`RedefineInputHandler.processInput`): the
     /// unchanged text closes it, a failed redefinition keeps it open.
     pub fn submit_redefine(&mut self) {
-        let Some(dialog) = self.redefine.as_mut() else {
+        self.dismiss_stale_redefine();
+        let Some(dialog) = self.redefine.as_ref() else {
             return;
         };
-        let unchanged = {
-            let c = self.wb.construction();
-            dialog.text == dialog.original
-                && dialog.rebuilds == self.wb.rebuilds()
-                && dialog.object.index() < c.len()
-                && dialog.definition == c.def(dialog.object)
-        };
-        if unchanged {
+        if dialog.text == dialog.original
+            && dialog.definition == self.wb.construction().def(dialog.object)
+        {
             self.redefine = None;
             return;
         }
@@ -821,12 +827,12 @@ impl App {
     /// Apply of the redefine dialog: redefines and keeps the dialog open
     /// on the new definition (`setGeoElement(newGeo)`, `oldString = input`).
     pub fn apply_redefine(&mut self) {
-        let Some(dialog) = self.redefine.take() else {
+        self.dismiss_stale_redefine();
+        let Some(dialog) = self.redefine.as_ref() else {
             return;
         };
         let label = self.wb.construction().label(dialog.object).to_owned();
         let text = dialog.text.clone();
-        self.redefine = Some(dialog);
         self.submit_redefine();
         if self.redefine.is_none() {
             if let Some(id) = self.wb.construction().id(&label) {
@@ -1497,6 +1503,32 @@ mod tests {
         // Apply keeps the dialog on the new definition
         assert_eq!(app.redefine.as_ref().unwrap().text, "2x");
         assert_eq!(app.wb.definition("f"), Some("2x"));
+    }
+
+    #[test]
+    fn stale_redefine_actions_leave_undo_and_reused_ids_alone() {
+        for apply in [true, false] {
+            let mut app = app("A = (1, 1)");
+            app.wb.run_input_line("B = (2, 2)").unwrap();
+            let id = app.wb.construction().id("B").unwrap();
+            app.open_redefine(id);
+            app.redefine.as_mut().unwrap().text = "(9, 9)".to_owned();
+            assert!(app.undo());
+            if !apply {
+                app.wb.run_input_line("C = (3, 3)").unwrap();
+                assert_eq!(app.wb.construction().id("C"), Some(id));
+            }
+            let before = app.wb.snapshot_text();
+            let depth = app.wb.undo_depth();
+            if apply {
+                app.apply_redefine();
+            } else {
+                app.submit_redefine();
+            }
+            assert!(app.redefine.is_none());
+            assert_eq!(app.wb.snapshot_text(), before);
+            assert_eq!(app.wb.undo_depth(), depth);
+        }
     }
 
     #[test]
