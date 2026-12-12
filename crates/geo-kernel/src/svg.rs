@@ -36,6 +36,11 @@ impl View {
     /// does not take part: one parked at a huge coordinate would swallow
     /// the drawing; only a construction of texts alone is fitted to them.
     pub fn fit(c: &Construction) -> View {
+        Self::fit_visible(c, |_| true)
+    }
+
+    /// Fit the same visible objects that the caller will render.
+    pub fn fit_visible(c: &Construction, visible: impl Fn(crate::Id) -> bool) -> View {
         let empty = || View {
             xmin: f64::INFINITY,
             ymin: f64::INFINITY,
@@ -60,7 +65,10 @@ impl View {
             texts.xmax = texts.xmax.max(x);
             texts.ymax = texts.ymax.max(y);
         };
-        for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
+        for id in c
+            .ids()
+            .filter(|&id| !c.label(id).starts_with('\0') && visible(id))
+        {
             if let Some([xmin, ymin, xmax, ymax]) = c.chart(id).and_then(|chart| chart.bounds()) {
                 grow(xmin, ymin);
                 grow(xmax, ymax);
