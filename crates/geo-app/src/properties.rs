@@ -103,6 +103,19 @@ pub(crate) fn show(app: &mut App, root: &Ui) {
                     {
                         continue;
                     }
+                    // A button only takes a picture. Keep the chooser and
+                    // hide the pattern list even when another object is first.
+                    if field == Field::FillType
+                        && dialog.targets().iter().any(|label| {
+                            let c = app.wb.construction();
+                            c.id(label)
+                                .is_some_and(|id| c.kind(id) == geo_kernel::Kind::Button)
+                        })
+                    {
+                        let choose = ui.button("Wybierz obraz…").clicked();
+                        picture = fill_image_picker(ui, choose, false, &mut dialog.fill_image_path);
+                        continue;
+                    }
                     let mut value = app.wb.property_value(id, field);
                     let condition_controls_visibility = field == Field::Visible
                         && !app.wb.property_value(id, Field::Condition).is_empty();

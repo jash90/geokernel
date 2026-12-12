@@ -287,6 +287,7 @@ impl Workbench {
                 .or_else(|| saved.and_then(|s| s.arc_size))
                 .unwrap_or(30)
                 .to_string(),
+            FillType if c.kind(id) == Kind::Button => FillStyle::IMAGE.to_string(),
             FillType => crate::fill::fill(c, saved_style, id)
                 .map_or(0, |fill| u32::from(fill.pattern.code()))
                 .to_string(),
@@ -729,10 +730,15 @@ impl Workbench {
     }
 
     /// The width and height of a button: the fixed size it keeps, else the
-    /// size that fits its caption.
+    /// size that fits its picture and caption on the canvas.
     fn button_size(&self, id: Id) -> [i32; 2] {
-        let [_, _, width, height] = self.construction.button_rect(id);
+        let c = self.construction();
+        let look = crate::widget::Look::of(c, self.saved_style(c.label(id)), id);
+        let [_, _, width, height] = look.button_rect(c, id);
         let fitted = [width.round() as i32, height.round() as i32];
+        if !self.button_fixed(id) {
+            return fitted;
+        }
         let fixed = |key, at: usize| {
             self.file_tag(id, "dimensions", key)
                 .and_then(|value| value.parse::<f64>().ok())
@@ -800,11 +806,19 @@ impl Workbench {
             {
                 return Err(InvalidValue);
             }
-            let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
-            fill.pattern = crate::hatching::Pattern::Image;
-            fill.image_name = Some(name.clone());
             let mut style = Box::new(c.appearance(id).clone());
-            style.fill = Some(fill_record(&fill));
+            style.fill = Some(if c.kind(id) == Kind::Button {
+                FillStyle {
+                    pattern: FillStyle::IMAGE,
+                    image: Some(name.clone()),
+                    ..Default::default()
+                }
+            } else {
+                let mut fill = crate::fill::fill(c, saved, id).ok_or(InvalidValue)?;
+                fill.pattern = crate::hatching::Pattern::Image;
+                fill.image_name = Some(name.clone());
+                fill_record(&fill)
+            });
             style.fill_opacity = Some(1.0);
             changes.push((
                 id,
