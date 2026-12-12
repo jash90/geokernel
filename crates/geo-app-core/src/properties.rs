@@ -72,6 +72,7 @@ pub const MAX_EDIT_TARGETS: usize = 512;
 pub struct Dialog {
     pub tab: Tab,
     pub draft: Option<(Field, String)>,
+    pub fill_image_path: Option<String>,
     pub fields: Vec<Field>,
     pub error: Option<EditError>,
     targets: Vec<String>,
@@ -113,6 +114,7 @@ impl Dialog {
         Some(Self {
             tab: Tab::Basic,
             draft: None,
+            fill_image_path: None,
             fields,
             error,
             targets: ids.into_iter().map(|id| c.label(id).to_owned()).collect(),
@@ -198,8 +200,7 @@ macro_rules! fields {
     };
 }
 
-/// The fill with a picture. A command or a file gives it: the dialog has no
-/// way to choose the picture.
+/// The fill with a picture. Choosing it opens the file picker.
 pub const IMAGE_FILL: &str = "Obraz";
 
 use Input::{Check, Choice, Color, Integer, Multiline, Number, Text};

@@ -26,8 +26,7 @@ pub enum Pattern {
     Brick,
     Weaving,
     Symbols,
-    /// A picture (`FillType.IMAGE`), which has no tile of its own and which
-    /// the Filling combo does not offer.
+    /// A picture (`FillType.IMAGE`) uses the selected asset as its tile.
     Image,
 }
 

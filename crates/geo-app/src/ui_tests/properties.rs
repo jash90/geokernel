@@ -1366,3 +1366,35 @@ fn the_pie_chart_dialog_keeps_the_symbol_and_opacity_after_reopening() {
         }
     }
 }
+
+#[test]
+fn picture_fill_chooser_cancels_then_embeds_a_file_without_an_image_object() {
+    use geo_app_core::properties::Field;
+    let mut h = harness("A = (2,1)\nk = Circle(A,1)");
+    let k = h.state().wb.construction().id("k").unwrap();
+    let count = h.state().wb.construction().len();
+    h.state_mut().open_properties(k);
+    h.run();
+    pick(&mut h, "Styl");
+    pick(&mut h, "Wypełnienie");
+    h.get_by_label("Obraz").scroll_to_me();
+    h.run();
+    pick(&mut h, "Obraz");
+    pick(&mut h, "Anuluj wybór");
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+    pick(&mut h, "Wypełnienie");
+    h.get_by_label("Obraz").scroll_to_me();
+    h.run();
+    pick(&mut h, "Obraz");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tools/ggb-harness/cases/editor_tools/fixture.png");
+    enter(&mut h, "Plik wypełnienia", path.to_str().unwrap());
+    assert_eq!(h.state().wb.property_value(k, Field::FillType), "9");
+    assert_eq!(h.state().wb.undo_depth().0, 1);
+    assert_eq!(h.state().wb.construction().len(), count);
+    assert!(h.query_by_label("Zmień obraz…").is_some());
+    pick(&mut h, "Cofnij zmianę");
+    assert_eq!(h.state().wb.property_value(k, Field::FillType), "0");
+    pick(&mut h, "Ponów zmianę");
+    assert_eq!(h.state().wb.property_value(k, Field::FillType), "9");
+}
