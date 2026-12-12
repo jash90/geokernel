@@ -21,16 +21,22 @@ use geo_kernel::svg::View;
 /// The smallest and largest scale the view allows, in pixels per world
 /// unit. The reference app allows 1e-15 .. 1e15 (`setCoordSystem` with
 /// `Kernel.MAX_DOUBLE_PRECISION`), far past the precision the drawing
-/// works at; ours keeps its own bounds (the owner's choice, spec D15).
-/// Which one applies is an owner's rule (`OwnerRules::scale_limits`).
+/// works at. Both desktop rule sets use that range. Below 1e-6 the
+/// drawing's f32 meshes may no longer resolve the plane.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ScaleLimits {
     pub min: f64,
     pub max: f64,
 }
 
+impl Default for ScaleLimits {
+    fn default() -> Self {
+        crate::app::OwnerRules::OURS.scale_limits
+    }
+}
+
 impl ScaleLimits {
-    /// The owner's bounds (spec D15).
+    /// Narrower bounds retained for tests of the original camera limits.
     pub const OURS: ScaleLimits = ScaleLimits {
         min: 1e-6,
         max: 1e9,

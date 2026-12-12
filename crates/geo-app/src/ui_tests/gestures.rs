@@ -284,7 +284,7 @@ fn a_flick_in_the_next_frame_moves_and_is_still_a_click() {
 
 /// A window with the touch profile, `size` points large.
 fn touch_harness(script: &str, size: (f32, f32)) -> Harness<'static, App> {
-    let mut app = App::new(Workbench::from_script(script).unwrap(), None);
+    let mut app = without_sidebar(App::new(Workbench::from_script(script).unwrap(), None));
     app.set_metrics(Metrics::touch());
     let mut h = Harness::builder()
         .with_size(egui::vec2(size.0 + 2.0 * MARGIN, size.1 + 2.0 * MARGIN))
@@ -1083,7 +1083,7 @@ fn a_row_deletion_mid_use_takes_the_use_back() {
 /// step (spec F2, `interact::EVERY_DRAG_IS_A_STEP`). Fails if the switch
 /// did nothing.
 #[test]
-fn a_drag_within_the_click_threshold_is_a_step_only_under_the_owners_rule() {
+fn a_drag_within_the_click_threshold_is_no_step() {
     for rules in [OwnerRules::OURS, OwnerRules::REFERENCE] {
         let mut h = harness("A = (0.3, 0.3)\n");
         h.state_mut().set_rules(rules);
@@ -1104,6 +1104,10 @@ fn a_drag_within_the_click_threshold_is_a_step_only_under_the_owners_rule() {
             h.state().wb.can_undo(),
             rules.every_drag_is_a_step,
             "{what}"
+        );
+        assert!(
+            !h.state().wb.can_undo(),
+            "{what}: the reference stores none"
         );
     }
 }

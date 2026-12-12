@@ -12,7 +12,7 @@ impl Workbench {
     pub fn bars(&self) -> Bars {
         let mut bars = self
             .layout()
-            .map(|layout| Bars::read(layout, Bars::default()))
+            .map(|layout| Bars::read(layout, Bars::NONE))
             .unwrap_or_default();
         bars.commands = self.window.commands.unwrap_or(true);
         bars
@@ -74,9 +74,19 @@ impl Workbench {
             layout, protocol, ..
         } = self.window.preferred.clone();
         self.protocol_settings = protocol;
+        let had_layout = self.layout().is_some();
         self.set_layout_bars(|now| match layout {
             Some(Layout { bars, .. }) => now.bars = bars,
-            None => now.bars.clear(),
+            None => {
+                // The program's bars; a layout of the window keeps every
+                // tag, as a missing one would hide its bar.
+                now.bars.clear();
+                if had_layout {
+                    for bar in [Bar::Input, Bar::Toolbar, Bar::Sidebar] {
+                        store(now, bar, &Bars::default());
+                    }
+                }
+            }
         });
     }
 
@@ -113,7 +123,7 @@ mod tests {
             (Bar::Toolbar, "false"),
             (Bar::ToolbarSide, "3"),
             (Bar::ToolbarHelp, "true"),
-            (Bar::Sidebar, "true"),
+            (Bar::Sidebar, "false"),
             (Bar::SidebarSide, "1"),
         ] {
             let before = wb.bars();
@@ -190,6 +200,25 @@ mod tests {
         assert_eq!(wb.bars(), Bars::default());
         wb.load_script("A = (1, 1)\n").unwrap();
         assert_eq!(wb.bars(), Bars::default());
+    }
+
+    /// A new window has the sidebar on the east (`Perspective` sets
+    /// `setShowDockBar(true)`), and a perspective without the tag of a bar
+    /// hides the bar (`MyXMLHandler` starts from no bars).
+    #[test]
+    fn a_perspective_without_the_tag_of_a_bar_hides_it() {
+        let wb = Workbench::default();
+        assert!(wb.bars().sidebar && wb.bars().sidebar_east);
+        let mut layout = Layout::default();
+        layout.set_bar("toolbar", "show", "true");
+        let mut preferences = wb.preferences();
+        preferences.window.layout = Some(layout);
+        let mut wb = Workbench::default();
+        wb.set_preferences(preferences);
+        wb.load_script("A = (1, 1)\n").unwrap();
+        let bars = wb.bars();
+        assert!(bars.toolbar);
+        assert!(!bars.sidebar && !bars.input, "{bars:?}");
     }
 
     /// `GuiManagerD.updateGUIafterLoadFile`.

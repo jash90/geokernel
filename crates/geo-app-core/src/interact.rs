@@ -207,21 +207,20 @@ fn on_path(c: &Construction, id: Id) -> bool {
     )
 }
 
-/// The owner's choice where the reference app is not followed (it refuses
-/// such a drag without a word, `isElementAllowedToMove`): a drag of a point
-/// that depends on other objects shows a short notice, once per press, and
-/// does not pan. `false` refuses silently, as the reference app does. The
-/// window reads it through `app::OwnerRules`.
-pub const REFUSED_DRAG_NOTICE: bool = true;
-
-/// The owner's choice where the reference app is not followed (spec F2):
-/// every drag that changed something is one undo step, however short. The
-/// reference app skips the step when a point is released outside the canvas
-/// or when the drag stayed within the click threshold (`wrapMouseReleasedND` stores the undo info only when
-/// `draggingBeyondThreshold`); a shorter drag keeps its motion with no step
-/// of its own. `false` follows the reference app. The window reads it
+/// A refused drag of a point that depends on other objects shows a short
+/// notice, once per press, when `true`. `false` refuses silently, as the
+/// reference app does (`isElementAllowedToMove`). The window reads it
 /// through `app::OwnerRules`.
-pub const EVERY_DRAG_IS_A_STEP: bool = true;
+pub const REFUSED_DRAG_NOTICE: bool = false;
+
+/// When `true` every drag that changed something is one undo step, however
+/// short (spec F2). The reference app, followed with `false`, skips the
+/// step when a point is released outside the canvas or when the drag
+/// stayed within the click threshold (`wrapMouseReleasedND` stores the undo
+/// info only when `draggingBeyondThreshold`); a shorter drag keeps its
+/// motion with no step of its own. The window reads it through
+/// `app::OwnerRules`.
+pub const EVERY_DRAG_IS_A_STEP: bool = false;
 
 /// What a drag holds, and the state its moves need.
 #[derive(Clone, Copy, Debug, PartialEq)]

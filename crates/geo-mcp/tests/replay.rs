@@ -34,6 +34,18 @@ const SCALE: f64 = 50.0;
 
 /// The landed scenarios, by group.
 const LANDED: &[(u8, &[&str])] = &[
+    // The view and the drags follow the reference: the wheel stores no undo
+    // step of its own, the pinch has its dead bands, and a drag of one
+    // move stays within the click threshold (`wrapMouseDraggedND` checks it
+    // one move late), so it stores no step.
+    (
+        30,
+        &[
+            "wheel_zoom_in_about_pointer",
+            "pinch_spread_symmetric",
+            "tool_move_rotate",
+        ],
+    ),
     (
         19,
         &[
@@ -185,28 +197,11 @@ const LANDED: &[(u8, &[&str])] = &[
 /// The scenarios whose observed behaviour the owner does not follow: our
 /// outcome is asserted, and the observed one with `rules` set to
 /// `reference` where that switch exists.
-const OURS: &[(&str, bool)] = &[
-    // Classic's rotate drag has no checkpoint in this recording. The
-    // workbench treats it as one geometry gesture, including its undo.
-    ("tool_move_rotate", false),
-    // A press on a polygon's side drags the polygon
-    // (`hit::SIDE_TAKES_THE_POLYGON`).
-    ("press_on_polygon_edge_does_nothing", true),
-    // A wheel zoom is an undo step right after the gesture
-    // (`OwnerRules::view_changes_are_steps`); the reference stores the view
-    // only at the next canvas press or when the pointer leaves the canvas,
-    // so the observation (the undo pressed through the button, no canvas
-    // press) counts none (spec F3).
-    ("wheel_zoom_in_about_pointer", true),
-    // A pinch zooms exactly under the fingers, with no dead band
-    // (`OwnerRules::pinch_bands`, none); the
-    // reference's lagging pinch (10 px zoom, 5 px pan) is the same gesture
-    // under the reference rules, so both outcomes are asserted.
-    ("pinch_spread_symmetric", true),
-];
+const OURS: &[(&str, bool)] = &[];
 
 /// Legacy cases replayed from fresh controller captures with the same inputs.
 const RECORDED: &[&str] = &[
+    "press_on_polygon_edge_does_nothing",
     "free_equation_line_not_draggable",
     "area_tool_on_polygon",
     "enter_on_empty_input_row",
@@ -298,7 +293,12 @@ impl Window {
     /// A window whose graphics view is exactly `VIEW`, with `script` loaded.
     fn open(script: &str, profile: &str, rules: &str) -> Result<Window, String> {
         let mut server = Server::new();
-        call(&mut server, "reset", json!({"profile": profile}))?;
+        // The observations come from the web app, which has no sidebar.
+        call(
+            &mut server,
+            "reset",
+            json!({"profile": profile, "sidebar": false}),
+        )?;
         let graphics = |st: &Value| -> Result<[f64; 4], String> {
             let r = &st["regions"]["graphics"];
             Ok([num(&r[0]), num(&r[1]), num(&r[2]), num(&r[3])])
@@ -312,7 +312,7 @@ impl Window {
             "reset",
             json!({
                 "width": size.0, "height": size.1, "profile": profile, "script": script,
-                "rules": rules
+                "rules": rules, "sidebar": false
             }),
         )?;
         let st = call(&mut server, "state", json!({"verbose": true}))?;
@@ -1300,46 +1300,8 @@ fn compare_objects(st: &Value, want: &Value, when: &str, diffs: &mut Vec<String>
 
 /// Our outcome, in the fixture's format, for a scenario the owner keeps
 /// our way.
-fn ours_expected(name: &str, observed: &Value) -> Value {
-    match name {
-        // The press at (3, 1.01) is captured to the crossing (3, 1); the
-        // polygon follows the pointer to (4.2, 0.21) by its free vertices
-        // (`moveDependent`), as one undo step, and is selected.
-        "press_on_polygon_edge_does_nothing" => json!({
-            "objects": {"A": [2.2, 0.22], "B": [6.2, 0.22], "C": [2.2, 3.22]},
-            "selected": ["p"],
-            "view": {"xZero": 446, "yZero": 373.5, "scale": 50},
-            "undo_steps_added": 1
-        }),
-        // The wheel zoom is one undo step the moment the run of wheel
-        // events ends (the owner's rule, `OwnerRules::view_changes_are_steps`);
-        // the view is the observed one — the zoom is about the pointer and
-        // the same in both apps.
-        "wheel_zoom_in_about_pointer" => json!({
-            "view": {"xZero": 459.4, "yZero": 386.15, "scale": 55},
-            "fixed_world_point": [-2.68, 2.53],
-            "undo_steps_added": 1
-        }),
-        // The fingers spread from 200 to 300 px about the fixed midpoint
-        // (-2.68, 2.53), drawn at (312, 247): the scale goes from 50 to 75
-        // and that point stays under the fingers (the reference app lags
-        // by its 10 px dead band: 74.25). egui measures the fingers in
-        // `f32`, which stays within the recorded integer's half unit. The
-        // pinch changed the view, so it is one undo step right after the
-        // gesture (the owner's rule, `OwnerRules::view_changes_are_steps`).
-        "pinch_spread_symmetric" => json!({
-            "objects": {"A": [1, 1.01]},
-            "view": {"xZero": 513, "yZero": 436.75, "scale": 75},
-            "undo_steps_added": 1
-        }),
-        "tool_move_rotate" => {
-            let mut expected = observed.clone();
-            assert_eq!(expected["undo_steps_added"], 0);
-            expected["undo_steps_added"] = json!(1);
-            expected
-        }
-        other => panic!("no outcome of ours for {other}"),
-    }
+fn ours_expected(name: &str, _observed: &Value) -> Value {
+    panic!("no outcome of ours for {name}")
 }
 
 /// A measuring tool's text in the Polish menu: the reference records the
@@ -1712,18 +1674,7 @@ fn replay_fresh_controller_gestures() {
                 }
             }
             let mut diffs = Vec::new();
-            if name == "drag_release_outside_canvas" {
-                // The owner adds a step restoring the pre-drag construction.
-                assert_eq!(last["undo_steps_added"], 0);
-                let mut expected = case.clone();
-                expected["undo"] = json!([case["initial"]]);
-                expected["interaction"]
-                    .as_array_mut()
-                    .unwrap()
-                    .last_mut()
-                    .unwrap()["undo_steps_added"] = json!(1);
-                diffs.extend(compare_parity_capture(&expected, &out));
-            } else if name.starts_with("two_fingers_") {
+            if name.starts_with("two_fingers_") {
                 compare_tool_objects(&case["settled"], &out.after, "settled", &mut diffs);
             } else if name == "rapid_second_press_on_point" {
                 diffs.extend(compare_parity_capture(case, &out));
@@ -1769,14 +1720,14 @@ fn accepting_a_point_redefine_keeps_the_drag() {
         let mut diffs = Vec::new();
         compare_tool_objects(&case["settled"], &out.after, "after Enter", &mut diffs);
         assert!(diffs.is_empty(), "{}", diffs.join("\n"));
-        assert_eq!(out.undo_added, 1, "only the drag adds a desktop checkpoint");
-        compare_tool_objects(&case["initial"], &out.tool_undo[0], "undo drag", &mut diffs);
-        assert!(diffs.is_empty(), "{}", diffs.join("\n"));
+        // The drag of one move stays within the click threshold, so it
+        // stores no checkpoint, as in the capture.
+        assert_eq!(out.undo_added, 0);
     }
 }
 
 #[test]
-fn releasing_a_point_outside_undoes_its_drag_before_the_previous_edit() {
+fn releasing_a_point_outside_stores_no_step_for_its_drag() {
     let capture: Value = serde_json::from_str(PARITY_CAPTURE).unwrap();
     let case = capture["scenarios"]
         .as_array()
@@ -1790,22 +1741,7 @@ fn releasing_a_point_outside_undoes_its_drag_before_the_previous_edit() {
         assert!(diffs.is_empty(), "{}", diffs.join("\n"));
 
         let out = replay(case, idle, "ours").unwrap();
-        let mut diffs = Vec::new();
-        compare_tool_objects(&case["settled"], &out.after, "outside release", &mut diffs);
-        assert!(diffs.is_empty(), "{}", diffs.join("\n"));
-        assert_eq!(out.undo_added, 2);
-        compare_tool_objects(
-            &case["frames"][0]["objects"],
-            &out.tool_undo[0],
-            "undo drag",
-            &mut diffs,
-        );
-        compare_tool_objects(
-            &case["initial"],
-            &out.tool_undo[1],
-            "undo creation",
-            &mut diffs,
-        );
+        let diffs = compare_parity_capture(case, &out);
         assert!(diffs.is_empty(), "{}", diffs.join("\n"));
     }
 }
@@ -2051,7 +1987,7 @@ fn the_observed_pointer_scenarios_replay() {
         count += 1;
     }
     assert_eq!(count, names.len());
-    assert_eq!((replayed, ours), (107, 4), "scenarios replayed");
+    assert_eq!((replayed, ours), (111, 0), "scenarios replayed");
     let unique_replayed = replayed + ours + captured_passes;
     let unique_scenarios = names.len() + captures.len() - recaptured;
     assert_eq!((unique_replayed, unique_scenarios), (185, 189));

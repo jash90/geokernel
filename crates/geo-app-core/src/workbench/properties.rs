@@ -297,11 +297,13 @@ impl Workbench {
                     .min(11)
                     .to_string()
             }
-            VectorArrow => a
-                .vector_arrow
-                .or_else(|| saved.and_then(|s| s.head_style.map(|h| h == 1)))
-                .unwrap_or(false)
-                .to_string(),
+            VectorArrow => {
+                let arrow = a
+                    .vector_arrow
+                    .or_else(|| saved.and_then(|s| s.head_style.map(|h| h == 1)))
+                    .unwrap_or(false);
+                u8::from(arrow).to_string()
+            }
             SegmentDecoration => a
                 .decoration
                 .or_else(|| saved.and_then(|s| u8::try_from(s.decoration?).ok()))
@@ -1314,7 +1316,7 @@ impl Workbench {
                 appearance.segment_ends[usize::from(field == SegmentEnd)] = Some(integral as u8)
             }
             SegmentDecoration => appearance.decoration = Some(integral as u8),
-            VectorArrow => appearance.vector_arrow = Some(checked),
+            VectorArrow => appearance.vector_arrow = Some(integral == 1),
             CheckboxFixed => checkbox.fixed = checked,
             InputLength => input.length = integral,
             DynamicSpace => appearance.dynamic.space = integral as u8,

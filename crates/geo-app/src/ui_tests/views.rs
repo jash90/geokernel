@@ -112,6 +112,12 @@ fn the_views_have_their_own_cameras() {
     assert_eq!(camera(&mut h, ViewId::First), first);
     assert!(camera(&mut h, ViewId::Second).xscale > second.xscale);
     assert_eq!(h.state().wb.active_view(), ViewId::First);
+    // The wheel stores no step; the pointer leaving the view does
+    // (`wrapMouseExited`).
+    assert_eq!(h.state().wb.undo_depth().0, 0);
+    let out = place(&mut h, ViewId::First, 1.0, 1.0);
+    moved(&mut h, out);
+    h.run();
     assert_eq!(h.state().wb.undo_depth().0, 1);
     h.state_mut().undo();
     h.run();

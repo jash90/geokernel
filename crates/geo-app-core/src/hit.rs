@@ -67,13 +67,11 @@ pub const CURVE_STROKE: f64 = 2.5;
 /// with the mouse's square whatever the pointer.
 const MIN_HITTING_SIZE: f64 = 20.0;
 
-/// The owner's choice where the reference app is not followed: a press of
-/// the move tool on a side of a polygon takes hold of the polygon. `false`
-/// follows the reference app as observed (scenario
-/// `press_on_polygon_edge_does_nothing`; the source path was never found):
-/// such a press selects nothing, moves nothing and does not pan. The window
-/// reads it through `app::OwnerRules`.
-pub const SIDE_TAKES_THE_POLYGON: bool = true;
+/// A press of the move tool on a side of a polygon takes hold of the
+/// polygon when `true`. `false` follows the desktop reference (scenario
+/// `press_on_polygon_edge_does_nothing` in the parity capture): the side is
+/// selected and dragged. The window reads it through `app::OwnerRules`.
+pub const SIDE_TAKES_THE_POLYGON: bool = false;
 
 /// How far from the pointer an object is still hit, for one press.
 #[derive(Clone, Copy, Debug, PartialEq)]

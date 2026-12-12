@@ -325,7 +325,13 @@ mod tests {
             change(&mut bars);
             Regions::framed(w, false, &DESKTOP, &Frame::new(&bars, false))
         };
-        assert_eq!(framed(&|_| {}), Regions::new(w, false, &DESKTOP));
+        assert_eq!(
+            framed(&|bars| bars.sidebar = false),
+            Regions::new(w, false, &DESKTOP)
+        );
+        // A new window has the sidebar on the east.
+        let sidebar = framed(&|_| {}).sidebar.unwrap();
+        assert_eq!((sidebar.right(), sidebar.width()), (1600.0, SIDEBAR));
         let hidden = framed(&|bars| bars.toolbar = false);
         assert_eq!(hidden.toolbar.height(), HIDDEN_TOOLBAR);
         assert_eq!(hidden.graphics.top(), HIDDEN_TOOLBAR);

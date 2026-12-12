@@ -353,11 +353,14 @@ impl Workbench {
                     before.log = base;
                 }
                 self.show_hide_before_step();
+                self.stamp_decor(&mut before);
                 self.undo.record(before);
             } else {
                 before.view_only = true;
+                self.stamp_decor(&mut before);
                 self.undo.record_view(before, |s| s.view_only);
             }
+            self.step_decor = Some(self.decors_now());
         }
     }
 

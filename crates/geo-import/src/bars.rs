@@ -92,7 +92,8 @@ pub struct Bars {
 }
 
 /// The tags of the bars the window has without a file: no help beside the
-/// toolbar, and no sidebar.
+/// toolbar, and the sidebar on the east (`Perspective` sets
+/// `setShowDockBar(true)` and `setDockBarEast(true)`).
 pub const PROGRAM: &[(&str, &[(&str, &str)])] = &[
     (
         "toolbar",
@@ -102,7 +103,7 @@ pub const PROGRAM: &[(&str, &[(&str, &str)])] = &[
         "input",
         &[("show", "true"), ("cmd", "true"), ("top", "algebra")],
     ),
-    ("dockBar", &[("show", "false"), ("east", "true")]),
+    ("dockBar", &[("show", "true"), ("east", "true")]),
 ];
 
 impl Default for Bars {
@@ -112,6 +113,7 @@ impl Default for Bars {
             toolbar: true,
             input: true,
             commands: true,
+            sidebar: true,
             sidebar_east: true,
             ..Self::NONE
         }

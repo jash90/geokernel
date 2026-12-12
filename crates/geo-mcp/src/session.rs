@@ -370,13 +370,17 @@ impl Session {
             Some("reference") => OwnerRules::REFERENCE,
             Some(r) => return Err(format!("unknown rules `{r}` (ours or reference)")),
         };
-        let wb = match text(args, "script")? {
+        let mut wb = match text(args, "script")? {
             Some(src) if src.len() as u64 > MAX_DOCUMENT => {
                 return Err(format!("`script` is larger than {MAX_DOCUMENT} bytes"))
             }
             Some(src) => Workbench::from_script(src)?,
             None => Workbench::default(),
         };
+        if flag(args, "sidebar")? == Some(false) {
+            wb.set_bar(geo_app_core::window::Bar::Sidebar, "false")
+                .map_err(|e| format!("{e:?}"))?;
+        }
         self.h = Headless::new(wb, None, profile, size, scale as f32);
         self.h.app.set_rules(rules);
         // The renderer's textures belong to the old context.

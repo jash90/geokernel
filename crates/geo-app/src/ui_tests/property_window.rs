@@ -632,6 +632,28 @@ fn an_image_takes_a_caption() {
 }
 
 #[test]
+fn a_vector_takes_its_head_from_the_style_menu() {
+    // `VectorHeadStyleModel`: an icon menu of `VectorHeadStyle.DEFAULT`
+    // (the closed head, `headStyle` 0) and `ARROW` (1)
+    let mut h = harness("A = (0, 0)\nB = (2, 1)\nv = Vector(A, B)");
+    let value = |wb: &Workbench| {
+        let v = wb.construction().id("v").unwrap();
+        wb.property_value(v, Field::VectorArrow)
+    };
+    assert_eq!(value(&h.state().wb), "0");
+    open(&mut h, "v");
+    set(&mut h, Field::VectorArrow, "1");
+    assert_eq!(value(&h.state().wb), "1");
+    for restored in reopened(&h.state().wb) {
+        assert_eq!(value(&restored), "1");
+    }
+    set(&mut h, Field::VectorArrow, "0");
+    for restored in reopened(&h.state().wb) {
+        assert_eq!(value(&restored), "0");
+    }
+}
+
+#[test]
 fn rays_take_every_equation_form_and_segments_square_and_diamond_ends() {
     use Field::*;
     let mut h = harness(

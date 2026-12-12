@@ -236,7 +236,9 @@ fields! {
     AngleDecoration, Style, "Znaczniki kąta", Choice(&["Brak", "Dwa łuki", "Trzy łuki", "Jedna kreska", "Dwie kreski", "Trzy kreski", "Strzałka przeciwnie do wskazówek zegara", "Strzałka zgodnie ze wskazówkami zegara"]);
     SegmentStart, Style, "Początek odcinka", Choice(&SEGMENT_ENDS);
     SegmentEnd, Style, "Koniec odcinka", Choice(&SEGMENT_ENDS);
-    VectorArrow, Style, "Otwarty grot wektora", Check;
+    // `VectorHeadStyleModel` ("Styl" in the Style tab, named after the vector
+    // here as the tab has the name): `VectorHeadStyle.DEFAULT`, `ARROW`
+    VectorArrow, Style, "Styl wektora", Choice(&["Domyślny", "Strzałka"]);
     SegmentDecoration, Style, "Znaczniki odcinka", Choice(&["Brak", "Jedna kreska", "Dwie kreski", "Trzy kreski", "Jedna strzałka", "Dwie strzałki", "Trzy strzałki"]);
     TextSize, Style, "Rozmiar tekstu (%)", Number(1.0, 10000.0);
     TextBold, Style, "Pogrubienie", Check;

@@ -87,7 +87,7 @@ fn groups(app: &mut App, ui: &mut Ui, bar: Rect) {
     // otherwise (always on the desktop) they are laid out straight into the
     // bar, as they always were.
     app.update_toolbar();
-    let strip = FIRST_LEFT + app.metrics.toolbar_pitch * app.toolbar.groups.len() as f32;
+    let strip = FIRST_LEFT + app.tool_metrics().toolbar_pitch * app.toolbar.groups.len() as f32;
     let room = bar.width() - RIGHT_BUTTONS;
     if vertical(bar) && strip > bar.height() - RIGHT_BUTTONS {
         // a toolbar at the side scrolls in every profile
@@ -118,9 +118,19 @@ fn groups(app: &mut App, ui: &mut Ui, bar: Rect) {
     }
 }
 
-/// Undo, redo and the main menu.
+/// Undo, redo and the main menu. Undo and redo belong to the toolbar
+/// (`ToolbarContainer`) and go with it; the menu stays, as the reference's
+/// menu bar does.
 fn buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
     let [undo, redo, menu] = right_buttons(bar);
+    if app.wb.bars().toolbar {
+        undo_redo(app, ui, undo, redo);
+    }
+    let menu = flat_button(ui, "menu", menu, Icon::Menu, true, text::label(Label::Menu));
+    main_menu(app, &menu);
+}
+
+fn undo_redo(app: &mut App, ui: &mut Ui, undo: egui::Pos2, redo: egui::Pos2) {
     if flat_button(
         ui,
         "undo",
@@ -145,8 +155,6 @@ fn buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
     {
         app.redo();
     }
-    let menu = flat_button(ui, "menu", menu, Icon::Menu, true, text::label(Label::Menu));
-    main_menu(app, &menu);
 }
 
 /// The tool group buttons laid out from the left of `bar`.
@@ -158,7 +166,7 @@ fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
         // The list names a custom tool, which has no icon of its own.
         let list = group.items().nth(1).is_some() || matches!(shown, Item::Tool(Tool::Custom(_)));
         let active = group.contains(Item::Tool(app.tool.tool()));
-        let rect = button_rect(bar, i, &app.metrics);
+        let rect = button_rect(bar, i, &app.tool_metrics());
         let response = ui
             .interact(rect, ui.scope_id().with(("group", i)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
@@ -185,7 +193,8 @@ fn group_buttons(app: &mut App, ui: &mut Ui, bar: Rect) {
                 egui::StrokeKind::Inside,
             );
         }
-        tool_icons::paint_item(&painter, app.wb.custom_tools(), shown, rect.center(), 15.0);
+        let icon = 15.0 * Metrics::tool_icon_factor(app.gui_font);
+        tool_icons::paint_item(&painter, app.wb.custom_tools(), shown, rect.center(), icon);
         if response.clicked() {
             run(app, ui, shown);
         }
@@ -324,8 +333,12 @@ fn main_menu(app: &mut App, button: &Response) {
         if ui.checkbox(&mut navigation, caption).clicked() {
             app.show_navigation_bar(navigation);
         }
-        ui.checkbox(&mut app.decor.axes, text::label(Label::Axes));
-        ui.checkbox(&mut app.decor.grid, text::label(Label::Grid));
+        let mut decor = app.decor;
+        ui.checkbox(&mut decor.axes, text::label(Label::Axes));
+        ui.checkbox(&mut decor.grid, text::label(Label::Grid));
+        if decor != app.decor {
+            app.set_decor_as_step(decor);
+        }
         if ui.button("Opcje…").clicked() {
             app.options = Some(Default::default());
             ui.close();

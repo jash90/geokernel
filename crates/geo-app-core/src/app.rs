@@ -19,7 +19,7 @@ use geo_kernel::kernel::Id;
 use std::cell::RefCell;
 
 /// Which parts of the plane decoration are shown.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Decor {
     pub grid: bool,
     pub axes: bool,
@@ -52,10 +52,10 @@ pub enum ViewRequest {
     Show(crate::view::Camera),
 }
 
-/// The rules where the window deliberately differs from the reference app
-/// (the owner's choice), one named switch each. `OURS` is what the window
-/// runs; `REFERENCE` follows the reference app, for tests that compare
-/// with its observed behaviour.
+/// Rules where the window once differed from the reference app, one named
+/// switch each. `OURS` is what the window runs and now follows the
+/// reference in every switch; `REFERENCE` is kept for the tests that
+/// compare with its observed behaviour.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OwnerRules {
     /// `hit::SIDE_TAKES_THE_POLYGON`.
@@ -93,11 +93,11 @@ impl OwnerRules {
         side_takes_the_polygon: crate::hit::SIDE_TAKES_THE_POLYGON,
         refused_drag_notice: crate::interact::REFUSED_DRAG_NOTICE,
         every_drag_is_a_step: crate::interact::EVERY_DRAG_IS_A_STEP,
-        view_changes_are_steps: true,
-        wheel_zoom_fixed_per_event: false,
-        pinch_bands: crate::camera::PinchBands::OURS,
-        pan_axis_lock: false,
-        scale_limits: crate::view::ScaleLimits::OURS,
+        view_changes_are_steps: false,
+        wheel_zoom_fixed_per_event: true,
+        pinch_bands: crate::camera::PinchBands::REFERENCE,
+        pan_axis_lock: true,
+        scale_limits: crate::view::ScaleLimits::REFERENCE,
     };
     pub const REFERENCE: OwnerRules = OwnerRules {
         side_takes_the_polygon: false,
@@ -259,6 +259,13 @@ pub struct App {
     /// Two fingers pinched the view in the last frame (the frame's zoom is
     /// the pinch's).
     pub pinching: bool,
+    /// The pointer was over the drawing area in the last frame: leaving it
+    /// stores a pending view step under the reference's rule
+    /// (`wrapMouseExited`).
+    pub pointer_on_canvas: bool,
+    /// The size in points of the texts of the interface, which the window
+    /// sets from the program's option every frame.
+    pub gui_font: f32,
     /// The places of the pointers that can pinch — the touches by their
     /// id, the mouse as `MOUSE` — in the area's own whole pixels, for the
     /// pinch's own rule (`camera::Pinch` measures the fingers).
@@ -403,7 +410,7 @@ impl App {
             open: wb.option_value(crate::options::Opt::KeyboardShow) == "true",
             ..Keyboard::default()
         };
-        App {
+        let mut app = App {
             spreadsheet_document_generation: wb.document_generation,
             views: crate::view_state::ViewStates::at(wb.view_at()),
             seen_layout: 0,
@@ -483,6 +490,8 @@ impl App {
             erasing: false,
             view_gesture: crate::camera::ViewGesture::default(),
             pinching: false,
+            pointer_on_canvas: false,
+            gui_font: crate::metrics::GUI_FONT,
             fingers: std::collections::BTreeMap::new(),
             pinch: None,
             touch_target: None,
@@ -500,7 +509,9 @@ impl App {
             input_box_rects: Vec::new(),
             open_drop_down: None,
             zoom_clicks: None,
-        }
+        };
+        app.reset_views();
+        app
     }
 
     /// The object whose label was painted at `(sx, sy)` in the area in the
@@ -674,7 +685,21 @@ impl App {
     /// axis lock while the rules ask for it.
     pub fn set_rules(&mut self, rules: OwnerRules) {
         self.rules = rules;
+        self.wb.scale_limits = rules.scale_limits;
         self.gesture.set_pan_lock(rules.pan_axis_lock);
+    }
+
+    /// The metrics with the toolbar grown for the size of the interface's
+    /// texts ([`Metrics::for_gui_font`]).
+    pub fn tool_metrics(&self) -> Metrics {
+        self.metrics.for_gui_font(self.gui_font)
+    }
+
+    /// Shows or hides the axes or the grid as one undo step, as the style
+    /// bar and the menu of the reference do (`processAxes`, `showAxesCmd`).
+    pub fn set_decor_as_step(&mut self, decor: Decor) {
+        let before = std::mem::replace(&mut self.decor, decor);
+        self.wb.record_decor_step(before, decor);
     }
 
     /// Makes `tool` the active tool and the one its group shows. A tool use

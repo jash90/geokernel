@@ -277,6 +277,7 @@ impl Workbench {
         }
         if !deleted.is_empty() && self.replace_custom_tools(tools).is_ok() {
             self.undo.clear();
+            self.step_decor = None;
             for at in deleted {
                 self.change_toolbar(|text| definition::remove_mode(text, mode_of(at)));
             }

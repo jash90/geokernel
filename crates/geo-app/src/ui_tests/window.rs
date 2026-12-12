@@ -111,6 +111,21 @@ fn the_help_names_the_active_tool() {
     assert_eq!(h.state().regions.help, None);
 }
 
+/// Undo and redo are part of the toolbar (`ToolbarContainer`) and hide
+/// with it; the menu stays, as the reference's menu bar does.
+#[test]
+fn a_hidden_toolbar_takes_undo_and_redo_with_it() {
+    use geo_app_core::text::{label, Label};
+    let mut h = harness("A = (1, 1)");
+    let undo = label(Label::Undo);
+    let menu = label(Label::Menu);
+    assert!(h.query_by_label(undo).is_some());
+    set(&mut h, Bar::Toolbar, "false");
+    assert!(h.query_by_label(undo).is_none());
+    assert!(h.query_by_label(label(Label::Redo)).is_none());
+    assert!(h.query_by_label(menu).is_some());
+}
+
 #[test]
 fn the_input_bar_moves_and_hides() {
     let mut h = harness("A = (1, 1)");
@@ -238,7 +253,7 @@ fn tooltip(h: &mut Harness<'_, App>, seconds: f32) -> bool {
         .iter()
         .any(|clipped| match &clipped.shape {
             egui::Shape::Text(text) => {
-                text.galley.text() == "A = (0, 0)" && place.distance(text.pos) < 100.0
+                text.galley.text() == "Punkt A(0, 0)" && place.distance(text.pos) < 100.0
             }
             _ => false,
         })
@@ -297,6 +312,35 @@ fn the_texts_of_the_dialogs_take_the_chosen_size() {
     // without a size of its own the window takes that of the document
     option(&mut h, Opt::FontSize, "5");
     assert_eq!(size(&h), 24.0);
+}
+
+#[test]
+fn the_tool_buttons_grow_with_the_size_of_the_texts() {
+    let mut h = harness("A = (1, 1)");
+    let toolbar = |h: &Harness<'_, App>| h.state().regions.toolbar.height();
+    assert_eq!(toolbar(&h), 52.0);
+    let fonts = geo_app_core::options::GUI_FONTS;
+    let at = |size: &str| fonts.iter().position(|&s| s == size).unwrap().to_string();
+    // icons of max(32, 2 × 24) = 48 pixels instead of 32
+    option(&mut h, Opt::GuiFontSize, &at("24"));
+    assert_eq!(toolbar(&h), 52.0 * 1.5);
+    // at most 64 pixels
+    option(&mut h, Opt::GuiFontSize, &at("48"));
+    assert_eq!(toolbar(&h), 52.0 * 2.0);
+    // never smaller than 32
+    option(&mut h, Opt::GuiFontSize, &at("12"));
+    assert_eq!(toolbar(&h), 52.0);
+}
+
+#[test]
+fn a_plain_f_leaves_the_view_alone() {
+    // `GlobalKeyDispatcher` gives a plain letter no command of the view
+    let mut h = harness("A = (40, 30)");
+    let at = |h: &Harness<'_, App>| h.state().view.unwrap().1.world_to_screen(40.0, 30.0);
+    let before = at(&h);
+    h.key_press(egui::Key::F);
+    h.run();
+    assert_eq!(at(&h), before);
 }
 
 #[test]
@@ -410,4 +454,26 @@ fn restored_defaults_reach_the_bars_and_the_sliders_in_one_step() {
     h.state_mut().undo();
     assert_eq!(width(&h), "120");
     assert_eq!(h.state().wb.option_value(Opt::SpreadsheetStyle), "2");
+}
+
+/// The style bar of a graphics view opens with the view when the file's
+/// panel says so (`DockPanelData.showStyleBar`).
+#[test]
+fn the_style_bar_of_a_file_opens_with_its_view() {
+    let mut file = Workbench::from_script("A = (1, 1)\n").unwrap();
+    file.set_perspective("G").unwrap();
+    let open = |style_bar: bool| {
+        let mut layout = file.layout().unwrap().clone();
+        for panel in &mut layout.panels {
+            panel.style_bar = style_bar && panel.id == 1;
+        }
+        let mut source = Workbench::from_script("A = (1, 1)\n").unwrap();
+        source.set_layout(Some(layout));
+        let mut wb = Workbench::default();
+        wb.load_bytes(&source.export_ggb(None).unwrap(), "a.ggb")
+            .unwrap();
+        App::new(wb, None).style_bar
+    };
+    assert!(!open(false));
+    assert!(open(true));
 }

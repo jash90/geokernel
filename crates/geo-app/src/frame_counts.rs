@@ -21,7 +21,10 @@ struct Counts {
 }
 
 fn harness(script: &str) -> Harness<'static, App> {
-    let app = App::new(Workbench::from_script(script).unwrap(), None);
+    let mut app = App::new(Workbench::from_script(script).unwrap(), None);
+    app.wb
+        .set_bar(geo_app_core::window::Bar::Sidebar, "false")
+        .unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0 + 2.0 * MARGIN, 900.0 + 2.0 * MARGIN))
         .with_pixels_per_point(1.0)
@@ -158,8 +161,8 @@ fn frame_counts_are_unchanged() {
             "hover",
             Counts {
                 shapes: 535,
-                vertices: 12804,
-                indices: 52839,
+                vertices: 12820,
+                indices: 52863,
                 immediate_repaints: 3,
             },
         ),
