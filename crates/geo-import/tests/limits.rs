@@ -490,6 +490,28 @@ fn point_presentation_shares_the_document_expression_budget() {
 }
 
 #[test]
+fn weighted_steps_charge_each_frequency_and_both_class_boundaries() {
+    use geo_import::convert::StyleExpressions;
+    let c = geo_kernel::script::load("L = Sequence(1, 256)\nF = Sequence(1, 255)").unwrap();
+    for (source, allowance, reads) in [
+        ("Product[L, L]", 300, 512),
+        ("Sum[L, L]", 300, 512),
+        ("Product[L, F]", 600, 765),
+        ("Sum[L, F]", 600, 765),
+    ] {
+        let bytes = source.len() as u64;
+        let mut limited = StyleExpressions::with_budget(bytes + allowance);
+        let reason = limited.point_increment(&c, source).unwrap_err();
+        assert!(reason.contains("evaluation budget"), "{source}: {reason}");
+        let mut full = StyleExpressions::default();
+        full.point_increment(&c, source).unwrap();
+        assert!(full.work() >= bytes + reads, "{source}");
+        let mut exact = StyleExpressions::with_budget(full.work());
+        exact.point_increment(&c, source).unwrap();
+    }
+}
+
+#[test]
 fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
     use geo_import::convert::StyleExpressions;
     let c = geo_kernel::script::load("L = Sequence(1, 256)\nB = {true, false}\nn = 2").unwrap();
@@ -511,6 +533,20 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
     assert!(exact.point_increment(&c, sum).is_ok());
     assert!(exact.number(&c, "n").is_err());
 
+    // A frequency operand may read the same list again. Both scans
+    // must fit the shared style allowance, without expanding frequencies.
+    let weighted = "Mean[L, L]";
+    let mut short = StyleExpressions::with_budget(weighted.len() as u64 + 256);
+    assert!(short
+        .point_increment(&c, weighted)
+        .unwrap_err()
+        .contains("evaluation budget"));
+    let mut full = StyleExpressions::default();
+    let (source, lists) = full.point_increment(&c, weighted).unwrap();
+    assert_eq!(source, weighted);
+    assert_eq!(lists, [c.id("L").unwrap()]);
+    assert!(full.work() >= weighted.len() as u64 + 512);
+
     let mut expressions = StyleExpressions::default();
     assert!(expressions.number(&c, length).is_ok());
     assert!(expressions.number(&c, sum).is_ok());
@@ -527,7 +563,7 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
         );
     }
     for unsupported in [
-        "Sum[L, L]",
+        "Sum[L, B]",
         "Sum[B]",
         "Sum[Sequence(k, k, 1, 1000000)]",
         "If(L == L, Length[L], n)",

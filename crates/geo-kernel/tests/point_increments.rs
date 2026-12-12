@@ -40,8 +40,8 @@ fn list_steps_check_all_branches_and_limit_work() {
     for source in [
         "If[true, Length[L], SetValue(n, 7)]",
         "If[L == L, Length[L], n]",
-        "Sum[L, L]",
-        "Product[L, L]",
+        "Sum[L, {false, true}]",
+        "Product[L, {false, true}]",
     ] {
         assert!(
             validate_point_increment(&c, source, 2048)
@@ -57,4 +57,45 @@ fn list_steps_check_all_branches_and_limit_work() {
         None
     );
     assert_eq!(c.arithmetic_value("n"), Some(2.0));
+}
+
+#[test]
+fn frequency_steps_match_saved_reference_values() {
+    let c = load("n = 2\nL = {2,4,8}\nF = {1,n,1}\nG = {1,3}\nf(x) = 2*x+1").unwrap();
+    // Linux XML reload of incrementY with two lists, including the
+    // canonical spellings emitted by the reference writer.
+    for (source, expected) in [
+        ("mean[L, F]", 4.5),
+        ("stdevp[L, F]", 2.179449471770337),
+        ("stdev[L, F]", 2.516611478423583),
+        ("Variance[L, F]", 4.75),
+        ("SampleVariance[L, F]", 6.333333333333333),
+        ("Product[L, F]", 256.0),
+        ("Sum[L, F]", 18.0),
+        ("Median[L, F]", 4.0),
+        ("Q1[L, F]", 3.0),
+        ("Q3[L, F]", 6.0),
+        ("mad[L, F]", 1.75),
+        ("SigmaXX[L, F]", 100.0),
+        ("Mean[L, G]", 5.25),
+        ("Sum[L, L]", 84.0),
+        ("Product[L, L]", 17179869184.0),
+        ("f(mean[L, F])", 10.0),
+        ("Mean[{f(n), 3}, {1, 1}]", 4.0),
+        ("Min[L, F]", 2.0),
+        ("Max[L, F]", 8.0),
+    ] {
+        let Some(PointIncrement::ListExpression(ids)) =
+            validate_point_increment(&c, source, 2048).unwrap()
+        else {
+            panic!("missing {source}")
+        };
+        for label in ["L", "F", "G"] {
+            if source.contains(&format!("[{label},")) || source.contains(&format!(", {label}]")) {
+                assert!(ids.contains(&c.id(label).unwrap()), "{source}: {label}");
+            }
+        }
+        let actual = point_increment_value(&c, source).unwrap();
+        assert!((actual - expected).abs() < 1e-9, "{source} = {actual}");
+    }
 }

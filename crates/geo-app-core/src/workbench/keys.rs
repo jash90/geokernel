@@ -667,6 +667,31 @@ mod tests {
     }
 
     #[test]
+    fn weighted_vertical_steps_follow_both_lists_after_reopening() {
+        let xml = br#"<geogebra format="5.0"><construction>
+<expression label="n" exp="2"/><element type="numeric" label="n"><value val="2"/></element>
+<expression label="m" exp="8"/><element type="numeric" label="m"><value val="8"/></element>
+<expression label="L" exp="{2,4,m}"/><element type="list" label="L"/>
+<expression label="F" exp="{1,n,1}"/><element type="list" label="F"/>
+<element type="point" label="P">
+  <coords x="0" y="0" z="1"/><incrementY val="mean[L, F]"/>
+</element>
+</construction></geogebra>"#;
+        let mut w = Workbench::default();
+        w.load_bytes(xml, "weighted.xml").unwrap();
+        let exported = w.export_ggb(None).unwrap();
+        w.load_bytes(&exported, "weighted.ggb").unwrap();
+        assert!(press(&mut w, &["P"], MoveKey::Up));
+        assert_eq!(value(&w, "P"), Value::Point { x: 0., y: 4.5 });
+        assert!(w.set_number(w.construction().id("m").unwrap(), 10.));
+        assert!(press(&mut w, &["P"], MoveKey::Up));
+        assert_eq!(value(&w, "P"), Value::Point { x: 0., y: 9.5 });
+        assert!(w.set_number(w.construction().id("n").unwrap(), 0.));
+        assert!(press(&mut w, &["P"], MoveKey::Down));
+        assert_eq!(value(&w, "P"), Value::Point { x: 0., y: 3.5 });
+    }
+
+    #[test]
     fn a_saved_vertical_increment_can_sum_an_inline_sequence() {
         let xml = br#"<geogebra format="5.0"><construction>
 <expression label="n" exp="2"/>
