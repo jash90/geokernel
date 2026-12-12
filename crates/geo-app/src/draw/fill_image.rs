@@ -29,7 +29,7 @@ const MAX_BUTTON_BYTES: usize = 128 << 20;
 const MAX_BUTTON_TINTS: usize = 64;
 
 struct Tint {
-    texture: TextureHandle,
+    texture: Option<TextureHandle>,
     seen: u64,
     cost: usize,
 }
@@ -58,7 +58,8 @@ impl Pictures {
     /// Notes a frame and forgets the pictures nobody drew for a while.
     pub fn begin_frame(&mut self) {
         self.frames += 1;
-        self.tints.retain(|_, entry| entry.seen + 1 >= self.frames);
+        self.tints
+            .retain(|_, entry| entry.texture.is_some() && entry.seen + 1 >= self.frames);
         if self.frames.is_multiple_of(64) && !self.entries.is_empty() {
             let now = self.frames;
             self.entries
@@ -70,10 +71,25 @@ impl Pictures {
         let Some(color) = tint.filter(|_| asset.is_svg()) else {
             return self.get(ctx, asset);
         };
+        self.tinted(ctx, asset, color, || {
+            asset.button_svg_pixels([color.r(), color.g(), color.b()])
+        })
+    }
+
+    fn tinted(
+        &mut self,
+        ctx: &Context,
+        asset: &RasterAsset,
+        color: Color32,
+        render: impl FnOnce() -> Option<Vec<u8>>,
+    ) -> TextureId {
         let key = (asset.id(), color);
         if let Some(entry) = self.tints.get_mut(&key) {
             entry.seen = self.frames;
-            return entry.texture.id();
+            return match &entry.texture {
+                Some(texture) => texture.id(),
+                None => self.get(ctx, asset),
+            };
         }
         let cost = asset.rgba().len() + asset.bytes().len();
         let used = self.tints.values().map(|entry| entry.cost).sum::<usize>();
@@ -86,7 +102,14 @@ impl Pictures {
                 return self.get(ctx, asset);
             }
         }
-        let Some(rgba) = asset.button_svg_pixels([color.r(), color.g(), color.b()]) else {
+        // Reserve before parsing. A failed variant is charged and reused
+        // until the next frame, when a retry becomes possible.
+        let entry = self.tints.entry(key).or_insert(Tint {
+            texture: None,
+            seen: self.frames,
+            cost,
+        });
+        let Some(rgba) = render() else {
             return self.get(ctx, asset);
         };
         let pixels = ColorImage::from_rgba_unmultiplied(asset.size().map(|n| n as usize), &rgba);
@@ -94,15 +117,7 @@ impl Pictures {
         let id = manager
             .write()
             .alloc("button SVG".into(), pixels.into(), TextureOptions::LINEAR);
-        let texture = TextureHandle::new(manager, id);
-        self.tints.insert(
-            key,
-            Tint {
-                texture,
-                seen: self.frames,
-                cost,
-            },
-        );
+        entry.texture = Some(TextureHandle::new(manager, id));
         id
     }
 
@@ -255,6 +270,43 @@ pub(super) fn paint_turned(painter: &Painter, at: Pos2, angle: f64, asset: &Rast
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_button_tints_are_charged_once_per_frame() {
+        let ctx = Context::default();
+        let mut pictures = Pictures::default();
+        let asset = RasterAsset::decode(
+            br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>"#.to_vec(),
+        )
+        .unwrap();
+        let original = pictures.get(&ctx, &asset);
+        for _ in 0..2 {
+            pictures.begin_frame();
+            assert!(pictures.tints.is_empty());
+            for i in 0..MAX_BUTTON_TINTS {
+                let color = Color32::from_rgb(i as u8, 1, 2);
+                assert_eq!(pictures.tinted(&ctx, &asset, color, || None), original);
+                assert_eq!(
+                    pictures.tinted(&ctx, &asset, color, || panic!("retried failed tint")),
+                    original
+                );
+            }
+            assert_eq!(
+                pictures
+                    .tints
+                    .values()
+                    .map(|entry| entry.cost)
+                    .sum::<usize>(),
+                MAX_BUTTON_TINTS * (asset.bytes().len() + asset.rgba().len())
+            );
+            assert_eq!(
+                pictures.tinted(&ctx, &asset, Color32::WHITE, || panic!(
+                    "exceeded attempt limit"
+                )),
+                original
+            );
+        }
+    }
 
     #[test]
     fn button_tints_share_identical_colours_and_release_obsolete_variants() {
