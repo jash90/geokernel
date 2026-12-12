@@ -1751,7 +1751,8 @@ fn construction_buttons(app: &mut App, ui: &mut Ui, canvas: Rect, t: &ViewTransf
                     || if label.is_empty() { 0.0 } else { font.size },
                     |f| f.size.y,
                 );
-                draw::paint_button_picture(&painter, bounds, &asset, text_height)
+                let tint = (fill != Some(color)).then_some(color);
+                draw::paint_button_picture(&painter, bounds, &asset, text_height, tint)
             } else {
                 response.rect.center()
             };

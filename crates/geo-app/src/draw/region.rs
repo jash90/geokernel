@@ -375,7 +375,7 @@ impl Region {
 
 /// A convex polygon clipped to a rectangle (Sutherland and Hodgman): one
 /// side at a time.
-fn clip_convex(polygon: &[Point], b: Bounds) -> Vec<Point> {
+pub(super) fn clip_convex(polygon: &[Point], b: Bounds) -> Vec<Point> {
     let mut polygon = polygon.to_vec();
     for side in 0..4 {
         if polygon.is_empty() {

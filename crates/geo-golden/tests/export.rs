@@ -1703,8 +1703,8 @@ const PROPERTY_LIMITS: &[(&str, &str)] = &[
         "Point",
         "vertical increments support bounded arithmetic with conditions and weighted numeric list statistics but exclude functions taking lists as arguments",
     ),
-    ("Button", "SVG and built-in icons are omitted because the asset store accepts archived rasters"),
-    ("InputBox", "SVG and built-in icons are omitted because the asset store accepts archived rasters"),
+    ("Button", "built-in icons without an archive entry are omitted"),
+    ("InputBox", "built-in icons without an archive entry are omitted"),
 ];
 
 fn definition_limit(kind: &str) -> &'static str {
@@ -6017,4 +6017,39 @@ fn untagged_layers_follow_the_reference_reader() {
     }
     assert_eq!(source["styles"]["D"]["layer"], json!(3));
     assert_eq!(source["styles"]["E"]["layer"], json!(8));
+}
+
+#[test]
+fn svg_widget_icons_keep_their_source_after_button_tint_and_archive_reload() {
+    use std::io::{Cursor, Write};
+    let xml = br#"<geogebra format="5.0"><construction>
+        <element type="numeric" label="n"><value val="3"/></element>
+        <element type="textfield" label="field"><linkedGeo exp="n"/><file name="icon.svg"/></element>
+        <element type="button" label="btn"><file name="icon.svg"/></element>
+    </construction></geogebra>"#;
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>"#;
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    zip.start_file("geogebra.xml", options).unwrap();
+    zip.write_all(xml).unwrap();
+    zip.start_file("icon.svg", options).unwrap();
+    zip.write_all(svg).unwrap();
+    let mut bytes = zip.finish().unwrap().into_inner();
+    for _ in 0..2 {
+        let w = review_workbench(&bytes);
+        for label in ["field", "btn"] {
+            let (_, asset) = w.saved_style(label).unwrap().widget_icon.as_ref().unwrap();
+            assert!(asset.is_svg());
+            if label == "btn" {
+                assert_eq!(
+                    &asset.button_svg_pixels([0, 255, 0]).unwrap()[..4],
+                    &[0, 255, 0, 255]
+                );
+            }
+            assert_eq!(asset.bytes(), svg);
+            assert_eq!(&asset.rgba()[..4], &[0, 0, 0, 255]);
+        }
+        bytes = w.export_ggb(None).unwrap();
+        assert_eq!(archive_entry(&bytes, "images/image1.svg"), svg);
+    }
 }

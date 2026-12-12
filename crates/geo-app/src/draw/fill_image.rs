@@ -21,6 +21,19 @@ use geo_kernel::kernel::image::RasterAsset;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+mod button_clip;
+
+// Count both the input to the SVG parser and the decoded texture. A
+// changing construction colour must not retain old variants indefinitely.
+const MAX_BUTTON_BYTES: usize = 128 << 20;
+const MAX_BUTTON_TINTS: usize = 64;
+
+struct Tint {
+    texture: TextureHandle,
+    seen: u64,
+    cost: usize,
+}
+
 /// Frames a picture nobody drew is kept.
 const KEEP_FRAMES: u64 = 600;
 
@@ -28,6 +41,7 @@ const KEEP_FRAMES: u64 = 600;
 pub(super) struct Pictures {
     entries: HashMap<u64, (TextureHandle, u64)>,
     frames: u64,
+    tints: HashMap<(u64, Color32), Tint>,
 }
 
 pub(super) fn cache(ctx: &Context) -> Arc<Mutex<Pictures>> {
@@ -44,11 +58,52 @@ impl Pictures {
     /// Notes a frame and forgets the pictures nobody drew for a while.
     pub fn begin_frame(&mut self) {
         self.frames += 1;
+        self.tints.retain(|_, entry| entry.seen + 1 >= self.frames);
         if self.frames.is_multiple_of(64) && !self.entries.is_empty() {
             let now = self.frames;
             self.entries
                 .retain(|_, (_, seen)| *seen + KEEP_FRAMES >= now);
         }
+    }
+
+    fn button(&mut self, ctx: &Context, asset: &RasterAsset, tint: Option<Color32>) -> TextureId {
+        let Some(color) = tint.filter(|_| asset.is_svg()) else {
+            return self.get(ctx, asset);
+        };
+        let key = (asset.id(), color);
+        if let Some(entry) = self.tints.get_mut(&key) {
+            entry.seen = self.frames;
+            return entry.texture.id();
+        }
+        let cost = asset.rgba().len() + asset.bytes().len();
+        let used = self.tints.values().map(|entry| entry.cost).sum::<usize>();
+        if used + cost > MAX_BUTTON_BYTES || self.tints.len() >= MAX_BUTTON_TINTS {
+            self.tints.retain(|_, entry| entry.seen == self.frames);
+            if self.tints.len() >= MAX_BUTTON_TINTS
+                || self.tints.values().map(|entry| entry.cost).sum::<usize>() + cost
+                    > MAX_BUTTON_BYTES
+            {
+                return self.get(ctx, asset);
+            }
+        }
+        let Some(rgba) = asset.button_svg_pixels([color.r(), color.g(), color.b()]) else {
+            return self.get(ctx, asset);
+        };
+        let pixels = ColorImage::from_rgba_unmultiplied(asset.size().map(|n| n as usize), &rgba);
+        let manager = ctx.tex_manager();
+        let id = manager
+            .write()
+            .alloc("button SVG".into(), pixels.into(), TextureOptions::LINEAR);
+        let texture = TextureHandle::new(manager, id);
+        self.tints.insert(
+            key,
+            Tint {
+                texture,
+                seen: self.frames,
+                cost,
+            },
+        );
+        id
     }
 
     fn get(&mut self, ctx: &Context, asset: &RasterAsset) -> TextureId {
@@ -146,6 +201,7 @@ pub(crate) fn paint_button_picture(
     rect: Rect,
     asset: &RasterAsset,
     text_height: f32,
+    tint: Option<Color32>,
 ) -> Pos2 {
     let [width, height] = asset.size();
     let (image, uv, caption) = button_layout(
@@ -158,8 +214,8 @@ pub(crate) fn paint_button_picture(
         let texture = cache(painter.ctx())
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .get(painter.ctx(), asset);
-        painter.image(texture, image, uv, Color32::WHITE);
+            .button(painter.ctx(), asset, tint);
+        button_clip::paint(painter, rect, image, uv, texture);
     }
     caption
 }
@@ -199,6 +255,41 @@ pub(super) fn paint_turned(painter: &Painter, at: Pos2, angle: f64, asset: &Rast
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn button_tints_share_identical_colours_and_release_obsolete_variants() {
+        let ctx = Context::default();
+        let mut pictures = Pictures::default();
+        let asset = RasterAsset::decode(br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>"#.to_vec()).unwrap();
+        let original = pictures.get(&ctx, &asset);
+        assert_eq!(pictures.button(&ctx, &asset, None), original);
+        let red = pictures.button(&ctx, &asset, Some(Color32::RED));
+        assert_ne!(red, original);
+        pictures.begin_frame();
+        assert_eq!(pictures.button(&ctx, &asset, Some(Color32::RED)), red);
+        let blue = pictures.button(&ctx, &asset, Some(Color32::BLUE));
+        assert_ne!(red, blue);
+        for i in 0..100 {
+            pictures.begin_frame();
+            pictures.button(&ctx, &asset, Some(Color32::from_rgb(i, 1, 2)));
+            assert!(pictures.tints.len() <= 3);
+        }
+        assert_eq!(pictures.get(&ctx, &asset), original);
+        pictures.begin_frame();
+        for i in 0..MAX_BUTTON_TINTS {
+            let color = Color32::from_rgb(i as u8, 2, 1);
+            assert_ne!(pictures.button(&ctx, &asset, Some(color)), original);
+        }
+        assert_eq!(
+            pictures.button(&ctx, &asset, Some(Color32::WHITE)),
+            original
+        );
+        pictures.begin_frame();
+        assert_ne!(
+            pictures.button(&ctx, &asset, Some(Color32::WHITE)),
+            original
+        );
+    }
 
     #[test]
     fn button_picture_crops_the_middle_and_reserves_caption_space() {
