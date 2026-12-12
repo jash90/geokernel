@@ -24,7 +24,7 @@ Regenerate this file with `python3 -I tools/check_gap_documentation.py --write-r
 | docs/script-commands.csv | 2 | 27 |
 | docs/mode-matrix.csv | 0 | 67 |
 | docs/options-matrix.csv | 3 | 15 |
-| docs/property-matrix.csv | 10 | 11 |
+| docs/property-matrix.csv | 9 | 11 |
 | docs/animation-matrix.csv | 0 | 0 |
 | docs/kinds.csv | 9 | 0 |
 | crates/geo-golden/known-gaps.toml | 12 | 535 |
