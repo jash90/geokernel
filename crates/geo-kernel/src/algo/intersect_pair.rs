@@ -42,8 +42,7 @@ pub(super) fn index(n: f64) -> usize {
 }
 
 impl PairDef {
-    /// The indexed two-circle definition has no persistent pair state.
-    /// A continuous locus needs the same solver as a selected pair output.
+    /// Use the selected conic pair solver for a literal two-circle index.
     pub(crate) fn indexed(first: Id, second: Id, which: u8) -> Self {
         Self {
             first,

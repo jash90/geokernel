@@ -2012,8 +2012,8 @@ struct Branches {
 }
 
 impl Branches {
-    // Literal circle indices have no persistent solver. Seed them before
-    // moving the copy, since the first sample may reverse the center line.
+    // Copy the live ordering before the mover changes the center line.
+    // The local solver may advance without affecting the document.
     fn start(c: &Construction, chain: &[usize]) -> Option<Self> {
         let mut branches = Self::default();
         if c.continuous() {
@@ -2029,7 +2029,11 @@ impl Branches {
                         return None;
                     }
                     let d = super::PairDef::indexed(c1, c2, which);
-                    branches.pairs.insert(i, d.create(c, None, true));
+                    let state = c.indexed_circles.get(&(c1, c2)).map_or_else(
+                        || d.create(c, None, true),
+                        |(_, state)| state.as_ref().clone(),
+                    );
+                    branches.pairs.insert(i, state);
                 }
             }
         }

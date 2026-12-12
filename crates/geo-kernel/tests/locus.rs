@@ -534,3 +534,87 @@ fn literal_and_live_circle_indices_start_on_the_same_side_before_the_first_sampl
         }
     }
 }
+
+#[test]
+fn literal_circle_indices_keep_the_live_branch_across_coincident_centres() {
+    // Pinned GeoGebra: dragging C across O keeps the sign of A and B
+    // only in continuous mode, including a move through coincident circles.
+    for continuous in [false, true] {
+        for enable_late in [false, true] {
+            let mut c = Construction::new();
+            c.set_conic_intersections_continuous(continuous && !enable_late);
+            for line in "O=(0,0);C=(1,0);m=Circle(O,2);n=Circle(C,2);A=Intersect(m,n,1);D=Intersect(n,m,2);a=1;B=Intersect(m,n,a)".split(';') {
+                script::exec(&mut c, line).unwrap();
+            }
+            c.set_conic_intersections_continuous(continuous);
+            for x in [1., -1., 1., 0., -1.] {
+                c.move_point(id(&c, "C"), x, 0.).unwrap();
+                for (label, sign) in [("A", 1.), ("B", 1.), ("D", -1.)] {
+                    let p = c.point(id(&c, label));
+                    if x == 0. {
+                        assert_eq!(p, None);
+                    } else {
+                        let y = sign * 15_f64.sqrt() / 2. * if continuous { 1. } else { x };
+                        let (u, v) = p.unwrap();
+                        assert!(
+                            (u - x / 2.).hypot(v - y) < 1e-9,
+                            "{label}: {p:?}, x={x}, continuous={continuous}, enable_late={enable_late}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_locus_inherits_the_live_literal_circle_branch_after_a_move() {
+    for (first, later) in [
+        ("A=Intersect(m,n,1)", "B=Intersect(m,n,a)"),
+        ("B=Intersect(m,n,a)", "A=Intersect(m,n,1)"),
+    ] {
+        let mut c = Construction::new();
+        c.set_conic_intersections_continuous(true);
+        script::exec(&mut c, "P=Slider(-1,1,0.1)").unwrap();
+        c.set_number(id(&c, "P"), 1.).unwrap();
+        for line in "O=(0,0);C=(P,0);m=Circle(O,2);n=Circle(C,2);a=1".split(';') {
+            script::exec(&mut c, line).unwrap();
+        }
+        script::exec(&mut c, first).unwrap();
+        c.set_number(id(&c, "P"), -1.).unwrap();
+        script::exec(&mut c, later).unwrap();
+        script::exec(&mut c, "Q=(P,y(A))").unwrap();
+        script::exec(&mut c, "l=Locus(Q,P)").unwrap();
+        let trace = points(&c, "l");
+        assert!(
+            !trace.is_empty() && trace.iter().all(|p| p.1 > 0.),
+            "{first}"
+        );
+        for label in ["A", "B"] {
+            assert!(c.point(id(&c, label)).unwrap().1 > 0., "{first}: {label}");
+        }
+    }
+}
+
+#[test]
+fn rollback_forgets_only_removed_literal_circle_branches() {
+    for keep_first in [true, false] {
+        let mut c = build(&["O=(0,0)", "C=(1,0)", "m=Circle(O,2)", "n=Circle(C,2)"]);
+        c.set_conic_intersections_continuous(true);
+        let before = c.checkpoint();
+        let a = script::exec(&mut c, "A=Intersect(m,n,1)").unwrap().unwrap();
+        c.move_point(id(&c, "C"), -1., 0.).unwrap();
+        let after = c.checkpoint();
+        script::exec(&mut c, "D=Intersect(n,m,2)").unwrap();
+        if keep_first {
+            c.rollback(after).unwrap();
+            c.move_point(id(&c, "C"), -1.5, 0.).unwrap();
+            assert!(c.point(a).unwrap().1 > 0.);
+        } else {
+            c.rollback(before).unwrap();
+            let b = script::exec(&mut c, "B=Intersect(m,n,1)").unwrap().unwrap();
+            assert_eq!(a, b);
+            assert!(c.point(b).unwrap().1 < 0.);
+        }
+    }
+}
