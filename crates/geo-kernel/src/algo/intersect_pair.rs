@@ -42,6 +42,17 @@ pub(super) fn index(n: f64) -> usize {
 }
 
 impl PairDef {
+    /// The indexed two-circle definition has no persistent pair state.
+    /// A continuous locus needs the same solver as a selected pair output.
+    pub(crate) fn indexed(first: Id, second: Id, which: u8) -> Self {
+        Self {
+            first,
+            second,
+            output: Output::Index(usize::from(which)),
+            saved: None,
+        }
+    }
+
     pub(crate) fn with_state(self, state: &PairState) -> Self {
         Self {
             saved: Some(SavedPair {
