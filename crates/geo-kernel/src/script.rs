@@ -1385,6 +1385,19 @@ fn define_from_arguments(
     rhs: &str,
     work_start: u64,
 ) -> Option<Result<Option<Id>, String>> {
+    // This retry only replaces arguments with labels. It cannot turn a
+    // unary Line into a two-argument command. Count top-level arguments
+    // before retrying deeply nested inputs or reporting an inner comma.
+    if rhs.starts_with("Line") && c.id("Line").is_none() {
+        if let Some(("Line", args)) = split_call(rhs) {
+            if args.len() != 2 {
+                return Some(Err(format!(
+                    "`Line` does not take {} argument(s)",
+                    args.len()
+                )));
+            }
+        }
+    }
     let from = c.len();
     let before = c.checkpoint();
     let retried = with_argument_work(work_start, || {
@@ -1764,12 +1777,6 @@ fn evaluate_arguments(
 ) -> Result<Option<(String, Operands)>, String> {
     let (command, args) = split_call(rhs).ok_or_else(|| format!("cannot understand `{rhs}`"))?;
     if !is_identifier(command) || command.starts_with('$') {
-        return Ok(None);
-    }
-    // This retry only replaces arguments with labels. It cannot turn a
-    // unary Line into a two-argument command. Avoid repeatedly parsing a
-    // deeply nested invalid Line(Line(...)) at each anonymous input.
-    if command == "Line" && args.len() != 2 && c.id(command).is_none() {
         return Ok(None);
     }
     let mut call = String::with_capacity(rhs.len() + 8);
@@ -4921,12 +4928,11 @@ mod tests {
     fn line_arity_is_checked_before_retrying_anonymous_arguments() {
         let mut c = load("A = (0,0)\nB = (1,1)").unwrap();
         let before = c.len();
-        assert!(super::evaluate_arguments(&mut c, "Line(Line(A,B))")
-            .unwrap()
-            .is_none());
-        assert_eq!(c.len(), before);
         let error = exec(&mut c, "l = Line(Line(A,B))").unwrap_err();
         assert!(error.contains("does not take 1"), "{error}");
+        assert_eq!(c.len(), before);
+        let error = exec(&mut c, "l = Line(Line(A))").unwrap_err();
+        assert_eq!(error, "`Line` does not take 1 argument(s)");
         assert_eq!(c.len(), before);
         let id = exec(&mut c, "m = Line(A, B + B)").unwrap().unwrap();
         assert_eq!(c.kind(id), Kind::Line);
