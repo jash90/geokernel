@@ -347,7 +347,7 @@ fn script_arrays(json: &str) -> Vec<Vec<String>> {
 
 /// Scripts from the golden-case generators, when the repository layout is
 /// present.
-fn case_scripts() -> Vec<Vec<String>> {
+fn case_scripts() -> Vec<(String, Vec<String>)> {
     let dir = repo_path("tools/ggb-harness/cases");
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("cannot read the case directory {dir:?}: {e}"))
@@ -355,12 +355,15 @@ fn case_scripts() -> Vec<Vec<String>> {
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
         .collect();
     files.sort();
-    let scripts: Vec<Vec<String>> = files
+    let scripts: Vec<_> = files
         .iter()
         .flat_map(|f| {
             let text = std::fs::read_to_string(f)
                 .unwrap_or_else(|e| panic!("cannot read case file {f:?}: {e}"));
+            let name = f.file_name().unwrap().to_string_lossy();
             script_arrays(&text)
+                .into_iter()
+                .map(move |lines| (name.to_string(), lines))
         })
         .collect();
     assert!(
@@ -427,6 +430,43 @@ fn builtin_lines() -> Vec<String> {
     lines
 }
 
+// Allow only the recorded final command to fail, and only without a CAS.
+// A missing constant elsewhere in a script containing SolveODE is a regression.
+fn expected_without_cas(
+    file: &str,
+    lines: &[String],
+    error: &geo_kernel::script::ScriptError,
+) -> bool {
+    if error.line != lines.len() {
+        return false;
+    }
+    let Some(last) = lines.last() else {
+        return false;
+    };
+    match (file, last.as_str(), error.message.as_str()) {
+        (
+            "curvepairs.json",
+            "P = Intersect(c, d)" | "P = Intersect(d, c)",
+            "cannot intersect a curve with a curve",
+        ) => true,
+        ("odesymbolic.json", "k = c_{1} + 1" | "k = c_{1} + c_{2}", "unknown object `c_{1}`")
+        | ("odesymbolic.json", "k = c_{2} + 1", "unknown object `c_{2}`") => {
+            lines.iter().any(|line| line == "g = SolveODE(f)")
+        }
+        _ => false,
+    }
+}
+
+#[test]
+fn an_unrelated_missing_constant_is_not_a_corpus_exception() {
+    let lines = ["f(x) = x", "g = SolveODE(f)", "k = c_{9} + 1"].map(String::from);
+    let error = geo_kernel::script::ScriptError {
+        line: 3,
+        message: "unknown object `c_{9}`".into(),
+    };
+    assert!(!expected_without_cas("odesymbolic.json", &lines, &error));
+}
+
 #[test]
 fn the_corpus_is_valid() {
     // The mutation job builds with the feature but runs without the library.
@@ -441,21 +481,13 @@ fn the_corpus_is_valid() {
     if scripts.is_empty() {
         println!("no case scripts found; the corpus is the built-in one only");
     }
-    for (i, lines) in scripts.iter().enumerate() {
+    for (i, (file, lines)) in scripts.iter().enumerate() {
         let src = lines.join("\n");
         if let Err(e) = load(&src) {
-            // Without a CAS a curve-curve intersection is refused, as the
-            // reference without one refuses it (`AlgoIntersectCurveCurve`).
-            let message = e.to_string();
-            if message.contains("cannot intersect a curve with a curve") {
+            if kernel_only && expected_without_cas(file, lines, &e) {
                 continue;
             }
-            // `SolveODE`'s arbitrary constant `c_{1}` is an object only the
-            // active CAS creates (`ArbitraryConstantRegistry`).
-            if kernel_only && message.contains("unknown object `c_") && src.contains("SolveODE(") {
-                continue;
-            }
-            panic!("case script {i} does not load: {e}\n{src}");
+            panic!("case script {i} in {file} does not load: {e}\n{src}");
         }
     }
     println!(
@@ -1031,9 +1063,9 @@ fn mutated_corpus_lines_never_panic() {
         let mut findings = Findings::default();
 
         // case scripts: mutate one line, run the whole script
-        let scripts: Vec<Vec<String>> = case_scripts();
+        let scripts = case_scripts();
         let rounds = (MUTATED_SCRIPT_RUNS / scripts.len() as u64).clamp(1, MAX_ROUNDS_PER_SCRIPT);
-        for (i, script) in scripts.iter().enumerate() {
+        for (i, (_, script)) in scripts.iter().enumerate() {
             if script.is_empty() {
                 continue;
             }

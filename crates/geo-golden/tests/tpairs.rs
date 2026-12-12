@@ -54,7 +54,14 @@ fn kernel_agrees_with_the_verified_t_pairs() {
         .unwrap_or_else(|e| panic!("{}: {e}", gaps_path.display()));
     let mut gaps = tpairs::parse_gaps(&gaps_text).unwrap_or_else(|e| panic!("{e}"));
     // With the Giac backend `t-pairs-gaps-giac.toml` replaces or adds entries.
-    if geo_kernel::giac_backend_active() {
+    let active = geo_kernel::giac_backend_active();
+    if std::env::var_os("GEO_GOLDEN_REQUIRE_GIAC").is_some() {
+        assert!(
+            active,
+            "the Giac t-pairs profile requires a working Giac library"
+        );
+    }
+    if active {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("t-pairs-gaps-giac.toml");
         let text =
             std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
