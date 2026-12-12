@@ -490,6 +490,28 @@ fn point_presentation_shares_the_document_expression_budget() {
 }
 
 #[test]
+fn weighted_steps_charge_each_frequency_and_both_class_boundaries() {
+    use geo_import::convert::StyleExpressions;
+    let c = geo_kernel::script::load("L = Sequence(1, 256)\nF = Sequence(1, 255)").unwrap();
+    for (source, allowance, reads) in [
+        ("Product[L, L]", 300, 512),
+        ("Sum[L, L]", 300, 512),
+        ("Product[L, F]", 600, 765),
+        ("Sum[L, F]", 600, 765),
+    ] {
+        let bytes = source.len() as u64;
+        let mut limited = StyleExpressions::with_budget(bytes + allowance);
+        let reason = limited.point_increment(&c, source).unwrap_err();
+        assert!(reason.contains("evaluation budget"), "{source}: {reason}");
+        let mut full = StyleExpressions::default();
+        full.point_increment(&c, source).unwrap();
+        assert!(full.work() >= bytes + reads, "{source}");
+        let mut exact = StyleExpressions::with_budget(full.work());
+        exact.point_increment(&c, source).unwrap();
+    }
+}
+
+#[test]
 fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
     use geo_import::convert::StyleExpressions;
     let c = geo_kernel::script::load("L = Sequence(1, 256)\nB = {true, false}\nn = 2").unwrap();

@@ -998,7 +998,7 @@ impl<const M: bool> Ctx<'_, M> {
         if size == 0 {
             return 0.0;
         }
-        if !lists.charge(u64::from(2 * size)) {
+        if !lists.charge(u64::from(size) * (2 + u64::from(classes))) {
             return f64::NAN;
         }
         let mut sum = 0.0;
