@@ -325,13 +325,13 @@ impl Construction {
         ]))
     }
 
-    /// Widget start points take precedence over legacy pixel offsets.
-    pub fn widget_anchor(&self, id: Id) -> Option<(bool, (f64, f64))> {
-        let class = match self.kind(id) {
-            Kind::Button => "button",
-            Kind::InputBox => "textfield",
-            _ => return None,
-        };
+    /// The edited tag replaces the complete saved tag, including when
+    /// the editor removes a start point.
+    fn start_attributes<'a>(
+        &'a self,
+        id: Id,
+        class: &str,
+    ) -> impl Fn(&str) -> Option<&'a str> + 'a {
         let style = self.appearance(id);
         let edit = style.file_tags.get("startPoint");
         let saved = style
@@ -339,7 +339,7 @@ impl Construction {
             .as_ref()
             .filter(|tags| tags.class == class)
             .and_then(|tags| tags.tags.iter().rev().find(|tag| tag.name == "startPoint"));
-        let attr = |key: &str| {
+        move |key: &str| {
             if let Some(attrs) = edit {
                 attrs
                     .iter()
@@ -352,8 +352,31 @@ impl Construction {
                     .find(|[k, _]| k == key)
                     .map(|[_, v]| v.as_str())
             }
+        }
+    }
+
+    /// The outer option distinguishes a missing anchor from a temporarily
+    /// undefined point. Only a missing anchor falls back to the definition.
+    pub fn vector_anchor(&self, id: Id) -> Option<Option<(f64, f64)>> {
+        if self.kind(id) != Kind::Vector {
+            return None;
+        }
+        let point = self.resolve_start_point(self.start_attributes(id, "vector"))?;
+        Some(point.and_then(|[x, y, z]| {
+            let start = if z == 0.0 { (0.0, 0.0) } else { (x / z, y / z) };
+            (start.0.is_finite() && start.1.is_finite()).then_some(start)
+        }))
+    }
+
+    /// Widget start points take precedence over legacy pixel offsets.
+    pub fn widget_anchor(&self, id: Id) -> Option<(bool, (f64, f64))> {
+        let class = match self.kind(id) {
+            Kind::Button => "button",
+            Kind::InputBox => "textfield",
+            _ => return None,
         };
-        let [x, y, z] = self.resolve_start_point(attr)?.unwrap_or([f64::NAN; 3]);
+        let attr = self.start_attributes(id, class);
+        let [x, y, z] = self.resolve_start_point(&attr)?.unwrap_or([f64::NAN; 3]);
         Some(if attr("absolute") == Some("true") {
             (true, (f64::from((x / z) as i32), f64::from((y / z) as i32)))
         } else {

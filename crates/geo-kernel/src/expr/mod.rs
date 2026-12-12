@@ -4245,8 +4245,10 @@ fn arithmetic_point(c: &Construction, text: &str) -> Option<Parsed> {
 
 /// Checks a saved point attachment without creating a construction object.
 pub fn arithmetic_point_inputs(c: &Construction, text: &str) -> Option<Vec<Id>> {
+    // Inline geometry commands register the objects they read as parents.
+    // The parser's inputs alone omit the arguments of e.g. Intersect(g,h).
     arithmetic_point(c, text)
-        .map(|p| p.inputs)
+        .map(|p| p.parents)
         .or_else(|| point_anchor::nested(c, text, false).map(|(inputs, _)| inputs))
 }
 

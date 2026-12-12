@@ -2,7 +2,7 @@
 //! properties window or the file gave them (`Locateable.getStartPoint`).
 //! No drawing calls.
 
-use geo_kernel::kernel::{Construction, Id, Kind};
+use geo_kernel::kernel::{Construction, Id};
 
 /// The `<startPoint>` of `id` in homogeneous coordinates: the point it
 /// names or evaluates (`exp`, `label`), else its `x y z`. `Some(None)` names an
@@ -20,13 +20,7 @@ pub(crate) fn tag(c: &Construction, id: Id) -> Option<Option<[f64; 3]>> {
 /// infinity, and nothing for an undefined one. `None` leaves the start to
 /// the kernel (`vector::start`).
 pub fn vector(c: &Construction, id: Id) -> Option<Option<(f64, f64)>> {
-    if c.kind(id) != Kind::Vector {
-        return None;
-    }
-    Some(tag(c, id)?.and_then(|[x, y, z]| {
-        let start = if z == 0.0 { (0.0, 0.0) } else { (x / z, y / z) };
-        (start.0.is_finite() && start.1.is_finite()).then_some(start)
-    }))
+    c.vector_anchor(id)
 }
 
 /// The place of the drop-down list `id` in canvas pixels when it has a
@@ -120,6 +114,13 @@ mod tests {
             .unwrap();
         assert_eq!(starts(&wb), (Some(Some((3.0, 3.0))), Some((2.0, 2.0))));
 
+        wb.edit_property(
+            &labels[..1],
+            crate::properties::Field::VectorArrow,
+            "1",
+            None,
+        )
+        .unwrap();
         let mut native = Workbench::default();
         assert!(native.restore_text(&wb.snapshot_text()).unwrap().is_empty());
         let reload = |doc: &Workbench| {
@@ -141,6 +142,15 @@ mod tests {
             let point = doc.construction().id("A").unwrap();
             assert!(doc.move_point(point, 2.0, -1.0));
             assert_eq!(starts(&doc), (Some(Some((3.5, 1.5))), Some((3.0, 2.0))));
+            let view = geo_kernel::svg::View {
+                xmin: 0.,
+                xmax: 10.,
+                ymin: 0.,
+                ymax: 10.,
+            };
+            let svg = geo_kernel::svg::render(doc.construction(), view, 500, 500);
+            assert!(svg.contains(r#"<line x1="175.00" y1="425.00" x2="275.00" y2="375.00""#));
+            assert!(svg.contains("<polyline points="));
             let a = doc.construction().id("a").unwrap();
             assert!(doc.set_number(a, -1.0));
             assert_eq!(starts(&doc).1, Some((0.0, 0.0)));
@@ -166,6 +176,45 @@ mod tests {
             assert_eq!(vector(doc.construction(), v), Some(Some((1.0, 2.0))));
             assert!(doc.set_number(n, 2.0));
             assert_eq!(vector(doc.construction(), v), Some(Some((4.0, 5.0))));
+        }
+    }
+
+    #[test]
+    fn named_line_and_conic_anchors_follow_their_inputs_after_reopening() {
+        use crate::properties::Field::StartPoint;
+        use crate::workbench::Workbench;
+
+        let mut wb = Workbench::from_script(
+            "A=(0,0)\nB=(4,0)\nC=(1,3)\ng=Line(A,B)\nq=Ellipse(A,B,C)\nv=(1,1)\nL={1,2}",
+        )
+        .unwrap();
+        let size = wb.construction().len();
+        wb.edit_property(&["v".into()], StartPoint, "ClosestPoint[g,(1,3)]", None)
+            .unwrap();
+        wb.edit_property(&["L".into()], StartPoint, "Center[q]", None)
+            .unwrap();
+        let mut archive = Workbench::default();
+        archive
+            .load_bytes(&wb.export_ggb(None).unwrap(), "anchor.ggb")
+            .unwrap();
+        let mut snapshot = Workbench::default();
+        assert!(snapshot
+            .restore_text(&wb.snapshot_text())
+            .unwrap()
+            .is_empty());
+        for mut doc in [wb, archive, snapshot] {
+            let check = |doc: &Workbench, foot, center| {
+                let c = doc.construction();
+                assert_eq!(c.len(), size);
+                assert_eq!(vector(c, c.id("v").unwrap()), Some(Some(foot)));
+                assert_eq!(drop_down(c, c.id("L").unwrap()), Some(center));
+            };
+            check(&doc, (1., 0.), (2., 0.));
+            let b = doc.construction().id("B").unwrap();
+            assert!(doc.move_point(b, 0., 4.));
+            check(&doc, (0., 3.), (0., 2.));
+            assert!(doc.undo());
+            check(&doc, (1., 0.), (2., 0.));
         }
     }
 

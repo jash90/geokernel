@@ -1,7 +1,7 @@
 //! Draws a construction as an SVG image.
 
 use crate::algo::conic_nd::ConicType;
-use crate::algo::vector::start;
+use crate::algo::vector;
 use crate::kernel::text::TextPosition;
 use crate::kernel::{Construction, Id, Kind, Value};
 use std::collections::HashMap;
@@ -27,11 +27,20 @@ pub struct View {
     pub ymax: f64,
 }
 
+fn vector_start(c: &Construction, id: Id) -> Option<(f64, f64)> {
+    c.vector_anchor(id).unwrap_or_else(|| vector::start(c, id))
+}
+
 impl View {
     /// A view fitted to points and bounded shapes, with a margin. A text
     /// does not take part: one parked at a huge coordinate would swallow
     /// the drawing; only a construction of texts alone is fitted to them.
     pub fn fit(c: &Construction) -> View {
+        Self::fit_visible(c, |_| true)
+    }
+
+    /// Fit the same visible objects that the caller will render.
+    pub fn fit_visible(c: &Construction, visible: impl Fn(crate::Id) -> bool) -> View {
         let empty = || View {
             xmin: f64::INFINITY,
             ymin: f64::INFINITY,
@@ -56,7 +65,10 @@ impl View {
             texts.xmax = texts.xmax.max(x);
             texts.ymax = texts.ymax.max(y);
         };
-        for id in c.ids().filter(|&id| !c.label(id).starts_with('\0')) {
+        for id in c
+            .ids()
+            .filter(|&id| !c.label(id).starts_with('\0') && visible(id))
+        {
             if let Some([xmin, ymin, xmax, ymax]) = c.chart(id).and_then(|chart| chart.bounds()) {
                 grow(xmin, ymin);
                 grow(xmax, ymax);
@@ -140,7 +152,7 @@ impl View {
                     }
                 }
                 Value::Vector { x, y } => {
-                    if let Some((x0, y0)) = start(c, id) {
+                    if let Some((x0, y0)) = vector_start(c, id) {
                         grow(x0, y0);
                         grow(x0 + x, y0 + y);
                     }
@@ -472,27 +484,40 @@ fn render_geometry(
                 );
             }
             Value::Vector { x: vx, y: vy } if vx.is_finite() && vy.is_finite() => {
-                let Some((x0, y0)) = start(c, id) else {
+                let Some((x0, y0)) = vector_start(c, id) else {
                     continue;
                 };
                 let (px, py) = (sx(x0), sy(y0));
                 let (qx, qy) = (sx(x0 + vx), sy(y0 + vy));
+                if ![px, py, qx, qy].into_iter().all(f64::is_finite) {
+                    continue;
+                }
+                let open = c.appearance(id).vector_arrow.unwrap_or(false);
+                let thickness = f64::from(c.drawing_style(id).line_thickness);
+                let width = thickness * 0.5;
+                let Some([(lx, ly), _, (rx, ry)]) =
+                    crate::algo::vector::vector_head((px, py), (qx, qy), thickness, open)
+                else {
+                    continue;
+                };
+                let (end_x, end_y) = if open {
+                    (qx, qy)
+                } else {
+                    (lx.midpoint(rx), ly.midpoint(ry))
+                };
                 let _ = writeln!(
                     segments,
-                    r##"<line x1="{px:.2}" y1="{py:.2}" x2="{qx:.2}" y2="{qy:.2}"/>"##,
+                    r#"<line x1="{px:.2}" y1="{py:.2}" x2="{end_x:.2}" y2="{end_y:.2}" stroke-width="{width:.2}"/>"#,
                 );
-                // Arrow head at the end point, in pixels.
-                let len = (qx - px).hypot(qy - py);
-                if len > 0.0 {
-                    let (ux, uy) = ((qx - px) / len, (qy - py) / len);
-                    let (bx, by) = (qx - 10.0 * ux, qy - 10.0 * uy);
+                if open {
                     let _ = writeln!(
                         segments,
-                        r##"<polygon points="{qx:.2},{qy:.2} {:.2},{:.2} {:.2},{:.2}" fill="#202124"/>"##,
-                        bx - 4.0 * uy,
-                        by + 4.0 * ux,
-                        bx + 4.0 * uy,
-                        by - 4.0 * ux,
+                        r#"<polyline points="{lx:.2},{ly:.2} {qx:.2},{qy:.2} {rx:.2},{ry:.2}" fill="none" stroke-width="{width:.2}"/>"#,
+                    );
+                } else {
+                    let _ = writeln!(
+                        segments,
+                        r##"<polygon points="{qx:.2},{qy:.2} {lx:.2},{ly:.2} {rx:.2},{ry:.2}" stroke="none" fill="#202124"/>"##,
                     );
                 }
             }
@@ -1357,4 +1382,77 @@ fn canvas_svg_shares_region_and_list_limits_across_layers() {
     let svg = render(&c, View::fit(&c), 800, 600);
     assert_eq!(svg.matches("class=\"inequality\"").count(), 8);
     assert_eq!(svg.matches("<circle ").count(), 4096);
+}
+
+#[cfg(test)]
+#[test]
+fn vector_svg_projects_the_live_anchor_and_fits_both_ends() {
+    let mut c = crate::script::load("A = (2,3)\nv = (3,1)").unwrap();
+    let v = c.id("v").unwrap();
+    let set = |c: &mut Construction, attrs: &[(&str, &str)]| {
+        let mut style = c.appearance(v).clone();
+        style.file_tags.insert(
+            "startPoint".into(),
+            attrs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        );
+        c.set_appearance(v, style).unwrap();
+    };
+    let draw = |c: &Construction| {
+        render(
+            c,
+            View {
+                xmin: 0.,
+                xmax: 10.,
+                ymin: 0.,
+                ymax: 10.,
+            },
+            500,
+            500,
+        )
+    };
+    set(&mut c, &[("exp", "A")]);
+    assert!(draw(&c).contains(r#"<line x1="100.00" y1="350.00""#));
+    assert!(draw(&c).contains(r#"<polygon points="250.00,300.00 "#));
+    set(&mut c, &[("x", "40"), ("y", "16"), ("z", "2")]);
+    let view = View::fit(&c);
+    assert!(
+        view.xmin > 0. && view.xmax > 23. && view.ymax > 9.,
+        "{view:?}"
+    );
+    set(&mut c, &[("x", "1"), ("y", "1"), ("z", "0")]);
+    assert!(draw(&c).contains(r#"<line x1="0.00" y1="500.00""#));
+    assert!(draw(&c).contains(r#"<polygon points="150.00,450.00 "#));
+    set(&mut c, &[("exp", "(0/0, 1)")]);
+    assert!(!draw(&c).contains("<polygon points="));
+}
+
+#[cfg(test)]
+#[test]
+fn vector_svg_limits_the_filled_head_to_the_shaft_and_scales_with_thickness() {
+    let mut c = crate::script::load("v = (1,0)\nw = (5,0)").unwrap();
+    let w = c.id("w").unwrap();
+    let mut style = c.drawing_style(w);
+    style.line_thickness = 8;
+    c.set_drawing_style(w, style);
+    let svg = render(
+        &c,
+        View {
+            xmin: -1.,
+            xmax: 9.,
+            ymin: -5.,
+            ymax: 5.,
+        },
+        100,
+        100,
+    );
+    assert!(
+        svg.contains(r#"x1="10.00" y1="50.00" x2="10.00" y2="50.00""#),
+        "{svg}"
+    );
+    assert!(svg.contains(r#"<polygon points="20.00,50.00 10.00,52.50 10.00,47.50""#));
+    assert!(svg.contains(r#"x2="36.00" y2="50.00" stroke-width="4.00""#));
+    assert!(svg.contains(r#"<polygon points="60.00,50.00 36.00,56.00 36.00,44.00""#));
 }
