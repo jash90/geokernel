@@ -1356,8 +1356,10 @@ pub(crate) fn show_frame(app: &mut App, ui: &mut Ui) {
 }
 
 /// Paints the drawing alone into `rect`: no selection, no pointer, no
-/// widgets of the window (`exportPaint`).
-pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect) {
+/// widgets of the window (`exportPaint`); without the view's background
+/// colour when `background` is false (`exportPaintPre` of a transparent
+/// picture).
+pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect, background: bool) {
     let _format = geo_app_core::describe::in_format(app.wb.number_format());
     let (w, h) = (f64::from(rect.width()), f64::from(rect.height()));
     let camera = app.camera.unwrap_or(Camera::STANDARD);
@@ -1366,7 +1368,9 @@ pub(crate) fn paint_picture(app: &mut App, ui: &mut Ui, rect: Rect) {
     let painter = ui.painter_at(rect);
     let plane = geo_app_core::options::Plane::of(app.wb.options());
     let _lines = draw::scale_lines(plane.line_scale(t.xscale()));
-    painter.rect_filled(rect, 0.0, grid::background(&plane));
+    if background {
+        painter.rect_filled(rect, 0.0, grid::background(&plane));
+    }
     let c = app.wb.construction();
     let visible = |id: Id| app.wb.is_drawn(id);
     let ghost = |_: Id| false;

@@ -208,6 +208,35 @@ impl Workbench {
     /// Evaluates an argument the construction has no object for: it is
     /// defined with a temporary label, read, and taken away again.
     fn evaluate(&mut self, text: &str) -> Result<Arg, String> {
+        self.with_temporary(text, |c, id, before| match (c.kind(id), c.value(id)) {
+            (kind, _) if kind.is_number() => Ok(Arg::Number(number_of(c, id))),
+            (Kind::Boolean, value) => Ok(Arg::Boolean(value == Value::Bool(true))),
+            (Kind::Point, Value::Point { x, y }) => Ok(Arg::Point(x, y)),
+            (Kind::Vector, Value::Vector { x, y }) => Ok(Arg::Vector(x, y)),
+            (Kind::Text, _) => Ok(Arg::Text(c.text(id).unwrap_or_default().into())),
+            (Kind::List, _) => Arg::Object(id)
+                .list(c)
+                // what the definition made goes away with it
+                .filter(|items| {
+                    items
+                        .iter()
+                        .all(|item| !matches!(item, Arg::Object(id) if id.index() >= before))
+                })
+                .map_or(Ok(Arg::Unnamed(Kind::List)), |items| Ok(Arg::List(items))),
+            // An object without a label (`resArgs` of `Polygon(...)`):
+            // a command changes it and nothing else.
+            (kind, _) => Ok(Arg::Unnamed(kind)),
+        })?
+    }
+
+    /// Defines `text` with a temporary label, reads the object it made with
+    /// `read` (also given the length of the construction before), and takes
+    /// it away again.
+    pub(crate) fn with_temporary<T>(
+        &mut self,
+        text: &str,
+        read: impl FnOnce(&Construction, Id, usize) -> T,
+    ) -> Result<T, String> {
         let budget = self.work_left().ok_or("no script is running")?;
         let before = self.construction.len();
         let label = format!("Zscript{before}");
@@ -220,27 +249,8 @@ impl Workbench {
             let sign = if is_equation(text) { ':' } else { '=' };
             geo_kernel::script::exec(&mut self.construction, &format!("{label} {sign} {text}"))
         });
-        let c = &self.construction;
         let argument = match defined {
-            Ok(Some(id)) => match (c.kind(id), c.value(id)) {
-                (kind, _) if kind.is_number() => Ok(Arg::Number(number_of(c, id))),
-                (Kind::Boolean, value) => Ok(Arg::Boolean(value == Value::Bool(true))),
-                (Kind::Point, Value::Point { x, y }) => Ok(Arg::Point(x, y)),
-                (Kind::Vector, Value::Vector { x, y }) => Ok(Arg::Vector(x, y)),
-                (Kind::Text, _) => Ok(Arg::Text(c.text(id).unwrap_or_default().into())),
-                (Kind::List, _) => Arg::Object(id)
-                    .list(c)
-                    // what the definition made goes away with it
-                    .filter(|items| {
-                        items
-                            .iter()
-                            .all(|item| !matches!(item, Arg::Object(id) if id.index() >= before))
-                    })
-                    .map_or(Ok(Arg::Unnamed(Kind::List)), |items| Ok(Arg::List(items))),
-                // An object without a label (`resArgs` of `Polygon(...)`):
-                // a command changes it and nothing else.
-                (kind, _) => Ok(Arg::Unnamed(kind)),
-            },
+            Ok(Some(id)) => Ok(read(&self.construction, id, before)),
             Ok(None) => Err(format!("`{text}` made no object")),
             Err(error) => Err(error),
         };

@@ -130,6 +130,39 @@ pub(super) fn evaluate<const M: bool>(
     }
 }
 
+/// How deep `ParseToNumber` may parse a text that parses a text: a text
+/// that names itself would otherwise parse itself without end.
+const MAX_PARSE_NESTING: u32 = 8;
+
+thread_local! {
+    static PARSE_NESTING: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Runs `parse` one parsing level deeper; `None` past
+/// [`MAX_PARSE_NESTING`].
+fn parse_nested(parse: impl FnOnce() -> Option<f64>) -> Option<f64> {
+    let depth = PARSE_NESTING.with(std::cell::Cell::get);
+    if depth >= MAX_PARSE_NESTING {
+        return None;
+    }
+    PARSE_NESTING.with(|n| n.set(depth + 1));
+    // The nested parse is an evaluation of its own. It charges the work
+    // allowance of the evaluation that contains it; one with no deadline of
+    // its own (the first evaluation of a line) gets the kernel's, so a text
+    // that calls itself many times cannot run past the bounds.
+    let end = crate::expr::work_deadline();
+    let value = crate::expr::with_work_deadline(
+        if end == u64::MAX {
+            crate::expr::work_done().saturating_add(crate::expr::MAX_EVALUATION_WORK)
+        } else {
+            end
+        },
+        parse,
+    );
+    PARSE_NESTING.with(|n| n.set(depth));
+    value
+}
+
 impl<const M: bool> Ctx<'_, M> {
     pub(crate) fn text_number(&self, op: TextOp, first: u32, count: u32) -> f64 {
         let get = || {
@@ -138,6 +171,9 @@ impl<const M: bool> Ctx<'_, M> {
             self.bounded_text(a.len())?;
             match op {
                 TextOp::Length => Some(a.encode_utf16().count() as f64),
+                // Typed with no object made (`withAutocreate(false)`); a
+                // text that gives no number is undefined.
+                TextOp::ParseToNumber => parse_nested(|| crate::expr::argument_number(self.c, &a)),
                 TextOp::LetterToUnicode => {
                     let mut units = a.encode_utf16();
                     let unit = units.next()?;

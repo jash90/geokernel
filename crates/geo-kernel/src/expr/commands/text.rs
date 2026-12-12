@@ -58,6 +58,9 @@ pub(crate) enum TextOp {
     /// `Simplify(text)`: tidies the signs of a formula text
     /// (`AlgoSimplifyText`).
     Simplify,
+    /// `ParseToNumber(text)`: the number the text gives when it is typed
+    /// (`AlgoParseToNumberOrFunction`).
+    ParseToNumber,
 }
 
 pub(super) const NAMES: &[&str] = &[
@@ -83,6 +86,7 @@ pub(super) const NAMES: &[&str] = &[
     "Take",
     "Name",
     "Sum",
+    "ParseToNumber",
 ];
 
 pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, String> {
@@ -128,6 +132,7 @@ pub(super) fn parse(p: &mut Parser<'_>, name: &str) -> Result<Option<u32>, Strin
         "First" => TextOp::First,
         "Last" => TextOp::Last,
         "Element" => TextOp::TextElement,
+        "ParseToNumber" => TextOp::ParseToNumber,
         _ => return Ok(None),
     };
     if matches!(
@@ -219,7 +224,7 @@ pub(in crate::expr) fn result_type(
         (Continued, [x, Bool]) => number(*x),
         (Continued, [x, y] | [x, y, Bool]) => number(*x) && number(*y),
         (Table, args) => table::valid_types(args),
-        (Length | LetterToUnicode | TextToUnicode | Simplify, [Text]) => true,
+        (Length | LetterToUnicode | TextToUnicode | Simplify | ParseToNumber, [Text]) => true,
         (UnicodeToText, [a]) | (Split, [Text, a]) => list(*a),
         (ReplaceAll, [Text, Text, Text]) => true,
         (Sum, [Text, ..]) => true,
@@ -236,7 +241,7 @@ pub(in crate::expr) fn result_type(
         return Err("invalid arguments to the text command".into());
     }
     Ok(match op {
-        LetterToUnicode | Length | IndexOf => Ty::Num(0),
+        LetterToUnicode | Length | IndexOf | ParseToNumber => Ty::Num(0),
         TextToUnicode => Ty::List(Elem::Num),
         Split => Ty::List(Elem::Text),
         _ => Text,
@@ -276,6 +281,20 @@ impl<const M: bool> Ctx<'_, M> {
         self.bounded_text(left.len().checked_add(right.len())?)?;
         left.push_str(&right);
         Some(left)
+    }
+
+    /// `StringUtil.string`: the text `a` written `(int) b` times.
+    pub(crate) fn repeat_text(&self, a: u32, b: u32) -> Option<String> {
+        let text = self.value_string(a);
+        let n = self.full_number(b);
+        // `(int)` of `NaN` is 0, of a large number the largest int
+        let n = if n.is_nan() {
+            0
+        } else {
+            n.clamp(0.0, f64::from(i32::MAX)) as usize
+        };
+        self.bounded_text(text.len().checked_mul(n)?)?;
+        Some(text.repeat(n))
     }
 
     pub(crate) fn value_string(&self, i: u32) -> String {

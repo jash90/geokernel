@@ -618,13 +618,19 @@ pub enum Exec {
     /// The runner cannot express the input at all: a statement about the
     /// runner, never about the kernel.
     Refused(&'static str),
+    /// A scripting command run as written. Its results are its own
+    /// arguments: a labelled one is compared under its label, one written
+    /// in the argument goes away with the command and has nothing to show.
+    AppCommand(Result<Option<Id>, String>),
 }
 
 impl Exec {
     /// The kernel's refusal, when the run produced one.
     fn error(&self) -> Option<&str> {
         match self {
-            Exec::Script(Err(e)) | Exec::Probed { result: Err(e), .. } => Some(e),
+            Exec::Script(Err(e))
+            | Exec::AppCommand(Err(e))
+            | Exec::Probed { result: Err(e), .. } => Some(e),
             _ => None,
         }
     }
@@ -739,10 +745,11 @@ fn exec_step(doc: &mut Doc, pair: &Pair) -> Exec {
     if top_level_equals(&input).is_some() && !unlabelled_equation {
         return Exec::Script(doc.exec(&input));
     }
-    // An application command runs as written: GeoGebra's replay gives it
-    // no result to label.
-    if matches!(doc, Doc::App(_)) && Workbench::is_app_line(&input) && pair.outputs.is_empty() {
-        return Exec::Script(doc.exec(&input));
+    // An application command runs as written: its results are the objects
+    // it was given (`return arg`), which keep their labels, and the input
+    // bar drops the ones written in the argument.
+    if matches!(doc, Doc::App(_)) && Workbench::is_app_line(&input) {
+        return Exec::AppCommand(doc.exec(&input));
     }
     // CommandsTest.java:4052 and :4056 submit bare point labels to the
     // algebra processor and compare the returned objects.
@@ -1586,6 +1593,7 @@ fn run_pair(
                             (Some(_), None) => {
                                 bad.extend(compare_output(c, out, values_only, pair))
                             }
+                            (None, None) if matches!(exec, Exec::AppCommand(_)) => {}
                             (None, None) => bad.push(Disagreement {
                                 label: "step".into(),
                                 why: format!(

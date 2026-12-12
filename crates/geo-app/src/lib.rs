@@ -31,6 +31,7 @@ pub mod local_time;
 mod mac_quit;
 mod move_keys;
 mod options;
+mod picture_export;
 mod play_button;
 mod properties;
 mod protocol;

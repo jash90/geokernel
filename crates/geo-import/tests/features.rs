@@ -1514,3 +1514,25 @@ fn an_old_file_gives_its_points_the_style_of_the_view() {
         );
     }
 }
+
+#[test]
+fn a_number_parsed_from_a_text_is_saved_and_reopened() {
+    let script = ["txt = \"6\"", "n = ParseToNumber(txt)"];
+    let mut c = geo_kernel::Construction::new();
+    for line in script {
+        geo_kernel::script::exec(&mut c, line).unwrap();
+    }
+    let outputs = [vec!["txt".to_owned()], vec!["n".to_owned()]];
+    let definitions = script
+        .iter()
+        .zip(&outputs)
+        .map(|(line, outputs)| geo_import::export::Definition { line, outputs });
+    let bytes = geo_import::export::ggb(&c, definitions, &Default::default()).unwrap();
+    let again = geo_import::import(&bytes).unwrap();
+    assert!(again.skipped.is_empty(), "{:?}", again.skipped);
+    let mut c = geo_kernel::Construction::new();
+    for line in &again.script {
+        geo_kernel::script::exec(&mut c, line).unwrap();
+    }
+    assert_eq!(c.value(c.id("n").unwrap()), geo_kernel::Value::Number(6.0));
+}
