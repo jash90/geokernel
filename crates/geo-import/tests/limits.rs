@@ -511,6 +511,20 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
     assert!(exact.point_increment(&c, sum).is_ok());
     assert!(exact.number(&c, "n").is_err());
 
+    // A frequency operand may read the same list again. Both scans
+    // must fit the shared style allowance, without expanding frequencies.
+    let weighted = "Mean[L, L]";
+    let mut short = StyleExpressions::with_budget(weighted.len() as u64 + 256);
+    assert!(short
+        .point_increment(&c, weighted)
+        .unwrap_err()
+        .contains("evaluation budget"));
+    let mut full = StyleExpressions::default();
+    let (source, lists) = full.point_increment(&c, weighted).unwrap();
+    assert_eq!(source, weighted);
+    assert_eq!(lists, [c.id("L").unwrap()]);
+    assert!(full.work() >= weighted.len() as u64 + 512);
+
     let mut expressions = StyleExpressions::default();
     assert!(expressions.number(&c, length).is_ok());
     assert!(expressions.number(&c, sum).is_ok());
@@ -527,7 +541,7 @@ fn point_list_increments_charge_list_evaluation_to_the_style_budget() {
         );
     }
     for unsupported in [
-        "Sum[L, L]",
+        "Sum[L, B]",
         "Sum[B]",
         "Sum[Sequence(k, k, 1, 1000000)]",
         "If(L == L, Length[L], n)",
