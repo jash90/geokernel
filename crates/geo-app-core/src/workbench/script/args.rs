@@ -169,10 +169,16 @@ impl Workbench {
     /// a number, a list, a text, a point or a vector written in the argument
     /// is evaluated, within the work left for the event.
     pub(crate) fn read(&mut self, text: &str) -> Result<Arg, String> {
-        self.read_nested(text, 0)
+        self.read_nested(text, 0, false)
     }
 
-    fn read_nested(&mut self, text: &str, depth: usize) -> Result<Arg, String> {
+    /// Keep a temporary list as a source expression. The copy writer visits
+    /// its elements under a checkpoint with the parent's remaining budget.
+    pub(super) fn read_for_copy(&mut self, text: &str) -> Result<Arg, String> {
+        self.read_nested(text, 0, true)
+    }
+
+    fn read_nested(&mut self, text: &str, depth: usize, copying: bool) -> Result<Arg, String> {
         if depth > MAX_DEPTH {
             return Err("the argument is nested too deep".into());
         }
@@ -185,7 +191,7 @@ impl Workbench {
         if let Some(value) = self.construction.numeric_value(text) {
             // a list with texts in it is read by the definition alone
             if value.is_nan() && text.contains('"') {
-                return Ok(self.evaluate(text).unwrap_or(Arg::Number(value)));
+                return Ok(self.evaluate(text, copying).unwrap_or(Arg::Number(value)));
             }
             return Ok(Arg::Number(value));
         }
@@ -196,11 +202,11 @@ impl Workbench {
         {
             let mut items = Vec::with_capacity(inner.len());
             for part in inner {
-                items.push(self.read_nested(part, depth + 1)?);
+                items.push(self.read_nested(part, depth + 1, copying)?);
             }
             return Ok(Arg::List(items));
         }
-        self.evaluate(text)
+        self.evaluate(text, copying)
     }
 
     /// The argument as a number (`getDouble`).
@@ -220,13 +226,14 @@ impl Workbench {
 
     /// Evaluates an argument the construction has no object for: it is
     /// defined with a temporary label, read, and taken away again.
-    fn evaluate(&mut self, text: &str) -> Result<Arg, String> {
+    fn evaluate(&mut self, text: &str, copying: bool) -> Result<Arg, String> {
         self.with_temporary(text, |c, id, before| match (c.kind(id), c.value(id)) {
             (kind, _) if kind.is_number() => Ok(Arg::Number(number_of(c, id))),
             (Kind::Boolean, value) => Ok(Arg::Boolean(value == Value::Bool(true))),
             (Kind::Point, Value::Point { x, y }) => Ok(Arg::Point(x, y)),
             (Kind::Vector, Value::Vector { x, y }) => Ok(Arg::Vector(x, y)),
             (Kind::Text, _) => Ok(Arg::Text(c.text(id).unwrap_or_default().into())),
+            (Kind::List, _) if copying => Ok(Arg::Unnamed(Kind::List)),
             (Kind::List, _) => Arg::Object(id)
                 .list(c)
                 // what the definition made goes away with it

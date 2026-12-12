@@ -1347,7 +1347,7 @@ impl Workbench {
             Arg::Unnamed(_) => {
                 self.with_temporary(source, |c, id, _| copy.item(c, &Arg::Object(id), depth))?
             }
-            Arg::List(items) if has_inline_geometry(value) => {
+            Arg::List(items) if needs_copy_checkpoint(value) => {
                 let sources = source
                     .strip_prefix('{')
                     .and_then(|s| s.strip_suffix('}'))
@@ -1371,12 +1371,12 @@ impl Workbench {
     ) -> Result<(), String> {
         // `deepCopyGeo` of a polygon, also one given inline, is the number
         // of its area at the time of the copy (`spreadsheet-inputcopypolygon`).
-        let area = match self.read(source) {
+        let area = match self.read_for_copy(source) {
             Ok(Arg::Object(id)) if self.construction.kind(id) == Kind::Polygon => {
                 Ok(polygon_area(&self.construction, id, 0))
             }
             Ok(Arg::Object(id)) => Err(id),
-            Ok(value @ Arg::List(_)) if has_inline_geometry(&value) => {
+            Ok(value @ Arg::List(_)) if needs_copy_checkpoint(&value) => {
                 let label = label.map(str::to_owned).unwrap_or_else(|| {
                     crate::labels::next_label(Kind::List, |l| self.construction.id(l).is_some())
                 });
@@ -1552,10 +1552,10 @@ impl Workbench {
     }
 }
 
-fn has_inline_geometry(value: &Arg) -> bool {
+fn needs_copy_checkpoint(value: &Arg) -> bool {
     match value {
-        Arg::Unnamed(Kind::PieChart | Kind::Arc | Kind::Sector | Kind::Locus) => true,
-        Arg::List(items) => items.iter().any(has_inline_geometry),
+        Arg::Unnamed(Kind::List | Kind::PieChart | Kind::Arc | Kind::Sector | Kind::Locus) => true,
+        Arg::List(items) => items.iter().any(needs_copy_checkpoint),
         _ => false,
     }
 }

@@ -410,7 +410,7 @@ impl Workbench {
     ) -> Result<(), String> {
         let target = self.read(list)?;
         let place = self.read(index)?;
-        let value = self.read(value_source)?;
+        let value = self.read_for_copy(value_source)?;
         let Arg::Object(id) = target else {
             // A list written in the argument (`setValue3` of a list that
             // goes away with the command): only the index is checked.

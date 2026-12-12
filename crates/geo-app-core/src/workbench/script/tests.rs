@@ -2271,3 +2271,31 @@ fn short_nested_lists_share_the_event_item_allowance() {
     assert!(err.contains("evaluation limit"));
     assert_eq!(copy.items, 32);
 }
+
+#[test]
+fn temporary_sequences_share_the_copy_allowance() {
+    let mut wb = Workbench::from_script("L = {}").unwrap();
+    // A size error alone would also pass if the reader cloned every item
+    // before the writer checked the length.
+    let top = wb.start();
+    let source = "{Sequence(3), Sequence(2)}";
+    assert_eq!(
+        wb.read_for_copy(source).unwrap(),
+        Arg::List(vec![Arg::Unnamed(Kind::List); 2])
+    );
+    wb.finish(top);
+    for command in [
+        "M = CopyFreeObject({Sequence(13000), Sequence(13000)})",
+        "SetValue(L, 1, {Sequence(13000), Sequence(13000)})",
+    ] {
+        let before = wb.snapshot_text();
+        let err = wb.run_line(command).unwrap_err();
+        assert!(err.contains("the script is too long to run"), "{err}");
+        assert_eq!(wb.snapshot_text(), before);
+    }
+    wb.run_line("M = CopyFreeObject({Sequence(3), Sequence(2)})")
+        .unwrap();
+    wb.run_line("SetValue(L, 1, {Sequence(3), Sequence(2)})")
+        .unwrap();
+    assert!(wb.snapshot_text().contains("{{1, 2, 3}, {1, 2}}"));
+}
